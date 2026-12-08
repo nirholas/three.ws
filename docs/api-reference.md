@@ -7227,7 +7227,10 @@ elements point at the three.ws reader. CDN cache 300 s.
 GET /api/news/article?url=<article url>&title=&source=
 ```
 
-Server-side extraction with SSRF + DNS-rebinding protection. Returns
+Server-side extraction with SSRF + DNS-rebinding protection. Only links that
+came out of an ingested feed are read (anything else is `404 not_in_feed`), and
+articles from subscription publishers on the no-read list answer
+`410 not_readable` without being fetched. Returns
 `{ id, url, title, source, image, author, published_at, description,
 extraction, paragraphs[], excerpt_truncated, full_text_url, content_chars,
 tickers[], coins[], summary, key_points[], entities[], topics[], sentiment
@@ -7245,12 +7248,13 @@ rightsholder's demand (`TAKEDOWN_IDS`) or from a withdrawn publisher
 (`RESTRICTED_SOURCE_KEYS`/`RESTRICTED_HOSTS`) answers 410 Gone instead.
 
 `extraction` tells you where the excerpt's source text came from, in ladder
-order (`api/_lib/article-extract.js`): `"page"` (the publisher's own HTML),
-`"reader"` (recovered through a keyless reader service when the publisher
-Cloudflare-blocks direct fetches — this is what makes bot-blocked outlets like
-The Defiant and CoinDesk resolve to more than a one-line teaser), `"feed"`
-(the publisher's own `content:encoded` feed body), or `"preview"` (metadata
-only; `blocked_reason` set). It does not change how much of the body is
+order (`api/_lib/article-extract.js`): `"page"` (the publisher's own HTML, read
+as the `three.ws-news` client only when robots.txt allows the path and the page
+does not ask for `noarchive`/`nosnippet`), `"primary"` (the SEC EDGAR filing the
+headline names), `"siblings"` (other outlets' coverage), `"feed"` (the
+publisher's own `content:encoded` feed body), or `"preview"` (metadata only;
+`blocked_reason` set). There is no reader-service or web-archive rung: a
+publisher that blocks the reader is not read through someone else's IP. It does not change how much of the body is
 returned — the excerpt cap applies identically regardless of ladder stage.
 
 `coins[]` is a live market snapshot for every detected ticker that maps to a

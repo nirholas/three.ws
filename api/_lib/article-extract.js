@@ -1,48 +1,53 @@
-// Full-text article extraction — the ladder behind the /markets/news reader.
+// Article extraction: the ladder behind the /markets/news reader.
 // ---------------------------------------------------------------------------
-// Many crypto publishers (The Defiant, CoinDesk, The Block, …) sit behind
-// Cloudflare and answer a plain server-side fetch with a 403, so the reader
-// used to fall straight through to the RSS teaser — a single truncated
-// sentence ending "Read the full story at …". That reads as an empty page.
+// The reader quotes a bounded lead excerpt and analyses the story; it never
+// hosts the publisher's body (api/_lib/news-rights.js). So the ladder only
+// reads from places the publisher or the public record has already opened:
 //
-// This module gives the extractor a real ladder:
-//   1. page    — fetch the publisher HTML directly and pull its <article> prose
-//   2. reader  — when the page is blocked or JS-rendered, re-fetch it through
-//                Jina Reader (r.jina.ai), a free, keyless reader service that
-//                renders the page and returns clean markdown. This recovers the
-//                full body for the Cloudflare-blocked publishers.
-//   3. wayback, the Internet Archive's snapshot of the same URL (paywalled or
-//                since-removed stories keep their full body there)
-//   4. primary, the SEC EDGAR filing of the company the headline names
-//   5. siblings, other outlets' coverage of the same story (feed descriptions)
-//   6. feed   , the publisher's own RSS content:encoded body (full for the
-//                WordPress-style feeds, a teaser for the rest)
-//   7. preview, honest metadata-only preview with a read-at-source CTA
+//   1. page     - fetch the publisher HTML directly and pull its <article> prose,
+//                 but only as an honest three.ws-news client: a publisher on the
+//                 no-read list is never fetched, robots.txt must allow the path,
+//                 and a page that asks for noarchive/nosnippet (meta tag or
+//                 X-Robots-Tag) yields nothing at all.
+//   2. primary  - the SEC EDGAR filing of the company the headline names
+//   3. siblings - other outlets' coverage of the same story (feed descriptions)
+//   4. feed     - the publisher's own RSS content:encoded body (full for the
+//                 WordPress-style feeds, a teaser for the rest)
+//   5. preview  - honest metadata-only preview with a read-at-source CTA
 //
-// Rungs 3-5 live in ./article-lanes.js.
+// There is deliberately no third-party proxy rung (no reader service, no web
+// archive): a publisher that blocks us has said no, and fetching the same page
+// through someone else's IP is routing around that answer.
 //
-// Every rung is SSRF-guarded by the shared platform guard (./ssrf-guard.js):
+// Rungs 2-3 live in ./article-lanes.js.
+//
+// Every fetch is SSRF-guarded by the shared platform guard (./ssrf-guard.js):
 // all DNS answers are validated (not just the first), the connection is pinned
 // to the validated IP, and every redirect hop is re-validated before it is
-// followed. The reader rung additionally validates the target before handing
-// it to the reader service (which would otherwise proxy it).
+// followed.
 
-import { assertSafePublicUrl, fetchSafePublicUrlPinned } from './ssrf-guard.js';
+import { fetchSafePublicUrlPinned } from './ssrf-guard.js';
 import { stripHtml } from './news.js';
-import { fetchViaWayback, fetchPrimaryFiling, fetchSiblings } from './article-lanes.js';
+import { fetchPrimaryFiling, fetchSiblings } from './article-lanes.js';
+import { readRestriction } from './news-rights.js';
 
 const FETCH_TIMEOUT_MS = 10_000;
-const READER_TIMEOUT_MS = 20_000;
+const ROBOTS_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
+const MAX_ROBOTS_BYTES = 512 * 1024;
 
-// Realistic desktop UA — some publishers 403 obvious bots but serve a browser
-// UA. The reader rung covers the ones that still block (JS challenges).
-const BROWSER_UA =
-	'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
+// The reader says who it is. The product token is what a publisher's robots.txt
+// can address (`User-agent: three.ws-news`).
+const ROBOTS_TOKEN = 'three.ws-news';
+const READER_UA = `${ROBOTS_TOKEN}/1.0 (+https://three.ws/legal; news reader, honors robots.txt)`;
 
 // ── Rung 1: direct HTML ────────────────────────────────────────────────────
 
-export async function fetchArticleHtml(url) {
+/**
+ * Fetch one publisher page and keep its `X-Robots-Tag` so the caller can honor a
+ * noarchive/nosnippet request made in the response headers.
+ */
+async function fetchArticlePage(url) {
 	// Pinned fetch: DNS is fully validated, the socket connects only to the
 	// checked address, and redirect hops are re-validated, so a publisher (or
 	// a hostile link submitted to /api/news/article?url=) cannot 302 us into
@@ -51,9 +56,8 @@ export async function fetchArticleHtml(url) {
 		url,
 		{
 			headers: {
-				'user-agent': BROWSER_UA,
+				'user-agent': READER_UA,
 				accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-				'accept-language': 'en-US,en;q=0.9',
 			},
 			signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
 		},
@@ -64,7 +68,117 @@ export async function fetchArticleHtml(url) {
 	if (!contentType.includes('text/html') && !contentType.includes('application/xhtml+xml')) {
 		throw new Error(`unsupported content type: ${contentType.split(';')[0] || 'unknown'}`);
 	}
-	return resp.text();
+	return { html: await resp.text(), robotsTag: resp.headers.get('x-robots-tag') || '' };
+}
+
+export async function fetchArticleHtml(url) {
+	return (await fetchArticlePage(url)).html;
+}
+
+// ── robots.txt ─────────────────────────────────────────────────────────────
+
+const ROBOTS_TTL_MS = 60 * 60_000;
+const ROBOTS_UNREACHABLE_TTL_MS = 5 * 60_000;
+const ROBOTS_CACHE_MAX = 500;
+const robotsCache = new Map(); // origin -> { rules, expiresAt }
+
+/** Drop every cached robots.txt (tests, and a manual flush after a publisher edits theirs). */
+export function resetRobotsCache() {
+	robotsCache.clear();
+}
+
+/**
+ * Parse robots.txt into the rule list that applies to this reader: the group
+ * naming `three.ws-news` when there is one, otherwise the `*` group. Returns
+ * `[{ allow, pattern }]`.
+ */
+export function parseRobots(text) {
+	const groups = [];
+	let current = null;
+	let lastWasAgent = false;
+	for (const raw of String(text || '').split(/\r?\n/)) {
+		const line = raw.replace(/#.*$/, '').trim();
+		const m = line.match(/^([A-Za-z-]+)\s*:\s*(.*)$/);
+		if (!m) continue;
+		const field = m[1].toLowerCase();
+		const value = m[2].trim();
+		if (field === 'user-agent') {
+			if (!current || !lastWasAgent) {
+				current = { agents: [], rules: [] };
+				groups.push(current);
+			}
+			current.agents.push(value.toLowerCase());
+			lastWasAgent = true;
+		} else if ((field === 'allow' || field === 'disallow') && current) {
+			current.rules.push({ allow: field === 'allow', pattern: value });
+			lastWasAgent = false;
+		} else {
+			lastWasAgent = false;
+		}
+	}
+	const named = groups.filter((g) => g.agents.some((a) => a !== '*' && ROBOTS_TOKEN.includes(a)));
+	const chosen = named.length ? named : groups.filter((g) => g.agents.includes('*'));
+	return chosen.flatMap((g) => g.rules);
+}
+
+function robotsPatternRegex(pattern) {
+	const anchored = pattern.endsWith('$');
+	const body = (anchored ? pattern.slice(0, -1) : pattern).replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+	return new RegExp(`^${body}${anchored ? '$' : ''}`);
+}
+
+/** RFC 9309 matching: the longest matching rule wins, and Allow wins a tie. */
+export function robotsAllowsPath(rules, pathAndQuery) {
+	let best = null;
+	for (const rule of rules) {
+		if (!rule.pattern) continue; // an empty Disallow allows everything
+		if (!robotsPatternRegex(rule.pattern).test(pathAndQuery)) continue;
+		if (!best || rule.pattern.length > best.pattern.length || (rule.pattern.length === best.pattern.length && rule.allow)) best = rule;
+	}
+	return best ? best.allow : true;
+}
+
+async function loadRobots(origin) {
+	const hit = robotsCache.get(origin);
+	if (hit && hit.expiresAt > Date.now()) return hit.rules;
+	let rules;
+	let ttl = ROBOTS_TTL_MS;
+	try {
+		const resp = await fetchSafePublicUrlPinned(
+			`${origin}/robots.txt`,
+			{ headers: { 'user-agent': READER_UA, accept: 'text/plain,*/*;q=0.5' }, signal: AbortSignal.timeout(ROBOTS_TIMEOUT_MS) },
+			{ maxBytes: MAX_ROBOTS_BYTES },
+		);
+		if (resp.ok) rules = parseRobots(await resp.text());
+		else if (resp.status >= 500) rules = [{ allow: false, pattern: '/' }]; // unreachable: assume disallowed
+		else rules = []; // no robots.txt (4xx): nothing is disallowed
+		if (resp.status >= 500) ttl = ROBOTS_UNREACHABLE_TTL_MS;
+	} catch {
+		rules = [{ allow: false, pattern: '/' }];
+		ttl = ROBOTS_UNREACHABLE_TTL_MS;
+	}
+	if (robotsCache.size >= ROBOTS_CACHE_MAX) robotsCache.delete(robotsCache.keys().next().value);
+	robotsCache.set(origin, { rules, expiresAt: Date.now() + ttl });
+	return rules;
+}
+
+async function robotsAllows(url) {
+	const u = new URL(url);
+	return robotsAllowsPath(await loadRobots(u.origin), `${u.pathname}${u.search}`);
+}
+
+const NO_QUOTE_DIRECTIVE = /\b(noarchive|nosnippet)\b|max-snippet\s*:\s*0\b/i;
+
+/** Did the page ask not to be archived or quoted, in a robots meta tag or X-Robots-Tag? */
+function pageForbidsQuoting(html, robotsTag) {
+	if (NO_QUOTE_DIRECTIVE.test(robotsTag || '')) return true;
+	for (const tag of String(html || '').matchAll(/<meta\b[^>]*>/gi)) {
+		const name = tag[0].match(/\bname\s*=\s*["']?([\w.-]+)/i)?.[1]?.toLowerCase();
+		if (!name || !['robots', 'googlebot', 'bingbot', ROBOTS_TOKEN].includes(name)) continue;
+		const content = tag[0].match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+		if (NO_QUOTE_DIRECTIVE.test(content?.[1] ?? content?.[2] ?? content?.[3] ?? '')) return true;
+	}
+	return false;
 }
 
 export function extractParagraphs(html) {
@@ -97,89 +211,7 @@ export function extractParagraphs(html) {
 	return paragraphs;
 }
 
-// ── Rung 2: reader service (Jina) ──────────────────────────────────────────
-
-// Boilerplate a reader render still leaves in the markdown — nav labels, share
-// prompts, subscribe CTAs, cookie notices. Matched case-insensitively against
-// the whole line.
-const READER_NOISE = /^(share|tweet|copy link|subscribe|sign up|sign in|log in|newsletter|advertisement|related|read more|read next|follow us|cookie|we use cookies|©|all rights reserved|disclaimer|table of contents|menu|toggle|skip to|home\b|search\b|back to)/i;
-
-// Nav/UI chrome a reader render leaves inline reads like a run of short labels
-// with no sentence punctuation ("Toggle navigation menu Toggle theme", "Markets
-// Prices Research Events"). A real article paragraph almost always ends a
-// sentence — so require sentence punctuation unless the block is long-form.
-function looksLikeProse(block) {
-	if (!/[.!?。]/.test(block)) return false; // no sentence terminator → nav/label chrome
-	// Run-together nav menus ("DeFiCeFiTradFi & FintechBlockchains…") have almost
-	// no spaces relative to their length.
-	const spaces = (block.match(/\s/g) || []).length;
-	if (spaces / block.length < 0.08) return false;
-	// A run of Title-Case single words is a nav bar, not a sentence.
-	const words = block.split(/\s+/);
-	const titleWords = words.filter((w) => /^[A-Z][a-z’']+$/.test(w)).length;
-	if (words.length >= 5 && titleWords / words.length > 0.7) return false;
-	return true;
-}
-
-/**
- * Parse Jina Reader markdown into clean article paragraphs. Jina emits:
- *   Title: …
- *   URL Source: …
- *   Markdown Content:
- *   <the body, links as [text](url), images as ![alt](url), blank-line paras>
- */
-export function paragraphsFromReaderMarkdown(md) {
-	let body = md;
-	const marker = md.indexOf('Markdown Content:');
-	if (marker !== -1) body = md.slice(marker + 'Markdown Content:'.length);
-	const out = [];
-	// Paragraphs are blank-line separated; a single \n inside a block is a soft
-	// wrap we join back together.
-	for (const rawBlock of body.split(/\n{2,}/)) {
-		let block = rawBlock
-			.replace(/!\[[^\]]*\]\([^)]*\)/g, '') // images
-			.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') // links → text
-			.replace(/^#{1,6}\s+/gm, '') // headings → text
-			.replace(/^>\s?/gm, '') // blockquote markers
-			.replace(/[*_`]{1,3}/g, '') // emphasis / code marks
-			.replace(/\s*\n\s*/g, ' ') // soft-wrap → space
-			.trim();
-		if (block.length < 45) continue; // teaser fragments, captions, nav labels
-		if (READER_NOISE.test(block)) continue;
-		if (/^[-*•|]/.test(block)) continue; // list / table chrome
-		if ((block.match(/https?:\/\//g) || []).length > 2) continue; // link farms
-		if (!looksLikeProse(block)) continue; // nav bars, label runs
-		out.push(block.slice(0, 2000));
-		if (out.length >= 60) break;
-	}
-	return out;
-}
-
-export async function fetchViaReader(url) {
-	// Validate the target ourselves before handing it to the reader service:
-	// r.jina.ai would otherwise fetch (and proxy back) anything, including
-	// addresses we are forbidden to touch.
-	await assertSafePublicUrl(url);
-	// r.jina.ai renders the page and returns readable markdown. Keyless and
-	// free; a token unlocks higher limits but is not required.
-	const resp = await fetchSafePublicUrlPinned(
-		`https://r.jina.ai/${url}`,
-		{
-			headers: {
-				accept: 'text/plain',
-				'x-return-format': 'markdown',
-				'user-agent': BROWSER_UA,
-			},
-			signal: AbortSignal.timeout(READER_TIMEOUT_MS),
-		},
-		{ maxBytes: MAX_RESPONSE_BYTES },
-	);
-	if (!resp.ok) throw Object.assign(new Error(`reader responded ${resp.status}`), { status: resp.status });
-	const md = await resp.text();
-	return paragraphsFromReaderMarkdown(md);
-}
-
-// ── Rung 6: publisher feed body ────────────────────────────────────────────
+// ── Publisher feed body ────────────────────────────────────────────
 
 export function paragraphsFromFeed(contentText) {
 	return String(contentText || '')
@@ -194,7 +226,7 @@ export function paragraphsFromFeed(contentText) {
 }
 
 // A feed body that is just the publisher's teaser + a "read the full story"
-// stub is NOT the full article — treat it as thin so the reader rung runs.
+// stub is NOT the full article, so it is treated as thin and the ladder keeps going.
 function feedBodyIsTeaser(paragraphs) {
 	if (paragraphs.length >= 3) return false;
 	const joined = paragraphs.join(' ');
@@ -202,70 +234,49 @@ function feedBodyIsTeaser(paragraphs) {
 }
 
 /**
- * Run the full extraction ladder for one article URL.
+ * Run the extraction ladder for one article URL.
  *
  * @param {string} url             the (already-validated-as-absolute) target
  * @param {object} [opts]
  * @param {string} [opts.feedContentText]  publisher feed body, if any
  * @param {string} [opts.title]            headline, used to find primary documents and sibling coverage
  * @param {string} [opts.publishedAt]      publish time, to window the EDGAR search
- * @returns {Promise<{ paragraphs: string[], extraction: 'page'|'reader'|'wayback'|'primary'|'siblings'|'feed'|'preview', blocked_reason: string|null, html: string|null, lane_sources: Array<{label: string, url: string}> }>}
+ * @returns {Promise<{ paragraphs: string[], extraction: 'page'|'primary'|'siblings'|'feed'|'preview', blocked_reason: string|null, html: string|null, lane_sources: Array<{label: string, url: string}> }>}
  */
 export async function extractArticle(url, { feedContentText = null, title = null, publishedAt = null } = {}) {
+	const preview = (blocked_reason) => ({ paragraphs: [], extraction: 'preview', blocked_reason, html: null, lane_sources: [] });
+
+	// A publisher on the no-read list is never fetched, by any rung.
+	if (readRestriction(url)) {
+		return preview('This publisher does not permit automated reading, so its full text is not available here.');
+	}
+
 	let html = null;
 	let fetchError = null;
 	try {
-		html = await fetchArticleHtml(url);
+		if (!(await robotsAllows(url))) {
+			fetchError = new Error('the publisher robots.txt disallows automated reading of this page');
+		} else {
+			const page = await fetchArticlePage(url);
+			if (pageForbidsQuoting(page.html, page.robotsTag)) {
+				return preview('The publisher asks that this page not be archived or quoted (noarchive/nosnippet), so only the headline is shown.');
+			}
+			html = page.html;
+		}
 	} catch (err) {
 		fetchError = err;
 	}
 
-	// Rung 1 — direct page prose.
-	let paragraphs = html ? extractParagraphs(html) : [];
-	if (paragraphs.length >= 3) {
-		return { paragraphs, extraction: 'page', blocked_reason: null, html, lane_sources: [] };
-	}
-
-	// Rung 2 — reader service. Runs when the page was blocked or yielded almost
-	// nothing (paywall interstitial, JS-only shell). Never lose a good page
-	// result: only replace it if the reader returns strictly more prose.
-	let readerError = null;
-	try {
-		const readerParas = await fetchViaReader(url);
-		if (readerParas.length > paragraphs.length && readerParas.length >= 2) {
-			return { paragraphs: readerParas, extraction: 'reader', blocked_reason: null, html, lane_sources: [] };
-		}
-	} catch (err) {
-		readerError = err;
-	}
-
-	// Rung 3: Wayback. The same article as it was archived: strictly better than
-	// a partial page, so it runs for any page thinner than a full read.
-	let laneError = null;
-	try {
-		const { paragraphs: archived, snapshot, html: archivedHtml } = await fetchViaWayback(url, extractParagraphs);
-		if (archived.length >= 3 && archived.length > paragraphs.length) {
-			return {
-				paragraphs: archived,
-				extraction: 'wayback',
-				blocked_reason: null,
-				// The snapshot's own metadata (headline, image, byline) stands in
-				// when the live page was blocked.
-				html: html || archivedHtml,
-				lane_sources: [{ label: 'Internet Archive snapshot', url: snapshot }],
-			};
-		}
-	} catch (err) {
-		laneError = err;
-	}
-
-	// A partial direct page (2 paragraphs) still beats the substitutes below.
+	// Rung 1: direct page prose. Even a partial page (2 paragraphs) beats the
+	// substitutes below.
+	const paragraphs = html ? extractParagraphs(html) : [];
 	if (paragraphs.length >= 2) {
 		return { paragraphs, extraction: 'page', blocked_reason: null, html, lane_sources: [] };
 	}
 
-	// Rung 4: primary document: the SEC filing the headline's company made.
+	let laneError = null;
 	if (title) {
+		// Rung 2: primary document: the SEC filing the headline's company made.
 		try {
 			const { paragraphs: filed, filing } = await fetchPrimaryFiling(title, publishedAt, extractParagraphs);
 			if (filed.length >= 2) {
@@ -278,10 +289,10 @@ export async function extractArticle(url, { feedContentText = null, title = null
 				};
 			}
 		} catch (err) {
-			laneError = laneError || err;
+			laneError = err;
 		}
 
-		// Rung 5: sibling coverage from other outlets.
+		// Rung 3: sibling coverage from other outlets.
 		try {
 			const { paragraphs: sibling, siblings } = await fetchSiblings(title, url);
 			if (siblings.length >= 2) {
@@ -298,25 +309,23 @@ export async function extractArticle(url, { feedContentText = null, title = null
 		}
 	}
 
-	// Rung 6, publisher feed body, when it is more than a teaser.
+	// Rung 4: publisher feed body, when it is more than a teaser.
 	if (feedContentText) {
 		const feedParas = paragraphsFromFeed(feedContentText);
 		if (feedParas.length && !feedBodyIsTeaser(feedParas)) {
 			return { paragraphs: feedParas, extraction: 'feed', blocked_reason: null, html, lane_sources: [] };
 		}
-		// Even a teaser is better than nothing when both live rungs failed.
-		if (feedParas.length && !html && readerError) {
+		// Even a teaser is better than nothing when the page itself was refused.
+		if (feedParas.length && !html && fetchError) {
 			return { paragraphs: feedParas, extraction: 'feed', blocked_reason: null, html, lane_sources: [] };
 		}
 	}
 
-	// Rung 7, honest preview.
+	// Rung 5: honest preview.
 	const reason = fetchError
 		? String(fetchError.message || 'fetch failed')
-		: readerError
-			? String(readerError.message || 'reader failed')
-			: laneError
-				? String(laneError.message || 'archive lookup failed')
-				: 'no extractable article body';
+		: laneError
+			? String(laneError.message || 'source lookup failed')
+			: 'no extractable article body';
 	return { paragraphs, extraction: 'preview', blocked_reason: reason, html, lane_sources: [] };
 }

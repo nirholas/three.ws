@@ -1,5 +1,5 @@
 // Ladder order for api/_lib/article-extract.js with the extra lanes wired in:
-// page -> reader -> wayback -> primary -> siblings -> feed -> preview.
+// page -> primary -> siblings -> feed -> preview (no reader service, no web archive).
 // The lane modules are mocked here so the test pins the DECISIONS extractArticle
 // makes (which rung wins, what each lane receives), not the lanes' own parsing,
 // which tests/news-article-extract.test.js and tests/article-extract-ssrf.test.js cover.
@@ -12,11 +12,9 @@ vi.mock('../api/_lib/ssrf-guard.js', () => ({
 	assertSafePublicUrl: async () => new URL('https://publisher.example/story'),
 }));
 
-const wayback = vi.fn();
 const primary = vi.fn();
 const siblings = vi.fn();
 vi.mock('../api/_lib/article-lanes.js', () => ({
-	fetchViaWayback: (...a) => wayback(...a),
 	fetchPrimaryFiling: (...a) => primary(...a),
 	fetchSiblings: (...a) => siblings(...a),
 }));
@@ -28,24 +26,12 @@ const body = (n) => Array.from({ length: n }, (_, i) => `Paragraph ${i + 1} of t
 
 beforeEach(() => {
 	pinned.mockReset().mockResolvedValue(new Response('blocked', { status: 403 }));
-	wayback.mockReset().mockResolvedValue({ paragraphs: [], snapshot: null, html: null });
 	primary.mockReset().mockResolvedValue({ paragraphs: [], filing: null });
 	siblings.mockReset().mockResolvedValue({ paragraphs: [], siblings: [] });
 });
 
 describe('extractArticle lanes', () => {
-	it('uses the Wayback snapshot when the page and reader are blocked', async () => {
-		wayback.mockResolvedValue({ paragraphs: body(5), snapshot: 'https://web.archive.org/web/20240105123000id_/' + URL_, html: '<title>Archived headline</title>' });
-		const out = await extractArticle(URL_, { title: 'Headline' });
-		expect(out.extraction).toBe('wayback');
-		expect(out.paragraphs).toHaveLength(5);
-		expect(out.html).toContain('Archived headline');
-		expect(out.lane_sources).toEqual([{ label: 'Internet Archive snapshot', url: expect.stringContaining('web.archive.org') }]);
-		expect(primary).not.toHaveBeenCalled();
-		expect(siblings).not.toHaveBeenCalled();
-	});
-
-	it('falls to the SEC filing, passing the headline and publish time, when nothing is archived', async () => {
+	it('falls to the SEC filing, passing the headline and publish time, when the page is blocked', async () => {
 		primary.mockResolvedValue({
 			paragraphs: body(3),
 			filing: { filer: 'Acme Holdings Corp', form: '8-K', filed: '2026-10-01', url: 'https://www.sec.gov/Archives/edgar/data/1/2/ex.htm' },
@@ -80,7 +66,6 @@ describe('extractArticle lanes', () => {
 	});
 
 	it('survives every lane throwing and reports an honest preview', async () => {
-		wayback.mockRejectedValue(new Error('archive down'));
 		primary.mockRejectedValue(new Error('edgar down'));
 		siblings.mockRejectedValue(new Error('feeds down'));
 		const out = await extractArticle(URL_, { title: 'Headline' });

@@ -113,6 +113,30 @@ export function suppression(article) {
 	return null;
 }
 
+/**
+ * Subscription publishers whose article pages three.ws never reads. Unlike
+ * RESTRICTED_HOSTS this is not a takedown: their headlines, feed excerpts and
+ * links stay in the feed, but no fetch of their article page is ever made and
+ * the reader endpoint answers 410 for them, so the story is read at the
+ * publisher. Matches the host and any subdomain.
+ */
+export const NO_READ_HOSTS = new Set(['ft.com', 'nytimes.com', 'wsj.com', 'barrons.com', 'bloomberg.com', 'economist.com']);
+
+/**
+ * Does this article link belong to a publisher we do not read?
+ *
+ * @param {string} link
+ * @returns {{publisher: string} | null} the matched registrable host
+ */
+export function readRestriction(link) {
+	const host = hostOf(link);
+	if (!host) return null;
+	for (const blocked of NO_READ_HOSTS) {
+		if (host === blocked || host.endsWith(`.${blocked}`)) return { publisher: blocked };
+	}
+	return null;
+}
+
 /** Convenience boolean for filter chains (sitemap, feeds, archive listings). */
 export function isSuppressed(article) {
 	return suppression(article) !== null;

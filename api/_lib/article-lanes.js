@@ -1,11 +1,8 @@
 // Extra lanes for the article extraction ladder (api/_lib/article-extract.js).
 // ---------------------------------------------------------------------------
-// When the publisher page and the reader service both come back empty, these
-// lanes recover the story from places we may lawfully read:
+// When the publisher page yields nothing we may lawfully read, these lanes
+// recover the story from places that are open to everyone:
 //
-//   wayback  , the Internet Archive's closest snapshot of the same URL. It
-//               carries the full body of a story that has since gone behind a
-//               paywall or been taken down.
 //   primary  , the SEC EDGAR filing (8-K press-release exhibit, 10-K, 10-Q,
 //               S-1) of the company the headline names. Public-domain primary
 //               source, fetched with the contact User-Agent SEC requires and
@@ -14,13 +11,16 @@
 //               aggregator. Each contributes only its own bounded feed
 //               description, attributed by name.
 //
+// There is no web-archive lane: a snapshot of a page the publisher blocked is
+// the same page reached by another route.
+//
 // Every network fetch goes through the shared SSRF guard (fetchSafePublicUrlPinned
 // validates all DNS answers, pins the socket, re-validates every redirect hop).
 // Siblings reads the in-process feed cache and fetches nothing. Whatever a lane
 // returns still passes through the standing excerpt limit in news-rights.js at
 // the HTTP boundary, same as every other rung.
 
-import { assertSafePublicUrl, fetchSafePublicUrlPinned } from './ssrf-guard.js';
+import { fetchSafePublicUrlPinned } from './ssrf-guard.js';
 import { getNews } from './news.js';
 import { excerptText, isSuppressed } from './news-rights.js';
 
@@ -61,42 +61,6 @@ async function fetchText(url, headers, accept) {
 		throw new Error(`unsupported content type: ${type.split(';')[0] || 'unknown'}`);
 	}
 	return resp.text();
-}
-
-// ── Wayback ────────────────────────────────────────────────────────────────
-
-/**
- * Turn the availability API's `closest` snapshot into the raw-capture URL
- * (`id_` serves the archived bytes without the Wayback toolbar rewrite).
- * Returns null unless the snapshot is genuinely a web.archive.org capture.
- */
-export function waybackRawUrl(closest, originalUrl) {
-	if (!closest?.available || !/^\d{14}$/.test(String(closest.timestamp))) return null;
-	let snap;
-	try {
-		snap = new URL(String(closest.url).replace(/^http:/, 'https:'));
-	} catch {
-		return null;
-	}
-	if (snap.hostname !== 'web.archive.org' || !snap.pathname.startsWith('/web/')) return null;
-	return `https://web.archive.org/web/${closest.timestamp}id_/${originalUrl}`;
-}
-
-export async function fetchViaWayback(url, extractParagraphs) {
-	await assertSafePublicUrl(url, { allowHttp: true });
-	const lookup = await fetchText(
-		`https://archive.org/wayback/available?url=${encodeURIComponent(url)}`,
-		{ accept: 'application/json', 'user-agent': LANE_USER_AGENT },
-		['json'],
-	);
-	const raw = waybackRawUrl(JSON.parse(lookup)?.archived_snapshots?.closest, url);
-	if (!raw) return { paragraphs: [], snapshot: null, html: null };
-	const html = await fetchText(
-		raw,
-		{ accept: 'text/html,application/xhtml+xml', 'user-agent': LANE_USER_AGENT },
-		['text/html', 'application/xhtml+xml'],
-	);
-	return { paragraphs: extractParagraphs(html), snapshot: raw, html };
 }
 
 // ── Primary documents: SEC EDGAR ───────────────────────────────────────────

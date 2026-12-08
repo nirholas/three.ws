@@ -7,56 +7,11 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-	paragraphsFromReaderMarkdown,
 	paragraphsFromFeed,
 	extractParagraphs,
 } from '../api/_lib/article-extract.js';
 import { enrichTickers } from '../api/_lib/news-coins.js';
-import { waybackRawUrl, filerPhrase, pickFiling, pickSiblings } from '../api/_lib/article-lanes.js';
-
-describe('paragraphsFromReaderMarkdown', () => {
-	const md = `Title: eToro Takes Strategic Stake in Extended
-
-URL Source: https://thedefiant.io/news/x
-
-Markdown Content:
-eToro has become a strategic investor in Extended, an onchain perpetual futures exchange, and said the round begins a partnership with Zengo, the self-custody wallet eToro acquired earlier this year.
-
-Extended said on X that eToro [is now a strategic investor](https://x.com/e) and that the partnership will focus on expanding access to global financial markets through next-generation on-chain infrastructure.
-
-Share
-Subscribe to our newsletter
-
-![hero image](https://cdn.example/img.png)
-
-*   Nav item one
-*   Nav item two`;
-
-	it('keeps real article prose', () => {
-		const paras = paragraphsFromReaderMarkdown(md);
-		expect(paras.length).toBe(2);
-		expect(paras[0]).toContain('strategic investor in Extended');
-	});
-
-	it('strips markdown link syntax, keeping the link text', () => {
-		const paras = paragraphsFromReaderMarkdown(md);
-		expect(paras[1]).toContain('is now a strategic investor');
-		expect(paras[1]).not.toContain('](');
-		expect(paras[1]).not.toContain('https://x.com');
-	});
-
-	it('drops images, nav lists, and subscribe/share chrome', () => {
-		const joined = paragraphsFromReaderMarkdown(md).join(' ');
-		expect(joined).not.toContain('hero image');
-		expect(joined).not.toContain('Nav item');
-		expect(joined).not.toMatch(/subscribe/i);
-	});
-
-	it('returns nothing for a page that is all chrome', () => {
-		const chrome = `Markdown Content:\n*   Home\n*   About\n\nShare\n\nSubscribe`;
-		expect(paragraphsFromReaderMarkdown(chrome)).toEqual([]);
-	});
-});
+import { filerPhrase, pickFiling, pickSiblings } from '../api/_lib/article-lanes.js';
 
 describe('paragraphsFromFeed', () => {
 	it('coalesces a feed body into readable paragraphs', () => {
@@ -87,26 +42,6 @@ describe('enrichTickers', () => {
 		// EXTENDED / ZENGO / ETORO are not in TICKER_COIN_IDS — no network call.
 		expect(await enrichTickers(['EXTENDED', 'ZENGO'])).toEqual([]);
 		expect(await enrichTickers([])).toEqual([]);
-	});
-});
-
-describe('wayback lane', () => {
-	const closest = { available: true, status: '200', timestamp: '20240105123000', url: 'http://web.archive.org/web/20240105123000/https://publisher.example/story' };
-
-	it('builds the raw-capture URL from a real web.archive.org snapshot', () => {
-		expect(waybackRawUrl(closest, 'https://publisher.example/story')).toBe(
-			'https://web.archive.org/web/20240105123000id_/https://publisher.example/story',
-		);
-	});
-
-	it('refuses a snapshot that is not served from web.archive.org', () => {
-		expect(waybackRawUrl({ ...closest, url: 'http://169.254.169.254/web/20240105123000/x' }, 'https://publisher.example/story')).toBeNull();
-		expect(waybackRawUrl({ ...closest, url: 'https://web.archive.org.evil.example/web/1/x' }, 'https://publisher.example/story')).toBeNull();
-	});
-
-	it('returns null when nothing is archived or the timestamp is malformed', () => {
-		expect(waybackRawUrl(undefined, 'https://publisher.example/story')).toBeNull();
-		expect(waybackRawUrl({ ...closest, timestamp: 'x' }, 'https://publisher.example/story')).toBeNull();
 	});
 });
 

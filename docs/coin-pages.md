@@ -594,11 +594,11 @@ exposure, with direction), whether it is priced in, the horizon, and a required
 counter-argument (a read without one is discarded; the extractive fallback
 carries no trading read). Publishers that block server fetches degrade through an
 honest ladder ([`api/_lib/article-extract.js`](../api/_lib/article-extract.js)):
-page extraction → a reader service → the Internet Archive snapshot of the same
-URL → the SEC EDGAR filing the headline names → other outlets' coverage of the
+page extraction (as the honest `three.ws-news` client, honoring robots.txt and
+noarchive/nosnippet) → the SEC EDGAR filing the headline names → other outlets' coverage of the
 same story → the publisher's own feed body (`content:encoded`) → a labelled
-preview with a read-at-source CTA. Recovered text carries a badge ("full text
-recovered", "from web archive", "from SEC filing", "from other outlets") and
+preview with a read-at-source CTA. Recovered text carries a badge ("from SEC filing",
+"from other outlets") and
 links its sources. Never a dead end, never fabricated text.
 
 ### `/markets/digest` — the day in stories, not headlines

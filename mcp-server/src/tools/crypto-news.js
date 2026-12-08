@@ -77,8 +77,8 @@ export function buildCryptoNewsTool() {
 // ── news_resolve ───────────────────────────────────────────────────────────
 // Resolve one article URL into a bounded excerpt, our own analysis, and a
 // structured trading read, through GET /api/news/article. That endpoint walks
-// the extraction ladder (page, reader, Wayback, SEC EDGAR, sibling coverage,
-// publisher feed, preview) and enforces the standing excerpt limit, so this
+// the extraction ladder (robots.txt-permitted page, SEC EDGAR, sibling
+// coverage, publisher feed, preview) and enforces the standing excerpt limit, so this
 // tool never returns a publisher's full body.
 
 const RESOLVE_NAME = 'news_resolve';

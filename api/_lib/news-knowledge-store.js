@@ -1,7 +1,7 @@
 // news-knowledge-store — the durable memory the 3D agents read crypto from.
 //
-// Every time the reader fully extracts and analyzes a story, the enriched
-// record lands here: the full article body, the AI summary + key points,
+// Every time the reader extracts and analyzes a story, the enriched
+// record lands here: a bounded lead excerpt of the article, the AI summary + key points,
 // sentiment, detected tickers with their live market snapshot, and the named
 // entities (orgs, people, projects) the story is about. This is a permanent,
 // queryable knowledge base — distinct from the GCS archive (append-only feed
@@ -21,6 +21,15 @@
 
 import { sql } from './db.js';
 import { databaseConfigured } from './env.js';
+import { excerptParagraphs } from './news-rights.js';
+import { truncateChars } from './safe-text.js';
+
+// The knowledge base keeps what the reader may quote, never the publisher's
+// body: paragraphs are bounded to the standing excerpt, and our own analysis
+// (summary, key points) to a few short lines.
+const SUMMARY_MAX_CHARS = 400;
+const KEY_POINTS_MAX = 3;
+const KEY_POINT_MAX_CHARS = 140;
 
 export function knowledgeStoreEnabled() {
 	return databaseConfigured();
@@ -98,9 +107,13 @@ export async function recordExtraction(record) {
 	const tickers = Array.isArray(record.tickers) ? record.tickers.slice(0, 12).map(pgSafeText) : [];
 	const entities = Array.isArray(record.entities) ? record.entities.slice(0, 24).map(pgSafeText) : [];
 	const text = (v) => pgSafeText(v || null);
+	const excerpt = excerptParagraphs(record.paragraphs);
 	const doc = {
-		paragraphs: Array.isArray(record.paragraphs) ? record.paragraphs.slice(0, 60) : [],
-		key_points: Array.isArray(record.key_points) ? record.key_points.slice(0, 6) : [],
+		paragraphs: excerpt.paragraphs,
+		excerpt_truncated: Boolean(record.excerpt_truncated) || excerpt.truncated,
+		key_points: (Array.isArray(record.key_points) ? record.key_points : [])
+			.slice(0, KEY_POINTS_MAX)
+			.map((k) => truncateChars(k, KEY_POINT_MAX_CHARS)),
 		coins: Array.isArray(record.coins) ? record.coins : [],
 		entities,
 		topics: Array.isArray(record.topics) ? record.topics.slice(0, 12) : [],
@@ -119,7 +132,7 @@ export async function recordExtraction(record) {
 				 ${text(record.author)}, ${text(record.image)}, ${iso(record.published_at)},
 				 ${record.extraction || 'preview'}, ${record.sentiment || null},
 				 ${record.analysis_provider || null}, ${tickers}::text[], ${entities}::text[],
-				 ${text((record.summary || '').slice(0, 2000))}, ${record.content_chars || 0},
+				 ${text(truncateChars(record.summary || '', SUMMARY_MAX_CHARS))}, ${record.content_chars || 0},
 				 ${pgSafeJson(doc)}::jsonb, now())
 			on conflict (id) do update set
 				url = excluded.url,

@@ -1,10 +1,10 @@
 // GET /api/news/article?url=<article url>&title=&source=
 // ---------------------------------------------------------------------------
-// Rich article detail for the /markets/news reader. Runs the full extraction
-// ladder (publisher page → Jina Reader → Wayback → SEC EDGAR → sibling coverage →
-// publisher feed → preview, in
-// api/_lib/article-extract.js), so a Cloudflare-blocked publisher still yields
-// the full story instead of a one-line teaser. Layers analysis on top:
+// Rich article detail for the /markets/news reader. Serves only links that came
+// out of an ingested feed (anything else is 404 not_in_feed), never a publisher
+// on the no-read list (410), and runs the extraction ladder (publisher page that
+// robots.txt allows → SEC EDGAR → sibling coverage → publisher feed → preview,
+// in api/_lib/article-extract.js). Layers analysis on top:
 //   • paragraphs      BOUNDED lead excerpt of the publisher's body (see
 //                     api/_lib/news-rights.js — we quote the lead and link out;
 //                     the full body is never served from three.ws)
@@ -19,9 +19,10 @@
 //   • coins           live price + 7d sparkline for each mapped ticker
 //   • related         live related coverage from the native aggregator
 //
-// Every fully-extracted, analyzed story is recorded to the durable news
-// knowledge base (api/_lib/news-knowledge-store.js) — the corpus the 3D agents
-// read crypto from — which also serves as a cross-instance cache so a story is
+// Every extracted, analyzed story is recorded to the durable news knowledge base
+// (api/_lib/news-knowledge-store.js), the corpus the 3D agents read crypto from.
+// The record holds the bounded excerpt, our analysis and the metadata, never the
+// publisher's full body. It also serves as a cross-instance cache so a story is
 // only pulled from the (rate-limited, blockable) publisher once.
 //
 // The LLM layer is optional by design — when no provider key is present the
@@ -35,7 +36,7 @@ import { llmComplete, llmConfigured } from '../_lib/llm.js';
 import { extractArticle } from '../_lib/article-extract.js';
 import { enrichTickers } from '../_lib/news-coins.js';
 import { recordExtraction, getExtraction } from '../_lib/news-knowledge-store.js';
-import { suppression, excerptParagraphs, excerptText } from '../_lib/news-rights.js';
+import { suppression, readRestriction, excerptParagraphs, excerptText } from '../_lib/news-rights.js';
 import { truncateChars } from '../_lib/safe-text.js';
 
 const CACHE_TTL_MS = 30 * 60_000;
@@ -85,7 +86,7 @@ async function llmAnalyze(content, title, source) {
 	try {
 		const { text, provider } = await llmComplete({
 			system: 'You are a crypto news analyst. Respond only with valid JSON, no markdown fence. Base every claim on the article text; if the story names no tradable asset, return an empty assets array.',
-			user: `Analyze this article. Respond as {"summary": "...2-3 sentence summary...", "key_points": ["...", "..."], "sentiment": "bullish|bearish|neutral", "entities": ["organizations, people, and projects the story is about"], "topics": ["1-3 word themes"], "assets": [{"symbol": "TICKER", "exposure": "${EXPOSURES.join('|')}", "direction": "${DIRECTIONS.join('|')}"}], "priced_in": "${PRICED_IN.join('|')}", "priced_in_reason": "one sentence on why", "horizon": "${HORIZONS.join('|')}", "counter": "the strongest argument against the obvious read of this news"}. "counter" is required and must be a real counter-argument, not a restatement.\n\nTitle: ${title}\nSource: ${source}\n\n${content.slice(0, 6000)}`,
+			user: `Analyze this article. Respond as {"summary": "...2-3 sentence summary, under 400 characters...", "key_points": ["...", "..."], "sentiment": "bullish|bearish|neutral", "entities": ["organizations, people, and projects the story is about"], "topics": ["1-3 word themes"], "assets": [{"symbol": "TICKER", "exposure": "${EXPOSURES.join('|')}", "direction": "${DIRECTIONS.join('|')}"}], "priced_in": "${PRICED_IN.join('|')}", "priced_in_reason": "one sentence on why", "horizon": "${HORIZONS.join('|')}", "counter": "the strongest argument against the obvious read of this news"}. "counter" is required and must be a real counter-argument, not a restatement.\n\nTitle: ${title}\nSource: ${source}\n\n${content.slice(0, 6000)}`,
 			maxTokens: 1100,
 			timeoutMs: 18_000,
 			track: { tool: 'news_article' },
@@ -94,8 +95,8 @@ async function llmAnalyze(content, title, source) {
 		if (!parsed.summary) return null;
 		const list = (v, n, cap) => (Array.isArray(v) ? v : []).map((p) => truncateChars(p, cap)).filter(Boolean).slice(0, n);
 		return {
-			summary: truncateChars(parsed.summary, 1200),
-			key_points: list(parsed.key_points, 5, 300),
+			summary: truncateChars(parsed.summary, ANALYSIS_SUMMARY_CHARS),
+			key_points: list(parsed.key_points, KEY_POINTS_MAX, KEY_POINT_CHARS),
 			entities: list(parsed.entities, 12, 80),
 			topics: list(parsed.topics, 8, 40),
 			sentiment: ['bullish', 'bearish', 'neutral'].includes(parsed.sentiment) ? parsed.sentiment : 'neutral',
@@ -108,12 +109,14 @@ async function llmAnalyze(content, title, source) {
 }
 
 // The fallback when no LLM provider answers. Unlike the LLM path, this one is
-// EXTRACTIVE — its summary and key points are the publisher's own sentences,
+// EXTRACTIVE: its summary and key points are the publisher's own sentences,
 // not new prose. So it is held to the same quotation budget as the excerpt:
 // a bounded lead, and a few short representative sentences. Without these
 // bounds the "analysis" would quietly become a second copy of the article.
-const HEURISTIC_KEY_POINTS = 3;
-const HEURISTIC_POINT_CHARS = 200;
+// Both paths share one bound: a short summary and three one-line key points.
+const ANALYSIS_SUMMARY_CHARS = 400;
+const KEY_POINTS_MAX = 3;
+const KEY_POINT_CHARS = 140;
 
 function heuristicAnalyze(paragraphs, title) {
 	const lead = paragraphs.slice(0, 3).join(' ');
@@ -135,9 +138,9 @@ function heuristicAnalyze(paragraphs, title) {
 		.sort((a, b) => b.score - a.score);
 	const key_points = [];
 	for (const { s } of scored) {
-		if (key_points.length >= HEURISTIC_KEY_POINTS) break;
+		if (key_points.length >= KEY_POINTS_MAX) break;
 		if (key_points.some((k) => k.slice(0, 60) === s.slice(0, 60))) continue;
-		key_points.push(s.length > HEURISTIC_POINT_CHARS ? `${truncateChars(s, HEURISTIC_POINT_CHARS).trimEnd()}…` : s);
+		key_points.push(s.length > KEY_POINT_CHARS ? `${truncateChars(s, KEY_POINT_CHARS).trimEnd()}…` : s);
 	}
 	const lex = lexiconSentiment(`${title} ${lead}`);
 	const sentiment = lex.label.includes('positive') ? 'bullish' : lex.label.includes('negative') ? 'bearish' : 'neutral';
@@ -147,19 +150,20 @@ function heuristicAnalyze(paragraphs, title) {
 // ── Rights boundary ──────────────────────────────────────────────────────────
 
 /**
- * The public shape of an extraction. The extraction ladder and the knowledge
- * base hold the full body because the analysis layer and the agents' RAG corpus
- * need it; the HTTP response does NOT get it. `paragraphs` is capped to a lead
- * excerpt here, at the one place every response passes through, so no caller —
- * reader, cached record, or third party hitting the endpoint directly — can
- * obtain the publisher's article body from us.
+ * The public shape of an extraction. Only the extraction ladder and the LLM
+ * call ever see the full body, and only in memory. `paragraphs` is capped to a
+ * lead excerpt here as well, at the one place every response passes through
+ * (including cached and stored records), so no caller can obtain the
+ * publisher's article body from us.
  */
 function publicView(value) {
 	const { paragraphs, truncated } = excerptParagraphs(value.paragraphs);
 	return {
 		...value,
 		paragraphs,
-		excerpt_truncated: truncated,
+		// `value.excerpt_truncated` remembers a cut made before the body was
+		// dropped (the stored record only ever holds the excerpt).
+		excerpt_truncated: Boolean(value.excerpt_truncated) || truncated,
 		// Where the rest of the story lives. The reader renders this as the
 		// primary call to action whenever the body was truncated.
 		full_text_url: value.url,
@@ -194,11 +198,16 @@ export default wrap(async (req, res) => {
 	}
 	const target = parsed.toString();
 
-	// Withdrawn publisher (or a taken-down story reached by its link) — refuse
+	// Withdrawn publisher (or a taken-down story reached by its link): refuse
 	// before fetching anything. 410: the resource is permanently gone from here.
 	const sup = suppression({ url: target });
 	if (sup) {
 		return error(res, 410, 'removed', `Coverage from ${sup.publisher || 'this publisher'} is no longer available on three.ws.`);
+	}
+	// A subscription publisher we never read: nothing is looked up or fetched.
+	const noRead = readRestriction(target);
+	if (noRead) {
+		return error(res, 410, 'not_readable', `three.ws does not read articles from ${noRead.publisher}. Open the story at the publisher.`);
 	}
 
 	const cacheHeaders = { 'cache-control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=3600' };
@@ -218,52 +227,62 @@ export default wrap(async (req, res) => {
 		build = buildArticle(target, params).finally(() => _inflight.delete(target));
 		_inflight.set(target, build);
 	}
-	return json(res, 200, publicView(await build), cacheHeaders);
+	const value = await build;
+	if (!value) {
+		return error(res, 404, 'not_in_feed', 'That link is not a story from the three.ws news feed, so it is not read.');
+	}
+	return json(res, 200, publicView(value), cacheHeaders);
 });
 
 async function buildArticle(target, params) {
 	const id = articleId(target);
 
-	// Durable cache: a prior instance may have already done the expensive full
-	// extraction. Reuse it when it carries real body text — never re-hammer a
-	// rate-limited publisher for a story we already know in full.
+	// Durable cache: a prior instance may have already read this page. Reuse it
+	// when it carries real body text, so a rate-limited publisher is never
+	// re-fetched for a story we already hold. Only direct page reads qualify:
+	// a row from before the reader-service and web-archive rungs were removed
+	// is read again through the current ladder.
 	const stored = await getExtraction(id).catch(() => null);
-	if (stored && ['page', 'reader', 'wayback'].includes(stored.extraction) && stored.content_chars > 400) {
+	if (stored && stored.extraction === 'page' && stored.content_chars > 400) {
 		_cache.set(target, { value: stored, expiresAt: Date.now() + CACHE_TTL_MS });
 		return stored;
 	}
 
-	// The publisher's own feed copy — trusted metadata, and (for feeds that
-	// ship content:encoded) a fuller body. Looked up first so a bot-blocked
-	// page fetch still has a fallback body, never a dead end.
+	// The publisher's own feed copy: trusted metadata, and (for feeds that ship
+	// content:encoded) a fuller body. The reader only serves links that came out
+	// of an ingested feed, so a caller cannot use this public endpoint to fetch
+	// an arbitrary URL or mint a knowledge row with a headline of its choosing.
 	const feedCopy = await findArticle({ link: target }).catch(() => null);
+	if (!feedCopy) return null;
 
-	// Run the extraction ladder: page → reader → wayback → primary → siblings →
-	// feed → preview.
-	const { paragraphs, extraction, blocked_reason, html, lane_sources } = await extractArticle(target, {
-		feedContentText: feedCopy?.content_text || null,
-		title: (params.get('title') || '').trim().slice(0, 300) || feedCopy?.title || null,
-		publishedAt: feedCopy?.pub_date || null,
+	// Run the extraction ladder: page, primary, siblings, feed, preview.
+	const { paragraphs: body, extraction, blocked_reason, html, lane_sources } = await extractArticle(target, {
+		feedContentText: feedCopy.content_text || null,
+		title: feedCopy.title || (params.get('title') || '').trim().slice(0, 300) || null,
+		publishedAt: feedCopy.pub_date || null,
 	});
 
 	const title =
+		feedCopy.title ||
 		(params.get('title') || '').trim().slice(0, 300) ||
 		(html && metaContent(html, ['og:title', 'twitter:title'])) ||
-		feedCopy?.title ||
 		(html && stripHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '')) ||
 		'Untitled';
 	const source =
+		feedCopy.source ||
 		(params.get('source') || '').trim().slice(0, 80) ||
 		(html && metaContent(html, ['og:site_name'])) ||
-		feedCopy?.source ||
 		new URL(target).hostname.replace(/^www\./, '');
 
-	const content = paragraphs.join('\n').slice(0, 8000);
+	// The full body lives only in this function: the analysis reads it, the
+	// stored and returned record keep the bounded excerpt.
+	const content = body.join('\n').slice(0, 8000);
 	const analysis =
 		(content.length > 300 ? await llmAnalyze(content, title, source) : null) ||
-		heuristicAnalyze(paragraphs.length ? paragraphs : [feedCopy?.description || title], title);
+		heuristicAnalyze(body.length ? body : [feedCopy.description || title], title);
+	const excerpt = excerptParagraphs(body);
 
-	const tickers = extractTickers(`${title} ${content.slice(0, 2000)} ${feedCopy?.description || ''}`);
+	const tickers = extractTickers(`${title} ${content.slice(0, 2000)} ${feedCopy.description || ''}`);
 
 	// Live market snapshot for the mapped tickers, and related coverage — both
 	// optional, fetched together so neither blocks the other.
@@ -275,7 +294,7 @@ async function buildArticle(target, params) {
 				const rel = await getNews({ q: relatedQuery, limit: 7, curated: true });
 				let out = rel.articles.filter((a) => a.link !== target).slice(0, 6);
 				if (!out.length) {
-					const fallback = await getNews({ category: feedCopy?.category, limit: 7, curated: true });
+					const fallback = await getNews({ category: feedCopy.category, limit: 7, curated: true });
 					out = fallback.articles.filter((a) => a.link !== target).slice(0, 6);
 				}
 				return out;
@@ -290,20 +309,21 @@ async function buildArticle(target, params) {
 		url: target,
 		title,
 		source,
-		image: (html && metaContent(html, ['og:image', 'twitter:image'])) || feedCopy?.image || null,
-		author: (html && metaContent(html, ['author', 'article:author', 'twitter:creator'])) || feedCopy?.author || null,
+		image: (html && metaContent(html, ['og:image', 'twitter:image'])) || feedCopy.image || null,
+		author: (html && metaContent(html, ['author', 'article:author', 'twitter:creator'])) || feedCopy.author || null,
 		published_at:
 			(html && metaContent(html, ['article:published_time', 'og:article:published_time', 'date'])) ||
-			feedCopy?.pub_date ||
+			feedCopy.pub_date ||
 			null,
 		description:
 			(html && metaContent(html, ['og:description', 'description', 'twitter:description'])) ||
-			feedCopy?.description ||
+			feedCopy.description ||
 			null,
-		extraction, // 'page' | 'reader' | 'wayback' | 'primary' | 'siblings' | 'feed' | 'preview'
-		lane_sources, // where a wayback/primary/siblings read came from, [] otherwise
+		extraction, // 'page' | 'primary' | 'siblings' | 'feed' | 'preview'
+		lane_sources, // where a primary/siblings read came from, [] otherwise
 		blocked_reason: extraction === 'preview' ? blocked_reason : null,
-		paragraphs,
+		paragraphs: excerpt.paragraphs,
+		excerpt_truncated: excerpt.truncated,
 		content_chars: content.length,
 		tickers,
 		coins,
@@ -314,7 +334,7 @@ async function buildArticle(target, params) {
 		sentiment: analysis.sentiment,
 		trading: analysis.trading,
 		analysis_provider: analysis.provider,
-		market_context: feedCopy?.market_context || null,
+		market_context: feedCopy.market_context || null,
 		related,
 		fetched_at: new Date().toISOString(),
 	};

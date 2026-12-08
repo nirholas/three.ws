@@ -6,7 +6,7 @@
 // 302 the server into 169.254.169.254 or another internal address and the
 // response text flowed back to the caller (and into the news knowledge base).
 //
-// Both fetch rungs must now go through the platform pinned guard
+// Every fetch rung must go through the platform pinned guard
 // (fetchSafePublicUrlPinned / assertSafePublicUrl in api/_lib/ssrf-guard.js),
 // which validates every DNS answer, pins the socket to the checked IP, and
 // re-validates every redirect hop. These tests fail if a raw
@@ -22,8 +22,8 @@ vi.mock('../api/_lib/ssrf-guard.js', () => ({
 	assertSafePublicUrl: (...args) => assertSafe(...args),
 }));
 
-import { fetchArticleHtml, fetchViaReader, extractParagraphs } from '../api/_lib/article-extract.js';
-import { fetchViaWayback, fetchPrimaryFiling, LANE_USER_AGENT } from '../api/_lib/article-lanes.js';
+import { fetchArticleHtml, extractParagraphs } from '../api/_lib/article-extract.js';
+import { fetchPrimaryFiling, LANE_USER_AGENT } from '../api/_lib/article-lanes.js';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -36,7 +36,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe('fetchArticleHtml (rung 1)', () => {
+describe('fetchArticleHtml (page rung)', () => {
 	it('fetches only through the pinned guard, never raw fetch', async () => {
 		const rawFetch = vi.fn();
 		vi.stubGlobal('fetch', rawFetch);
@@ -84,69 +84,9 @@ describe('fetchArticleHtml (rung 1)', () => {
 	});
 });
 
-describe('fetchViaReader (rung 2)', () => {
-	it('validates the target BEFORE handing it to the reader service', async () => {
-		assertSafe.mockResolvedValueOnce(undefined);
-		pinned.mockResolvedValueOnce(
-			new Response('Markdown Content:\n\nA perfectly ordinary paragraph of article prose, long enough to keep.', {
-				status: 200,
-			}),
-		);
-
-		await fetchViaReader('https://publisher.example/story');
-
-		expect(assertSafe).toHaveBeenCalledWith('https://publisher.example/story');
-		expect(pinned).toHaveBeenCalledTimes(1);
-		expect(pinned.mock.calls[0][0]).toBe('https://r.jina.ai/https://publisher.example/story');
-		expect(pinned.mock.calls[0][2]).toEqual({ maxBytes: MAX_BYTES });
-	});
-
-	it('never calls the reader service for a rejected target', async () => {
-		assertSafe.mockRejectedValueOnce(
-			Object.assign(new Error('url is not a valid URL'), { code: 'ssrf_blocked' }),
-		);
-
-		await expect(fetchViaReader('http://127.0.0.1:8080/internal')).rejects.toThrow();
-		expect(pinned).not.toHaveBeenCalled();
-	});
-});
-
 const json = (body) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 const html = (body) => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } });
 const PAGE = `<article><p>${'The archived story body is long enough to count as a real paragraph. '.repeat(2)}</p></article>`;
-
-describe('wayback lane', () => {
-	it('validates the target, then fetches lookup and snapshot only through the pinned guard', async () => {
-		const rawFetch = vi.fn();
-		vi.stubGlobal('fetch', rawFetch);
-		pinned
-			.mockResolvedValueOnce(json({ archived_snapshots: { closest: { available: true, timestamp: '20240105123000', url: 'http://web.archive.org/web/20240105123000/https://publisher.example/story' } } }))
-			.mockResolvedValueOnce(html(PAGE));
-
-		const out = await fetchViaWayback('https://publisher.example/story', extractParagraphs);
-
-		expect(assertSafe).toHaveBeenCalledWith('https://publisher.example/story', { allowHttp: true });
-		expect(pinned.mock.calls[0][0]).toContain('https://archive.org/wayback/available?url=');
-		expect(pinned.mock.calls[1][0]).toBe('https://web.archive.org/web/20240105123000id_/https://publisher.example/story');
-		expect(pinned.mock.calls[1][2]).toEqual({ maxBytes: MAX_BYTES });
-		expect(rawFetch).not.toHaveBeenCalled();
-		expect(out.paragraphs.length).toBe(1);
-		expect(out.html).toContain('archived story body');
-	});
-
-	it('does not touch the archive for a target the guard rejects', async () => {
-		assertSafe.mockRejectedValueOnce(new Error('blocked'));
-		await expect(fetchViaWayback('http://169.254.169.254/x', extractParagraphs)).rejects.toThrow('blocked');
-		expect(pinned).not.toHaveBeenCalled();
-	});
-
-	it('returns no paragraphs and no snapshot fetch when nothing is archived', async () => {
-		pinned.mockResolvedValueOnce(json({ archived_snapshots: {} }));
-		const out = await fetchViaWayback('https://publisher.example/story', extractParagraphs);
-		expect(out).toEqual({ paragraphs: [], snapshot: null, html: null });
-		expect(pinned).toHaveBeenCalledTimes(1);
-	});
-});
 
 describe('primary lane (SEC EDGAR)', () => {
 	it('searches and fetches the filing through the guard with the SEC contact User-Agent, caching by accession', async () => {

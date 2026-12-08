@@ -28,19 +28,26 @@ The cap is not a UI preference. It is enforced server-side in [`api/_lib/news-ri
 - `api/_lib/news.js` — `getNews()`, which every list payload, the RSS mirror, and the coin rails flow through
 - `api/cron/news-archive-append.js` — capped at capture, so new archive rows never hold a body
 
-The extraction ladder still fetches the full text internally: the LLM needs the whole article to summarize it accurately, and the agents' grounding corpus reasons over it server-side. What changes is that the full text never reaches a response.
+The extraction ladder still reads the full text in memory: the LLM needs the whole article to summarize it accurately. What changes is that the full text is never stored and never reaches a response. The durable knowledge base ([`api/_lib/news-knowledge-store.js`](../api/_lib/news-knowledge-store.js)) bounds what it writes the same way: the excerpt, a summary of at most 400 characters and at most 3 key points of 140 characters.
 
-## Extraction lanes
+## How the reader fetches
 
-When a publisher page and the reader service both come back empty, the ladder in [`api/_lib/article-extract.js`](../api/_lib/article-extract.js) tries the lanes in [`api/_lib/article-lanes.js`](../api/_lib/article-lanes.js), in this order:
+The reader is an honest client. It identifies itself as `three.ws-news` (never as a browser), and the ladder in [`api/_lib/article-extract.js`](../api/_lib/article-extract.js) applies these limits before it keeps a word of a publisher's page:
+
+- **No-read publishers.** `NO_READ_HOSTS` in `news-rights.js` lists subscription publishers (FT, NYT, WSJ, Barron's, Bloomberg, The Economist) whose article pages are never fetched by any rung. Their headlines and feed excerpts stay in the feed, `/api/news/article` answers `410 not_readable`, and the reader sends the visitor to the publisher.
+- **robots.txt.** The host's robots.txt is read once per hour and obeyed: the group naming `three.ws-news` wins over `*`, the longest matching rule wins, a missing file (4xx) allows, and an unreachable one (5xx or a network error) is treated as a full disallow.
+- **noarchive / nosnippet.** A page that asks for either, in a `robots`, `googlebot`, `bingbot` or `three.ws-news` meta tag or in `X-Robots-Tag`, yields nothing at all: no body, no page metadata, headline only.
+- **Feed-only.** `/api/news/article` only reads links that came out of an ingested feed. Anything else is `404 not_in_feed`.
+- **No proxy rungs.** There is no reader-service rung and no web-archive rung. A publisher that blocks the reader has said no, and fetching the same page through someone else's IP is routing around that answer.
+
+When the publisher page yields nothing, the ladder falls to the lanes in [`api/_lib/article-lanes.js`](../api/_lib/article-lanes.js), in this order:
 
 | Lane | Source | Notes |
 |---|---|---|
-| `wayback` | The Internet Archive's closest snapshot of the same URL | Needs at least 3 paragraphs and more text than the live page |
 | `primary` | The SEC EDGAR filing (8-K exhibit, 10-K, 10-Q, S-1) of the company the headline names | Contact User-Agent (`SEC_CONTACT_EMAIL`, default `support@three.ws`), throttled to 8 requests/second, cached by accession |
 | `siblings` | Other outlets covering the same story, from the native feed | Each contributes only its own bounded feed description, attributed by name |
 
-Every network fetch goes through the SSRF guard, and the lane used is reported as `extraction` and `lane_sources` on `/api/news/article` and the `news_resolve` MCP tool. The excerpt cap above applies to every lane identically: a lane widens what we can read and analyze, never what a response quotes.
+Then the publisher's own feed body (`feed`), then an honest `preview`. Every network fetch goes through the SSRF guard, and the lane used is reported as `extraction` and `lane_sources` on `/api/news/article` and the `news_resolve` MCP tool. The excerpt cap above applies to every lane identically: a lane widens what we can read and analyze, never what a response quotes.
 
 ## Withdrawn stories and publishers
 

@@ -56,7 +56,6 @@ function skeletonHtml(seed) {
 }
 
 const LANE_BADGES = {
-	wayback: ['from web archive', 'The publisher page is unavailable; this text comes from the Internet Archive snapshot of the same URL'],
 	primary: ['from SEC filing', 'Built from the SEC EDGAR filing of the company named in the headline'],
 	siblings: ['from other outlets', 'The publisher page is unavailable; this is how other outlets covered the same story'],
 };
@@ -75,8 +74,6 @@ function bylineHtml(a) {
 	);
 	if (a.extraction === 'feed') {
 		parts.push(`<span class="art-badge" title="The publisher blocks page fetches; this text comes from their own RSS feed">via publisher feed</span>`);
-	} else if (a.extraction === 'reader') {
-		parts.push(`<span class="art-badge" title="The publisher blocks direct fetches; the full text was recovered through a reader service">full text recovered</span>`);
 	} else if (LANE_BADGES[a.extraction]) {
 		const [label, hint] = LANE_BADGES[a.extraction];
 		parts.push(`<span class="art-badge" title="${esc(hint)}">${esc(label)}</span>`);
@@ -224,7 +221,7 @@ function tradingReadHtml(a) {
 		</section>`;
 }
 
-// Outlets or documents a wayback / primary / siblings read was assembled from.
+// Outlets or documents a primary / siblings read was assembled from.
 function laneSourcesHtml(a) {
 	const src = (a.lane_sources || []).filter((s) => s?.url && /^https?:\/\//.test(s.url));
 	if (!src.length) return '';
