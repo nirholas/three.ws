@@ -1229,7 +1229,7 @@ Returns the retargeted three.js `AnimationClip` JSON (or a baked animated GLB) p
 
 ### `generate_garment`
 
-Turn a text prompt ("a red varsity jacket") into a rigged, wearable garment published to the three.ws wardrobe catalog: reference image (Vertex image lane) → PBR mesh (self-host GPU fleet) → skinned to the canonical humanoid skeleton with full-body context (`model-rig`) → validated against every rule in `specs/GARMENT_MANIFEST.md`, including the 60% bind-coverage gate, before publish. Asynchronous (about 7 minutes); poll with `garment_status`.
+Turn a text prompt ("a red varsity jacket") into a rigged, wearable garment for the three.ws wardrobe: reference image (Vertex image lane) → PBR mesh (self-host GPU fleet) → skinned to the canonical humanoid skeleton with full-body context (`model-rig`) → fit-checked for its slot (skin weight on the bones the slot hangs from, the slot's triangle and texture budget) and validated against every rule in `specs/GARMENT_MANIFEST.md`, including the 60% bind-coverage gate. A garment that fails a check is never saved anywhere public. Asynchronous (about 7 minutes); poll with `garment_status`.
 
 ```json
 {
@@ -1243,11 +1243,11 @@ Turn a text prompt ("a red varsity jacket") into a rigged, wearable garment publ
 }
 ```
 
-Returns `{ job_id, status, eta_seconds }`. The finished garment appears in the public catalog automatically and attaches to any humanoid avatar via the additive wardrobe (`docs/avatar-wardrobe.md`). Requires `GCP_GARMENT_FORGE_URL` on the deployment — errors with `-32001` if unset. Also reachable outside MCP via `POST /api/garment-forge`.
+Returns `{ job_id, status, eta_seconds, review_url }`. A finished garment is staged, not listed: the user opens `review_url` (`/wardrobe?job=<id>`), sees it worn on an avatar, and adds it to the public catalog or discards it (see `docs/avatar-wardrobe.md`). Refused with `-32602` before anything is charged or started: an unknown slot (`invalid_slot`), an empty or overlong prompt (`invalid_prompt`), a thing that is not worn (`not_wearable`), a garment for another slot (`slot_mismatch`, with `suggested_slot`), and a prompt the Forge content check flags (`content_blocked`). Requires `GCP_GARMENT_FORGE_URL` and `GCP_RECONSTRUCTION_KEY` on the deployment; errors with `-32001` if either is unset. Also reachable outside MCP via `POST /api/garment-forge`.
 
 ### `garment_status`
 
-Poll a `generate_garment` job. While running, reports the pipeline stage (`image → mesh → compose → rig → extract → validate → publish`); when done, returns the published `glb_url`, `manifest_url`, thumbnail, measured bind `coverage`, and the occluded body regions.
+Poll a `generate_garment` job. While running, reports the pipeline stage (`image → mesh → compose → rig → extract → validate → save`); when done, returns the `glb_url`, `manifest_url`, thumbnail, measured bind `coverage`, the occluded body regions, whether it is `published`, and the `review_url`. A failed job names the step that failed and whether the wording is the cause.
 
 ```json
 {
