@@ -121,9 +121,22 @@ export function trustedPqKeys() {
 	return keys;
 }
 
-/** The verification policy server-side verifiers pass to the pure cores. */
-export function pqVerifyPolicy() {
-	return { keys: trustedPqKeys(), require: env.PQ_COSIGN_REQUIRED };
+/**
+ * Purposes whose attestations live only with the buyer. The server never keeps
+ * a vanity receipt (its serverSeed is key-equivalent) and keeps only public
+ * metadata for a certificate, so the ones issued before the co-signing key was
+ * bound can never be backfilled. PQ_COSIGN_REQUIRED therefore covers every
+ * attestation the platform holds, and these stay "checked when present": a
+ * co-signature that is there must verify, a missing one is reported, not fatal.
+ */
+export const BUYER_HELD_PQ_PURPOSES = Object.freeze(['vanity-receipt', 'vanity-certificate']);
+
+/**
+ * The verification policy server-side verifiers pass to the pure cores.
+ * `buyerHeld` is for the BUYER_HELD_PQ_PURPOSES surfaces.
+ */
+export function pqVerifyPolicy({ buyerHeld = false } = {}) {
+	return { keys: trustedPqKeys(), require: buyerHeld ? false : env.PQ_COSIGN_REQUIRED };
 }
 
 /** Evaluate an envelope's co-signature under the server policy. */
@@ -156,6 +169,7 @@ export function publishedPqKeysDocument() {
 		alg: PQ_COSIGN_ALG,
 		spec: 'https://three.ws/docs/post-quantum',
 		required: env.PQ_COSIGN_REQUIRED,
+		notRequiredFor: [...BUYER_HELD_PQ_PURPOSES],
 		keys,
 	};
 }

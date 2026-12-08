@@ -2120,7 +2120,11 @@ async function handleThreeVanity(req, res) {
 				alg: 'ML-DSA-87',
 				purposes: ['vanity-receipt', 'vanity-certificate'],
 				keysUrl: `${origin}/.well-known/three-ws-pq-keys`,
-				required: !!pqKeys?.required,
+				// Always false: receipts and certificates live only with the
+				// buyer, so the ones issued before the key was bound can never be
+				// co-signed (BUYER_HELD_PQ_PURPOSES in api/_lib/pq-attester.js).
+				// A co-signature that is present must still verify.
+				required: false,
 				keys: pqKeys?.keys || [],
 			},
 			endpoints: {

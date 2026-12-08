@@ -16,6 +16,8 @@ import {
 	maybeCosign,
 	publishedPqKeysDocument,
 	trustedPqKeys,
+	pqVerifyPolicy,
+	BUYER_HELD_PQ_PURPOSES,
 	_resetPqAttesterForTests,
 } from '../api/_lib/pq-attester.js';
 
@@ -123,6 +125,26 @@ describe('pq-attester (server signer)', () => {
 		const doc = publishedPqKeysDocument();
 		expect(doc.keys.map((k) => k.kid)).toContain(signer.kid);
 		expect(doc.required).toBe(false);
+	});
+
+	// Requiring a co-signature is the only defence against an ed25519 forger
+	// who leaves it off, but vanity receipts and certificates live only with
+	// the buyer: the server never keeps them (a receipt's serverSeed is
+	// key-equivalent), so the ones issued before the key was bound can never be
+	// co-signed. The requirement covers every attestation the platform holds
+	// and backfills, and buyer-held proofs stay "checked when present".
+	it('requires a co-signature for platform-held attestations only', () => {
+		process.env.PQ_ATTEST_SEED = toBase64url(seed);
+		process.env.PQ_COSIGN_REQUIRED = '1';
+		expect(pqVerifyPolicy().require).toBe(true);
+		expect(pqVerifyPolicy({ buyerHeld: true }).require).toBe(false);
+		expect(pqVerifyPolicy({ buyerHeld: true }).keys.map((k) => k.kid)).toContain(signer.kid);
+		expect(evaluatePqCosign(undefined, statement, pqVerifyPolicy()).reason).toBe('pq_required');
+		expect(evaluatePqCosign(undefined, statement, pqVerifyPolicy({ buyerHeld: true })).reason).toBe('pq_absent');
+		const doc = publishedPqKeysDocument();
+		expect(doc.required).toBe(true);
+		expect(doc.notRequiredFor).toEqual(['vanity-receipt', 'vanity-certificate']);
+		expect(BUYER_HELD_PQ_PURPOSES).toEqual(doc.notRequiredFor);
 	});
 
 	it('picks up a rotated seed without a restart', () => {

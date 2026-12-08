@@ -54,7 +54,7 @@ Notes on specific surfaces:
 
 - **Provenance credentials.** `credentialHash`, and the on-chain anchor that commits to it, cover the credential only. The co-signature sits beside the credential, so adding one never changes the hash or the anchor.
 - **Agent manifests and preflights.** `pq` is outside the `digest`, so adding it never changes what the ed25519 signature attests to.
-- **Vanity receipts and certificates.** `pq` is outside `SIGNED_FIELDS`, so verifiers that predate it still pass. `/.well-known/three-vanity.json` repeats the key list under `pqCosign`, and `/vanity/verify`, `scripts/verify-vanity-receipt.mjs` (`--pq-keys`, `--require-pq`) and `@three-ws/solana-agent` (`fetchPqPolicy()`) check it. Receipts and certificates live with the buyer, so the ones issued before the key was bound cannot be backfilled: requiring a co-signature (`PQ_COSIGN_REQUIRED=1`) makes the gallery and the verify page reject them.
+- **Vanity receipts and certificates.** `pq` is outside `SIGNED_FIELDS`, so verifiers that predate it still pass. `/.well-known/three-vanity.json` repeats the key list under `pqCosign`, and `/vanity/verify`, `scripts/verify-vanity-receipt.mjs` (`--pq-keys`, `--require-pq`) and `@three-ws/solana-agent` (`fetchPqPolicy()`) check it. Receipts and certificates live with the buyer, so the ones issued before the key was bound cannot be backfilled. The server never keeps a receipt (its `serverSeed` is key-equivalent) and keeps only public metadata for a certificate, so there is no copy to co-sign and no complete list of digests to grandfather. They are therefore outside `PQ_COSIGN_REQUIRED`: `/.well-known/three-vanity.json` always publishes `pqCosign.required: false`, the key document lists them under `notRequiredFor`, and the gallery, the verify page, the SDK and the CLI check a co-signature when one is present and report its absence otherwise. A buyer who wants the stronger guarantee can pass `--require-pq` (CLI) or `{ require: true }` (SDK) for a receipt issued after the key was bound.
 - **Inference responses.** `responsePq` is inside the receipt core the receipt-level signatures cover. It is checked when present and is never required, because the receipt-level `pq` already binds the response.
 
 ## Verification rules
@@ -87,6 +87,7 @@ There are two sources, and you should prefer the first.
   "alg": "ML-DSA-87",
   "spec": "https://three.ws/docs/post-quantum",
   "required": false,
+  "notRequiredFor": ["vanity-receipt", "vanity-certificate"],
   "keys": [
     {
       "kid": "mldsa87:3f9a0c...",
@@ -101,6 +102,7 @@ There are two sources, and you should prefer the first.
 
 - `signing: true` marks the key the serving revision signs new attestations with.
 - `required` says whether the server's own verifiers require a co-signature.
+- `notRequiredFor` lists the purposes `required` never covers: buyer-held vanity receipts and certificates (see below). A co-signature on one of them that is present must still verify.
 - The response is cached for five minutes.
 
 If the live document ever lists a kid the committed file does not, the server holds a key that was installed before it was published. Treat that as a reason to stop trusting new co-signatures until the git list catches up. The server logs an error in that case too.
@@ -167,7 +169,7 @@ Everything below runs from a local checkout with `gcloud` signed in as the proje
 3. **Apply the migration.** `20261203120000_pq_cosignatures.sql` adds the `pq` column to `run_receipts` and `hire_attestations`. Check with `npm run db:status`, then `npm run db:migrate`. The deploy's database check refuses to ship code that writes the column before the column exists.
 4. **Bind.** `npm run pq:attest-key -- bind --apply` refuses unless the key is both committed and served by the live document. It mounts the pinned secret version on the service (removing a plain-text `PQ_ATTEST_SEED` first if one exists), then polls the live document until `signing` names the new key.
 5. **Backfill.** `npm run pq:backfill -- --prod-env` reports what it would co-sign. Add `--apply` to write. It refuses to run unless its key is in the committed list.
-6. **Require.** `npm run pq:attest-key -- require --apply` re-runs the backfill as a read-only check, refuses unless nothing is outstanding and the backfill key is the live signer, sets `PQ_COSIGN_REQUIRED=1`, and polls until the live document reports `required: true`. `require --off --apply` reverses it.
+6. **Require.** `npm run pq:attest-key -- require --apply` re-runs the backfill as a read-only check, refuses unless nothing is outstanding and the backfill key is the live signer, sets `PQ_COSIGN_REQUIRED=1`, and polls until the live document reports `required: true`. `require --off --apply` reverses it. Buyer-held vanity receipts and certificates stay outside the requirement (see "Vanity receipts and certificates" above), so turning it on breaks no proof a buyer already holds.
 
 For a rotation, `npm run pq:attest-key -- rotate --apply` replaces step 1. Steps 2 and 4 follow, and `status` then offers to disable the old seed version.
 

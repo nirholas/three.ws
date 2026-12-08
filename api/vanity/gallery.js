@@ -165,7 +165,7 @@ async function handlePost(req, res) {
 	} catch {
 		return error(res, 503, 'service_unavailable', 'vanity service key unavailable — cannot verify receipt');
 	}
-	const verification = verifyVanityReceipt(receipt, { servicePublicKey: identity.publicKeyBase58, pq: pqVerifyPolicy() });
+	const verification = verifyVanityReceipt(receipt, { servicePublicKey: identity.publicKeyBase58, pq: pqVerifyPolicy({ buyerHeld: true }) });
 	if (!verification.valid) {
 		const failed = verification.checks.filter((c) => !c.pass).map((c) => c.id);
 		return error(res, 422, 'receipt_unverified', `receipt failed verification (${failed.join(', ')}) — only provably-fair grinds can be published`, {
