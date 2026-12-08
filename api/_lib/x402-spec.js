@@ -89,6 +89,14 @@ import {
 // only, never this module, so there is no cycle.
 import { sponsorKnownBelowFloor } from './x402/self-facilitator.js';
 import { isUptoRequirement, settleUptoClaim, uptoEnabled, verifyUpto } from './x402/upto.js';
+import {
+	BATCH_ERRORS,
+	batchEnabled,
+	correctiveBatchAccepts,
+	isBatchRequirement,
+	settleBatch,
+	verifyBatch,
+} from './x402/batch.js';
 
 export { X402Error };
 // Re-export both gas-sponsoring declarators together so callers building 402
@@ -1078,6 +1086,52 @@ async function verifyUptoPayment({ paymentPayload, requirement }) {
 	};
 }
 
+// `batch-settlement` is verified by the official @x402/svm server scheme over
+// the Postgres channel store: a deposit goes to the in-process facilitator, a
+// voucher on a known channel is checked against the stored cumulative and the
+// payer's signature without a chain call. A cumulative mismatch carries the
+// corrective accepts[] (the server's channel state plus the buyer's own last
+// signature) so the paid endpoint can answer with a 402 the buyer's client
+// resynchronizes from instead of stranding its deposit.
+async function verifyBatchPayment({ paymentPayload, requirement, requirements }) {
+	if (!batchEnabled()) {
+		throw new X402Error('unsupported_scheme', 'the batch-settlement scheme is not enabled on this deployment', 402);
+	}
+	let result;
+	try {
+		result = await verifyBatch({ paymentPayload, requirement });
+	} catch (err) {
+		throw new X402Error('verify_failed', `batch-settlement verify failed: ${err?.message || err}`, 502);
+	}
+	if (!result?.isValid) {
+		const reason = result?.invalidReason || 'invalid';
+		const err = new X402Error(
+			'invalid_payment',
+			`batch-settlement payment rejected: ${reason}${result?.invalidMessage ? ` (${result.invalidMessage})` : ''}`,
+			402,
+		);
+		err.invalidReason = reason;
+		if (reason === BATCH_ERRORS.CUMULATIVE_AMOUNT_MISMATCH) {
+			try {
+				err.correctiveAccepts = await correctiveBatchAccepts({
+					paymentPayload,
+					requirements,
+					error: reason,
+				});
+			} catch (enrichErr) {
+				console.error('[x402-batch] corrective 402 enrichment failed', enrichErr?.message || enrichErr);
+			}
+		}
+		throw err;
+	}
+	return {
+		paymentPayload,
+		requirement,
+		payer: result.payer || null,
+		batch: { skipHandler: result.skipHandler || null },
+	};
+}
+
 export async function verifyPayment({ paymentHeader, requirements, builderCode }) {
 	const all = Array.isArray(requirements) ? requirements : [requirements];
 	// Auth-hint placeholder entries (amount="0" / extra.authRequired) are never
@@ -1098,6 +1152,9 @@ export async function verifyPayment({ paymentHeader, requirements, builderCode }
 	const requirement = selectRequirement(paymentPayload, payable);
 	if (isUptoRequirement(requirement)) {
 		return verifyUptoPayment({ paymentPayload, requirement });
+	}
+	if (isBatchRequirement(requirement)) {
+		return verifyBatchPayment({ paymentPayload, requirement, requirements: payable });
 	}
 	const effectiveBuilderCode =
 		builderCode === undefined && env.X402_BUILDER_CODE_APP
@@ -1278,6 +1335,36 @@ async function settleUptoClaimResponse({ verified }) {
 	};
 }
 
+// Commit a verified batch-settlement charge. A voucher commits to the channel
+// record and returns with an empty `transaction` (the claim lands later, from
+// /api/cron/x402-batch-redeem); a deposit returns the channel-open signature.
+// `extra` carries commitmentId, chargedAmount and channelState, which the
+// buyer's client checks against its own accounting.
+async function settleBatchResponse({ verified }) {
+	let res;
+	try {
+		res = await settleBatch({ paymentPayload: verified.paymentPayload, requirement: verified.requirement });
+	} catch (err) {
+		throw new X402Error('settle_failed', `batch-settlement settle failed: ${err?.message || err}`, err?.status || 502);
+	}
+	if (!res?.success) {
+		throw new X402Error(
+			'settle_failed',
+			`batch-settlement settle rejected: ${res?.errorReason || 'unknown'}${res?.errorMessage ? ` (${res.errorMessage})` : ''}`,
+			402,
+		);
+	}
+	return {
+		success: true,
+		transaction: res.transaction || '',
+		network: res.network || verified.requirement.network,
+		payer: res.payer || verified.payer || null,
+		scheme: 'batch-settlement',
+		amount: res.amount || verified.requirement.amount,
+		...(res.extra ? { extra: res.extra } : {}),
+	};
+}
+
 export async function settlePayment(args) {
 	const verified = args?.verified || null;
 	const paymentPayload = verified?.paymentPayload || args?.paymentPayload;
@@ -1297,6 +1384,9 @@ export async function settlePayment(args) {
 	// already been lowered from the cap to the charge by the paid endpoint).
 	if (verified?.upto) {
 		return settleUptoClaimResponse({ verified });
+	}
+	if (verified?.batch) {
+		return settleBatchResponse({ verified });
 	}
 
 	const config = facilitatorFor(requirement.network);
@@ -1478,6 +1568,9 @@ export function encodePaymentResponseHeader(settleResult, extensions) {
 		// rails' facilitators don't return them; absent stays absent.
 		...(settleResult.status ? { status: settleResult.status } : {}),
 		...(settleResult.amount ? { amount: settleResult.amount } : {}),
+		// batch-settlement SettleResponse extra (commitmentId, chargedAmount,
+		// channelState): the buyer's client refuses a response without it.
+		...(settleResult.scheme === 'batch-settlement' && settleResult.extra ? { extra: settleResult.extra } : {}),
 	};
 	if (extensions && Object.keys(extensions).length > 0) {
 		body.extensions = extensions;

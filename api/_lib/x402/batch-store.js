@@ -77,6 +77,10 @@ export function encodeChannelState(state) {
 			out.reservations[id] = { ...r, ceiling: r.ceiling.toString() };
 		}
 	}
+	// jsonb stores object keys in its own order, but the server scheme compares
+	// the stored channelConfig with the buyer's by JSON.stringify. Keep the
+	// exact text alongside the readable copy so it reads back byte-identical.
+	if (state.channelConfig) out.channelConfigJson = JSON.stringify(state.channelConfig);
 	return out;
 }
 
@@ -97,6 +101,8 @@ export function decodeChannelState(raw) {
 			out.reservations[id] = { ...r, ceiling: BigInt(r.ceiling) };
 		}
 	}
+	if (typeof obj.channelConfigJson === 'string') out.channelConfig = JSON.parse(obj.channelConfigJson);
+	delete out.channelConfigJson;
 	return out;
 }
 
@@ -159,11 +165,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export class PgBatchChannelStore {
 	/**
-	 * @param {{ network: string, leaseMs?: number, leaseWaitMs?: number }} opts
+	 * `receiver` and `mint` scope list() to channels opened on those terms. A
+	 * claim or payout is bound on chain to one payee and one mint, so the
+	 * redeem worker runs one manager per (receiver, mint) over a scoped store.
+	 * @param {{ network: string, receiver?: string, mint?: string, leaseMs?: number, leaseWaitMs?: number }} opts
 	 */
-	constructor({ network, leaseMs = LEASE_MS, leaseWaitMs = LEASE_WAIT_MS }) {
+	constructor({ network, receiver = null, mint = null, leaseMs = LEASE_MS, leaseWaitMs = LEASE_WAIT_MS }) {
 		if (!network) throw new Error('PgBatchChannelStore needs the CAIP-2 network');
 		this.network = network;
+		this.receiver = receiver;
+		this.mint = mint;
 		this.leaseMs = leaseMs;
 		this.leaseWaitMs = leaseWaitMs;
 		this.locks = new Map();
@@ -184,11 +195,14 @@ export class PgBatchChannelStore {
 	/**
 	 * Live channels on this network: open or closing. Distributed channels are
 	 * finished history and the redeem worker has nothing left to do with them.
+	 * A scoped store lists only the channels opened on its receiver and mint.
 	 */
 	async list() {
 		const rows = await sql`
 			SELECT state FROM x402_batch_channels
 			WHERE network = ${this.network} AND status <> 'distributed'
+				AND (${this.receiver}::text IS NULL OR receiver = ${this.receiver}::text)
+				AND (${this.mint}::text IS NULL OR mint = ${this.mint}::text)
 			ORDER BY updated_at ASC
 		`;
 		return rows.map((r) => decodeChannelState(r.state));
@@ -531,6 +545,21 @@ export async function listChannelsNearForcedClose({ network, withinSeconds }) {
 		unclaimed: (BigInt(r.signed_max_claimable) - BigInt(r.settled)).toString(),
 		forcedCloseAt: new Date(r.forced_close_at).toISOString(),
 	}));
+}
+
+/**
+ * The distinct (receiver, mint) terms live channels were opened on. The redeem
+ * cron builds one channel manager per entry.
+ * @param {string} network
+ * @returns {Promise<Array<{ receiver: string, mint: string }>>}
+ */
+export async function listLiveChannelTerms(network) {
+	const rows = await sql`
+		SELECT DISTINCT receiver, mint FROM x402_batch_channels
+		WHERE network = ${network} AND status <> 'distributed'
+		ORDER BY receiver, mint
+	`;
+	return rows.map((r) => ({ receiver: r.receiver, mint: r.mint }));
 }
 
 /**

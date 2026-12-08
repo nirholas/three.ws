@@ -60,6 +60,7 @@ import {
 	settleUptoDeposit,
 	uptoEnabled,
 } from './x402/upto.js';
+import { batchAssetMint, batchEnabled, buildBatchRequirement, cancelBatch } from './x402/batch.js';
 import {
 	PAYMENT_IDENTIFIER,
 	checkCache,
@@ -401,6 +402,16 @@ export function buildRequirements({ priceAtomics, networks, resourceUrl, payToOv
 // `spec.requiredScope` (optional), OAuth scope the route declares for
 // bypass-via-Bearer. Passed to the hook in routeConfig.requiredScope.
 // The `upto` accept for a route: Solana USDC to the route's payee, amount = cap.
+// The `batch-settlement` accept for a route: the per-call price to the route's
+// Solana payee, with the channel terms (fee payer, receiver authorizer, grace
+// period) folded into `extra` by the official server scheme.
+async function buildBatchOffer({ priceAtomics, payTo }) {
+	const solTo = payTo?.solana || env.X402_PAY_TO_SOLANA;
+	const asset = batchAssetMint();
+	if (!solTo || !asset) return null;
+	return buildBatchRequirement({ amountAtomics: BigInt(priceAtomics), payTo: solTo, asset });
+}
+
 async function buildUptoOffer({ upto, resourceUrl, payTo }) {
 	const solTo = payTo?.solana || env.X402_PAY_TO_SOLANA;
 	if (!solTo || !env.X402_ASSET_MINT_SOLANA) return null;
@@ -499,6 +510,16 @@ export function paidEndpoint(spec) {
 		// deployment runs the upto facilitator (X402_UPTO_ENABLED). Not valid with
 		// `streaming`, whose body ships before the measurement exists.
 		upto,
+		// x402 v2 `batch-settlement` on Solana: ALSO advertise a payment-channel
+		// offer priced at the same per-call amount. The buyer deposits once, then
+		// pays every later call with an off-chain voucher (a signature over the new
+		// cumulative), and /api/cron/x402-batch-redeem claims the newest voucher of
+		// each channel in one transaction. `true` (or `{}`) opts in. Offered in
+		// addition to `exact`, never instead of it, and only when the deployment
+		// sets X402_BATCH_ENABLED=true; unset, the 402 is unchanged. A handler that
+		// throws settles nothing. Not valid with `streaming`, whose body ships
+		// before the voucher is committed.
+		batch,
 		// Optional post-settlement accrual hook (Roadmap phase 3: per-call
 		// royalties). Called fire-and-forget AFTER settlement succeeds, with
 		// { payer, network, txHash, amountAtomics, asset, resourceUrl }. Use it
@@ -556,6 +577,9 @@ export function paidEndpoint(spec) {
 	if (typeof handler !== 'function') throw new Error('paidEndpoint: handler must be a function');
 	if (upto && streaming) {
 		throw new Error('paidEndpoint: `upto` cannot be combined with `streaming` (the body ships before the charge is measured)');
+	}
+	if (batch && streaming) {
+		throw new Error('paidEndpoint: `batch` cannot be combined with `streaming` (the body ships before the voucher is committed)');
 	}
 	if (upto && !(BigInt(upto.capAtomics ?? 0) > 0n)) {
 		throw new Error('paidEndpoint: upto.capAtomics must be a positive integer of atomic units');
@@ -693,6 +717,17 @@ export function paidEndpoint(spec) {
 				// The upto offer is additive. If it cannot be built (RPC down, key
 				// missing) the endpoint keeps selling `exact` rather than 503ing.
 				console.error(`paidEndpoint(${route}): upto offer unavailable`, err?.message || err);
+			}
+		}
+
+		if (batch && batchEnabled() && networks.includes('solana')) {
+			try {
+				const batchAccept = await buildBatchOffer({ priceAtomics, payTo });
+				if (batchAccept) requirements = [...requirements, batchAccept];
+			} catch (err) {
+				// Additive like upto: if the channel terms cannot be built the route
+				// keeps selling `exact` rather than failing the challenge.
+				console.error(`paidEndpoint(${route}): batch-settlement offer unavailable`, err?.message || err);
 			}
 		}
 
@@ -1320,6 +1355,12 @@ export function paidEndpoint(spec) {
 				reason: err.code || (err.status === 402 ? 'verify_rejected' : 'verify_failed'),
 			});
 			if (ownsReservation) await releaseSlot({ route, paymentId });
+			// A batch-settlement voucher signed against a stale cumulative gets the
+			// corrective accepts[] (server channel state plus the buyer's own last
+			// signature), so the buyer's client resynchronizes and retries.
+			if (err.status === 402 && Array.isArray(err.correctiveAccepts)) {
+				return await send402(res, { ...challenge, accepts: err.correctiveAccepts, error: err.message });
+			}
 			if (err.status === 402) return await send402(res, { ...challenge, error: err.message });
 			return respondError(res, err.status || 502, err.code || 'verify_failed', err);
 		}
@@ -1355,6 +1396,18 @@ export function paidEndpoint(spec) {
 			}
 			verified.upto.depositSettled = true;
 			verified.upto.depositTransaction = deposit.transaction || null;
+		}
+
+		// Release a verified batch-settlement voucher that will not be charged: the
+		// channel's reservation clears and its cumulative stays where it was, so
+		// nothing settles and the buyer's next voucher starts from the same total.
+		async function cancelBatchVoucher(reason) {
+			if (!verified.batch || paidRetry) return;
+			try {
+				await cancelBatch({ paymentPayload: verified.paymentPayload, requirement: verified.requirement, reason });
+			} catch (err) {
+				console.error(`paidEndpoint(${route}): batch-settlement cancel failed (${reason})`, err?.message || err);
+			}
 		}
 
 		// Cancel an escrowed `upto` channel: a zero claim returns the whole deposit
@@ -1765,6 +1818,22 @@ export function paidEndpoint(spec) {
 			return;
 		}
 
+		// A cooperative batch-settlement refund answers itself: the facilitator
+		// closes the channel (the seller keeps what the vouchers cover, the rest
+		// of the deposit returns to the buyer) and the route's handler never runs.
+		if (verified.batch?.skipHandler && !paidRetry) {
+			const outcome = await settleAndBuildResponse();
+			if (!outcome) return;
+			const refundBody = JSON.stringify(verified.batch.skipHandler.body ?? {});
+			res.setHeader('x-payment-response', outcome.paymentResponseHeader);
+			res.setHeader('payment-response', outcome.paymentResponseHeader);
+			res.setHeader('cache-control', 'no-store');
+			res.setHeader('content-type', verified.batch.skipHandler.contentType || 'application/json; charset=utf-8');
+			res.end(refundBody);
+			recordSettledSuccess(outcome.settled);
+			return;
+		}
+
 		let result;
 		try {
 			result = await handler({
@@ -1776,6 +1845,7 @@ export function paidEndpoint(spec) {
 		} catch (err) {
 			if (ownsReservation) await releaseSlot({ route, paymentId });
 			await cancelUptoDeposit('handler_threw');
+			await cancelBatchVoucher('handler_threw');
 			// A paid retry is past settlement: the buyer paid on the first attempt,
 			// so this failure keeps the retry lane open rather than asking for a
 			// new payment.
@@ -1803,6 +1873,7 @@ export function paidEndpoint(spec) {
 		if (res.writableEnded) {
 			if (ownsReservation) await releaseSlot({ route, paymentId });
 			await cancelUptoDeposit('handler_flushed');
+			await cancelBatchVoucher('handler_flushed');
 			logPaymentEvent({
 				eventType: 'payment_unsettled_flush',
 				route,
@@ -1898,6 +1969,9 @@ export function paidEndpoint(spec) {
 		const body = typeof result === 'string' ? result : JSON.stringify(result);
 
 		res.setHeader('x-payment-response', paymentResponseHeader);
+		// batch-settlement is x402 v2 only, and the official client's refund path
+		// reads the v2 header name (PAYMENT-RESPONSE) and nothing else.
+		if (verified.batch) res.setHeader('payment-response', paymentResponseHeader);
 		res.setHeader('cache-control', 'no-store');
 		res.setHeader('content-type', contentType);
 		res.end(body);

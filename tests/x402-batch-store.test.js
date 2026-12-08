@@ -24,6 +24,7 @@ const {
 	BatchWatermarkError,
 	BatchChannelBusyError,
 	listChannelsNearForcedClose,
+	listLiveChannelTerms,
 	decodeChannelState,
 	encodeChannelState,
 } = await import('../api/_lib/x402/batch-store.js');
@@ -91,6 +92,25 @@ describe('PgBatchChannelStore', () => {
 		expect((await store.get('A')).deposit).toBe(10_000n);
 		expect(await store.get('missing')).toBeUndefined();
 		expect((await store.list()).map((c) => c.channelId)).toEqual(['A']);
+	});
+
+	it('a store scoped to a receiver and mint lists only channels opened on those terms', async () => {
+		const all = new PgBatchChannelStore({ network: NETWORK });
+		await all.put(channel('R1'));
+		await all.put(channel('R2', { receiver: 'Receiver222222222222222222222222222222222' }));
+		await all.put(channel('R3', { mint: 'THREEsynthetic11111111111111111111111111111' }));
+		const scoped = new PgBatchChannelStore({
+			network: NETWORK,
+			receiver: 'Receiver111111111111111111111111111111111',
+			mint: 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump',
+		});
+		expect((await scoped.list()).map((c) => c.channelId)).toEqual(['R1']);
+		expect((await all.list()).map((c) => c.channelId).sort()).toEqual(['R1', 'R2', 'R3']);
+		expect(await listLiveChannelTerms(NETWORK)).toEqual([
+			{ receiver: 'Receiver111111111111111111111111111111111', mint: 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump' },
+			{ receiver: 'Receiver111111111111111111111111111111111', mint: 'THREEsynthetic11111111111111111111111111111' },
+			{ receiver: 'Receiver222222222222222222222222222222222', mint: 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump' },
+		]);
 	});
 
 	it('advances watermarks and refuses to lower the newest voucher', async () => {
@@ -161,6 +181,26 @@ describe('PgBatchChannelStore', () => {
 		expect(s.signedMaxClaimable).toBe(40n);
 		expect(s.highestVoucherSignature).toBe('v40');
 		expect(s.salt).toBe(7n);
+	});
+
+	it('returns channelConfig with the key order it was written in', async () => {
+		// The server scheme compares the stored config with the buyer's by
+		// JSON.stringify, and jsonb reorders object keys, so a config that comes
+		// back in a different order refuses every voucher after the deposit.
+		const config = {
+			openSlot: 400001,
+			payer: 'Payer1111111111111111111111111111111111111',
+			payerAuthorizer: 'Payer1111111111111111111111111111111111111',
+			receiver: 'Receiver111111111111111111111111111111111',
+			receiverAuthorizer: 'RecvAuth11111111111111111111111111111111111',
+			salt: '0',
+			token: 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump',
+			withdrawDelay: 86400,
+		};
+		const store = new PgBatchChannelStore({ network: NETWORK });
+		await store.put(channel('ORDER', { channelConfig: config }));
+		const back = await new PgBatchChannelStore({ network: NETWORK }).get('ORDER');
+		expect(JSON.stringify(back.channelConfig)).toBe(JSON.stringify(config));
 	});
 
 	it('an updater that throws writes nothing and frees the lease', async () => {
