@@ -1,5 +1,7 @@
 # nvidia 25: Every simulation-ready export is checked in NVIDIA's own physics and sensor libraries, and the report says what passed
 
+**Status (2026-12-08, runner attempt 1):** agent work done; waits on the owner. The simulation check service, its API lane, the download-menu panel, the opt-in hull cap and the 395-export Newton eval are committed (see `prompts/finish/_context/nvidia-PROGRESS.md`). What remains is row 89 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`: push, the worker build and deploy, `GCP_SIM_VALIDATE_URL`, the `three-ws-api` deploy, the service run for the ovphysx and sensor numbers, two exporter-default decisions and the Inception portal edit.
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3275 (`npm run dev -- --port 3275 --strictPort`; never port 3000).
 
 ## Operating clause (binding)
