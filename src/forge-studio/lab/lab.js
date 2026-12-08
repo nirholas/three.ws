@@ -1,5 +1,5 @@
 /**
- * Studio Lab controller — the "every type of 3D" tab.
+ * Studio Lab controller: the "every type of 3D" tab.
  *
  * Hosts a set of free, client-side 3D tools:
  *   - Five mesh generators (parametric, 3D text, SVG→3D, lithophane, terrain)
@@ -7,7 +7,7 @@
  *     THREE.Object3D, which we export to a binary GLB (GLTFExporter) and preview
  *     in <model-viewer> with a working Download GLB button.
  *   - Mesh → Gaussian-splat conversion (mesh-to-splat.js): our own splat
- *     generation lane — resamples any mesh (a Lab model or an uploaded GLB) into
+ *     generation lane, which resamples any mesh (a Lab model or an uploaded GLB) into
  *     a Gaussian-splat radiance field, downloadable as a real .splat file.
  *   - A Gaussian-splat / radiance-field viewer on the shared splat stage
  *     (`src/splat-stage.js`, Spark), a 3D representation the platform didn't
@@ -181,7 +181,7 @@ function renderControls() {
 		} else if (f.type === 'image' || f.type === 'splatfile' || f.type === 'glbfile') {
 			const accept = f.type === 'image' ? 'image/*' : f.type === 'glbfile' ? '.glb,.gltf,model/gltf-binary' : SPLAT_EXTENSIONS.join(',');
 			input = el('input', { type: 'file', id: `lab-field-${f.key}`, accept });
-			const hintText = f.type === 'image' ? 'optional — uses a sample if empty' : f.type === 'glbfile' ? 'pick a .glb / .gltf' : 'optional — renders a sample if empty';
+			const hintText = f.type === 'image' ? 'optional, uses a sample if empty' : f.type === 'glbfile' ? 'pick a .glb / .gltf' : 'optional, renders a sample if empty';
 			const hint = el('span', { class: 'lab-field-out', text: hintText });
 			input.addEventListener('change', async () => {
 				const file = input.files?.[0];
