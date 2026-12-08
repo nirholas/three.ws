@@ -256,6 +256,57 @@ describe('realism stack on WebGPU, re-synced on every switch change', () => {
 	});
 });
 
+// A lost WebGPU device moves the viewer onto a fresh WebGL2 renderer with the
+// avatar already loaded (Viewer._fallBackToWebGL). The node materials the
+// WebGPU features swapped in cannot be drawn by WebGLRenderer, and the hair
+// coverage choice was made for the WebGPU pipeline's sample count. Re-syncing
+// on the new backend must put every original back, patch it the WebGL way and
+// read the new pipeline's MSAA samples.
+describe('realism stack moved from WebGPU to WebGL2 with the avatar loaded', () => {
+	const nodeLib = { tsl, MeshPhysicalNodeMaterial };
+	nodeLib.applySkinDetail = (material, mesh, ctx) => applySkinDetailNodes(material, mesh, ctx, nodeLib);
+	let root;
+
+	beforeAll(async () => {
+		registerRealismFeature(skinSssTslFeature);
+		root = await loadAvatar('public/avatars/default.glb');
+		// The GLB's textures are stripped for node; give the hair cards back a
+		// cutout map so the coverage path is the one a browser takes.
+		for (const { material, cls } of materialsByClass(root)) {
+			if (cls === 'hair') material.map = new Texture();
+		}
+	}, 60000);
+
+	function sync(backend, msaa) {
+		const resolved = resolveRealismOptions(undefined);
+		applyAvatarMaterialRealism(root, { sss: resolved.sss });
+		applyRealismFeatures(root, resolved, { backend, nodeLib, msaa });
+	}
+
+	it('restores the originals, patches them for WebGL and takes the new sample count', () => {
+		sync('webgpu', 4);
+		const hairNodes = materialsByClass(root).filter(({ cls, material }) => cls === 'hair' && material.isNodeMaterial);
+		expect(hairNodes.length).toBeGreaterThan(0);
+
+		sync('webgl', 4);
+		const after = materialsByClass(root);
+		const left = after.filter(({ material }) => material.isNodeMaterial).map(({ node }) => node.name);
+		expect(left).toEqual([]);
+		const hair = after.filter(({ cls }) => cls === 'hair');
+		expect(hair.length).toBe(hairNodes.length);
+		for (const { node, material } of hair) {
+			expect(listMaterialPatches(material), node.name).toContain('hair-shading');
+			expect(material.alphaToCoverage, node.name).toBe(true);
+		}
+
+		sync('webgl', 0);
+		for (const { node, material } of materialsByClass(root).filter(({ cls }) => cls === 'hair')) {
+			expect(material.alphaToCoverage, node.name).toBe(false);
+			expect(material.alphaTest, node.name).toBeGreaterThan(0);
+		}
+	});
+});
+
 describe('copyToNodeMaterial', () => {
 	it('carries what NodeMaterial.copy carries, iridescence range included, without the deprecation warning', () => {
 		const source = new MeshPhysicalMaterial({

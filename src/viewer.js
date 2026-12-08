@@ -1126,7 +1126,10 @@ export class Viewer {
 	 * styles, controls and listeners rebound. Tools that bound their own
 	 * listeners to the canvas follow via the `viewer-canvas-replaced` event on
 	 * the host element. Materials already converted for the node renderer are
-	 * plain three materials and render unchanged on WebGL.
+	 * plain three materials and render unchanged on WebGL. The realism features
+	 * are re-synced on the new pipeline: the registry puts back every slot a
+	 * WebGPU feature swapped for a node material, and hair picks its coverage
+	 * from the new composer's MSAA samples.
 	 */
 	_fallBackToWebGL(why) {
 		if (this._disposed || this.backend !== BACKEND_WEBGPU) return;
@@ -1176,6 +1179,7 @@ export class Viewer {
 		this.renderer = renderer;
 		this._rebuildEnvironments();
 		this._buildCinematic(Math.max(1, clientWidth), Math.max(1, clientHeight));
+		this._syncRealism();
 		this._watchGraphicsLoss();
 		this._contextLost = false;
 		this.el.dispatchEvent(

@@ -3,8 +3,10 @@
  *
  * A feature module exports a plain descriptor and `features.js` registers it
  * with one line. The viewer calls `applyRealismFeatures(root, options, ctx)`
- * after the base material pass on every avatar load and whenever the realism
- * options change, so a feature never has to know about the viewer.
+ * after the base material pass on every avatar load, whenever the realism
+ * options change and when the renderer backend changes under a loaded avatar,
+ * so a feature never has to know about the viewer. On a backend change every
+ * feature is removed first (restoring swapped slots), then applied afresh.
  *
  *   {
  *     id:       'skin-translucency'      unique, also the patch id it installs
@@ -19,6 +21,10 @@
 import { classifyAvatarNode } from '../avatar-material-realism.js';
 
 const features = new Map();
+// root -> the backend its features were last applied for. A WebGPU device loss
+// moves a loaded avatar onto WebGL2 (Viewer._fallBackToWebGL): the slots the
+// WebGPU features swapped for node materials must come back first.
+const appliedBackend = new WeakMap();
 
 export function registerRealismFeature(feature) {
 	if (!feature?.id || !feature.key || typeof feature.apply !== 'function') {
@@ -46,6 +52,9 @@ export function applyRealismFeatures(root, options, ctx = {}) {
 	// Splat avatars (userData.splatAvatar) render through Spark: skip every pass.
 	if (!root || typeof root.traverse !== 'function' || root.userData?.splatAvatar) return 0;
 	const backend = ctx.backend || 'webgl';
+	const previous = appliedBackend.get(root);
+	if (previous && previous !== backend) applyRealismFeatures(root, {}, { ...ctx, backend: previous });
+	appliedBackend.set(root, backend);
 	let applied = 0;
 	root.traverse((node) => {
 		if (!node.isMesh || !node.material) return;
