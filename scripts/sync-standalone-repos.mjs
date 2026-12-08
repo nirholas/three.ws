@@ -26,7 +26,7 @@ import { resolve, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { fixLicenseFooter } from './lib/standalone-kit.mjs';
-import { vendorMonorepoImports } from './lib/standalone-vendor.mjs';
+import { SECRET_SHAPES, vendorMonorepoImports } from './lib/standalone-vendor.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STAGE_ROOT = join(root, 'dist', 'standalone-mirrors');
@@ -99,14 +99,7 @@ function fixLicense(workDir, monorepoLicense) {
 }
 
 // Last line of defense before a public repo sees this tree: refuse to stage
-// something shaped like a credential or a private key.
-const SECRET_SHAPES = [
-	/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/,
-	/\bgh[pousr]_[A-Za-z0-9]{30,}/,
-	/\bgithub_pat_[A-Za-z0-9_]{40,}/,
-	/\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/,
-	/\bAKIA[0-9A-Z]{16}\b/,
-];
+// something shaped like a credential or a private key (SECRET_SHAPES).
 function walk(dir) {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
 		const f = join(dir, e.name);

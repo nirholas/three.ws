@@ -378,10 +378,11 @@ async function _tokenFromServiceAccount(sa) {
 	const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 	const signingInput = `${b64url(header)}.${b64url(payload)}`;
 
-	// Import the RSA private key.
+	// Import the RSA private key: drop the PEM armor lines, keep the base64
+	// body. Matching the armor generically (not the literal header) also keeps
+	// this file clear of the mirror sync's credential guard when it is vendored.
 	const keyData = sa.private_key
-		.replace(/-----BEGIN PRIVATE KEY-----/, '')
-		.replace(/-----END PRIVATE KEY-----/, '')
+		.replace(/-----(?:BEGIN|END) [A-Z ]+-----/g, '')
 		.replace(/\s/g, '');
 	const keyBuffer = Buffer.from(keyData, 'base64');
 

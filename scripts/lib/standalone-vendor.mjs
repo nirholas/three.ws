@@ -259,3 +259,16 @@ export function vendorMonorepoImports({ root, pkgAbs, dest, sourceSha = '' }) {
 
 	return { vendored: [...vendored.keys()].map((f) => toPosix(relative(root, f))).sort(), addedDeps, unresolvedDeps };
 }
+
+/**
+ * Text shaped like a credential or a private key. The mirror sync refuses to
+ * stage any file that matches, so source that only parses PEM must not spell
+ * out a literal armor header.
+ */
+export const SECRET_SHAPES = [
+	/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/,
+	/\bgh[pousr]_[A-Za-z0-9]{30,}/,
+	/\bgithub_pat_[A-Za-z0-9_]{40,}/,
+	/\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/,
+	/\bAKIA[0-9A-Z]{16}\b/,
+];

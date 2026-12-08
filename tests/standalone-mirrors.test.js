@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, sta
 import { tmpdir } from 'node:os';
 import { resolve, join, dirname, relative } from 'node:path';
 import Ajv from 'ajv';
-import { findSpecifiers, packageOf, vendorMonorepoImports } from '../scripts/lib/standalone-vendor.mjs';
+import { SECRET_SHAPES, findSpecifiers, packageOf, vendorMonorepoImports } from '../scripts/lib/standalone-vendor.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(ROOT, 'data/standalone-mirrors.json'), 'utf8'));
@@ -103,7 +103,7 @@ describe('outbound sync mirrors run standalone', () => {
 		expect(offenders).toEqual([]);
 	});
 
-	it('a staged mirror imports and reads nothing outside itself once its monorepo files are vendored', () => {
+	it('a staged mirror imports and reads nothing outside itself, and passes the credential guard, once its monorepo files are vendored', () => {
 		const scratch = mkdtempSync(join(tmpdir(), 'mirror-vendor-'));
 		const offenders = [];
 		try {
@@ -114,7 +114,13 @@ describe('outbound sync mirrors run standalone', () => {
 				const { unresolvedDeps } = vendorMonorepoImports({ root: ROOT, pkgAbs, dest });
 				for (const dep of unresolvedDeps) offenders.push(`${m.repo} vendored code imports ${dep}, which nothing pins`);
 				for (const file of walkSources(dest)) {
-					for (const { spec, kind } of findSpecifiers(readFileSync(file, 'utf8'))) {
+					// The sync's credential guard aborts the whole run on a match, so
+					// one vendored PEM parser would stall every mirror.
+					const text = readFileSync(file, 'utf8');
+					for (const re of SECRET_SHAPES) {
+						if (re.test(text)) offenders.push(`${m.repo} ${relative(dest, file)} trips the credential guard (${re.source.slice(0, 24)})`);
+					}
+					for (const { spec, kind } of findSpecifiers(text)) {
 						if (!spec.startsWith('.')) continue;
 						if (relative(dest, resolve(dirname(file), spec)).startsWith('..')) {
 							offenders.push(`${m.repo} ${relative(dest, file)} ${kind} -> ${spec}`);
