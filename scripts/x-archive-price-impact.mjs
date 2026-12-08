@@ -26,7 +26,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ARCHIVE_DIR, listArchiveFiles, mergeScrapes, readScrapeFile } from './x-archive-lib.mjs';
-import { BAR_SECONDS, THREE_MINT, buildImpactDocument, loadSeries, mergeCandles } from '../api/_lib/x-content/price-impact.js';
+import { BAR_SECONDS, THREE_MINT, buildImpactDocument, loadSeries, mergeCandles, packBars, unpackBars } from '../api/_lib/x-content/price-impact.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..');
@@ -58,14 +58,6 @@ async function readJson(file) {
 		throw new Error(`${path.relative(REPO_ROOT, file)} is unreadable: ${err.message}`);
 	}
 }
-
-// Bars are stored as [t, o, h, l, c, v] rows with prices at 8 significant
-// digits and volume to the cent: about half the size of raw floats, and far
-// finer than the two-decimal percentage returns read from them.
-const sig = (n) => (Number.isFinite(n) ? Number(n.toPrecision(8)) : n);
-const cents = (n) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : n);
-const packBars = (candles) => candles.map((b) => [b.t, sig(b.o), sig(b.h), sig(b.l), sig(b.c), cents(b.v)]);
-const unpackBars = (rows) => (rows || []).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }));
 
 async function loadPosts() {
 	const files = await listArchiveFiles(path.resolve(REPO_ROOT, ARCHIVE_DIR));

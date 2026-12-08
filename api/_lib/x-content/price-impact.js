@@ -143,6 +143,14 @@ export function downsample(candles, bucketSeconds = 4 * 3600) {
 // The document the Posts view on /oracle-coin reads: the summary, and every post
 // that has a $THREE price at the moment it went out. Posts from before the pool
 // existed carry no price and are counted in the summary as unavailable instead.
+// The candle archive stores bars as [t, o, h, l, c, v] rows with prices at 8
+// significant digits and volume to the cent: about half the size of raw floats,
+// and far finer than anything read from them.
+const sig = (n) => (Number.isFinite(n) ? Number(n.toPrecision(8)) : n);
+const cents = (n) => (Number.isFinite(n) ? Math.round(n * 100) / 100 : n);
+export const packBars = (candles) => candles.map((b) => [b.t, sig(b.o), sig(b.h), sig(b.l), sig(b.c), cents(b.v)]);
+export const unpackBars = (rows) => (rows || []).map(([t, o, h, l, c, v]) => ({ t, o, h, l, c, v }));
+
 // Union of candle lists keyed by bar time, later lists winning, oldest first.
 export function mergeCandles(...lists) {
 	const byTime = new Map();
