@@ -181,7 +181,7 @@ export async function deleteAgentSolanaWallet(agentId) {
 	const resp = await fetch(ENDPOINT(agentId), { method: 'DELETE', credentials: 'include', headers: delHeaders });
 	if (!resp.ok) {
 		const j = await resp.json().catch(() => ({}));
-		throw new Error(j?.error?.message || `delete failed (${resp.status})`);
+		throw new Error(j?.error_description || j?.error?.message || `Could not remove the wallet (HTTP ${resp.status}). Try again in a moment.`);
 	}
 }
 
@@ -670,7 +670,7 @@ export function mountAgentSolanaWalletCard({ panel, identity, onProvisioned }) {
 	}
 
 	async function onReplace() {
-		if (!(await confirmAction({ title: 'Replace the existing Solana wallet?', message: 'The old key is discarded. Any funds still in it are lost unless you transfer them out first.', confirmLabel: 'Replace wallet', tone: 'danger', hold: true }))) return;
+		if (!(await confirmAction({ title: 'Replace the existing Solana wallet?', message: 'The old key is discarded. Withdraw its SOL and tokens first: three.ws keeps a wallet that still holds funds and will ask you to empty it.', confirmLabel: 'Replace wallet', tone: 'danger', hold: true }))) return;
 		state.busy = true; state.err = null; render();
 		try {
 			await deleteAgentSolanaWallet(identity.id);

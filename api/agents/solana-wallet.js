@@ -75,6 +75,20 @@ const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880n; // getMinimumBalanceForRentExemp
 const TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS = 2_039_280n; // 165-byte SPL token account
 
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
+
+// True when the address holds more SOL than the fee reserve or any non-empty
+// token account under either token program. Throws when the chain cannot be
+// read, so callers that would discard the key can fail closed.
+async function walletHoldsFunds(conn, address) {
+	const pk = new PublicKey(address);
+	const lamports = BigInt(await conn.getBalance(pk, 'confirmed'));
+	if (lamports > SOL_FEE_RESERVE_LAMPORTS) return true;
+	for (const programId of [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID]) {
+		const resp = await conn.getParsedTokenAccountsByOwner(pk, { programId });
+		if (resp.value.some((t) => Number(t.account.data?.parsed?.info?.tokenAmount?.uiAmount) > 0)) return true;
+	}
+	return false;
+}
 const AIRDROP_LAMPORTS = LAMPORTS_PER_SOL;
 
 // ── Solana RPC cache ──────────────────────────────────────────────────────────
@@ -453,6 +467,26 @@ async function handleWallet(req, res, id) {
 	let meta = { ...(row.meta || {}) };
 
 	if (req.method === 'DELETE') {
+		// Removing the wallet drops its only key, so a wallet that still holds SOL
+		// or tokens would strand them for good. Refuse until it is empty, and fail
+		// closed when the balance cannot be read.
+		if (meta.solana_address) {
+			let funded;
+			try {
+				funded = await walletHoldsFunds(solanaConnection('mainnet'), meta.solana_address);
+			} catch {
+				return error(res, 502, 'rpc_error', 'could not read the wallet balance, so the wallet was kept. Try again in a moment.');
+			}
+			if (funded) {
+				return error(res, 409, 'wallet_has_funds',
+					'this wallet still holds SOL or tokens. Withdraw them first; removing it would discard the only key that can move them.');
+			}
+			const history = Array.isArray(meta.solana_wallet_history) ? meta.solana_wallet_history : [];
+			meta.solana_wallet_history = [
+				...history,
+				{ address: meta.solana_address, replaced_at: new Date().toISOString(), reason: 'owner_removed', swept: false },
+			].slice(-10);
+		}
 		delete meta.solana_address;
 		delete meta.encrypted_solana_secret;
 		delete meta.solana_vanity_prefix;

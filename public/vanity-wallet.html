@@ -852,7 +852,7 @@
 			function refresh() {
 				const existing = sel.value ? walletByAgent[sel.value] : null;
 				if (existing) {
-					warn.innerHTML = `<strong style="color:var(--bad-fg)">This agent already has a wallet</strong> (<code style="font-family:ui-monospace,monospace">${esc(truncAddr(existing))}</code>). Assigning will <strong>replace</strong> it — the old wallet is detached and can no longer sign for this agent. Make sure you have its key backed up.`;
+					warn.innerHTML = `<strong style="color:var(--bad-fg)">This agent already has a wallet</strong> (<code style="font-family:ui-monospace,monospace">${esc(truncAddr(existing))}</code>). Assigning will <strong>replace</strong> it: any SOL and tokens in the old wallet move to this address first, then the old wallet stops signing for this agent.`;
 					warn.hidden = false;
 					btn.textContent = 'Replace wallet';
 				} else {
@@ -870,34 +870,39 @@
 				status.textContent = replacing ? 'replacing…' : 'assigning…';
 				status.style.color = '#888';
 				try {
-					// Replacing an existing wallet: detach it first so the POST below
-					// provisions cleanly instead of being rejected with a 409.
-					if (replacing) {
-						const del = await apiFetch(`/api/agents/${encodeURIComponent(sel.value)}/solana`, {
-							method: 'DELETE',
+					// Replacing an existing wallet goes through the swap endpoint: it moves
+					// every SOL and token balance to the new address first, signed by the
+					// old key, and only swaps the stored key once that sweep confirms. The
+					// old key is never dropped while it still controls funds.
+					// A case-insensitive grind can match "abc" with "aBc". Record the
+					// characters the address really has, which the server checks exactly.
+					const shownPrefix = prefix ? addr.slice(0, prefix.length) : '';
+					const shownSuffix = suffix ? addr.slice(-suffix.length) : '';
+					const r = replacing
+						? await apiFetch(`/api/agents/${encodeURIComponent(sel.value)}/solana/vanity`, {
+							method: 'POST',
 							credentials: 'include',
+							headers: { 'content-type': 'application/json' },
+							body: JSON.stringify({
+								secret_key: Array.from(result.secretKey),
+								...(shownPrefix ? { prefix: shownPrefix } : {}),
+								...(shownSuffix ? { suffix: shownSuffix } : {}),
+							}),
+						})
+						: await apiFetch(`/api/agents/${encodeURIComponent(sel.value)}/solana`, {
+							method: 'POST',
+							credentials: 'include',
+							headers: { 'content-type': 'application/json' },
+							body: JSON.stringify({
+								secret_key: Array.from(result.secretKey),
+								...(shownPrefix ? { vanity_prefix: shownPrefix } : {}),
+								...(shownSuffix ? { vanity_suffix: shownSuffix } : {}),
+							}),
 						});
-						if (!del.ok) {
-							const delData = await del.json().catch(() => ({}));
-							status.innerHTML = `<span style="color:var(--bad-fg)">Could not remove the existing wallet: ${esc(delData.error_description || del.status)}</span>`;
-							btn.disabled = false;
-							return;
-						}
-					}
-					const r = await apiFetch(`/api/agents/${encodeURIComponent(sel.value)}/solana`, {
-						method: 'POST',
-						credentials: 'include',
-						headers: { 'content-type': 'application/json' },
-						body: JSON.stringify({
-							secret_key: Array.from(result.secretKey),
-							...(prefix ? { vanity_prefix: prefix } : {}),
-							...(suffix ? { vanity_suffix: suffix } : {}),
-						}),
-					});
-					const data = await r.json();
+					const data = await r.json().catch(() => ({}));
 					if (!r.ok) {
 						if (r.status === 409) {
-							status.innerHTML = `<span style="color:var(--bad-fg)">${esc(data.error_description)} — pick another agent or remove the existing wallet first.</span>`;
+							status.innerHTML = `<span style="color:var(--bad-fg)">${esc(data.error_description || 'This agent already has a wallet.')} Pick it again to replace it, or choose another agent.</span>`;
 						} else {
 							status.innerHTML = `<span style="color:var(--bad-fg)">Failed: ${esc(data.error_description || r.status)}</span>`;
 						}
@@ -905,11 +910,15 @@
 						return;
 					}
 					walletByAgent[sel.value] = addr;
+					const moved = data.data?.swept;
+					const movedNote = moved
+						? ` The old wallet's balance (${esc(String(moved.sol ?? 0))} SOL${moved.tokens?.length ? ` and ${moved.tokens.length} token${moved.tokens.length === 1 ? '' : 's'}` : ''}) moved here first.`
+						: '';
 					const agentName = sel.options[sel.selectedIndex].text.replace(/\s*\(already.*\)$/, '');
 					host.innerHTML = `
 						<div class="assigned-ok">
 							✦ Assigned to <strong>${esc(agentName)}</strong>.
-							The agent can now sign Solana transactions with <code style="font-family:ui-monospace,monospace">${esc(prefix || addr.slice(0, 4))}…${esc(suffix || addr.slice(-4))}</code>.
+							The agent can now sign Solana transactions with <code style="font-family:ui-monospace,monospace">${esc(prefix || addr.slice(0, 4))}…${esc(suffix || addr.slice(-4))}</code>.${movedNote}
 							<a href="/agents/${esc(sel.value)}" style="color:inherit;text-decoration:underline">Open agent →</a>
 						</div>`;
 				} catch (e) {
