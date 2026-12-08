@@ -48,10 +48,13 @@ The `off` samples alone span 613 to 1675 ms, which is wider than every delta in 
 
 WebGPU could not be measured here. SwiftShader's WebGPU device loses its instance (`mapAsync` and `createBuffer mappedAtCreation` failures) before the first frame, with realism off as well as on, so this is the CPU adapter, not the stack.
 
+Eye shading alone has been measured on a Tesla T4 (2026-12-08, 100 interleaved ABBA rounds, median of paired differences): 0.0% on WebGL2 (95% interval -0.5% to +0.8%) and -0.6% on WebGPU (-2.9% to +0.1%), inside its 2% budget. Method and both runs: [eyes.md](eyes.md#frame-cost).
+
 The owed measurement, on any machine with a GPU, for both renderers:
 
 ```
 node scripts/realism-bench.mjs --adapter hardware --variants off,on,sss,skinDetail,eyes,hair --interleave 5 --frames 40
+node scripts/realism-bench.mjs --adapter hardware --backend webgpu --variants off,on,sss,skinDetail,eyes,hair --interleave 5 --frames 40
 node scripts/viewer-renderer-bench.mjs --adapter hardware --realism off
 node scripts/viewer-renderer-bench.mjs --adapter hardware --realism on
 ```
@@ -102,4 +105,4 @@ The staging numbers match the local CPU run of order 894 to four decimals, so th
 
 - `npx vitest run tests/realism*.test.js`: every feature's unit tests, the option parser and the combination walk.
 - `node scripts/realism-combined-check.mjs`: the whole stack on each avatar and renderer in a real browser. Exits 1 on a console error or a material whose features do not match its switches.
-- `node scripts/realism-bench.mjs --adapter hardware --variants off,sss,skinDetail,eyes,hair --frames 40`: per-feature GPU cost on a real adapter.
+- `node scripts/realism-bench.mjs --adapter hardware --variants off,sss,skinDetail,eyes,hair --frames 40`: per-feature GPU cost on a real adapter. Add `--backend webgpu` for the TSL pipeline, and `--interleave N` for paired ABBA rounds on a noisy machine.

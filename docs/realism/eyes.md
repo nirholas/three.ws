@@ -11,6 +11,7 @@ Code: [src/shared/realism/eye-shading.js](../../src/shared/realism/eye-shading.j
 - Flat-sclera veins: noise ridges plus rim shading and 8% desaturation, only where the texture's white is unpainted (`flatSclera`).
 - Lid occlusion: the eyeball normal against the head's up axis (head bone Y while it stays near the avatar's up, else the root's up), in view space. The upper lid edge moves with the avatar's `eyeBlinkLeft/Right` weight, so occlusion follows the blink.
 - Wet line: a specular boost at the lower lid, only when the avatar has blink morphs (a lid region exists).
+- Uncovered sclera: where the iris slides off its painted disc, the sclera there is read radially from a ring just outside the iris, 1.08 iris radii plus two pixel footprints (`SCLERA_FILL_FOOTPRINTS`). At grazing angles the texture is read several mip levels down; a ring at a fixed 1.08 radii still blended in the dark iris edge and smeared it into a grey band beside the iris.
 - WebGL2 uses `addMaterialPatch` (`onBeforeCompile`); shared glTF materials are cloned per eye mesh. WebGPU swaps in a `MeshPhysicalNodeMaterial` with the same shading as TSL nodes.
 
 ## Iris detection and fallback
@@ -27,15 +28,64 @@ Fallback order: detected from the texture, then `IRIS_TABLE` by material name, t
 
 ## Screenshots
 
-`scripts/realism-eyes-shots.mjs` renders the same eyes at three camera azimuths (-40, 0, 40 degrees), off then on. Default template, left to right -40, 0, 40:
+Rendered on a Tesla T4 on 2026-12-08: a GCE `n1-standard-8` in project `aerial-vehicle-466722-p5`, Chromium with the hardware adapter (WebGL2 reports `ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA Tesla T4 (0x00001EB8)), NVIDIA)`, WebGPU reports `nvidia turing`). `scripts/realism-eyes-shots.mjs` frames the eyes at three camera azimuths, off then on, from one frozen pose with every morph weight reset to neutral, so the only difference between the two rows is the eye shading. Left to right: -40, 0 and 40 degrees.
 
-- Off: ![eyes off](img/eyes-default-off.png)
-- On: ![eyes on](img/eyes-default-on.png)
+| Template | Off | On |
+| --- | --- | --- |
+| Default (Wolf3D), WebGL2 | ![default off](img/eyes-default-off.png) | ![default on](img/eyes-default-on.png) |
+| Default, WebGPU | | ![default on, WebGPU](img/eyes-default-webgpu-on.png) |
+| Default, half blink (0.55), WebGL2 | | ![default half blink on](img/eyes-default-blink-on.png) |
+| Parametric, WebGL2 | ![parametric off](img/eyes-parametric-off.png) | ![parametric on](img/eyes-parametric-on.png) |
+| Parametric, WebGPU | | ![parametric on, WebGPU](img/eyes-parametric-webgpu-on.png) |
+| MHR, WebGL2 | ![MHR off](img/eyes-mhr-off.png) | ![MHR on](img/eyes-mhr-on.png) |
 
-Mean absolute difference eyes vs off on the default template (WebGL2, headless SwiftShader): 0.797, 1.018 and 0.854 of 255 at -40, 0 and 40 degrees, 0 console errors.
+The parametric eye at three times the size, off (top) and on (bottom), at -40, 0 and 40 degrees. At the side angles the iris slides towards the camera and rounds out under the cornea, the limbal ring darkens its edge, and the sclera it uncovers stays clean:
 
-## Verification status
+![parametric close-up](img/eyes-parametric-zoom.png)
 
-- WebGL2: verified in a real browser as above.
-- WebGPU: the TSL twin is written but was not rendered live. The SwiftShader WebGPU adapter on the build machine lost its device during readback ("A valid external Instance reference no longer exists") under a load average above 30. Proof: `node scripts/realism-eyes-shots.mjs --backend webgpu --variants off,eyes`.
-- Cost: headless SwiftShader frame times are noise. On a hardware GPU run `node scripts/realism-bench.mjs --adapter hardware --variants off,eyes --frames 40` and record the delta here.
+Mean absolute difference, eyes against off, of 255, at -40 / 0 / 40 degrees. Every run logged 0 console errors and 0 warnings.
+
+| Template | WebGL2 | WebGPU |
+| --- | --- | --- |
+| Default | 1.583 / 1.963 / 1.610 | 1.232 / 1.479 / 1.158 |
+| Default, half blink | 1.158 / 1.512 / 1.280 | 1.309 / 1.697 / 1.440 |
+| Parametric | 0.562 / 0.761 / 0.250 | 0.564 / 0.788 / 0.278 |
+| MHR | 0.914 / 1.561 / 0.854 | 0.823 / 1.216 / 0.708 |
+| `parametric-base` (no eye texture) | 0.086 / 0.205 / 0.087 | 0.112 / 0.263 / 0.109 |
+
+`/avatars/parametric-base.glb` is the untextured base mesh: its eye material has no base-colour map, so there is no iris to find and only lid occlusion applies (the fallback this page describes). The textured parametric and MHR templates are the reconstruction worker's, `/workers/avatar-reconstruction/templates/parametric.glb` and `mhr.glb`.
+
+Reproduce with a dev server on port 4891 (add `--adapter hardware` on a machine with a GPU):
+
+```
+node scripts/realism-eyes-shots.mjs --sheet --backend webgl
+node scripts/realism-eyes-shots.mjs --sheet --backend webgpu --model /workers/avatar-reconstruction/templates/parametric.glb
+node scripts/realism-eyes-shots.mjs --sheet --backend webgl --blink 0.55
+```
+
+## Frame cost
+
+Measured on the same T4 with `scripts/realism-bench.mjs --interleave`: one page, one frozen pose, `setRealism` alternating off and eyes in ABBA order, each sample 400 back-to-back frames drained by a pixel readback, default avatar at 960x640. The number to quote is the median of the per-round paired differences; the bootstrap 95% interval is over 10,000 resamples of those pairs.
+
+| Backend | Rounds | Off, median ms/frame | Eyes, paired median | 95% interval |
+| --- | --- | --- | --- | --- |
+| WebGL2 | 40 | 1.313 | +5.8 us (+0.4%) | -0.9% to +1.9% |
+| WebGL2 | 100 | 2.077 | +0.0 us (0.0%) | -0.5% to +0.8% |
+| WebGPU | 40 | 0.669 | +6.7 us (+1.0%) | -0.6% to +3.7% |
+| WebGPU | 100 | 0.674 | -4.3 us (-0.6%) | -2.9% to +0.1% |
+
+The budget is 2% and both backends sit inside it. The two WebGL2 runs differ in their `off` level because the VM's frame time wandered between 0.84 and 3.4 ms per sample during the second run; the pairing cancels that, which is why it is the figure to read.
+
+```
+node scripts/realism-bench.mjs --base http://localhost:4891 --adapter hardware --backend webgl --variants off,eyes --interleave 100 --frames 400 --json bench-webgl.json
+node scripts/realism-bench.mjs --base http://localhost:4891 --adapter hardware --backend webgpu --variants off,eyes --interleave 100 --frames 400 --json bench-webgpu.json
+```
+
+Where the time goes, from an interleaved probe on the T4: the eye draws themselves cost about 116 us per frame with realism off, because the default avatar's eyes carry 67 morph targets. That cost predates the eye shading. The driver's per-frame uniform update allocates nothing; the shading adds a handful of texture reads to two small meshes.
+
+## Verification
+
+- WebGL2 and WebGPU: both rendered live on a T4 on 2026-12-08, all three textured templates, 0 console errors or warnings (tables above). The first WebGPU render of the parametric template failed outright: its head carries 306 morph targets, one texture-array layer each, past WebGPU's default device limit of 256. `src/renderer-factory.js` now asks the device for the adapter's own `maxTextureArrayLayers` (5263a62175, `tests/renderer-factory.test.js`), which fixed every avatar with more than 256 blendshapes on WebGPU, not only this one.
+- Blink: the occlusion follows each side's `eyeBlink` weight (`tests/realism-eye-shading.test.js`, and the half-blink row above). Look-at turns the eyeballs with their bones and `eyeLook*` morphs, which the eye shading neither reads nor writes; the parallax is worked out in the eye surface's own frame, so it moves with the eye.
+- Avatars without an eye mesh and `realism="off"` are untouched: the patch only attaches to meshes the skin mask classifies as `eye`, and `tests/avatar-material-realism.test.js` and `tests/realism-integration.test.js` pin both.
+- Cost: inside the 2% budget on both backends (Frame cost above).
