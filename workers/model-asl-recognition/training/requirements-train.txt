@@ -3,6 +3,6 @@
 # export in model.py was verified with against TF 2.17.1 (2026-12-08);
 # ai-edge-litert is the interpreter the worker serves with, so the parity
 # check and eval_islr.py run the exported file exactly as production does.
-keras==3.6.0
+keras==3.15.0
 ai-edge-litert==1.1.2
 google-cloud-storage==3.17.3
