@@ -1,5 +1,7 @@
 # nvidia 21: Talking avatars get their own Audio2Face-3D service, built from NVIDIA's open SDK, so facial animation stops depending on a hosted endpoint that mostly fails
 
+**Status 2026-12-08 (work-order runner, attempt 1): awaiting owner.** Every agent step is committed and tested: the worker `workers/model-a2f` (ed16f66b64), the API lane behind `A2F_SELFHOST_URL` (a2b2c64c47), the streamed digital-human rescue (58a11648cc), the `audio2face_selfhost` probe on `/api/nvidia/stats` (5516be5ea9), and the eval doc, build doc and changelog (32472f28c4, 6fc1b671fe). Nothing is live. What remains is owner-gated: stage the weights, create the `a2f-worker-key` secret, build and deploy the worker (Cloud Build), run `node scripts/nvidia-a2f-selfhost-eval.mjs` for the cold, warm and parity numbers, set `A2F_SELFHOST_URL` on `three-ws-api`, push and deploy, then decide on serving ours first. Exact commands: row 74 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`. After the deploy an agent re-runs this order: the browser run with the variable set, the parity table and the variant check are its remaining definition-of-done lines.
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3271 (`npm run dev -- --port 3271 --strictPort`; never port 3000).
 
 ## Operating clause (binding)
