@@ -1588,6 +1588,24 @@ export const RING_CATALOG = [
 		note: 'autobuy:false - a settled call changes a real account\'s plan and mints an API key. It needs a bearer token with agents:write and a ?plan= choice, and the price is that account\'s own quote, so a ring call without both is refused before settlement.',
 	},
 	{
+		slug: 'synthetic',
+		sourceFile: 'api/synthetic.js',
+		path: '/api/synthetic',
+		method: 'POST',
+		body: () => ({ recipe: { classes: [{ name: 'crate', source: { type: 'catalog', id: 'plastic_crate_01' } }], images: 1000 } }),
+		// Floor price only: the real amount is the recipe's own quote (USDC per 1,000
+		// images, minimum 0.50), and a render of 24 images or fewer is a free preview.
+		priceAtomicDefault: 500_000,
+		priceSlug: 'synthetic',
+		tier: 'service',
+		kind: 'service',
+		network: 'solana',
+		autobuy: false,
+		weight: 0,
+		businessEffect: 'Starts a Synthetic Data Studio render of a labeled computer-vision dataset (COCO, YOLO, KITTI) for the quoted USDC price and returns the job to poll.',
+		note: 'autobuy:false - the price is the caller\'s own recipe quote and a settled call starts a real GPU render job, so a ring loop would burn worker time for nothing. Quote for free with quote:true; verify the 402 challenge once with a recipe over 24 images.',
+	},
+	{
 		slug: 'skill-invoke',
 		sourceFile: 'api/skills/[id]/invoke.js',
 		path: '/api/skills/[id]/invoke',

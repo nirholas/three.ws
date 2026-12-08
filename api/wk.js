@@ -1597,6 +1597,52 @@ const MCP_TOOL_OUTPUT_SUMMARIES = Object.freeze({
 	},
 	three_live_from_image: { applied: true, turns: 1, visualTurnsUsed: 0, meshCount: 6, meshNames: ['Floor', 'Table', 'Ramp', 'Ball', 'Cup', 'Cup_Body', 'Cup_Rim', 'AmbientLight', 'DirectionalLight'], code: '// Scene: Tabletop with Ramp, Ball, and Cup\n// Units: meters, +Y up, floor at y = 0', warnings: [] },
 	three_live_bake_textures: { generated: [{ key: '8c4e43bdffdd5722', meshes: ['ball'], prompt: 'blue marbled glass', size: 256 }], reused: [], failed: [], texturePackUrl: 'https://three.ws/cdn/scene-forge/tools/891deef5-9d9c-46ff-96e5-bb7d5c02e8e7/scene.textures.json' },
+	// Mirrors prepare_color_print's structuredContent in api/_mcp3d/tools/print.js
+	// (a creation_id request: the 3MF is the stable slicer URL for that creation).
+	prepare_color_print: {
+		file_url: 'https://three.ws/api/slicer/3f6a2c1e-8b47-4d09-a1c5-9e72d04b6f13/80mm/3color/model.3mf',
+		format: '3mf',
+		filament_spec: '3color',
+		mode: 'auto',
+		filaments: [
+			{ slot: 1, hex: '#1B2A6B', share: 0.46, model_hex: '#1C2B6E' },
+			{ slot: 2, hex: '#C0392B', share: 0.33, model_hex: '#BE3A2D' },
+			{ slot: 3, hex: '#F5F5F5', share: 0.21, model_hex: '#F3F3F1' },
+		],
+		size_mm: [80, 54.2, 61.7],
+		size_mode: 'requested',
+		triangles: 48212,
+		slicer_links: {
+			orcaslicer: 'orcaslicer://open?file=https%3A%2F%2Fthree.ws%2Fapi%2Fslicer%2F3f6a2c1e-8b47-4d09-a1c5-9e72d04b6f13%2F80mm%2F3color%2Fmodel.3mf',
+			bambu_studio: 'bambustudio://open?file=https%3A%2F%2Fthree.ws%2Fapi%2Fslicer%2F3f6a2c1e-8b47-4d09-a1c5-9e72d04b6f13%2F80mm%2F3color%2Fmodel.3mf',
+		},
+		creation_id: '3f6a2c1e-8b47-4d09-a1c5-9e72d04b6f13',
+		model_page: 'https://three.ws/m/3f6a2c1e-8b47-4d09-a1c5-9e72d04b6f13',
+	},
+	// Mirrors productShotHandler()'s structuredContent in api/_mcp3d/tools/product-shot.js
+	// (the PNG itself rides as an image content block, so only its metadata is here).
+	product_shot: {
+		tier: 'full',
+		seed: 7,
+		steps: 28,
+		fidelity: { ssim: 1, threshold: 0.98, region: 'product mask' },
+		credential: {
+			issued: true,
+			verify_url: 'https://three.ws/api/provenance?hash=4f7c1d0e9a55b7c1d0e9f4a2b7c1d0e9f4a2b7c1d0e9f4a2b7c1d0e9f4a2b7c1',
+			issuer: 'AtteStIssuerExamp1eDoNotUse11111111111111111',
+			source: ['source-glb:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'source-name:mug.glb'],
+		},
+		model: {
+			base: 'stabilityai/stable-diffusion-xl-base-1.0',
+			controlnets: ['diffusers/controlnet-depth-sdxl-1.0', 'diffusers/controlnet-canny-sdxl-1.0'],
+			device: 'cuda',
+		},
+		image: { mime: 'image/png', width: 1024, height: 1024, sha256: '4f7c1d0e9a55b7c1d0e9f4a2b7c1d0e9f4a2b7c1d0e9f4a2b7c1d0e9f4a2b7c1' },
+		formats: [
+			{ format: 'webp', mime: 'image/webp', width: 1024, height: 1024 },
+			{ format: 'jpeg', mime: 'image/jpeg', width: 1024, height: 1024 },
+		],
+	},
 	search_public_avatars: {
 		count: 2,
 		avatars: [

@@ -71,6 +71,7 @@ import telegramHealth from './telegram-health.js';
 import walletConnect from './wallet-connect.js';
 import robinhoodPortfolio from './robinhood-portfolio.js';
 import printOrder from './print-order.js';
+import productShot from './product-shot.js';
 import knock from './knock.js';
 // Keyless x402 suite: live public-data ports, no API key anywhere in the
 // chain (Open-Meteo/NWS, UK Carbon Intensity, RDAP, arXiv/Crossref/Semantic
@@ -155,6 +156,7 @@ export const PAID_SERVICES = Object.freeze([
 	walletConnect,
 	robinhoodPortfolio,
 	printOrder,
+	productShot,
 	knock,
 	weatherGuardForecast,
 	weatherGuardDecision,
