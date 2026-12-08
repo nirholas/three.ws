@@ -1,5 +1,7 @@
 # nvidia 26: NVIDIA's Nemotron Voice Agent blueprint gets a 3D face that renders in the visitor's browser, as a tested example anyone can run
 
+**Status 2026-12-08 (work-order runner, attempt 1): agent work done, retired to awaiting-owner.** The overlay, the browser face, the sync harness, the tests with real Magpie fixtures, the README, the developer doc, the forum draft, the catalog, structure and changelog entries are committed (093013d347, 527a413aa2, 7a8347e60f, 2ac6fdd7dc, a66be5b03f; plugin 9ba7bb1fa8, 02095e6681). Measured on hosted endpoints: offset 297/476 ms laptop, 268/558 ms phone, -51.5/145.4 ms with a 250 ms audio lead; no measurable added latency (blueprint A/B 1.425 s face vs 1.751 s generic median); 58 fps laptop, 54 fps phone in call. The 50 s clip is at gs://three-ws-datasets/nvidia/voice-agent-face/2026-12-08/clip.webm (private). What remains is the owner's: row 81 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 How to run: paste this file's repo path into a fresh Claude Code chat in this repository and say "run this work order". It depends on no other order. Dev port: 3276 (`npm run dev -- --port 3276 --strictPort`; never port 3000).
 
 ## Operating clause (binding)

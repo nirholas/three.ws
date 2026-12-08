@@ -1,6 +1,6 @@
 # Design: a 3D face for NVIDIA's Nemotron Voice Agent blueprint
 
-**Status:** planned, not built. Work order: [876](../../../prompts/incomplete/876-nvidia-26-voice-agent-blueprint-face.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** built and measured 2026-12-08; push, forum post and plugin publish are owner-gated. Commits 093013d347, 527a413aa2, 7a8347e60f (plugin 9ba7bb1fa8, 02095e6681). Work order: [876](../../../prompts/awaiting-owner/876-nvidia-26-voice-agent-blueprint-face.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md). Results: [developer doc](../../nvidia-voice-agent-face.md), [example](../../../integrations/nvidia/nemotron-voice-agent/README.md).
 
 ## What it is
 
@@ -68,6 +68,31 @@ microphone -> NVIDIA voice agent blueprint (unmodified core)
 | 6. Write-up | Forum post draft in `docs/nvidia-voice-agent-face-post.md`, not posted |
 | 7. Docs | `docs/nvidia-voice-agent-face.md`, changelog |
 
+## What step 0 found, and what the design got wrong
+
+- The blueprint (v2.4.0, commit 541130ee) is built on Pipecat 1.15.0 and runs
+  fully on hosted endpoints (`SERVICE_RECIPE=cloud`), so no GPU VM was needed
+  to run it. A T4 VM was used only to render the browser for measurement, and
+  it was deleted afterwards.
+- There is no compose file to overlay in the cloud recipe. The extension point
+  is the examples registry, so the overlay is one example module, one registry
+  entry and one static page.
+- Our Pipecat plugin needed an RTVI message mode (0.2.0), because Pipecat's
+  browser client drops server messages without the RTVI label, and a sentence
+  spacing fix for Magpie's text frames (0.2.1).
+- The ~300 ms mouth lag is not device drift. It is the avatar player's morph
+  easing (rate 4/s), identical on laptop and phone. The fix belongs in the
+  player and is recorded as an owner decision.
+
+## Measured (2026-12-08)
+
+| Measure | Laptop profile | Phone profile |
+|---|---|---|
+| Audio-to-mouth offset, median / p95 | 297 / 476 ms (n = 32) | 268 / 558 ms (n = 33) |
+| With a 250 ms audio lead | -51.5 / 145.4 ms (n = 32) | not measured |
+| Frame rate idle / in call | 60.0 / 58.0 fps | 58.8 / 53.6 fps |
+| Latency the face adds (blueprint A/B) | none measurable: 1.425 s face vs 1.751 s generic median | |
+
 ## The numbers it leaves behind
 
 Audio-to-mouth offset (median and 95th percentile), the latency the face adds to
@@ -88,7 +113,9 @@ only if the blueprint cannot use hosted endpoints, and it deletes itself.
 
 ## Owner steps
 
-Push. Post the prepared forum write-up. Posting is always the owner's step.
+Push. Publish `pipecat-threews` 0.2.1. Post the prepared forum write-up
+([draft](../../nvidia-voice-agent-face-post.md)). Decide on the player's lip-sync
+easing bypass. Posting is always the owner's step.
 
 ## What we can say, and when
 
