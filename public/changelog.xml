@@ -79,6 +79,14 @@
 			<description>When you capture motion from a 360 video and nobody can be found on the sphere, or the person you clicked never shows up, the job used to fail with a bare internal error reference. Now it says what happened and puts you straight back in the person picker. The API documentation for 360 uploads now also names the real pipeline stages, the 1,000-part upload limit and the reply a single raw .insp photo gets.</description>
 		</item>
 		<item>
+			<title>A homepage model survives a reload, Forge Max shows its own name, and Options no longer hides the sign-in ask</title>
+			<link>https://three.ws/</link>
+			<guid isPermaLink="false">2026-12-08:A homepage model survives a reload, Forge Max shows its own name, and Options no longer hides the sign-in ask</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>A model started from the homepage used to vanish if the page reloaded or the connection dropped while it was being made: it still finished in My creations, but the homepage came back empty. The homepage now picks the same model back up, with its timer counting from when you pressed Forge, and Try again checks on that model instead of starting a second one. Opening three.ws/forge-max showed the plain Forge heading even though the tab title and subtitle said Forge Max, because the page's translation pass ran last and wrote the Forge heading back. The page now keeps its Forge Max heading in every language. On the homepage, pressing Forge with Options open left the panel sitting over the message that came back, so the Sign in and Create a free account buttons, or the link to the full Forge during an outage, could not be clicked. Options now folds away whenever the chamber shows a run, a result or an error, and every choice you made in it is kept.</description>
+		</item>
+		<item>
 			<title>A second facial-animation service for talking avatars, under evaluation</title>
 			<link>https://three.ws/nvidia</link>
 			<guid isPermaLink="false">2026-12-08:A second facial-animation service for talking avatars, under evaluation</guid>

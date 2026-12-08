@@ -113,6 +113,18 @@ Three cooperating pieces:
    call in that script is answered inside the browser, so it starts no
    generation.
 
+   The homepage chamber ([src/home-forge.js](../src/home-forge.js)) keeps the
+   same record under its own key, `forge-home:inflight`: written before the
+   POST with an `Idempotency-Key`, upgraded with the job once the POST
+   answers, resent under the same key or polled on the next load, with the
+   elapsed timer counting from the real start. Its Try again after a lost
+   connection or a long run picks that job back up instead of sending a second
+   generation, a page that stopped waiting says the model is still being made,
+   and Cancel forgets the record (the job still finishes into My creations).
+   A signed-out load leaves the record alone and sends nothing.
+   `tests/home-forge-resume.test.js` covers each of these against the real
+   chamber markup.
+
    **The rules the key follows on the server**
    ([api/_lib/forge-idempotency.js](../api/_lib/forge-idempotency.js),
    `tests/api/forge-idempotency-race.test.js`):
