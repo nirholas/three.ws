@@ -319,3 +319,47 @@ describe('pq:backfill guards', () => {
 		expect(report['inference-receipts'].scanned).toBe(1);
 	});
 });
+
+// Provenance envelopes are one object each. The pass read them one at a time,
+// so on 2026-12-08 a production dry run over the GCS fallback bucket managed
+// about 140 objects a minute (each read is a round trip; signing is under a
+// millisecond). Reads now run ahead of the signer, a bounded number at once,
+// while records are still handled in listing order.
+describe('pq:backfill provenance read-ahead', () => {
+	const hashes = Array.from({ length: 40 }, (_, i) => createHash('sha256').update(`glb-${i}`).digest('hex'));
+
+	function slowStorage() {
+		const base = memoryStorage(Object.fromEntries(hashes.map((h) => [`provenance/${h}.json`, provenanceEnvelope(h)])));
+		let inFlight = 0;
+		const stats = { maxInFlight: 0 };
+		return {
+			stats,
+			...base,
+			async list(prefix) {
+				const keys = [...base.objects.keys()].filter((k) => k.startsWith(prefix)).sort();
+				return { objects: keys.map((key) => ({ key })), nextToken: null };
+			},
+			async get(key) {
+				inFlight++;
+				stats.maxInFlight = Math.max(stats.maxInFlight, inFlight);
+				await new Promise((r) => setTimeout(r, 5));
+				inFlight--;
+				return base.objects.get(key);
+			},
+		};
+	}
+
+	it('overlaps object reads yet co-signs every record exactly as a sequential pass would', async () => {
+		const s = slowStorage();
+		const report = await run({ surfaces: ['provenance'], storage: s, apply: true });
+		expect(report.provenance).toMatchObject({ scanned: 40, cosigned: 40 });
+		expect(s.stats.maxInFlight).toBeGreaterThan(1);
+		expect(s.stats.maxInFlight).toBeLessThanOrEqual(16);
+		expect(s.puts).toEqual([...s.objects.keys()].sort());
+	});
+
+	it('still honours the limit with reads running ahead', async () => {
+		const report = await run({ surfaces: ['provenance'], storage: slowStorage(), limit: 3 });
+		expect(report.provenance).toMatchObject({ scanned: 3, wouldCosign: 3 });
+	});
+});

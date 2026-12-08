@@ -254,6 +254,32 @@ async function agentManifests(ctx) {
 	return tally;
 }
 
+// Reads this many provenance objects ahead of the signer. Each read is a storage
+// round trip and signing is under a millisecond, so the pass is read-bound.
+const PROVENANCE_READ_AHEAD = 16;
+
+/**
+ * Start `read(item)` for every item, at most `width` at once, and return one
+ * promise per item, in order, settling to `{ value }` or `{ error }`. Stops
+ * starting reads once `stop()` is true.
+ */
+function readAhead(items, width, read, stop) {
+	const slots = items.map(() => {
+		let resolve;
+		const promise = new Promise((r) => (resolve = r));
+		return { promise, resolve };
+	});
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length && !stop()) {
+			const i = next++;
+			slots[i].resolve(await read(items[i]).then((value) => ({ value }), (error) => ({ error })));
+		}
+	};
+	for (let w = 0; w < Math.min(width, items.length); w++) worker();
+	return slots.map((slot) => slot.promise);
+}
+
 // Provenance envelopes live in object storage at provenance/<glbSha256>.json.
 // The key names the asset, so the re-verify also proves the credential is the
 // one for that asset, and the anchored credentialHash is left byte-identical.
@@ -268,13 +294,17 @@ async function provenance(ctx) {
 	do {
 		const page = await storage.list('provenance/', token);
 		token = page.nextToken;
-		for (const { key } of page.objects) {
+		const keys = page.objects.map((o) => o.key).filter((key) => /^provenance\/[0-9a-f]{64}\.json$/.test(key));
+		const reads = readAhead(keys, PROVENANCE_READ_AHEAD, (key) => storage.get(key), () => tally.scanned >= limit);
+		for (let i = 0; i < keys.length; i++) {
 			if (tally.scanned >= limit) return tally;
+			const key = keys[i];
 			const m = /^provenance\/([0-9a-f]{64})\.json$/.exec(key);
-			if (!m) continue;
 			let envelope;
 			try {
-				envelope = JSON.parse((await storage.get(key)).toString('utf8'));
+				const read = await reads[i];
+				if (read.error) throw read.error;
+				envelope = JSON.parse(read.value.toString('utf8'));
 			} catch (err) {
 				tally.scanned++;
 				bump(tally.refused, 'unreadable');
