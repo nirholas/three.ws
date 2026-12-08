@@ -192,6 +192,18 @@ export function validCreationSource(value) {
 	return value === 'share' ? 'share' : null;
 }
 
+// The daily smoke run's rows (api/cron/forge-smoke.js). Never accepted from a
+// request body: only the cron's authenticated header (isSmokeRequest in
+// api/forge.js) sets it, and failover successors copy it from the row they
+// replace. A smoke row is internal and unlisted, so it stays out of the public
+// galleries, the funnel and the lane success stats (nvidia-lanes.js).
+export const SMOKE_SOURCE = 'smoke';
+
+// A source read back from a stored row, where both values are trusted.
+function storedCreationSource(value) {
+	return value === 'share' || value === SMOKE_SOURCE ? value : null;
+}
+
 // Request-scoped facts every row written during one request should carry.
 //
 // A single /api/forge request can insert a row from any of a dozen branches
@@ -207,18 +219,21 @@ const creationContext = new AsyncLocalStorage();
  * rows (catalog seeder, quality benchmark) so the funnel report can leave them out.
  * `visibility` is the caller's explicit choice ('public' | 'unlisted' |
  * 'private'); absent, createCreation applies the default described there.
+ * `smoke` is the trusted flag for the daily smoke run: the row is tagged
+ * source = 'smoke', internal and unlisted whatever the body asked for.
  * @template T
- * @param {{ destination?: unknown, internal?: boolean, source?: unknown, visibility?: unknown }} facts
+ * @param {{ destination?: unknown, internal?: boolean, source?: unknown, visibility?: unknown, smoke?: boolean }} facts
  * @param {() => T} fn
  * @returns {T}
  */
-export function runWithCreationContext({ destination, internal = false, source, visibility } = {}, fn) {
+export function runWithCreationContext({ destination, internal = false, source, visibility, smoke = false } = {}, fn) {
+	const isSmoke = smoke === true;
 	return creationContext.run(
 		{
 			destination: validForgeDestination(destination),
-			internal: internal === true,
-			source: validCreationSource(source),
-			visibility: validCreationVisibility(visibility),
+			internal: isSmoke || internal === true,
+			source: isSmoke ? SMOKE_SOURCE : validCreationSource(source),
+			visibility: isSmoke ? 'unlisted' : validCreationVisibility(visibility),
 		},
 		fn,
 	);
@@ -256,6 +271,9 @@ export async function createCreation({
 	// 'public' | 'unlisted' | 'private'. Failover successors pass the
 	// original's value; a fresh submit takes the request's from the context.
 	visibility,
+	// Where the generation started ('share' | 'smoke'). Failover successors pass
+	// the original's stored value; a fresh submit takes it from the context.
+	source,
 	// False for the second attempt of a quality retry: the request is one
 	// generation, already counted by the first attempt's start event.
 	recordStart = true,
@@ -264,7 +282,9 @@ export async function createCreation({
 	const id = randomUUID();
 	const ctx = creationContext.getStore();
 	const nextDestination = validForgeDestination(destination) ?? ctx?.destination ?? null;
-	const isInternal = typeof internal === 'boolean' ? internal : ctx?.internal === true;
+	const rowSource = storedCreationSource(source) ?? ctx?.source ?? null;
+	const isSmoke = rowSource === SMOKE_SOURCE;
+	const isInternal = isSmoke || (typeof internal === 'boolean' ? internal : ctx?.internal === true);
 	// An explicit category (from the studio picker) always wins; otherwise infer
 	// it from the prompt so the model gets a real category at birth instead of
 	// defaulting to 'other' and leaving the category dimension dead.
@@ -283,8 +303,10 @@ export async function createCreation({
 	// because they exist to populate the showcase. Issue #639: an uploaded
 	// original character went straight into the public gallery without its
 	// maker meaning to publish it.
-	const requestedVisibility =
-		validCreationVisibility(visibility) ?? ctx?.visibility ?? (isInternal ? null : 'unlisted');
+	// A smoke row is unlisted whatever else asked: it is a test, not a showcase seed.
+	const requestedVisibility = isSmoke
+		? 'unlisted'
+		: validCreationVisibility(visibility) ?? ctx?.visibility ?? (isInternal ? null : 'unlisted');
 	// A model asked to be public at birth is born unlisted with the request
 	// remembered: the content-safety sweep promotes it once its prompt and preview
 	// clear the screen (api/_lib/content-safety.js). Platform seeds are exempt.
@@ -305,12 +327,14 @@ export async function createCreation({
 				 ${typeof multiview === 'boolean' ? multiview : null}, ${backend ?? null},
 				 ${tier ?? null}, ${path ?? null}, 'generating', 'generated', ${category}, ${userId ?? null},
 				 ${sourceKeys ? JSON.stringify(sourceKeys) : null}, ${nextDestination}, ${isInternal},
-				 ${sourceUrls ? JSON.stringify(sourceUrls) : null}, ${ctx?.source ?? null}, ${birthVisibility},
+				 ${sourceUrls ? JSON.stringify(sourceUrls) : null}, ${rowSource}, ${birthVisibility},
 				 ${publishOnClear ? new Date().toISOString() : null}, ${publishOnClear ? 'pending' : null})
 		`;
 		// Funnel start — counts attempts so the health rollup can show how many
 		// generations began vs. completed. Best-effort; never blocks the insert.
-		if (recordStart) await recordGenerationEvent({ phase: 'start', backend, tier, path, source: 'create' });
+		// A smoke row counts nowhere, so its start is not counted either (its done
+		// and failed events are skipped in materializeCreation and markFailed).
+		if (recordStart && !isSmoke) await recordGenerationEvent({ phase: 'start', backend, tier, path, source: 'create' });
 		// A paid submit's charge follows the row it paid for, so a job that fails
 		// after the 200 can still be made whole (forge-paid-generation.js).
 		const paid = currentPaidGeneration();
@@ -395,7 +419,7 @@ export async function findByJob({ replicateJobId, clientKey }) {
 			select id, status, glb_url, glb_key, prompt, preview_image_url,
 				views_requested, views_used, multiview, backend, tier, path, model_category,
 				user_id, created_at, destination, internal, visibility, outcome,
-				error, superseded_by
+				error, superseded_by, source
 			from forge_creations
 			where replicate_job_id = ${replicateJobId} and client_key = ${clientKey}
 			limit 1
@@ -990,7 +1014,8 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 		// created_at; null if the timestamp is unreadable rather than a bogus number.
 		const startedAt = existing.created_at ? Date.parse(existing.created_at) : NaN;
 		const latencyMs = Number.isFinite(startedAt) ? Date.now() - startedAt : null;
-		if (recordEvent) {
+		// The daily smoke run tests the lanes; it is not one of their users.
+		if (recordEvent && existing.source !== SMOKE_SOURCE) {
 			await recordGenerationEvent({
 				phase: 'done',
 				backend: existing.backend,
@@ -1134,13 +1159,13 @@ export async function markFailed({ replicateJobId, clientKey, error }) {
 			set status = 'failed', error = ${String(error || 'generation failed').slice(0, 500)},
 				completed_at = coalesce(completed_at, now()), updated_at = now()
 			where replicate_job_id = ${replicateJobId} and client_key = ${clientKey} and status != 'done'
-			returning backend, tier, path
+			returning backend, tier, path, source
 		`;
 		// Terminal failure — counted only when a row actually flipped to 'failed'
 		// (returning is empty when the job already completed or never existed), so a
 		// stray late poll can't inflate the failure rate.
 		const row = rows[0];
-		if (row) {
+		if (row && row.source !== SMOKE_SOURCE) {
 			await recordGenerationEvent({
 				phase: 'failed',
 				backend: row.backend,

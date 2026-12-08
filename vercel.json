@@ -8139,7 +8139,7 @@
 		},
 		{
 			"path": "/api/cron/forge-smoke",
-			"schedule": "30 9 * * *"
+			"schedule": "30 9,21 * * *"
 		},
 		{
 			"path": "/api/cron/forge-finalize",

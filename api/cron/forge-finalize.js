@@ -354,6 +354,7 @@ async function tryCronRedispatch(row, ageMinutes) {
 			destination: row.destination,
 			internal: row.internal === true,
 			visibility: row.visibility ?? null,
+			source: row.source ?? null,
 		});
 		await writeCronHop(submitted.extJobId, { hop: hop + 1, attempted });
 		// A late attended poller still holds the original f1 handle. Job tokens
@@ -600,10 +601,10 @@ export async function thirdPartyPoller(row, { replicate = null, makeReplicate, b
 async function selectBatch() {
 	return sql`
 		select id, replicate_job_id, client_key, user_id, prompt, preview_image_url,
-			backend, tier, path, created_at, destination, internal, visibility
+			backend, tier, path, created_at, destination, internal, visibility, source
 		from (
 			select id, replicate_job_id, client_key, user_id, prompt, preview_image_url,
-				backend, tier, path, created_at, destination, internal, visibility,
+				backend, tier, path, created_at, destination, internal, visibility, source,
 				row_number() over (partition by coalesce(backend, '') order by created_at) as lane_rank
 			from forge_creations
 			where status = 'generating'

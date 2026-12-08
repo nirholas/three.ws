@@ -616,6 +616,8 @@ async function jobAggregates(sql, days, backends) {
 			count(gpu_ms) filter (where status = 'done')::int as gpu_measured
 		from forge_creations
 		where created_at > now() - make_interval(days => ${days}) and backend = any(${backends})
+			-- The daily smoke run tests the lanes; it is not one of their users.
+			and source is distinct from 'smoke'
 		group by backend
 	`;
 }
@@ -639,6 +641,7 @@ async function fleetAggregates(sql, days, backends) {
 		where f.created_at > now() - make_interval(days => ${days})
 			and f.backend = any(${backends}) and f.status = 'done'
 			and f.completed_at is not null and f.completed_at >= f.created_at
+			and f.source is distinct from 'smoke'
 		group by f.backend, h.gpu_name, h.region
 	`;
 }

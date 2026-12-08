@@ -62,13 +62,17 @@ function stubForge(submitBody, { submitStatus = 200 } = {}) {
 // ── 1. forge-smoke must actually generate ────────────────────────────────────
 
 test('the smoke submit asks the forge to bypass its result cache', async () => {
+	// A text run must also produce a reference image (see
+	// tests/api/forge-smoke-outcomes.test.js), so the answer names the rung.
 	const calls = stubForge({
 		status: 'done',
 		job_id: null,
+		backend: 'trellis_selfhost',
+		text_to_image_model: 'vertex-ai/gemini-2.5-flash-image',
 		glb_url: 'https://cdn.example/forge/probe.glb',
 	});
 
-	const result = await runGeneration('https://three.ws');
+	const result = await runGeneration('https://three.ws', { pollIntervalMs: 1 });
 
 	expect(result.ok).toBe(true);
 	const submit = calls.find((c) => c.url === 'https://three.ws/api/forge');
@@ -82,7 +86,7 @@ test('the smoke submit authenticates as an unlisted platform job', async () => {
 	const prev = process.env.CRON_SECRET;
 	process.env.CRON_SECRET = 'smoke-secret';
 	try {
-		const calls = stubForge({ status: 'done', job_id: null, glb_url: 'https://cdn.example/forge/probe.glb' });
+		const calls = stubForge({ status: 'done', job_id: null, backend: 'trellis_selfhost', text_to_image_model: 'vertex-ai/gemini-2.5-flash-image', glb_url: 'https://cdn.example/forge/probe.glb' });
 		await runGeneration('https://three.ws');
 		const submit = calls.find((c) => c.url === 'https://three.ws/api/forge');
 		expect(submit.options.headers).toMatchObject({ 'x-forge-seed': 'smoke-secret', 'x-forge-on-behalf': '1' });

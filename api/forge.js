@@ -343,7 +343,16 @@ function isShowcaseSeedRequest(req) {
 // like any request of that person; the header can only make the sender wait
 // longer, so it needs no token.
 function isBackgroundRequest(req) {
-	return isShowcaseSeedRequest(req) || req.headers['x-forge-background'] === 'kit';
+	return isShowcaseSeedRequest(req) || isSmokeRequest(req) || req.headers['x-forge-background'] === 'kit';
+}
+
+// The daily smoke run (api/cron/forge-smoke.js) sends `x-forge-background:
+// smoke` beside the seed token. Only with the token: the header tags the row
+// source = 'smoke' (internal, unlisted, out of the lane success stats), and a
+// browser must never be able to hide its own generations from those stats.
+// Like any background job it yields the reference rung to people waiting.
+function isSmokeRequest(req) {
+	return isInternalSeedRequest(req) && req.headers['x-forge-background'] === 'smoke';
 }
 
 // The free NVIDIA NIM (TRELLIS) provider is loaded lazily and dynamically: it
@@ -1095,7 +1104,7 @@ async function startJob(req, res) {
 	const line = { identity: null, inLine: false, served: false, arrivedAt: Date.now() };
 	try {
 		return await runWithCreationContext(
-			{ destination: body?.destination, internal: isShowcaseSeedRequest(req), source: body?.source, visibility: body?.visibility },
+			{ destination: body?.destination, internal: isShowcaseSeedRequest(req), source: body?.source, visibility: body?.visibility, smoke: isSmokeRequest(req) },
 			() => startJobWithBody(req, res, body, line),
 		);
 	} finally {
@@ -3884,6 +3893,7 @@ async function pollJob(req, res, jobId) {
 						destination: meta.destination,
 						internal: meta.internal === true,
 						visibility: meta.visibility ?? null,
+						source: meta.source ?? null,
 					});
 					// Report "running" ONLY once the successor is durably chaseable -
 					// otherwise the client would poll a dead handle forever.
@@ -4012,7 +4022,7 @@ export default wrap(async (req, res) => {
 		// Every generation POST is counted by how it ended, the ones that never
 		// made a job included (_lib/forge-prejob.js). Installed before the sign-in
 		// check so its refusals are seen too.
-		const submit = isRig ? null : observeForgeSubmit(res, { internal: isShowcaseSeedRequest(req) });
+		const submit = isRig ? null : observeForgeSubmit(res, { internal: isShowcaseSeedRequest(req) || isSmokeRequest(req) });
 		// Making a model needs an account or a platform job (see
 		// _lib/creator-account.js). Checked before idempotency, rate limits and
 		// any provider spend, so an anonymous caller learns the one thing they
