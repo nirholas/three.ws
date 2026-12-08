@@ -86,7 +86,6 @@ export const CONTENT_TYPE = {
 const DECL = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 // XML 1.0 forbids most C0 controls even when escaped; drop them.
-// eslint-disable-next-line no-control-regex
 const XML_INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 
 export function xmlEscape(value) {

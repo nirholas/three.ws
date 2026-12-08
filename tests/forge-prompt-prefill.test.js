@@ -17,7 +17,6 @@ function handlerFrom(file) {
 	return (search) => {
 		const prompt = { value: '', focus() {}, dispatchEvent() {} };
 		const env = { location: { search }, els: { prompt }, window: {} };
-		// eslint-disable-next-line no-new-func
 		const run = new Function(
 			'location',
 			'els',

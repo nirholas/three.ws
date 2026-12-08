@@ -28,7 +28,6 @@ function install() {
 	delete window.__twsSignInWatch;
 	upstream = vi.fn();
 	window.fetch = upstream;
-	// eslint-disable-next-line no-new-func
 	new Function(BLOCK)();
 }
 

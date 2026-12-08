@@ -269,7 +269,6 @@ describe('site-wide banner (public/sign-in-watch.js) on a page that knew the vis
 	});
 	function install(upstream) {
 		window.fetch = upstream;
-		// eslint-disable-next-line no-new-func
 		new Function(BLOCK)();
 	}
 	const refused = () =>

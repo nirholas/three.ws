@@ -182,7 +182,6 @@ export function validateBindings(list) {
 }
 
 function stripControl(s) {
-	// eslint-disable-next-line no-control-regex
 	return s.replace(/[\u0000-\u001f\u007f]/g, '').trim();
 }
 

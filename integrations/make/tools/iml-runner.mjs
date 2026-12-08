@@ -108,7 +108,6 @@ function evalExpression(expr, scope) {
 			},
 		},
 	);
-	// eslint-disable-next-line no-new-func
 	const fn = new Function('__scope', `with (__scope) { return (${js}); }`);
 	try {
 		return fn(proxy);

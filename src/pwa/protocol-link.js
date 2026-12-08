@@ -17,10 +17,8 @@ export const MAX_PROMPT_LENGTH = 1000;
 
 const AGENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// eslint-disable-next-line no-control-regex
 const RAW_UNSAFE = /[\u0000-\u001f\u007f\\]/;
 // Prompts may span lines; every other control character is rejected.
-// eslint-disable-next-line no-control-regex
 const PROMPT_UNSAFE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 const MESSAGES = {

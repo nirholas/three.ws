@@ -39,7 +39,6 @@ const round = (v, d) => (v == null ? null : Number(Number(v).toFixed(d)));
  */
 export function validateEntryName(raw) {
 	if (typeof raw !== 'string') return { ok: false, code: 'invalid_name', message: 'Give your entry a name.' };
-	// eslint-disable-next-line no-control-regex
 	const name = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 	if (!name) return { ok: false, code: 'invalid_name', message: 'Give your entry a name.' };
 	if (name.length > NAME_MAX) return { ok: false, code: 'invalid_name', message: `Keep the name to ${NAME_MAX} characters.` };
