@@ -14,7 +14,7 @@ export const def = {
 		'not in variables. print() output comes back as stdout, and a JSON-serializable value assigned to `result` ' +
 		'comes back as data. If the script raises, nothing is saved and the scene stays exactly as it was. Export ' +
 		'from the script itself, e.g. bpy.ops.export_scene.gltf(filepath=..., export_format="GLB"). The script runs ' +
-		'with this server\'s permissions and can read and write the local filesystem.',
+		'with this server\'s permissions and can read and write the local filesystem. Use this to build or change anything in the scene with Blender Python.',
 	inputSchema: {
 		code: z.string().min(1).describe('Python source to run in the live scene.'),
 	},

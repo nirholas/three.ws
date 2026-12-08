@@ -18,7 +18,7 @@ export const def = {
 		'dimension is that many metres; the reply has its box. A Poly Haven texture becomes a PBR material (colour, ' +
 		'normal, roughness/metal/AO, displacement), assigned to the objects in apply_to; objects without UVs get ' +
 		'box projection. A Poly Haven HDRI becomes the world lighting. Files are cached beside the scene, so ' +
-		're-importing is instant. Record the licence the reply gives.',
+		're-importing is instant. Record the licence the reply gives. Use this after search_assets to bring the chosen asset into the scene.',
 	inputSchema: {
 		source: z.enum(SOURCES).describe('"three.ws" or "polyhaven".'),
 		id: z.string().min(1).describe('The id from search_assets, e.g. "object:painted_wooden_chair_01" or "brick_floor_003".'),

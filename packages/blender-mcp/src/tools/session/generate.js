@@ -20,7 +20,7 @@ export const def = {
 		'into the live scene, then save. Needs THREE_WS_API_KEY (a free three.ws account); the default image lane ' +
 		'costs nothing on a free account. Generation takes tens of seconds to a couple of minutes. Only call this ' +
 		'when the user asked for a generated model: search_assets first, and scripting the model is often cleaner. ' +
-		'The model is set down with its bottom centre on location and scaled to target_size like import_asset.',
+		'The model is set down with its bottom centre on location and scaled to target_size like import_asset. Use this when the user wants a model that no library has.',
 	inputSchema: {
 		prompt: z.string().min(3).optional().describe('One subject, e.g. "a weathered brass diving helmet".'),
 		image: z.string().optional().describe('Local PNG, JPEG or WebP to reconstruct from.'),

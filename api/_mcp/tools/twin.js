@@ -44,7 +44,7 @@ export const toolDefs = [
 		name: 'twin_list',
 		title: 'List industrial twins',
 		annotations: READ,
-		description: 'List the live twins on this account: id, label, source kind (mqtt, opcua, homeassistant), status and how many bindings each has.',
+		description: 'List the live twins on this account: id, label, source kind (mqtt, opcua, homeassistant), status and how many bindings each has. Use this first to find the twin_id every other twin tool needs.',
 		inputSchema: { type: 'object', properties: {}, additionalProperties: false },
 		scope: 'home:read',
 		async handler(_args, auth) {
@@ -57,7 +57,7 @@ export const toolDefs = [
 		name: 'twin_list_tags',
 		title: 'List a twin\'s tags',
 		annotations: READ,
-		description: 'Browse what a twin\'s source offers: MQTT topics and JSON paths seen recently, OPC UA nodes under a path, or Home Assistant entities. Names imported from an Asset Administration Shell are attached.',
+		description: 'Browse what a twin\'s source offers: MQTT topics and JSON paths seen recently, OPC UA nodes under a path, or Home Assistant entities. Names imported from an Asset Administration Shell are attached. Use this to discover which tags a twin can bind before reading them.',
 		inputSchema: { type: 'object', properties: { twin_id: TWIN_ID, path: { type: 'string', description: 'Folder to browse (OPC UA NodeId, MQTT topic prefix). Empty is the root.' }, limit: { type: 'integer', minimum: 1, maximum: 500 } }, required: ['twin_id'], additionalProperties: false },
 		scope: 'home:read',
 		handler: (args, auth) => withTwinFor(args, auth, async (twin) => {
@@ -69,7 +69,7 @@ export const toolDefs = [
 		name: 'twin_read_values',
 		title: 'Read current tag values',
 		annotations: READ,
-		description: 'Read the current value, quality (good, stale, disconnected, bad) and alarm level of a twin\'s bound tags, or of the tags listed. A stale or disconnected tag carries its last known value but is never reported as in alarm.',
+		description: 'Read the current value, quality (good, stale, disconnected, bad) and alarm level of a twin\'s bound tags, or of the tags listed. A stale or disconnected tag carries its last known value but is never reported as in alarm. Use this to check what a twin is doing right now.',
 		inputSchema: { type: 'object', properties: { twin_id: TWIN_ID, tags: { type: 'array', items: { type: 'string' }, maxItems: 100 } }, required: ['twin_id'], additionalProperties: false },
 		scope: 'home:read',
 		handler: (args, auth) => withTwinFor(args, auth, async (twin) => {
@@ -82,7 +82,7 @@ export const toolDefs = [
 		name: 'twin_tag_history',
 		title: 'Read a tag\'s history',
 		annotations: READ,
-		description: 'Downsampled history for one tag (average, min, max per interval). Defaults to the last hour; from and to are ISO times.',
+		description: 'Downsampled history for one tag (average, min, max per interval). Defaults to the last hour; from and to are ISO times. Use this to see how a tag has trended or to find when it changed.',
 		inputSchema: { type: 'object', properties: { twin_id: TWIN_ID, tag: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, points: { type: 'integer', minimum: 10, maximum: 2000 } }, required: ['twin_id', 'tag'], additionalProperties: false },
 		scope: 'home:read',
 		handler: (args, auth) => withTwinFor(args, auth, async (twin, userId) => {
@@ -97,7 +97,7 @@ export const toolDefs = [
 		name: 'twin_explain_alarm',
 		title: 'Explain an alarm',
 		annotations: READ,
-		description: 'Explain why a binding is (or is not) in alarm: the live value, which threshold it crossed and by how much, when it first crossed in the last 30 minutes, the tag\'s range over that window and other bound tags in the same asset group. Reports measured facts only.',
+		description: 'Explain why a binding is (or is not) in alarm: the live value, which threshold it crossed and by how much, when it first crossed in the last 30 minutes, the tag\'s range over that window and other bound tags in the same asset group. Reports measured facts only. Use this when a binding is in alarm, or is expected to be, and the person asks why.',
 		inputSchema: { type: 'object', properties: { twin_id: TWIN_ID, binding_id: { type: 'string' }, tag: { type: 'string' } }, required: ['twin_id'], additionalProperties: false },
 		scope: 'home:read',
 		handler: (args, auth) => withTwinFor(args, auth, async (twin, userId) => {
@@ -109,7 +109,7 @@ export const toolDefs = [
 		name: 'twin_propose_setpoint',
 		title: 'Propose a setpoint change',
 		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-		description: 'Propose writing a value to a tag. This NEVER writes: it places a request in the owner\'s approvals inbox and returns approval_required. Tell the person to approve it there; the platform performs the write after they do. A rejected or expired request changes nothing.',
+		description: 'Propose writing a value to a tag. This NEVER writes: it places a request in the owner\'s approvals inbox and returns approval_required. Tell the person to approve it there; the platform performs the write after they do. A rejected or expired request changes nothing. Use this when the person wants a tag set to a new value.',
 		inputSchema: { type: 'object', properties: { twin_id: TWIN_ID, tag: { type: 'string' }, value: { type: ['number', 'boolean', 'string'] }, reason: { type: 'string', maxLength: 300 } }, required: ['twin_id', 'tag', 'value'], additionalProperties: false },
 		scope: 'home:act',
 		handler: (args, auth) => withTwinFor(args, auth, async (twin, userId) => {

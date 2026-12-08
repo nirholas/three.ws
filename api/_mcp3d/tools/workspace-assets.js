@@ -47,7 +47,7 @@ export const toolDefs = [
 		title: 'List the asset workspaces you belong to',
 		annotations: READ_ONLY,
 		description:
-			'List the team asset workspaces the signed-in account belongs to, with the caller role (owner, editor or viewer) and how many assets each holds. Use the id with search_workspace_assets and get_workspace_asset.',
+			'List the team asset workspaces the signed-in account belongs to, with the caller role (owner, editor or viewer) and how many assets each holds. Use this first to find the workspace id that search_workspace_assets and get_workspace_asset need.',
 		inputSchema: { type: 'object', additionalProperties: false, properties: {} },
 		scope: 'avatars:read',
 		handler: (args, auth) =>
@@ -66,7 +66,7 @@ export const toolDefs = [
 		description:
 			'Search the shared 3D asset library of a workspace by words and meaning, filtered by class, license and polygon count. ' +
 			'Returns each asset with its newest version, thumbnail, polygon count, license and attribution. Omit q to browse. ' +
-			'The result says mode "hybrid" when meaning was used and "text" when only words were. Use get_workspace_asset for a download link.',
+			'The result says mode "hybrid" when meaning was used and "text" when only words were. Use this to find an asset in a team library, then get_workspace_asset for a download link.',
 		inputSchema: {
 			type: 'object',
 			additionalProperties: false,
@@ -99,7 +99,7 @@ export const toolDefs = [
 		annotations: READ_ONLY,
 		description:
 			'Fetch one workspace asset: every version with its GLB link, hash, polygon count, license, attribution and lineage (the prompt, scan or remix it came from). ' +
-			'Pass version for a specific one; the default is the newest. Check license and attribution before using the model.',
+			'Pass version for a specific one; the default is the newest. Use this to get a download link for a workspace asset, and check license and attribution before using the model.',
 		inputSchema: {
 			type: 'object',
 			additionalProperties: false,

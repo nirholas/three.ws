@@ -81,7 +81,7 @@ These work on one scene that persists between calls in a `.blend` file (`BLENDER
 
 | Tool | What it does |
 |---|---|
-| `get_addon_status` | First call of a session: the Blender found, the session file, which asset libraries and generators are on, and which engine `look` renders with here. Reports `up_to_date: true`, since there is no add-on to update. Read-only. |
+| `get_addon_status` | Use this first in a session: the Blender found, the session file, which asset libraries and generators are on, and which engine `look` renders with here. Reports `up_to_date: true`, since there is no add-on to update. Read-only. |
 | `get_scene_info` | Every object in the live scene with type, parent, transform, triangle count and modifiers. Add `fields` for world size, whether it sits on, above or below the ground, topology (quads, tris, ngons, non-manifold and boundary edges) on the evaluated mesh, material wiring, and skin weights. Narrow with `query` or `root`. Read-only. |
 | `execute_blender_code` | Runs Python against the live scene and saves it. `print()` output and a `result` value come back. **If the script raises, nothing is saved and the scene stays exactly as it was.** |
 | `look` | Renders the scene and returns one image inline: 1 to 12 views tiled (front, back, left, right, top and bottom orthographic for proportions; three-quarter or any direction in perspective), the scene camera, or an animation strip. Material or clay shading. The camera and lights it adds are never saved into the scene. |

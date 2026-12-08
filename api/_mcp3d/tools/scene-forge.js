@@ -543,7 +543,7 @@ export const toolDefs = [
 	{
 		name: 'three_live_gym_close',
 		title: 'Close Agent Gym Episode',
-		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 		description: 'End a gym episode and free its session. Episodes idle for a day are also removed. Use this when an episode is done.',
 		inputSchema: {
 			type: 'object',

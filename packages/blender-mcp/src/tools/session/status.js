@@ -15,9 +15,9 @@ import { POLYHAVEN_CREDIT } from '../../lib/assets.js';
 export const def = {
 	name: 'get_addon_status',
 	title: 'Check the Blender session',
-	annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+	annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 	description:
-		'First call of a session. Reports whether a Blender was found, its version, where the live scene file is, ' +
+		'Use this first in a session. Reports whether a Blender was found, its version, where the live scene file is, ' +
 		'which asset libraries search_assets/import_asset can reach (three.ws and Poly Haven are on; Sketchfab and ' +
 		'Poly Pizza are not offered by this server), whether generate_3d is usable (needs THREE_WS_API_KEY), and ' +
 		'which engine look renders with on this machine. This server runs Blender headless, so there is no add-on ' +

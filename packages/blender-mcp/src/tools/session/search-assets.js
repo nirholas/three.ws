@@ -21,13 +21,13 @@ export function unavailableSource(source) {
 export const def = {
 	name: 'search_assets',
 	title: 'Search CC0 asset libraries',
-	annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+	annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
 	description:
 		'Search a free CC0 library for an asset to bring into the scene with import_asset. source "three.ws" ' +
 		'(default) is the three.ws catalog: props and objects (asset_type "models") and rigged humanoids ' +
 		'("characters"), one web GLB each. source "polyhaven" is Poly Haven: "models", PBR "textures", "hdris". ' +
 		'Every word of the query must match; if nothing matches all of them the closest partial matches come back ' +
-		'with relaxed: true. previews returns that many thumbnails inline. Results carry each asset\'s id and licence.',
+		'with relaxed: true. previews returns that many thumbnails inline. Results carry each asset\'s id and licence. Use this to find a model, texture or HDRI before import_asset.',
 	inputSchema: {
 		source: z.enum(SOURCES).optional().describe('Default "three.ws".'),
 		query: z.string().optional().describe('What to look for, e.g. "wooden chair". Omit to list the most popular.'),

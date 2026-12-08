@@ -24,7 +24,7 @@ export const def = {
 		'three_quarter, or an [x, y, z] direction (perspective). mode "viewport" renders through the scene camera ' +
 		'(the headless stand-in for the viewport). mode "frames" renders an animation strip from one angle. ' +
 		'shading "material" shows materials and textures; "solid" shows the bare shape in clay. Nothing it adds ' +
-		'for the picture (camera, lights) is saved into the scene. The full image is also written to disk.',
+		'for the picture (camera, lights) is saved into the scene. The full image is also written to disk. Use this to see the scene, check proportions or confirm a change worked.',
 	inputSchema: {
 		mode: z.enum(['angles', 'viewport', 'frames']).optional().describe('Default "angles".'),
 		target: z.array(z.string()).optional().describe('Objects to frame (children included). Default: every visible mesh.'),

@@ -1985,7 +1985,7 @@ On `mcp-3d`:
 1. `direct_prompt` with the idea, asking for one solid object whose parts have distinct flat colors: clear color regions split into clean filament areas.
 2. **Spends money.** `text_to_3d` with the prompt, after telling the user the tier's price.
 3. `generation_status` with the job id until it returns a GLB. Its done answer itself names `prepare_color_print` as the print step.
-4. **Spends money (one cent).** `prepare_color_print` with the `glb_url` and either `filaments` (a count, from `colors: "3"`) or `palette` (the loaded spools in slot order, from `colors: "#1b2a6b,#c0392b,#f5f5f5"`), plus `size_mm` when a size was named.
+4. **Spends money (one cent).** `prepare_color_print` with the GLB URL and either `filaments` (a count, from `colors: "3"`) or `palette` (the loaded spools in slot order, from `colors: "#1b2a6b,#c0392b,#f5f5f5"`), plus the size in millimeters when a size was named.
 5. Each slot's color and share of the surface, the printed size, the 3MF link, and the slicer links. A slot under 2% of the surface is called out with an offer to rerun with one filament fewer, since every slot adds tool changes and purge.
 
 ### Get started as an autonomous agent (`agent-get-started`)
