@@ -10,7 +10,10 @@
 // task record into a stable public job.
 //
 // Jobs are content addressed on the worker, so exporting the same model twice
-// returns the finished job immediately.
+// returns the finished job immediately. A finished job also carries a
+// `simulation` field: the physics and sensor check from workers/sim-validate
+// (api/_lib/sim-validate.js), which starts after the files are ready and never
+// holds the export back.
 //
 // Environment: GCP_USD_EXPORT_URL (worker base URL), GCP_RECONSTRUCTION_KEY
 // (the shared worker bearer secret).
@@ -19,6 +22,7 @@ import { isUuid } from './validate.js';
 import { getPublicCreation } from './forge-store.js';
 import { assertPublicHttpsUrl, SsrfError } from './ssrf.js';
 import { fetchUpstream, UpstreamError } from './upstream-fetch.js';
+import { simWorkerConfig, withSimulation } from './sim-validate.js';
 
 const SITE = 'https://three.ws';
 export const USD_JOB_RE = /^[0-9a-f]{40}$/;
@@ -178,7 +182,10 @@ async function callWorker(cfg, path, init) {
  * (a public .glb URL), plus optional prompt, label, size_m, density_kg_m3.
  * Resolves with the public job; throws UsdExportError.
  */
-export async function startUsdExport(input, { loadCreation = loadCreationForUsd, config = usdWorkerConfig } = {}) {
+export async function startUsdExport(
+	input,
+	{ loadCreation = loadCreationForUsd, config = usdWorkerConfig, simConfig = simWorkerConfig } = {},
+) {
 	const cfg = requireConfig(config());
 	if (!input || typeof input !== 'object') throw invalid('Send a JSON body.');
 	const payload = readOptions(input);
@@ -201,25 +208,29 @@ export async function startUsdExport(input, { loadCreation = loadCreationForUsd,
 		throw invalid('Send id (a Forge creation) or src (a public .glb URL).');
 	}
 
+	let job;
 	try {
-		return toJob(await callWorker(cfg, '/export', { method: 'POST', body: JSON.stringify(payload) }));
+		job = toJob(await callWorker(cfg, '/export', { method: 'POST', body: JSON.stringify(payload) }));
 	} catch (err) {
 		if (err instanceof UpstreamError && (err.status === 400 || err.status === 422)) {
 			throw invalid(workerDetail(err) || 'The exporter refused that model.');
 		}
 		throw new UsdExportError(502, 'worker_unavailable', WORKER_DOWN);
 	}
+	return withSimulation(job, { config: simConfig });
 }
 
 /** Read a job by id. Resolves with the public job; throws UsdExportError. */
-export async function pollUsdExport(job, { config = usdWorkerConfig } = {}) {
+export async function pollUsdExport(job, { config = usdWorkerConfig, simConfig = simWorkerConfig } = {}) {
 	const cfg = requireConfig(config());
 	if (!USD_JOB_RE.test(job || '')) throw invalid('job must be the id an export returned.');
+	let record;
 	try {
-		return toJob(await callWorker(cfg, `/tasks/${job}`, { method: 'GET' }));
+		record = await callWorker(cfg, `/tasks/${job}`, { method: 'GET' });
 	} catch (err) {
 		if (err instanceof UpstreamError && err.status === 404)
 			throw new UsdExportError(404, 'job_not_found', 'No export with that id. Start the export again.');
 		throw new UsdExportError(502, 'worker_unavailable', WORKER_DOWN);
 	}
+	return withSimulation(toJob(record), { config: simConfig });
 }

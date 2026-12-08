@@ -1,0 +1,27 @@
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+pydantic==2.10.3
+httpx==0.27.2
+google-cloud-storage==2.19.0
+numpy==1.26.4
+# Pillow 13.0.0: every 11.x and 12.x release carries open advisories. Writes
+# the camera-ring PNGs (color, semantic classes, depth).
+Pillow==13.0.0
+# OpenUSD (Pixar, Apache-2.0 modified): reads the exported asset and authors
+# the physics and sensor scenes. Same release workers/usd-export exports with.
+usd-core==26.8
+# Newton (Linux Foundation, Apache-2.0) on NVIDIA Warp (Apache-2.0): the second,
+# independent physics engine. XPBD in Warp's run-to-run deterministic mode.
+newton[importers]==1.8.0
+warp-lang==1.20.0
+# NVIDIA ovphysx (PhysX 5 as a library) and ovrtx (the Omniverse RTX renderer
+# as a library), with ovstage, the stage they share. NVIDIA Software License
+# Agreement plus the Product Specific Terms for AI Products: pre-release,
+# licensed to run only on systems with NVIDIA GPUs (section 8.15), no
+# publication of their performance data without NVIDIA's consent (8.9).
+# README.md quotes the clauses. ovphysx pins ovstage and needs packaging<24.
+ovphysx==0.8.1.45833638316
+ovstage==0.4.0.1794520352
+ovrtx==0.7.0.1794596436
+# The build gate runs the test suite.
+pytest==8.3.4

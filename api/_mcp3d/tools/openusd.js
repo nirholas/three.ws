@@ -24,6 +24,7 @@ import {
 	UsdExportError,
 	usdWorkerConfig,
 } from '../../_lib/usd-export.js';
+import { simWorkerConfig } from '../../_lib/sim-validate.js';
 
 const POLL_MS = 3_000;
 const DEFAULT_WAIT_S = 30;
@@ -78,6 +79,37 @@ function doneText(job) {
 		f.zip && `USD + textures (zip): ${f.zip}`,
 		f.usda && `USDA (text): ${f.usda}`,
 		f.report && `Report (mass method, every validator finding): ${f.report}`,
+		simulationText(job.simulation, job.job),
+	]
+		.filter(Boolean)
+		.join('\n');
+}
+
+// The physics and sensor check that runs after the files are ready.
+function simulationText(sim, jobId) {
+	if (!sim) return null;
+	if (sim.status === 'pending')
+		return `Physics check: ${sim.stage_label || sim.stage}. Call export_openusd again with job="${jobId}" for the result.`;
+	if (sim.status === 'unavailable' || sim.status === 'error') return `Physics check: not run (${sim.message || sim.physics?.reason || 'unavailable'}).`;
+	const p = sim.physics || {};
+	const engines = Object.entries(p.engines || {})
+		.filter(([, e]) => e.status === 'ran')
+		.map(([name, e]) => `${name} ${e.drops_passed}/${e.drops} drops`)
+		.join(', ');
+	const physics =
+		p.status === 'not_applicable'
+			? `not dropped (${p.reason})`
+			: `${p.status}${engines ? ` (${engines})` : ''}${p.agreement === false ? ', engines disagree' : ''}`;
+	const se = sim.sensors || {};
+	const sensors =
+		se.status === 'passed' || se.status === 'failed'
+			? `label "${se.expected_label}" seen in ${se.views_with_label}/${se.views} camera views`
+			: se.reason || se.status;
+	const advice = [...(p.advice || []), ...(se.advice || [])].map((a) => `${a.what} ${a.try}`);
+	return [
+		`Physics check ${sim.status}: physics ${physics}; sensors ${sensors}.`,
+		...advice.map((a) => `- ${a}`),
+		sim.report && `Simulation report: ${sim.report}`,
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -107,12 +139,13 @@ function asResult(job) {
 export function createExportOpenUsdHandler({
 	loadCreation = loadCreationForUsd,
 	config = usdWorkerConfig,
+	simConfig = simWorkerConfig,
 	sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
 	pollMs = POLL_MS,
 } = {}) {
 	return async function handler(args = {}, _auth, req) {
 		try {
-			if (args.job) return asResult(await pollUsdExport(args.job, { config }));
+			if (args.job) return asResult(await pollUsdExport(args.job, { config, simConfig }));
 			if (req) {
 				const rate = await limits.usdExportIp(clientIp(req));
 				if (!rate.success)
@@ -126,12 +159,12 @@ export function createExportOpenUsdHandler({
 				size_m: args.size_m,
 				density_kg_m3: args.density_kg_m3,
 			};
-			let job = await startUsdExport(input, { loadCreation, config });
+			let job = await startUsdExport(input, { loadCreation, config, simConfig });
 			const waitS = Math.min(MAX_WAIT_S, Math.max(0, Number(args.wait_seconds ?? DEFAULT_WAIT_S) || 0));
 			const deadline = Date.now() + waitS * 1000;
 			while ((job.status === 'queued' || job.status === 'running') && Date.now() + pollMs < deadline) {
 				await sleep(pollMs);
-				job = await pollUsdExport(job.job, { config });
+				job = await pollUsdExport(job.job, { config, simConfig });
 			}
 			return asResult(job);
 		} catch (err) {

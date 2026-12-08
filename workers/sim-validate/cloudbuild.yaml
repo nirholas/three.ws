@@ -1,0 +1,82 @@
+# Build + deploy the OpenUSD simulation check worker (workers/sim-validate).
+# Manual submit (SHORT_SHA is only auto-set by triggers):
+#   gcloud builds submit --config workers/sim-validate/cloudbuild.yaml \
+#     --substitutions=SHORT_SHA=manual$(date +%s) .
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+
+substitutions:
+  # The image lives in the us-central1 registry, next to every other worker.
+  _REGION: us-central1
+  # The service runs in europe-west4, where the L4 quota has room; the
+  # us-central1 L4s are held by the min-instance workers (see
+  # workers/model-anigen/cloudbuild.yaml for the quota history).
+  _RUN_REGION: europe-west4
+  _RUN_SA: avatar-reconstruction-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  _SERVICE: sim-validate
+  _REPO: sim-validate
+  _GCS_BUCKET: three-ws-avatar-reconstructions
+  # Scale to zero: a check runs once per export, after the files are ready,
+  # and nobody waits on it. A cold start shows as "Starting the simulation
+  # service" on the export.
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "2"
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    dir: workers/sim-validate
+    args:
+      - build
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --region=${_RUN_REGION}
+      - --service-account=${_RUN_SA}
+      - --platform=managed
+      - --port=8080
+      - --gpu=1
+      - --gpu-type=nvidia-l4
+      - --no-gpu-zonal-redundancy
+      - --no-cpu-throttling
+      - --cpu=8
+      - --memory=32Gi
+      - --min-instances=${_MIN_INSTANCES}
+      - --max-instances=${_MAX_INSTANCES}
+      - --concurrency=4
+      - --timeout=900
+      - --startup-probe=tcpSocket.port=8080,initialDelaySeconds=0,periodSeconds=10,timeoutSeconds=10,failureThreshold=30
+      - --cpu-boost
+      - --allow-unauthenticated
+      - --set-env-vars=GCS_BUCKET=${_GCS_BUCKET},MAX_CONCURRENT=1
+      - --set-secrets=API_KEY=avatar-reconstruction-key:latest
+      - --liveness-probe=httpGet.path=/health,initialDelaySeconds=30,periodSeconds=60,timeoutSeconds=10,failureThreshold=3
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+
+options:
+  machineType: E2_HIGHCPU_32
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 3600s

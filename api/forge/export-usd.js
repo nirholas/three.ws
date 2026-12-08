@@ -4,6 +4,10 @@
 //        optional: prompt, label, size_m, density_kg_m3
 //   GET  /api/forge/export-usd?job=<task id>       poll it
 //
+// A finished job carries `simulation`: the physics and sensor check from
+// workers/sim-validate (api/_lib/sim-validate.js). Keep polling while
+// simulation.status is "pending"; the files are ready either way.
+//
 // The export itself (creation lookup, SSRF guard, worker call, job shape) lives
 // in api/_lib/usd-export.js, shared with the export_openusd MCP tool. This file
 // is the HTTP binding: CORS, rate limits and the status codes.
@@ -20,10 +24,15 @@ import {
 	UsdExportError,
 	usdWorkerConfig,
 } from '../_lib/usd-export.js';
+import { simWorkerConfig } from '../_lib/sim-validate.js';
 
 export { loadCreationForUsd, toJob };
 
-export function createExportUsdHandler({ loadCreation = loadCreationForUsd, config = usdWorkerConfig } = {}) {
+export function createExportUsdHandler({
+	loadCreation = loadCreationForUsd,
+	config = usdWorkerConfig,
+	simConfig = simWorkerConfig,
+} = {}) {
 	function fail(res, err) {
 		if (err instanceof UsdExportError) return error(res, err.status, err.code, err.message);
 		throw err;
@@ -38,7 +47,7 @@ export function createExportUsdHandler({ loadCreation = loadCreationForUsd, conf
 		if (!rate.success) return rateLimited(res, rate, 'too many OpenUSD exports');
 		const body = await readJson(req, 16_384);
 		try {
-			const job = await startUsdExport(body, { loadCreation, config });
+			const job = await startUsdExport(body, { loadCreation, config, simConfig });
 			return json(res, job.status === 'done' ? 200 : 202, job, { 'cache-control': 'no-store' });
 		} catch (err) {
 			return fail(res, err);
@@ -50,7 +59,7 @@ export function createExportUsdHandler({ loadCreation = loadCreationForUsd, conf
 		const rate = await limits.mcp3dStatus(clientIp(req));
 		if (!rate.success) return rateLimited(res, rate, 'too many status checks');
 		try {
-			return json(res, 200, await pollUsdExport(job, { config }), { 'cache-control': 'no-store' });
+			return json(res, 200, await pollUsdExport(job, { config, simConfig }), { 'cache-control': 'no-store' });
 		} catch (err) {
 			return fail(res, err);
 		}
