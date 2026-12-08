@@ -1,5 +1,7 @@
 # Forge hardening 49: Make the workflow editor run a chain of steps reliably
 
+**Status (2026-12-08):** agent work done (fixes 31de5869af and 9fe2441749, docs 884639917d, changelog in 438a54cf27, record in `prompts/finish/_context/forge-hardening-PROGRESS.md`). Every definition-of-done line is verified, and one live text to model to preview and export run passed on production. What remains is the owner's: push and deploy, so the editor blocks a step whose worker the site lacks before the run starts. Row 105 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/149-forge-hardening-49-workflows-editor.md`.
 
 **Priority:** P1. **Area:** Forge workflows (node editor). **Dev port:** 4149. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
