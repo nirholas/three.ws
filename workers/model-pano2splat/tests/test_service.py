@@ -420,6 +420,77 @@ def test_finished_task_survives_a_restart(http_files, fake_stages, tmp_path):
     assert second.get("f" * 32) is None
 
 
+class SlowStore(LocalStore):
+    """A store whose manifest writes take as long as a slow Cloud Storage upload."""
+
+    def write_json(self, key, obj):
+        time.sleep(0.4)
+        super().write_json(key, obj)
+
+
+def test_terminal_state_is_durable_before_it_is_visible(http_files, fake_stages, tmp_path):
+    # Another instance answers GET from the manifest. A caller that saw "succeeded" on
+    # this instance must never see "running" from another one afterwards.
+    store = SlowStore(tmp_path / "shared")
+    m = main.TaskManager(store, work_dir=str(tmp_path))
+    m.start()
+    try:
+        url = http_files + "/v.mp4"
+        tid = m.submit(req(source_url=url), [url])
+        assert wait_for(m, tid)["status"] == "succeeded"
+        assert store.read_json(f"{tid}/task.json")["status"] == "succeeded"
+    finally:
+        m.stop()
+
+
+def test_delete_on_another_instance_cancels_the_running_task(http_files, fake_stages, tmp_path, monkeypatch):
+    # Cloud Run routes DELETE to any instance. The one that does not hold the task must
+    # still stop it, or the GPU stays busy for a job the API has already marked cancelled.
+    monkeypatch.setenv("FAKE_PANO_SFM", "hang")
+    pidfile = tmp_path / "child.pid"
+    monkeypatch.setenv("FAKE_PIDFILE", str(pidfile))
+    monkeypatch.setattr(stages, "TERM_GRACE_S", 3.0)
+    monkeypatch.setattr(main, "CANCEL_POLL_S", 0.2)
+    store = LocalStore(tmp_path / "shared")
+    owner = main.TaskManager(store, work_dir=str(tmp_path))
+    owner.start()
+    try:
+        url = http_files + "/v.mp4"
+        tid = owner.submit(req(source_url=url), [url])
+        deadline = time.time() + 20
+        while not pidfile.exists() and time.time() < deadline:
+            time.sleep(0.05)
+        child = int(pidfile.read_text())
+
+        other = main.TaskManager(store, work_dir=str(tmp_path))
+        assert other.cancel(tid) == {"status": "cancelled"}
+        assert wait_for(owner, tid, timeout=15)["status"] == "cancelled"
+        deadline = time.time() + 10
+        while alive(child) and time.time() < deadline:
+            time.sleep(0.05)
+        assert not alive(child)
+        assert other.get(tid)["status"] == "cancelled"
+        assert other.cancel(tid) == {"status": "cancelled"}
+        assert other.cancel("e" * 32) is None
+    finally:
+        owner.stop()
+
+
+def test_delete_on_another_instance_reports_a_finished_task_as_it_is(http_files, fake_stages, tmp_path):
+    store = LocalStore(tmp_path / "shared")
+    owner = main.TaskManager(store, work_dir=str(tmp_path))
+    owner.start()
+    try:
+        url = http_files + "/v.mp4"
+        tid = owner.submit(req(source_url=url), [url])
+        assert wait_for(owner, tid)["status"] == "succeeded"
+    finally:
+        owner.stop()
+    other = main.TaskManager(store, work_dir=str(tmp_path))
+    assert other.cancel(tid) == {"status": "succeeded"}
+    assert store.read_json(f"{tid}/cancel.json") is None
+
+
 def test_orphaned_running_manifest_reports_worker_lost(tmp_path):
     store = LocalStore(tmp_path / "shared")
     tid = "c" * 32

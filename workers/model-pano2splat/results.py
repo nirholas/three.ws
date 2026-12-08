@@ -13,6 +13,7 @@ import logging
 import mimetypes
 import os
 import shutil
+import threading
 from datetime import timedelta
 from pathlib import Path
 from typing import Optional
@@ -112,9 +113,12 @@ class LocalStore:
         shutil.copyfile(path, dst)
 
     def write_json(self, key: str, obj: dict) -> None:
+        # Write then rename, so a reader on another thread never sees half a manifest.
         dst = self.root / key
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_text(json.dumps(obj))
+        tmp = dst.with_name(f".{dst.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps(obj))
+        os.replace(tmp, dst)
 
     def read_json(self, key: str) -> Optional[dict]:
         src = self.root / key

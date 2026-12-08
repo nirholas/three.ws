@@ -62,6 +62,10 @@ HEARTBEAT_S = 30.0
 # A manifest that says "running" but has not been touched for this long belongs to
 # an instance that is gone (scale-in, crash, redeploy).
 STALE_AFTER_S = 3 * HEARTBEAT_S
+# Cloud Run routes DELETE to any instance. One that does not hold the task writes
+# <task_id>/cancel.json; the owning instance looks for it this often.
+CANCEL_POLL_S = 5.0
+TERMINAL = ("succeeded", "failed", "cancelled")
 
 TASK_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 MAX_VIDEO_SOURCES = 16
@@ -141,13 +145,16 @@ class TaskManager:
         self.order: collections.deque[str] = collections.deque()
         self.queue: collections.deque[str] = collections.deque()
         self.runners: dict[str, StageRunner] = {}
+        # Serialises manifest writes so a heartbeat snapshot taken before a terminal
+        # transition can never land after it and roll the manifest back.
+        self.persist_lock = threading.Lock()
         self._stop = False
         self._stop_evt = threading.Event()
         self._threads: list[threading.Thread] = []
 
     # lifecycle
     def start(self) -> None:
-        for target in (self._worker_loop, self._heartbeat_loop):
+        for target in (self._worker_loop, self._heartbeat_loop, self._cancel_watch_loop):
             t = threading.Thread(target=target, daemon=True)
             t.start()
             self._threads.append(t)
@@ -188,7 +195,7 @@ class TaskManager:
             self.queue.append(task_id)
             while len(self.order) > TASK_HISTORY:
                 old = self.order.popleft()
-                if self.tasks.get(old, {}).get("status") in ("succeeded", "failed", "cancelled"):
+                if self.tasks.get(old, {}).get("status") in TERMINAL:
                     self.tasks.pop(old, None)
                 else:
                     self.order.append(old)
@@ -207,16 +214,24 @@ class TaskManager:
                     self.queue.index(task_id) + 1 if task_id in self.queue else None
                 )
                 return self._public(snap)
+        stored = self._read_remote(task_id)
+        return None if stored is None else self._public(stored)
+
+    def _read_remote(self, task_id: str) -> Optional[dict]:
+        """The manifest another instance (or an earlier life of this one) wrote."""
         stored = self.store.read_json(f"{task_id}/task.json")
         if stored is None:
             return None
-        if stored["status"] in ("queued", "running") and time.time() - stored.get("updated_at", 0) > STALE_AFTER_S:
-            stored["status"] = "failed"
-            stored["error"] = {
-                "code": "worker_lost",
-                "message": "The worker running this task restarted before it finished. Submit it again.",
-            }
-        return self._public(stored)
+        if stored["status"] in ("queued", "running"):
+            if time.time() - stored.get("updated_at", 0) > STALE_AFTER_S:
+                stored["status"] = "failed"
+                stored["error"] = {
+                    "code": "worker_lost",
+                    "message": "The worker running this task restarted before it finished. Submit it again.",
+                }
+            elif self.store.read_json(f"{task_id}/cancel.json") is not None:
+                stored["status"] = "cancelled"
+        return stored
 
     def _public(self, t: dict) -> dict:
         body: dict = {
@@ -247,17 +262,20 @@ class TaskManager:
     def cancel(self, task_id: str) -> Optional[dict]:
         with self.lock:
             task = self.tasks.get(task_id)
-            if task is None:
-                return None
-            if task["status"] == "queued":
+            if task is not None and task["status"] == "queued":
                 self.queue.remove(task_id)
-                task["status"] = "cancelled"
-                task["updated_at"] = time.time()
                 runner = None
-            elif task["status"] == "running":
+                dequeued = True
+            elif task is not None and task["status"] == "running":
                 runner = self.runners.get(task_id)
-            else:
+                dequeued = False
+            elif task is not None:
                 return {"status": task["status"]}
+        if task is None:
+            return self._cancel_remote(task_id)
+        if dequeued:
+            self._finish(task_id, task, {"status": "cancelled"})
+            return {"status": "cancelled"}
         if runner is not None:
             runner.cancel()
             deadline = time.time() + 30
@@ -266,19 +284,64 @@ class TaskManager:
                     if task["status"] == "cancelled":
                         break
                 time.sleep(0.05)
-        self._persist(task_id)
         with self.lock:
             return {"status": task["status"] if task["status"] != "running" else "cancelled"}
 
+    def _cancel_remote(self, task_id: str) -> Optional[dict]:
+        """Cancel a task this instance does not hold: leave a marker its owner acts on."""
+        stored = self._read_remote(task_id)
+        if stored is None:
+            return None
+        if stored["status"] in ("queued", "running"):
+            self.store.write_json(f"{task_id}/cancel.json", {"task_id": task_id, "requested_at": time.time()})
+            return {"status": "cancelled"}
+        return {"status": stored["status"]}
+
+    def _cancel_watch_loop(self) -> None:
+        while True:
+            if self._stop_evt.wait(CANCEL_POLL_S):
+                return
+            with self.lock:
+                active = [tid for tid, t in self.tasks.items() if t["status"] in ("queued", "running")]
+            for tid in active:
+                try:
+                    requested = self.store.read_json(f"{tid}/cancel.json") is not None
+                except Exception:  # noqa: BLE001 - a failed check is retried on the next poll
+                    log.exception("cancel marker check failed for %s", tid)
+                    continue
+                if requested:
+                    log.info("task %s cancelled by another instance", tid)
+                    self.cancel(tid)
+
     # persistence
     def _persist(self, task_id: str) -> None:
-        with self.lock:
-            task = self.tasks.get(task_id)
-            if task is None:
-                return
-            snap = dict(task)
-            snap["updated_at"] = time.time()
-            task["updated_at"] = snap["updated_at"]
+        with self.persist_lock:
+            with self.lock:
+                task = self.tasks.get(task_id)
+                if task is None:
+                    return
+                snap = dict(task)
+                snap["updated_at"] = time.time()
+                task["updated_at"] = snap["updated_at"]
+            self._write_manifest(task_id, snap)
+
+    def _finish(self, task_id: str, task: dict, updates: dict) -> None:
+        """Make a terminal transition durable first, then visible.
+
+        Writing the manifest before the in-memory state changes means a caller who
+        sees the final status here will see it from any other instance as well.
+        """
+        with self.persist_lock:
+            with self.lock:
+                snap = dict(task)
+                snap.update(updates)
+                snap["updated_at"] = time.time()
+            self._write_manifest(task_id, snap)
+            with self.lock:
+                task.update(updates)
+                task["updated_at"] = snap["updated_at"]
+
+    def _write_manifest(self, task_id: str, snap: dict) -> None:
         try:
             self.store.write_json(f"{task_id}/task.json", snap)
         except Exception:  # noqa: BLE001 - a manifest write must never kill a running task
@@ -345,26 +408,22 @@ class TaskManager:
                 key = f"{task_id}/{fname}"
                 self.store.upload_file(key, path)
                 keys[name] = key
-            with self.lock:
-                task["result_keys"] = keys
-                task["stats"] = out.stats
-                task["timings_s"] = out.timings_s
-                task["status"] = "succeeded"
-                task["stage"] = "upload"
-                task["progress"] = 1.0
+            self._finish(task_id, task, {
+                "result_keys": keys,
+                "stats": out.stats,
+                "timings_s": out.timings_s,
+                "status": "succeeded",
+                "stage": "upload",
+                "progress": 1.0,
+            })
         except Cancelled:
-            with self.lock:
-                task["status"] = "cancelled"
+            self._finish(task_id, task, {"status": "cancelled"})
         except PipelineError as exc:
             log.warning("task %s failed: %s %s", task_id, exc.code, exc.message)
-            with self.lock:
-                task["status"] = "failed"
-                task["error"] = {"code": exc.code, "message": exc.message}
+            self._finish(task_id, task, {"status": "failed", "error": {"code": exc.code, "message": exc.message}})
         except Exception as exc:  # noqa: BLE001 - boundary: report, never crash the worker thread
             message = safe_error(exc, context=f"task {task_id}")
-            with self.lock:
-                task["status"] = "failed"
-                task["error"] = {"code": "internal_error", "message": message}
+            self._finish(task_id, task, {"status": "failed", "error": {"code": "internal_error", "message": message}})
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -439,7 +498,7 @@ def delete_task(task_id: str, authorization: Optional[str] = Header(None)):
         raise ApiError(404, "not_found", "No such task.")
     res = manager.cancel(task_id)
     if res is None:
-        raise ApiError(404, "not_found", "No such task on this worker.")
+        raise ApiError(404, "not_found", "No such task.")
     return res
 
 
