@@ -46,6 +46,9 @@ export const IMAGE_RUNG_KEYS = Object.freeze({
 	'hf:fal-ai': 'forge-hf-image-fal-ai',
 	'hf:wavespeed': 'forge-hf-image-wavespeed',
 	pollinations: 'forge-pollinations',
+	// The self-hosted engine (api/_lib/image-engine.js), the last rung, present
+	// only when MODEL_IMAGE_URL is set.
+	selfhost: 'forge-selfhost-image',
 });
 
 // Same length as provider-health's AUTH_COOLDOWN_SECONDS (the window every LLM
@@ -310,7 +313,9 @@ function envSet(name) {
 // each rung is configured on this instance. Kept here, not in text-to-image.js,
 // so the health endpoint can read it without loading the ladder; a test walks
 // the real ladder and pins that both orders agree. Livepeer and Replicate have
-// no breaker key: Livepeer is dark behind its flag, Replicate is the last rung.
+// no breaker key: Livepeer is dark behind its flag, Replicate is the paid
+// backstop. The self-hosted engine follows Replicate and is listed only when
+// MODEL_IMAGE_URL is set: unset, the rung does not exist.
 export function imageLadderRungs() {
 	const vertexGate = process.env.VERTEX_IMAGEN_ENABLED;
 	const vertexConfigured =
@@ -326,6 +331,9 @@ export function imageLadderRungs() {
 		{ rung: 'livepeer', key: null, configured: /^(1|true|yes|on)$/i.test(String(process.env.LIVEPEER_FEDERATION_ENABLED || '').trim()) },
 		{ rung: 'pollinations', key: IMAGE_RUNG_KEYS.pollinations, configured: true },
 		{ rung: 'replicate', key: null, configured: envSet('REPLICATE_API_TOKEN') },
+		...(/^https?:\/\//i.test(String(process.env.MODEL_IMAGE_URL || '').trim())
+			? [{ rung: 'selfhost', key: IMAGE_RUNG_KEYS.selfhost, configured: true }]
+			: []),
 	];
 }
 

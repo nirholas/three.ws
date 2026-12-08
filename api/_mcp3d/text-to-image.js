@@ -10,6 +10,10 @@
 //   7. Pollinations (keyless, protected in position: always after every keyed
 //      rung and ahead of the paid backstop)
 //   8. Replicate flux-schnell (REPLICATE_API_TOKEN, paid backstop, $0.003/image)
+//   9. Our own NVIDIA L4 engine (MODEL_IMAGE_URL, workers/model-image; see
+//      api/_lib/image-engine.js). Taken only after the keyless rung failed or
+//      stated a wait, and only while the budget left holds its start-up. Unset,
+//      the rung does not exist.
 //
 // Each rung's breaker lives in api/_lib/image-rung-breaker.js; the order above
 // is mirrored there (imageLadderRungs) for the health endpoint.
@@ -33,6 +37,14 @@ import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
 import { persistImageBase64, persistImageBytes, looksLikeImageBytes } from '../_lib/image-persist.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from '../_lib/nim-flux.js';
+import {
+	IMAGE_ENGINE_RUNG,
+	imageEngineUrl,
+	imageEngineAdmission,
+	imageEngineGenerate,
+	engineImageIsBlank,
+	startImageEngineShadow,
+} from '../_lib/image-engine.js';
 
 const REPLICATE_BASE = 'https://api.replicate.com/v1';
 const DEFAULT_TXT2IMG_MODEL = 'black-forest-labs/flux-schnell';
@@ -648,19 +660,84 @@ export function enhanceFluxPrompt(raw) {
 // Generate a single image from a text prompt.
 //
 // Walks the rungs in order (Vertex, NIM, HF fal-ai, HF WaveSpeed, Livepeer,
-// the keyless Pollinations rung, then the paid Replicate backstop) and returns
-// the first image served. A rung that fails hands off to the next one; a rung
-// its breaker has parked costs nothing; the keyless rung always gets a reserved
-// slice of the budget. When nothing serves, the thrown error carries the whole
-// walk (`err.ladder`), the most useful cause (`err.ladderCause`) and, when any
-// rung stated a wait, the shortest one as a retryable rate_limited error.
+// the keyless Pollinations rung, the paid Replicate backstop, then our own
+// engine when MODEL_IMAGE_URL is set) and returns the first image served. A
+// rung that fails hands off to the next one; a rung its breaker has parked
+// costs nothing; the keyless rung always gets a reserved slice of the budget.
+// When nothing serves, the thrown error carries the whole walk (`err.ladder`),
+// the most useful cause (`err.ladderCause`) and, when any rung stated a wait,
+// the shortest one as a retryable rate_limited error.
 export async function textToImage(prompt, opts = {}) {
 	const attempts = [];
 	const at = { rung: null };
+	const deadline = Date.now() + ladderBudgetMs(opts.budgetMs);
+	let served;
 	try {
-		return await walkLadder(prompt, opts, attempts, at);
+		served = await walkLadder(prompt, opts, attempts, at);
 	} catch (err) {
-		throw finalizeLadderError(err, attempts, at.rung);
+		const failed = finalizeLadderError(err, attempts, at.rung);
+		if (!imageEngineUrl()) throw failed;
+		const engine = await engineLastRung(prompt, opts, attempts, deadline);
+		if (engine) return engine;
+		throw finalizeLadderError(failed, attempts, null);
+	}
+	// A sampled share of served prompts is replayed on our engine in the
+	// background and measured, never served (a no-op when it is not configured).
+	startImageEngineShadow(enhanceFluxPrompt(prompt), {
+		aspectRatio: opts.aspectRatio || '1:1',
+		seed: Number.isInteger(opts.seed) && opts.seed >= 0 ? opts.seed : undefined,
+		servedBy: served?.model ?? null,
+	});
+	return served;
+}
+
+// The self-hosted engine, the last rung. Reached only when the walk threw, the
+// keyless rung was part of that walk (it failed, or it was parked on a wait it
+// stated), and what is left of the budget holds the engine's start-up: a warm
+// engine needs a few seconds, a cold one a model load, so a cold engine is
+// skipped on a short budget rather than holding the caller's socket. Returns
+// the image, or null after recording in `attempts` why it did not serve.
+async function engineLastRung(prompt, { aspectRatio = '1:1', seed } = {}, attempts, deadline) {
+	if (!attempts.some((a) => a.rung === 'pollinations')) return null;
+	const remainingMs = deadline - Date.now();
+	const { admit, warm, needMs } = await imageEngineAdmission(remainingMs);
+	if (!admit) {
+		attempts.push({
+			rung: IMAGE_ENGINE_RUNG,
+			outcome: 'skipped',
+			failureClass: 'cold_start_over_budget',
+			detail: `${warm ? 'warm' : 'cold'} engine needs ${needMs} ms, ${Math.max(0, remainingMs)} ms of the budget left`,
+		});
+		return null;
+	}
+	const key = IMAGE_RUNG_KEYS.selfhost;
+	const entry = (await readRungStates([key])).get(key);
+	if (!(await admitRung(key, entry))) {
+		const record = entry?.record;
+		const wait =
+			record?.failureClass === 'rate_limited' && record.retryAfter > 0 && entry.retryInMs > 0
+				? Math.ceil(entry.retryInMs / 1000)
+				: undefined;
+		attempts.push({ rung: IMAGE_ENGINE_RUNG, outcome: 'skipped', failureClass: record?.failureClass ?? null, ...(wait ? { retryAfter: wait } : {}) });
+		return null;
+	}
+	try {
+		const out = await imageEngineGenerate(enhanceFluxPrompt(prompt), {
+			aspectRatio,
+			seed: Number.isInteger(seed) && seed >= 0 ? seed : undefined,
+			timeoutMs: remainingMs,
+		});
+		// Same guard as the NIM rung: a flat frame has no subject for the 3D step.
+		if (await engineImageIsBlank(out.imageUrl)) {
+			throw Object.assign(new Error('image engine returned a blank frame'), { code: 'safety_blocked' });
+		}
+		await recordRungSuccess(key, entry);
+		return logImageProvider({ imageUrl: out.imageUrl, model: out.model });
+	} catch (err) {
+		const failure = await recordRungFailure(key, err);
+		attempts.push({ rung: IMAGE_ENGINE_RUNG, outcome: 'failed', failureClass: failure.failureClass, status: failure.status, retryAfter: failure.retryAfter, detail: failure.detail, error: err });
+		console.warn(`[text-to-image] ${IMAGE_ENGINE_RUNG} failed (${failure.failureClass}): ${err?.message}`);
+		return null;
 	}
 }
 
