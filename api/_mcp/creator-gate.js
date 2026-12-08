@@ -16,6 +16,7 @@
 
 import { env } from '../_lib/env.js';
 import { API_KEYS_URL, SIGN_IN_REQUIRED, forwardCreatorAuth, platformAuthHeaders } from '../_lib/creator-account.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { mcpResourceFor, protectedResourceMetadataUrl } from '../_lib/mcp-resources.js';
 
 // The scope a connector asks for to make models. The consent screen lets a
@@ -156,6 +157,6 @@ export function writeScopeToolResult(req, { action = 'make a 3D model', resource
  */
 export function creatorForgeAuth(account, req) {
 	const platform = platformAuthHeaders({ userId: account?.userId ?? null });
-	if (platform['x-forge-on-behalf-user']) return platform;
+	if (platform['x-forge-on-behalf-user']) return { ...platform, ...territoryRelayHeaders(req) };
 	return forwardCreatorAuth(req);
 }

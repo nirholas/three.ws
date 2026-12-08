@@ -20,6 +20,7 @@
 import { getRequestUser } from './auth.js';
 import { constantTimeEquals } from './crypto.js';
 import { env } from './env.js';
+import { territoryRelayHeaders } from './forge-territory.js';
 import { json } from './http.js';
 
 export const SIGN_IN_REQUIRED = 'sign_in_required';
@@ -107,7 +108,10 @@ export function forwardCreatorAuth(req) {
 	const authorization = req?.headers?.authorization;
 	if (cookie) out.cookie = Array.isArray(cookie) ? cookie.join('; ') : cookie;
 	if (authorization) out.authorization = Array.isArray(authorization) ? authorization[0] : authorization;
-	return out;
+	// The self-call comes back in through the load balancer, which geolocates it
+	// as our own server. Carry the visitor's territory so the engine licence gate
+	// decides on where the person is, not where Cloud Run is (forge-territory.js).
+	return { ...out, ...territoryRelayHeaders(req) };
 }
 
 /**

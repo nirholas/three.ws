@@ -109,9 +109,11 @@ describe('creator-account', () => {
 		expect(who.user).toMatchObject({ id: 'user-9' });
 	});
 
-	it('forwards only the caller credential headers', () => {
+	it('forwards only the caller credential headers and the territory relay', () => {
 		const out = creator.forwardCreatorAuth({ headers: { cookie: 'sid=1', authorization: 'Bearer k', 'x-forge-seed': 'nope', host: 'x' } });
-		expect(out).toEqual({ cookie: 'sid=1', authorization: 'Bearer k' });
+		expect(Object.keys(out).sort()).toEqual(['authorization', 'cookie', 'x-forge-territory']);
+		expect(out).toMatchObject({ cookie: 'sid=1', authorization: 'Bearer k' });
+		expect(typeof out['x-forge-territory']).toBe('string');
 	});
 
 	it('marks platform jobs that act for a person as on-behalf', () => {

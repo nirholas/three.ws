@@ -1132,6 +1132,41 @@ From an allowed country both must answer `"country_resolved":true` with
 `"restricted_backends":[]` (the load balancer's value wins). Allow about three
 minutes for a header change to reach every edge.
 
+**The edge proof (third header).** The direct Cloud Run URL
+(`https://three-ws-api-lp642k3kpa-uc.a.run.app`) skips the load balancer, so a
+geo header sent there arrives as the caller wrote it (measured 2026-12-08:
+`X-Client-Region: KR` on the run.app URL resolved KR; `US` would open the
+Tencent lanes to anyone). The Forge gate closes that once the load balancer
+adds a secret only it knows and Cloud Run is told to require it. Order matters:
+header first, env var second, or every visitor is briefly treated as unknown.
+
+```bash
+EDGE_PROOF="$(openssl rand -hex 32)"
+gcloud compute backend-services update three-ws-backend --global \
+  --project aerial-vehicle-466722-p5 \
+  --custom-request-header='X-Client-Region:{client_region}' \
+  --custom-request-header='X-Client-Geo-Location:{client_region},{client_city}' \
+  --custom-request-header="X-Edge-Proof:${EDGE_PROOF}"
+# wait about three minutes for every edge, then:
+gcloud run services update three-ws-api --region us-central1 \
+  --project aerial-vehicle-466722-p5 --update-env-vars "EDGE_PROOF_SECRET=${EDGE_PROOF}"
+```
+
+`--custom-request-header` replaces the whole list, so all three are passed
+every time. Proof after both steps:
+
+```bash
+curl -s -H 'X-Client-Region: US' https://three-ws-api-lp642k3kpa-uc.a.run.app/api/forge?territory=1
+curl -s https://three.ws/api/forge?territory=1
+```
+
+The first must answer `"country_resolved":false` (the header was not vouched
+for); the second, from an allowed country, `"country_resolved":true` with
+`"restricted_backends":[]`. Server self-calls (batch, iterate, MCP, A2A,
+developer wrappers) do not depend on these headers: they carry the visitor's
+territory in a signed `x-forge-territory` relay (`docs/forge-pipeline.md`,
+Territory enforcement).
+
 Without these headers the code degrades to null rather than guessing, which is
 fine for analytics and **not** harmless for Forge: the territory rule
 (`api/_lib/forge-territory.js`) fails closed on an unknown country, so every

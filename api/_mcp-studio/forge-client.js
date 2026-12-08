@@ -13,6 +13,7 @@
 // front door and the generation pipeline are always the same deployment.
 
 import { selfOrigin } from '../_lib/self-origin.js';
+import { pickTerritoryRelay } from '../_lib/forge-territory.js';
 import { watsonxConfig, watsonxChatComplete } from '../_lib/watsonx.js';
 import { llmComplete } from '../_lib/llm.js';
 import { isRefusal, isOffTopic } from '../_lib/prompt-rewrite-guards.js';
@@ -210,7 +211,9 @@ export async function startRig(base, glbUrl, { auth } = {}) {
 
 // Poll a /api/forge job to a terminal state. Returns the done payload, throws a
 // coded failure on a failed job, or returns { _timedOut: true } at the deadline.
-export async function pollJob(base, jobId, { timeoutMs, intervalMs } = {}) {
+// `headers` carries the visitor's territory relay: a poll can move a stalled job
+// to another lane, and that lane must be one the visitor's region allows.
+export async function pollJob(base, jobId, { timeoutMs, intervalMs, headers } = {}) {
 	const tMs = timeoutMs || DEFAULT_TIMEOUT_MS;
 	const iMs = intervalMs || DEFAULT_POLL_MS;
 	const deadline = Date.now() + tMs;
@@ -219,7 +222,7 @@ export async function pollJob(base, jobId, { timeoutMs, intervalMs } = {}) {
 		let res;
 		try {
 			res = await fetch(`${base}/api/forge?job=${encodeURIComponent(jobId)}`, {
-				headers: { accept: 'application/json' },
+				headers: { accept: 'application/json', ...(headers || {}) },
 				signal: AbortSignal.timeout(Math.max(iMs * 3, 15_000)),
 			});
 		} catch (err) {
@@ -248,6 +251,7 @@ export async function generate(base, submitArgs, { timeoutEnv } = {}) {
 	const out = await pollJob(base, job.job_id, {
 		timeoutMs: timeoutEnv ? envNum(timeoutEnv, DEFAULT_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS,
 		intervalMs: envNum('STUDIO_POLL_MS', DEFAULT_POLL_MS),
+		headers: pickTerritoryRelay(submitArgs?.auth),
 	});
 	return out._timedOut ? { ...out, job_id: job.job_id } : out;
 }
@@ -257,6 +261,7 @@ export async function rig(base, glbUrl, { timeoutEnv, auth } = {}) {
 	const out = await pollJob(base, job.job_id, {
 		timeoutMs: timeoutEnv ? envNum(timeoutEnv, DEFAULT_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS,
 		intervalMs: envNum('STUDIO_POLL_MS', DEFAULT_POLL_MS),
+		headers: pickTerritoryRelay(auth),
 	});
 	return out._timedOut ? { ...out, job_id: job.job_id } : out;
 }

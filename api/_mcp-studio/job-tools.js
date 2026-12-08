@@ -17,11 +17,12 @@ import addFormats from 'ajv-formats';
 import { collectJob, toolError } from './tools.js';
 import { originFromReq } from './gpt-forge-client.js';
 import { withStudioFacts } from './tool-facts.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 
 async function handleGetJob(args, _auth, req, ctx = {}) {
 	const jobId = String(args.job_id || '').trim();
 	if (!jobId) return toolError('Provide the job_id a generation returned.', { code: 'invalid_input' });
-	return collectJob(originFromReq(req), jobId, args.refine ? { refine: args.refine } : {}, { jobTool: ctx.jobTool || 'get_job' });
+	return collectJob(originFromReq(req), jobId, args.refine ? { refine: args.refine } : {}, { jobTool: ctx.jobTool || 'get_job', headers: territoryRelayHeaders(req) });
 }
 
 const DEFS = [

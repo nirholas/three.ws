@@ -48,6 +48,7 @@ import { cors, wrap, json, readJson, rateLimited, setRateLimitHeaders } from '..
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { startForge, originFromReq, viewerUrl, arLaunchUrl } from '../_mcp-studio/forge-client.js';
 import { requireCreator, forwardCreatorAuth, SIGN_IN_REQUIRED, SIGN_IN_URL, API_KEYS_URL } from '../_lib/creator-account.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { withForgeIdempotency } from '../_lib/forge-idempotency.js';
 
 const PROMPT_MIN = 3; // the draft lane needs a subject to condition on
@@ -457,7 +458,9 @@ async function poll(req, res, jobId, title) {
 	let upstream;
 	try {
 		upstream = await fetch(`${base}/api/forge?job=${encodeURIComponent(jobId)}`, {
-			headers: { accept: 'application/json' },
+			// The poll can move a stalled job to another lane; the relay keeps that
+			// lane inside what the caller's region allows (forge-territory.js).
+			headers: { accept: 'application/json', ...territoryRelayHeaders(req) },
 			signal: AbortSignal.timeout(15_000),
 		});
 	} catch {

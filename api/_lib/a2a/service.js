@@ -33,6 +33,7 @@ import { startForge, originFromReq } from '../../_mcp-studio/gpt-forge-client.js
 import { shapeSubmit, shapePoll } from '../../_mcp-studio/studio-shape.js';
 import { checkPromptSafety } from '../../_mcp-studio/safety.js';
 import { resolveLogoPrompt } from '../forge-director-prompts.js';
+import { territoryRelayHeaders } from '../forge-territory.js';
 import { handleA2ARequest, A2A_X402_EXTENSION_URI } from '../x402/a2a-server.js';
 import {
 	A2A_EXTENSIONS_HEADER_LEGACY,
@@ -473,7 +474,7 @@ async function runGenerate({ message, auth, creatorAuth, ip, base }) {
 }
 
 // GetTask on a working generation: one poll of the forge job behind it.
-async function refreshGenerate(record, { ip, base }) {
+async function refreshGenerate(record, { ip, base, relay }) {
 	const { job, prompt } = record.state || {};
 	if (!job) return null;
 	const rl = await limits.mcp3dStatus(ip);
@@ -482,7 +483,9 @@ async function refreshGenerate(record, { ip, base }) {
 	let data = {};
 	try {
 		upstream = await fetch(`${base}/api/gpt-forge?job=${encodeURIComponent(job)}`, {
-			headers: { accept: 'application/json' },
+			// The poll can move a stalled job to another lane; the relay keeps that
+			// lane inside what the caller's region allows (forge-territory.js).
+			headers: { accept: 'application/json', ...(relay || {}) },
 			signal: AbortSignal.timeout(15_000),
 		});
 		data = await upstream.json().catch(() => ({}));
@@ -690,7 +693,7 @@ export function createA2AService(paid) {
 				yield statusEvent(rec.task, true);
 				return;
 			}
-			const outcome = await refreshGenerate(rec, { ip: ctx.ip, base: ctx.base });
+			const outcome = await refreshGenerate(rec, { ip: ctx.ip, base: ctx.base, relay: ctx.relay });
 			if (!outcome) continue;
 			const task = applyOutcome(structuredClone(rec.task), outcome);
 			// A cancel can land between the poll and the save; it wins.
@@ -756,7 +759,7 @@ export function createA2AService(paid) {
 		if (!record?.task) return rpcError(id, RPC.TASK_NOT_FOUND, `Task not found: ${taskId}`);
 		let task = record.task;
 		if (record.skillId === 'generate-3d-model' && task.status?.state === 'working') {
-			const outcome = await refreshGenerate(record, { ip: ctx.ip, base: ctx.base });
+			const outcome = await refreshGenerate(record, { ip: ctx.ip, base: ctx.base, relay: ctx.relay });
 			if (outcome) {
 				task = applyOutcome(structuredClone(task), outcome);
 				await saveTask(route, { task, skillId: record.skillId, state: outcome.continuation || null });
@@ -932,8 +935,11 @@ export function createA2AService(paid) {
 		res.on?.('close', () => abort.abort());
 		// The verified key travels on to the forge so the model is made under the
 		// caller's own account (X-API-Key is normalised to the Bearer form it reads).
-		const creatorAuth = auth ? { authorization: `Bearer ${token}` } : undefined;
-		const ctx = { extensions, auth, creatorAuth, ip, base: originFromReq(req), signal: abort.signal };
+		// The territory relay carries the caller's region past the self-call, which
+		// the load balancer would otherwise geolocate as our own server.
+		const relay = territoryRelayHeaders(req);
+		const creatorAuth = auth ? { authorization: `Bearer ${token}`, ...relay } : undefined;
+		const ctx = { extensions, auth, creatorAuth, relay, ip, base: originFromReq(req), signal: abort.signal };
 		let reply;
 		try {
 			reply = await dispatch(req, body, ctx);

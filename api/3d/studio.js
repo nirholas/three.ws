@@ -64,6 +64,7 @@ import { checkPromptSafety } from '../_mcp-studio/safety.js';
 import { resolveLogoPrompt } from '../_lib/forge-director-prompts.js';
 import { trackConnectorCall } from '../_lib/microsoft-surface-events.js';
 import { requireCreator, forwardCreatorAuth, SIGN_IN_REQUIRED, SIGN_IN_URL, API_KEYS_URL } from '../_lib/creator-account.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 
 export { shapeSubmit, shapePoll };
 
@@ -226,7 +227,9 @@ async function poll(req, res, jobId, title) {
 	let upstream;
 	try {
 		upstream = await fetch(`${base}/api/gpt-forge?job=${encodeURIComponent(jobId)}`, {
-			headers: { accept: 'application/json' },
+			// The poll can move a stalled job to another lane; the relay keeps that
+			// lane inside what the caller's region allows (forge-territory.js).
+			headers: { accept: 'application/json', ...territoryRelayHeaders(req) },
 			signal: AbortSignal.timeout(15_000),
 		});
 	} catch {

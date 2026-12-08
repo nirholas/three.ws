@@ -24,6 +24,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { authenticateBearer, extractBearer, getSessionUser, hasScope } from '../_lib/auth.js';
 import { originFromReq, startForge } from '../_mcp-studio/forge-client.js';
 import { forwardCreatorAuth } from '../_lib/creator-account.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { getUserSolanaWallets } from '../_lib/nft-gate.js';
 import { DropMintError, createDropCollection, mintDropItem } from '../_lib/drop-mint.js';
 import { resolveNetwork, assetExplorerUrl } from '../_lib/tokenize-3d.js';
@@ -400,7 +401,8 @@ async function handleRevealStatus(req, res) {
 	try {
 		const upstream = await fetch(
 			`${originFromReq(req)}/api/forge?job=${encodeURIComponent(jobId)}`,
-			{ headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) },
+			// The relay keeps a poll-time lane move inside the poller's region (forge-territory.js).
+			{ headers: { accept: 'application/json', ...territoryRelayHeaders(req) }, signal: AbortSignal.timeout(15_000) },
 		);
 		data = await upstream.json().catch(() => ({}));
 	} catch {

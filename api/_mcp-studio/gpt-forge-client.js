@@ -19,6 +19,7 @@
 
 import { selfOrigin } from '../_lib/self-origin.js';
 import { tracedFetch } from '../_lib/tracing.js';
+import { pickTerritoryRelay } from '../_lib/forge-territory.js';
 import { watsonxConfig, watsonxChatComplete } from '../_lib/watsonx.js';
 import { llmComplete } from '../_lib/llm.js';
 import { randomUUID } from 'node:crypto';
@@ -368,7 +369,9 @@ export async function startRig(base, glbUrl, { deadline, ticket, auth } = {}) {
 // `deadline` (epoch ms) caps the wait below timeoutMs when the caller's own call
 // budget ends sooner; no probe or sleep is allowed to run past it. `onFrame`
 // sees every status frame the server answers (progress notifications ride it).
-export async function pollJob(base, jobId, { timeoutMs, intervalMs, deadline: callDeadline, onFrame } = {}) {
+// `headers` carries the visitor's territory relay: a poll can move a stalled job
+// to another lane, and that lane must be one the visitor's region allows.
+export async function pollJob(base, jobId, { timeoutMs, intervalMs, deadline: callDeadline, onFrame, headers } = {}) {
 	const tMs = timeoutMs || DEFAULT_TIMEOUT_MS;
 	const deadline = Math.min(Date.now() + tMs, callDeadline || Infinity);
 	const left = () => deadline - Date.now();
@@ -384,7 +387,7 @@ export async function pollJob(base, jobId, { timeoutMs, intervalMs, deadline: ca
 		let data = {};
 		try {
 			res = await tracedFetch('studio gpt-forge poll', `${base}/api/gpt-forge?job=${encodeURIComponent(jobId)}`, {
-				headers: { accept: 'application/json' },
+				headers: { accept: 'application/json', ...(headers || {}) },
 				signal: AbortSignal.timeout(Math.max(1_000, Math.min(Math.max(iMs * 3, 15_000), left()))),
 			});
 			data = await res.json().catch(() => ({}));
@@ -430,7 +433,9 @@ export async function pollJob(base, jobId, { timeoutMs, intervalMs, deadline: ca
 // their own `unknown_job` code so the caller can say "that handle is not valid any
 // more, start a new generation" instead of the generic retry copy, which sends the
 // user back to a probe that can never succeed.
-export async function pollOnce(base, jobId) {
+//
+// `headers` carries the visitor's territory relay (see pollJob).
+export async function pollOnce(base, jobId, { headers } = {}) {
 	let res;
 	try {
 		// The FIRST poll that finds a job done materializes the creation and runs
@@ -438,7 +443,7 @@ export async function pollOnce(base, jobId) {
 		// served from the done-frame cache in milliseconds. 30 s covers the one
 		// slow read without letting a stalled upstream hold a buyer for a minute.
 		res = await tracedFetch('studio gpt-forge poll', `${base}/api/gpt-forge?job=${encodeURIComponent(jobId)}`, {
-			headers: { accept: 'application/json' },
+			headers: { accept: 'application/json', ...(headers || {}) },
 			signal: AbortSignal.timeout(30_000),
 		});
 	} catch (err) {
@@ -471,6 +476,7 @@ export async function generate(base, submitArgs, { timeoutEnv, deadline, ticket,
 		intervalMs: envNum('STUDIO_POLL_MS', DEFAULT_POLL_MS),
 		deadline,
 		onFrame,
+		headers: pickTerritoryRelay(submitArgs?.auth),
 	});
 	return out._timedOut ? { ...out, job_id: job.job_id } : out;
 }
@@ -485,6 +491,7 @@ export async function rig(base, glbUrl, { timeoutEnv, deadline, ticket, onSubmit
 		intervalMs: envNum('STUDIO_POLL_MS', DEFAULT_POLL_MS),
 		deadline,
 		onFrame,
+		headers: pickTerritoryRelay(auth),
 	});
 	return out._timedOut ? { ...out, job_id: job.job_id } : out;
 }

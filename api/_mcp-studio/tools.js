@@ -59,6 +59,7 @@ import { newTicket } from '../_lib/forge-submit-ticket.js';
 import { renderTurntable, describeGeometry, fetchGeometryStats } from '../_lib/3d-vision.js';
 import { buildSpatialArtifact } from '../_lib/spatial-mcp.js';
 import { BACKENDS } from '../_lib/forge-tiers.js';
+import { territoryRelayHeaders } from '../_lib/forge-territory.js';
 import { glbSizeBytes } from '../_mcp3d/job-result.js';
 import { withStudioFacts } from './tool-facts.js';
 // Signed, per-stage run receipts: what each stage was expected to do, what it
@@ -1091,10 +1092,12 @@ const START_AGAIN = 'Start a new generation (with a new idempotency_key if you u
  * call that started the job described it (kind, prompt, rigged, the refine
  * lineage it joins), so a finished job renders as that call would have.
  */
-export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job' } = {}) {
+export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job', headers } = {}) {
 	let data;
 	try {
-		data = await pollOnce(base, jobId);
+		// `headers` relays the caller's territory: a probe can move a stalled job
+		// to another lane, which must be one the caller's region allows.
+		data = await pollOnce(base, jobId, { headers });
 	} catch (err) {
 		// Only an unrecognized handle is final. A timeout, a busy status bucket or
 		// an upstream blip leaves the job running, and the first check of a
@@ -1189,7 +1192,7 @@ export async function collectJob(base, jobId, shape = {}, { jobTool = 'check_job
 async function handleCheckJob(args, _auth, req, ctx = {}) {
 	const jobId = String(args.job_id || '').trim();
 	if (!jobId) return invalidInput('Provide the job_id a pending generation returned.');
-	return collectJob(originFromReq(req), jobId, args.refine ? { refine: args.refine } : {}, { jobTool: ctx.jobTool });
+	return collectJob(originFromReq(req), jobId, args.refine ? { refine: args.refine } : {}, { jobTool: ctx.jobTool, headers: territoryRelayHeaders(req) });
 }
 
 // A repeat of an idempotent generation (./jobs.js): render the first call's job
@@ -1206,7 +1209,7 @@ async function replayJob(record, { save, release, req, ctx = {} }) {
 			reason: 'generation_failed',
 		});
 	}
-	const out = await collectJob(originFromReq(req), record.job_id, record.shape || {}, { jobTool: ctx.jobTool });
+	const out = await collectJob(originFromReq(req), record.job_id, record.shape || {}, { jobTool: ctx.jobTool, headers: territoryRelayHeaders(req) });
 	const sc = out.structuredContent || {};
 	// Only a call that already returned hands its key over to a repeat. While the
 	// first call is still running it writes its own outcome (forge_avatar goes on
