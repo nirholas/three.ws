@@ -8,8 +8,10 @@
 // Thresholds live in api/_lib/digital-human-monitor.js (MONITOR_THRESHOLDS):
 // any failed stage pages at once (critical); slow first audio twice in a row,
 // or a face, voice or brain fallback three times in a row, raises a warning;
-// the first healthy run after an alert posts a recovery note. Alerts go through
-// sendOpsAlert (ops dashboard, Telegram, email) with its own deduplication.
+// the first healthy run after an alert posts a recovery note. A turn refused by
+// a rate limit backs the probe off (1 h, 2 h, 4 h, then 6 h) instead of paging.
+// Alerts go through sendOpsAlert (ops dashboard, Telegram, email) with its own
+// deduplication.
 //
 // When DIGITAL_HUMAN_KIOSK_KEY is set the turn sends it, so the hourly probe
 // draws on the booth bucket instead of the anonymous per-IP one.
@@ -23,6 +25,7 @@ import {
 	runDigitalHumanCheck,
 	classifyRun,
 	judgeRun,
+	inBackoff,
 	MONITOR_THRESHOLDS,
 } from '../_lib/digital-human-monitor.js';
 
@@ -37,12 +40,16 @@ export default wrapCron(
 		if (!requireCron(req, res)) return;
 
 		const origin = env.APP_ORIGIN;
+		const prev = await cacheGet(STATE_KEY).catch(() => null);
+		if (inBackoff(prev)) {
+			console.log(`[digital-human-monitor] ${JSON.stringify({ skipped: 'rate_limit_backoff', until: prev.backoffUntil })}`);
+			return json(res, 200, { ok: true, skipped: 'rate_limit_backoff', until: prev.backoffUntil });
+		}
 		const out = await runDigitalHumanCheck({
 			origin,
 			kioskKey: env.DIGITAL_HUMAN_KIOSK_KEY || null,
 		});
 		const run = classifyRun(out);
-		const prev = await cacheGet(STATE_KEY).catch(() => null);
 		const { state, alerts } = judgeRun(run, prev || undefined);
 		await cacheSet(STATE_KEY, state, STATE_TTL_S).catch(() => {});
 

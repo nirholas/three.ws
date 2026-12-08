@@ -36,6 +36,10 @@ export const MONITOR_THRESHOLDS = Object.freeze({
 
 export const MONITOR_TIMEOUT_MS = 150_000;
 const HISTORY = 24;
+// A turn refused by a rate limit is not an outage: back off 1 h, 2 h, 4 h, then
+// every 6 h until a run gets through, and warn only if it happens twice running.
+const RATE_CODES = new Set(['rate_limited', 'http_429', 'too_many_requests']);
+const BACKOFF_MAX_H = 6;
 
 export const MONITOR_SYSTEM_PROMPT =
 	'You are the three.ws digital human talking out loud with a visitor. Answer in one to three short spoken sentences. No markdown, no lists, no emoji, no URLs.';
@@ -118,6 +122,7 @@ export function classifyRun(out) {
 		faceDown: !failed && !Number.isFinite(t.a2fFirstFrame),
 		voiceFallback: !failed && lanes.includes('clip'),
 		brainFallback: errors.some((e) => e.stage === 'llm' && e.lane === 'pinned'),
+		rateLimited: Boolean(failed) && errors.some((e) => RATE_CODES.has(e.code)),
 		error: errors[0] ? `${errors[0].stage || '?'}:${errors[0].code || '?'}` : null,
 	};
 }
@@ -128,6 +133,8 @@ const EMPTY_STATE = Object.freeze({
 	voiceFallback: 0,
 	brainFallback: 0,
 	failures: 0,
+	rateLimited: 0,
+	backoffUntil: null,
 	alerting: [],
 	history: [],
 });
@@ -140,12 +147,18 @@ export function judgeRun(run, prev = EMPTY_STATE, thresholds = MONITOR_THRESHOLD
 	const p = { ...EMPTY_STATE, ...(prev || {}) };
 	const bump = (n, on) => (on ? n + 1 : 0);
 	const slowNow = !run.failed && run.firstAudioMs > thresholds.firstAudioMs;
+	const limited = Boolean(run.failed && run.rateLimited);
+	const rateLimited = bump(p.rateLimited, limited);
 	const state = {
 		slow: bump(p.slow, slowNow),
 		faceDown: bump(p.faceDown, run.faceDown),
 		voiceFallback: bump(p.voiceFallback, run.voiceFallback),
 		brainFallback: bump(p.brainFallback, run.brainFallback),
-		failures: bump(p.failures, Boolean(run.failed)),
+		failures: bump(p.failures, Boolean(run.failed) && !limited),
+		rateLimited,
+		backoffUntil: limited
+			? new Date(Date.parse(at) + Math.min(BACKOFF_MAX_H, 2 ** (rateLimited - 1)) * 3600_000).toISOString()
+			: null,
 		alerting: [],
 		history: [{ at, ...run }, ...(p.history || [])].slice(0, HISTORY),
 	};
@@ -157,7 +170,15 @@ export function judgeRun(run, prev = EMPTY_STATE, thresholds = MONITOR_THRESHOLD
 	};
 	const facts = `first audio ${run.firstAudioMs ?? '-'} ms, turn ${run.totalMs ?? '-'} ms${run.error ? `, first error ${run.error}` : ''}`;
 
-	if (run.failed) {
+	if (limited) {
+		if (rateLimited >= 2)
+			raise(
+				'rate_limited',
+				'warn',
+				'Digital human monitor: rate-limited',
+				`The hourly round trip was refused by a rate limit ${rateLimited} times in a row (${facts}); it is backing off until ${state.backoffUntil}. Set DIGITAL_HUMAN_KIOSK_KEY so the probe uses the booth bucket.`,
+			);
+	} else if (run.failed) {
 		raise(
 			`failed:${run.failed}`,
 			'critical',
@@ -208,4 +229,10 @@ export function judgeRun(run, prev = EMPTY_STATE, thresholds = MONITOR_THRESHOLD
 		});
 	}
 	return { state, alerts };
+}
+
+/** True while a rate-limit backoff is in force: the cron skips this tick. */
+export function inBackoff(state, now = Date.now()) {
+	const until = Date.parse(state?.backoffUntil || '');
+	return Number.isFinite(until) && until > now;
 }

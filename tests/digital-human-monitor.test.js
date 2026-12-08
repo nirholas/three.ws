@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	classifyRun,
 	judgeRun,
+	inBackoff,
 	runDigitalHumanCheck,
 	questionAudio,
 	MONITOR_THRESHOLDS,
@@ -92,6 +93,23 @@ describe('judgeRun', () => {
 		const { alerts } = judgeSeq([fellBack, fellBack, fellBack]);
 		expect(alerts.map((a) => a.signature)).toEqual(['digital-human-monitor:brain']);
 		expect(alerts[0].title).toContain(DIGITAL_HUMAN_LLM.label);
+	});
+
+	it('backs off on a rate limit instead of paging, and warns only when it repeats', () => {
+		const limited = { timings: {}, lanes: [], errors: [{ stage: 'asr', code: 'rate_limited' }], failedStage: 'asr' };
+		const at = '2026-12-08T12:00:00.000Z';
+		const first = judgeRun(classifyRun(limited), undefined, MONITOR_THRESHOLDS, at);
+		expect(first.alerts).toEqual([]);
+		expect(first.state.failures).toBe(0);
+		expect(first.state.backoffUntil).toBe('2026-12-08T13:00:00.000Z');
+		expect(inBackoff(first.state, Date.parse('2026-12-08T12:30:00Z'))).toBe(true);
+		expect(inBackoff(first.state, Date.parse('2026-12-08T13:00:01Z'))).toBe(false);
+		const second = judgeRun(classifyRun(limited), first.state, MONITOR_THRESHOLDS, '2026-12-08T13:00:05.000Z');
+		expect(second.alerts.map((a) => [a.severity, a.signature])).toEqual([['warn', 'digital-human-monitor:rate_limited']]);
+		expect(second.state.backoffUntil).toBe('2026-12-08T15:00:05.000Z');
+		const healthy = judgeRun(classifyRun(healthyTurn()), second.state);
+		expect(healthy.state.backoffUntil).toBeNull();
+		expect(inBackoff(healthy.state)).toBe(false);
 	});
 
 	it('keeps the last 24 runs in its history', () => {
