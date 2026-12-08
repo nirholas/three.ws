@@ -1,5 +1,7 @@
 # Forge hardening 73: Make sure a generation finishes and is saved even if the user closed the tab
 
+**Status (2026-12-08):** agent work done and committed; only owner steps remain. The finalizer cron now polls Replicate re-rig rows, fails a broken model on lanes that are not protected instead of storing it, writes each completion once when an open tab and the cron race (one file, one notification), and "Your creations" lists the signed-in account's models so a background finish shows on another device (76ca2e4f0d, `tests/api/forge-finalize-coverage.test.js`, `docs/forge-background-generation.md`). The owner pushes, deploys and decides two protected-lane items: row 99 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/173-forge-hardening-73-background-completion.md`.
 
 **Priority:** P1. **Area:** operations: finishing jobs when nobody is watching. **Dev port:** 4173. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
