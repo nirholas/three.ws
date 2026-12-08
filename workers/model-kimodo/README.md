@@ -180,10 +180,15 @@ curl -s -X POST "$URL/infer" -H "authorization: Bearer $KEY" -H 'content-type: a
 ```bash
 set -a; . ./.env.local; set +a        # GCP_KIMODO_URL, GCP_TEXT2MOTION_URL, GCP_RECONSTRUCTION_KEY, NVIDIA_API_KEY
 node scripts/nvidia-kimodo-eval.mjs latency     # 5 cold starts (the service is scaled to zero before each) and 30 warm requests
-node scripts/nvidia-kimodo-eval.mjs compare     # the 40-prompt comparison, both engines, fixed seeds, blind judge
+node scripts/nvidia-kimodo-eval.mjs compare --engines kimodo   # Kimodo's 40 clips, fixed seeds, blind judge
+node scripts/nvidia-kimodo-eval.mjs rigs        # three fresh Kimodo clips on cz.glb and xbot.glb in headless Chromium
 ```
 
-Both write `data/evals/kimodo/runs/` and rebuild the tables in
+`compare` runs both engines when both URLs are set. While the current engine
+cannot be reached, `--current gcs` reads its first clip of each prompt from
+`gs://three-ws-avatar-reconstructions/motion-clips/mdm/` instead (already run:
+see the eval). `rigs --clips a.json,b.json,c.json` plays any raw worker clips.
+Every command writes `data/evals/kimodo/runs/` and rebuilds the tables in
 `docs/nvidia/evals/kimodo-motion-2026-12-08.md`.
 
 ## API wiring
@@ -196,8 +201,9 @@ fails, or when its job ends failed on a later poll. The poll case works from a
 signed job id (`kf1-...`) that carries the request, so a poll cannot start a
 Kimodo job nobody paid for; the charge moves to the Kimodo job exactly once
 (`moveCharges` in `api/_lib/forge-charge-ledger.js`). Every Kimodo clip passes
-the motion library's gate (`api/_lib/motion-quality.js`) before it is served, or
-the job fails and is refunded. With the variable unset none of this runs.
+the motion library's gate (`api/_lib/motion-quality.js`) on the clip as served,
+plus the rest-basis check and an upright check (`upside_down`: the head never
+rises above the feet), or the job fails and is refunded. With the variable unset none of this runs.
 Proven by `tests/forge-motion-kimodo.test.js`. The library seeder
 (`scripts/gcp/seed-motion.mjs`) never seeds a Kimodo clip.
 

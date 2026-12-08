@@ -1,6 +1,8 @@
 # Design: a Kimodo motion engine beside the current one
 
-**Status:** planned, not built. Work order: [872](../../../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** built and tested, under evaluation; the deploy is owner-gated. Work order: [872](../../../prompts/awaiting-owner/872-nvidia-22-kimodo-motion-engine.md). Written 2026-11-26, built 2026-12-08. Part of the [NVIDIA build plan](README.md).
+
+**As built (2026-12-08).** The worker is [workers/model-kimodo/](../../../workers/model-kimodo/README.md); the wiring is in `api/forge-motion.js` and `api/_lib/motion-fallback.js`, tested in `tests/forge-motion-kimodo.test.js`; the measurements and the 40-prompt comparison are in the [eval](../evals/kimodo-motion-2026-12-08.md). Commits: `5e457ebd19` (worker), `5e406aa543` (Kimodo only after the current engine fails, behind `GCP_KIMODO_URL`), `9e6507c895` (gate the clip that plays, not the raw basis), `4d044e3488` (SOMA fixture builder), `cd431daf2d` (per-task timing and instance reporting), `4c39d7b587` (refuse an upside-down clip). Three points below were wrong and are corrected in the eval's "What the design got wrong": SOMA output is 77 joints, not 30; the worker converts joint positions, not rotations; and the weights are read from `gs://three-ws-model-weights-euw4`, beside the europe-west4 service.
 
 ## What it is
 
@@ -50,9 +52,9 @@ motion API
 
 - **A new worker, `workers/model-kimodo/`**, with the same request and response
   as the current motion worker, so the API needs no new shape.
-- **The skeleton map is the real work.** Kimodo outputs a 30-joint SOMA skeleton
-  (root translation plus joint rotations, 30 frames per second, 10 seconds at
-  most). The worker converts that to our canonical skeleton with the same track
+- **The skeleton map is the real work.** Kimodo outputs the 77-joint SOMA skeleton
+  as global joint positions (30 frames per second, 10 seconds at most; the plan
+  said 30 joints with rotations, which was wrong). The worker converts that to our canonical skeleton with the same track
   names, rotation basis and root convention the current worker emits. Fixed-input
   tests prove it: a T-pose stays a T-pose, a 90 degree elbow bend lands on the
   right joint and axis, forward is forward.
