@@ -57,6 +57,11 @@ function formatWhen(ts) {
 // leaves auto-rotate (which does not need controls) and the link as the card's
 // only affordance. The `disable-*` and `interaction-prompt` attributes went
 // with it; they only ever qualified camera-controls.
+// It is also `inert`: model-viewer keeps its inner div.userInput focusable
+// (tabindex 0, role img) even without camera-controls, which put an extra Tab
+// stop that does nothing, a focusable image nested in the link, on every card.
+// The link's aria-label already names the card; inert also drops the viewer
+// from hit testing, so a click still lands on the link.
 // A wall of turntables is the motion prefers-reduced-motion asks to stop.
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -87,6 +92,7 @@ function renderCard(p) {
 				src="${escapeAttr(glbUrl)}"
 				alt="${escapeAttr(alt)}"
 				class="ch-card-mv"
+				inert
 				reveal="auto" loading="lazy"
 				${REDUCED_MOTION ? '' : 'auto-rotate'} rotation-per-second="20deg"
 				environment-image="neutral" shadow-intensity="0.4" exposure="1"

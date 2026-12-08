@@ -6,7 +6,9 @@
 //   - + and - to zoom and 0 to reset while the viewer has focus;
 //   - an Auto-rotate toggle (aria-pressed) that pauses the turntable;
 //   - a text description of the model (the prompt, the options it was made
-//     with, and its measured proportions), linked with aria-describedby;
+//     with, and its measured proportions), linked with aria-describedby and
+//     mirrored onto the element focus actually lands on (see viewerInput);
+//   - Reset view hands focus to the model so the keys work straight away;
 //   - the viewer leaves the tab order while its load-error panel covers it;
 //   - cinema mode makes everything outside the fullscreen result inert, so Tab
 //     cannot wander behind the overlay, and hands focus back to the Cinema
@@ -69,9 +71,17 @@ if (viewer && shell && result) {
 		viewer.cameraOrbit = `${orbit.theta}rad ${orbit.phi}rad ${orbit.radius * factor}m`;
 	}
 
+	// What takes focus in a <model-viewer> is its div.userInput, inside an open
+	// shadow root (tabindex 0, role img, the alt as its name). The host has no
+	// tabindex and does not delegate focus, so viewer.focus() is a no-op, and an
+	// aria-describedby on the host never reaches the element a screen reader
+	// lands on. Before the element upgrades there is no shadow root: fall back
+	// to the host.
+	const viewerInput = () => viewer.shadowRoot?.querySelector('.userInput') || null;
+
 	resetBtn.addEventListener('click', () => {
 		resetView();
-		viewer.focus();
+		(viewerInput() || viewer).focus({ preventScroll: true });
 	});
 
 	viewer.addEventListener('keydown', (e) => {
@@ -103,6 +113,8 @@ if (viewer && shell && result) {
 			parts.push(`Proportions, in model units: ${round(dims.x)} wide, ${round(dims.y)} tall, ${round(dims.z)} deep.`);
 		}
 		desc.textContent = parts.join(' ');
+		const keys = bar.querySelector('#viewer-keys')?.textContent.trim() || '';
+		viewerInput()?.setAttribute('aria-description', keys ? `${desc.textContent} ${keys}` : desc.textContent);
 	}
 
 	viewer.addEventListener('load', describe);

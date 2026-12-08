@@ -196,13 +196,33 @@ test.describe('Forge, keyboard and screen reader', () => {
 		await expect(pause).toHaveAttribute('aria-pressed', 'false');
 		await expect(viewer).not.toHaveAttribute('auto-rotate', /.*/);
 
-		await page.evaluate(() => document.getElementById('viewer').focus());
+		// Reach the model the way a keyboard user does: it sits just before the
+		// control row, and what takes focus is model-viewer's own div.userInput,
+		// which must carry the description and the key hint.
+		await tabUntil(page, (f) => f.host === 'viewer', 6, 'Shift+Tab');
+		const spoken = await page.evaluate(
+			() => document.getElementById('viewer').shadowRoot.activeElement.getAttribute('aria-description') || '',
+		);
+		expect(spoken).toContain('a brass compass, weathered');
+		expect(spoken).toContain('+ and - zoom');
 		const orbit = () => page.evaluate(() => document.getElementById('viewer').getCameraOrbit());
+		// model-viewer applies a new cameraOrbit on its next update and then eases
+		// the camera toward it over several frames, so read the view once it has
+		// come to rest, or the read races the key handler.
 		const goal = () =>
-			page.evaluate(() => {
+			page.evaluate(async () => {
 				const v = document.getElementById('viewer');
-				v.jumpCameraToGoal();
-				return v.getCameraOrbit();
+				await v.updateComplete;
+				const same = (a, b) =>
+					Math.abs(a.theta - b.theta) < 1e-4 && Math.abs(a.phi - b.phi) < 1e-4 && Math.abs(a.radius - b.radius) < 1e-4;
+				let prev = v.getCameraOrbit();
+				for (let i = 0; i < 50; i++) {
+					await new Promise((r) => setTimeout(r, 100));
+					const cur = v.getCameraOrbit();
+					if (same(cur, prev)) return cur;
+					prev = cur;
+				}
+				return prev;
 			});
 		const start = await goal();
 		await page.keyboard.press('ArrowLeft');
@@ -224,6 +244,10 @@ test.describe('Forge, keyboard and screen reader', () => {
 		await page.locator('#viewer-reset').focus();
 		await page.keyboard.press('Enter');
 		await expect(viewer).toBeFocused();
+		// Focus landed on the model, so the next arrow orbits it.
+		const home = await goal();
+		await page.keyboard.press('ArrowRight');
+		expect(Math.abs((await goal()).theta - home.theta)).toBeGreaterThan(0.01);
 		await pause.focus();
 		await page.keyboard.press('Enter');
 		await expect(pause).toHaveAttribute('aria-pressed', 'true');
@@ -491,6 +515,41 @@ test.describe('/forged gallery', () => {
 			await ctx.close();
 		});
 	}
+
+	test('Tab goes from a card link to its actions, never into the turntable, and a click still opens the link', async ({
+		page,
+	}) => {
+		await seedConsent(page);
+		await page.route(
+			(url) => url.pathname === '/api/forged',
+			(r) => r.fulfill({ json: FORGED }),
+		);
+		await page.goto('/forged', { waitUntil: 'domcontentloaded' });
+		await page.locator('.ch-card').first().waitFor({ timeout: 180_000 });
+		// From the card link to its Preview action. The stops between are the
+		// card's real controls (the glossary term in the receipt line); none is
+		// the turntable.
+		await page.locator('.ch-card-thumb').first().focus();
+		const stops = [];
+		for (let i = 0; i < 4; i++) {
+			await page.keyboard.press('Tab');
+			const stop = await page.evaluate(() => {
+				const a = document.activeElement;
+				return { inViewer: a.tagName === 'MODEL-VIEWER' || !!a.closest('model-viewer'), cls: String(a.className) };
+			});
+			stops.push(stop);
+			if (stop.cls.includes('ch-btn--primary')) break;
+		}
+		expect(stops.filter((s) => s.inViewer)).toEqual([]);
+		expect(stops.at(-1).cls).toContain('ch-btn--primary');
+		const hit = await page.evaluate(() => {
+			const box = document.querySelector('.ch-card-mv').getBoundingClientRect();
+			const el = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+			return { tag: el?.tagName, inLink: !!el?.closest('a.ch-card-thumb') };
+		});
+		expect(hit.tag).not.toBe('MODEL-VIEWER');
+		expect(hit.inLink).toBe(true);
+	});
 
 	test('reduced motion stops the card turntables', async ({ browser }) => {
 		const ctx = await browser.newContext({ reducedMotion: 'reduce' });
