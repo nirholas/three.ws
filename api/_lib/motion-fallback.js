@@ -28,7 +28,7 @@
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { gateMotionClip, explainMotionGate } from './motion-quality.js';
-import { libraryReadyClip, gateMotionClip as gateRestBasis } from './motion-seed.js';
+import { libraryReadyClip, maxUprightGap, gateMotionClip as gateRestBasis } from './motion-seed.js';
 
 /** The GCP provider mode that reaches the Kimodo worker. */
 export const KIMODO_MODE = 'text2motion_kimodo';
@@ -116,6 +116,7 @@ export function fallbackTaskId(wrappedJobId) {
 const BACKUP_RULES = Object.freeze({
 	unconvertible_clip: 'the clip could not be converted into the library basis to play',
 	wrong_rest_basis: 'the clip is not in the library rest basis, so it would bend every rig',
+	upside_down: 'the head never rises above the feet, so the character plays upside down',
 });
 
 const explain = (reasons) => explainMotionGate(reasons).map((rule, i) => BACKUP_RULES[reasons[i]] || rule);
@@ -125,10 +126,14 @@ const explain = (reasons) => explainMotionGate(reasons).map((rule, i) => BACKUP_
  * plays. The worker writes rotations against HumanML3D's raw rest directions
  * and its sampler's root height; libraryReadyClip rebases and re-grounds that
  * into what /api/forge-motion serves. Gating the worker's own basis measures a
- * pose nobody sees (a walk whose root sits a few centimetres low reads as
- * ground penetration and is refunded), so the converted clip is what is
- * measured, with the rest-basis net the library seeder rides beside the gate
- * (scripts/gcp/seed-motion.mjs, gateWithBasis).
+ * pose nobody sees: at the sampler's root height no foot ever reads as
+ * planted, so a dance that skates half a metre on the clip that plays passes
+ * there. The converted clip is what is measured, with the rest-basis net the
+ * library seeder rides beside the gate (scripts/gcp/seed-motion.mjs,
+ * gateWithBasis), and an upright net: no other rule looks at which way up the
+ * body is, so a clip turned over at the hips passed every one of them. The
+ * most upright sampled moment has to put the head above the feet, which still
+ * lets a bow, a roll or a cartwheel through, since each has an upright moment.
  *
  * @param {unknown} raw the clip JSON the worker wrote
  * @returns {{ pass: boolean, reasons: string[], rules: string[], gateVersion: number, clip: object | null }}
@@ -148,6 +153,7 @@ export function gateBackupClip(raw) {
 	const verdict = gateMotionClip(clip);
 	const reasons = [...verdict.reasons];
 	if (gateRestBasis(clip).reasons.includes('wrong_rest_basis')) reasons.push('wrong_rest_basis');
+	if (maxUprightGap(clip) < 0) reasons.push('upside_down');
 	const pass = reasons.length === 0;
 	return {
 		pass,

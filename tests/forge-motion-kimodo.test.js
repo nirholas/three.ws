@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = (name) => JSON.parse(readFileSync(path.join(ROOT, 'tests/fixtures', name), 'utf8'));
 const KIMODO_CLIP = fixture('kimodo-soma-walk-clip.json');
+const KIMODO_DANCE = fixture('kimodo-soma-dance-clip.json');
 const T2M_CLIP = fixture('text2motion-walk-clip.json');
 
 const auth = { user: { id: 'user-kimodo-test' } };
@@ -49,6 +50,7 @@ vi.mock('../api/_lib/rate-limit.js', async (orig) => ({
 
 const { default: handler } = await import('../api/forge-motion.js');
 const { gateMotionClip } = await import('../api/_lib/motion-quality.js');
+const { maxUprightGap } = await import('../api/_lib/motion-seed.js');
 
 const T2M_URL = 'https://model-text2motion-test.a.run.app';
 const KIMODO_URL = 'https://model-kimodo-test.a.run.app';
@@ -315,28 +317,63 @@ describe('with GCP_KIMODO_URL set, Kimodo answers when the current engine fails'
 		expect(refunds).toHaveLength(1);
 	});
 
-	it('the gate measures the clip that plays, so a good clip is not refused for the worker basis', async () => {
-		// The worker writes rotations against HumanML3D's raw rest directions and
-		// its root height is the sampler's. The clip served is libraryReadyClip's,
-		// rebased and re-grounded on the contacts. Gated in the worker's basis this
-		// walk, its root 5 cm lower, reads as 18 cm of ground penetration and is
-		// refunded, though the clip a visitor would see stands on the floor.
+	it('the gate measures the clip that plays: a dance that skates in it is refused, though the worker basis hides it', async () => {
+		// The worker writes rotations against HumanML3D's raw rest directions at
+		// the sampler's root height, where no foot ever reads as planted, so the
+		// gate run on that clip sees no sliding at all. The clip a visitor gets is
+		// libraryReadyClip's, rebased and grounded, and on it this real hip-hop
+		// dance skates half a metre on its planted feet. The dance is the current
+		// engine's own clip, carried through Kimodo's SOMA skeleton.
 		t2m.submit = 'down';
-		const low = structuredClone(KIMODO_CLIP);
-		const root = low.tracks.find((t) => t.name === 'Hips.position');
-		for (let i = 1; i < root.values.length; i += 3) root.values[i] -= 0.05;
-		expect(gateMotionClip(low).reasons).toContain('ground_penetration');
+		const raw = gateMotionClip(KIMODO_DANCE);
+		expect(raw.pass).toBe(true);
+		expect(raw.metrics.plantedFrames).toBe(0);
 		const original = fakeNetwork;
 		vi.stubGlobal('fetch', vi.fn(async (url, init) =>
-			String(url).includes('/motion-clips/kimodo/') ? jsonResponse(200, low) : original(url, init),
+			String(url).includes('/motion-clips/kimodo/') ? jsonResponse(200, KIMODO_DANCE) : original(url, init),
 		));
+		const start = await call({ body: { prompt: 'a dancer performs a bouncing hip-hop groove' } });
+		const res = await poll(start.body.job_id);
+		expect(res.body.status).toBe('failed');
+		expect(res.body.clip).toBeNull();
+		expect(res.body.quality.reasons).toContain('foot_slide');
+		expect(refunds).toHaveLength(1);
+	});
+
+	it('a walk that passes is served as measured, standing on the floor', async () => {
+		t2m.submit = 'down';
 		const start = await call({ body: { prompt: 'a person walks forward' } });
 		const res = await poll(start.body.job_id);
 		expect(res.body.status).toBe('done');
 		expect(res.body.quality).toMatchObject({ pass: true, reasons: [] });
 		const served = { ...res.body.clip, userData: JSON.parse(res.body.clip.userData) };
-		expect(gateMotionClip(served).pass).toBe(true);
+		const verdict = gateMotionClip(served);
+		expect(verdict.pass).toBe(true);
+		expect(verdict.metrics.plantedFrames).toBeGreaterThan(0);
+		expect(maxUprightGap(served)).toBeGreaterThan(1.2);
 		expect(refunds).toEqual([]);
+	});
+
+	it('a Kimodo clip that plays upside down is failed and refunded, never played', async () => {
+		// The same walk turned over at the hips: every frame is a plausible walk
+		// for every other rule, with the head 1.4 m below the feet.
+		t2m.submit = 'down';
+		const flipped = structuredClone(KIMODO_CLIP);
+		const hips = flipped.tracks.find((t) => t.name === 'Hips.quaternion');
+		for (let i = 0; i < hips.values.length; i += 4) {
+			const [x, y, z, w] = hips.values.slice(i, i + 4);
+			hips.values.splice(i, 4, -y, x, w, -z);
+		}
+		const original = fakeNetwork;
+		vi.stubGlobal('fetch', vi.fn(async (url, init) =>
+			String(url).includes('/motion-clips/kimodo/') ? jsonResponse(200, flipped) : original(url, init),
+		));
+		const start = await call({ body: { prompt: 'a person walks forward' } });
+		const res = await poll(start.body.job_id);
+		expect(res.body.status).toBe('failed');
+		expect(res.body.clip).toBeNull();
+		expect(res.body.quality.reasons).toContain('upside_down');
+		expect(refunds).toHaveLength(1);
 	});
 
 	it('a forged fallback id is refused, and nothing is sent to Kimodo', async () => {

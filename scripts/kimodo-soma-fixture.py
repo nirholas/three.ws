@@ -1,15 +1,17 @@
 """Build tests/fixtures/kimodo-soma-walk-clip.json: a real walk, carried on
 Kimodo's SOMA skeleton, through the Kimodo worker's own conversion.
 
-The source is tests/fixtures/text2motion-walk-clip.json, the current motion
-engine's real output for a walk. Its local rotations are run through forward
+The source is tests/fixtures/text2motion-walk-raw-clip.json, the current motion
+engine's raw output for "a person walks forward at a relaxed, even pace with
+natural arm swing" (motion-clips/mdm/17a31cc4-d24a-4c8c-84d4-40349b06c5d7.json,
+values rounded to 1e-5). Its local rotations are run through forward
 kinematics over HumanML3D's rest directions, with bone lengths taken from the
 SOMA 77-joint rest skeleton, and the 22 joint positions are laid out in the
 SOMA 77-joint order Kimodo's `posed_joints` uses (joints HumanML3D has no
 counterpart for, the fingers, face and Neck2, sit at their nearest mapped
 ancestor, which the conversion never reads). That array goes through
 workers/model-kimodo/soma_to_clip.soma_motion_to_clip exactly as a Kimodo
-sample does in production, resampled to 15 fps.
+sample does in production, at the API's default 30 fps.
 
 Before writing, the script proves the round trip: every bone's world
 direction in the new clip must match the source clip to within 2 degrees on
@@ -50,9 +52,9 @@ from soma_to_clip import (  # noqa: E402
 )
 from test_soma_to_clip import soma77_rest_tpose_m  # noqa: E402
 
-SOURCE = ROOT / "tests" / "fixtures" / "text2motion-walk-clip.json"
+SOURCE = ROOT / "tests" / "fixtures" / "text2motion-walk-raw-clip.json"
 OUT = ROOT / "tests" / "fixtures" / "kimodo-soma-walk-clip.json"
-OUT_FPS = 15
+OUT_FPS = 30
 MAX_BONE_ERROR_DEG = 2.0
 MAX_ROOT_ERROR_M = 1e-3
 
@@ -139,6 +141,19 @@ def round_clip(clip: dict) -> dict:
     return clip
 
 
+def served_basis(clip: dict) -> str | None:
+    """The library basis a clip is already in, or None for raw worker output.
+    libraryReadyClip writes userData as a JSON string, AnimationClip.toJSON()
+    as an object; both carry `basis`."""
+    data = clip.get("userData")
+    if isinstance(data, str):
+        try:
+            data = json.loads(data)
+        except ValueError:
+            return None
+    return data.get("basis") if isinstance(data, dict) else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=SOURCE, help="raw current-engine clip JSON")
@@ -149,6 +164,15 @@ def main() -> int:
     source_path: Path = args.source.resolve()
     out_path: Path = args.out.resolve()
     source = json.loads(source_path.read_text())
+    basis = served_basis(source)
+    if basis:
+        print(
+            f"{source_path.name} is a served clip (basis {basis}), not raw worker output: its rotations are"
+            " against the library's canonical rest, so reading them over HumanML3D's rest directions"
+            " turns the body upside down. Pass a motion-clips/mdm/<task>.json the worker wrote.",
+            file=sys.stderr,
+        )
+        return 1
     local, root, times = local_quats(source)
     soma = to_soma77(forward_kinematics(local, root))
     duration = float(times[-1])
