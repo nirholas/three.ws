@@ -41,7 +41,9 @@ globalThis.fetch = vi.fn(async (url) => {
 		if (u.pathname === '/coins/search-unrestricted' && u.searchParams.get('searchTerm') === THREE) {
 			return jres([{ mint: THREE, name: 'three.ws', symbol: 'three', creator: CREATOR, complete: true, usd_market_cap: 420000, ath_market_cap: 16_000_000, image_uri: 'https://ipfs.io/ipfs/bafy-three', pump_swap_pool: 'PoolSynthetic', created_timestamp: 1777441309000 }]);
 		}
-		if (u.pathname === '/coins' && u.searchParams.get('creator') === CREATOR) {
+		// pump.fun retired GET /coins (404 for every query by 2026-12-08); a
+		// creator's launches page through the search route's creator filter.
+		if (u.pathname === '/coins/search-unrestricted' && u.searchParams.get('creator') === CREATOR) {
 			return jres([
 				{ mint: THREE, name: 'three.ws', symbol: 'three', creator: CREATOR, complete: true, usd_market_cap: 420000 },
 				{ mint: SIBLING, name: 'synthetic', symbol: 'SYN', creator: CREATOR, complete: false, usd_market_cap: 4000 },
@@ -55,7 +57,7 @@ globalThis.fetch = vi.fn(async (url) => {
 const { connectPumpFunFeed } = await import('../api/_lib/pumpfun-ws-feed.js');
 
 describe('graduation enrichment', () => {
-	it('reads the coin from pump.fun search and the creator history from /coins?creator', async () => {
+	it('reads the coin and the creator history from pump.fun search', async () => {
 		const events = [];
 		const stop = connectPumpFunFeed({ kind: 'graduation', onEvent: (e) => events.push(e) });
 		const ws = FakeWS.instances[0];
@@ -76,7 +78,7 @@ describe('graduation enrichment', () => {
 			creator_graduated: 1,
 		});
 		expect(g.creator_tokens.map((t) => t.symbol)).toEqual(['three', 'SYN']);
-		const creatorCall = seen.find((u) => u.pathname === '/coins' && u.searchParams.get('creator') === CREATOR);
+		const creatorCall = seen.find((u) => u.pathname === '/coins/search-unrestricted' && u.searchParams.get('creator') === CREATOR);
 		expect(creatorCall.searchParams.get('includeNsfw')).toBe('true');
 	});
 });

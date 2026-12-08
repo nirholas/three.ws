@@ -123,7 +123,9 @@ describe('pump/trending resilience', () => {
 	});
 
 	it('serves the last good feed as stale when BOTH sources are down', async () => {
-		vi.useFakeTimers();
+		// Fake only the clock: the shared pump.fun reader retries a 5xx after a
+		// real-timer backoff, which a frozen setTimeout would never release.
+		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date('2026-06-21T00:00:00Z'));
 		const handler = await freshHandler();
 
@@ -189,7 +191,9 @@ describe('pump/trending rich board resilience', () => {
 		expect(res.body.stale).toBeUndefined();
 		expect(res.body.data).toHaveLength(48);
 		expect(res.body.data[0].usd_market_cap).toBe(1_000_000);
-		expect(calls).toBe(2);
+		// A board build reads the live board and the recently traded listing
+		// (GET /coins was retired); the rate-limited read is retried once.
+		expect(calls).toBe(3);
 		const init = global.fetch.mock.calls[0][1];
 		expect(init.headers['user-agent']).toMatch(/three\.ws/);
 	});

@@ -109,10 +109,17 @@ async function fetchBirdeye(limit) {
 // board plus recently traded coins, ranked by market cap, cached across
 // instances); the newest launches come from the search route's listing sorted
 // by creation time, pump.fun launches on Solana only.
+//
+// Resolves to { data, stale } or null. `stale` is true when pump.fun did not
+// answer and the board came from its last-known-good copy, so a caller never
+// labels old rows as live or caches them as fresh.
 async function fetchPumpFun(limit, sort = 'market_cap') {
 	let coins;
+	let stale = false;
 	if (sort === 'market_cap') {
-		coins = (await fetchPumpBoard({ limit, timeoutMs: UPSTREAM_TIMEOUT_MS }))?.rows;
+		const board = await fetchPumpBoard({ limit, timeoutMs: UPSTREAM_TIMEOUT_MS });
+		coins = board?.rows;
+		stale = board?.stale === true;
 	} else {
 		const { ok, body } = await pumpFetchJson(pumpListingUrl({ sort, limit: limit * 2 }), { timeoutMs: UPSTREAM_TIMEOUT_MS });
 		coins = ok ? pumpLaunchRows(body)?.slice(0, limit) : null;
@@ -131,7 +138,7 @@ async function fetchPumpFun(limit, sort = 'market_cap') {
 			rank: i + 1,
 		}))
 		.filter((t) => typeof t.mint === 'string' && t.mint.length >= 32);
-	return data.length ? data : null;
+	return data.length ? { data, stale } : null;
 }
 
 // Last-rung fallback: our own recorder pipeline. pump_coin_intel ingests every
@@ -226,10 +233,18 @@ export async function getTrendingSlim(limit) {
 	// most once per TTL instead of once per distinct limit.
 	const fetchN = Math.max(FETCH_LIMIT, limit);
 	let data = await fetchBirdeye(FETCH_LIMIT);
-	if (!data) data = await fetchPumpFun(fetchN);
+	// A board pump.fun did not answer for is only a last-known-good copy: a
+	// fresh recorder answer beats it, and it is served flagged stale, never
+	// cached as fresh.
+	let staleBoard = null;
+	if (!data) {
+		const board = await fetchPumpFun(fetchN);
+		if (board && !board.stale) data = board.data;
+		else staleBoard = board?.data || null;
+	}
 	if (!data) data = await fetchDbTrending(fetchN);
 	if (!data) {
-		const stale = serveStale(limit, now);
+		const stale = serveStale(limit, now) || staleBoard?.slice(0, limit);
 		if (stale) return { data: stale, stale: true };
 		// Every rung failed — say so once per miss; this is the moment a lobby
 		// endpoint is about to hand back its outage envelope.
@@ -305,7 +320,7 @@ export async function getNewSlim(limit) {
 		return { data: _newCache.value.slice(0, limit), stale: false };
 	}
 	const fetchN = Math.max(NEW_FETCH_LIMIT, limit);
-	let data = await fetchPumpFun(fetchN, 'created_timestamp');
+	let data = (await fetchPumpFun(fetchN, 'created_timestamp'))?.data || null;
 	if (!data) data = await fetchDbNew(fetchN);
 	if (!data) {
 		const stale = serveStaleNew(limit, now);
