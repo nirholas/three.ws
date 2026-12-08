@@ -151,11 +151,12 @@ export async function mountTryOn(container, { glbUrl, slot, occludes }) {
 		}
 	};
 
-	const clock = new THREE.Clock();
+	const timer = new THREE.Timer();
 	let raf = 0;
-	const tick = () => {
+	const tick = (now) => {
 		raf = requestAnimationFrame(tick);
-		mixer.update(clock.getDelta());
+		timer.update(now);
+		mixer.update(timer.getDelta());
 		controls.update();
 		renderer.render(scene, camera);
 	};
