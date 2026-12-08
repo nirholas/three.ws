@@ -18,8 +18,9 @@
 //
 //   node scripts/measure-multilingual-avatar.mjs browser --url http://localhost:4878/demos/multilingual-avatar [--out file.json]
 //       Opens the demo page in headless Chromium and, for every supported
-//       language, clicks its button and times the first audible sample and the
-//       first face frame driven by the language's own Audio2Face track (the
+//       language, clicks its button and times the first audible sample, the
+//       first face frame (amplitude lipsync from the first sample) and, when it
+//       lands, the hand-over to the language's own Audio2Face-3D track (the
 //       element's speak-language-audio and speak-language-face events). Each
 //       language is clicked with a fresh line so no cached answer flatters it.
 //
@@ -185,6 +186,7 @@ async function runBrowser() {
 						el.removeEventListener('speak-language-audio', onAudio);
 						el.removeEventListener('speak-language-face', onFace);
 						el.removeEventListener('speak-language-error', onError);
+						el.removeEventListener('speak-language-end', onEnd);
 						resolve(result);
 					};
 					const onAudio = (e) => {
@@ -195,9 +197,15 @@ async function runBrowser() {
 					};
 					const onFace = (e) => {
 						if (e.detail.language !== c) return;
-						result.faceMs = Math.round(performance.now() - started);
-						result.faceSource = e.detail.source;
-						done();
+						const at = Math.round(performance.now() - started);
+						if (result.faceMs == null) {
+							result.faceMs = at;
+							result.faceSource = e.detail.source;
+						}
+						if (e.detail.source === 'a2f') result.a2fMs = at;
+					};
+					const onEnd = (e) => {
+						if (e.detail.language === c) done();
 					};
 					const onError = (e) => {
 						result.error = e.detail.code;
@@ -206,6 +214,7 @@ async function runBrowser() {
 					el.addEventListener('speak-language-audio', onAudio);
 					el.addEventListener('speak-language-face', onFace);
 					el.addEventListener('speak-language-error', onError);
+					el.addEventListener('speak-language-end', onEnd);
 					document.querySelector(`[data-lang-button="${c}"]`).click();
 					setTimeout(() => {
 						result.error = result.error || 'timeout';
@@ -214,7 +223,9 @@ async function runBrowser() {
 				}),
 			code,
 		);
-		console.log(`${code.padEnd(3)} first audio ${timing.audioMs ?? '-'} ms  first face frame ${timing.faceMs ?? '-'} ms  face ${timing.faceSource || '-'}${timing.error ? `  ERROR ${timing.error}` : ''}`);
+		console.log(
+			`${code.padEnd(3)} first audio ${timing.audioMs ?? '-'} ms  first face frame ${timing.faceMs ?? '-'} ms (${timing.faceSource || '-'})  A2F ${timing.a2fMs ?? '-'} ms${timing.error ? `  ERROR ${timing.error}` : ''}`,
+		);
 		rows.push(timing);
 		await page.waitForFunction(() => !document.querySelector('agent-3d')?.speakingLanguage, null, { timeout: 60_000 }).catch(() => {});
 	}

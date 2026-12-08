@@ -1947,6 +1947,69 @@ that serves successfully is restored immediately, so nothing has to be deployed
 or flipped by hand when the upstream problem is fixed. A request carrying your
 own `x-eleven-key` is never gated by the platform key's outage.
 
+### Speak a line in another language
+
+```
+GET  /api/tts/speak-in-language
+POST /api/tts/speak-in-language
+```
+
+Repeats one line in another language, in an NVIDIA Magpie voice of that
+language. The line is translated on the NVIDIA translation route for the
+locale, checked by back-translation with a second model (chrF at or above the
+threshold, every number, name and `keep` word verbatim, one retry with the
+models swapped) and spoken on the Magpie lane exactly as `/api/tts/speak` calls
+it. A line that fails the check is refused, never spoken. Guide:
+[Multilingual talking avatar](/docs/multilingual-avatar).
+
+`GET` lists the languages the live probe confirmed:
+
+```json
+{
+  "languages": [
+    { "code": "es", "tag": "es-US", "native": "Español", "english": "Spanish", "defaultVoice": "Isabela" }
+  ],
+  "probedAt": "2026-12-08",
+  "threshold": 40
+}
+```
+
+`POST { text, from?: "en", to, voice?, keep?: string[] }`. `text` is up to 500
+characters. `to` and `from` take a code or locale (`es`, `es-MX`, `ja-JP`).
+When `from` equals `to` the line is spoken without translating. `model` is the
+model that translated; `check.model` the one that translated back.
+
+```json
+{
+  "source": { "code": "en", "text": "Good morning, how are you today?" },
+  "target": { "code": "fr", "tag": "fr-FR", "native": "Français", "text": "Bonjour, comment allez-vous aujourd'hui ?" },
+  "voice": "Magpie-Multilingual.FR-FR.Louise",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "check": {
+    "score": 58.4, "threshold": 40, "coverage": 0.81,
+    "model": "nvidia/nemotron-3.5-lightning-30b-a3b", "translationModel": "nvidia/nemotron-3-ultra-550b-a55b",
+    "backTranslation": "Hello, how are you today ?", "tokens": [], "attempts": 1
+  },
+  "audio": { "base64": "UklGR...", "contentType": "audio/wav", "format": "wav", "sampleRateHz": 44100, "durationSec": 2.461 },
+  "createdAt": "2026-12-08T07:50:13.079Z",
+  "cached": false,
+  "timings": { "translateMs": 1471, "speechMs": 742, "totalMs": 2213 }
+}
+```
+
+| Status | `error` | Extra fields | Meaning |
+|---|---|---|---|
+| 400 | `invalid_text` | | Empty or too long |
+| 400 | `unsupported_language` | `field`, `supported` | Not a probe-confirmed language (Korean, Arabic and Portuguese are reported by the model but not mapped by the speech lane) |
+| 422 | `translation_check_failed` | `check` | Both attempts failed the back-translation check |
+| 429 | `rate_limited` | `retry-after` header | 40 lines an hour per IP anonymous, 120 signed in |
+| 502 | `translation_invalid` | | The translation came back unusable |
+| 502 | `speech_unavailable` | `translated` | The line was translated and checked, but the voice did not answer |
+| 503 | `translation_unavailable` | | No NVIDIA key on this server |
+
+Answers are cached by line, languages, voice and `keep` words, so a repeated
+line costs no model call. Repeats still count toward the limit.
+
 ### ElevenLabs Voice Library
 
 ```

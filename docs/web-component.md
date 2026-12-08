@@ -83,6 +83,7 @@ Camera orbit and the lighting rig are managed by the built-in viewer; they are n
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `voice` | string | on if manifest configures voice | Voice mode. Set to `livekit` for the LiveKit realtime voice pipeline; TTS/STT providers otherwise come from the manifest. |
+| `speak-languages` | string | unset | Draws a language switcher on the avatar that repeats its last line in another language, in a voice of that language, with the face following the new audio. `all` lists every language the live probe confirmed; a list such as `es, fr, ja` narrows it; `off` removes it. Nothing loads without the attribute. See [`speakIn()`](#speakinlanguage-text-opts) and [Multilingual talking avatar](/docs/multilingual-avatar). |
 | `voice-provider` | string | unset | Set to `grok-realtime` and the mic button opens a Grok Voice speech-to-speech session instead of the STT, brain and TTS chain: one socket carries the visitor's speech up and the agent's spoken reply down, with barge-in. The visitor must be signed in to three.ws; the browser only ever holds a short-lived client secret. If the server has no Grok voice configured, the click falls through to the standard voice chain. See [Grok Voice realtime](/docs/voice-grok). |
 
 ### Sign language (ASL)
@@ -219,6 +220,10 @@ el.skillTrust // Skill allowlist: { authors, origins }
 el.skillTrust = { authors: ['0xYourAuthorAddress'], origins: ['https://skills.example.com'] };
 el.setAttribute('skill-trust', 'whitelist');
 ```
+
+**`el.lastLine`** - Read-only string or `null`: the line [`speakIn()`](#speakinlanguage-text-opts) and the language switcher repeat (the avatar's latest reply, or the last text passed to `speakIn()`).
+
+**`el.speakingLanguage`** - Read-only language code (`'es'`, `'ja'`, ...) of the line playing through `speakIn()`, or `null`.
 
 **`el.sonarRunning`** - Read-only boolean, true while the microphone is open and hand gestures are being read. See [`startSonar()`](#startsonaropts).
 
@@ -416,6 +421,27 @@ Returns a function that releases the mouth back to neutral. A later `lipSyncFrom
 
 ---
 
+### `speakIn(language, text?, opts?)`
+
+Says a line in another language, in an NVIDIA Magpie voice of that language. The server translates the line, checks it by translating it back with a second model, and refuses it rather than speak a wrong sentence. The mouth follows the new audio: amplitude lipsync from the first sample, then the language's own Audio2Face-3D track when the face lane answers one. Without `text` it repeats the avatar's last line; with `text`, that text becomes the last line.
+
+```js
+await el.speakIn('es', 'Welcome to my shop.');
+await el.speakIn('ja'); // the same line in Japanese
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `language` | string | A code or locale: `es`, `es-MX`, `zh-CN`. Only probe-confirmed languages are accepted: en, es, fr, de, it, zh (Simplified), ja, hi, vi. |
+| `text` | string | Optional. The line, in the `from` language. Up to 500 characters. |
+| `opts.from` | string | Language the line is written in. Default `en`. |
+| `opts.voice` | string | A Magpie persona (`Isabela`, `Louise`, ...). Used only when the target language lists it. |
+| `opts.keep` | string[] | Words that must come through untranslated, such as a brand name. |
+
+Resolves with the server's answer: `{ target: { code, native, text }, voice, check: { score, threshold, backTranslation }, cached, timings }`. Rejects with an error whose `code` is one of `unsupported_language` (with `supported`), `translation_check_failed` (with `check`), `speech_unavailable` (with `translated`), `rate_limited`, `network` or `no_line`. An unsupported language is refused before any request is sent. The same failures arrive as `speak-language-error` events. Endpoint: [`/api/tts/speak-in-language`](/docs/api-reference#speak-a-line-in-another-language).
+
+---
+
 ### `speak(text, opts?)`
 
 Triggers a speak animation on the avatar (lip-sync / talking gesture) without sending the text to the LLM. Use this to drive the avatar from your own logic.
@@ -581,6 +607,18 @@ All events bubble and are `composed: true`, meaning they cross shadow DOM bounda
 | `voice:transcript` | `{ text, final }` | STT chunk received. `final: true` means the utterance is complete. |
 | `voice:latency` | `{ kind, ms, av_offset_ms?, output_latency_ms? }` | `voice-provider="grok-realtime"` only. `kind: 'response'` is end of the visitor's speech to the first reply audio frame; `kind: 'mouth'` is first audio frame to the first viseme, with the residual mouth-to-sound offset. |
 | `voice:error` | `{ code, message, fatal }` | `voice-provider="grok-realtime"` only. A session or server error; `fatal: true` means the session ended. |
+
+### Speak-in-language events
+
+Fired by [`speakIn()`](#speakinlanguage-text-opts) and the `speak-languages` switcher. All bubble and cross the shadow boundary.
+
+| Event | Detail | When |
+|-------|--------|------|
+| `speak-language-start` | `{ language, text }` | A line was asked for. |
+| `speak-language-audio` | `{ language, ms, cached, text, voice, timings }` | The first sample is heard. `ms` is from the request; `text` is the translated line. |
+| `speak-language-face` | `{ language, ms, source }` | The first face frame for that audio. `source` is `'lipsync'` (amplitude, from the first sample) or `'a2f'` (the language's own Audio2Face-3D track). Fires again with `source: 'a2f', handover: true` when a track takes over mid-line. |
+| `speak-language-end` | `{ language }` | The line finished or was cut off. |
+| `speak-language-error` | `{ language, code, message, status, translated?, supported?, check? }` | The line could not be spoken. See `speakIn()` for the codes. |
 
 ### Hand control events
 

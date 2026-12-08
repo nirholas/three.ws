@@ -351,6 +351,10 @@
 					"path": "lipsync"
 				},
 				{
+					"label": "Multilingual talking avatar",
+					"path": "multilingual-avatar"
+				},
+				{
 					"label": "Talking Avatar Video",
 					"path": "talking-avatar-video"
 				}
