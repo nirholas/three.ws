@@ -120,7 +120,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [151](../../incomplete/151-forge-hardening-51-home-and-alternate-entry-points.md) | surfaces: homepage, /forge-max, /forge-spark, embed | Make every other way into Forge behave like the front door | 1 |
 | [152](../../incomplete/152-forge-hardening-52-mcp-3d-tools.md) | surfaces: MCP tools for 3D | Make the MCP tools for 3D reliable for the AI agents that call them | 1 |
 | [153](../../incomplete/153-forge-hardening-53-programmatic-api.md) | surfaces: the developer API | Make the developer API for 3D generation correct, documented and hard to misuse | 1 |
-| [154](../../incomplete/154-forge-hardening-54-chatgpt-forge-clone-parity.md) | surfaces: the ChatGPT pipeline | Make the ChatGPT copy of the Forge pipeline carry every fix the original has | 0 |
+| [154](../../awaiting-owner/154-forge-hardening-54-chatgpt-forge-clone-parity.md) | surfaces: the ChatGPT pipeline | Make the ChatGPT copy of the Forge pipeline carry every fix the original has | 0 |
 | [156](../../incomplete/156-forge-hardening-56-nvidia-nim-demo-pages.md) | surfaces: the NVIDIA NIM demo pages | Make the NVIDIA NIM demo pages either work or say clearly what they need | 0 |
 | [160](../../incomplete/160-forge-hardening-60-page-states-and-clean-console.md) | quality: every state of the Forge page | Give every state of the Forge page a designed screen and a clean console | 0 |
 | [161](../../awaiting-owner/161-forge-hardening-61-accessibility.md) | quality: accessibility | Make Forge usable with a keyboard and a screen reader | 0 |
