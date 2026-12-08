@@ -24,10 +24,26 @@
 
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { getGcpAccessToken, getRuntimeAccessToken } from './gcp-auth.js';
 
 export const ARCHIVE_BUCKET = 'three-ws-db-archive';
 const GCS_UPLOAD = 'https://storage.googleapis.com/upload/storage/v1/b';
 const GCS_API = 'https://storage.googleapis.com/storage/v1/b';
+
+/**
+ * The token the archive writes with. The bucket grants create-only access to
+ * the Cloud Run runtime service account, so the metadata server answers first.
+ * getGcpAccessToken prefers GCP_SERVICE_ACCOUNT_JSON, which in production is a
+ * key for a different account that the bucket rejects with 403; it is used only
+ * off GCP, where there is no metadata server (an operator's machine).
+ */
+export async function archiveAccessToken() {
+	try {
+		return await getRuntimeAccessToken();
+	} catch {
+		return getGcpAccessToken();
+	}
+}
 
 const md5b64 = (buf) => createHash('md5').update(buf).digest('base64');
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');

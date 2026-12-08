@@ -83,10 +83,9 @@ import { requireCron } from '../_lib/cron-auth.js';
 import { purgeExpiredActionLog } from '../_lib/home/privacy.js';
 import { purgeExpiredMcpSessions } from '../_lib/mcp-clients.js';
 import { purgePrivacyRetention } from '../_lib/privacy-retention.js';
-import { getGcpAccessToken } from '../_lib/gcp-auth.js';
 import { cacheSet } from '../_lib/cache.js';
 import { LAST_RUN_CACHE_KEY } from '../_lib/ops/database-storage-health.js';
-import { createGcsStore, archiveSlice } from '../_lib/db-archive.js';
+import { createGcsStore, archiveSlice, archiveAccessToken } from '../_lib/db-archive.js';
 import { ARCHIVED_TABLES } from '../_lib/db-archive-tables.js';
 import { archiveAndPruneAuditLog } from '../_lib/x402/audit-archive.js';
 import { archiveAndPruneMints, archiveAndPruneOrphans, FIREHOSE_SATELLITES } from '../_lib/firehose-archive.js';
@@ -646,7 +645,7 @@ export default wrapCron(async (req, res) => {
 
 	// One cold-storage client for the whole tick: the firehose archive (A, A2)
 	// and the cold-table archive (G) write to the same bucket.
-	const store = createGcsStore({ getToken: getGcpAccessToken });
+	const store = createGcsStore({ getToken: archiveAccessToken });
 	const runId = new Date(started).toISOString().replace(/[-:.TZ]/g, '').slice(0, 14);
 	const firehose = await pruneFirehose(cutoffDays, { store, runId, deadlineMs: started + FIREHOSE_BUDGET_MS });
 	const orphanRun = await pruneOrphanedSatellites(firehose.liveSatellites, { store, runId, deadlineMs: started + ORPHAN_BUDGET_MS });
