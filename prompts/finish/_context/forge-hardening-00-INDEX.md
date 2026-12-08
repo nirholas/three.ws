@@ -125,7 +125,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [160](../../incomplete/160-forge-hardening-60-page-states-and-clean-console.md) | quality: every state of the Forge page | Give every state of the Forge page a designed screen and a clean console | 0 |
 | [161](../../incomplete/161-forge-hardening-61-accessibility.md) | quality: accessibility | Make Forge usable with a keyboard and a screen reader | 0 |
 | [162](../../awaiting-owner/162-forge-hardening-62-mobile-experience.md) | quality: phones and tablets | Make Forge work properly on a phone | 0 |
-| [163](../../incomplete/163-forge-hardening-63-page-speed.md) | quality: load speed and runtime performance | Make the Forge page fast to open and smooth to use | 0 |
+| [163](../../archive/163-forge-hardening-63-page-speed.md) | quality: load speed and runtime performance | Make the Forge page fast to open and smooth to use | 0 |
 | [164](../../incomplete/164-forge-hardening-64-viewer-correctness.md) | quality: the 3D viewer | Make the viewer show every model correctly and never leave a blank canvas | 0 |
 | [166](../../incomplete/166-forge-hardening-66-search-presence-and-product-name.md) | quality: search, link previews and naming | Make Forge findable and consistently named everywhere | 0 |
 | [170](../../incomplete/170-forge-hardening-70-stats-and-health-truth.md) | operations: the numbers Forge reports about itself | Make Forge's own health and stats pages tell the truth | 0 |
