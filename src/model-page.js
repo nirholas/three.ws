@@ -31,6 +31,7 @@ import {
 	tagSearchHref,
 	modelShareEntity,
 	viewerMotionAttrs,
+	commentHTML,
 } from './model-lib.js';
 import { markNoindex, setCanonical } from './seo-meta.js';
 import { beaconShareEvent } from './shared/share-beacon.js';
@@ -48,6 +49,7 @@ const state = {
 	comments: [],
 	commentsTotal: 0,
 	commentsNext: null,
+	commentsReported: new Set(), // comment ids this viewer reported in this visit
 	edition: null, // { limit, issued, remaining, soldOut } from /api/print/editions
 	tagEdit: null, // { tags, saving, error } while the owner edits tags, else null
 	owner: { saving: null, error: '', pending: '', confirmDelete: false, deleting: false },
@@ -1365,27 +1367,6 @@ async function loadComments() {
 	}
 }
 
-function commentHTML(cm) {
-	const avatar = cm.author_avatar
-		? `<img class="mp-comment-avatar" src="${esc(cm.author_avatar)}" alt="" loading="lazy" />`
-		: `<div class="mp-comment-avatar" aria-hidden="true">${esc((cm.author_name || '?').charAt(0).toUpperCase())}</div>`;
-	const name = cm.author_username
-		? `<a class="mp-comment-author" href="/u/${esc(cm.author_username)}">${esc(cm.author_name)}</a>`
-		: `<span class="mp-comment-author">${esc(cm.author_name)}</span>`;
-	return `
-		<div class="mp-comment" data-comment-id="${esc(cm.id)}">
-			${avatar}
-			<div class="mp-comment-body">
-				<div class="mp-comment-head">
-					${name}
-					<span class="mp-comment-when">${esc(timeAgo(cm.created_at))}</span>
-					${cm.is_mine ? `<button class="mp-comment-delete" type="button" data-delete="${esc(cm.id)}">delete</button>` : ''}
-				</div>
-				<p class="mp-comment-text">${esc(cm.body)}</p>
-			</div>
-		</div>`;
-}
-
 function renderComments() {
 	const host = $('mp-comments');
 	if (!host) return;
@@ -1408,7 +1389,9 @@ function renderComments() {
 	host.innerHTML = `
 		<h2>${n === 0 ? 'No comments yet' : `${formatCount(n)} comment${n === 1 ? '' : 's'}`}</h2>
 		${composer}
-		<div id="mp-comment-list">${state.comments.map(commentHTML).join('')}</div>
+		<div id="mp-comment-list">${state.comments
+			.map((cm) => commentHTML(cm, { signedIn: !!state.viewer, reported: state.commentsReported.has(cm.id) }))
+			.join('')}</div>
 		${state.commentsNext ? `<button class="mp-action" id="mp-comments-more" type="button" style="margin-top:var(--space-sm)">Load older comments</button>` : ''}`;
 
 	$('mp-comment-post')?.addEventListener('click', postComment);
@@ -1417,6 +1400,8 @@ function renderComments() {
 	});
 	$('mp-comments-more')?.addEventListener('click', loadOlderComments);
 	$('mp-comment-list')?.addEventListener('click', async (e) => {
+		const reportId = e.target.closest('[data-report]')?.dataset.report;
+		if (reportId) return reportComment(reportId, e.target.closest('[data-report]'));
 		const id = e.target.closest('[data-delete]')?.dataset.delete;
 		if (!id) return;
 		try {
@@ -1434,6 +1419,37 @@ function renderComments() {
 			toast('Could not delete the comment.');
 		}
 	});
+}
+
+// One report per account per comment; the server hides a comment once enough
+// accounts report it, and an operator reviews the queue with
+// scripts/forge-comment-reports.mjs.
+async function reportComment(id, btn) {
+	if (!window.confirm('Report this comment for review? Enough reports hide it from everyone.')) return;
+	if (btn) btn.disabled = true;
+	try {
+		const r = await apiFetch('/api/forge-comments', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ action: 'report', comment_id: id }),
+		});
+		const data = await r.json().catch(() => null);
+		if (r.status === 404) {
+			state.comments = state.comments.filter((cm) => cm.id !== id);
+			state.commentsTotal = Math.max(0, state.commentsTotal - 1);
+			renderComments();
+			toast('That comment was already removed.');
+			return;
+		}
+		if (!r.ok) throw new Error(data?.error_description || `HTTP ${r.status}`);
+		state.commentsReported.add(id);
+		renderComments();
+		toast('Thanks. The comment is reported for review.');
+	} catch (err) {
+		log.error('report failed', err);
+		toast(`Could not report the comment: ${err?.message || 'network error'}. Try again.`);
+		if (btn) btn.disabled = false;
+	}
 }
 
 async function postComment() {

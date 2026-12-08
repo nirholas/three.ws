@@ -233,3 +233,50 @@ export function chipsFor(creation) {
 	if (c.parent_creation_id) chips.push({ label: 'remix', kind: 'remix' });
 	return chips;
 }
+
+function escHtml(s) {
+	return String(s ?? '')
+		.replace(/&/g, '&amp;')
+		.replace(/</g, '&lt;')
+		.replace(/>/g, '&gt;')
+		.replace(/"/g, '&quot;');
+}
+
+// One row of a model's comment thread. Everything a commenter wrote is escaped
+// and the body stays plain text, so a URL in a comment is never a link.
+// A signed-in viewer can report someone else's comment (POST /api/forge-comments
+// { action: 'report' }) and delete their own; the author of a comment that
+// reports have hidden is told it is hidden from everyone else.
+export function commentHTML(cm, { signedIn = false, reported = false, now = Date.now() } = {}) {
+	const avatar = cm.author_avatar
+		? `<img class="mp-comment-avatar" src="${escHtml(cm.author_avatar)}" alt="" loading="lazy" />`
+		: `<div class="mp-comment-avatar" aria-hidden="true">${escHtml((cm.author_name || '?').charAt(0).toUpperCase())}</div>`;
+	const name = cm.author_username
+		? `<a class="mp-comment-author" href="/u/${encodeURIComponent(cm.author_username)}">${escHtml(cm.author_name)}</a>`
+		: `<span class="mp-comment-author">${escHtml(cm.author_name)}</span>`;
+	let action = '';
+	if (cm.is_mine) {
+		action = `<button class="mp-comment-delete" type="button" data-delete="${escHtml(cm.id)}">delete</button>`;
+	} else if (signedIn && reported) {
+		action = `<span class="mp-comment-reported" role="status">reported</span>`;
+	} else if (signedIn) {
+		action = `<button class="mp-comment-report" type="button" data-report="${escHtml(cm.id)}" aria-label="Report this comment by ${escHtml(cm.author_name)}">report</button>`;
+	}
+	const hidden =
+		cm.is_mine && cm.hidden
+			? `<p class="mp-comment-hidden">Hidden from others after reports. Delete it, or leave it for a reviewer to restore.</p>`
+			: '';
+	return `
+		<div class="mp-comment" data-comment-id="${escHtml(cm.id)}">
+			${avatar}
+			<div class="mp-comment-body">
+				<div class="mp-comment-head">
+					${name}
+					<span class="mp-comment-when">${escHtml(timeAgo(cm.created_at, now))}</span>
+					${action}
+				</div>
+				<p class="mp-comment-text">${escHtml(cm.body)}</p>
+				${hidden}
+			</div>
+		</div>`;
+}
