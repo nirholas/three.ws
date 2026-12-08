@@ -298,6 +298,87 @@ const STATES = [
 		audit: true,
 	},
 	{
+		id: 'line-place',
+		label: 'Waiting line: a place for the image step, moving up',
+		auth: true,
+		expected: [429],
+		forge: {
+			// The answers api/_lib/forge-line.js sends (lineAnswer, lineStatusBody):
+			// third in line on submit, then each check-in moves one place up. The
+			// turn never comes, so the card stays on screen for the shot.
+			post: () =>
+				json(
+					429,
+					{
+						error: 'forge_queued',
+						limit: 'provider_busy',
+						queued: true,
+						position: 3,
+						ahead: 2,
+						depth: 5,
+						eta_seconds: 135,
+						interval_seconds: 45,
+						retry_after: 2,
+						check_again_seconds: 2,
+						line_url: '/api/forge?line=1',
+						message: "You're number 3 in line. Your generation starts in about 2 minutes.",
+					},
+					{ 'retry-after': '2', 'ratelimit-limit': '1', 'ratelimit-remaining': '0', 'ratelimit-reset': '2' },
+				),
+			line: (() => {
+				let checks = 0;
+				return () => {
+					checks += 1;
+					const position = checks >= 2 ? 1 : 2;
+					return json(200, {
+						in_line: true,
+						your_turn: false,
+						position,
+						ahead: position - 1,
+						depth: 4,
+						eta_seconds: position * 45,
+						interval_seconds: 45,
+						check_again_seconds: 2,
+					});
+				};
+			})(),
+		},
+		drive: (page) => typePromptAndGenerate(page),
+		ready: async (page) =>
+			page.waitForFunction(() => /You're next/i.test(document.querySelector('.forge-line')?.textContent || ''), null, {
+				timeout: 30_000,
+			}),
+		shot: '#stage',
+		audit: true,
+	},
+	{
+		id: 'line-full',
+		label: 'Waiting line: full, with when to come back',
+		auth: true,
+		expected: [503],
+		forge: {
+			post: () =>
+				json(
+					503,
+					{
+						error: 'forge_full',
+						queued: false,
+						depth: 20,
+						max_depth: 20,
+						retry_after: 900,
+						message: 'Forge is full right now: 20 people are already waiting for the image step. Come back in about 15 minutes.',
+					},
+					{ 'retry-after': '900' },
+				),
+		},
+		drive: (page) => typePromptAndGenerate(page),
+		ready: async (page) =>
+			page.waitForFunction(() => /Forge is full right now/.test(document.querySelector('#stage')?.textContent || ''), null, {
+				timeout: 20_000,
+			}),
+		shot: '#stage',
+	},
+	{
 		id: 'throttled-account',
 		label: 'Throttled: account rate limit',
 		auth: true,
@@ -903,6 +984,12 @@ async function runState(browser, state, width, sessionJar) {
 			}
 			if (req.method() === 'GET' && u.searchParams.has('job') && state.forge.poll) {
 				return route.fulfill(state.forge.poll(req));
+			}
+			// The waiting-line check-in (GET /api/forge?line=1); a Cancel (DELETE) is
+			// answered the way the server does, with an empty place.
+			if (u.searchParams.get('line') === '1' && state.forge.line) {
+				if (req.method() === 'DELETE') return route.fulfill(json(200, { in_line: false, your_turn: false, depth: 0, active: false }));
+				return route.fulfill(state.forge.line(req));
 			}
 			return route.fallback();
 		});
