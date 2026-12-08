@@ -3,6 +3,25 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The Splat Viewer brings your scene back after the browser drops its 3D view",
+			"summary": "When a browser resets its 3D graphics (after a GPU hiccup, or when a phone reclaims memory while the tab sits in the background), the Splat Viewer used to ask you to load the scene again, which meant picking the file or pasting its link a second time. It now shows a Restore the scene button that rebuilds the scene from the file it already holds, download included, in one click, and it no longer logs a warning to the console while it cleans up.",
+			"tags": [
+				"fix"
+			],
+			"link": "/splat"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "The <agent-3d> embed downloads 5MB again, not 26MB",
+			"summary": "The single-file embed script had grown to 26MB because the OpenUSD engine, the splat renderer and a skin texture were all being packed inside it. It is back to 5.2MB (1.5MB compressed). Splat avatars in an embed now fetch the splat renderer from a CDN the first time one appears, the skin detail map loads from three.ws, and USD files in an embed open with the basic reader, as they effectively already did, since the full OpenUSD engine cannot start inside another site's page. Open a USD file at /usd for variants, layers and references.",
+			"tags": [
+				"fix",
+				"sdk"
+			],
+			"link": "/usd"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "An open pack of simulation-ready props, free to use for anything",
 			"summary": "We are building a pack of everyday props (chairs, lamps, mugs, tools, crates and more, 319 objects in 38 classes) that robotics and simulation teams can drop straight into a physics scene. Each prop is made on Forge, exported to OpenUSD with a collision shape, a mass and a semantic class label, checked with OpenUSD's usdchecker and the NVIDIA Asset Validator, and reviewed by a quality gate that drops anything broken, off-prompt or carrying a logo. Every prop comes as an OpenUSD package, a USDZ, a GLB and its validator report, and the whole pack is released under CC0, so you can use it commercially with no attribution. Browse, search and preview the props in 3D on /simready/props; new props appear as the build finishes them.",
 			"tags": ["feature"],

@@ -44,10 +44,13 @@ export function usdRuntimeSupport() {
 	const isolated = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated === true;
 	const shared = typeof SharedArrayBuffer !== 'undefined';
 	const wasm = typeof WebAssembly !== 'undefined';
-	const mode = wasm && shared && isolated ? 'wasm' : 'basic';
+	const mode = !EMBED_BUILD && wasm && shared && isolated ? 'wasm' : 'basic';
 	let reason = '';
 	if (mode === 'basic') {
-		if (!wasm) reason = 'This browser has no WebAssembly.';
+		if (EMBED_BUILD)
+			reason =
+				'The embeddable viewer opens USD with the basic parser. Open it at three.ws/usd for variants, layers and references.';
+		else if (!wasm) reason = 'This browser has no WebAssembly.';
 		else if (!isolated)
 			reason =
 				'This page is not cross-origin isolated, so the full OpenUSD runtime cannot start. Open it at three.ws/usd for variants, layers and references.';
@@ -55,6 +58,14 @@ export function usdRuntimeSupport() {
 	}
 	return { mode, isolated, sharedMemory: shared, reason };
 }
+
+// The single-file <agent-3d> embed (vite.config.js libConfig) defines
+// import.meta.env.AGENT3D_LIB_SINGLE_FILE. That bundle would inline the 17MB
+// pthreads wasm, and the runtime could not start there anyway: Emscripten spawns
+// its pthread workers from the core script's URL, which must be same-origin with
+// the host page. So the embed always takes the basic parser, and the constant
+// folds loadRuntime's imports out of the bundle.
+const EMBED_BUILD = Boolean(import.meta.env?.AGENT3D_LIB_SINGLE_FILE);
 
 let runtimePromise = null;
 
@@ -93,6 +104,7 @@ function loadRuntime() {
 	if (!runtimePromise) {
 		installEngineConsoleFilter();
 		runtimePromise = (async () => {
+			if (import.meta.env?.AGENT3D_LIB_SINGLE_FILE) throw new Error('The embeddable viewer has no OpenUSD runtime.');
 			const [loaderMod, pxrMod] = await Promise.all([
 				import('@openusd-wasm/three-loader'),
 				import('@openusd-wasm/pxr'),

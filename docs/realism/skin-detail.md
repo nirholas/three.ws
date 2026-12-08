@@ -5,7 +5,7 @@ Pore-scale detail normal, cavity and specular occlusion on avatar skin, on WebGL
 ## What it does
 
 - Feature descriptor: id `skin-detail`, key `skinDetail`, classes `['skin']`, backends `['webgl', 'webgpu']`. It is registered in `src/shared/realism/features.js` and patches only materials the skin mask marks as skin. `MeshPhysicalMaterial` and `MeshStandardMaterial` are supported.
-- Map: `src/shared/realism/assets/skin-micro-detail.webp`, 512 px, seamless. R and G are the tangent-space normal XY, B is the cavity. It is procedural (see `scripts/generate-skin-detail-map.mjs`, deterministic, no external licence) and loaded once, shared by every skin material. Detail strength stays 0 until the image has loaded.
+- Map: `public/realism/skin-micro-detail.webp`, 512 px, seamless. R and G are the tangent-space normal XY, B is the cavity. It is procedural (see `scripts/generate-skin-detail-map.mjs`, deterministic, no external licence) and loaded once, shared by every skin material. Detail strength stays 0 until the image has loaded.
 - WebGL: a chained `addMaterialPatch` (id `skin-detail`). The vertex stage passes position, normal and UV. The fragment stage perturbs the normal after `normal_fragment_maps` in a screen-derivative tangent frame (no tangents needed, so it works on any glTF) and multiplies direct and indirect specular by `cavity^2`, with a mild darkening of indirect diffuse, after `aomap_fragment`.
 - WebGPU: `skin-detail-tsl.js` builds the same graph as TSL nodes. A plain `MeshPhysicalMaterial` loses custom nodes when the renderer converts it, so the skin slot is swapped for a `MeshPhysicalNodeMaterial` copied from the original (`normalNode`, `aoNode`). The original is kept on the mesh and restored when the feature is switched off.
 

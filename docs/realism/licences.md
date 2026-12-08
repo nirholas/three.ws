@@ -73,7 +73,7 @@ The public catalog at [/avatar-engines](https://three.ws/avatar-engines) ([`src/
 ### Skin micro-detail map (order 890)
 
 - Source: generated in this repo by `scripts/generate-skin-detail-map.mjs` (seeded periodic Worley noise and fBm, no external texture or photograph). There is no third-party licence to carry, and the output is part of the three.ws codebase.
-- Output: `src/shared/realism/assets/skin-micro-detail.webp`. `node scripts/generate-skin-detail-map.mjs --check` fails if the committed file differs from what the generator writes.
+- Output: `public/realism/skin-micro-detail.webp`. `node scripts/generate-skin-detail-map.mjs --check` fails if the committed file differs from what the generator writes.
 
 ## Banned
 

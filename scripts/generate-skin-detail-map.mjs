@@ -2,7 +2,7 @@
 /**
  * Generates the tiling skin micro-detail map used by src/shared/realism/skin-detail.js.
  *
- * Output: src/shared/realism/assets/skin-micro-detail.webp (512x512, near-lossless).
+ * Output: public/realism/skin-micro-detail.webp (512x512, near-lossless).
  *   R, G  tangent-space normal X and Y, (n * 0.5 + 0.5). Z is rebuilt in the shader.
  *   B     cavity, 1 = open skin, 0 = bottom of a pore or crease.
  *
@@ -27,7 +27,7 @@ const SEED = 0x7e57a11;
 
 export const OUTPUT = resolve(
 	dirname(fileURLToPath(import.meta.url)),
-	'../src/shared/realism/assets/skin-micro-detail.webp',
+	'../public/realism/skin-micro-detail.webp',
 );
 
 function mulberry32(seed) {

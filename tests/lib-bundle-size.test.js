@@ -26,6 +26,13 @@
 // The lib build now defines import.meta.env.AGENT3D_LIB and those two load from
 // pinned CDN URLs at first use (pins checked by tests/lib-cdn-pins.test.js).
 //
+// 2026-12-08: the OpenUSD viewer (src/usd/usd-loader.js) lazily imports
+// @openusd-wasm/pxr, whose core resolves its 17MB pthreads wasm and Emscripten
+// glue with `new URL(..., import.meta.url)`. Library mode inlined both, so
+// production served a 26MB agent-3d.js. That runtime cannot start inside the
+// embed anyway (its pthread workers must be same-origin with the host page),
+// so the lib build opens USD with three's basic parser and never reaches it.
+//
 // Skips when dist-lib/ has not been built locally (npm run build:lib:full),
 // same convention as tests/helpers/dist-built.js.
 
@@ -43,23 +50,32 @@ const LIB_UMD = path.join(REPO_ROOT, 'dist-lib', 'agent-3d.umd.cjs');
 const MAX_BYTES = 5 * 1024 * 1024;
 
 describe('lib bundle size (dist-lib/agent-3d.{js,umd.cjs})', () => {
-	const hasBuild = existsSync(LIB_JS) && existsSync(LIB_UMD);
-	const maybe = hasBuild ? it : it.skip;
+	// `npm run build:lib` writes only the ES file and build:lib:full adds the
+	// UMD one, so each file is checked whenever it exists on its own.
+	const built = (file) => (existsSync(file) ? it : it.skip);
+	const hasBuild = existsSync(LIB_JS) || existsSync(LIB_UMD);
 
-	maybe('keeps the ES CDN embed free of bundled optional heavy dependencies', () => {
+	built(LIB_JS)('keeps the ES CDN embed free of bundled optional heavy dependencies', () => {
 		const size = statSync(LIB_JS).size;
 		expect(size).toBeLessThan(MAX_BYTES);
 	});
 
-	maybe('keeps the UMD CDN embed free of bundled optional heavy dependencies', () => {
+	built(LIB_UMD)('keeps the UMD CDN embed free of bundled optional heavy dependencies', () => {
 		const size = statSync(LIB_UMD).size;
 		expect(size).toBeLessThan(MAX_BYTES);
 	});
 
+	for (const file of [LIB_JS, LIB_UMD]) {
+		built(file)(`does not bundle the OpenUSD wasm runtime into ${path.basename(file)}`, () => {
+			const code = readFileSync(file, 'utf8');
+			expect(code.includes('openusd_pxr_wasm')).toBe(false);
+		});
+	}
+
 	// The decoders are fetched from /three/{draco,basis}/ at runtime; none of
 	// them belongs inside the embed as an inlined data: URL.
 	for (const file of [LIB_JS, LIB_UMD]) {
-		maybe(`does not inline the Draco or Basis decoders into ${path.basename(file)}`, () => {
+		built(file)(`does not inline the Draco or Basis decoders into ${path.basename(file)}`, () => {
 			const code = readFileSync(file, 'utf8');
 			// A Vite-inlined asset is the data: prefix followed directly by its payload.
 			// three's zstd decoder builds `'data:application/wasm;base64,' + wasm` from
@@ -67,6 +83,17 @@ describe('lib bundle size (dist-lib/agent-3d.{js,umd.cjs})', () => {
 			// rather than matched so a failure reports a number, not the bundle.
 			const inlined = code.match(/data:(?:application\/wasm|text\/javascript);base64,[A-Za-z0-9+/]{64}/g) ?? [];
 			expect(inlined.length).toBe(0);
+		});
+	}
+
+	// Library mode inlines every `new URL(asset, import.meta.url)` it can see,
+	// images included: the 291KB skin micro-detail map rode along as 388KB of
+	// base64 until the embed started loading it from three.ws/realism/.
+	for (const file of [LIB_JS, LIB_UMD]) {
+		built(file)(`inlines no data: asset over 16KB into ${path.basename(file)}`, () => {
+			const code = readFileSync(file, 'utf8');
+			const big = (code.match(/data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/]{16384}/g) ?? []).map((m) => m.slice(0, 40));
+			expect(big).toEqual([]);
 		});
 	}
 

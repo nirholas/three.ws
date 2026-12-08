@@ -320,9 +320,16 @@ let sharedMap = null;
  * @param {() => void} [onLoad] called once per call when the image is ready
  * @returns {{ value: import('three').Texture, loaded: boolean }}
  */
+// Served from public/realism/. Resolved root-absolute against this module so
+// the third-party <agent-3d> embed fetches it from three.ws (vercel.json sends
+// CORS for /realism/*.webp), not from the embedding page's origin. A bundled
+// asset would be inlined as base64 by the single-file embed build, and the path
+// is a variable rather than a literal so Vite leaves it to runtime.
+const SKIN_DETAIL_PATH = '/realism/skin-micro-detail.webp';
+
 export function getSkinDetailMap(onLoad) {
 	if (!sharedMap) {
-		const url = new URL('./assets/skin-micro-detail.webp', import.meta.url).href;
+		const url = new URL(SKIN_DETAIL_PATH, import.meta.url).href;
 		const uniform = { value: null, loaded: false, failed: false, waiting: [] };
 		let texture;
 		if (typeof document === 'undefined') {

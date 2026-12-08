@@ -5,7 +5,7 @@
 // element and a buffer of splat bytes, get back an orbiting scene and a handle
 // that tears itself down completely.
 //
-// It runs on Spark (`@sparkjsdev/spark`, MIT, World Labs), 2.3.x. Spark renders
+// It runs on Spark (`@sparkjsdev/spark`, MIT, World Labs), 2.4.x. Spark renders
 // splats as ordinary objects inside a normal three.js scene, which is what lets
 // us frame the camera on the actual scene and, later, put splats and meshes in
 // one stage. It also reads the compressed containers real captures ship as:
@@ -70,9 +70,22 @@ export const SPLAT_EXTENSIONS_LABEL = '.ply, .spz, .splat, .ksplat, or .sog';
 
 let _spark = null;
 
-/** Load Spark once, lazily: it is far too large to sit on a page's critical path. */
-export async function loadSpark() {
-	if (!_spark) _spark = await import('@sparkjsdev/spark');
+/**
+ * Load Spark once, lazily: it is far too large to sit on a page's critical path.
+ * The single-file embed fetches it from a CDN instead of carrying its inlined
+ * wasm (see splat-spark-cdn.js). A failed load is not cached, so a retry works.
+ */
+export function loadSpark() {
+	if (!_spark) {
+		_spark = (
+			import.meta.env?.AGENT3D_LIB_SINGLE_FILE
+				? import('./splat-spark-cdn.js').then((m) => m.loadSparkFromCdn())
+				: import('@sparkjsdev/spark')
+		).catch((err) => {
+			_spark = null;
+			throw err;
+		});
+	}
 	return _spark;
 }
 

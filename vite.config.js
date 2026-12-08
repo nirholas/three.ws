@@ -4629,7 +4629,15 @@ const libConfig = {
 	// build their heavy optional dependencies load from the CDN at first use
 	// instead of being inlined (inlineDynamicImports below bakes in every
 	// bundler-visible import, which took agent-3d.js past 5.8MB).
-	define: { 'import.meta.env.AGENT3D_LIB': 'true' },
+	// AGENT3D_LIB_SINGLE_FILE is true only for the one-file embed, where a lazy
+	// import cannot stay a separate chunk: there src/splat-stage.js fetches
+	// Spark (2.4MB of inlined wasm) from a CDN and src/usd/usd-loader.js keeps
+	// the 17MB OpenUSD runtime out, which took agent-3d.js to 26MB on
+	// 2026-12-08. The split build keeps both as same-origin lazy chunks.
+	define: {
+		'import.meta.env.AGENT3D_LIB': 'true',
+		'import.meta.env.AGENT3D_LIB_SINGLE_FILE': JSON.stringify(!LIB_SPLIT),
+	},
 	resolve: {
 		dedupe: ['three'],
 	},
