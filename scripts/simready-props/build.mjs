@@ -562,6 +562,9 @@ async function rejudge(object, asset) {
 const included = () => Object.values(manifest.assets).filter((a) => a.status === 'included').length;
 let started = 0;
 let reroutesInARow = 0;
+// Objects Forge rerouted off the open-release chain this run; the next run
+// offers them again.
+const setAside = new Set();
 saveManifest();
 log(`pack: ${objects.length} objects, ${included()} included, ${attemptsToday(manifest)} attempts today of ${DAILY_CAP}`);
 
@@ -575,9 +578,9 @@ for (const object of nextWork(manifest, scope).held) {
 
 for (;;) {
 	if (stopping || included() >= TARGET_INCLUDED) break;
-	const { fresh } = nextWork(manifest, scope);
+	const { fresh } = nextWork(manifest, scope, setAside);
 	if (!fresh.length) {
-		log('every object in scope is finished');
+		log(setAside.size ? `every other object in scope is finished; ${setAside.size} set aside for the next run` : 'every object in scope is finished');
 		break;
 	}
 	const object = fresh[0];
@@ -614,13 +617,18 @@ for (;;) {
 		continue;
 	}
 	reroutesInARow += 1;
+	setAside.add(object.id);
 	const d = rerouteDecision(reroutesInARow);
 	if (d.action === 'stop') {
 		log(`${d.reason}; stopping. The self-host TRELLIS lane is not serving; run again later and the next run resumes here.`);
 		break;
 	}
-	log(`Forge served another lane; waiting ${Math.round(d.seconds / 60)} min for the self-host lane before trying again`);
-	await pause(d.seconds * 1000);
+	if (d.seconds > 0) {
+		log(`Forge served another lane twice in a row; ${object.id} set aside for this run, waiting ${Math.round(d.seconds / 60)} min for the self-host lane`);
+		await pause(d.seconds * 1000);
+	} else {
+		log(`Forge served another lane; ${object.id} set aside for this run, moving to the next object`);
+	}
 }
 
 saveManifest();

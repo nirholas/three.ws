@@ -512,10 +512,20 @@ describe('lane reroutes do not use up an object', () => {
 		expect(s.failed_attempts).toEqual({ judge_failed: 2, license_excluded: 2 });
 	});
 
-	it('backs off after a reroute and stops the run after three in a row', () => {
-		expect(rerouteDecision(1)).toEqual({ action: 'wait', seconds: 300 });
-		expect(rerouteDecision(2)).toEqual({ action: 'wait', seconds: 600 });
+	it('moves straight on after one reroute, backs off after a second and stops after three in a row', () => {
+		// One reroute is usually that prompt's own reference image failing, not a
+		// lane outage: the next object goes at once.
+		expect(rerouteDecision(1)).toEqual({ action: 'next', seconds: 0 });
+		expect(rerouteDecision(2)).toEqual({ action: 'next', seconds: 300 });
 		expect(rerouteDecision(3).action).toBe('stop');
+	});
+
+	it('skips objects set aside for this run, so one rerouted prompt cannot stall the run', () => {
+		const objects = [{ id: 'kb', class: 'keyboard' }, { id: 'mouse', class: 'mouse' }];
+		const m = emptyManifest();
+		m.assets.kb = { status: 'pending', attempts: [reroute(1)] };
+		expect(nextWork(m, objects, new Set(['kb'])).fresh.map((o) => o.id)).toEqual(['mouse']);
+		expect(nextWork(m, objects).fresh.map((o) => o.id)).toEqual(['kb', 'mouse']);
 	});
 });
 

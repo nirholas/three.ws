@@ -290,13 +290,17 @@ export const REROUTE_LIMIT = 3;
 export const REROUTE_BACKOFF_SECONDS = 300;
 
 /**
- * After the n-th reroute in a row: wait longer each time for the self-host
- * lane to come back, and stop the run at REROUTE_LIMIT rather than keep
- * submitting jobs whose output cannot go in the pack.
+ * After the n-th reroute in a row. The rerouted object is set aside for the
+ * rest of the run either way and the next object goes: one reroute is most
+ * often that prompt's own reference image failing (Forge then falls back to
+ * NIM text-to-3D), not a lane outage, so the first moves on at once. A second
+ * in a row, on a different object, waits for the self-host lane, and
+ * REROUTE_LIMIT in a row stops the run rather than keep submitting jobs whose
+ * output cannot go in the pack.
  */
 export function rerouteDecision(consecutive) {
 	if (consecutive >= REROUTE_LIMIT) return { action: 'stop', reason: `Forge served ${consecutive} generations in a row outside the open-release chain` };
-	return { action: 'wait', seconds: REROUTE_BACKOFF_SECONDS * consecutive };
+	return { action: 'next', seconds: REROUTE_BACKOFF_SECONDS * (consecutive - 1) };
 }
 
 /**
@@ -304,12 +308,15 @@ export function rerouteDecision(consecutive) {
  * (no new generation), then objects never finished, including one whose
  * attempt a stop interrupted. Included and excluded objects are done; an
  * object with MAX_ATTEMPTS charged failures (chargedAttempts) is excluded.
+ * Ids in setAside (objects Forge rerouted this run) are skipped until the
+ * next run.
  */
-export function nextWork(manifest, objects) {
+export function nextWork(manifest, objects, setAside = new Set()) {
 	const held = [];
 	const fresh = [];
 	for (const o of objects) {
 		const a = manifest?.assets?.[o.id];
+		if (setAside.has(o.id) && a?.status !== 'held') continue;
 		if (!a) fresh.push(o);
 		else if (a.status === 'held') held.push(o);
 		else if (a.status === 'pending') {
