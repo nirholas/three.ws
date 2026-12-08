@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The site header fits in every language, and 22 languages are complete again",
+			"summary": "In Spanish, German, Russian and other longer languages the top bar ran past the edge of laptop screens and cut off its last buttons. The header now measures its translated labels and switches to compact icons or the menu only when they do not fit, so nothing is clipped and English keeps its full labels. Arabic, Chinese (Simplified and Traditional), Dutch, Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and Vietnamese also gained the roughly 490 strings each that had been showing in English since the site last grew.",
+			"tags": ["fix"],
+			"link": "/pricing"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Pressing again, retrying or a dropped connection never makes a second model in Forge",
 			"summary": "A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.",
 			"tags": ["fix"],

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T12:17:33.892Z",
+	"generated_at": "2026-12-08T12:19:26.098Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -673,6 +673,16 @@
 			"title": "The SimReady props page keeps loading when a storage server stalls",
 			"summary": "The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.",
 			"link": "/simready/props",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The site header fits in every language, and 22 languages are complete again",
+			"summary": "In Spanish, German, Russian and other longer languages the top bar ran past the edge of laptop screens and cut off its last buttons. The header now measures its translated labels and switches to compact icons or the menu only when they do not fit, so nothing is clipped and English keeps its full labels. Arabic, Chinese (Simplified and Traditional), Dutch, Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and Vietnamese also gained the roughly 490 strings each that had been showing in English since the site last grew.",
+			"link": "/pricing",
 			"tags": [
 				"fix"
 			]

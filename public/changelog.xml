@@ -527,6 +527,14 @@
 			<description>The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.</description>
 		</item>
 		<item>
+			<title>The site header fits in every language, and 22 languages are complete again</title>
+			<link>https://three.ws/pricing</link>
+			<guid isPermaLink="false">2026-12-08:The site header fits in every language, and 22 languages are complete again</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>In Spanish, German, Russian and other longer languages the top bar ran past the edge of laptop screens and cut off its last buttons. The header now measures its translated labels and switches to compact icons or the menu only when they do not fit, so nothing is clipped and English keeps its full labels. Arabic, Chinese (Simplified and Traditional), Dutch, Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and Vietnamese also gained the roughly 490 strings each that had been showing in English since the site last grew.</description>
+		</item>
+		<item>
 			<title>The Splat Viewer brings your scene back after the browser drops its 3D view</title>
 			<link>https://three.ws/splat</link>
 			<guid isPermaLink="false">2026-12-08:The Splat Viewer brings your scene back after the browser drops its 3D view</guid>
