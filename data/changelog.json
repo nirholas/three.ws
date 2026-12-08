@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Pressing again, retrying or a dropped connection never makes a second model in Forge",
+			"summary": "A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Forge puts people ahead of the platform's own background generation",
 			"summary": "The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.",
 			"tags": ["improvement"],

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T12:04:46.106Z",
+	"generated_at": "2026-12-08T12:17:33.892Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -297,6 +297,26 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Forge only offers the editing tools this site can run right now",
+			"summary": "Rig for animation, Stylize, Split into parts, the Quad and Low-poly optimizers and the FBX and 3MF downloads now check with the server before they appear on a finished model. When a tool's worker is not running, it is simply not offered (Optimize says which parts are off and keeps the in-browser repair, smooth, decimate and triangle GLB optimize), instead of letting you start something that could only fail. Auto-rig is also reported correctly when its backup rigging service can serve it.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge puts people ahead of the platform's own background generation",
+			"summary": "The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Forge tells you once when a model is ready or fails, and the link always gets you there",
 			"summary": "When a 3D model finishes or fails while you are away, you now get one notice per channel, even when the background finisher reports the same result twice. A failed model now also emails you, with a Try again button that opens the Forge with your prompt and quality filled back in, and a model that actually finished is never reported as failed. The model's name in a notice is kept to one short line. Two models finishing a minute apart both stay on your phone instead of the second replacing the first. Every Forge email now has a one-click unsubscribe that turns off only those emails. A ready link opened on a device where you are not signed in now offers Sign in and brings you back to the model, instead of saying it does not exist. Webhook receivers get a stable event id, so a repeat of the same result is not delivered twice.",
 			"link": "/forge",
@@ -429,6 +449,16 @@
 			"link": "/play",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Pressing again, retrying or a dropped connection never makes a second model in Forge",
+			"summary": "A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.",
+			"link": "/forge",
+			"tags": [
+				"fix"
 			]
 		},
 		{

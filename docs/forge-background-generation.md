@@ -101,7 +101,58 @@ Three cooperating pieces:
    transport-aware poll, and polls for the same 50 minutes. It does not resume
    across a reload: the job still finishes server-side and lands in the gallery.
    `tests/forge-submit-once-wiring.test.js` pins both pages to the shared
-   modules.
+   modules, and `node scripts/forge-duplicate-submit-check.mjs` (against
+   `npx vite --port 4186 --strictPort`) proves it in a real browser: a double
+   click and an Enter plus a click each send one `POST /api/forge`, and leaving
+   and coming back resends only under the same key and body. Every `/api/forge`
+   call in that script is answered inside the browser, so it starts no
+   generation.
+
+   **The rules the key follows on the server**
+   ([api/_lib/forge-idempotency.js](../api/_lib/forge-idempotency.js),
+   `tests/api/forge-idempotency-race.test.js`):
+
+   - a key belongs to one account (the signed-in user, or the network address
+     for an anonymous caller). The same key from another account is its own
+     request.
+   - the same key with a different body is refused with `422
+     idempotency_key_reused`, never answered with the other request's job.
+   - two sends with one key at the same instant start one job and charge the
+     allowance once, including while the first is still painting its reference
+     image. The loser of the claim is answered `409 idempotency_in_progress`,
+     or the stored answer once it lands.
+   - an answer that is not 2xx (a refusal, a 502 before any job existed)
+     releases the key, so a retry under it runs.
+   - a replay returns the stored answer with `idempotent-replayed: true` and
+     never touches the allowance or the GPU again.
+   - if the key store itself fails the request still runs (fails open), so an
+     outage of the store never blocks generation.
+
+   **Every create endpoint is behind it**, each under its own scope so one
+   key cannot collide across tools:
+
+   - `POST /api/forge` (generate and rig) and the developer API
+     `POST /api/3d/generate`.
+   - the GPU tools: `/api/forge-remesh`, `-stylize`, `-segment`, `-rembg`,
+     `-motion`, `-holopart`, `-splat`, `-scene-objects` and `-gameready`
+     (`withToolIdempotency`, scope `tool:<name>`,
+     `tests/api/forge-tool-idempotency.test.js`).
+   - Iterate (`/api/forge-iterate`, scope `iterate`): the inner `/api/forge`
+     submit carries a key derived from the caller's own and a seed fixed by it,
+     so a resend collects the job the first send started. Both Iterate panels
+     key each change through
+     [src/shared/iterate-request.js](../src/shared/iterate-request.js): the
+     Retry button resends the same key, every new press (Iterate anyway,
+     Rebuild the shape, Try again) gets a new one, and a send that meets `409`
+     waits as told and collects the result.
+   - batch items (`/api/forge-batch`): each item submits under its own key,
+     kept across a timed-out submit, a stated wait and an overlapping poll, and
+     replaced only when the item is retried after its job ran and failed.
+     Starting a second batch while one is open is already refused
+     (`409 batch_in_progress`).
+   - the ChatGPT clone (`/api/gpt-forge`, scopes `gpt-generate` and
+     `gpt-rig`), and the studio MCP client's own timeout resend, which reuses
+     the key of the attempt it repeats.
 
 2. **Server-side finalizer** ([api/cron/forge-finalize.js](../api/cron/forge-finalize.js),
    every minute via Cloud Scheduler): sweeps `forge_creations` rows still at
