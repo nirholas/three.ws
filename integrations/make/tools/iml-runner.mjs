@@ -112,7 +112,7 @@ function evalExpression(expr, scope) {
 	try {
 		return fn(proxy);
 	} catch (err) {
-		throw new Error(`IML evaluation failed for {{${expr}}}: ${err.message}`);
+		throw new Error(`IML evaluation failed for {{${expr}}}: ${err.message}`, { cause: err });
 	}
 }
 
