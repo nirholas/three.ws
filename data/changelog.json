@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Splat downloads save in their real format, and photo to splat says when it is paused",
+			"summary": "In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.",
+			"tags": ["fix"],
+			"link": "/splat"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Launch pages load their receipt with far fewer chain reads",
 			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
 			"tags": ["fix"],
