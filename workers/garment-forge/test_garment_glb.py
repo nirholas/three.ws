@@ -662,4 +662,32 @@ finally:
     main.garment_glb.compose_scene = real_compose
     main._publish_bucket = real_publish_bucket
 
+# ── Interleaved accessors ────────────────────────────────────────────────────
+# Two attributes sharing one bufferView (byteStride 28: a float VEC3 then a
+# float VEC4). The second attribute starts 12 bytes into each row, so reading
+# `stride * count` bytes from its own offset ran 12 bytes past the end of the
+# buffer: the reference body (public/avatars/parametric-base.glb) is laid out
+# exactly like this, and so is any interleaved composite a rigger returns.
+import garment_glb as _glb  # noqa: E402
+
+_pos = np.array([[0, 1, 2], [3, 4, 5], [6, 7, 8]], dtype=np.float32)
+_wts = np.array([[1, 0, 0, 0], [0.5, 0.5, 0, 0], [0.25, 0.25, 0.25, 0.25]], dtype=np.float32)
+_rows = b"".join(_pos[i].tobytes() + _wts[i].tobytes() for i in range(3))
+_il = pygltflib.GLTF2(
+    buffers=[pygltflib.Buffer(byteLength=len(_rows))],
+    bufferViews=[pygltflib.BufferView(buffer=0, byteOffset=0, byteLength=len(_rows), byteStride=28)],
+    accessors=[
+        pygltflib.Accessor(bufferView=0, byteOffset=0, componentType=5126, count=3, type="VEC3"),
+        pygltflib.Accessor(bufferView=0, byteOffset=12, componentType=5126, count=3, type="VEC4"),
+    ],
+)
+try:
+    check("interleaved first attribute decodes",
+          np.array_equal(_glb._accessor_array(_il, _rows, 0), _pos))
+    _got = _glb._accessor_array(_il, _rows, 1)
+    check("interleaved trailing attribute decodes without reading past the buffer",
+          np.array_equal(_got, _wts), str(_got))
+except ValueError as exc:
+    check("interleaved trailing attribute decodes without reading past the buffer", False, str(exc))
+
 print(f"\nall {PASS} checks passed")

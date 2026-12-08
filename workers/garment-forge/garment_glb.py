@@ -398,8 +398,13 @@ def _accessor_array(glb: pygltflib.GLTF2, blob: bytes, idx: int) -> np.ndarray:
     if stride == elem:
         raw = np.frombuffer(blob, dtype=dtype, count=acc.count * ncomp, offset=base)
         return raw.reshape(acc.count, ncomp)
-    rows = np.frombuffer(blob, dtype=np.uint8, count=stride * acc.count, offset=base)
-    rows = rows.reshape(acc.count, stride)[:, :elem].copy()
+    # The last row needs only `elem` bytes: an attribute that starts partway
+    # into each row would read past the end of the buffer at `stride * count`.
+    if acc.count == 0:
+        return np.zeros((0, ncomp), dtype=dtype)
+    span = stride * (acc.count - 1) + elem
+    raw = np.frombuffer(blob, dtype=np.uint8, count=span, offset=base)
+    rows = np.lib.stride_tricks.as_strided(raw, shape=(acc.count, elem), strides=(stride, 1)).copy()
     return rows.view(dtype).reshape(acc.count, ncomp)
 
 
