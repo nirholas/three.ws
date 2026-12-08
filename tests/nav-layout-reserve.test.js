@@ -26,7 +26,11 @@ describe('shared header layout reserve', () => {
 		// the viewport. nav.css, nav.js and tokens.css must agree on it.
 		expect(navCss).toMatch(/max-width: 1080px\) \{\s*\.nav-main \{ display: none; \}/);
 		expect(navCss).toMatch(/max-width: 1080px\) \{\s*\.nav-toggle \{ display: flex; \}\s*\.nav-end \{ display: none; \}/);
-		expect(navJs).toMatch(/window\.innerWidth > 1080 && isOpen\(\)/);
+		// The drawer closes when its toggle is hidden, which follows both the CSS
+		// breakpoint and the measured fit (data-fit="drawer" for longer languages),
+		// instead of a second hard-coded width that the fit pass would contradict.
+		expect(navJs).toMatch(/isOpen\(\) && getComputedStyle\(toggle\)\.display === 'none'/);
+		expect(navJs).not.toMatch(/innerWidth > \d+/);
 		expect(navCss).not.toMatch(/max-width: 880px/);
 	});
 });
