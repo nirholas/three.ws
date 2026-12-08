@@ -203,6 +203,9 @@ function showState(name) {
 	for (const [key, node] of Object.entries(els.states)) {
 		node.hidden = key !== name;
 	}
+	// A run, a result or an error each fill the chamber; an open Options panel
+	// would cover their message and links (the sign-in ask, a hand-off to /forge).
+	if (name !== 'idle') controls?.closePanel();
 	els.chamber.dataset.hfState = name;
 	els.telState.textContent = TEL_WORDS[name] || name;
 	if (name !== 'generating' && name !== 'result') els.elapsed.textContent = '';

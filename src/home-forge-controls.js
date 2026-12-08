@@ -127,13 +127,14 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 	const clientHdr = clientHeaders || {};
 
 	// ── Options disclosure ─────────────────────────────────────────────
+	function setPanelOpen(open) {
+		els.panel.hidden = !open;
+		if (!els.optsToggle) return;
+		els.optsToggle.setAttribute('aria-expanded', String(open));
+		els.optsToggle.classList.toggle('is-open', open);
+	}
 	if (els.optsToggle) {
-		els.optsToggle.addEventListener('click', () => {
-			const open = els.panel.hidden;
-			els.panel.hidden = !open;
-			els.optsToggle.setAttribute('aria-expanded', String(open));
-			els.optsToggle.classList.toggle('is-open', open);
-		});
+		els.optsToggle.addEventListener('click', () => setPanelOpen(els.panel.hidden));
 	}
 
 	// ── Catalog + health ───────────────────────────────────────────────
@@ -537,11 +538,7 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 	async function beforeSubmit(base = {}) {
 		if (highTierNeedsPass() && highLocked) {
 			// Ensure the lock panel is visible + open Options so the CTA is reachable.
-			els.panel.hidden = false;
-			if (els.optsToggle) {
-				els.optsToggle.setAttribute('aria-expanded', 'true');
-				els.optsToggle.classList.add('is-open');
-			}
+			setPanelOpen(true);
 			await reflectHighAccess('high');
 			return { ok: false };
 		}
@@ -561,6 +558,9 @@ export function initForgeControls({ root, clientHeaders, onLane, onRerun, onBloc
 		// (src/forge-entry-handoff.js), and put back on return.
 		readDraft: () => ({ tier: selectedTier, engineId: selectedEngine.id, aspect: selectedAspect }),
 		applyDraft,
+		// The open panel stands above the chamber's state layer, so it folds away
+		// whenever the chamber leaves idle; the choices in it are kept.
+		closePanel: () => setPanelOpen(false),
 	};
 
 	// Each saved option goes through the same path as a click, so an engine that

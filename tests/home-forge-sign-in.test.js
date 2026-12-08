@@ -111,6 +111,26 @@ describe('homepage Forge, signed out', () => {
 		expect(saved).toMatchObject({ prompt: 'a low-poly red fox, sitting', tier: 'draft' });
 	});
 
+	it('closes Options when it asks for sign-in, so the open panel cannot cover the links', async () => {
+		// The dock (with the panel open, up to 340px tall) sits above the state
+		// layer. Seen in Chromium on 2026-12-08: a visitor who picked a tier and
+		// then pressed Forge got the sign-in ask under the panel, its Sign in link
+		// unclickable.
+		stubNetwork();
+		await boot();
+		$('[data-hf-opts]').click();
+		expect($('[data-hf-panel]').hidden).toBe(false);
+		$('[data-hf-tier] button[data-tier="draft"]').click();
+		$('[data-hf-prompt]').value = 'a brass ship compass';
+		$('[data-hf-form]').dispatchEvent(new Event('submit', { cancelable: true }));
+		await vi.waitFor(() => expect(chamberState()).toBe('error'));
+		expect($('[data-hf-panel]').hidden).toBe(true);
+		expect($('[data-hf-opts]').getAttribute('aria-expanded')).toBe('false');
+		expect($('[data-hf-opts]').classList.contains('is-open')).toBe(false);
+		// The choice is kept, only the panel folds away.
+		expect($('[data-hf-tier] button[data-tier="draft"]').getAttribute('aria-pressed')).toBe('true');
+	});
+
 	it('restores the prompt and options on return, ready to send and not sent', async () => {
 		localStorage.setItem(
 			'forge:home:sign-in-draft',
@@ -187,6 +207,17 @@ describe('homepage Forge says what the main page says', () => {
 		const handoff = document.querySelector('[data-hf-error] a[href^="/forge"]');
 		expect(handoff.getAttribute('href')).toBe('/forge?prompt=a+sci-fi+combat+helmet');
 		expect(handoff.textContent).toMatch(/hold your place/i);
+	});
+
+	it('an outage with Options open folds the panel so the hand-off link is reachable', async () => {
+		stubNetwork({ user: { id: 'u1' }, forge: () => reply(503, { error: 'free_lane_unavailable', retry_after: 30 }) });
+		await boot();
+		$('[data-hf-opts]').click();
+		$('[data-hf-prompt]').value = 'a sci-fi combat helmet';
+		$('[data-hf-form]').dispatchEvent(new Event('submit', { cancelable: true }));
+		await vi.waitFor(() => expect(chamberState()).toBe('error'));
+		expect($('[data-hf-panel]').hidden).toBe(true);
+		expect($('[data-hf-opts]').getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('a failed job shows the masked sentence, never a raw provider error', async () => {
