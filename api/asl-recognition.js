@@ -21,6 +21,10 @@
  *       503 { error: 'signs_unavailable' } until the worker carries the word
  *       model. `mode` defaults to 'fingerspelling'; any other value is a 400.
  *
+ * In either mode a worker that cannot be reached (cold start past the
+ * deadline, open circuit breaker, network failure) answers 503
+ * { error: 'worker_unavailable' } with Retry-After: 30.
+ *
  * Thin authenticated proxy to workers/model-asl-recognition (Kaggle-2023
  * ASLFR 1st-place model, Apache-2.0 weights, FSboard CC BY 4.0 corpus).
  * Landmarks are extracted client-side (src/sign-input.js), so raw video
@@ -71,9 +75,10 @@ export default wrap(async (req, res) => {
 		if (!MODES.includes(qmode)) return badMode(res);
 		const cached = _schemas[qmode];
 		if (cached && Date.now() - cached.at < SCHEMA_TTL_MS) return json(res, 200, cached.value);
-		const r = await fetchUpstream(`${cfg.base}${qmode === 'signs' ? '/signs-schema' : '/schema'}`, {
+		const r = await callWorker(`${cfg.base}${qmode === 'signs' ? '/signs-schema' : '/schema'}`, {
 			headers: { authorization: `Bearer ${cfg.key}` },
 		}, { name: WORKER_BREAKER, timeoutMs: SCHEMA_TIMEOUT_MS, attempts: 3, okWhen: () => true });
+		if (!r) return workerUnavailable(res);
 		if (r.status === 503 && qmode === 'signs') return signsUnavailable(res);
 		if (!r.ok) return json(res, 502, { error: 'worker_error', status: r.status });
 		const value = await r.json();
@@ -90,7 +95,7 @@ export default wrap(async (req, res) => {
 	const mode = body.mode ?? 'fingerspelling';
 	if (!MODES.includes(mode)) return badMode(res);
 	const route = mode === 'signs' ? '/recognize-signs' : '/transcribe';
-	const r = await fetchUpstream(`${cfg.base}${route}`, {
+	const r = await callWorker(`${cfg.base}${route}`, {
 		method: 'POST',
 		headers: {
 			'content-type': 'application/json',
@@ -98,6 +103,7 @@ export default wrap(async (req, res) => {
 		},
 		body: JSON.stringify({ frames: body.frames }),
 	}, { name: WORKER_BREAKER, timeoutMs: TRANSCRIBE_TIMEOUT_MS, attempts: 1, okWhen: () => true });
+	if (!r) return workerUnavailable(res);
 	const out = await r.json().catch(() => ({}));
 	if (mode === 'signs' && r.status === 503) return signsUnavailable(res);
 	if (!r.ok) {
@@ -114,6 +120,29 @@ export default wrap(async (req, res) => {
 	}
 	return json(res, 200, out);
 });
+
+/**
+ * fetchUpstream that turns the worker being unreachable (open breaker,
+ * timeout, network failure) into null, so the caller answers a retryable 503
+ * instead of an unhandled 5xx. A scale-to-zero worker cold-starting or the
+ * breaker cooling down is an expected, temporary state the client can retry.
+ */
+async function callWorker(url, init, opts) {
+	try {
+		return await fetchUpstream(url, init, opts);
+	} catch (err) {
+		if (err?.name === 'UpstreamError' || err?.name === 'AbortError' || err?.name === 'TypeError') return null;
+		throw err;
+	}
+}
+
+function workerUnavailable(res) {
+	res.setHeader('retry-after', '30');
+	return json(res, 503, {
+		error: 'worker_unavailable',
+		message: 'Sign recognition is briefly unavailable. Try again in about 30 seconds.',
+	});
+}
 
 function badMode(res) {
 	return json(res, 400, { error: 'bad_request', message: `mode must be one of: ${MODES.join(', ')}.` });

@@ -37,7 +37,7 @@ function call({ method = 'POST', query = '', body } = {}) {
 		getHeader(k) { return this.headers[k.toLowerCase()]; },
 		end(b) { this.body = b; this.ended = true; },
 	};
-	return handler(req, res).then(() => ({ status: res.statusCode, json: res.body ? JSON.parse(res.body) : null }));
+	return handler(req, res).then(() => ({ status: res.statusCode, headers: res.headers, json: res.body ? JSON.parse(res.body) : null }));
 }
 
 const frames = Array.from({ length: 12 }, () => new Array(390).fill(0.5));
@@ -117,5 +117,42 @@ describe('mode: signs', () => {
 		const r = await call({ body: { mode: 'signs', frames } });
 		expect(r.status).toBe(503);
 		expect(r.json.error).toBe('unconfigured');
+	});
+});
+
+describe('worker outage and the circuit breaker', () => {
+	const circuitOpen = () =>
+		Object.assign(new Error('asl-recognition-worker: circuit open'), { name: 'UpstreamError', status: 503 });
+	const timedOut = () =>
+		Object.assign(new Error('asl-recognition-worker: timed out after 60000ms'), { name: 'UpstreamError', status: 504 });
+
+	it('answers an open breaker on recognize with a retryable 503, not an unhandled 5xx', async () => {
+		upstream.mockRejectedValue(circuitOpen());
+		const r = await call({ body: { mode: 'signs', frames } });
+		expect(r.status).toBe(503);
+		expect(r.json.error).toBe('worker_unavailable');
+		expect(r.json.message).toMatch(/try again/i);
+		expect(r.headers['retry-after']).toBe('30');
+	});
+	it('answers a timed-out fingerspelling request the same way', async () => {
+		upstream.mockRejectedValue(timedOut());
+		const r = await call({ body: { frames } });
+		expect(r.status).toBe(503);
+		expect(r.json.error).toBe('worker_unavailable');
+	});
+	it('answers an open breaker on the schema read with a retryable 503', async () => {
+		upstream.mockRejectedValue(circuitOpen());
+		const r = await call({ method: 'GET', query: '?mode=fingerspelling' });
+		expect(r.status).toBe(503);
+		expect(r.json.error).toBe('worker_unavailable');
+	});
+	it('passes every request through one named worker breaker', async () => {
+		upstream.mockResolvedValue(reply(200, { signs: [], confidence: 0, frames: 12, ms: 1 }));
+		await call({ body: { mode: 'signs', frames } });
+		upstream.mockResolvedValue(reply(200, { text: '', confidence: 0, frames: 12, ms: 1 }));
+		await call({ body: { frames } });
+		const names = upstream.mock.calls.map((c) => c[2].name);
+		expect(new Set(names)).toEqual(new Set(['asl-recognition-worker']));
+		expect(upstream.mock.calls.every((c) => c[2].attempts === 1)).toBe(true);
 	});
 });
