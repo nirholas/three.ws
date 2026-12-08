@@ -7,6 +7,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 ## 2026-12-08
 
 - **Every release gets its own post on X, written the way the Telegram channel writes it**: Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. The releases that give people a reason to hold or spend $THREE go first (holder tiers and perks, paying in $THREE, the $THREE page), then trading and launch tools, then the rest. Older releases that went out on Telegram follow at a few a day in that same order, so the history fills in on X without crowding the timeline. (`/changelog`) `[improvement]`
+- **The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account**: The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again. (`/blog/image-to-3d-on-nvidia-l4-and-blackwell`) `[fix]`
 
 ## 2026-12-07
 

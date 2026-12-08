@@ -15,6 +15,11 @@ const PAGES = [
 	'public/watch.html',
 	'public/ar-forge.html',
 	'public/legal/privacy.html',
+	// Linked from the NVIDIA Inception product record and the catalog thread.
+	'blog/image-to-3d-on-nvidia-l4-and-blackwell.html',
+	'pages/nvidia/index.html',
+	'pages/nvidia/benchmarks.html',
+	'public/demos/audio2face.html',
 ];
 const DOCS = ['docs/press-kit.md'];
 

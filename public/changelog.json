@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T02:48:14.182Z",
+	"generated_at": "2026-12-08T03:21:32.821Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -14,6 +14,16 @@
 			"link": "/changelog",
 			"tags": [
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
+			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
+			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
+			"tags": [
+				"fix"
 			]
 		},
 		{
