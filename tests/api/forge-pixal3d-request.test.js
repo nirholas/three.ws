@@ -9,6 +9,11 @@
 
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
+// DNS boundary: the SSRF guard resolves every image address. Reserved test
+// names answer NXDOMAIN here instead of asking the machine's resolver.
+vi.mock('node:dns', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsModule(await orig()));
+vi.mock('node:dns/promises', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsPromisesModule(await orig()));
+
 // POST /api/forge needs an account (api/_lib/creator-account.js). These tests
 // exercise what happens past that gate, so the caller is a signed-in account.
 vi.mock('../../api/_lib/auth.js', async (orig) => ({

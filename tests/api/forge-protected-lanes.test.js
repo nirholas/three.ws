@@ -26,6 +26,11 @@ import { resetImageRungBreakers } from '../../api/_lib/image-rung-breaker.js';
 
 // ── Network-boundary stubs (hoisted) ─────────────────────────────────────────
 
+// DNS boundary: the SSRF guard resolves every image address. Reserved test
+// names answer NXDOMAIN here instead of asking the machine's resolver.
+vi.mock('node:dns', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsModule(await orig()));
+vi.mock('node:dns/promises', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsPromisesModule(await orig()));
+
 // POST /api/forge needs a signed-in account; the pinned request lives past it.
 vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),

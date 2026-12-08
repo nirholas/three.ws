@@ -36,6 +36,11 @@ const cacheGet = vi.fn(async (key) => (cacheStore.has(key) ? cacheStore.get(key)
 const cacheSet = vi.fn(async (key, value) => {
 	cacheStore.set(key, value);
 });
+// DNS boundary: the SSRF guard resolves every image address. Reserved test
+// names answer NXDOMAIN here instead of asking the machine's resolver.
+vi.mock('node:dns', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsModule(await orig()));
+vi.mock('node:dns/promises', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsPromisesModule(await orig()));
+
 vi.mock('../../api/_lib/cache.js', async (importActual) => {
 	const actual = await importActual();
 	return { ...actual, acquireLock, releaseLock, cacheGet, cacheSet };
