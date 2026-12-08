@@ -232,6 +232,8 @@ The finished model can be inspected without a mouse. Logic:
 - **[/forged](https://three.ws/forged)** cards have one named link per
   turntable ("category: preview prompt in 3D"). The turntable itself is inert,
   so it adds no extra Tab stop and a click on it still opens the link.
+  Pressing **/** on the page jumps to the gallery search; inside a text field
+  (or with Ctrl, Cmd or Alt) it is just the character you typed.
 - **The format menu** (the caret beside Download GLB) opens with focus on its
   first format. The arrow keys move through it, and Escape closes it and returns
   focus to the caret. Tabbing to anything that is not the caret or a menu item
