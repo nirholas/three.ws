@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Comparing Forge models over and over no longer slows the page, and the winner is ready to turn",
+			"summary": "Each time you opened Compare on /forge, the two closed viewers stayed in memory, so a long session of side-by-side checks slowly weighed the page down. The dialog now keeps two viewers for the whole visit and loads each new pair into them; after ten opens memory sits where it was after the first. Picking a winner with Use this one now puts the keyboard straight on the main viewer, so the arrow keys turn your chosen model at once instead of focus getting lost. A model saved before engines were recorded is labelled Unknown engine rather than \"the engine\".",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Game-Ready export delivers one zip your game engine opens as it is",
 			"summary": "Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.",
 			"tags": [

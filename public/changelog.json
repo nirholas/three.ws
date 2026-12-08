@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:46:05.615Z",
+	"generated_at": "2026-12-08T09:47:03.751Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -156,6 +156,17 @@
 			"link": "/domains",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Comparing Forge models over and over no longer slows the page, and the winner is ready to turn",
+			"summary": "Each time you opened Compare on /forge, the two closed viewers stayed in memory, so a long session of side-by-side checks slowly weighed the page down. The dialog now keeps two viewers for the whole visit and loads each new pair into them; after ten opens memory sits where it was after the first. Picking a winner with Use this one now puts the keyboard straight on the main viewer, so the arrow keys turn your chosen model at once instead of focus getting lost. A model saved before engines were recorded is labelled Unknown engine rather than \"the engine\".",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{

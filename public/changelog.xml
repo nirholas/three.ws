@@ -127,6 +127,14 @@
 			<description>Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.</description>
 		</item>
 		<item>
+			<title>Comparing Forge models over and over no longer slows the page, and the winner is ready to turn</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Comparing Forge models over and over no longer slows the page, and the winner is ready to turn</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Each time you opened Compare on /forge, the two closed viewers stayed in memory, so a long session of side-by-side checks slowly weighed the page down. The dialog now keeps two viewers for the whole visit and loads each new pair into them; after ten opens memory sits where it was after the first. Picking a winner with Use this one now puts the keyboard straight on the main viewer, so the arrow keys turn your chosen model at once instead of focus getting lost. A model saved before engines were recorded is labelled Unknown engine rather than &quot;the engine&quot;.</description>
+		</item>
+		<item>
 			<title>Cookie settings open from the footer</title>
 			<link>https://three.ws/app</link>
 			<guid isPermaLink="false">2026-12-08:Cookie settings open from the footer</guid>

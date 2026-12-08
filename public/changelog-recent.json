@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T09:46:05.764Z",
+	"generated_at": "2026-12-08T09:47:03.913Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5030,
+	"total": 5031,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -159,6 +159,17 @@
 			"link": "/domains",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Comparing Forge models over and over no longer slows the page, and the winner is ready to turn",
+			"summary": "Each time you opened Compare on /forge, the two closed viewers stayed in memory, so a long session of side-by-side checks slowly weighed the page down. The dialog now keeps two viewers for the whole visit and loads each new pair into them; after ten opens memory sits where it was after the first. Picking a winner with Use this one now puts the keyboard straight on the main viewer, so the arrow keys turn your chosen model at once instead of focus getting lost. A model saved before engines were recorded is labelled Unknown engine rather than \"the engine\".",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{
@@ -1551,16 +1562,6 @@
 			"title": "Docs · Synthetic Data Studio",
 			"summary": "Recipes, prices, label guarantees, the REST route, the generate_synthetic_dataset MCP tool and how the browser preview is computed.",
 			"link": "/docs/synthetic-data",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Docs · Synthetic dataset recipes and curricula",
-			"summary": "Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.",
-			"link": "/docs/synthetic-recipes",
 			"tags": [
 				"launch"
 			]

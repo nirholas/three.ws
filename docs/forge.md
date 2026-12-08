@@ -223,7 +223,9 @@ it. Turn it on, pick any two creations, and they open side by side.
   true-scale view would often show one model as a speck. Each model is framed
   to fill its pane, the dialog says so, and the **Bounds** fact gives each
   model's real dimensions.
-- **The facts behind a difference.** Each pane lists engine and tier, options
+- **The facts behind a difference.** Each pane lists engine and tier (a
+  creation saved before engines were recorded says **Unknown engine** rather
+  than "the engine"), options
   (input path, number of views), generation time (submit to finish), triangle
   and vertex counts, file size and bounds. Triangles and vertices are read from
   the original GLB's header and JSON chunk with two small range requests, never
@@ -239,14 +241,25 @@ it. Turn it on, pick any two creations, and they open side by side.
   the time you scroll to it.
 - **Keyboard and screen readers.** Every control is reachable with Tab, focus
   stays inside the dialog while it is open, Escape closes it, and focus returns
-  to the control you opened it from (or to the main viewer after **Use this
-  one**). Each pane is a labelled region, loading shows a skeleton with the real
-  download progress, a failed model gets its own message and **Retry**, and a
-  status line announces when both models are ready. While the dialog is open
+  to the control you opened it from. After **Use this one** it lands inside
+  the main viewer, on the part that takes arrow keys, so you can turn the
+  winner straight away (model-viewer's host element ignores `focus()` without
+  a tabindex, so the dialog focuses its inner input instead). Each pane is a
+  labelled region, loading shows a skeleton with the real download progress,
+  a failed model gets its own message and **Retry**, and a status line
+  announces when both models are ready. While the dialog is open
   the floating corner widgets and the walk companion step aside, so nothing
   sits on top of either pane's controls.
-- **Resources.** All panes share model-viewer's single WebGL renderer, and
-  closing the dialog aborts outstanding requests and removes both viewers.
+- **Resources.** All panes share model-viewer's single WebGL renderer. The
+  dialog builds its two viewers once and reuses them for the life of the page:
+  closing it aborts outstanding requests, drops every listener the open added,
+  unloads both models and detaches the viewers; the next open loads the new
+  pair into the same elements. Building fresh viewers per open leaked, because
+  Chromium's style cache keeps a reference to model-viewer's shadow SVG and so
+  kept every closed viewer alive (measured with heap snapshots over ten
+  open/close cycles, the old code ended with 19 detached viewers, 772 detached
+  DOM nodes and a heap that grew from 66.6 to 69.3 MB; now cycle 10 matches
+  cycle 1 at 3 detached viewers, 125 detached nodes and 67.6 MB).
 
 When your gallery contains the same prompt run on two *different* engines, a
 hint above the grid points it out, because that is the comparison worth making.
@@ -258,7 +271,9 @@ the GLB facts reader),
 [tests/forge-compare-sync.test.js](../tests/forge-compare-sync.test.js) (camera
 linking against model-viewer's camera contract) and
 [tests/forge-compare-dialog.test.js](../tests/forge-compare-dialog.test.js) (the
-dialog clearing the corner widgets).
+dialog clearing the corner widgets, two viewers reused across ten opens with
+stale listeners dropped, focus landing inside the chosen model's viewer, and
+the Unknown engine label).
 
 ### Reel: video and stills, rendered in your browser
 
