@@ -1,0 +1,108 @@
+# Build and deploy the self-hosted Audio2Face-3D worker on a Cloud Run L4.
+#
+#   TMPDIR=/home/user/.cache/gcloud-tmp gcloud builds submit workers/model-a2f \
+#     --config workers/model-a2f/cloudbuild.yaml \
+#     --project aerial-vehicle-466722-p5 --region europe-west4 \
+#     --substitutions=SHORT_SHA=$(git rev-parse --short HEAD)
+#
+# Before the first deploy: stage the weights (cloudbuild.weights.yaml) and
+# create the a2f-worker-key secret (README.md, "First deploy").
+#
+# europe-west4 on purpose: the protected self-hosted TRELLIS lane holds its L4
+# in us-central1, and this lane must never compete with it for GPU quota.
+substitutions:
+  _REGION: europe-west4
+  _SERVICE: three-ws-a2f
+  _REPO: model-a2f
+  _RUN_SA: avatar-reconstruction-sa@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+  _WEIGHTS_BUCKET: three-ws-model-weights
+  # Scale to zero: the lane serves only when the hosted NVIDIA function fails,
+  # so an idle GPU would be pure cost. A cold start is measured and reported
+  # (docs/nvidia/evals/audio2face-selfhost-*.md), never hidden by a keep-warm.
+  _MIN_INSTANCES: "0"
+  _MAX_INSTANCES: "1"
+
+steps:
+  - id: repo
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        gcloud artifacts repositories describe ${_REPO} --location=${_REGION} >/dev/null 2>&1 \
+          || gcloud artifacts repositories create ${_REPO} --location=${_REGION} \
+               --repository-format=docker --description="three.ws self-hosted Audio2Face-3D worker"
+
+  - id: pull-cache
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - docker pull ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest || exit 0
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - build
+      - --build-arg
+      - BUILDKIT_INLINE_CACHE=1
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+      - --tag
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - --cache-from
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+      - .
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "--all-tags", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server"]
+
+  # The weights volume is writable: the worker writes a freshly built TensorRT
+  # engine back to audio2face-3d/engines/<gpu>-trt<version>-<model>/ so the
+  # next cold start copies it instead of rebuilding. The runtime service
+  # account already holds storage.objectAdmin on the project.
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -eu
+        gcloud run deploy ${_SERVICE} \
+          --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA \
+          --region=${_REGION} \
+          --service-account=${_RUN_SA} \
+          --port=8080 \
+          --gpu=1 \
+          --gpu-type=nvidia-l4 \
+          --no-gpu-zonal-redundancy \
+          --no-cpu-throttling \
+          --cpu=4 \
+          --memory=16Gi \
+          --concurrency=4 \
+          --min-instances=${_MIN_INSTANCES} \
+          --max-instances=${_MAX_INSTANCES} \
+          --timeout=900 \
+          --startup-probe=tcpSocket.port=8080,initialDelaySeconds=0,periodSeconds=10,failureThreshold=24,timeoutSeconds=5 \
+          --allow-unauthenticated \
+          --add-volume=name=weights,type=cloud-storage,bucket=${_WEIGHTS_BUCKET} \
+          --add-volume-mount=volume=weights,mount-path=/weights \
+          '--update-env-vars=^;^A2F_WEIGHTS_DIR=/weights/audio2face-3d/james-v2.3.1;A2F_ENGINE_CACHE_DIR=/weights/audio2face-3d/engines;A2F_MAX_SECONDS=60' \
+          --update-secrets=API_KEY=a2f-worker-key:latest \
+          --quiet
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:$SHORT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/server:latest
+
+options:
+  # Four CUDA architectures of SDK kernels compile in parallel.
+  machineType: E2_HIGHCPU_32
+  diskSizeGb: 200
+  logging: CLOUD_LOGGING_ONLY
+
+serviceAccount: projects/aerial-vehicle-466722-p5/serviceAccounts/three-ws-build@aerial-vehicle-466722-p5.iam.gserviceaccount.com
+timeout: 5400s

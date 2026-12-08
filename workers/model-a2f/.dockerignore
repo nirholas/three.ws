@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+testdata/
+test_*.py
+*.md
+cloudbuild*.yaml
