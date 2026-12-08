@@ -202,7 +202,11 @@ describe('every tool on the shared allowance is wired the same way', () => {
 		(tool) => {
 			const src = readFileSync(new URL(`../../api/${tool}.js`, import.meta.url), 'utf8');
 			expect(src).toMatch(/await recordChargeForJob\(res, `tool:/);
-			expect(src).toMatch(/await refundFailedGeneration\(`tool:/);
+			// The charge id is either passed inline or bound once to a `tool:<job>`
+			// constant that every refund in the handler reuses (forge-scene-objects).
+			const inline = /await refundFailedGeneration\(`tool:/.test(src);
+			const viaConst = /const chargeId = `tool:/.test(src) && /await refundFailedGeneration\(chargeId\b/.test(src);
+			expect(inline || viaConst).toBe(true);
 		},
 	);
 });

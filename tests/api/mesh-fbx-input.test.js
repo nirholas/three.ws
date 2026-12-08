@@ -22,7 +22,8 @@ vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => ({ id: 'creator-test-user' }),
 }));
 
-vi.mock('../../api/_lib/rate-limit.js', () => ({
+vi.mock('../../api/_lib/rate-limit.js', async (orig) => ({
+	...(await orig()),
 	limits: {
 		mcp3dGenerate: async () => ({ success: true, limit: 60, remaining: 59, reset: Date.now() + 60_000 }),
 		mcp3dStatus: async () => ({ success: true, limit: 60, remaining: 59, reset: Date.now() + 60_000 }),

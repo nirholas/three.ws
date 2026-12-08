@@ -321,6 +321,9 @@ describe('attachViewerGuard', () => {
 		m.doc.getElementById('viewer-retry').click();
 		expect(m.shell.classList.contains('has-load-error')).toBe(false);
 		expect(m.shell.classList.contains('is-loading')).toBe(true);
+		// The guard restores the src on the next animation frame (jsdom paints at
+		// about 60 Hz), so wait for a real frame rather than a fixed few ticks.
+		await new Promise((r) => m.win.requestAnimationFrame(r));
 		await flush();
 		expect(seen).toEqual(['', 'https://three.ws/cdn/a.glb']);
 	});

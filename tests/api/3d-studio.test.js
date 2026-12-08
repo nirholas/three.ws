@@ -347,7 +347,10 @@ describe('POST /api/3d/studio needs an account', () => {
 		);
 		expect(res.statusCode).toBe(401);
 		expect(body.error).toBe('sign_in_required');
-		expect(body.api_keys_url).toBe('/dashboard/api-keys');
+		// The gpt-forge client turns the upstream's relative links into absolute
+		// ones so a ChatGPT user can open them (5bca691d63).
+		expect(body.api_keys_url).toBe('https://three.ws/dashboard/api-keys');
+		expect(body.sign_in_url).toBe('https://three.ws/login');
 	});
 });
 

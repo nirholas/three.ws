@@ -72,11 +72,19 @@ async function fakeSql(strings, ...values) {
 		});
 	}
 	if (text.includes('insert into forge_votes')) {
-		const [creation_id, voter_key, ip_hash] = values;
-		if (!db.votes.some((v) => v.creation_id === creation_id && v.voter_key === voter_key)) {
-			db.votes.push({ creation_id, voter_key, ip_hash, created_at: new Date() });
-		}
-		return [];
+		// castVote's insert is conditional: it writes only when the caller's
+		// network is under the per-network cap, skips a repeat voter (on conflict
+		// do nothing) and returns the voter_key of a row it actually wrote.
+		const [creation_id, voter_key, ip_hash, , , , networkCap] = values;
+		const repeat = db.votes.some((v) => v.creation_id === creation_id && v.voter_key === voter_key);
+		const fromNetwork = db.votes.filter((v) => v.creation_id === creation_id && v.ip_hash === ip_hash).length;
+		if (repeat || (ip_hash != null && fromNetwork >= networkCap)) return [];
+		db.votes.push({ creation_id, voter_key, ip_hash, created_at: new Date() });
+		return [{ voter_key }];
+	}
+	if (text.includes('select 1 from forge_votes')) {
+		const [creation_id, voter_key] = values;
+		return db.votes.some((v) => v.creation_id === creation_id && v.voter_key === voter_key) ? [{ '?column?': 1 }] : [];
 	}
 	if (text.includes('update forge_creations set vote_count')) {
 		return [{ vote_count: rawCount(values[0]) }];

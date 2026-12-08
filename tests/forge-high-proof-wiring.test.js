@@ -20,8 +20,14 @@ const block = (src, start, end) => {
 describe.each([['src/forge.js'], ['src/forge-studio/forge.js']])('%s', (path) => {
 	const src = readFileSync(path, 'utf8');
 
-	it('imports forgetPaidProof from the pay sheet', () => {
-		expect(src).toMatch(/import \{[^}]*\bforgetPaidProof\b[^}]*\} from '\.\/forge-pay\.js'/);
+	// The Forge page loads the pay modal lazily, after first paint (34f517e22b),
+	// so it imports the proof store (the module the pay sheet re-exports it from)
+	// directly rather than pulling the whole modal in up front. The Studio copy
+	// still imports it from its pay sheet.
+	it('imports forgetPaidProof from the pay sheet or the proof store it re-exports', () => {
+		expect(src).toMatch(
+			/import \{[^}]*\bforgetPaidProof\b[^}]*\} from '\.\/(?:forge-pay|shared\/forge-paid-proofs)\.js'/,
+		);
 	});
 
 	it('forgets the proof once the generation delivered, before dropping it', () => {

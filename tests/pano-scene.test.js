@@ -17,7 +17,8 @@ vi.mock('../api/_lib/auth.js', async (orig) => ({
 	getRequestUser: async () => auth.user,
 }));
 
-vi.mock('../api/_lib/rate-limit.js', () => ({
+vi.mock('../api/_lib/rate-limit.js', async (orig) => ({
+	...(await orig()),
 	limits: new Proxy({}, { get: () => async () => ({ success: true, reset: Date.now() + 1000 }) }),
 	clientIp: () => '203.0.113.7',
 }));

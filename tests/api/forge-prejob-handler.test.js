@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { Readable } from 'node:stream';
+import { resetMemoryLine } from '../../api/_lib/forge-line.js';
 
 const SEED = 'test-seed-secret-prejob';
 let forge;
@@ -96,6 +97,10 @@ afterAll(() => {
 });
 
 beforeEach(() => {
+	// The image waiting line is process-wide state shared by /api/forge and
+	// /api/gpt-forge. The reference test below throttles the rung on purpose;
+	// without a reset the next request is answered from that cooldown (429).
+	resetMemoryLine();
 	savedFetch = global.fetch;
 	logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});

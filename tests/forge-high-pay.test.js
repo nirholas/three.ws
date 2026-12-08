@@ -54,7 +54,7 @@ function mockReq({ body = null } = {}) {
 const PAY_BODY = {
 	prompt: 'a brass telescope',
 	tier: 'high',
-	backend: 'trellis',
+	backend: 'trellis2',
 	payment_id: 'pay-1',
 	ref_id: 'forge-high-abc123',
 };
@@ -66,6 +66,10 @@ beforeAll(async () => {
 	// 'unconfigured' instead of a real Replicate call, so a gate-passing request
 	// resolves hermetically.
 	delete process.env.REPLICATE_API_TOKEN;
+	// The lane is TRELLIS.2 because High changes what it builds; a lane that
+	// ignores the tier rejects High with a 400 before the gate
+	// (api/_lib/forge-controls.js), as forge-high-gate.test.js also pins.
+	delete process.env.MODEL_TRELLIS2_URL;
 	forge = (await import('../api/forge.js')).default;
 });
 
@@ -95,9 +99,9 @@ describe('POST /api/forge — Forge High pay-per-use', () => {
 		expect(redeemForgePayment).toHaveBeenCalledWith(
 			expect.objectContaining({ paymentId: 'pay-1', refId: 'forge-high-abc123' }),
 		);
-		// Platform lane is unconfigured here → no model delivered → the claim is
+		// TRELLIS.2 is unconfigured here (backend_unconfigured) → no model delivered → the claim is
 		// released so the settled payment stays reusable on retry.
-		expect(res.json?.error).toBe('unconfigured');
+		expect(res.json?.error).toBe('backend_unconfigured');
 		expect(releaseForgePayment).toHaveBeenCalledWith({ paymentId: 'pay-1' });
 	});
 
@@ -131,7 +135,7 @@ describe('POST /api/forge — Forge High pay-per-use', () => {
 
 	it('falls through to the hold-or-pay gate when no proof is presented', async () => {
 		const res = mockRes();
-		await forge(mockReq({ body: { prompt: 'a brass telescope', tier: 'high', backend: 'trellis' } }), res);
+		await forge(mockReq({ body: { prompt: 'a brass telescope', tier: 'high', backend: 'trellis2' } }), res);
 
 		// Anonymous, no proof → the normal 402 hold-or-pay gate (require-three.js).
 		expect(res.statusCode).toBe(402);

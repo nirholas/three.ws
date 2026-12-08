@@ -46,10 +46,13 @@ describe('buildIframeSnippet / buildWebComponentSnippet / buildAgentThreeDSnippe
 		expect(component).toContain(GLB);
 		expect(component).toContain('<model-viewer');
 		// The pasted snippet must render at studio quality, not model-viewer's
-		// legacy-neutral defaults — same env HDR / tone mapping / exposure as
-		// the Forge studio viewer (pages/forge.html) and /forge/embed.
+		// legacy-neutral defaults: the same tone mapping / exposure as the Forge
+		// studio viewer (pages/forge.html) and /forge/embed. The environment HDR is
+		// /hdri/studio-mobile.hdr rather than the studio's own file, because only it
+		// is served with CORS headers a third-party site can read (96f1737ba6, and
+		// tests/src/forge-embed-snippets-escaping.test.js checks the route).
 		expect(component).toContain('tone-mapping="aces"');
-		expect(component).toContain('environment-image="https://three.ws/environments/gallery/env.hdr"');
+		expect(component).toContain('environment-image="https://three.ws/hdri/studio-mobile.hdr"');
 		expect(component).toContain('exposure="1.5"');
 		expect(component).toContain('shadow-softness="0.9"');
 		expect(agent3d).toContain(GLB);

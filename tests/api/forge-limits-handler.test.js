@@ -338,10 +338,10 @@ describe.each(HANDLERS)('%s: a request Forge failed first costs nothing', (_name
 			throw throttled();
 		};
 		const res = await submit(handler, FREE_TEXT);
-		// forge.js puts the reference rung behind the waiting line, which answers
-		// the refused attempt as a queued turn (forge_queued); its clone answers
-		// the provider's refusal directly.
-		expect(res.body.error).toBe(_name === 'api/forge.js' ? 'forge_queued' : 'rate_limited');
+		// Both surfaces put the reference rung behind the one shared waiting line
+		// (api/_lib/forge-line.js), which answers the refused attempt as a queued
+		// turn (forge_queued). api/gpt-forge.js joined it in 22b462c618.
+		expect(res.body.error).toBe('forge_queued');
 		expectLimit429(res, 'provider_busy');
 		expect(await freeLeft(key)).toBe(before);
 	});

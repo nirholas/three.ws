@@ -26,6 +26,22 @@ vi.mock('../../api/_lib/forge-owner-credentials.js', () => ({
 // boundary. `bucket.down` makes every call fail the way a rejected credential
 // does, so the takedown's queue-for-purge path runs for real.
 const bucket = vi.hoisted(() => ({ objects: new Map(), down: false }));
+// The social card fetches the model's reference image over the network (the
+// seeded URL, https://x.test/p.png, is synthetic). Serve a real square PNG at
+// that boundary; the decode, letterbox and JPEG encode stay the real sharp path.
+const previewFetch = vi.hoisted(() => ({ calls: [] }));
+vi.mock('../../api/_lib/upstream-fetch.js', async (importActual) => {
+	const actual = await importActual();
+	return {
+		...actual,
+		fetchUpstreamPublic: async (url) => {
+			previewFetch.calls.push(String(url));
+			const sharp = (await import('sharp')).default;
+			const png = await sharp({ create: { width: 512, height: 512, channels: 3, background: { r: 40, g: 120, b: 200 } } }).png().toBuffer();
+			return new Response(png, { status: 200, headers: { 'content-type': 'image/png', 'content-length': String(png.length) } });
+		},
+	};
+});
 vi.mock('../../api/_lib/r2.js', async (importActual) => {
 	const actual = await importActual();
 	const refuse = () => {
@@ -157,11 +173,18 @@ describe('the social preview image honours visibility', () => {
 		return callHandler(handler, { url: `/api/forge-og?id=${id}` });
 	};
 
-	it('redirects to the preview of a public or unlisted model', async () => {
+	// The card is a true 1200x630 raster painted from the preview (the share
+	// page declares that size; X and LinkedIn crop a square original), so a
+	// public or unlisted model's preview is fetched and drawn, never redirected
+	// to (api/forge-og.js, tests/api/forge-og-card.test.js).
+	it('paints the preview of a public or unlisted model into the card instead of redirecting to it', async () => {
 		for (const visibility of ['public', 'unlisted']) {
+			previewFetch.calls.length = 0;
 			const out = await og(await seed({ visibility, safety_status: 'clear' }));
-			expect(out.status).toBe(302);
-			expect(out.headers.location).toBe('https://x.test/p.png');
+			expect(out.status).toBe(200);
+			expect(out.headers.location).toBeUndefined();
+			expect(out.headers['content-type']).toBe('image/jpeg');
+			expect(previewFetch.calls).toEqual(['https://x.test/p.png']);
 		}
 	});
 
@@ -169,9 +192,11 @@ describe('the social preview image honours visibility', () => {
 		const priv = await seed({ visibility: 'private', prompt: 'secret private thing' });
 		const blocked = await seed({ visibility: 'private', safety_status: 'blocked', prompt: 'withheld flagged thing' });
 		for (const [id, word] of [[priv, 'secret'], [blocked, 'withheld']]) {
+			previewFetch.calls.length = 0;
 			const out = await og(id);
 			expect(out.status).toBe(404);
 			expect(out.headers.location).toBeUndefined();
+			expect(previewFetch.calls).toEqual([]);
 			expect(out.text).not.toContain(word);
 		}
 	});

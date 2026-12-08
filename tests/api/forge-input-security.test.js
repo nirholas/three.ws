@@ -112,7 +112,12 @@ vi.mock('../../api/_lib/forge-store.js', () => ({
 	runWithCreationContext: (_facts, fn) => fn(),
 }));
 
-vi.mock('../../api/_lib/forge-lane-health.js', () => ({
+vi.mock('../../api/_lib/forge-lane-health.js', async (importActual) => ({
+	...(await importActual()),
+	laneUnreachable: vi.fn(async () => false),
+	laneCooling: vi.fn(async () => false),
+	hfLaneCooling: vi.fn(() => false),
+	coolLaneAfterSubmitFailure: vi.fn(async () => {}),
 	laneHealthSnapshot: vi.fn(async () => ({ statusMap: {}, byId: {} })),
 	markLaneUnhealthy: vi.fn(async () => {}),
 	laneCooldownKey: (id) => `forge-lane:${id}`,
