@@ -37,6 +37,48 @@ describe('isPrivateDoc', () => {
 	);
 });
 
+// docs/forge-photo-prep.md is a public article whose five screenshots and
+// network log live in docs/forge-photo-prep/screens. The whole folder was
+// withheld, so on the live site every figure answered 404 and the page logged
+// five console errors (2026-12-08 console sweep). The bench inputs (third-party
+// photos) and the bench output stay off the site.
+describe('forge-photo-prep figures', () => {
+	it.each(['forge-photo-prep/screens/1-preparing.webp', 'forge-photo-prep/screens/network-log.json', 'forge-photo-prep.md'])('publishes %s', (rel) => {
+		expect(isPrivateDoc(rel)).toBe(false);
+	});
+
+	it.each(['forge-photo-prep/photos/mug.jpg', 'forge-photo-prep/photos/SOURCES.md', 'forge-photo-prep/bench/results.json', 'forge-photo-prep/bench/mug/cutout.webp'])('withholds %s', (rel) => {
+		expect(isPrivateDoc(rel)).toBe(true);
+	});
+
+	// Any image a public article embeds from docs/ must itself be published.
+	it('every image a public doc embeds from docs/ is published', async () => {
+		const { readdirSync, readFileSync, existsSync } = await import('node:fs');
+		const { join, relative, posix } = await import('node:path');
+		const docs = join(import.meta.dirname, '..', 'docs');
+		const withheld = [];
+		const walk = (dir) => {
+			for (const e of readdirSync(dir, { withFileTypes: true })) {
+				const full = join(dir, e.name);
+				const rel = relative(docs, full).split('\\').join('/');
+				if (isPrivateDoc(rel)) continue;
+				if (e.isDirectory()) walk(full);
+				else if (e.name.endsWith('.md')) {
+					for (const m of readFileSync(full, 'utf8').matchAll(/!\[[^\]]*\]\(\s*([^)\s]+)/g)) {
+						const ref = m[1];
+						if (/^([a-z]+:|\/|#|data:)/i.test(ref)) continue;
+						const target = posix.normalize(posix.join(posix.dirname(rel), ref.split(/[?#]/)[0]));
+						if (target.startsWith('..') || !existsSync(join(docs, target))) continue;
+						if (isPrivateDoc(target)) withheld.push(`${rel} -> ${target}`);
+					}
+				}
+			}
+		};
+		walk(docs);
+		expect(withheld).toEqual([]);
+	});
+});
+
 describe('docs search index', () => {
 	it('never indexes a private doc', () => {
 		const dir = mkdtempSync(join(tmpdir(), 'private-docs-'));

@@ -32,7 +32,11 @@ export const PRIVATE_DOC_DIRS = Object.freeze([
 	'research',
 	'github-benchmark',
 	'x402-loop-breakdown',
-	'forge-photo-prep',
+	// The bench inputs (third-party photos, see photos/SOURCES.md) and bench
+	// output. The screenshots in forge-photo-prep/screens are the public
+	// article's figures and are published with it.
+	'forge-photo-prep/photos',
+	'forge-photo-prep/bench',
 	// Local, gitignored copy of a third party's copyrighted docs.
 	'vendor',
 ]);
