@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/avatar",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "The official three.ws SDK — 3D avatar viewer, creator iframe, AR/VR runtime, and emotion + lipsync engine. Drop-in replacement for Ready Player Me.",
 	"keywords": [
 		"3d",
@@ -73,7 +73,7 @@
 	],
 	"scripts": {
 		"build": "node build.mjs",
-		"prepublishOnly": "npm run build"
+		"prepublishOnly": "npm --prefix .. run build:lib && node build.mjs"
 	},
 	"peerDependencies": {
 		"three": ">=0.150.0",

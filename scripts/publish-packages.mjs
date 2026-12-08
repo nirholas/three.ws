@@ -36,6 +36,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { libraryKey, runStaleCli, topLevelPublishableDirs } from './lib/stale-packages.mjs';
+import { buildsAtPublish, preflight } from './lib/publish-preflight.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,43 +99,6 @@ function discoverPackages() {
 	return found.sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key));
 }
 
-/**
- * Reasons this package would publish something broken.
- *
- * npm accepts a tarball with a dangling `main`, a scoped package with no
- * `publishConfig.access` (which publishes restricted and 402s on a free plan),
- * or a bin whose file is excluded by `files[]`. Each of those is only visible
- * to whoever installs it next, so catch them here.
- */
-function preflight(dir, pkg) {
-	const problems = [];
-	if (pkg.name?.startsWith('@') && pkg.publishConfig?.access !== 'public') {
-		problems.push('scoped package without publishConfig.access "public"');
-	}
-	if (!pkg.description) problems.push('no description');
-	if (!pkg.license) problems.push('no license field');
-	if (!existsSync(resolve(root, dir, 'README.md'))) problems.push('no README.md');
-	if (!existsSync(resolve(root, dir, 'LICENSE'))) problems.push('no LICENSE file');
-
-	const targets = new Set([pkg.main, pkg.module, pkg.types].filter(Boolean));
-	const walk = (node) => {
-		if (typeof node === 'string') targets.add(node);
-		else if (node && typeof node === 'object') Object.values(node).forEach(walk);
-	};
-	walk(pkg.exports);
-	Object.values(pkg.bin || {}).forEach((b) => targets.add(b));
-	for (const target of targets) {
-		if (typeof target !== 'string' || !target.startsWith('.')) continue;
-		if (!existsSync(resolve(root, dir, target))) problems.push(`entry point missing on disk: ${target}`);
-	}
-	for (const [name, spec] of Object.entries(pkg.dependencies || {})) {
-		if (/^(workspace|file|link):/.test(String(spec))) {
-			problems.push(`dependency ${name}@${spec} does not resolve from npm`);
-		}
-	}
-	return problems;
-}
-
 const args = process.argv.slice(2);
 
 // --stale skips the publish lane entirely: it reports which already-published
@@ -168,6 +132,24 @@ function publishedVersions(name) {
 	}
 }
 
+const WORKSPACES = new Set(JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).workspaces || []);
+
+/**
+ * A package whose prepublishOnly builds it needs its own dependencies first.
+ * Workspaces resolve the root install; any other directory gets a clean
+ * install from its own lockfile, so the build that npm publish triggers runs
+ * against exactly what that package declares.
+ */
+function installForBuild(dir, pkg) {
+	if (!buildsAtPublish(pkg) || WORKSPACES.has(dir)) return;
+	const cwd = resolve(root, dir);
+	const args = existsSync(resolve(cwd, 'package-lock.json'))
+		? ['ci', '--no-audit', '--no-fund']
+		: ['install', '--no-package-lock', '--no-audit', '--no-fund'];
+	console.log(`  installing ${dir} dependencies for its build (npm ${args[0]})`);
+	execFileSync('npm', args, { cwd, stdio: 'inherit' });
+}
+
 let published = 0;
 let skipped = 0;
 let failed = 0;
@@ -192,7 +174,7 @@ for (const entry of PACKAGES) {
 		continue;
 	}
 
-	const problems = preflight(entry.dir, pkg);
+	const problems = preflight(resolve(root, entry.dir), pkg);
 	if (problems.length) {
 		console.error(`• ${name}@${version}: BLOCKED by preflight`);
 		problems.forEach((p) => console.error(`    ✗ ${p}`));
@@ -208,6 +190,7 @@ for (const entry of PACKAGES) {
 
 	console.log(`• ${name}@${version} publishing (${label})...`);
 	try {
+		installForBuild(entry.dir, pkg);
 		execFileSync('npm', ['publish', '--access', 'public'], {
 			cwd: resolve(root, entry.dir),
 			stdio: 'inherit',

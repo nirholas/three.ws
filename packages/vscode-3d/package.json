@@ -50,6 +50,14 @@
 	],
 	"type": "module",
 	"main": "./dist/extension.cjs",
+	"files": [
+		"dist",
+		"media",
+		"!**/*.map",
+		"README.md",
+		"CHANGELOG.md",
+		"LICENSE"
+	],
 	"icon": "media/icon.png",
 	"galleryBanner": {
 		"color": "#0E1116",
@@ -632,7 +640,8 @@
 		"package": "npx --yes @vscode/vsce package --no-dependencies",
 		"publish:marketplace": "npx --yes @vscode/vsce publish --no-dependencies",
 		"publish:openvsx": "npx --yes ovsx publish --no-dependencies",
-		"vscode:prepublish": "node build.mjs --production"
+		"vscode:prepublish": "node build.mjs --production",
+		"prepublishOnly": "node build.mjs --production"
 	},
 	"dependencies": {
 		"@gltf-transform/core": "^4.4.0",
