@@ -377,13 +377,13 @@ export function describeCaptureError(code, { status = 0, message = '' } = {}) {
 			return { title: 'That file looks damaged', message: 'The recording could not be read to the end. Copy it from the card again and retry.', tone: 'error', action: 'pick_other' };
 		case 'upload_not_found':
 			return { title: 'This upload expired', message: 'The partial upload is no longer on our servers. Choose the file again to start fresh.', tone: 'info', action: 'pick_other' };
+		// Server, stitcher and stage faults (workers/model-pano2splat): the worker's
+		// message is an ffmpeg or tool log, so it is never shown.
 		case 'internal_error':
 		case 'stage_failed':
 		case 'worker_lost':
 		case 'nvenc_error':
 		case 'storage_error':
-		// Stitcher and stage faults (workers/model-pano2splat): the worker's message
-		// is an ffmpeg or tool log, so it is never shown.
 		case 'encode_failed':
 		case 'ffmpeg_missing':
 		case 'frame_extraction_mismatch':

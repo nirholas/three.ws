@@ -486,13 +486,15 @@ async function makeModel({ prompt = '', file = null, video = false } = {}) {
 		}
 		setMakeStatus(err?.message || 'the model could not be made');
 	} finally {
-		if (gen !== makeGen) return;
-		stopMakeClock();
-		if (makeForm) makeForm.setAttribute('aria-busy', 'false');
-		if (makeAbort === controller) makeAbort = null;
-		if (makeGo) makeGo.textContent = 'Make';
-		for (const el of [makePrompt, makePhoto, makeVideo, makePhotoFile, makeVideoFile]) {
-			if (el) el.disabled = false;
+		// A newer make owns the form now; only the latest one resets it.
+		if (gen === makeGen) {
+			stopMakeClock();
+			if (makeForm) makeForm.setAttribute('aria-busy', 'false');
+			if (makeAbort === controller) makeAbort = null;
+			if (makeGo) makeGo.textContent = 'Make';
+			for (const el of [makePrompt, makePhoto, makeVideo, makePhotoFile, makeVideoFile]) {
+				if (el) el.disabled = false;
+			}
 		}
 	}
 }

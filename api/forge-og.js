@@ -201,7 +201,7 @@ async function sendTextCard(res, origin, status, cacheControl, card) {
 // The production container ships Liberation fonts only, and no emoji font, so
 // emoji would paint as empty boxes. Drop them (and their joiners and
 // modifiers) from the card text.
-const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍︎️⃣]/gu;
+const EMOJI = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0e|\ufe0f|\u20e3/gu;
 
 const PROMPT_FONT = 62;
 const PROMPT_LINE = 76;

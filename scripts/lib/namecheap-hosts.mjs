@@ -38,7 +38,7 @@ export function parseHosts(xml) {
 	return { hosts, emailType: result ? attrOf(result[0], 'EmailType') : '' };
 }
 
-const withDefaults = (r) => ({ mxPref: '10', ttl: '1800', ...r, ttl: String(r.ttl ?? '1800'), mxPref: String(r.mxPref ?? '10') });
+const withDefaults = ({ mxPref, ttl, ...rest }) => ({ mxPref: String(mxPref ?? '10'), ttl: String(ttl ?? '1800'), ...rest });
 const sameRecord = (a, b) => a.name === b.name && a.type === b.type && a.address === b.address;
 const sameExact = (a, b) => sameRecord(a, b) && String(a.ttl) === String(b.ttl) && (a.type !== 'MX' || String(a.mxPref) === String(b.mxPref));
 
