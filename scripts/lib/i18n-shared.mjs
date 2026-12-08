@@ -58,6 +58,27 @@ export function getDeep(obj, dottedKey) {
 		.reduce((n, p) => (isPlainObject(n) || Array.isArray(n) ? n[p] : undefined), obj);
 }
 
+// A forward arrow in English points the way the reader is going; on a
+// right-to-left page that is leftward, and models keep the English glyph. Flip
+// every → to ← except one between two Latin words ("flux → TRELLIS"), which
+// reads left to right even inside RTL text. A key name (<kbd>→</kbd> is the
+// right-arrow key) and code (<code>, <pre>, <samp>, or a whole sample carrying
+// the site's syntax-highlight spans) keep their glyph. Idempotent.
+const ARROW_KEEP_ELEMENTS = /<(kbd|code|pre|samp)\b[^>]*>[\s\S]*?<\/\1>/gi;
+const CODE_SAMPLE = /<span class="k">/;
+
+export function mirrorForwardArrows(text) {
+	if (typeof text !== 'string' || !text.includes('→') || CODE_SAMPLE.test(text)) return text;
+	const kept = [];
+	for (const m of text.matchAll(ARROW_KEEP_ELEMENTS)) kept.push([m.index, m.index + m[0].length]);
+	return text.replace(/→/g, (arrow, i, s) => {
+		if (kept.some(([a, b]) => i >= a && i < b)) return arrow;
+		const latinBefore = /[A-Za-z]\s*$/.test(s.slice(0, i));
+		const latinAfter = /^\s*[A-Za-z]/.test(s.slice(i + 1));
+		return latinBefore && latinAfter ? arrow : '←';
+	});
+}
+
 // Keys present (and non-empty) in `source` but missing/empty in `target`.
 export function missingKeys(source, target) {
 	const src = flatten(source);

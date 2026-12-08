@@ -70,6 +70,7 @@ import {
 	buildMasker,
 	lintLocale,
 	markupDrift,
+	mirrorForwardArrows,
 } from './lib/i18n-shared.mjs';
 import { gateBatch, translateWithRequeue, backoffDelay, runWithResume } from './lib/i18n-quality.mjs';
 import {
@@ -1108,8 +1109,9 @@ async function translateLocale(code) {
 // Merge fresh translations over prior ones, dropping stale keys (mergeOrdered
 // only emits keys that exist in the source), and write committed JSON.
 function persist(code, existing, translatedFlat) {
+	const rtl = (cfg.rtlLocales || []).includes(code);
 	const translatedNested = {};
-	for (const [k, v] of Object.entries(translatedFlat)) setDeep(translatedNested, k, v);
+	for (const [k, v] of Object.entries(translatedFlat)) setDeep(translatedNested, k, rtl ? mirrorForwardArrows(v) : v);
 	const merged = mergeOrdered(source, existing, translatedNested);
 	writeJsonAtomic(localePath(code), JSON.stringify(merged, null, '\t') + '\n');
 }
@@ -1258,6 +1260,7 @@ async function repairLocale(code, maxAttempts = 4) {
 		} else {
 			repaired++;
 		}
+		if (fixed !== null && (cfg.rtlLocales || []).includes(code)) fixed = mirrorForwardArrows(fixed);
 		setDeep(existing, key, fixed === null ? undefined : fixed);
 		writeJsonAtomic(localePath(code), JSON.stringify(existing, null, '\t') + '\n');
 	}
