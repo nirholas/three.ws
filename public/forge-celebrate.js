@@ -74,7 +74,10 @@
 		var css = [
 			'#twfc-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9997}',
 			'.twfc-card{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(16px);',
-			'z-index:9998;display:flex;align-items:center;gap:14px;max-width:min(440px,calc(100vw - 32px));',
+			// width:max-content: a fixed box at left:50% otherwise shrinks to the right
+			// half of the viewport, a 60px column of text on a phone.
+			'z-index:9998;display:flex;align-items:center;gap:14px;box-sizing:border-box;',
+			'width:max-content;max-width:min(440px,calc(100vw - 32px));',
 			'padding:14px 16px;border-radius:16px;opacity:0;',
 			'background:var(--surface-glass,rgba(20,20,22,0.72));backdrop-filter:blur(18px) saturate(1.4);',
 			'-webkit-backdrop-filter:blur(18px) saturate(1.4);',

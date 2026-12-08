@@ -18,6 +18,7 @@ import {
 	failureCopy,
 	attachViewerGuard,
 	noteViewerModel,
+	whenModelShown,
 } from '../src/forge-viewer/viewer-guard.js';
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -363,5 +364,105 @@ describe('attachViewerGuard', () => {
 		release();
 		await flush();
 		expect(m.shell.classList.contains('has-load-error')).toBe(false);
+	});
+});
+
+// Forge celebrates a finished model (confetti, the "Your first 3D creation"
+// card, the "what now?" card) off the done signal. Measured on /forge on
+// 2026-12-08: that signal fired the moment `src` was set, so a model whose file
+// 404'd got confetti over "This model file is not there". whenModelShown says
+// whether the person actually got to see the model.
+describe('whenModelShown', () => {
+	let m;
+	beforeEach(() => {
+		m = mountViewer();
+	});
+	afterEach(() => {
+		m.dom.window.close();
+	});
+
+	const attach = (opts = {}) =>
+		attachViewerGuard({ viewer: m.viewer, shell: m.shell, win: m.win, webglAvailable: true, stallMs: 45_000, ...opts });
+	const show = (src, downloadUrl = src) => {
+		noteViewerModel(m.viewer, { src, downloadUrl });
+		m.viewer.setAttribute('src', src);
+	};
+	const outcome = (p) => {
+		const box = { value: 'pending' };
+		p.then((v) => (box.value = v));
+		return box;
+	};
+
+	it('is true once a complete model has loaded', async () => {
+		attach({ fetchImpl: rangeFetch(glbBytes({ binBytes: 4096 })) });
+		show('https://three.ws/cdn/ok.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		await flush();
+		expect(shown.value).toBe('pending');
+		fire(m.viewer, 'load', {});
+		await flush();
+		expect(shown.value).toBe(true);
+	});
+
+	it('is false when the file is not there', async () => {
+		attach({ fetchImpl: rangeFetch(new Uint8Array(), { status: 404 }) });
+		show('https://three.ws/cdn/gone.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		fire(m.viewer, 'error', { type: 'loadfailure', sourceError: new Error('x') });
+		await flush();
+		expect(shown.value).toBe(false);
+	});
+
+	it('is false for a truncated file model-viewer rendered anyway', async () => {
+		const cut = glbBytes({ binBytes: 4096 }).slice(0, 600);
+		attach({ fetchImpl: rangeFetch(cut, { fullSize: cut.length }) });
+		show('https://three.ws/cdn/cut.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		fire(m.viewer, 'load', {});
+		await flush();
+		expect(shown.value).toBe(false);
+	});
+
+	it('waits through the silent fallback to the original and is true when that loads', async () => {
+		attach({ fetchImpl: rangeFetch(glbBytes({ binBytes: 4096 })) });
+		show('https://three.ws/cdn/a.web.glb', 'https://three.ws/cdn/a.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		fire(m.viewer, 'error', { type: 'loadfailure', sourceError: new Error('x') });
+		await flush();
+		expect(m.viewer.getAttribute('src')).toBe('https://three.ws/cdn/a.glb');
+		expect(shown.value).toBe('pending');
+		fire(m.viewer, 'load', {});
+		await flush();
+		expect(shown.value).toBe(true);
+	});
+
+	it('is false when the next model replaces it before it loads', async () => {
+		attach({ fetchImpl: rangeFetch(glbBytes({ binBytes: 4096 })) });
+		show('https://three.ws/cdn/old.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		await flush();
+		show('https://three.ws/cdn/new.glb');
+		await flush();
+		expect(shown.value).toBe(false);
+	});
+
+	it('is false on a device that cannot show 3D at all', async () => {
+		attach({ fetchImpl: rangeFetch(glbBytes()), webglAvailable: false });
+		show('https://three.ws/cdn/a.glb');
+		const shown = outcome(whenModelShown(m.viewer));
+		await flush();
+		expect(shown.value).toBe(false);
+	});
+
+	it('without a guard, follows the viewer\'s own load and error events', async () => {
+		show('https://three.ws/cdn/plain.glb');
+		const ok = outcome(whenModelShown(m.viewer));
+		fire(m.viewer, 'load', {});
+		await flush();
+		expect(ok.value).toBe(true);
+		const bad = outcome(whenModelShown(m.viewer));
+		fire(m.viewer, 'error', { type: 'loadfailure' });
+		await flush();
+		expect(bad.value).toBe(false);
 	});
 });

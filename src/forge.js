@@ -26,7 +26,7 @@ import {
 import { showSharePanel } from './shared/share.js';
 import { guardSketchFile } from './forge-studio/sketch-guard.js';
 import { stampGlbAttribution } from './shared/glb-attribution.js';
-import { attachViewerGuard, noteViewerModel } from './forge-viewer/viewer-guard.js';
+import { attachViewerGuard, noteViewerModel, whenModelShown } from './forge-viewer/viewer-guard.js';
 import { attachViewerControls, homePolarFor } from './forge-viewer/viewer-controls.js';
 import { exportFileName, prepareGlbDownload } from './forge-export-files.js';
 import {
@@ -2983,12 +2983,19 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 			},
 		}),
 	);
-	document.dispatchEvent(
-		new CustomEvent('tws:feature-done', {
-			// `opened`: a share link or gallery card, not a fresh generation.
-			detail: { feature: 'forge', opened, model: { glbUrl, label } },
-		}),
-	);
+	// The done signal drives the confetti, the first-creation card and the
+	// "what now?" card, so it waits until the model is actually on screen: a
+	// file that 404s or arrives cut short gets the viewer's failure panel, not
+	// a celebration over it.
+	whenModelShown(els.viewer).then((shown) => {
+		if (!shown) return;
+		document.dispatchEvent(
+			new CustomEvent('tws:feature-done', {
+				// `opened`: a share link or gallery card, not a fresh generation.
+				detail: { feature: 'forge', opened, model: { glbUrl, label } },
+			}),
+		);
+	});
 	if (els.forgeShareBtn) {
 		els.forgeShareBtn.dataset.sharePrompt = label;
 	}

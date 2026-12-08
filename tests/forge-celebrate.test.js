@@ -50,4 +50,24 @@ describe('forge-celebrate', () => {
 		expect(localStorage.getItem('tws:first-forge-celebrated')).toBeNull();
 		expect(finish({ feature: 'forge', model: { glbUrl: 'https://three.ws/cdn/c.glb', label: 'a mug' } })).not.toBeNull();
 	});
+
+	it('is only told about a model the Forge viewer actually showed', () => {
+		// 2026-12-08: src/forge.js sent the done signal as soon as it set the
+		// viewer's src, so a model whose file 404'd got confetti and this card
+		// over "This model file is not there".
+		const forge = fs.readFileSync(path.resolve(__dirname, '../src/forge.js'), 'utf8');
+		const sends = [...forge.matchAll(/new CustomEvent\('tws:feature-done'/g)];
+		expect(sends).toHaveLength(1);
+		const before = forge.slice(Math.max(0, sends[0].index - 400), sends[0].index);
+		expect(before).toMatch(/whenModelShown\(els\.viewer\)\.then\(\(shown\) => \{\s*if \(!shown\) return;/);
+	});
+
+	it('keeps the card wide enough to read on a phone', () => {
+		mount();
+		finish({ feature: 'forge', model: { glbUrl: 'https://three.ws/cdn/d.glb', label: 'a vase' } });
+		const css = document.getElementById('twfc-styles').textContent;
+		const card = css.match(/\.twfc-card\{[^}]*\}/)[0];
+		expect(card).toContain('width:max-content');
+		expect(card).toContain('max-width:min(440px,calc(100vw - 32px))');
+	});
 });

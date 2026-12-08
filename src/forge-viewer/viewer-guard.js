@@ -268,6 +268,32 @@ export function noteViewerModel(viewer, info) {
 }
 
 /**
+ * Whether the person actually got to see the model the page just set: true
+ * once it has loaded (and, for a remote file, passed the truncation check),
+ * false when the guard shows a failure panel or the next model replaces it
+ * first. The silent fallback to the original keeps it waiting. Anything that
+ * celebrates a finished model waits on this, never on setting `src`.
+ * @param {Element} viewer
+ * @returns {Promise<boolean>}
+ */
+export function whenModelShown(viewer) {
+	if (!viewer) return Promise.resolve(false);
+	const guard = guards.get(viewer);
+	if (guard) return guard.whenShown();
+	return new Promise((resolve) => {
+		const done = (shown) => {
+			viewer.removeEventListener('load', onLoad);
+			viewer.removeEventListener('error', onError);
+			resolve(shown);
+		};
+		const onLoad = () => done(true);
+		const onError = () => done(false);
+		viewer.addEventListener('load', onLoad);
+		viewer.addEventListener('error', onError);
+	});
+}
+
+/**
  * Watch a <model-viewer> and keep its failure panel truthful.
  * @param {{ viewer: Element, shell: Element, win?: Window, fetchImpl?: typeof fetch, webglAvailable?: boolean, stallMs?: number }} opts
  * @returns {{ sync: () => void, retry: () => void, failure: () => string|null, destroy: () => void }}
@@ -289,7 +315,36 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 		failureCtx: null,
 		stallTimer: 0,
 		restoreCleanup: null,
+		shown: false,
+		waiters: [],
 	};
+
+	// whenModelShown() callers, each waiting on one model (its note's src).
+	const targetSrc = () => notes.get(viewer)?.src || currentSrc();
+	function settle(src, shown) {
+		state.waiters = state.waiters.filter((w) => {
+			if (w.src !== src) return true;
+			w.resolve(shown);
+			return false;
+		});
+	}
+	function settleReplaced() {
+		const live = state.entry?.src;
+		state.waiters = state.waiters.filter((w) => {
+			if (w.src === live) return true;
+			w.resolve(false);
+			return false;
+		});
+	}
+	function whenShown() {
+		const src = targetSrc();
+		if (!src) return Promise.resolve(false);
+		if (state.entry?.src === src && state.src) {
+			if (state.shown) return Promise.resolve(true);
+			if (state.failure && state.failure !== 'context-lost') return Promise.resolve(false);
+		}
+		return new Promise((resolve) => state.waiters.push({ src, resolve }));
+	}
 
 	const currentSrc = () => viewer.getAttribute('src') || '';
 
@@ -333,6 +388,8 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 		if (!src) return;
 		const prev = state.entry;
 		state.entry = entryFor(src);
+		if (state.entry !== prev) state.shown = false;
+		settleReplaced();
 		if (state.failure !== 'no-webgl' || prev?.src !== state.entry.src) clearFailure();
 		if (!hasWebgl) {
 			render('no-webgl');
@@ -347,6 +404,7 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 		const entry = state.entry || entryFor(currentSrc());
 		state.failure = kind;
 		state.failureCtx = ctx;
+		if (kind !== 'context-lost' && entry.src) settle(entry.src, false);
 		shell.dataset.viewerFailure = kind;
 		shell.classList.add('has-load-error');
 		shell.classList.remove('is-loading');
@@ -440,7 +498,12 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 		state.loaded = true;
 		shell.classList.remove('is-loading');
 		if (state.failure && state.failure !== 'context-lost') clearFailure();
-		checkIntegrity();
+		const token = state.token;
+		checkIntegrity().then(() => {
+			if (token !== state.token || !state.loaded || state.failure) return;
+			state.shown = true;
+			if (state.entry?.src) settle(state.entry.src, true);
+		});
 	}
 
 	function onProgress() {
@@ -475,6 +538,7 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 	const api = {
 		sync,
 		retry,
+		whenShown,
 		failure: () => state.failure,
 		destroy() {
 			observer.disconnect();
