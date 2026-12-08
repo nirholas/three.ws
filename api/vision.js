@@ -46,7 +46,8 @@ const DEFAULT_PROMPT =
 	'Describe this 3D model or avatar render in two sentences: subject, style, and notable details. Be concrete and concise.';
 
 function isAcceptedImageType(ct) {
-	const type = String(ct || '').split(';')[0].trim().toLowerCase();
+	let type = String(ct || '').split(';')[0].trim().toLowerCase();
+	if (type === 'image/jpg') type = 'image/jpeg';
 	return ACCEPTED_TYPES.includes(type) ? type : null;
 }
 
@@ -99,9 +100,20 @@ export default wrap(async function handler(req, res) {
 			if (typeof body.imageUrl === 'string' && body.imageUrl.trim()) {
 				imageUrl = body.imageUrl.trim();
 			} else if (typeof body.image === 'string' && body.image) {
-				const dataUri = body.image.match(/^data:(image\/[a-z+]+);base64,(.*)$/i);
+				const dataUri = body.image.match(/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i);
 				imageBase64 = dataUri ? dataUri[2] : body.image.replace(/^data:[^,]*,/, '');
-				mimeType = dataUri ? dataUri[1].toLowerCase() : (isAcceptedImageType(body.imageType) || 'image/jpeg');
+				// The named type has to be one the lanes decode. An svg, heic or avif
+				// used to go down the whole chain and come back as ten 415s.
+				const named = dataUri ? dataUri[1] : (typeof body.imageType === 'string' && body.imageType.trim()) || '';
+				if (named && /^image\//i.test(named) && !isAcceptedImageType(named)) {
+					return error(
+						res,
+						415,
+						'unsupported_media_type',
+						`Unsupported image type "${named.split(';')[0].trim()}". Send image/jpeg, image/png, image/webp, or image/gif.`,
+					);
+				}
+				mimeType = isAcceptedImageType(named) || 'image/jpeg';
 			} else {
 				return error(res, 400, 'bad_request', 'image (base64/data URI) or imageUrl is required');
 			}
@@ -176,7 +188,10 @@ export default wrap(async function handler(req, res) {
 		// 502 here left no trace in the logs (2026-11-25: 25 failures, none
 		// attributable to a lane).
 		if (status >= 500) {
-			console.warn(`[vision] ${status} ${e?.code || 'upstream_error'}: ${String(e?.message || 'unknown error').slice(0, 300)}.${summary}`);
+			// One line: a provider's pretty-printed JSON body would otherwise split
+			// the entry, leaving the Chain summary in a log entry of its own.
+			const reason = String(e?.message || 'unknown error').replace(/\s+/g, ' ').slice(0, 300);
+			console.warn(`[vision] ${status} ${e?.code || 'upstream_error'}: ${reason}.${summary}`);
 		}
 		return error(
 			res,

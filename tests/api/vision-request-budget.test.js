@@ -22,6 +22,8 @@ const state = {
 	describeCalls: [],
 	// When set, describeImage rejects with it (a whole-chain failure).
 	describeError: null,
+	// The parsed JSON body the mocked readJson returns.
+	body: null,
 };
 
 vi.mock('../../api/_lib/auth.js', () => ({
@@ -56,7 +58,7 @@ vi.mock('../../api/_lib/http.js', async (importOriginal) => {
 		...actual,
 		readJson: vi.fn(async () => {
 			vi.advanceTimersByTime(state.readDelayMs);
-			return { image: 'aGVsbG8=', imageType: 'image/png' };
+			return state.body || { image: 'aGVsbG8=', imageType: 'image/png' };
 		}),
 	};
 });
@@ -92,6 +94,7 @@ beforeEach(() => {
 	state.readDelayMs = 0;
 	state.describeCalls = [];
 	state.describeError = null;
+	state.body = null;
 	vi.useFakeTimers();
 	vi.restoreAllMocks();
 });
@@ -149,5 +152,39 @@ describe('/api/vision request budget', () => {
 		const r = await invoke();
 		expect(r.status).toBe(400);
 		expect(warn.mock.calls.filter((c) => String(c[0]).startsWith('[vision]'))).toEqual([]);
+	});
+
+	// Production 2026-12-08: inline images labelled image/svg+xml went down the
+	// whole chain and every lane answered 415. The raw-body path already refused
+	// those types; the JSON data URI path trusted whatever subtype it named.
+	it('refuses a data URI image type no lane accepts, before any lane runs', async () => {
+		state.body = { image: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' };
+		const r = await invoke();
+		expect(r.status).toBe(415);
+		expect(r.body.error).toBe('unsupported_media_type');
+		expect(state.describeCalls).toHaveLength(0);
+	});
+
+	it('refuses an imageType no lane accepts', async () => {
+		state.body = { image: 'aGVsbG8=', imageType: 'image/heic' };
+		const r = await invoke();
+		expect(r.status).toBe(415);
+		expect(state.describeCalls).toHaveLength(0);
+	});
+
+	// A provider body with newlines split the operator line across several log
+	// entries, so the lane chain landed in a different entry from the [vision]
+	// prefix and log searches for it found only "openai vision 429: {".
+	it('keeps the operator log line on one line', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		state.describeError = Object.assign(new Error('openai vision 429: {\n  "error": {\n    "code": "billing"'), {
+			status: 502,
+			code: 'rate_limited',
+			lanes: [{ provider: 'openai', status: 429 }],
+		});
+		await invoke();
+		const line = warn.mock.calls.map((c) => c.join(' ')).find((l) => l.startsWith('[vision]'));
+		expect(line).not.toMatch(/\n/);
+		expect(line).toContain('openai=429');
 	});
 });

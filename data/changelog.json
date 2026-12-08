@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Image descriptions say when the image itself is the problem",
+			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
+			"tags": ["fix"],
+			"link": "/docs/api-reference"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port",
 			"summary": "Forge for desktop runs its 3D engine on your own computer, on the same port Modly uses. The engine already demanded a secret only the app knows, and now it also turns away any request that comes from another website before the request does anything, so no site you visit can change its settings or start a job. On three.ws/forge, the Use your GPU panel used to say Modly was not running when Forge for desktop was open on that port. It now says another app is using the port and that it does not accept web pages, and tells you to generate in the desktop app or quit it and start Modly. The Forge for desktop guide now lists the builds that really exist (Windows and Linux, with macOS from source), the system requirements, how to check a download's checksum, and how the local engine keeps websites out.",
 			"tags": [

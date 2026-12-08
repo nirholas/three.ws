@@ -823,6 +823,11 @@ export async function describeImage({
 			// deadline) on every request until someone notices.
 			const authFault = st === 401 || st === 403 || st === 402 || st === 410;
 			const hostThrottled = st === 429 && isHostWideThrottle(body);
+			// 415/422 is the model judging THIS image (a format it cannot decode,
+			// media it could not fetch), not the lane's health. Cooling on it let
+			// one caller's unusable image push a working lane to the back of the
+			// chain for everyone else.
+			const imageVerdict = IMAGE_REJECTED_STATUSES.has(st);
 			// A 429 is normally about the HOST and the account behind it: every model
 			// served there is throttled by the same quota, so both the bench and the
 			// in-request skip cover every sibling rung. The exception is a 429 a
@@ -830,11 +835,13 @@ export async function describeImage({
 			// Everything else stays lane-scoped, because NIM answers a per-model fault with a 403 (model not enabled for this account) or a
 			// 500 just as readily as a host-level one, and benching a working twin
 			// on that guess would cost the chain its redundancy.
-			coolLane(order, p, {
-				seconds: authFault ? AUTH_COOLDOWN_SECONDS : VISION_LANE_COOLDOWN_SECONDS,
-				reason: authFault ? 'auth' : 'health',
-				hostWide: hostThrottled,
-			});
+			if (!imageVerdict) {
+				coolLane(order, p, {
+					seconds: authFault ? AUTH_COOLDOWN_SECONDS : VISION_LANE_COOLDOWN_SECONDS,
+					reason: authFault ? 'auth' : 'health',
+					hostWide: hostThrottled,
+				});
+			}
 			if (hostThrottled) sickHosts.add(laneHost(p));
 			attempts.push({ provider: p.name, model: p.model || null, status: st, detail: body.slice(0, 160) });
 			lastErr = Object.assign(
@@ -893,7 +900,38 @@ export async function describeImage({
 			accepted,
 		};
 	}
+	if (lastErr?.code !== 'deadline_exceeded' && chainRejectedImage(attempts)) {
+		const verdicts = attempts.filter((a) => IMAGE_REJECTED_STATUSES.has(a.status) || a.status === 400);
+		lastErr = Object.assign(
+			new Error(
+				`Every vision model that read this image rejected it (${verdicts
+					.map((a) => `${a.provider} ${a.status}`)
+					.join(', ')}: ${verdicts[0].detail.slice(0, 120)}). Send a JPEG, PNG, WebP or GIF, as base64 or a publicly reachable imageUrl.`,
+			),
+			{ status: 422, code: 'image_rejected' },
+		);
+	}
 	throw Object.assign(lastErr || new VisionUnavailableError(), { lanes: attempts });
+}
+
+// Statuses a vision lane uses to say the image itself is unusable.
+const IMAGE_REJECTED_STATUSES = new Set([413, 415, 422]);
+// Statuses that say the lane could not serve anything right now (key, billing,
+// retired model, throttle), which tell us nothing about the image.
+const LANE_UNAVAILABLE_STATUSES = new Set([401, 402, 403, 404, 410, 429]);
+
+/**
+ * True when the whole chain failed because of the image: at least one lane
+ * answered 413/415/422, every other lane that read the request answered one of
+ * those or a 400, and the rest were unavailable. A 5xx, an unreachable host or
+ * a rejected reply anywhere means a lane might have answered, so the failure
+ * stays an outage.
+ */
+export function chainRejectedImage(attempts) {
+	if (!attempts.some((a) => IMAGE_REJECTED_STATUSES.has(a.status))) return false;
+	return attempts.every(
+		(a) => IMAGE_REJECTED_STATUSES.has(a.status) || a.status === 400 || LANE_UNAVAILABLE_STATUSES.has(a.status),
+	);
 }
 
 // Convenience: describeImage with "parseable JSON" as the acceptance test. VLMs
