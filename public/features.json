@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T06:49:01.158Z",
+	"generated_at": "2026-12-08T08:37:40.060Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1288,6 +1288,18 @@
 					"showcase": false,
 					"priority": 0.5,
 					"job": "explore"
+				},
+				{
+					"path": "/demos/multilingual-avatar",
+					"title": "One line, every language, one face",
+					"description": "Type a line and hear one avatar say it in nine languages, each in an NVIDIA voice of that language, checked by back-translation before it is spoken, with the mouth following every one. Export a clip per language.",
+					"added": "2026-12-08",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": "explore"
 				}
 			]
 		},
@@ -1553,6 +1565,18 @@
 					"title": "Forge Workflows: Chain 3D Tools into One Run",
 					"description": "A visual workflow builder for the Forge. Link a prompt or a photo to any live 3D engine, then remesh, rig, segment, restyle or make it game-ready, preview it inline, export the GLB and save it to your library, all in one run. Batch many prompts with ForEach, re-run from a failed step without redoing the rest, or generate on your own GPU with Modly. Starts from four templates.",
 					"added": "2026-10-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/forge/kit",
+					"title": "Scene Kit: A Set of 3D Objects from One Idea",
+					"description": "Describe one scene and get a matched set of 3D objects. Nemotron on NVIDIA NIM proposes 4 to 12 objects with a shared style and real sizes; you edit the list; the free Forge lane builds them one at a time, always behind anyone waiting for a single model. Download every GLB, a zip, one OpenUSD stage that lays them out on a ground plane, and a Blender script that imports the same layout.",
+					"added": "2026-12-08",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -6396,6 +6420,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/scene-kit",
+					"title": "Docs · Scene kit",
+					"description": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
+					"added": "2026-12-08",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
 					"path": "/docs/forge-workflows",
 					"title": "Docs · Forge Workflows",
 					"description": "How Forge Workflows chains Forge tools into one repeatable run: the visual node editor, the four starter templates (photo to 3D, text to rigged character, batch photos to library, photo to game asset), resuming from a failed node, and how it differs from Workbench.",
@@ -6796,6 +6832,18 @@
 					"title": "Docs · Lipsync",
 					"description": "Two in-browser lipsync demos: TTS-driven mouth animation and live-mic viseme detection, both driving an avatar's viseme morph targets in real time.",
 					"added": "2026-07-18",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/multilingual-avatar",
+					"title": "Docs · Multilingual talking avatar",
+					"description": "Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.",
+					"added": "2026-12-08",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -7960,6 +8008,18 @@
 					"title": "Docs · three.ws with Google ADK",
 					"description": "Connect a Google Agent Development Kit agent to the free three.ws 3D studio over MCPToolset: discover the tool catalog, forge and rig models, and run a full LlmAgent conversation. Nothing to pay; making or rigging a model takes a free three.ws account's API key.",
 					"added": "2026-10-13",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/nemoclaw",
+					"title": "Docs · three.ws in NVIDIA NemoClaw",
+					"description": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
+					"added": "2026-12-08",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

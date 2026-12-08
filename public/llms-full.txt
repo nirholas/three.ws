@@ -633,6 +633,12 @@ Indexable: no (excluded from sitemap)
 
 Fourteen prototypes exploring how a 3D agent physically inhabits a web page: real gravity, page elements as the playground, and the agent reacting to scroll, clicks, and the cursor.
 
+### One line, every language, one face
+
+URL: https://three.ws/demos/multilingual-avatar
+
+Type a line and hear one avatar say it in nine languages, each in an NVIDIA voice of that language, checked by back-translation before it is spoken, with the mouth following every one. Export a clip per language.
+
 ## Build
 
 Create and customize an agent.
@@ -3451,6 +3457,12 @@ URL: https://three.ws/docs/lipsync
 
 Two in-browser lipsync demos: TTS-driven mouth animation and live-mic viseme detection, both driving an avatar's viseme morph targets in real time.
 
+### Docs · Multilingual talking avatar
+
+URL: https://three.ws/docs/multilingual-avatar
+
+Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.
+
 ### Docs · Talking-avatar clips (Make a clip)
 
 URL: https://three.ws/docs/talking-avatar-clips
@@ -4032,6 +4044,12 @@ URL: https://three.ws/docs/ai-sdk
 URL: https://three.ws/docs/google-adk
 
 Connect a Google Agent Development Kit agent to the free three.ws 3D studio over MCPToolset: discover the tool catalog, forge and rig models, and run a full LlmAgent conversation. Nothing to pay; making or rigging a model takes a free three.ws account's API key.
+
+### Docs · three.ws in NVIDIA NemoClaw
+
+URL: https://three.ws/docs/nemoclaw
+
+Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.
 
 ### Docs · AR in ChatGPT
 

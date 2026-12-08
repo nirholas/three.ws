@@ -931,6 +931,14 @@
 					"changefreq": "weekly",
 					"indexable": false,
 					"added": "2026-08-14"
+				},
+				{
+					"path": "/demos/multilingual-avatar",
+					"title": "One line, every language, one face",
+					"description": "Type a line and hear one avatar say it in nine languages, each in an NVIDIA voice of that language, checked by back-translation before it is spoken, with the mouth following every one. Export a clip per language.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-08"
 				}
 			]
 		},
@@ -4701,6 +4709,14 @@
 					"added": "2026-07-18"
 				},
 				{
+					"path": "/docs/multilingual-avatar",
+					"title": "Docs · Multilingual talking avatar",
+					"description": "Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-08"
+				},
+				{
 					"path": "/docs/talking-avatar-clips",
 					"title": "Docs · Talking-avatar clips (Make a clip)",
 					"description": "Turn an avatar and a line of text, or an uploaded recording, into a shareable MP4 of that avatar saying it: NVIDIA Magpie voice, Audio2Face-3D lip sync, rendered and encoded in your browser.",
@@ -5387,6 +5403,12 @@
 					"title": "Docs · three.ws with Google ADK",
 					"description": "Connect a Google Agent Development Kit agent to the free three.ws 3D studio over MCPToolset: discover the tool catalog, forge and rig models, and run a full LlmAgent conversation. Nothing to pay; making or rigging a model takes a free three.ws account's API key.",
 					"added": "2026-10-13"
+				},
+				{
+					"path": "/docs/nemoclaw",
+					"title": "Docs · three.ws in NVIDIA NemoClaw",
+					"description": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
+					"added": "2026-12-08"
 				},
 				{
 					"path": "/docs/chatgpt-ar",
