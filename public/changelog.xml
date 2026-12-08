@@ -487,6 +487,14 @@
 			<description>Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with &quot;Camera access is blocked&quot; before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.</description>
 		</item>
 		<item>
+			<title>The Workbench batch list stays readable on a phone</title>
+			<link>https://three.ws/workbench</link>
+			<guid isPermaLink="false">2026-12-08:The Workbench batch list stays readable on a phone</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On a phone the Batch drawer squeezed its list of items down to a sliver under the box where you type your ideas, so you could not see an item's state or reach its Open and GLB buttons. The list now keeps its full height and the drawer scrolls as one panel, with its title and its New batch and Download all buttons pinned in view. On touch screens the GLB download is now the same full-size target as Open beside it.</description>
+		</item>
+		<item>
 			<title>Webcam sign input gets a word mode, ready for its model</title>
 			<link>https://three.ws/docs/sign-language</link>
 			<guid isPermaLink="false">2026-12-08:Webcam sign input gets a word mode, ready for its model</guid>

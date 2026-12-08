@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T10:47:01.359Z",
+	"generated_at": "2026-12-08T10:49:41.532Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -623,6 +623,16 @@
 			"title": "The webcam sign demo and the chat's sign button can open your camera again",
 			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
 			"link": "/sign-language",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The Workbench batch list stays readable on a phone",
+			"summary": "On a phone the Batch drawer squeezed its list of items down to a sliver under the box where you type your ideas, so you could not see an item's state or reach its Open and GLB buttons. The list now keeps its full height and the drawer scrolls as one panel, with its title and its New batch and Download all buttons pinned in view. On touch screens the GLB download is now the same full-size target as Open beside it.",
+			"link": "/workbench",
 			"tags": [
 				"fix"
 			]

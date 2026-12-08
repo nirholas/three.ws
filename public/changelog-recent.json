@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T10:41:10.259Z",
+	"generated_at": "2026-12-08T10:49:41.904Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5037,
+	"total": 5038,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -511,7 +511,7 @@
 			"date": "2026-12-08",
 			"type": "update",
 			"title": "The Forge viewer is easier to use from the keyboard and with a screen reader",
-			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview.",
+			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview. The format menu beside Download GLB now closes as soon as you Tab away from it, instead of staying open over the button you moved to. The rigging timer is easier to read, and the name and Claim links on a walking companion are now big enough to hit reliably.",
 			"link": "/forge",
 			"tags": [
 				"fix"
@@ -626,6 +626,16 @@
 			"title": "The webcam sign demo and the chat's sign button can open your camera again",
 			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
 			"link": "/sign-language",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The Workbench batch list stays readable on a phone",
+			"summary": "On a phone the Batch drawer squeezed its list of items down to a sliver under the box where you type your ideas, so you could not see an item's state or reach its Open and GLB buttons. The list now keeps its full height and the drawer scrolls as one panel, with its title and its New batch and Download all buttons pinned in view. On touch screens the GLB download is now the same full-size target as Open beside it.",
+			"link": "/workbench",
 			"tags": [
 				"fix"
 			]
@@ -1557,16 +1567,6 @@
 			"title": "Docs · Closed products",
 			"summary": "The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.",
 			"link": "/docs/closed-products",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Docs · OpenUSD in the browser",
-			"summary": "Open, inspect, edit and re-export OpenUSD stages at /usd: layer stack, variants, measuring, USDZ and GLB export, usdchecker validation and the inspect_openusd MCP tool.",
-			"link": "/docs/openusd-in-the-browser",
 			"tags": [
 				"launch"
 			]

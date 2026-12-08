@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The Workbench batch list stays readable on a phone",
+			"summary": "On a phone the Batch drawer squeezed its list of items down to a sliver under the box where you type your ideas, so you could not see an item's state or reach its Open and GLB buttons. The list now keeps its full height and the drawer scrolls as one panel, with its title and its New batch and Download all buttons pinned in view. On touch screens the GLB download is now the same full-size target as Open beside it.",
+			"tags": ["fix"],
+			"link": "/workbench"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The Forge health check now fails when text prompts get no reference image",
 			"summary": "The Forge's automatic end-to-end check now walks the same path a typed prompt takes, and it fails when the step that paints the reference image breaks, even if a 3D model still comes back from a lane that needs no image. That was the gap on 2026-11-26, when text prompts failed for hours and the check stayed green. Every run is recorded as passed, passed on a named fallback, throttled or failed (with the step, the provider and its answer). A failure, or a pass that only worked because the last image provider answered, reaches the team straight away. The check now runs twice a day and alternates a photo upload with an editing tool in the evening. Its test models stay out of the public galleries and out of the success numbers that decide which engines are trusted, and are deleted after each run.",
 			"tags": [

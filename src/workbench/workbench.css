@@ -636,7 +636,13 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 /* batch queue drawer (src/workbench/batch.js). It reuses the history drawer
    shell, so every inner rule is scoped under .wb-batch to win over the
    history row styles. */
-.wb-batch { width: 340px; max-height: min(580px, 88%); }
+.wb-batch { width: 340px; max-height: min(580px, 88%); overflow-y: auto; overscroll-behavior: contain; }
+/* The drawer is the one scroller: the item list never shrinks (on a short
+   phone panel it used to collapse to a sliver under the compose box), and the
+   header and the footer actions stay pinned while the rows scroll. */
+.wb-batch header, .wb-batch-foot { position: sticky; z-index: 1; background: var(--wb-panel-2); }
+.wb-batch header { top: 0; }
+.wb-batch-foot { bottom: 0; }
 .wb-batch [hidden] { display: none !important; }
 .wb-batch:focus { outline: none; }
 .wb-batch header { gap: 10px; }
@@ -687,7 +693,7 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 .wb-batch-notice { display: grid; gap: 8px; margin: 8px 12px 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--wb-warn) 40%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--wb-warn) 8%, transparent); }
 .wb-batch-notice p { margin: 0; font-size: 11px; line-height: 1.45; }
 .wb-batch-notice .wb-btn { justify-self: start; height: 28px; }
-.wb-batch .wb-batch-list { list-style: none; margin: 0; padding: 8px 6px 6px; overflow-y: auto; display: grid; gap: 4px; }
+.wb-batch .wb-batch-list { list-style: none; margin: 0; padding: 8px 6px 6px; display: grid; gap: 4px; flex: none; overflow: visible; }
 .wb-batch .wb-batch-item {
 	position: relative;
 	display: grid;
@@ -742,6 +748,11 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 .wb-batch .wb-batch-act:hover { border-color: var(--wb-ink-faint); background: var(--wb-accent-soft); }
 .wb-batch .wb-batch-act:focus-visible { outline: 2px solid var(--wb-accent-hi); outline-offset: 1px; background: var(--wb-accent-soft); }
 .wb-batch .wb-batch-act:active { transform: translateY(1px); }
+/* public/mobile.css gives touch-screen buttons a 44px floor; the GLB download
+   is a link, so give it the same target or it sits half height beside Open. */
+@media (hover: none) and (pointer: coarse) {
+	.wb-batch a.wb-batch-act { min-height: 44px; min-width: 44px; justify-content: center; }
+}
 .wb-batch .wb-batch-act.is-quiet { color: var(--wb-ink-dim); }
 .wb-batch .wb-batch-act.is-quiet:hover { color: var(--wb-err); border-color: var(--wb-err); background: transparent; }
 .wb-batch .wb-batch-act:disabled { opacity: 0.55; cursor: progress; transform: none; }
