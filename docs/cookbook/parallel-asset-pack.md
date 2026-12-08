@@ -161,4 +161,5 @@ machine. Useful for picking a triangle budget before you commit to one.
 - **The single-model client this builds on** → [Text to 3D from the command line](/cookbook/text-to-3d-cli)
 - **The same pipeline, no install** → [Pipeline Studio](/cookbook/pipeline)
 - **Let a model choose the prompts** → [A self-correcting 3D collectible set](/cookbook/self-correcting-3d)
+- **One idea in, a matched set out, no code** → [Scene kit](/forge/kit): Nemotron proposes the objects in one shared style and at real sizes, you edit the list, and the free lane builds them one at a time, then hands you a zip, an OpenUSD stage and a Blender script ([how it works](/docs/scene-kit))
 - **The full endpoint reference** → [3D API docs](/docs/3d-api)

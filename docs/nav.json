@@ -130,6 +130,10 @@
 					"path": "forge"
 				},
 				{
+					"label": "Scene kit (a matched set of objects from one idea)",
+					"path": "scene-kit"
+				},
+				{
 					"label": "Anatomy (machines as interactive cutaways)",
 					"path": "anatomy"
 				},

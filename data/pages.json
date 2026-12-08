@@ -4421,6 +4421,14 @@
 					"added": "2026-11-11"
 				},
 				{
+					"path": "/docs/scene-kit",
+					"title": "Docs · Scene kit",
+					"description": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-08"
+				},
+				{
 					"path": "/docs/forge-workflows",
 					"title": "Docs · Forge Workflows",
 					"description": "How Forge Workflows chains Forge tools into one repeatable run: the visual node editor, the four starter templates (photo to 3D, text to rigged character, batch photos to library, photo to game asset), resuming from a failed node, and how it differs from Workbench.",
