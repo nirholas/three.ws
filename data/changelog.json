@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Launch pages load their receipt with far fewer chain reads",
+			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
+			"tags": ["fix"],
+			"link": "/launches"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Image descriptions say when the image itself is the problem",
 			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
 			"tags": ["fix"],
