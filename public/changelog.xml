@@ -383,6 +383,14 @@
 			<description>On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.</description>
 		</item>
 		<item>
+			<title>The Forge downloads less on open and no longer stutters when a model appears</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:The Forge downloads less on open and no longer stutters when a model appears</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Opening the Forge without a Solana wallet no longer downloads the wallet code in the background: it loads when you press Connect, so a visitor with nothing to restore saves about 440 KB. The price line under Generate now asks for its quote once instead of four times per visit. When a model finishes, its materialize effect prepares its shaders in parallel before the first frame, and the creation's preview image is captured without freezing the page, which together took about a second of stutter off every generation in our measurements.</description>
+		</item>
+		<item>
 			<title>The Forge health check now fails when text prompts get no reference image</title>
 			<link>https://three.ws/forge</link>
 			<guid isPermaLink="false">2026-12-08:The Forge health check now fails when text prompts get no reference image</guid>

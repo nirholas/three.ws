@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T10:49:41.904Z",
+	"generated_at": "2026-12-08T11:01:16.286Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5038,
+	"total": 5039,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -494,6 +494,16 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The Forge downloads less on open and no longer stutters when a model appears",
+			"summary": "Opening the Forge without a Solana wallet no longer downloads the wallet code in the background: it loads when you press Connect, so a visitor with nothing to restore saves about 440 KB. The price line under Generate now asks for its quote once instead of four times per visit. When a model finishes, its materialize effect prepares its shaders in parallel before the first frame, and the creation's preview image is captured without freezing the page, which together took about a second of stutter off every generation in our measurements.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1557,16 +1567,6 @@
 			"title": "Docs · 3D agents on Elysium",
 			"summary": "Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.",
 			"link": "/docs/elysium-agents",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Docs · Closed products",
-			"summary": "The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.",
-			"link": "/docs/closed-products",
 			"tags": [
 				"launch"
 			]
