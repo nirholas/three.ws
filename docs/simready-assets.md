@@ -25,5 +25,6 @@ Physics payloads (PhysX, MuJoCo, Newton variants) are not carried into the GLB; 
 
 ## Related
 
+- [Simulation-ready prop pack](./simready-prop-pack.md): three.ws's own CC0 counterpart to this dataset. Props generated on Forge, exported to OpenUSD with collision, mass and semantic labels, checked with the NVIDIA Asset Validator, and browsable at [/simready/props](https://three.ws/simready/props).
 - [Object library](./object-library.md)
 - [3D asset pipeline](./3d-asset-pipeline.md)
