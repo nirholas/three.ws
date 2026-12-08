@@ -29,6 +29,7 @@
 // before any record is read. scripts/lib/pq-backfill.mjs holds the per-record
 // safety rules.
 
+import { execFileSync } from 'node:child_process';
 import './lib/gcloud-path.mjs';
 import { PROJECT, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
 import { committedKeysDocument, readSeedVersion, seedSecretVersions, PQ_SEED_ENV, PQ_SEED_SECRET } from './lib/pq-attest-secret.mjs';
@@ -156,6 +157,18 @@ if (missingColumns.length) {
 			'  Apply migration 20261203120000_pq_cosignatures.sql first (npm run db:status, then npm run db:migrate).',
 	);
 	process.exit(1);
+}
+
+// While R2 refuses its credential the provenance envelopes live in the GCS
+// fallback bucket. Off Cloud Run, list and write it as the operator (gcloud):
+// this machine's metadata identity has no storage access on that bucket.
+if (r2.objectStorageConfigured() && process.env.STORAGE_FALLBACK_BUCKET && !process.env.K_SERVICE) {
+	const { useOperatorAccessToken } = await import('../api/_lib/gcp-auth.js');
+	try {
+		useOperatorAccessToken(execFileSync('gcloud', ['auth', 'print-access-token'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+	} catch (err) {
+		gcloudFailure(new Error(`gcloud auth print-access-token failed: ${String(err?.stderr || err?.message || err).trim().split('\n').pop()}`));
+	}
 }
 
 const storage = r2.objectStorageConfigured()
