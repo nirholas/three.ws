@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-08T07:09:42.526Z",
+	"generated_at": "2026-12-08T07:32:26.917Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "Docs · Scene kit",
+			"summary": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
+			"link": "/docs/scene-kit",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "launch",
@@ -44,6 +54,16 @@
 			"link": "/simready/props",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Avatars keep walking after a thinking gesture",
+			"summary": "An avatar set to walk, or to any looping animation, could stop dead a few seconds after it loaded: a second thinking gesture landed while the first was still playing, and when both finished the body returned into the gesture instead of the walk and froze on its last frame. Gestures now always hand back to the animation they interrupted, so the walk carries on. We also measured photoreal splat avatars on a real graphics card: 300,000 animated splats run at 60 frames a second most of the time on a laptop-class processor, and the lighter 150,000-splat version phones get keeps even the slowest frames well inside the budget.",
+			"link": "/docs/splat-avatars",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -192,6 +212,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Scene kit: one idea in, a matched set of 3D objects out",
+			"summary": "Type one scene, like a medieval blacksmith workshop, and Forge's new scene kit proposes 4 to 12 objects that belong in it, all in one shared style and at real sizes. NVIDIA's Nemotron model on NVIDIA NIM writes the list, and another model steps in if it is unavailable. You edit, remove or add objects before anything is made, then the free lane builds them one at a time while you watch each one arrive. A kit always steps aside for anyone waiting on a single model, so it never slows other visitors down. Reload or switch devices and the kit picks up where it was. Take the set away as separate GLBs, one zip, an OpenUSD stage that places every object at its size, or a Blender script that imports and lays them out. Objects that could not be made are named, never silently missing.",
+			"link": "/forge/kit",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Sharing from /app works again",
 			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
 			"link": "/app",
@@ -265,6 +295,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The new avatar body keeps its shape in deep bends",
+			"summary": "The avatar body on staging for selfie avatars now carries the flesh corrections its source model applies as joints bend: knees fold instead of pinching, hips and shoulders keep their volume in a crouch, a sit or a raised arm. Without them, linear skinning was off by up to 8.6 cm in the deepest poses of our animation library; with them, 99% of the body lands within 7.3 mm. The corrections ride in the model as 24 morph targets and are weighed every frame from the playing animation, so any clip, talking and the wardrobe work as before. Production avatars are unchanged until this body leaves staging.",
+			"link": "/docs/realism/mhr-template",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The news reader respects publishers",
 			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
 			"link": "/news",
@@ -288,6 +328,16 @@
 			"title": "The premium vanity shop lists only keys it can deliver",
 			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
 			"link": "/vanity/premium",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The SimReady props page keeps loading when a storage server stalls",
+			"summary": "The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.",
+			"link": "/simready/props",
 			"tags": [
 				"fix"
 			]

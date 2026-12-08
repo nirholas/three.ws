@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-08T07:09:42.601Z",
+	"generated_at": "2026-12-08T07:32:27.179Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5007,
+	"total": 5012,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "Docs · Scene kit",
+			"summary": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
+			"link": "/docs/scene-kit",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "launch",
@@ -47,6 +57,16 @@
 			"link": "/simready/props",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Avatars keep walking after a thinking gesture",
+			"summary": "An avatar set to walk, or to any looping animation, could stop dead a few seconds after it loaded: a second thinking gesture landed while the first was still playing, and when both finished the body returned into the gesture instead of the walk and froze on its last frame. Gestures now always hand back to the animation they interrupted, so the walk carries on. We also measured photoreal splat avatars on a real graphics card: 300,000 animated splats run at 60 frames a second most of the time on a laptop-class processor, and the lighter 150,000-splat version phones get keeps even the slowest frames well inside the budget.",
+			"link": "/docs/splat-avatars",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -195,6 +215,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "Scene kit: one idea in, a matched set of 3D objects out",
+			"summary": "Type one scene, like a medieval blacksmith workshop, and Forge's new scene kit proposes 4 to 12 objects that belong in it, all in one shared style and at real sizes. NVIDIA's Nemotron model on NVIDIA NIM writes the list, and another model steps in if it is unavailable. You edit, remove or add objects before anything is made, then the free lane builds them one at a time while you watch each one arrive. A kit always steps aside for anyone waiting on a single model, so it never slows other visitors down. Reload or switch devices and the kit picks up where it was. Take the set away as separate GLBs, one zip, an OpenUSD stage that places every object at its size, or a Blender script that imports and lays them out. Objects that could not be made are named, never silently missing.",
+			"link": "/forge/kit",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "Sharing from /app works again",
 			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
 			"link": "/app",
@@ -268,6 +298,16 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "The new avatar body keeps its shape in deep bends",
+			"summary": "The avatar body on staging for selfie avatars now carries the flesh corrections its source model applies as joints bend: knees fold instead of pinching, hips and shoulders keep their volume in a crouch, a sit or a raised arm. Without them, linear skinning was off by up to 8.6 cm in the deepest poses of our animation library; with them, 99% of the body lands within 7.3 mm. The corrections ride in the model as 24 morph targets and are weighed every frame from the playing animation, so any clip, talking and the wardrobe work as before. Production avatars are unchanged until this body leaves staging.",
+			"link": "/docs/realism/mhr-template",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "The news reader respects publishers",
 			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
 			"link": "/news",
@@ -291,6 +331,16 @@
 			"title": "The premium vanity shop lists only keys it can deliver",
 			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
 			"link": "/vanity/premium",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The SimReady props page keeps loading when a storage server stalls",
+			"summary": "The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.",
+			"link": "/simready/props",
 			"tags": [
 				"fix"
 			]
@@ -1505,57 +1555,6 @@
 			"link": "/legal/agreements",
 			"tags": [
 				"security"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Fewer third parties see you on page load",
-			"summary": "The discover pages and the glTF validator now use the fonts three.ws hosts itself instead of Google Fonts, and launch week shows posts from X as plain links until you press Load posts from X, so X is not contacted unless you ask. Privacy Policy version 6 names the public code and font hosts some pages load from, explains the click-to-load posts, and states the parental-consent age in the EEA and UK.",
-			"link": "/legal/privacy",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Floor plan doors swing on real hinges in Isaac Sim and Newton",
-			"summary": "Export a floor plan from Floor Plan to 3D as OpenUSD and every door is now its own rigid body on a revolute hinge. It closes flush into its doorway, opens to 90 degrees, and hinge damping brings a swinging door to rest, while the walls stay one static collider so doorways stay open for robots. Each door is kept from colliding with its own frame, which otherwise made doors jitter and fly between their stops. In NVIDIA's open-source Newton physics engine, all six doors of the sample apartment closed and opened to their exact stops with under 0.1 mm of hinge drift. Forge, the export_openusd MCP tool and the floor plan page now say how many hinged doors an export has.",
-			"link": "/docs/openusd-export",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Floor Plan to 3D furnishes every room and reads PDF plans again",
-			"summary": "Drop a floor plan on /floor-plan-to-3d and the 3D house now comes furnished: bedrooms get a bed, nightstand and wardrobe, kitchens a refrigerator, stove and a cabinet run sized to the wall, baths a toilet, sink and tub, and living rooms a sofa, coffee table and armchair, all real 3D models laid out clear of the doors. The layout follows every edit, the furniture is solid when you walk through, and a Furniture button hides it. PDF plans work again: a PDF dropped on the page failed with \"That PDF could not be read\" and now goes from drop to a furnished house in about 25 seconds.",
-			"link": "/floor-plan-to-3d",
-			"tags": [
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Floor plans and buildings drop into Isaac Sim with open doorways",
-			"summary": "OpenUSD exports of buildings, trees and terrain are now static colliders on their exact mesh instead of falling rigid bodies wrapped in convex hulls. A floor plan from Floor Plan to 3D stays put when the simulation starts, and a robot or character can walk through every doorway: on the sample apartment the old hulls blocked 15% of the open floor, now none. A label such as \"building\" now sets the physics too, and real-scale buildings keep their measured size.",
-			"link": "/docs/openusd-export",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "update",
-			"title": "Font and asset licensing cleaned up",
-			"summary": "Character Studio now uses Space Grotesk, an open-licensed font, in place of a commercial typeface the site had no web license for. Every bundled open font now ships with its license text, the open-source credits page lists each font and the Creative Commons club assets with their authors, and the Hunyuan 3D model is labelled with its real community license.",
-			"link": "/open-source",
-			"tags": [
-				"fix"
 			]
 		}
 	]

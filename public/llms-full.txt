@@ -3241,6 +3241,12 @@ URL: https://three.ws/docs/trellis2-lab
 
 How the TRELLIS.2 Lab works: every parameter and its default, the presets and where their speeds come from, the compare view and share links, the rerunnable production benchmark, how we run Microsoft Research's model on Cloud Run, and the citation.
 
+### Docs · Scene kit
+
+URL: https://three.ws/docs/scene-kit
+
+How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.
+
 ### Docs · Forge Workflows
 
 URL: https://three.ws/docs/forge-workflows

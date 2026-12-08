@@ -3,12 +3,26 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Avatars keep walking after a thinking gesture",
+			"summary": "An avatar set to walk, or to any looping animation, could stop dead a few seconds after it loaded: a second thinking gesture landed while the first was still playing, and when both finished the body returned into the gesture instead of the walk and froze on its last frame. Gestures now always hand back to the animation they interrupted, so the walk carries on. We also measured photoreal splat avatars on a real graphics card: 300,000 animated splats run at 60 frames a second most of the time on a laptop-class processor, and the lighter 150,000-splat version phones get keeps even the slowest frames well inside the budget.",
+			"tags": ["fix"],
+			"link": "/docs/splat-avatars"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Scene kit: one idea in, a matched set of 3D objects out",
 			"summary": "Type one scene, like a medieval blacksmith workshop, and Forge's new scene kit proposes 4 to 12 objects that belong in it, all in one shared style and at real sizes. NVIDIA's Nemotron model on NVIDIA NIM writes the list, and another model steps in if it is unavailable. You edit, remove or add objects before anything is made, then the free lane builds them one at a time while you watch each one arrive. A kit always steps aside for anyone waiting on a single model, so it never slows other visitors down. Reload or switch devices and the kit picks up where it was. Take the set away as separate GLBs, one zip, an OpenUSD stage that places every object at its size, or a Blender script that imports and lays them out. Objects that could not be made are named, never silently missing.",
 			"tags": [
 				"feature"
 			],
 			"link": "/forge/kit"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "The new avatar body keeps its shape in deep bends",
+			"summary": "The avatar body on staging for selfie avatars now carries the flesh corrections its source model applies as joints bend: knees fold instead of pinching, hips and shoulders keep their volume in a crouch, a sit or a raised arm. Without them, linear skinning was off by up to 8.6 cm in the deepest poses of our animation library; with them, 99% of the body lands within 7.3 mm. The corrections ride in the model as 24 morph targets and are weighed every frame from the playing animation, so any clip, talking and the wardrobe work as before. Production avatars are unchanged until this body leaves staging.",
+			"tags": ["improvement"],
+			"link": "/docs/realism/mhr-template"
 		},
 		{
 			"date": "2026-12-08",

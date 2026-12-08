@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Scene kit</title>
+			<link>https://three.ws/docs/scene-kit</link>
+			<guid isPermaLink="false">2026-12-08:Docs · Scene kit</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.</description>
+		</item>
+		<item>
 			<title>Open simulation-ready prop pack</title>
 			<link>https://three.ws/simready/props</link>
 			<guid isPermaLink="false">2026-12-08:Open simulation-ready prop pack</guid>
@@ -37,6 +45,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>We are building a pack of everyday props (chairs, lamps, mugs, tools, crates and more, 319 objects in 38 classes) that robotics and simulation teams can drop straight into a physics scene. Each prop is made on Forge, exported to OpenUSD with a collision shape, a mass and a semantic class label, checked with OpenUSD's usdchecker and the NVIDIA Asset Validator, and reviewed by a quality gate that drops anything broken, off-prompt or carrying a logo. Every prop comes as an OpenUSD package, a USDZ, a GLB and its validator report, and the whole pack is released under CC0, so you can use it commercially with no attribution. Browse, search and preview the props in 3D on /simready/props; new props appear as the build finishes them.</description>
+		</item>
+		<item>
+			<title>Avatars keep walking after a thinking gesture</title>
+			<link>https://three.ws/docs/splat-avatars</link>
+			<guid isPermaLink="false">2026-12-08:Avatars keep walking after a thinking gesture</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>An avatar set to walk, or to any looping animation, could stop dead a few seconds after it loaded: a second thinking gesture landed while the first was still playing, and when both finished the body returned into the gesture instead of the walk and froze on its last frame. Gestures now always hand back to the animation they interrupted, so the walk carries on. We also measured photoreal splat avatars on a real graphics card: 300,000 animated splats run at 60 frames a second most of the time on a laptop-class processor, and the lighter 150,000-splat version phones get keeps even the slowest frames well inside the budget.</description>
 		</item>
 		<item>
 			<title>Club dance tips only offer tracks that exist</title>
@@ -151,6 +167,14 @@
 			<description>Links to a Scene Forge scene now declare their preview image size, so chat apps and social sites render the share card at full width on the first paste.</description>
 		</item>
 		<item>
+			<title>Scene kit: one idea in, a matched set of 3D objects out</title>
+			<link>https://three.ws/forge/kit</link>
+			<guid isPermaLink="false">2026-12-08:Scene kit: one idea in, a matched set of 3D objects out</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Type one scene, like a medieval blacksmith workshop, and Forge's new scene kit proposes 4 to 12 objects that belong in it, all in one shared style and at real sizes. NVIDIA's Nemotron model on NVIDIA NIM writes the list, and another model steps in if it is unavailable. You edit, remove or add objects before anything is made, then the free lane builds them one at a time while you watch each one arrive. A kit always steps aside for anyone waiting on a single model, so it never slows other visitors down. Reload or switch devices and the kit picks up where it was. Take the set away as separate GLBs, one zip, an OpenUSD stage that places every object at its size, or a Blender script that imports and lays them out. Objects that could not be made are named, never silently missing.</description>
+		</item>
+		<item>
 			<title>Sharing from /app works again</title>
 			<link>https://three.ws/app</link>
 			<guid isPermaLink="false">2026-12-08:Sharing from /app works again</guid>
@@ -207,6 +231,14 @@
 			<description>The relay and the Home Assistant integration now also refuse services that administer the house rather than a device: purging or disabling the history database, changing log levels or clearing the system log, downloading files onto the host, moving the home's location, reloading config entries, and posting persistent notifications through the notify platform. Integration 1.0.3 also closes its relay sessions properly when Home Assistant shuts down, and a pairing attempt that reaches a captive portal or proxy page now shows a clear error instead of crashing the setup dialog. The integration now ships with its own test suite.</description>
 		</item>
 		<item>
+			<title>The new avatar body keeps its shape in deep bends</title>
+			<link>https://three.ws/docs/realism/mhr-template</link>
+			<guid isPermaLink="false">2026-12-08:The new avatar body keeps its shape in deep bends</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The avatar body on staging for selfie avatars now carries the flesh corrections its source model applies as joints bend: knees fold instead of pinching, hips and shoulders keep their volume in a crouch, a sit or a raised arm. Without them, linear skinning was off by up to 8.6 cm in the deepest poses of our animation library; with them, 99% of the body lands within 7.3 mm. The corrections ride in the model as 24 morph targets and are weighed every frame from the playing animation, so any clip, talking and the wardrobe work as before. Production avatars are unchanged until this body leaves staging.</description>
+		</item>
+		<item>
 			<title>The news reader respects publishers</title>
 			<link>https://three.ws/news</link>
 			<guid isPermaLink="false">2026-12-08:The news reader respects publishers</guid>
@@ -229,6 +261,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.</description>
+		</item>
+		<item>
+			<title>The SimReady props page keeps loading when a storage server stalls</title>
+			<link>https://three.ws/simready/props</link>
+			<guid isPermaLink="false">2026-12-08:The SimReady props page keeps loading when a storage server stalls</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.</description>
 		</item>
 		<item>
 			<title>The Splat Viewer brings your scene back after the browser drops its 3D view</title>
