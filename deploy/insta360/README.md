@@ -35,6 +35,6 @@ One entry per service. Only digests that passed the GPU verify run go here; the 
 }
 ```
 
-A GPU image may be built in us-central1 or europe-west4 (next to the GPUs that run it). A real run stops when any service has no entry; a dry run names the missing ones and plans the rest.
+A GPU image may be built in us-central1 or europe-west4 (next to the GPUs that run it). A real run stops when any service has no entry; a dry run names the missing ones and still prints their commands, with `<verified <service> digest, deploy/insta360/images.json>` where the digest goes. A dry run with gcloud signed out does the same: one `BLOCKER` line, europe-west4 marked unconfirmed, the full plan printed.
 
 The plan logic lives in [scripts/lib/insta360-ship-plan.mjs](../../scripts/lib/insta360-ship-plan.mjs) and is covered by [tests/ship-insta360-plan.test.js](../../tests/ship-insta360-plan.test.js).
