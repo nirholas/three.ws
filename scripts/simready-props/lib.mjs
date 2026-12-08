@@ -249,10 +249,48 @@ export function attemptsToday(manifest, now = new Date()) {
 }
 
 /**
+ * Attempts that count toward MAX_ATTEMPTS. A license exclusion means Forge
+ * served that generation on a lane outside the open-release chain (its
+ * self-host TRELLIS failover can land on the hosted NVIDIA lane, and the image
+ * rung can fall back to a restricted model). That says nothing about the
+ * object, so it does not use up one of the object's tries.
+ */
+export function chargedAttempts(asset) {
+	return (asset?.attempts || []).filter((t) => t.outcome !== 'license_excluded').length;
+}
+
+/** The status an asset's recorded attempts put it in. */
+export function assetStatusAfter(asset) {
+	const last = (asset?.attempts || []).at(-1);
+	if (!last?.outcome) return asset?.status || 'pending';
+	if (last.outcome === 'included') return 'included';
+	if (last.outcome === 'held') return 'held';
+	return chargedAttempts(asset) >= MAX_ATTEMPTS ? 'excluded' : 'pending';
+}
+
+/** The last attempt that counted, whose failure is the asset's exclusion reason. */
+export function lastChargedAttempt(asset) {
+	return (asset?.attempts || []).filter((t) => t.outcome !== 'license_excluded').at(-1) || null;
+}
+
+export const REROUTE_LIMIT = 3;
+export const REROUTE_BACKOFF_SECONDS = 300;
+
+/**
+ * After the n-th reroute in a row: wait longer each time for the self-host
+ * lane to come back, and stop the run at REROUTE_LIMIT rather than keep
+ * submitting jobs whose output cannot go in the pack.
+ */
+export function rerouteDecision(consecutive) {
+	if (consecutive >= REROUTE_LIMIT) return { action: 'stop', reason: `Forge served ${consecutive} generations in a row outside the open-release chain` };
+	return { action: 'wait', seconds: REROUTE_BACKOFF_SECONDS * consecutive };
+}
+
+/**
  * What to do next, in object-list order: held assets get judged again first
  * (no new generation), then objects never finished, including one whose
  * attempt a stop interrupted. Included and excluded objects are done; an
- * object with MAX_ATTEMPTS failed attempts is excluded.
+ * object with MAX_ATTEMPTS charged failures (chargedAttempts) is excluded.
  */
 export function nextWork(manifest, objects) {
 	const held = [];
@@ -266,7 +304,7 @@ export function nextWork(manifest, objects) {
 			// (no outcome yet) is resumed even when it is the last one allowed.
 			const tries = a.attempts || [];
 			const inFlight = tries.length > 0 && !tries.at(-1).outcome;
-			if (inFlight || tries.length < MAX_ATTEMPTS) fresh.push(o);
+			if (inFlight || chargedAttempts(a) < MAX_ATTEMPTS) fresh.push(o);
 		}
 	}
 	return { held, fresh };
@@ -330,7 +368,7 @@ export function packStats(manifest, objects, { now = new Date() } = {}) {
 		} else if (a.status === 'excluded') {
 			excluded += 1;
 			c.excluded += 1;
-			const last = (a.attempts || []).at(-1)?.outcome || 'unknown';
+			const last = lastChargedAttempt(a)?.outcome || (a.attempts || []).at(-1)?.outcome || 'unknown';
 			reasons[last] = (reasons[last] || 0) + 1;
 		} else if (a.status === 'held') {
 			held += 1;

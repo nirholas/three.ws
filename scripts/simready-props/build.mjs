@@ -62,7 +62,10 @@ import {
 	queuedDecision,
 	seedFor,
 	spreadOrder,
+	assetStatusAfter,
+	chargedAttempts,
 	generationPrompt,
+	rerouteDecision,
 	validateObjects,
 	validationVerdict,
 } from './lib.mjs';
@@ -88,6 +91,11 @@ const DAILY_CAP = Number(opt('daily-cap', DAILY_CAP_DEFAULT));
 const ONLY = opt('only', '') ? new Set(opt('only', '').split(',')) : null;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Sleep, waking early when a stop was asked for. */
+async function pause(ms) {
+	const until = Date.now() + ms;
+	while (!stopping && Date.now() < until) await sleep(Math.min(5000, until - Date.now()));
+}
 const now = () => new Date().toISOString();
 const log = (...a) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...a);
 
@@ -126,6 +134,12 @@ manifest.daily_cap = DAILY_CAP;
 // published manifest never carries a reason the rules have since corrected.
 for (const asset of Object.values(manifest.assets)) {
 	for (const attempt of asset.attempts || []) if (attempt.license) attempt.license = licenseVerdict(attempt);
+	// Re-state statuses under the current attempt rules too: a lane reroute no
+	// longer uses up an object, so one excluded only by reroutes is pending again.
+	if (asset.status === 'excluded' || asset.status === 'pending') {
+		asset.status = assetStatusAfter(asset);
+		if (asset.status !== 'excluded') delete asset.exclusion;
+	}
 }
 
 function saveManifest() {
@@ -394,8 +408,9 @@ function finish(asset, attempt, outcome, reason) {
 	if (outcome === 'included') asset.status = 'included';
 	else if (outcome === 'held') asset.status = 'held';
 	else {
-		asset.status = asset.attempts.length >= MAX_ATTEMPTS ? 'excluded' : 'pending';
+		asset.status = assetStatusAfter(asset);
 		if (asset.status === 'excluded') asset.exclusion = { code: outcome, reason };
+		else delete asset.exclusion;
 	}
 	saveManifest();
 }
@@ -545,6 +560,7 @@ async function rejudge(object, asset) {
 
 const included = () => Object.values(manifest.assets).filter((a) => a.status === 'included').length;
 let started = 0;
+let reroutesInARow = 0;
 saveManifest();
 log(`pack: ${objects.length} objects, ${included()} included, ${attemptsToday(manifest)} attempts today of ${DAILY_CAP}`);
 
@@ -572,7 +588,7 @@ for (;;) {
 			break;
 		}
 		if (started >= MAX_NEW_ATTEMPTS) break;
-		attempt = { n: asset.attempts.length + 1, seed: seedFor(object.id, asset.attempts.length + 1), generation_prompt: generationPrompt(object), started_at: now() };
+		attempt = { n: asset.attempts.length + 1, seed: seedFor(object.id, chargedAttempts(asset) + 1), generation_prompt: generationPrompt(object), started_at: now() };
 		asset.attempts.push(attempt);
 		started += 1;
 		saveManifest();
@@ -592,6 +608,18 @@ for (;;) {
 	}
 	log(`${object.id}: ${attempt.outcome || 'in flight'}${attempt.reason ? ` (${attempt.reason})` : ''} -> ${asset.status}`);
 	await publishManifest().catch((e) => log(`manifest publish failed: ${e.message}`));
+	if (attempt.outcome !== 'license_excluded') {
+		reroutesInARow = 0;
+		continue;
+	}
+	reroutesInARow += 1;
+	const d = rerouteDecision(reroutesInARow);
+	if (d.action === 'stop') {
+		log(`${d.reason}; stopping. The self-host TRELLIS lane is not serving; run again later and the next run resumes here.`);
+		break;
+	}
+	log(`Forge served another lane; waiting ${Math.round(d.seconds / 60)} min for the self-host lane before trying again`);
+	await pause(d.seconds * 1000);
 }
 
 saveManifest();

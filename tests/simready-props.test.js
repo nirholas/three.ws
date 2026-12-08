@@ -8,6 +8,9 @@ import { readFileSync } from 'node:fs';
 import {
 	validateObjects,
 	generationPrompt,
+	chargedAttempts,
+	assetStatusAfter,
+	rerouteDecision,
 	lineDecision,
 	queuedDecision,
 	licenseVerdict,
@@ -466,5 +469,51 @@ describe('generationPrompt: the text Forge is sent for an object', () => {
 		expect(idx.assets[0]).toMatchObject({ prompt: 'a plain navy baseball cap', generation_prompt: 'a plain navy baseball cap, shown alone as a standalone object' });
 		expect(idx.assets[1].generation_prompt).toBe('a white mug');
 		expect(datasetRecord(idx.assets[0]).generation_prompt).toBe('a plain navy baseball cap, shown alone as a standalone object');
+	});
+});
+
+describe('lane reroutes do not use up an object', () => {
+	// 2026-12-08 08:15: Forge served both computer-keyboard attempts on the
+	// hosted NVIDIA lane (its self-host TRELLIS failover) although the builder
+	// pinned trellis_selfhost. The license gate kept them out, but each counted
+	// as one of the object's two tries, so the keyboard was excluded without
+	// ever being generated on the lane the pack allows.
+	const reroute = (n) => ({ n, outcome: 'license_excluded', backend: 'nvidia', started_at: '2026-12-08T08:15:00Z' });
+	const judged = (n) => ({ n, outcome: 'judge_failed', backend: 'trellis_selfhost', started_at: '2026-12-08T08:00:00Z' });
+
+	it('counts only attempts that ran on the open-release chain', () => {
+		expect(chargedAttempts({ attempts: [reroute(1), reroute(2)] })).toBe(0);
+		expect(chargedAttempts({ attempts: [judged(1), reroute(2)] })).toBe(1);
+		expect(chargedAttempts({ attempts: [judged(1), judged(2)] })).toBe(2);
+	});
+
+	it('keeps a rerouted object pending and excludes one that failed twice on its own lane', () => {
+		expect(assetStatusAfter({ attempts: [reroute(1), reroute(2)] })).toBe('pending');
+		expect(assetStatusAfter({ attempts: [judged(1), reroute(2)] })).toBe('pending');
+		expect(assetStatusAfter({ attempts: [judged(1), reroute(2), judged(3)] })).toBe('excluded');
+		expect(assetStatusAfter({ attempts: [reroute(1), { n: 2, outcome: 'included' }] })).toBe('included');
+		expect(assetStatusAfter({ attempts: [{ n: 1, outcome: 'held' }] })).toBe('held');
+	});
+
+	it('offers a rerouted object again in the next work', () => {
+		const objects = [{ id: 'kb', class: 'keyboard' }];
+		const m = emptyManifest();
+		m.assets.kb = { status: 'pending', attempts: [reroute(1), reroute(2)] };
+		expect(nextWork(m, objects).fresh.map((o) => o.id)).toEqual(['kb']);
+	});
+
+	it('names the last charged failure as the exclusion reason, not a reroute', () => {
+		const objects = [{ id: 'kb', class: 'keyboard' }];
+		const m = emptyManifest();
+		m.assets.kb = { status: 'excluded', attempts: [judged(1), reroute(2), judged(3), reroute(4)] };
+		const s = packStats(m, objects, { now: new Date('2026-12-08T10:00:00Z') });
+		expect(s.exclusion_reasons).toEqual({ judge_failed: 1 });
+		expect(s.failed_attempts).toEqual({ judge_failed: 2, license_excluded: 2 });
+	});
+
+	it('backs off after a reroute and stops the run after three in a row', () => {
+		expect(rerouteDecision(1)).toEqual({ action: 'wait', seconds: 300 });
+		expect(rerouteDecision(2)).toEqual({ action: 'wait', seconds: 600 });
+		expect(rerouteDecision(3).action).toBe('stop');
 	});
 });
