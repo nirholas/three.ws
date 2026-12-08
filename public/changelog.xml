@@ -359,6 +359,14 @@
 			<description>On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.</description>
 		</item>
 		<item>
+			<title>The Forge viewer is easier to use from the keyboard and with a screen reader</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:The Forge viewer is easier to use from the keyboard and with a screen reader</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview.</description>
+		</item>
+		<item>
 			<title>The Home Assistant link refuses more admin services and shuts down cleanly</title>
 			<link>https://three.ws/docs/home-relay</link>
 			<guid isPermaLink="false">2026-12-08:The Home Assistant link refuses more admin services and shuts down cleanly</guid>

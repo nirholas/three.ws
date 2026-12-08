@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The Forge viewer is easier to use from the keyboard and with a screen reader",
+			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Comparing Forge models over and over no longer slows the page, and the winner is ready to turn",
 			"summary": "Each time you opened Compare on /forge, the two closed viewers stayed in memory, so a long session of side-by-side checks slowly weighed the page down. The dialog now keeps two viewers for the whole visit and loads each new pair into them; after ten opens memory sits where it was after the first. Picking a winner with Use this one now puts the keyboard straight on the main viewer, so the arrow keys turn your chosen model at once instead of focus getting lost. A model saved before engines were recorded is labelled Unknown engine rather than \"the engine\".",
 			"tags": [

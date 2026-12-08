@@ -186,6 +186,37 @@ empty list, which is indistinguishable from "not there yet" on purpose. Crumbs
 expire after five minutes, and they only ever hold what the response itself
 carries moments later, so a trace id grants no access to anything.
 
+### Keyboard and screen readers on the result
+
+The finished model can be inspected without a mouse. Logic:
+`src/forge-a11y.js`, end-to-end checks: `tests/e2e/forge-a11y.spec.js`.
+
+- **Keys.** A line under the viewer names them: select the model (Tab to it,
+  just before the control row), then the arrow keys orbit, **+** and **-**
+  zoom, and **0** (or Home) puts the camera back where it started.
+- **Reset view** frames the model again and moves keyboard focus onto it, so
+  the next arrow key turns the model at once. What takes focus inside a
+  `<model-viewer>` is its own inner element (`div.userInput` in its shadow
+  root); the host element ignores `focus()`, so the button focuses that
+  element.
+- **Auto-rotate** is a toggle button that says whether it is on
+  (`aria-pressed`). It starts off when your system asks for reduced motion.
+- **What a screen reader hears.** The viewer is named by the prompt and
+  carries a description built from the page and the loaded model: the
+  prompt, the engine and options it was made with, the quality check, and its
+  measured proportions, followed by the key hint. The description is linked
+  to the viewer with `aria-describedby` and also set as `aria-description` on
+  the inner element focus lands on, because a description on the host never
+  reaches it. Wait progress, the finished model and errors are announced
+  through the page's polite and assertive live regions, once per change.
+- **Cinema mode** makes everything behind the fullscreen viewer inert, so Tab
+  stays inside it, and returns focus to the **Cinema** button when it closes.
+  Dialogs (share, embed, compare) keep focus inside while open, close on
+  Escape and return focus to the control that opened them.
+- **[/forged](https://three.ws/forged)** cards have one named link per
+  turntable ("category: preview prompt in 3D"). The turntable itself is inert,
+  so it adds no extra Tab stop and a click on it still opens the link.
+
 ### Saying what a model is for
 
 Under a finished model, a "Making this for" row offers Game, Web, Avatar,
