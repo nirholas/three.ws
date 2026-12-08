@@ -135,6 +135,14 @@ exposes a payment step, which is a spend, so an operator completes checkout on
 Craftcloud by hand. For that reason `status()` and `cancel()` have no upstream
 order to poll.
 
+The upload opens with `POST /model/upload/initiate` on the customer API, which
+since 2026-12-08 requires the integer `fileSizeBytes` beside `fileName` and
+`fileUnit` (without it every upload answered `400 fileSizeBytes must be an
+integer number`, and every quote failed). The presigned S3 URL it returns signs
+`content-length`, so the declared size must be the exact byte count PUT; the
+adapter refuses an empty file before calling. `tests/print-craftcloud-upload.test.js`
+pins that contract at the network boundary.
+
 The same adapter powers the buyer-direct "Get it printed" flow
 (`POST /api/print/craftcloud-quote`, [src/craftcloud-print.js](../../src/craftcloud-print.js)),
 where the buyer pays Craftcloud rather than three.ws; see

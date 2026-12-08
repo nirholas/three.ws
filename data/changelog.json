@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Get it printed quotes work again, with one row per shop and material",
+			"summary": "Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/docs/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Avatar eyes hold up from every angle, and avatars with hundreds of expressions render on WebGPU",
 			"summary": "The eye shading that gives avatars a real iris under a clear cornea was checked on a real graphics card on both renderers, for the default, parametric and MHR avatars. Seen from the side, the white of the eye next to the iris no longer picks up a grey smear: it stays clean as the iris shifts. The shading costs nothing measurable, under 1% of frame time on WebGL2 and on WebGPU. Avatars with more than 256 facial expressions, such as the parametric template, used to fail to draw on the WebGPU renderer and now render normally.",
 			"tags": [

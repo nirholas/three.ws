@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T09:06:34.729Z",
+	"generated_at": "2026-12-08T09:20:20.390Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5025,
+	"total": 5026,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -231,6 +231,17 @@
 			"link": "/forge/workflows",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Get it printed quotes work again, with one row per shop and material",
+			"summary": "Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.",
+			"link": "/docs/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{
@@ -1548,16 +1559,6 @@
 			"title": "Live Industrial Twin: MQTT and OPC UA Tags Bound to 3D Geometry",
 			"summary": "How /twin/:id binds MQTT, Sparkplug B and OPC UA tags to meshes with colour, motion, readouts and alarm outlines, keeps history, imports asset shells, and sends setpoint changes through an approvals inbox instead of writing to the plant.",
 			"link": "/docs/industrial-twin",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
-			"summary": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",
-			"link": "/twin/new",
 			"tags": [
 				"launch"
 			]

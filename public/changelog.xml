@@ -183,6 +183,14 @@
 			<description>A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.</description>
 		</item>
 		<item>
+			<title>Get it printed quotes work again, with one row per shop and material</title>
+			<link>https://three.ws/docs/forge</link>
+			<guid isPermaLink="false">2026-12-08:Get it printed quotes work again, with one row per shop and material</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.</description>
+		</item>
+		<item>
 			<title>Hear one avatar say a line in nine languages, with its mouth following each</title>
 			<link>https://three.ws/docs/multilingual-avatar</link>
 			<guid isPermaLink="false">2026-12-08:Hear one avatar say a line in nine languages, with its mouth following each</guid>

@@ -852,8 +852,14 @@ payment or touches the order.
 
 `POST /api/print/craftcloud-quote` with `{ "creationId": "<uuid>" }` or
 `{ "glbUrl": "<url>" }` converts the model to STL, uploads it to Craftcloud,
-polls its pricing engine, and returns every (shop, material) quote it got
-back, cheapest first, with shipping attached. Craftcloud's public v5 API has
+polls its pricing engine, and returns one row per shop and material finish,
+ranked by delivered price (price plus that shop's cheapest shipping), with
+shops that cannot ship to the country last. Craftcloud prices every color of
+every material separately (a 2 in mug drew 9781 quotes on 2026-12-08), so each
+row is priced at its cheapest color and carries `colorCount` and `colors`
+(`{ name, code }`, cheapest first); the panel shows them as swatches under the
+material name. `vendorCount` and `quoteCount` count shops and material finishes
+across the whole result, not just the 60 rows returned. Craftcloud's public v5 API has
 no endpoint that hands a server-created cart back to a browser for checkout,
 so the response carries `checkoutUrl: null` and an `uploadPageUrl` instead:
 the honest next step is Craftcloud's own upload page, where pasting the same
@@ -869,9 +875,11 @@ Optional request fields:
   for the automatic size. The response's `sizeMm`, `sizeMode` (`requested`,
   `real` or `auto`) and `dimensionsMm` say what was priced, and the STL name
   carries the size.
-- `country`: an ISO 3166 two-letter code, default `US`. A value that is not a
-  country answers `422 unsupported_region` (`UK` is told to use `GB`); it is
-  never swapped for another country.
+- `country`: an ISO 3166 two-letter code, default `US`. The accepted codes,
+  and the panel's **Ship to** list, are the 249 assigned ISO 3166-1 countries
+  plus Kosovo (`XK`), in `src/print-regions.js`. Anything else, including
+  withdrawn codes such as `DD` or `SU`, answers `422 unsupported_region` (`UK`
+  is told to use `GB`); it is never swapped for another country.
 - `currency`: an ISO 4217 code, default `USD`. A malformed value answers
   `400 unsupported_currency`.
 

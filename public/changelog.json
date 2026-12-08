@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:06:34.571Z",
+	"generated_at": "2026-12-08T09:20:20.145Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -228,6 +228,17 @@
 			"link": "/forge/workflows",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Get it printed quotes work again, with one row per shop and material",
+			"summary": "Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.",
+			"link": "/docs/forge",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{
