@@ -191,6 +191,8 @@ three.ws builds alongside a group of cloud, AI, hardware, infrastructure and med
 
 **HackerNoon.** three.ws has partnered with HackerNoon, whose import picks up our announcements for its developer audience.
 
+**xAI.** three.ws is in xAI's Grok for Startups program. Grok is already one of the model lanes an agent can think on, and the three.ws Grok connector gives Grok Bot, Grok connectors and the xAI API a 3D studio that turns text or an image into a textured, rigged model.
+
 ## How a change reaches your screen
 
 A renderer improves when changes ship safely, so the process matters as much as the code. Each user-visible change is written, wired into the interface and exercised in a real browser before it counts as done, with a test beside it. A bug fix starts with a test that reproduces the bug and fails for the stated reason, then the fix, then the same test passing, committed together. Pre-push checks lint the rules, the commit subjects and the documentation. Deploys run one fixed sequence on Google Cloud: a clean worktree, the ordered build gates, Cloud Build, Cloud Run, a Cloud Scheduler sync for the recurring jobs and a CDN purge, then a smoke test against production. Each user-visible change gets a changelog entry, which a scheduled job delivers to our channels automatically. And the posts and articles we publish are themselves held to evidence: a feature is filmed against production before it is described, and a fact without a source does not go out.

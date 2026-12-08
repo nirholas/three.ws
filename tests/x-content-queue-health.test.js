@@ -5,8 +5,8 @@
 // was found at publish time instead of by `npm test`.
 //
 // This runs the queue's own validator over every item the owner could approve
-// or the tick could send. The two freshness rules (a proof or a review older
-// than 14 days) are excluded on purpose: they are a function of the calendar,
+// or the tick could send. The freshness rules (a proof reel, a proof shot or a review older
+// than their age limits) are excluded on purpose: they are a function of the calendar,
 // not of the code, so asserting on them would turn this suite red every two
 // weeks with no change in the repository. `npm run x:content -- check` reports
 // them, and docs/x-content-pipeline.md ("Refreshing a stale item") has the
@@ -18,7 +18,7 @@ import { describe, it, expect } from 'vitest';
 import { loadQueue, validateItem } from '../api/_lib/x-content/queue.js';
 
 const root = process.cwd();
-const FRESHNESS = [/the reel was filmed \d+ days ago/, /the review is \d+ days old/];
+const FRESHNESS = [/the reel was filmed \d+ days ago/, /the shot was captured \d+ days ago/, /the review is \d+ days old/];
 const isFreshness = (problem) => FRESHNESS.some((pattern) => pattern.test(problem));
 
 describe('committed X content queue', () => {

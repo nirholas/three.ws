@@ -188,6 +188,8 @@ three.ws builds alongside eight partners across AI, cloud, hardware, infrastruct
 
 **Quicknode.** three.ws is a member of the Quicknode Startup Program with approved infrastructure credits. Quicknode's globally distributed RPC endpoints add capacity and redundancy to the chain access behind agent wallets.
 
+**xAI.** three.ws is in xAI's Grok for Startups program. Grok is already one of the model lanes an agent can think on, and the three.ws Grok connector gives Grok Bot, Grok connectors and the xAI API a 3D studio that turns text or an image into a textured, rigged model.
+
 ## Try it
 
 Check a GLB in [Rig Doctor](https://three.ws/rig-doctor) and see which of its joints map. Nothing is uploaded. The [Avatar Artifact viewer](https://three.ws/avatar-artifact) shows a model on its own page, and the [Animation Studio](https://three.ws/pose) plays the rest of the library on a loaded avatar. Browse every clip in the [animation gallery](https://three.ws/animations), and generate a new body to try them on at [three.ws/create/prompt](https://three.ws/create/prompt). If your rig uses a naming scheme the tables do not know, the [web component reference](https://three.ws/docs/web-component) documents `playClip` for your own page, and the canonicalizer source is open to read.

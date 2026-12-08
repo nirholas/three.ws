@@ -267,6 +267,8 @@ three.ws builds alongside eight partners across AI, cloud, hardware, infrastruct
 
 **Quicknode.** three.ws is a member of the Quicknode Startup Program with approved infrastructure credits. Quicknode's globally distributed RPC endpoints add capacity and redundancy to the chain access behind agent wallets.
 
+**xAI.** three.ws is in xAI's Grok for Startups program. Grok is already one of the model lanes an agent can think on, and the three.ws Grok connector gives Grok Bot, Grok connectors and the xAI API a 3D studio that turns text or an image into a textured, rigged model.
+
 ## Try it
 
 The sticker is live at [three.ws/holo](https://three.ws/holo): pick Chevrons, $THREE, three.ws or Your text, choose a foil, drag the sticker to tilt it, move the Corner peel slider, and press Download PNG to keep it. Type a word of up to 16 characters to cut your own, and try one with holes in the letters. The same raster-and-trace idea drives other pages on the platform, and the [partners page](https://three.ws/partners) lists the programmes behind it.

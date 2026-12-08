@@ -210,6 +210,8 @@ three.ws builds alongside a group of cloud, AI, hardware, infrastructure and med
 
 **Quicknode.** three.ws is a member of the Quicknode Startup Program with approved infrastructure credits.
 
+**xAI.** three.ws is in xAI's Grok for Startups program. Grok is already one of the model lanes an agent can think on, and the three.ws Grok connector gives Grok Bot, Grok connectors and the xAI API a 3D studio that turns text or an image into a textured, rigged model.
+
 ## Try it
 
 Both tools are free and run in your browser. Give a .glb to the [Model Inspector](https://three.ws/inspect) to see whether it would make it into the catalog, or choose Mannequin to see a failing verdict. Open [Model Diff](https://three.ws/diff) to compare two versions of a model, and try the [X Bot to Michelle pair](https://three.ws/diff?a=/avatars/xbot.glb&b=/avatars/michelle.glb). The command line tool is [on npm](https://www.npmjs.com/package/@three-ws/glb-diff), and the diff endpoint answers a [live request for the X Bot to Michelle pair](https://three.ws/api/3d/diff?a=https://three.ws/avatars/xbot.glb&b=https://three.ws/avatars/michelle.glb&format=markdown).
