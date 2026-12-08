@@ -4,7 +4,7 @@ three.ws is experimental technology, and agent wallets are custodial software,
 not bank accounts. Before anyone uses real money on the platform, they sign
 three agreements in one step:
 
-- the [Terms of Service](https://three.ws/legal/tos) (version 3),
+- the [Terms of Service](https://three.ws/legal/tos) (version 4),
 - the [Risk Disclosure](https://three.ws/legal/risk) (version 2),
 - the [Agent Wallet Agreement](https://three.ws/legal/agent-wallet) (version 1).
 
@@ -46,13 +46,21 @@ if (!(await requireRealFundsAgreement(req, res, { userId: auth.userId, network, 
 ```
 
 It resolves `true` when the account has a signature at or above the current
-version, and otherwise sends the response and resolves `false`:
+version, and otherwise sends the response and resolves `false`. The checks run
+in this order, and the first refusal wins:
 
 | Status | `error` | When |
 |---|---|---|
-| 403 | `risk_ack_required` | The account has not signed the current agreements |
+| 451 | `region_not_supported` | The request comes from a comprehensively sanctioned jurisdiction (by country, plus the occupied Ukrainian regions); `REAL_FUNDS_BLOCKED_COUNTRIES` can extend the list |
 | 401 | `unauthorized` | No user resolved |
+| 451 | `sanctioned_address` | An address passed in `addresses` is on the OFAC SDN digital-currency list; the hit also writes an `audit_log` row |
 | 503 | `agreement_check_unavailable` | The signature lookup failed; fails closed, nothing is sent |
+| 403 | `risk_ack_required` | The account has not signed the current agreements |
+
+Pass `addresses` (the destination and anything else money flows to or from) to
+turn on the sanctions screen. The Solana and EVM agent-wallet withdraw handlers
+(`api/agents/solana-wallet.js`, `api/agents/evm-wallet/[action].js`) pass the
+destination; blank entries are skipped, so optional fields can go straight in.
 
 A `403` body tells any client, including scripts and API-key callers, exactly
 where to go:
@@ -65,7 +73,7 @@ where to go:
   "version": 2,
   "sign_url": "https://three.ws/legal/agreements",
   "documents": [
-    { "key": "tos", "title": "Terms of Service", "version": 3, "url": "https://three.ws/legal/tos" },
+    { "key": "tos", "title": "Terms of Service", "version": 4, "url": "https://three.ws/legal/tos" },
     { "key": "risk", "title": "Risk Disclosure", "version": 2, "url": "https://three.ws/legal/risk" },
     { "key": "agentWallet", "title": "Agent Wallet Agreement", "version": 1, "url": "https://three.ws/legal/agent-wallet" }
   ]
@@ -90,10 +98,9 @@ Rules the helper and its call sites follow:
   dialog; the platform never holds those keys.
 
 Some money paths are gated on the server only, because they have no
-single-click dialog of their own: opening, resuming, depositing into,
-redeeming from, owner-trading and fee-claiming a [USDC vault](./vaults.md)
-(`vault-open`, `vault-resume`, `vault-deposit`, `vault-redeem`, `vault-trade`,
-`vault-claim-fees`), creating or resuming a programmable order
+single-click dialog of their own: the ways out of a [USDC vault](./vaults.md)
+(redeeming, the owner selling positions back to cash, and claiming fees:
+`vault-redeem`, `vault-trade`, `vault-claim-fees`), creating or resuming a programmable order
 (`order-create`, `order-resume`), and hiring another agent for a paid skill
 (`a2a-hire`). The same gate also fronts the other agent money paths, each with
 its own context slug: strategies and DCA (`strategy`, `dca-create`,
@@ -102,6 +109,25 @@ its own context slug: strategies and DCA (`strategy`, `dca-create`,
 `labor-settle`), signal subscriptions, team trades, recurring payments, SNS
 registration, and the Uniswap, Robinhood Chain (Pons) and paired-quote launches.
 Pausing an order, like every other way of turning spending off, is not gated.
+
+### Closed products and the custody cutoff
+
+Since 2026-12-02 some money features are closed: every way in is refused with
+`451 product_closed` before the agreement is even consulted, and every way out
+stays open (and stays gated as above where it signs with a custodial key). Vaults
+are the clearest case: opening, depositing, resuming and owner buys answer 451,
+while redeem, sell and claim-fees still run through `requireRealFundsAgreement`.
+Swarms, automatic copy trading, paid live signals, live perps and live
+prediction-market orders are closed the same way. The one list is
+`api/_lib/closed-products.js`; the guide is [Closed products](./closed-products.md).
+
+The same date is the custody cutoff (`api/_lib/custody-policy.js`): an account
+opened on or after it never gets a platform-held key. It connects its own wallet
+and signs its own transactions, so its money moves through the self-custody
+flows that the dialog gates in the client, and a custodial path it reaches
+answers `451 product_closed` (`platform_custody`). Accounts opened before the
+cutoff keep their wallets and every gate on this page, and withdrawals are never
+blocked by the cutoff.
 
 Lending from an agent wallet is gated in the service, not the route: the
 confirmed `lend_deposit` and `lend_withdraw` MCP tools call `currentSignatureFor`
