@@ -10,6 +10,7 @@
 // real upstream cause.
 
 import {
+	ThreewsError,
 	resolveAvatar,
 	renderImage,
 	embedUrl,
@@ -51,6 +52,19 @@ const outputProps = {
 	iframe: { type: 'string', description: 'Ready-to-paste <iframe> embed snippet.' },
 };
 
+// "Give one of these" is enforced here, not in the published inputSchema: a
+// root anyOf makes xAI refuse every tool on the server (HTTP 400
+// invalid_client_tool_schema) and OpenAI refuse the tool, so the schema stays a
+// plain object and each handler checks before it touches the network.
+const ALL_SELECTORS = ['id', 'handle', 'model'];
+const RECORD_SELECTORS = ['id', 'handle'];
+
+function requireSelector(args, keys) {
+	if (keys.some((k) => typeof args?.[k] === 'string' && args[k].trim() !== '')) return;
+	const list = keys.length === 2 ? keys.join(' or ') : `${keys.slice(0, -1).join(', ')}, or ${keys.at(-1)}`;
+	throw new ThreewsError(`Provide one of: ${list}${keys.includes('model') ? ' (GLB url)' : ''}.`);
+}
+
 function textBlock(text) {
 	return { type: 'text', text };
 }
@@ -90,7 +104,7 @@ export function buildTools() {
 						auto_rotate: { type: 'boolean', default: true, description: 'Spin the model in the interactive view.' },
 						height: { type: 'integer', minimum: 160, maximum: 1080, default: 480 },
 					},
-					anyOf: [{ required: ['id'] }, { required: ['handle'] }, { required: ['model'] }],
+					description: 'Give one of: id, handle, or model.',
 				},
 				outputSchema: {
 					type: 'object',
@@ -107,6 +121,7 @@ export function buildTools() {
 				},
 			},
 			handler: async (args) => {
+				requireSelector(args, ALL_SELECTORS);
 				const avatar = await resolveAvatar(args);
 				const background = args.background || 'transparent';
 				const height = args.height || 480;
@@ -192,7 +207,7 @@ export function buildTools() {
 						idle: { type: 'boolean', default: true, description: 'Play the idle animation loop.' },
 						overlay: { type: 'boolean', default: false, description: 'Chrome-free mode (good for OBS/overlays).' },
 					},
-					anyOf: [{ required: ['id'] }, { required: ['handle'] }, { required: ['model'] }],
+					description: 'Give one of: id, handle, or model.',
 				},
 				outputSchema: {
 					type: 'object',
@@ -207,6 +222,7 @@ export function buildTools() {
 				},
 			},
 			handler: async (args) => {
+				requireSelector(args, ALL_SELECTORS);
 				// Validate the avatar exists (and surface a clear error if not) before
 				// handing back embed code that would otherwise 404 for the user.
 				const avatar = await resolveAvatar(args);
@@ -237,7 +253,7 @@ export function buildTools() {
 				inputSchema: {
 					type: 'object',
 					properties: { id: selectorProps.id, handle: selectorProps.handle },
-					anyOf: [{ required: ['id'] }, { required: ['handle'] }],
+					description: 'Give one of: id or handle.',
 				},
 				// Mirrors the normalized avatar record from resolveAvatar: nullable
 				// fields are always present (as null when unknown); `owner` is omitted
@@ -272,7 +288,8 @@ export function buildTools() {
 				},
 			},
 			handler: async (args) => {
-				const avatar = await resolveAvatar(args);
+				requireSelector(args, RECORD_SELECTORS);
+				const avatar = await resolveAvatar({ id: args.id, handle: args.handle });
 				return {
 					content: [textBlock(JSON.stringify(avatar, null, 2))],
 					structuredContent: avatar,
