@@ -22,6 +22,8 @@ import {
 	keepsInflight,
 	postGenerationOnce,
 	createRunGate,
+	STUDIO_INFLIGHT_KEY,
+	stillBeingMadeError,
 } from '../src/forge-inflight.js';
 import { FORGE_JOB_HARD_TTL_MINUTES } from '../api/_lib/forge-job-deadline.js';
 
@@ -130,6 +132,23 @@ describe('inflight record', () => {
 		expect(() => tab.beginSubmit({ key: 'k', body: BODY, label: '' })).not.toThrow();
 		expect(tab.read()).toBeNull();
 		expect(() => tab.clear()).not.toThrow();
+	});
+});
+
+describe('a record per page', () => {
+	it('keeps /forge and Forge Studio records apart on one origin', () => {
+		const storage = memoryStorage();
+		const forge = createInflightStore({ storage, now: () => 1_000 });
+		const studio = createInflightStore({ storage, now: () => 1_000, key: STUDIO_INFLIGHT_KEY });
+		forge.beginSubmit({ key: 'forge-key', body: BODY, label: 'forge' });
+		studio.beginSubmit({ key: 'studio-key', body: { ...BODY, prompt: 'a clay teapot' }, label: 'studio' });
+
+		expect(STUDIO_INFLIGHT_KEY).not.toBe(INFLIGHT_KEY);
+		expect(forge.read().key).toBe('forge-key');
+		expect(studio.read().key).toBe('studio-key');
+		studio.clear();
+		expect(studio.read()).toBeNull();
+		expect(forge.read().key).toBe('forge-key');
 	});
 });
 
@@ -254,6 +273,16 @@ describe('postGenerationOnce', () => {
 		expect(err.title).toBeTruthy();
 	});
 
+	it('tells the visitor to reopen the page they are on', async () => {
+		const fetchImpl = vi.fn(async () => {
+			throw new TypeError('Failed to fetch');
+		});
+		const err = await postGenerationOnce({ url: '/api/forge', body: BODY, key: 'k', fetchImpl, sleep: async () => {}, page: '/forge-studio' }).catch((e) => e);
+		expect(err.message).toContain('reopen /forge-studio');
+		const fallback = await postGenerationOnce({ url: '/api/forge', body: BODY, key: 'k', fetchImpl, sleep: async () => {} }).catch((e) => e);
+		expect(fallback.message).toContain('reopen /forge ');
+	});
+
 	it('hands any other answer straight back for the page to classify', async () => {
 		const fetchImpl = vi.fn(async () => response(429, { error: 'rate_limited', retry_after: 30 }));
 		const { res, data } = await postGenerationOnce({ url: '/api/forge', body: BODY, key: 'k', fetchImpl, sleep: async () => {} });
@@ -295,5 +324,18 @@ describe('createRunGate', () => {
 		expect(next).toBeTruthy();
 		expect(gate.leave(cancelled)).toBe(false);
 		expect(gate.busy).toBe(true);
+	});
+});
+
+describe('stillBeingMadeError', () => {
+	it('is a job still running on the server, shown in its own words, never a failure', () => {
+		const err = stillBeingMadeError('/forge-studio');
+		expect(err.kind).toBe('still_running');
+		expect(keepsInflight(err)).toBe(true);
+		expect(err.userFacing).toBe(true);
+		expect(err.title).toBe('Still being made');
+		expect(err.message).toContain('Reopen /forge-studio or press Try again');
+		expect(err.message).not.toMatch(/fail|timed out/i);
+		expect(stillBeingMadeError().message).toContain('Reopen /forge or press Try again');
 	});
 });

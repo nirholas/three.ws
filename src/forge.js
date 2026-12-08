@@ -21,6 +21,7 @@ import {
 	keepsInflight,
 	newIdempotencyKey,
 	postGenerationOnce,
+	stillBeingMadeError,
 } from './forge-inflight.js';
 import { showSharePanel } from './shared/share.js';
 import { guardSketchFile } from './forge-studio/sketch-guard.js';
@@ -82,7 +83,7 @@ import { showSignInAction, clearSignInAction } from './forge-sign-in-action.js';
 import { forgeAuthHref, installSignInDraftCapture, takeSignInDraft, restoredDraftNote } from './forge-sign-in-return.js';
 import { promptFromQuery } from './forge-entry-handoff.js';
 import { createThrottlePanel } from './forge-throttle.js';
-import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor, forgeCopyError } from './forge-errors.js';
+import { forgeErrorFromResponse, forgeJobFailedError, announceForgeError, forgeErrorDescriptor } from './forge-errors.js';
 import { normalizeForgeImage } from './shared/forge-image-normalize.js';
 import { uploadForgePhoto } from './shared/forge-upload-client.js';
 import { createLineWaiter } from './forge-line-wait.js';
@@ -2468,12 +2469,7 @@ async function pollUntilDone(jobId, stats = {}) {
 		// out, so it is NOT reported as failed: the record is kept (keepsInflight),
 		// the finalizer files the model in the gallery if it lands, and Try again
 		// or a reload picks the same job back up instead of starting another.
-		const e = forgeCopyError(
-			'Still being made',
-			'This generation is taking longer than usual and is still running on the server. It will be saved to your gallery when it finishes. Reopen /forge or press Try again to check on it.',
-		);
-		e.kind = 'still_running';
-		throw e;
+		throw stillBeingMadeError();
 	}
 }
 

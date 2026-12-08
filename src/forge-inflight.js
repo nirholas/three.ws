@@ -28,6 +28,11 @@ import { FORGE_JOB_HARD_TTL_MINUTES } from '../api/_lib/forge-job-deadline.js';
 
 export const INFLIGHT_KEY = 'forge:inflight';
 
+// Forge Studio keeps its own record. Each page resumes only what it started, so
+// a Studio job (its body built by Studio's composer) never reopens in /forge's
+// viewer and a /forge job never lands in Studio's.
+export const STUDIO_INFLIGHT_KEY = 'forge-studio:inflight';
+
 // The server fails a job that has not finished FORGE_JOB_HARD_TTL_MINUTES after
 // it was created (api/_lib/forge-job-deadline.js). The record outlives that by
 // a margin, so a page reopened late still collects the job's real ending (done,
@@ -97,12 +102,13 @@ function validRecord(rec) {
 /**
  * localStorage-backed record of the one generation this browser is waiting on.
  *
- * @param {{ storage?: Storage, now?: () => number }} [opts]
+ * @param {{ storage?: Storage, now?: () => number, key?: string }} [opts]
+ *   `key` is the storage key: INFLIGHT_KEY on /forge, STUDIO_INFLIGHT_KEY on Studio.
  */
-export function createInflightStore({ storage = globalThis.localStorage, now = () => Date.now() } = {}) {
+export function createInflightStore({ storage = globalThis.localStorage, now = () => Date.now(), key: storageKey = INFLIGHT_KEY } = {}) {
 	function write(rec) {
 		try {
-			storage.setItem(INFLIGHT_KEY, JSON.stringify(rec));
+			storage.setItem(storageKey, JSON.stringify(rec));
 		} catch {
 			// Private mode or a full quota: resume is unavailable, the run itself is not.
 		}
@@ -110,7 +116,7 @@ export function createInflightStore({ storage = globalThis.localStorage, now = (
 
 	function clear() {
 		try {
-			storage.removeItem(INFLIGHT_KEY);
+			storage.removeItem(storageKey);
 		} catch {
 			/* storage blocked */
 		}
@@ -119,7 +125,7 @@ export function createInflightStore({ storage = globalThis.localStorage, now = (
 	function read() {
 		let raw;
 		try {
-			raw = storage.getItem(INFLIGHT_KEY);
+			raw = storage.getItem(storageKey);
 		} catch {
 			return null;
 		}
@@ -198,7 +204,8 @@ function header(res, name) {
  *   now?: () => number, maxWaitMs?: number,
  *   onWaiting?: (info: { retryAfterMs: number }) => void,
  *   isCancelled?: () => boolean,
- * }} opts
+ *   page?: string,
+ * }} opts  `page` is the path the visitor reopens to collect the job.
  * @returns {Promise<{ res: Response, data: any }>}
  */
 export async function postGenerationOnce({
@@ -212,6 +219,7 @@ export async function postGenerationOnce({
 	maxWaitMs = DUPLICATE_WAIT_MS,
 	onWaiting,
 	isCancelled = () => false,
+	page = '/forge',
 }) {
 	const init = {
 		method: 'POST',
@@ -225,7 +233,7 @@ export async function postGenerationOnce({
 			res = await fetchImpl(url, init);
 		} catch {
 			const e = new Error(
-				'Lost the connection while starting this generation. If the request reached the generator it is still being made: reopen /forge to pick it back up.',
+				`Lost the connection while starting this generation. If the request reached the generator it is still being made: reopen ${page} to pick it back up.`,
 			);
 			e.kind = 'transport_lost';
 			e.title = 'Connection lost';
@@ -239,7 +247,7 @@ export async function postGenerationOnce({
 		const retryAfterMs = Math.max(1000, seconds * 1000);
 		if (now() - started + retryAfterMs > maxWaitMs) {
 			const e = new Error(
-				'This generation is still being started by another tab or an earlier visit. It is not lost: reopen /forge in a minute to pick it up.',
+				`This generation is still being started by another tab or an earlier visit. It is not lost: reopen ${page} in a minute to pick it up.`,
 			);
 			e.kind = 'still_running';
 			e.title = 'Still being made';
@@ -254,6 +262,24 @@ export async function postGenerationOnce({
 			throw e;
 		}
 	}
+}
+
+/**
+ * The page's own polling budget ran out before the server called the job over.
+ * The job is still running and the server's finalizer files the model in the
+ * gallery if it lands, so this is never shown as a failure: the record is kept
+ * (keepsInflight) and Try again or a reload picks the same job back up.
+ *
+ * @param {string} [page] the path the visitor reopens to check on it
+ */
+export function stillBeingMadeError(page = '/forge') {
+	const e = new Error(
+		`This generation is taking longer than usual and is still running on the server. It will be saved to your gallery when it finishes. Reopen ${page} or press Try again to check on it.`,
+	);
+	e.title = 'Still being made';
+	e.userFacing = true;
+	e.kind = 'still_running';
+	return e;
 }
 
 /**
