@@ -283,7 +283,12 @@ async function renderBuffer(buffer, { label, fileType, fileName, flip = true }) 
 			onContextLost: () => {
 				if (token !== _token) return;
 				_scene = null;
-				setError('The 3D context was lost', 'Your browser released the WebGL context, usually after a GPU reset or heavy memory pressure. Load the scene again to restore it.');
+				// The bytes are still held, so the way back is one click, not a
+				// second pick or download of the same file.
+				setError('The 3D context was lost', 'Your browser released the WebGL context, usually after a GPU reset or heavy memory pressure. Restore the scene to rebuild it from the file already loaded.', {
+					label: 'Restore the scene',
+					run: () => presentBuffer(buffer, { label, fileName, fileType, flip }),
+				});
 			},
 		});
 	} catch (err) {
