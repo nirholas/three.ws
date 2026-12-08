@@ -497,6 +497,15 @@ The per-cron mode below is the pre-2026-11 setup. Its 189 `cron--*` jobs are
 still in `aerial-vehicle-466722-p5`, all PAUSED, and must stay paused while the
 tick job runs.
 
+**`nvidia-opportunity-watch` (added 2026-12-08).** Twice a day (`37 7,19 * * *`)
+it reads NVIDIA's blog, technical-blog and developer-forum announcement feeds
+plus three GTC pages, and pages ops once per contest, hackathon, challenge or
+call for submissions it finds, with the deadline and a link to
+[docs/nvidia-opportunities.md](../nvidia-opportunities.md). It is not in the
+`essentials` profile, so it fires only once `CRON_EXTRA` names it. A source that
+fails two runs in a row raises one `source-failing` alert; the rest of the run
+carries on. Runbook: [nvidia-opportunity-watch.md](./nvidia-opportunity-watch.md).
+
 The schedules in `vercel.json` `crons` are mirrored to Cloud Scheduler jobs in
 us-central1, mostly named `cron--api-cron-<name>` (a few older ones use a bare
 name, so **match by target URI, not by job name**, when auditing). Vercel's crons

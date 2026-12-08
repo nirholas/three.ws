@@ -413,6 +413,7 @@ const UNPUBLISHED_DOCS = new Map([
 	['nvidia-apps-catalog-request', 'internal: outbound email asking NVIDIA to publish the catalog listing'],
 	['nvidia-reply-2026-11-jiyeon', 'internal: owner-gated draft reply to NVIDIA App Publishing with a pre-send checklist and claim verification'],
 	['nvidia-visibility-map', 'internal: outreach priorities and unclaimed program benefits across every NVIDIA surface'],
+	['nvidia-opportunities', 'internal: NVIDIA contest and event tracker with entry decisions, fed by the opportunity-watch cron'],
 	['nvidia-ngc-listing', 'internal: prerequisite audit and paste-ready listing copy for the NVIDIA NGC catalog submission'],
 	['nvidia-forum-browser-digital-human', 'internal: forum post drafted for the NVIDIA Developer Forums, owner-gated until posted'],
 	['nvidia-nemoclaw-community-pr', 'internal: owner-gated pull request text and maintainer discussion drafted for the NVIDIA nemoclaw-community repository'],
