@@ -113,8 +113,20 @@ function scriptOwns(el) {
 // button returning to "Play") translates again on the next pass.
 const seenContent = new WeakMap();
 
+// public/glossary.js wraps a term in <span class="tws-tt"> on DOMContentLoaded,
+// usually before the catalog lands. That wrapper is a tooltip, not a value the
+// page wrote, so markup is compared as if the term were plain text. Otherwise a
+// translated block holding a glossary term stays English whenever the glossary
+// runs first (/forge's footer note in Arabic and German, 2026-12-08).
+function withoutGlossary(el) {
+	if (!el.querySelector('.tws-tt')) return el.innerHTML;
+	const copy = el.cloneNode(true);
+	copy.querySelectorAll('.tws-tt').forEach((span) => span.replaceWith(span.textContent));
+	return copy.innerHTML;
+}
+
 function contentOf(el, html) {
-	return html ? el.innerHTML : el.textContent;
+	return html ? withoutGlossary(el) : el.textContent;
 }
 
 function noteFirstSight(el, html) {
@@ -230,7 +242,7 @@ export function applyCatalog(root, t) {
 		}
 		if (pageRewrote(el, key, true)) return;
 		const normalized = normalizedHtml(v);
-		if (rendersSame(el, el.innerHTML, normalized)) return;
+		if (rendersSame(el, contentOf(el, true), normalized)) return;
 		el.innerHTML = normalized;
 		noteWrite(el, normalized);
 	});
