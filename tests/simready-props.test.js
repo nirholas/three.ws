@@ -19,6 +19,7 @@ import {
 	seedFor,
 	spreadOrder,
 	packStats,
+	publicIndex,
 	EXPORTER_CLASSES,
 	TRELLIS_INSTANCE_USD_PER_S,
 	EXPORT_INSTANCE_USD_PER_S,
@@ -255,6 +256,26 @@ describe('resumable manifest', () => {
 		expect(s.gpu_usd_total).toBeCloseTo(0.15, 6);
 		expect(s.gpu_usd_per_included_asset).toBeCloseTo(0.15, 6);
 		expect(s.finish_date_at_cap).toBe('2026-12-09');
+	});
+});
+
+describe('public index', () => {
+	it('lists only included assets that have stored files, with their public fields', () => {
+		const objects = [
+			{ id: 'a', name: 'a', class: 'cup', prompt: 'a cup' },
+			{ id: 'b', name: 'b', class: 'cup', prompt: 'b cup' },
+			{ id: 'c', name: 'c', class: 'cup', prompt: 'c cup' },
+		];
+		const m = emptyManifest();
+		m.assets.a = { status: 'included', seed: 7, mass_kg: 0.3, files: { glb: 'g', usdz: 'u' }, attempts: [{ started_at: '2026-12-08T00:00:00Z', outcome: 'included' }] };
+		m.assets.b = { status: 'excluded', attempts: [{ started_at: '2026-12-08T00:00:00Z', outcome: 'license_excluded' }] };
+		m.assets.c = { status: 'held', files: { glb: 'g' }, attempts: [{ started_at: '2026-12-08T00:00:00Z', outcome: 'held' }] };
+		const idx = publicIndex(m, objects, { now: new Date('2026-12-08T10:00:00Z') });
+		expect(idx.assets.map((a) => a.id)).toEqual(['a']);
+		expect(idx.assets[0]).toMatchObject({ class: 'cup', seed: 7, mass_kg: 0.3, files: { glb: 'g', usdz: 'u' } });
+		expect(idx.assets[0].attempts).toBeUndefined();
+		expect(idx.stats.exclusion_reasons).toEqual({ license_excluded: 1 });
+		expect(idx.license).toBe('CC-BY-4.0');
 	});
 });
 

@@ -346,6 +346,42 @@ export function packStats(manifest, objects, { now = new Date() } = {}) {
 	};
 }
 
+/**
+ * The small public index the /simready/props page reads: included assets with
+ * only the fields a visitor needs, plus the run's numbers. The full manifest
+ * (every attempt) is published beside it for anyone auditing the build.
+ */
+export function publicIndex(manifest, objects, { now = new Date() } = {}) {
+	const assets = [];
+	for (const o of objects) {
+		const a = manifest?.assets?.[o.id];
+		if (a?.status !== 'included' || !a.files) continue;
+		assets.push({
+			id: o.id,
+			name: o.name,
+			class: o.class,
+			prompt: o.prompt,
+			size_m: a.size_m,
+			mass_kg: a.mass_kg,
+			density_kg_m3: a.density_kg_m3,
+			material: a.material,
+			triangles: a.triangles,
+			collision_hulls: a.collision_hulls,
+			seed: a.seed,
+			quality_score: a.quality_score,
+			validators: a.validators,
+			files: a.files,
+		});
+	}
+	return {
+		schema: 'three.ws/simready-props/index@1',
+		license: 'CC-BY-4.0',
+		generated_at: now.toISOString(),
+		stats: packStats(manifest, objects, { now }),
+		assets,
+	};
+}
+
 /** Short, stable reason codes the exclusion counts are grouped by. */
 export const OUTCOMES = Object.freeze({
 	generation_failed: 'generation failed',

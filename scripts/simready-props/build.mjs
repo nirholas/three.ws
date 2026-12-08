@@ -58,6 +58,7 @@ import {
 	massVerdict,
 	nextWork,
 	packStats,
+	publicIndex,
 	queuedDecision,
 	seedFor,
 	spreadOrder,
@@ -130,9 +131,13 @@ function saveManifest() {
 	renameSync(tmp, MANIFEST_PATH);
 }
 
+const INDEX_PATH = join(ROOT, 'data/simready-props/index.json');
+
+/** Publish the full manifest and the page's public index next to the assets. */
 async function publishManifest() {
+	writeFileSync(INDEX_PATH, `${JSON.stringify(publicIndex(manifest, objects), null, '\t')}\n`);
 	await run('gcloud', [
-		'storage', 'cp', MANIFEST_PATH, `gs://${BUCKET}/${PREFIX}/manifest.json`,
+		'storage', 'cp', MANIFEST_PATH, INDEX_PATH, `gs://${BUCKET}/${PREFIX}/`,
 		'--cache-control=no-cache, max-age=0', '--content-type=application/json', '--quiet',
 	]);
 }
