@@ -27,6 +27,7 @@
 !/data/plans.json
 !/data/mcp-catalog.json
 !/data/microsoft-marketplace.json
+!/data/ofac-crypto-addresses.json
 !/community-skills/
 /community-skills/*
 !/community-skills/tools/
@@ -46,5 +47,18 @@
 !/packages/x402-server/src/
 /packages/x402-server/src/*
 !/packages/x402-server/src/facilitator/
+!/packages/home-bridge/
+/packages/home-bridge/*
+!/packages/home-bridge/src/
+/packages/home-bridge/src/*
+!/packages/home-bridge/src/errors.js
+!/packages/home-bridge/src/url.js
+!/services/
+/services/*
+!/services/home-relay/
+/services/home-relay/*
+!/services/home-relay/src/
+/services/home-relay/src/*
+!/services/home-relay/src/token.js
 **/node_modules/
 **/.git/
