@@ -25,6 +25,7 @@
 .tws-co-danger { color: #ffb3b3; border-color: rgba(255,107,107,0.4); }
 .tws-co-danger:hover:not(:disabled) { background: rgba(255,107,107,0.16); border-color: rgba(255,107,107,0.7); color: #ffd0d0; }
 .tws-co-check { display: inline-flex; align-items: center; gap: 4px; color: #9a9aa8; cursor: pointer; }
+.tws-co-check:hover { color: #e8e8ec; }
 .tws-co-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.1); white-space: nowrap; }
 .tws-co-chip.is-live { background: rgba(56,217,169,0.18); color: #63e6be; }
 .tws-co-chip.is-wait { background: rgba(255,212,59,0.16); color: #ffe066; }

@@ -117,6 +117,7 @@
 .ps-meta b { color: var(--text, #f6f6f6); font-weight: 600; }
 .ps-meta .ps-ok { color: var(--ps-ok); }
 .ps-meta a, .ps-meta button.ps-linkbtn { color: var(--text, #f6f6f6); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.ps-meta a:hover, .ps-meta button.ps-linkbtn:hover { color: var(--ps-accent); }
 .ps-meta a:focus-visible, .ps-meta button.ps-linkbtn:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 2px; }
 
 .ps-pay { margin-top: 14px; padding: 14px; border: 1px solid var(--ps-accent); border-radius: 10px; background: var(--surface-1, #121212); }

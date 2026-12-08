@@ -132,6 +132,7 @@
 .rc-field input[type='range'] { width: 100%; accent-color: var(--rc-accent); }
 .rc-check { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 12.5px; color: var(--text, #f6f6f6); margin: 6px 0; cursor: pointer; }
 .rc-check span { flex-basis: 100%; color: var(--text-3, #8a8a8a); font-size: 11.5px; padding-left: 22px; }
+.rc-check:hover span { color: var(--text-2, #b4b4b4); }
 .rc-check input { accent-color: var(--rc-accent); }
 .rc-check--inline { margin: 0; }
 .rc-box[hidden], .rc-ifc[hidden], .rc-usd[hidden], .rc-facts[hidden], .rc-plan[hidden] { display: none; }

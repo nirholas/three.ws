@@ -31,7 +31,7 @@
  */
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(ROOT, 'scripts', 'audit-interactive-states.baseline.json');
@@ -105,7 +105,7 @@ const STRETCHED_LINK = /position:\s*absolute/;
 const PAINTS =
 	/(?:^|;)\s*(?:background(?:-color|-image)?|border(?:-color|-width|-style)?|color|box-shadow|opacity|filter|transform)\s*:/;
 
-function gapsIn(css) {
+export function gapsIn(css) {
 	const sheet = normalize(css);
 	const rules = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
 	const gaps = new Set();
@@ -165,7 +165,27 @@ function gapsIn(css) {
 					break;
 				}
 			}
+			// `button.lnx-btn` is covered by `.lnx-btn:hover`: every element the
+			// qualified spelling matches also matches the bare class, so the
+			// component's hover rule reaches it. Only the tag is dropped; a class
+			// is still required, so a bare `summary` is never excused this way.
+			const unqualified = lastCompound.replace(/^[a-z][a-z0-9-]*(?=[.#[])/i, '');
+			const coveredByClass =
+				unqualified !== lastCompound &&
+				new RegExp(`${escapeRe(unqualified)}(?![\\w-])[^{},\\s>+~]*:hover`).test(sheet);
+			// `.tab [role=tab] { color: inherit }` under `.tab:hover { color: … }`:
+			// the child takes its colour from the hovered ancestor, so the
+			// ancestor's hover rule is the child's visible feedback.
+			let coveredByInherit = false;
+			if (/(?:^|;)\s*color:\s*inherit\b/.test(body)) {
+				for (let i = compounds.length - 3; i >= 0 && !coveredByInherit; i -= 2) {
+					const ancestor = compounds.slice(0, i + 1).join('').trim();
+					coveredByInherit = new RegExp(`${escapeRe(ancestor)}:hover\\s*[,{]`).test(sheet);
+				}
+			}
 			const covered =
+				coveredByClass ||
+				coveredByInherit ||
 				new RegExp(`${escaped}:hover`).test(sheet) ||
 				inSameSelector.test(sheet) ||
 				hoverBeforePseudo ||
@@ -199,60 +219,64 @@ function audit() {
 	return { total, perFile };
 }
 
-const { total, perFile } = audit();
+function main() {
+	const { total, perFile } = audit();
 
-if (process.argv.includes('--list')) {
-	for (const [file, gaps] of Object.entries(perFile).sort((a, b) => b[1].length - a[1].length)) {
-		console.log(`${file} (${gaps.length})`);
-		for (const g of gaps) console.log(`    ${g}`);
-	}
-	console.log(`\n${total} clickable selector(s) with no hover rule.`);
-	process.exit(0);
-}
-
-if (process.argv.includes('--update')) {
-	const counts = Object.fromEntries(
-		Object.entries(perFile).map(([file, gaps]) => [file, gaps.length]),
-	);
-	writeFileSync(BASELINE_PATH, JSON.stringify({ total, perFile: counts }, null, '\t') + '\n');
-	console.log(`✓ interactive-state baseline updated: ${total} clickable selector(s) with no hover rule.`);
-	process.exit(0);
-}
-
-let baseline;
-try {
-	baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
-} catch {
-	console.error('✗ missing baseline (run: node scripts/audit-interactive-states.mjs --update)');
-	process.exit(1);
-}
-
-if (total > baseline.total) {
-	console.error(
-		`\n✗ interactive-state gaps increased: ${total} clickable selector(s) with no hover rule (baseline ${baseline.total}).\n`,
-	);
-	for (const [file, gaps] of Object.entries(perFile)) {
-		const was = baseline.perFile[file] || 0;
-		if (gaps.length > was) {
-			console.error(`  ${file}: ${gaps.length} (was ${was})`);
-			for (const g of gaps) console.error(`      ${g}`);
+	if (process.argv.includes('--list')) {
+		for (const [file, gaps] of Object.entries(perFile).sort((a, b) => b[1].length - a[1].length)) {
+			console.log(`${file} (${gaps.length})`);
+			for (const g of gaps) console.log(`    ${g}`);
 		}
+		console.log(`\n${total} clickable selector(s) with no hover rule.`);
+		process.exit(0);
 	}
-	console.error(
-		'\nA selector that sets cursor: pointer promises the element is clickable.\n' +
-			'Give it a :hover rule built from tokens, e.g.\n' +
-			'  .thing:hover { background: var(--surface-3); border-color: var(--stroke-strong); }\n' +
-			'Focus and disabled are already covered platform-wide by the floors in\n' +
-			'public/tokens.css (see DESIGN-TOKENS.md); hover is the one you must author.\n',
-	);
-	process.exit(1);
+
+	if (process.argv.includes('--update')) {
+		const counts = Object.fromEntries(
+			Object.entries(perFile).map(([file, gaps]) => [file, gaps.length]),
+		);
+		writeFileSync(BASELINE_PATH, JSON.stringify({ total, perFile: counts }, null, '\t') + '\n');
+		console.log(`✓ interactive-state baseline updated: ${total} clickable selector(s) with no hover rule.`);
+		process.exit(0);
+	}
+
+	let baseline;
+	try {
+		baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8'));
+	} catch {
+		console.error('✗ missing baseline (run: node scripts/audit-interactive-states.mjs --update)');
+		process.exit(1);
+	}
+
+	if (total > baseline.total) {
+		console.error(
+			`\n✗ interactive-state gaps increased: ${total} clickable selector(s) with no hover rule (baseline ${baseline.total}).\n`,
+		);
+		for (const [file, gaps] of Object.entries(perFile)) {
+			const was = baseline.perFile[file] || 0;
+			if (gaps.length > was) {
+				console.error(`  ${file}: ${gaps.length} (was ${was})`);
+				for (const g of gaps) console.error(`      ${g}`);
+			}
+		}
+		console.error(
+			'\nA selector that sets cursor: pointer promises the element is clickable.\n' +
+				'Give it a :hover rule built from tokens, e.g.\n' +
+				'  .thing:hover { background: var(--surface-3); border-color: var(--stroke-strong); }\n' +
+				'Focus and disabled are already covered platform-wide by the floors in\n' +
+				'public/tokens.css (see DESIGN-TOKENS.md); hover is the one you must author.\n',
+		);
+		process.exit(1);
+	}
+
+	if (total < baseline.total) {
+		console.log(
+			`✓ interactive-state gaps: ${total} (baseline ${baseline.total}), improved. Lock it in with:\n` +
+				'  node scripts/audit-interactive-states.mjs --update',
+		);
+	} else {
+		console.log(`✓ interactive-state gaps unchanged: ${total} clickable selector(s) with no hover rule.`);
+	}
 }
 
-if (total < baseline.total) {
-	console.log(
-		`✓ interactive-state gaps: ${total} (baseline ${baseline.total}), improved. Lock it in with:\n` +
-			'  node scripts/audit-interactive-states.mjs --update',
-	);
-} else {
-	console.log(`✓ interactive-state gaps unchanged: ${total} clickable selector(s) with no hover rule.`);
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

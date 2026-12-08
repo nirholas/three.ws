@@ -168,6 +168,7 @@ button.sy-leader[aria-pressed='true'] .sy-check { background: var(--sy-accent); 
 .sy-hint { font-size: 12.5px; color: var(--sy-faint); line-height: 1.45; }
 .sy-input { width: 100%; background: var(--sy-panel-2); border: 1px solid var(--sy-line); color: var(--sy-text); font: inherit; font-size: 15px; padding: 11px 12px; border-radius: 10px; min-height: 44px; transition: border-color var(--sy-fast), box-shadow var(--sy-fast); }
 .sy-input:hover { border-color: color-mix(in srgb, var(--sy-accent) 40%, var(--sy-line)); }
+select.sy-input { cursor: pointer; }
 .sy-input:focus { outline: none; border-color: var(--sy-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sy-accent) 22%, transparent); }
 .sy-row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .sy-swatches { display: flex; flex-wrap: wrap; gap: 8px; }

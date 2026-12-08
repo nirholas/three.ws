@@ -1379,7 +1379,6 @@
 	padding: 0;
 	border: 0;
 	background: var(--scrim);
-	cursor: pointer;
 }
 .hub-noscript {
 	position: fixed;

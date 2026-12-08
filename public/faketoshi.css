@@ -216,7 +216,7 @@ textarea.ft-input {
 	border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
-.ft-seg span:hover {
+.ft-seg label:hover input:not(:checked) + span {
 	color: var(--ink-bright);
 	background: var(--surface-2);
 }

@@ -560,6 +560,11 @@ button.lnx-btn {
 	font-weight: 600;
 	font-size: 15px;
 	border-radius: 6px;
+	transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.lnx-faq summary:hover {
+	color: var(--ink-bright);
 }
 
 .lnx-faq details p {

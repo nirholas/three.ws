@@ -21,7 +21,7 @@
 
 /* ── picker ──────────────────────────────────────────────── */
 .bb-picker { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.bb-past { width: auto; min-width: 170px; padding: 8px 12px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.bb-past { width: auto; min-width: 170px; padding: 8px 12px; min-height: 40px; font-size: 14px; }
 
 /* ── board ───────────────────────────────────────────────── */
 .bb-board-note { margin: 0 0 10px; }

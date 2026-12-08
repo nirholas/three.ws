@@ -411,6 +411,11 @@ html[data-theme='light'] .bcx-body {
 	font-weight: 600;
 	font-size: 15px;
 	border-radius: 6px;
+	transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.bcx-faq summary:hover {
+	color: var(--ink-bright);
 }
 
 .bcx-faq details p {

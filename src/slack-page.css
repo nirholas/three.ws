@@ -254,6 +254,7 @@
 .sk-faq summary::after { content: '+'; color: var(--ink-dim); transition: transform var(--duration-fast) var(--ease-out); }
 .sk-faq details[open] summary::after { transform: rotate(45deg); }
 .sk-faq summary:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: 2px; }
+.sk-faq summary:hover { background: var(--surface-1); }
 .sk-faq summary:active { background: var(--surface-2); }
 .sk-faq details p { margin: 0; padding: 0 16px 14px; color: var(--ink-dim); line-height: 1.6; font-size: var(--text-sm); }
 
