@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T11:01:16.286Z",
+	"generated_at": "2026-12-08T11:11:20.609Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5039,
+	"total": 5040,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -482,6 +482,16 @@
 			"title": "The $THREE allowance panel loads again",
 			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
 			"link": "/dashboard/three-token",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules",
+			"summary": "Three tools in @three-ws/avatar-mcp (render_avatar, avatar_embed_code, get_avatar) asked for one of id, handle or model with a schema shape that xAI rejects for the whole request and OpenAI rejects for the tool, so Grok could not use any tool on that server. The Blender MCP's import_asset, generate_3d and look published their 3D vectors in a form xAI also rejects. All six now publish schemas every provider accepts, and still refuse the same bad calls as before, with the same messages. Every hosted server and npm package is now checked against xAI, OpenAI, Gemini and Anthropic's documented tool schema rules on every test run, and the connector probe names the tool and rule when a live server breaks one. The rules and their sources are in the MCP docs.",
+			"link": "/docs/mcp",
 			"tags": [
 				"fix"
 			]
@@ -1557,16 +1567,6 @@
 			"title": "Closed products",
 			"summary": "The money products three.ws no longer offers, why each closed, what still works, and where to take your money out.",
 			"link": "/legal/closed-products",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Docs · 3D agents on Elysium",
-			"summary": "Deploy a three.ws agent to Elysium with an ERC-8004 identity from your own wallet, and how the immutable registries work.",
-			"link": "/docs/elysium-agents",
 			"tags": [
 				"launch"
 			]

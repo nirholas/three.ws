@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules",
+			"summary": "Three tools in @three-ws/avatar-mcp (render_avatar, avatar_embed_code, get_avatar) asked for one of id, handle or model with a schema shape that xAI rejects for the whole request and OpenAI rejects for the tool, so Grok could not use any tool on that server. The Blender MCP's import_asset, generate_3d and look published their 3D vectors in a form xAI also rejects. All six now publish schemas every provider accepts, and still refuse the same bad calls as before, with the same messages. Every hosted server and npm package is now checked against xAI, OpenAI, Gemini and Anthropic's documented tool schema rules on every test run, and the connector probe names the tool and rule when a live server breaks one. The rules and their sources are in the MCP docs.",
+			"tags": ["fix"],
+			"link": "/docs/mcp"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The Forge downloads less on open and no longer stutters when a model appears",
 			"summary": "Opening the Forge without a Solana wallet no longer downloads the wallet code in the background: it loads when you press Connect, so a visitor with nothing to restore saves about 440 KB. The price line under Generate now asks for its quote once instead of four times per visit. When a model finishes, its materialize effect prepares its shaders in parallel before the first frame, and the creation's preview image is captured without freezing the page, which together took about a second of stutter off every generation in our measurements.",
 			"tags": ["improvement"],
