@@ -3,25 +3,25 @@
   "base": "http://localhost:4893",
   "clips": {
     "idle": {
-      "spineDeg": 9.6,
-      "armDeg": 24.6,
-      "fingersDeg": 34.6,
+      "spineDeg": 11,
+      "armDeg": 26.6,
+      "fingersDeg": 36.7,
       "legDeg": 25.4,
-      "betweenFramesDeg": 4.5
+      "betweenFramesDeg": 10.6
     },
     "walk": {
-      "spineDeg": 6.7,
-      "armDeg": 24.6,
-      "fingersDeg": 49.6,
-      "legDeg": 39.6,
-      "betweenFramesDeg": 16.7
+      "spineDeg": 8.5,
+      "armDeg": 33.8,
+      "fingersDeg": 51.3,
+      "legDeg": 42.3,
+      "betweenFramesDeg": 25.6
     },
     "wave": {
       "spineDeg": 15.5,
       "armDeg": 57.4,
       "fingersDeg": 57.8,
       "legDeg": 58.6,
-      "betweenFramesDeg": 1.8
+      "betweenFramesDeg": 1.9
     }
   },
   "visemes": {
@@ -44,20 +44,65 @@
   },
   "errors": [],
   "bones": 52,
-  "wardrobe": [
-    {
-      "slot": "hair",
-      "id": "short-wavy-brown-hair-hairstyle-510390",
-      "ok": true,
-      "coverage": 1,
-      "reason": null
+  "wardrobe": {
+    "garments": [
+      {
+        "slot": "hair",
+        "id": "short-wavy-brown-hair-hairstyle-510390",
+        "ok": true,
+        "coverage": 1,
+        "reason": null,
+        "occludes": []
+      },
+      {
+        "slot": "top",
+        "id": "a-white-oxford-cotton-dress-cf4ea6",
+        "ok": true,
+        "coverage": 1,
+        "reason": null,
+        "occludes": [
+          "torso",
+          "upperArms"
+        ]
+      }
+    ],
+    "occluded": [
+      "torso",
+      "upperArms"
+    ],
+    "method": "bone-cull"
+  },
+  "talk": {
+    "text": "The quick brown fox jumps over a lazy dog. She checks the thin violin, and we all hum.",
+    "driver": "src/runtime/lipsync.js startLipsync",
+    "frames": 451,
+    "peak": {
+      "viseme_sil": 0,
+      "viseme_PP": 0.979,
+      "viseme_FF": 0.884,
+      "viseme_TH": 0.987,
+      "viseme_DD": 0.987,
+      "viseme_kk": 0.884,
+      "viseme_CH": 0.987,
+      "viseme_SS": 0.884,
+      "viseme_nn": 0,
+      "viseme_RR": 0.884,
+      "viseme_aa": 0.885,
+      "viseme_E": 0.884,
+      "viseme_I": 0.885,
+      "viseme_O": 0.884,
+      "viseme_U": 0.884
     },
-    {
-      "slot": "top",
-      "id": "a-white-oxford-cotton-dress-cf4ea6",
-      "ok": true,
-      "coverage": 1,
-      "reason": null
-    }
-  ]
+    "visemesOver0_3": 13,
+    "restAfterEnd": true
+  },
+  "correctives": {
+    "clip": "av-stand-crouch-stand",
+    "peakWeight": 1,
+    "weightError": 1.7046600242487386e-7,
+    "maxCorrectionMm": 86,
+    "targets": 24,
+    "drawnPeakOn": 1,
+    "drawnPeakOff": 0
+  }
 }
