@@ -46,6 +46,28 @@ class SidecarAccessControlTests(unittest.TestCase):
         r = self.client.get("/settings/paths", headers={"Host": "evil.example", "X-Forge-Token": TOKEN})
         self.assertEqual(r.status_code, 403)
 
+    def test_foreign_origin_is_refused_even_with_token(self) -> None:
+        # CORS only hides the answer from a foreign page; the request itself
+        # must not run, so a state-changing call can never land.
+        h = {**HOST, "X-Forge-Token": TOKEN}
+        for origin in ("https://evil.example", "https://three.ws", "http://localhost:3000"):
+            r = self.client.get("/settings/paths", headers={**h, "Origin": origin})
+            self.assertEqual(r.status_code, 403, origin)
+            self.assertIsNone(r.headers.get("access-control-allow-origin"), origin)
+        import services.generator_registry as reg
+        with mock.patch.object(reg.generator_registry, "update_paths") as upd:
+            r = self.client.post("/settings/paths", json={"workspace_dir": "/tmp/x"},
+                                 headers={**h, "Origin": "https://evil.example"})
+            self.assertEqual(r.status_code, 403)
+            upd.assert_not_called()
+
+    def test_app_origin_and_originless_clients_are_served(self) -> None:
+        h = {**HOST, "X-Forge-Token": TOKEN}
+        r = self.client.get("/settings/paths", headers={**h, "Origin": "null"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers.get("access-control-allow-origin"), "null")
+        self.assertEqual(self.client.get("/settings/paths", headers=h).status_code, 200)
+
     def test_cors_does_not_allow_arbitrary_origins(self) -> None:
         r = self.client.options(
             "/settings/hf-token",
