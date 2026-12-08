@@ -213,6 +213,21 @@ describe('probeForgeHealth payload', () => {
 		expect(health.unavailable).toEqual(expect.arrayContaining(['metrics', 'pre_job']));
 	});
 
+	it('says whether background generation is on, off or yielding, without moving the verdict', async () => {
+		const on = await probeForgeHealth({ force: true });
+		expect(['on', 'yielding']).toContain(on.background.state);
+		expect(on.background.budget.reference).toEqual(expect.objectContaining({ used: expect.any(Number), limit: expect.any(Number) }));
+		expect(on.unavailable).not.toContain('background');
+		process.env.FORGE_BACKGROUND = 'off';
+		try {
+			const off = await probeForgeHealth({ force: true });
+			expect(off.background.state).toBe('off');
+			expect(off.status).toBe(on.status);
+		} finally {
+			delete process.env.FORGE_BACKGROUND;
+		}
+	});
+
 	it('says how fresh it is and whether it came from cache', async () => {
 		const first = await probeForgeHealth();
 		expect(first.cached).toBe(false);

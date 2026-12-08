@@ -30,6 +30,7 @@ import { providersInCooldown, providerCooldownEntry } from './provider-health.js
 import { handoverBudget, handoverCounts } from './forge-failover.js';
 import { hfLaneCooling, laneCooldownKey, laneUnreachable, noteFrontEndRefusal } from './forge-lane-health.js';
 import { describeImageLadder } from './image-rung-breaker.js';
+import { describeBackground } from './forge-background-budget.js';
 import { metricsByLane } from './forge-lane-ids.js';
 
 const PROBE_TIMEOUT_MS = 4_000;
@@ -633,10 +634,16 @@ export async function probeForgeHealth({ force = false } = {}) {
 	// status but never make it 'down': that is reserved for "no platform lane
 	// can take a job".
 	const { status: overall, reasons } = healthVerdict({ backends, editing, limiter, llm, world, redis, metrics, preJob, imageLadder });
+	// Whether background generation (showcase seeds, the seed judge) runs, is
+	// switched off, or is yielding to people right now, and how much of this
+	// hour's background share it has used. Informational: background work
+	// yielding is the system working, so it never moves the verdict.
+	const background = await describeBackground({ imageLadder }).catch(() => null);
 	const unavailable = [
 		...(metrics ? [] : ['metrics']),
 		...(preJob ? [] : ['pre_job']),
 		...(imageLadder ? [] : ['image_ladder']),
+		...(background ? [] : ['background']),
 	];
 
 	// How many mid-job handovers each platform lane may take per window, and how
@@ -674,6 +681,9 @@ export async function probeForgeHealth({ force = false } = {}) {
 		// Redis is absent). See docs/ops/forge-error-triage.md.
 		...(preJob ? { pre_job: preJob } : {}),
 		...(imageLadder ? { image_ladder: imageLadder } : {}),
+		// on, off (FORGE_BACKGROUND=off) or yielding, with the reasons and the
+		// hourly budget. See docs/ops/forge-protected-lanes.md.
+		...(background ? { background } : {}),
 	};
 	cache = { at: Date.now(), payload };
 	return { ...payload, cached: false, cache_age_s: 0 };
