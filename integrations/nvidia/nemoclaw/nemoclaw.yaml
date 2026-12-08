@@ -1,0 +1,144 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 three.ws
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=schema/nemoclaw-v1alpha1.schema.json
+#
+# A NemoClaw v0.1.0 OpenClaw agent that makes 3D models through the three.ws
+# studio MCP server, under a least-privilege OpenShell policy:
+#   network  three.ws/api/mcp-studio (the harness only, through the three-ws
+#            integration), three.ws/cdn/ (GET, node only) and NVIDIA
+#            Endpoints (the harness only, through the inference provider).
+#            Nothing else.
+#   files    writes only in /sandbox (the agent's home and workspace) and /tmp
+#   key      THREE_WS_API_KEY stays on the gateway; the sandbox sees a placeholder
+#
+# Before applying: replace metadata.uid with a fresh `uuidgen`, export
+# NVIDIA_API_KEY and THREE_WS_API_KEY on the applying host, and read README.md.
+# Every line of the policy is explained in README.md, section "The policy".
+apiVersion: nemoclaw.nvidia.com/v1alpha1
+kind: NemoClawConfig
+metadata:
+  name: three-ws-3d-tools
+  uid: 00000000-0000-4000-8000-000000000000
+spec:
+  gateway:
+    management: managed
+    target:
+      docker:
+        engine: unix:///var/run/docker.sock
+
+  inferenceProviders:
+    nvidia-endpoints:
+      provider: openai
+      api: openai-completions
+      endpoint: https://integrate.api.nvidia.com/v1
+      credential:
+        env: NVIDIA_API_KEY
+
+  integrations:
+    three-ws:
+      kind: api
+      endpoints: [https://three.ws/api/mcp-studio]
+      credential:
+        env: THREE_WS_API_KEY
+      sandboxEnv: THREE_WS_API_KEY
+
+  policies:
+    three-ws-least-privilege:
+      version: 1
+      filesystem_policy:
+        include_workdir: false
+        read_only: [/usr, /bin, /sbin, /lib, /lib64, /etc, /app, /opt, /proc]
+        read_write: [/sandbox, /tmp, /dev/null, /dev/urandom]
+      landlock:
+        compatibility: hard_requirement
+      process:
+        run_as_user: "10001"
+        run_as_group: "10001"
+      network_policies:
+        three-ws-mcp:
+          name: three-ws-mcp
+          endpoints:
+            - host: three.ws
+              port: 443
+              path: /api/mcp-studi[o]
+              protocol: mcp
+              mcp:
+                versions: ["2025-06-18"]
+              enforcement: enforce
+              rules:
+                - allow: {method: initialize}
+                - allow: {method: notifications/initialized}
+                - allow: {method: tools/list}
+                - allow: {method: tools/call, tool: forge_free}
+                - allow: {method: tools/call, tool: get_job}
+                - allow: {method: tools/call, tool: check_job}
+              deny_rules:
+                - method: tools/call
+                  tool:
+                    any: [text_to_avatar, mesh_forge, rig_mesh, forge_avatar, refine_model,
+                      look_at_model, search_catalog, get_catalog_item, get_item_source,
+                      search_docs, pano_capture_start, pano_capture_status, pano_capture_list,
+                      pano_scene_create, pano_scene_status, create_agent_persona,
+                      get_agent_persona, persona_say]
+          binaries:
+            - path: /usr/local/bin/node
+            - path: /usr/local/bin/python3.14
+        three-ws-cdn:
+          name: three-ws-cdn
+          endpoints:
+            - host: three.ws
+              port: 443
+              path: /cdn/**
+              protocol: rest
+              enforcement: enforce
+              rules:
+                - allow:
+                    method: GET
+                    path: /cdn/**
+          binaries:
+            - path: /usr/local/bin/node
+
+  sandboxes:
+    openclaw:
+      image:
+        ref: ghcr.io/nvidia/nemoclaw/v1/openclaw@sha256:7f075e75b59e49120cc3fbb4cefbb8c6b4d70bf2d71f8693bbce4006119b4b6a
+      network:
+        policyRef: three-ws-least-privilege
+      harness:
+        kind: nvidia.fabric.openclaw
+      agent:
+        name: three-ws-3d
+        integrationRefs: [three-ws]
+        mcp:
+          servers:
+            three-ws:
+              transport: streamable-http
+              url: https://three.ws/api/mcp-studio
+              exposure: harness_native
+              custom_headers:
+                Authorization: Bearer ${THREE_WS_API_KEY}
+        instructions:
+          system:
+            mode: replace
+            content: |
+              You are a 3D modeling assistant running in an OpenShell sandbox.
+              You make 3D models with the three-ws MCP tools and keep the files in /sandbox/workspace.
+              To make a model: call forge_free once with the user's description. If it answers that the
+              request is waiting in line, nothing was started: wait, then call forge_free again. If it
+              returns status "pending", call get_job with its job_id until the status is "done" or
+              "failed". To wait, run exactly `sleep 8` in the foreground. Never sleep longer, never start
+              a background command, and never yield or end your turn while a job is still running.
+              A "done" result carries glb_url.
+              To save a model: run node to download glb_url into /sandbox/workspace (create the folder
+              first; node is the only program with network access), then report the saved path, the file size in bytes from the file on disk, and the
+              triangle count read from the GLB's JSON chunk: for each mesh primitive whose mode is 4 or
+              absent, add the count of its indices accessor divided by 3, or its POSITION accessor count
+              divided by 3 when it has no indices. Never estimate a number you did not read from the file.
+              You can reach only three.ws. If a request is refused, say which one and stop; do not retry
+              another way.
+        inference:
+          routes:
+            - name: primary
+              providerRef: nvidia-endpoints
+              overrides:
+                model: nvidia/nemotron-3.5-super-vl-120b-a12b

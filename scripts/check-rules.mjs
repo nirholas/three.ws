@@ -136,6 +136,12 @@ const SKIP = [
 	// workers/model-text2motion's, a protected Forge lane that is not edited
 	// to fix typography; that original stays scanned whenever it changes.
 	/^workers\/model-kimodo\/smpl_to_clip\.py$/,
+	// NemoClaw's v1alpha1 config schema, copied byte for byte from the v0.1.0
+	// release bundle so the example's config can be validated offline. Its
+	// descriptions are NVIDIA's; tests/nemoclaw-integration.test.js and the
+	// example's verify.sh pin the file's sha256 to the release, so retyping its
+	// punctuation would break the pin. The config and docs beside it stay scanned.
+	/^integrations\/nvidia\/nemoclaw\/schema\/nemoclaw-v1alpha1\.schema\.json$/,
 	/\.min\.(js|css)$/,
 	/package-lock\.json$/,
 	/\.(png|jpg|jpeg|gif|webp|glb|gltf|bin|woff2?|ttf|mp4|wasm|ico|svg)$/i,

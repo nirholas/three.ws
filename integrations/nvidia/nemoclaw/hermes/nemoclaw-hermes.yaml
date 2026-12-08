@@ -1,0 +1,144 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 three.ws
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=../schema/nemoclaw-v1alpha1.schema.json
+#
+# The three.ws Hermes skills inside NemoClaw's Hermes Agent harness, under the
+# same least-privilege OpenShell policy as ../nemoclaw.yaml. The only
+# differences: the sandbox runs nvidia.fabric.hermes, and the four skills from
+# integrations/hermes/three-ws/skills reach it on a read-only Docker volume,
+# which needs the managed gateway's allow_driver_config. hermes/run.sh creates
+# that volume with the labels OpenShell's admission requires.
+#
+# Before applying: replace metadata.uid with a fresh `uuidgen` (run.sh does),
+# export NVIDIA_API_KEY and THREE_WS_API_KEY, and read README.md.
+apiVersion: nemoclaw.nvidia.com/v1alpha1
+kind: NemoClawConfig
+metadata:
+  name: three-ws-hermes-skills
+  uid: 00000000-0000-4000-8000-000000000000
+spec:
+  gateway:
+    management: managed
+    target:
+      docker:
+        engine: unix:///var/run/docker.sock
+    config:
+      openshell.drivers.docker:
+        allow_driver_config: true
+
+  inferenceProviders:
+    nvidia-endpoints:
+      provider: openai
+      api: openai-completions
+      endpoint: https://integrate.api.nvidia.com/v1
+      credential:
+        env: NVIDIA_API_KEY
+
+  integrations:
+    three-ws:
+      kind: api
+      endpoints: [https://three.ws/api/mcp-studio]
+      credential:
+        env: THREE_WS_API_KEY
+      sandboxEnv: THREE_WS_API_KEY
+
+  policies:
+    three-ws-least-privilege:
+      version: 1
+      filesystem_policy:
+        include_workdir: false
+        read_only: [/usr, /bin, /sbin, /lib, /lib64, /etc, /app, /opt, /proc]
+        read_write: [/sandbox, /tmp, /dev/null, /dev/urandom]
+      landlock:
+        compatibility: hard_requirement
+      process:
+        run_as_user: "10001"
+        run_as_group: "10001"
+      network_policies:
+        three-ws-mcp:
+          name: three-ws-mcp
+          endpoints:
+            - host: three.ws
+              port: 443
+              path: /api/mcp-studi[o]
+              protocol: mcp
+              mcp:
+                versions: ["2025-06-18"]
+              enforcement: enforce
+              rules:
+                - allow: {method: initialize}
+                - allow: {method: notifications/initialized}
+                - allow: {method: tools/list}
+                - allow: {method: tools/call, tool: forge_free}
+                - allow: {method: tools/call, tool: get_job}
+                - allow: {method: tools/call, tool: check_job}
+              deny_rules:
+                - method: tools/call
+                  tool:
+                    any: [text_to_avatar, mesh_forge, rig_mesh, forge_avatar, refine_model,
+                      look_at_model, search_catalog, get_catalog_item, get_item_source,
+                      search_docs, pano_capture_start, pano_capture_status, pano_capture_list,
+                      pano_scene_create, pano_scene_status, create_agent_persona,
+                      get_agent_persona, persona_say]
+          binaries:
+            - path: /usr/local/bin/node
+            - path: /usr/local/bin/python3.14
+        three-ws-cdn:
+          name: three-ws-cdn
+          endpoints:
+            - host: three.ws
+              port: 443
+              path: /cdn/**
+              protocol: rest
+              enforcement: enforce
+              rules:
+                - allow:
+                    method: GET
+                    path: /cdn/**
+          binaries:
+            - path: /usr/local/bin/node
+
+  sandboxes:
+    hermes:
+      image:
+        ref: ghcr.io/nvidia/nemoclaw/v1/hermes@sha256:afc4eef5866e2d717fd9a2e7d2d28368b8adde107770af030f9863140a1a2359
+      network:
+        policyRef: three-ws-least-privilege
+      driverConfig:
+        docker:
+          mounts:
+            - type: volume
+              source: three-ws-hermes-skills
+              target: /sandbox/skills
+              read_only: true
+      harness:
+        kind: nvidia.fabric.hermes
+      agent:
+        name: three-ws-hermes
+        integrationRefs: [three-ws]
+        skills:
+          directories:
+            - folder: /sandbox/skills
+          duplicates: reject
+        mcp:
+          servers:
+            three-ws:
+              transport: streamable-http
+              url: https://three.ws/api/mcp-studio
+              exposure: harness_native
+              custom_headers:
+                Authorization: Bearer ${THREE_WS_API_KEY}
+        instructions:
+          system:
+            mode: replace
+            content: |
+              You are a 3D modeling assistant running in an OpenShell sandbox, with the three.ws skills
+              and the three-ws MCP tools. Follow the skill that fits the request, and use the MCP tools
+              rather than curl. Keep files in /sandbox/workspace. You can reach only three.ws: when a
+              tool call is refused by the sandbox policy, say which call and stop; do not retry another way.
+        inference:
+          routes:
+            - name: primary
+              providerRef: nvidia-endpoints
+              overrides:
+                model: nvidia/nemotron-3.5-super-vl-120b-a12b

@@ -1,0 +1,130 @@
+Version:      2
+Hash:         32a8b66e17a42f49d11178686ea4b7bb86c0d3c5dbd16276ff11c30891cc4d0b
+Status:       Effective
+Source:       sandbox
+Config rev:   15960551110952175014
+---
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /bin
+    - /sbin
+    - /lib
+    - /lib64
+    - /etc
+    - /app
+    - /opt
+    - /proc
+    - /var/log
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+    - /dev/urandom
+landlock:
+  compatibility: hard_requirement
+process:
+  run_as_user: "10001"
+  run_as_group: "10001"
+network_policies:
+  _provider_nvidia_endpo_609cfad14fa7fa9ea81a3d67:
+    name: _provider_nvidia_endpo_609cfad14fa7fa9ea81a3d67
+    endpoints:
+      - host: integrate.api.nvidia.com
+        path: /v1/**
+        port: 443
+        protocol: rest
+        access: full
+    binaries:
+      - path: /usr/local/bin/node
+      - path: /usr/local/bin/python3.14
+  _provider_three_ws_51eb38adc4a6:
+    name: _provider_three_ws_51eb38adc4a6
+    endpoints:
+      - host: three.ws
+        path: /api/mcp-studio/**
+        port: 443
+        protocol: rest
+        access: full
+    binaries:
+      - path: /usr/local/bin/node
+      - path: /usr/local/bin/python3.14
+  nemoclaw-inference-nvidia-endpo-609cfad14fa7fa9ea81a3d67:
+    name: nemoclaw-inference-nvidia-endpo-609cfad14fa7fa9ea81a3d67
+    endpoints:
+      - host: integrate.api.nvidia.com
+        path: /v1/**
+        port: 443
+        protocol: rest
+        access: full
+    binaries:
+      - path: /usr/local/bin/node
+      - path: /usr/local/bin/python3.14
+  three-ws-cdn:
+    name: three-ws-cdn
+    endpoints:
+      - host: three.ws
+        path: /cdn/**
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: GET
+              path: /cdn/**
+    binaries:
+      - path: /usr/local/bin/node
+  three-ws-mcp:
+    name: three-ws-mcp
+    endpoints:
+      - host: three.ws
+        path: /api/mcp-studi[o]
+        port: 443
+        protocol: mcp
+        enforcement: enforce
+        rules:
+          - allow:
+              method: initialize
+          - allow:
+              method: notifications/initialized
+          - allow:
+              method: tools/list
+          - allow:
+              method: tools/call
+              tool: forge_free
+          - allow:
+              method: tools/call
+              tool: get_job
+          - allow:
+              method: tools/call
+              tool: check_job
+        deny_rules:
+          - method: tools/call
+            tool:
+              any:
+                - text_to_avatar
+                - mesh_forge
+                - rig_mesh
+                - forge_avatar
+                - refine_model
+                - look_at_model
+                - search_catalog
+                - get_catalog_item
+                - get_item_source
+                - search_docs
+                - pano_capture_start
+                - pano_capture_status
+                - pano_capture_list
+                - pano_scene_create
+                - pano_scene_status
+                - create_agent_persona
+                - get_agent_persona
+                - persona_say
+        mcp:
+          versions:
+            - '2025-06-18'
+    binaries:
+      - path: /usr/local/bin/node
+      - path: /usr/local/bin/python3.14

@@ -1,0 +1,1 @@
+Make a low-poly treasure chest, save it to the workspace, and tell me its triangle count and file size.
