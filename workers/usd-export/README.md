@@ -37,6 +37,10 @@ NVIDIA Omniverse and Isaac Sim with physics already set up:
   framework (the engine behind `usdchecker` in OpenUSD 26) and NVIDIA's
   [omniverse-asset-validator](https://pypi.org/project/omniverse-asset-validator/)
   (Apache-2.0). Any error fails the job; warnings are recorded in the report.
+- **Simulation check** (under evaluation): a finished `asset.usd` is dropped and
+  rendered by [workers/sim-validate](../sim-validate/README.md) in NVIDIA
+  ovphysx, Newton and NVIDIA ovrtx; the API attaches the verdict to the export
+  job as `simulation`. This worker is unchanged by it and never waits on it.
 
 CPU only. A FastAPI service on Cloud Run: jobs answer `202` immediately and run
 in a background task.

@@ -12,10 +12,21 @@
 // panel with the files and what was measured. Like the PowerPoint row it works
 // from the stored creation, so an unsaved in-browser edit is refused with a
 // message instead of quietly exporting the unedited model.
+//
+// Once the files are ready, the panel also shows the simulation check
+// (workers/sim-validate via the job's `simulation` field): the asset dropped in
+// NVIDIA ovphysx and in Newton, and looked at by an NVIDIA ovrtx camera ring.
+// It is a separate step that never holds the files back, so the panel keeps
+// polling while it is pending and shows passed, failed, pending, unavailable
+// and error as their own designed states.
 
 export const USD_ENDPOINT = '/api/forge/export-usd';
 const POLL_MS = 2_000;
 const TIMEOUT_MS = 6 * 60_000;
+// The simulation check runs on a GPU service that scales to zero: a cold start
+// plus two engines and a camera ring is minutes, not seconds.
+const SIM_POLL_MS = 5_000;
+const SIM_WAIT_MS = 12 * 60_000;
 
 export class UsdExportError extends Error {
 	constructor(message, code) {
@@ -110,6 +121,133 @@ function countFindings(validation, key) {
 	return n;
 }
 
+const ENGINE_NAMES = { ovphysx: 'ovphysx', newton: 'Newton' };
+const CAUSE_WORDS = {
+	did_not_fall: 'did not fall',
+	exploded: 'gained energy',
+	penetrated_floor: 'sank into the floor',
+	did_not_settle: 'never came to rest',
+	mass_not_imported: 'mass not read',
+	label_missing: 'label not seen',
+	no_frames: 'no frames',
+	asset_has_no_label: 'no label',
+	renderer_ignores_usd_semantics: 'renderer reads only the legacy label',
+};
+
+function causeWords(causes = []) {
+	return causes.map((c) => CAUSE_WORDS[c] || c.replace(/_/g, ' ')).join(', ');
+}
+
+function engineChips(physics = {}, sensors = {}) {
+	const chips = [];
+	if (physics.status === 'not_applicable') {
+		chips.push({ label: 'Physics', value: 'not dropped', ok: null, title: physics.reason || '' });
+	}
+	for (const [id, e] of Object.entries(physics.engines || {})) {
+		const label = ENGINE_NAMES[id] || id;
+		if (e.status === 'ran') {
+			chips.push({
+				label,
+				value: `${e.drops_passed}/${e.drops} drops`,
+				ok: !!e.passed,
+				title: e.passed
+					? `${label} ${e.version || ''}: fell, came to rest, stayed above the floor and never gained energy in every drop`
+					: `${label} ${e.version || ''}: ${causeWords(e.causes)}`,
+			});
+		} else {
+			chips.push({ label, value: e.status === 'error' ? 'error' : 'not run', ok: null, title: e.reason || '' });
+		}
+	}
+	if (sensors.status === 'passed' || sensors.status === 'failed') {
+		chips.push({
+			label: 'Cameras',
+			value: `${sensors.views_with_label}/${sensors.views} saw "${sensors.expected_label}"`,
+			ok: sensors.status === 'passed',
+			title: `ovrtx semantic segmentation from ${sensors.views} cameras around the asset`,
+		});
+	} else if (sensors.status && sensors.status !== 'not_applicable') {
+		chips.push({ label: 'Cameras', value: sensors.status === 'error' ? 'error' : 'not run', ok: null, title: sensors.reason || '' });
+	}
+	return chips;
+}
+
+function passedText(physics = {}, sensors = {}) {
+	const parts = [];
+	const ran = Object.entries(physics.engines || {}).filter(([, e]) => e.status === 'ran');
+	if (physics.status === 'passed' && ran.length) {
+		const names = ran.map(([id]) => ENGINE_NAMES[id] || id).join(' and ');
+		parts.push(
+			`Dropped ${ran[0][1].drops} times in ${names}: it fell, came to rest, stayed above the floor and never gained energy.`,
+		);
+	} else if (physics.status === 'not_applicable') {
+		parts.push(`Not dropped: ${physics.reason}.`);
+	}
+	if (sensors.status === 'passed') {
+		parts.push(`Its label "${sensors.expected_label}" came back in the segmentation from ${sensors.views_with_label} of ${sensors.views} cameras.`);
+	}
+	return parts.join(' ');
+}
+
+/**
+ * What the simulation section shows for a job's `simulation` field, or null
+ * when the job has none. `timedOut` marks a check still pending after the
+ * panel stopped waiting. Pure, so every state is testable.
+ */
+export function simulationView(sim, { timedOut = false } = {}) {
+	if (!sim) return null;
+	if (sim.status === 'pending') {
+		return timedOut
+			? {
+					tone: 'pending',
+					title: 'Simulation check still running',
+					text: 'The files are ready now. Export this model again later to see the check: it picks up the finished result.',
+					busy: false,
+				}
+			: {
+					tone: 'pending',
+					title: 'Simulation check',
+					text: `${sim.stage_label || 'Queued for simulation'}. The files above are ready; this runs on its own.`,
+					busy: true,
+					progress: Math.max(0.04, sim.progress || 0),
+				};
+	}
+	if (sim.status === 'error') {
+		return {
+			tone: 'error',
+			title: 'Simulation check could not run',
+			text: `${sim.message || 'The physics check could not run on this file. The export itself is complete and valid.'} Export it again in ten minutes to retry the check.`,
+			detail: sim.detail || null,
+		};
+	}
+	const physics = sim.physics || {};
+	const sensors = sim.sensors || {};
+	const chips = engineChips(physics, sensors);
+	const advice = [...(physics.advice || []), ...(sensors.advice || [])];
+	const frames = (sensors.frames || []).filter((f) => f && f.color).slice(0, 4);
+	if (sim.status === 'unavailable') {
+		return {
+			tone: 'muted',
+			title: 'Simulation check not run',
+			text: sim.message || 'No simulation engine could run this check right now. The export itself is complete and valid.',
+			chips,
+			report: sim.report || null,
+		};
+	}
+	const passed = sim.status === 'passed';
+	return {
+		tone: passed ? 'passed' : 'failed',
+		title: passed ? 'Simulation check passed' : 'Simulation check failed',
+		text: passed
+			? passedText(physics, sensors)
+			: 'The files still download. What the simulators saw, and what to change:',
+		chips,
+		advice,
+		disagree: physics.agreement === false,
+		frames,
+		report: sim.report || null,
+	};
+}
+
 // The status column is narrow; the full stage label goes to the progress bar's
 // aria-valuetext and tooltip instead.
 const STAGE_WORDS = {
@@ -154,7 +292,51 @@ const STYLE = `
 	.usd-result .usd-more { margin-top: 0.45rem; opacity: 0.72; }
 	.usd-result .usd-more a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 	.usd-result .usd-more a:hover { opacity: 1; }
-	@media (prefers-reduced-motion: reduce) { .usd-row .usd-bar > i { transition: none; } }
+	.usd-sim {
+		margin-top: 0.55rem; padding: 0.5rem 0.55rem; border-radius: 8px;
+		border: 1px solid var(--border, rgba(255,255,255,0.12));
+		background: var(--surface-2, rgba(255,255,255,0.03));
+		animation: usd-sim-in 0.2s ease;
+	}
+	.usd-sim[data-tone="passed"] { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+	.usd-sim[data-tone="failed"] { border-color: color-mix(in srgb, var(--warn) 55%, transparent); }
+	.usd-sim[data-tone="error"] { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+	.usd-sim .usd-sim-title { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; margin: 0 0 0.25rem; }
+	.usd-sim .usd-sim-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex-shrink: 0; background: rgba(255,255,255,0.35); }
+	.usd-sim[data-tone="passed"] .usd-sim-dot { background: var(--success); }
+	.usd-sim[data-tone="failed"] .usd-sim-dot { background: var(--warn); }
+	.usd-sim[data-tone="error"] .usd-sim-dot { background: var(--danger); }
+	.usd-sim[data-tone="pending"][aria-busy="true"] .usd-sim-dot { background: var(--accent, #7c6cff); animation: usd-sim-pulse 1.2s ease-in-out infinite; }
+	.usd-sim .usd-sim-text { margin: 0; opacity: 0.85; }
+	.usd-sim .usd-sim-detail { margin: 0.25rem 0 0; opacity: 0.65; font-family: ui-monospace, monospace; font-size: 0.7rem; word-break: break-word; }
+	.usd-sim .usd-bar { margin: 0.4rem 0 0; }
+	.usd-sim .usd-sim-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+	.usd-sim .usd-sim-chips li {
+		display: inline-flex; gap: 0.3rem; align-items: baseline; padding: 0.16rem 0.45rem; border-radius: 999px;
+		border: 1px solid var(--border, rgba(255,255,255,0.14)); font-size: 0.7rem; cursor: default;
+		transition: background 0.12s ease;
+	}
+	.usd-sim .usd-sim-chips li:hover, .usd-sim .usd-sim-chips li:focus-visible { background: var(--surface-3, rgba(255,255,255,0.08)); }
+	.usd-sim .usd-sim-chips li:focus-visible { outline: 2px solid var(--accent, #7c6cff); outline-offset: 1px; }
+	.usd-sim .usd-sim-chips li b { font-weight: 700; }
+	.usd-sim .usd-sim-chips li[data-ok="true"] { border-color: color-mix(in srgb, var(--success) 45%, transparent); }
+	.usd-sim .usd-sim-chips li[data-ok="false"] { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
+	.usd-sim .usd-sim-advice { margin: 0.4rem 0 0; padding-left: 1rem; }
+	.usd-sim .usd-sim-advice li { margin: 0.15rem 0; }
+	.usd-sim .usd-sim-advice li span { opacity: 0.75; }
+	.usd-sim .usd-sim-frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin-top: 0.45rem; }
+	.usd-sim .usd-sim-frames a { display: block; border-radius: 6px; overflow: hidden; border: 1px solid var(--border, rgba(255,255,255,0.12)); transition: border-color 0.12s ease, transform 0.12s ease; }
+	.usd-sim .usd-sim-frames a:hover { border-color: var(--accent, #7c6cff); }
+	.usd-sim .usd-sim-frames a:active { transform: scale(0.98); }
+	.usd-sim .usd-sim-frames a:focus-visible { outline: 2px solid var(--accent, #7c6cff); outline-offset: 1px; }
+	.usd-sim .usd-sim-frames img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: rgba(255,255,255,0.04); }
+	.usd-sim .usd-more { margin-top: 0.4rem; }
+	@keyframes usd-sim-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+	@keyframes usd-sim-pulse { 50% { opacity: 0.35; } }
+	@media (prefers-reduced-motion: reduce) {
+		.usd-row .usd-bar > i { transition: none; }
+		.usd-sim, .usd-sim .usd-sim-dot { animation: none !important; }
+	}
 `;
 
 /**
@@ -205,7 +387,10 @@ export function mountOpenUsdMenuItem(menu, { isLocalEdit = () => false } = {}) {
 	row.append(item, bar, result);
 	menu.appendChild(row);
 
+	let simBox = null;
+
 	function reset() {
+		simBox = null;
 		status.textContent = '';
 		status.classList.remove('is-error');
 		bar.hidden = true;
@@ -279,13 +464,159 @@ export function mountOpenUsdMenuItem(menu, { isLocalEdit = () => false } = {}) {
 		docs.href = '/docs/openusd-export';
 		docs.textContent = 'how it works';
 		more.append(report, document.createTextNode(' · '), docs);
+		simBox = null;
 		result.replaceChildren(p, files, more);
 		result.hidden = false;
+		renderSimulation(simulationView(job.simulation));
 		// The menu scrolls when it is taller than the screen; bring the files
 		// into its view without moving the page underneath.
 		const box = menu.getBoundingClientRect();
 		const end = result.getBoundingClientRect().bottom;
 		if (end > box.bottom) menu.scrollTop += end - box.bottom + 6;
+	}
+
+	function renderSimulation(view) {
+		if (!view) {
+			simBox?.remove();
+			simBox = null;
+			return;
+		}
+		const box = document.createElement('section');
+		box.className = 'usd-sim';
+		box.dataset.tone = view.tone;
+		box.setAttribute('aria-label', 'Simulation check');
+		box.setAttribute('aria-live', 'polite');
+		if (view.busy) box.setAttribute('aria-busy', 'true');
+
+		const title = document.createElement('p');
+		title.className = 'usd-sim-title';
+		const dot = document.createElement('span');
+		dot.className = 'usd-sim-dot';
+		dot.setAttribute('aria-hidden', 'true');
+		title.append(dot, document.createTextNode(view.title));
+		const text = document.createElement('p');
+		text.className = 'usd-sim-text';
+		text.textContent = view.text;
+		box.append(title, text);
+
+		if (view.detail) {
+			const detail = document.createElement('p');
+			detail.className = 'usd-sim-detail';
+			detail.textContent = view.detail;
+			box.appendChild(detail);
+		}
+		if (view.busy) {
+			const simBar = document.createElement('span');
+			simBar.className = 'usd-bar';
+			simBar.setAttribute('role', 'progressbar');
+			simBar.setAttribute('aria-label', 'Simulation check progress');
+			simBar.setAttribute('aria-valuemin', '0');
+			simBar.setAttribute('aria-valuemax', '100');
+			const pct = Math.round(view.progress * 100);
+			simBar.setAttribute('aria-valuenow', String(pct));
+			const i = document.createElement('i');
+			i.style.width = `${pct}%`;
+			simBar.appendChild(i);
+			box.appendChild(simBar);
+		}
+		if (view.chips?.length) {
+			const ul = document.createElement('ul');
+			ul.className = 'usd-sim-chips';
+			for (const chip of view.chips) {
+				const li = document.createElement('li');
+				li.tabIndex = 0;
+				if (chip.ok !== null) li.dataset.ok = String(chip.ok);
+				li.title = chip.title || '';
+				const b = document.createElement('b');
+				b.textContent = chip.label;
+				li.append(b, document.createTextNode(chip.value));
+				ul.appendChild(li);
+			}
+			box.appendChild(ul);
+		}
+		if (view.disagree) {
+			const note = document.createElement('p');
+			note.className = 'usd-sim-text';
+			note.textContent = 'ovphysx and Newton disagree on this asset. Both verdicts are kept in the report.';
+			box.appendChild(note);
+		}
+		if (view.advice?.length) {
+			const ul = document.createElement('ul');
+			ul.className = 'usd-sim-advice';
+			for (const a of view.advice) {
+				const li = document.createElement('li');
+				const what = document.createElement('b');
+				what.textContent = a.what;
+				const fix = document.createElement('span');
+				fix.textContent = ` ${a.try}`;
+				li.append(what, fix);
+				ul.appendChild(li);
+			}
+			box.appendChild(ul);
+		}
+		if (view.frames?.length) {
+			const grid = document.createElement('div');
+			grid.className = 'usd-sim-frames';
+			view.frames.forEach((f, n) => {
+				const a = document.createElement('a');
+				a.href = f.semantic || f.color;
+				a.target = '_blank';
+				a.rel = 'noopener';
+				a.title = `Camera ${n + 1}: open what the segmentation saw`;
+				const img = document.createElement('img');
+				img.src = f.color;
+				img.alt = `Camera ${n + 1} view of the asset`;
+				img.loading = 'lazy';
+				img.decoding = 'async';
+				a.appendChild(img);
+				grid.appendChild(a);
+			});
+			box.appendChild(grid);
+		}
+		const more = document.createElement('p');
+		more.className = 'usd-more';
+		if (view.report) {
+			more.append(document.createTextNode('Every drop, threshold and camera: '));
+			const link = document.createElement('a');
+			link.href = view.report;
+			link.target = '_blank';
+			link.rel = 'noopener';
+			link.textContent = 'simulation.json';
+			more.append(link, document.createTextNode(' · '));
+		}
+		const docs = document.createElement('a');
+		docs.href = '/docs/openusd-export#simulation-check';
+		docs.textContent = 'what is checked';
+		more.appendChild(docs);
+		box.appendChild(more);
+
+		if (simBox) simBox.replaceWith(box);
+		else result.appendChild(box);
+		simBox = box;
+	}
+
+	// Keep asking while the check is pending. The files are already offered, so
+	// this never blocks the row; a new export or model (epoch change) stops it.
+	async function followSimulation(job, mine) {
+		let sim = job.simulation;
+		const deadline = Date.now() + SIM_WAIT_MS;
+		while (sim?.status === 'pending' && mine === epoch) {
+			if (Date.now() > deadline) {
+				renderSimulation(simulationView(sim, { timedOut: true }));
+				return;
+			}
+			await new Promise((r) => setTimeout(r, SIM_POLL_MS));
+			if (mine !== epoch) return;
+			try {
+				sim = (await request(`${USD_ENDPOINT}?job=${encodeURIComponent(job.job)}`)).simulation;
+			} catch (err) {
+				// A dropped connection is retried until the deadline; anything else ends the wait.
+				if (err?.code === 'network') continue;
+				if (mine === epoch) renderSimulation({ tone: 'error', title: 'Simulation check', text: err.message });
+				return;
+			}
+			if (mine === epoch) renderSimulation(simulationView(sim));
+		}
 	}
 
 	item.addEventListener('click', async () => {
@@ -310,6 +641,7 @@ export function mountOpenUsdMenuItem(menu, { isLocalEdit = () => false } = {}) {
 			bar.hidden = true;
 			status.textContent = 'ready ✓';
 			showResult(job);
+			followSimulation(job, mine);
 		} catch (err) {
 			if (mine !== epoch) return;
 			bar.hidden = true;

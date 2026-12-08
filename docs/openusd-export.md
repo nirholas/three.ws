@@ -298,6 +298,46 @@ back at once. If the exporter is down or refuses the model, the row says what
 happened and how to retry. The menu is keyboard reachable and caps its height
 to the viewport, opening downward when there is more room below.
 
+## Simulation check
+
+Under evaluation. Once the export finishes, the row asks
+[`workers/sim-validate`](../workers/sim-validate/README.md) to check the file
+and shows the answer under the download links. The files are offered first and
+the check never holds them back.
+
+What is checked, on the exported `asset.usd` exactly as you download it:
+
+- **Physics drop.** The asset is dropped 20 cm onto a floor in seven
+  orientations (upright, tilted 17 degrees, on two sides, upside down and two
+  seeded random ones) at 240 Hz for up to 6 s. A drop passes when the body
+  lands, stays at rest for half a second, sinks no deeper than 10% of its
+  smallest side (2 mm to 1 cm) and never gains more than 10% energy. The drops run in two independent engines, NVIDIA
+  ovphysx (PhysX 5 as a library) and Newton on Warp, and both verdicts are
+  kept. Under evaluation means the NVIDIA engines are not live in production
+  yet; where they are not installed the check says so instead of guessing.
+- **Sensor check.** NVIDIA ovrtx renders the asset from an eight-camera ring
+  with semantic segmentation, and the check passes when the class label the
+  exporter wrote covers pixels in at least six of the eight views.
+
+Every threshold and its reason is in
+[`workers/sim-validate/checks.py`](../workers/sim-validate/checks.py)
+(`THRESHOLDS`), and every result carries `checker`, the version of those
+rules. The states the row shows:
+
+| State | What the row says |
+|---|---|
+| pending | which stage the check is in, with a progress bar; it asks again every 5 s for up to 12 minutes |
+| passed | the engines that ran, drops passed per engine, the camera views that saw the label, and four camera frames |
+| failed | the same chips, each failure cause in plain words with what to change, and a note when the two engines disagree |
+| unavailable | the check is not switched on for this server, or its service is not answering; the export is complete either way |
+| error | the check could not run on this file, with the worker's reason |
+
+The full `simulation.json` (every drop, threshold and camera) is linked from
+the row. No timing that includes ovphysx or ovrtx run time is published: the
+NVIDIA Software License Agreement (section 8, item 9) does not allow it. The
+evaluation over real Forge exports is in
+[`nvidia/evals/simready-physics-2026-12-08.md`](nvidia/evals/simready-physics-2026-12-08.md).
+
 ## HTTP API
 
 ```
@@ -310,8 +350,15 @@ POST /api/forge/export-usd
 
 GET /api/forge/export-usd?job=<job>
 -> 200 { job, status: queued|running|done|error, stage, stage_label, progress,
-         files?: { usdz, zip, usd, usda, report }, summary?, error? }
+         files?: { usdz, zip, usd, usda, report }, summary?, error?,
+         simulation? }
 ```
+
+A finished job carries `simulation` (see [Simulation check](#simulation-check)):
+`{ status: "pending", stage, stage_label, progress }`,
+`{ status: "passed" | "failed", checker, label, physics, sensors, report }`,
+`{ status: "unavailable", reason: "not_configured" | "worker_unavailable", message }`
+or `{ status: "error", message, detail? }`. It is null until the export is done.
 
 ```
 curl -s -X POST https://three.ws/api/forge/export-usd \
@@ -396,4 +443,6 @@ as tool errors with the API's codes.
 | Benchmark real creations | `USD_EXPORT_KEY=... python workers/usd-export/bench.py --worker <url> --json docs/openusd-export/bench-results.json` |
 | Drop test | `pip install 'newton[importers]' && python workers/usd-export/drop_test.py out/asset.usd` |
 | Door hinge test | `pip install 'newton[importers]' && python workers/usd-export/hinge_test.py out/asset.usd` |
+| Simulation check on one file | `python workers/sim-validate/simulate.py out/asset.usd --out run > simulation.json` (Newton on CPU; ovphysx and ovrtx need the L4 service) |
+| Simulation panel in a browser | `node scripts/verify-forge-openusd-sim-browser.mjs --export <status.json url> --section simulation.json` |
 | Deploy the worker | see [`workers/usd-export/README.md`](../workers/usd-export/README.md#deploy) |

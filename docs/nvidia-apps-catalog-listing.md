@@ -200,6 +200,7 @@ Remove and leave unchecked:
 - **DeepVariant NIM** is genomics variant calling. It has nothing to do with this product and it weakens category fit. Uncheck it.
 - **TensorRT** and **Triton Inference Server** stay under "Considering": the GPU workers are PyTorch + CUDA today. Do not claim them.
 - **Audio2Face-3D SDK and TensorRT, self-hosted** stay under evaluation: [workers/model-a2f](../workers/model-a2f/README.md) runs NVIDIA's open Audio2Face-3D SDK with a TensorRT engine on an L4 as the fallback behind the hosted Audio2Face-3D function, but it is built and not deployed ([eval](./nvidia/evals/audio2face-selfhost-2026-12-08.md)). Move TensorRT to "used" only after the `three-ws-api` deploy that carries the lane is live, `A2F_SELFHOST_URL` is set, and `/api/nvidia/stats` shows the `audio2face_selfhost` lane answering.
+- **ovphysx and ovrtx** stay under evaluation: [workers/sim-validate](../workers/sim-validate/README.md) drops every finished OpenUSD export in ovphysx (and in Newton as a second engine) and renders it with ovrtx on an L4, but it is built and not deployed ([eval](./nvidia/evals/simready-physics-2026-12-08.md)). Claim them only after the `three-ws-api` deploy carries `GCP_SIM_VALIDATE_URL`, the service has checked real visitors' exports, and the eval holds the ovphysx and ovrtx results. Never quote their timings: the NVIDIA Software License Agreement (section 8, item 9) bars publishing performance data without NVIDIA's written permission.
 - **Omniverse Kit** stays under "Considering": the `threews.forge` Kit extension is built and tested ([docs/omniverse-extension.md](./omniverse-extension.md)) but runs in users' Kit apps, not in our production stack, so it does not meet the "used" bar. Revisit once it is listed on Omniverse Exchange.
 
 ### Portal requirement matrix
@@ -311,6 +312,7 @@ Also do not claim the **video-to-scene world scanner** or the **texture worker**
 - **NVIDIA Audio2Face-3D**: audio-driven ARKit blendshape facial animation, live at three.ws/demos/audio2face. Availability caveat: the hosted function answered 6 of 55 probes in the 7 days to 2026-11-27, so check the demo before pointing a reviewer at it
 - **RTX PRO 6000 Blackwell**: validated (sm_120 builds) for the heavy image-to-3D lane; not the default production GPU
 - **Self-hosted reference-image engine** (NVIDIA SANA-Sprint 1.6B on one L4, `workers/model-image`): **under evaluation**. Built and tested, not deployed, and it has served no real request (2026-12-08). Claim it only after `three-ws-api` carries `MODEL_IMAGE_URL`, the engine has served real requests and [the eval](./nvidia/evals/image-engine-2026-12-08.md) holds its measured numbers.
+- **Physics and sensor check for OpenUSD exports** (NVIDIA ovphysx and ovrtx on one L4, `workers/sim-validate`): **under evaluation**. Built and tested, not deployed (2026-12-08); a Newton-only baseline over real exports is in [the eval](./nvidia/evals/simready-physics-2026-12-08.md). Claim it only after `three-ws-api` carries `GCP_SIM_VALIDATE_URL` and the service has checked real visitors' exports.
 
 ## Links for the form
 

@@ -44,6 +44,7 @@ Because it is one key for everything, a deployment either has the whole NVIDIA l
 | **Document extraction** (PDF knowledge) | `nvidia/nemotron-page-elements-v3`, `nvidia/nemotron-table-structure-v1`, `nvidia/nemotron-graphic-elements-v1`, `nvidia/nemotron-ocr-v2`, charts read by `nvidia/nemotron-3.5-super-vl-120b-a12b` | `api/_lib/pdf-extract.js`, `api/_lib/nvidia-doc-extract.js` | Under evaluation |
 | **World video** (text or avatar scene to world) | `nvidia/Cosmos3-Nano` (open weights, self-hosted on one RTX PRO 6000), prompt upsampling on `nvidia/nemotron-3.5-super-vl-120b-a12b`; hosted `cosmos-predict1-7b` and `-5b` kept as fallback rungs (404 for this account) | `api/_lib/cosmos-ladder.js`, `api/_providers/cosmos-worker.js`, `workers/model-cosmos/` | Under evaluation |
 | **Facial animation** (speech to ARKit face) | Audio2Face-3D on NVIDIA's hosted function; our own Audio2Face-3D SDK service (`Audio2Face-3D-v2.3.1-James`, TensorRT on one L4) behind it, built and not deployed | `api/a2f.js`, `api/_lib/a2f-nvidia.js`, `api/_lib/a2f-selfhost.js`, `workers/model-a2f/` | Hosted ✅; self-hosted under evaluation |
+| **Physics and sensor check** (OpenUSD exports) | NVIDIA ovphysx 0.8.1 (PhysX 5 as a library) and ovrtx 0.7.0 (RTX renderer, segmentation) on one L4, with open-source Newton 1.8.0 as the second engine; built and not deployed | `api/_lib/sim-validate.js`, `workers/sim-validate/` ([docs](./openusd-export.md#simulation-check), [eval](./nvidia/evals/simready-physics-2026-12-08.md)) | Under evaluation |
 
 ---
 
