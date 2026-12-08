@@ -21,7 +21,7 @@
 			"reason": "Internal agent-to-agent payment loop."
 		},
 		{
-			"pattern": "\\b(agent|payer|pool|fee|hot|custodial|funding|treasury|brand-new|distinct|seed) wallets?\\b|\\bwallets? (that|which) (cannot|can't) sign\\b",
+			"pattern": "\\b(agent|payer|pool|fee|hot|custodial|funding|treasury|brand-new|distinct|seed) wallets?\\b|\\bwallets? (that|which) (cannot|can't) sign\\b|\\b(platform-)?held wallets?\\b|\\bwallets? held by\\b",
 			"reason": "Agent and platform wallet operations (funding, signing, pools) are sensitive on a public feed."
 		},
 		{

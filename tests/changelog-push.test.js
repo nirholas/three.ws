@@ -391,6 +391,18 @@ describe('the X filter', () => {
 		expect(verdict({ summary: 'Rotate your API keys from the dashboard.', tags: ['feature'] })).not.toBeNull();
 	});
 
+	// 2026-12-08: the lane ranked "New accounts see why /pay cannot make them a
+	// held wallet" second in its queue. A wallet three.ws holds is a custodial
+	// wallet, which the wallet rule keeps off X, but the rule only knew the word
+	// "custodial".
+	it('keeps wallets three.ws holds off X however the entry words it', () => {
+		const lane = (over) => xFilterReason(entry(over), filter, { requireTags: false });
+		expect(lane({ title: 'New accounts see why /pay cannot make them a held wallet', tags: ['fix'] })).not.toBeNull();
+		expect(lane({ summary: 'Accounts from that date do not get a wallet held by three.ws.', tags: ['fix'] })).not.toBeNull();
+		expect(lane({ summary: 'Platform-held wallets now show their balance.', tags: ['improvement'] })).not.toBeNull();
+		expect(lane({ summary: 'Connect the wallet you hold yourself to pay.', tags: ['feature'] })).toBeNull();
+	});
+
 	it('skips security work, bare fixes, and plumbing', () => {
 		expect(verdict({ tags: ['security', 'feature'] })).not.toBeNull();
 		expect(verdict({ tags: ['fix'] })).not.toBeNull();
