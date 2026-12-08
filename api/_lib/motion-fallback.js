@@ -28,6 +28,7 @@
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { gateMotionClip, explainMotionGate } from './motion-quality.js';
+import { libraryReadyClip, gateMotionClip as gateRestBasis } from './motion-seed.js';
 
 /** The GCP provider mode that reaches the Kimodo worker. */
 export const KIMODO_MODE = 'text2motion_kimodo';
@@ -112,17 +113,47 @@ export function fallbackTaskId(wrappedJobId) {
 	return `kimodo-fb-${createHash('sha256').update(String(wrappedJobId)).digest('hex').slice(0, 32)}`;
 }
 
+const BACKUP_RULES = Object.freeze({
+	unconvertible_clip: 'the clip could not be converted into the library basis to play',
+	wrong_rest_basis: 'the clip is not in the library rest basis, so it would bend every rig',
+});
+
+const explain = (reasons) => explainMotionGate(reasons).map((rule, i) => BACKUP_RULES[reasons[i]] || rule);
+
 /**
- * Hold a Kimodo clip to the motion library's gate.
+ * Hold a Kimodo clip to the motion library's gate, measured on the clip that
+ * plays. The worker writes rotations against HumanML3D's raw rest directions
+ * and its sampler's root height; libraryReadyClip rebases and re-grounds that
+ * into what /api/forge-motion serves. Gating the worker's own basis measures a
+ * pose nobody sees (a walk whose root sits a few centimetres low reads as
+ * ground penetration and is refunded), so the converted clip is what is
+ * measured, with the rest-basis net the library seeder rides beside the gate
+ * (scripts/gcp/seed-motion.mjs, gateWithBasis).
+ *
  * @param {unknown} raw the clip JSON the worker wrote
- * @returns {{ pass: boolean, reasons: string[], rules: string[], gateVersion: number }}
+ * @returns {{ pass: boolean, reasons: string[], rules: string[], gateVersion: number, clip: object | null }}
  */
 export function gateBackupClip(raw) {
-	const verdict = gateMotionClip(raw);
+	let clip = null;
+	try {
+		clip = libraryReadyClip(raw);
+	} catch {
+		clip = null;
+	}
+	if (!clip) {
+		const verdict = gateMotionClip(raw);
+		const reasons = verdict.pass ? ['unconvertible_clip'] : verdict.reasons;
+		return { pass: false, reasons, rules: explain(reasons), gateVersion: verdict.gateVersion, clip: null };
+	}
+	const verdict = gateMotionClip(clip);
+	const reasons = [...verdict.reasons];
+	if (gateRestBasis(clip).reasons.includes('wrong_rest_basis')) reasons.push('wrong_rest_basis');
+	const pass = reasons.length === 0;
 	return {
-		pass: verdict.pass,
-		reasons: verdict.reasons,
-		rules: explainMotionGate(verdict.reasons),
+		pass,
+		reasons,
+		rules: explain(reasons),
 		gateVersion: verdict.gateVersion,
+		clip: pass ? clip : null,
 	};
 }

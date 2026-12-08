@@ -276,9 +276,10 @@ async function pollBackupJob(res, provider, jobId) {
 	if (result.status === 'done' && result.resultClipUrl) {
 		const raw = await fetchClip(result.resultClipUrl);
 		if (raw) {
-			quality = gateBackupClip(raw);
+			const { clip: served, ...verdict } = gateBackupClip(raw);
+			quality = verdict;
 			if (quality.pass) {
-				clip = toLibraryClip(raw);
+				clip = served;
 			} else {
 				result.status = 'failed';
 				result.error = `The backup motion engine's clip failed the quality check: ${quality.rules.join('; ')}.`;

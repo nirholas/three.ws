@@ -315,6 +315,30 @@ describe('with GCP_KIMODO_URL set, Kimodo answers when the current engine fails'
 		expect(refunds).toHaveLength(1);
 	});
 
+	it('the gate measures the clip that plays, so a good clip is not refused for the worker basis', async () => {
+		// The worker writes rotations against HumanML3D's raw rest directions and
+		// its root height is the sampler's. The clip served is libraryReadyClip's,
+		// rebased and re-grounded on the contacts. Gated in the worker's basis this
+		// walk, its root 5 cm lower, reads as 18 cm of ground penetration and is
+		// refunded, though the clip a visitor would see stands on the floor.
+		t2m.submit = 'down';
+		const low = structuredClone(KIMODO_CLIP);
+		const root = low.tracks.find((t) => t.name === 'Hips.position');
+		for (let i = 1; i < root.values.length; i += 3) root.values[i] -= 0.05;
+		expect(gateMotionClip(low).reasons).toContain('ground_penetration');
+		const original = fakeNetwork;
+		vi.stubGlobal('fetch', vi.fn(async (url, init) =>
+			String(url).includes('/motion-clips/kimodo/') ? jsonResponse(200, low) : original(url, init),
+		));
+		const start = await call({ body: { prompt: 'a person walks forward' } });
+		const res = await poll(start.body.job_id);
+		expect(res.body.status).toBe('done');
+		expect(res.body.quality).toMatchObject({ pass: true, reasons: [] });
+		const served = { ...res.body.clip, userData: JSON.parse(res.body.clip.userData) };
+		expect(gateMotionClip(served).pass).toBe(true);
+		expect(refunds).toEqual([]);
+	});
+
 	it('a forged fallback id is refused, and nothing is sent to Kimodo', async () => {
 		t2m.poll = 'failed';
 		const start = await call({ body: { prompt: 'a person walks forward' } });
