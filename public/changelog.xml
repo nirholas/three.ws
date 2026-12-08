@@ -287,6 +287,14 @@
 			<description>On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.</description>
 		</item>
 		<item>
+			<title>Forge's health page counts a place in the waiting line as a place, not a failed request</title>
+			<link>https://three.ws/status</link>
+			<guid isPermaLink="false">2026-12-08:Forge's health page counts a place in the waiting line as a place, not a failed request</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When the image step is busy, Forge gives you a numbered place in its waiting line and starts your model when your turn comes. The health and statistics pages used to count that place as a failed request, so on a busy day they reported a much worse success rate than people actually got, and listed the waiting line as the top cause of failure. A place is now counted on its own (queued_places on /api/ops/forge-health and the NVIDIA lanes stats), the turn that follows is counted once, as the request it really is, and only someone who leaves the line (Cancel) or whose place lapses after the page closed counts as an ending. A full line, which turns someone away, still counts as one. Older counts already stored are read the same corrected way.</description>
+		</item>
+		<item>
 			<title>Game-Ready export delivers one zip your game engine opens as it is</title>
 			<link>https://three.ws/docs/forge-gameready</link>
 			<guid isPermaLink="false">2026-12-08:Game-Ready export delivers one zip your game engine opens as it is</guid>
