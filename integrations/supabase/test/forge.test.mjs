@@ -7,8 +7,8 @@ import { classify, DEFAULT_POLL_TIMEOUT_MS, normalizeBaseUrl, submitModel } from
 
 describe('classify', () => {
 	it('treats a cached submit (done + glb_url, no job id) as done', () => {
-		const out = classify(200, { status: 'done', glb_url: 'https://cdn.three.ws/forge/a.glb', backend: 'trellis_selfhost' });
-		assert.deepEqual(out, { kind: 'done', glbUrl: 'https://cdn.three.ws/forge/a.glb', jobId: undefined, backend: 'trellis_selfhost', previewImageUrl: undefined });
+		const out = classify(200, { status: 'done', glb_url: 'https://three.ws/cdn/forge/a.glb', backend: 'trellis_selfhost' });
+		assert.deepEqual(out, { kind: 'done', glbUrl: 'https://three.ws/cdn/forge/a.glb', jobId: undefined, backend: 'trellis_selfhost', previewImageUrl: undefined });
 	});
 
 	it('treats a submit with a job id as pending', () => {

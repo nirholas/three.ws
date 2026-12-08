@@ -274,7 +274,7 @@ describe('auto-rig failure panel', () => {
 		vi.resetModules();
 		document.body.innerHTML = `
 			<div id="state-result"><div class="result-bar"><div class="actions"></div></div></div>
-			<model-viewer id="viewer" src="https://cdn.three.ws/forge/model.glb"></model-viewer>`;
+			<model-viewer id="viewer" src="https://three.ws/cdn/forge/model.glb"></model-viewer>`;
 		window.__pwned = 0;
 		globalThis.fetch = vi.fn(async () =>
 			new Response(JSON.stringify({ error: 'rig_failed', message: HOSTILE }), {

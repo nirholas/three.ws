@@ -139,7 +139,7 @@ describe('/forge-spark, signed in', () => {
 			forge: () =>
 				reply(200, {
 					status: 'done',
-					glb_url: 'https://cdn.three.ws/m.glb',
+					glb_url: 'https://three.ws/cdn/m.glb',
 					backend: 'trellis_selfhost',
 				}),
 		});
@@ -224,7 +224,7 @@ describe('/forge-spark, signed in', () => {
 			forge: () =>
 				reply(200, {
 					status: 'done',
-					glb_url: 'https://cdn.three.ws/m.glb',
+					glb_url: 'https://three.ws/cdn/m.glb',
 					backend: 'trellis_selfhost',
 					text_to_image_model: 'vertex-ai/imagen-4.0-fast-generate-001',
 				}),
@@ -245,7 +245,7 @@ describe('/forge-spark, signed in', () => {
 			forge: () =>
 				reply(200, {
 					status: 'done',
-					glb_url: 'https://cdn.three.ws/m.glb',
+					glb_url: 'https://three.ws/cdn/m.glb',
 					backend: 'nvidia',
 				}),
 		});
@@ -265,7 +265,7 @@ describe('/forge-spark, signed in', () => {
 			forge: () =>
 				reply(200, {
 					status: 'done',
-					glb_url: 'https://cdn.three.ws/m2.glb',
+					glb_url: 'https://three.ws/cdn/m2.glb',
 					backend: 'trellis_selfhost',
 					text_to_image_model: 'pollinations/flux',
 				}),
@@ -286,7 +286,7 @@ describe('/forge-spark, signed in', () => {
 						r(
 							reply(200, {
 								status: 'done',
-								glb_url: 'https://cdn.three.ws/m.glb',
+								glb_url: 'https://three.ws/cdn/m.glb',
 								backend: 'nvidia',
 							}),
 						);
@@ -320,7 +320,7 @@ describe('/forge-spark, signed in', () => {
 			poll: (n) =>
 				n < queuedUntil
 					? reply(200, { status: 'queued', queue_position: 3 })
-					: reply(200, { status: 'done', glb_url: 'https://cdn.three.ws/m.glb' }),
+					: reply(200, { status: 'done', glb_url: 'https://three.ws/cdn/m.glb' }),
 		});
 		await boot();
 		submit();

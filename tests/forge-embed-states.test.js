@@ -34,7 +34,7 @@ describe('Forge embed failure states', () => {
 
 	it('a model file that will not load gets its own message and a retry, not the missing-URL copy', () => {
 		const { dom, document } = open(
-			'?src=https%3A%2F%2Fcdn.three.ws%2Fgone.glb&title=Brass+compass',
+			'?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fgone.glb&title=Brass+compass',
 		);
 		const mv = document.getElementById('mv');
 		expect(document.body.dataset.state).toBe('ok');
@@ -50,7 +50,7 @@ describe('Forge embed failure states', () => {
 		const retry = msg.querySelector('button');
 		retry.click();
 		expect(document.body.dataset.state).toBe('ok');
-		expect(mv.getAttribute('src')).toBe('https://cdn.three.ws/gone.glb');
+		expect(mv.getAttribute('src')).toBe('https://three.ws/cdn/gone.glb');
 	});
 
 	it('only the message for the current failure is shown', () => {

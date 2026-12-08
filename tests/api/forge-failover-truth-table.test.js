@@ -64,7 +64,7 @@ vi.mock('../../api/_providers/replicate.js', () => ({
 
 // Creation rows keyed by upstream job id, like the real table.
 const rows = new Map();
-let materialize = async ({ glbUrl }) => ({ id: 'creation-done', glbUrl: `https://cdn.three.ws/${glbUrl.split('/').pop()}` });
+let materialize = async ({ glbUrl }) => ({ id: 'creation-done', glbUrl: `https://three.ws/cdn/${glbUrl.split('/').pop()}` });
 const materializeCreation = vi.fn((args) => materialize(args));
 const createCreation = vi.fn(async (args) => {
 	rows.set(args.replicateJobId, {
@@ -196,7 +196,7 @@ beforeEach(() => {
 	submits.length = 0;
 	submitSeq = 0;
 	statusAnswer = { status: 'running' };
-	materialize = async ({ glbUrl }) => ({ id: 'creation-done', glbUrl: `https://cdn.three.ws/${glbUrl.split('/').pop()}` });
+	materialize = async ({ glbUrl }) => ({ id: 'creation-done', glbUrl: `https://three.ws/cdn/${glbUrl.split('/').pop()}` });
 	materializeCreation.mockClear();
 	createCreation.mockClear();
 	markFailed.mockClear();
@@ -296,7 +296,7 @@ describe.each([
 
 		const res = await poll(job);
 
-		expect(res.body).toMatchObject({ job_id: job, status: 'done', glb_url: 'https://cdn.three.ws/result.glb' });
+		expect(res.body).toMatchObject({ job_id: job, status: 'done', glb_url: 'https://three.ws/cdn/result.glb' });
 		expect(submits).toHaveLength(0);
 	});
 

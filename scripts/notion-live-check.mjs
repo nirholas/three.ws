@@ -38,7 +38,7 @@ process.env.PORT = String(PORT);
 process.env.DATABASE_URL = 'postgres://isolated.invalid/isolated';
 process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
 process.env.APP_ORIGIN ||= 'https://three.ws';
-process.env.S3_PUBLIC_DOMAIN ||= 'https://cdn.three.ws';
+process.env.S3_PUBLIC_DOMAIN ||= 'https://three.ws/cdn';
 for (const v of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'REDIS_URL', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'NOTION_CLIENT_ID', 'NOTION_CLIENT_SECRET']) {
 	delete process.env[v];
 }
@@ -78,7 +78,7 @@ async function seedAccount(tag) {
 		await sql`
 			insert into forge_creations (id, client_key, user_id, prompt, status, glb_url, size_bytes, tier, visibility, created_at)
 			values (${randomUUID()}, ${`live-check-${tag}`}, ${user.id}, ${`live check model ${i + 1}`}, 'done',
-				${`https://cdn.three.ws/forge/live-check-${tag}-${i}.glb`}, 204800, 'standard', 'public', now() - ${`${i} minutes`}::interval)`;
+				${`https://three.ws/cdn/forge/live-check-${tag}-${i}.glb`}, 204800, 'standard', 'public', now() - ${`${i} minutes`}::interval)`;
 	}
 	const session = await createSession({ userId: user.id, userAgent: 'notion-live-check', ip: null, recordActivity: false });
 	return { id: user.id, cookie: `__Host-sid=${session}` };

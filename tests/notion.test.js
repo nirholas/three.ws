@@ -198,8 +198,8 @@ describe('pickParentPage', () => {
 
 describe('pageForCreation', () => {
 	const c = {
-		id: '20000000-0000-4000-8000-000000000001', prompt: 'a brass telescope', preview_image_url: 'https://cdn.three.ws/p.webp',
-		glb_url: 'https://cdn.three.ws/m.glb', size_bytes: 204800, tier: 'pro', model_category: 'item', visibility: 'unlisted',
+		id: '20000000-0000-4000-8000-000000000001', prompt: 'a brass telescope', preview_image_url: 'https://three.ws/cdn/p.webp',
+		glb_url: 'https://three.ws/cdn/m.glb', size_bytes: 204800, tier: 'pro', model_category: 'item', visibility: 'unlisted',
 		created_at: new Date('2026-11-02T10:00:00Z'),
 	};
 
@@ -208,14 +208,14 @@ describe('pageForCreation', () => {
 		expect(p.parent).toEqual({ type: 'data_source_id', data_source_id: DS });
 		expect(p.properties.Name.title[0].text.content).toBe('a brass telescope');
 		expect(p.properties.Viewer.url).toBe(`${ORIGIN}/m/${c.id}`);
-		expect(p.properties.GLB.url).toBe('https://cdn.three.ws/m.glb');
-		expect(p.properties.Preview.files[0].external.url).toBe('https://cdn.three.ws/p.webp');
+		expect(p.properties.GLB.url).toBe('https://three.ws/cdn/m.glb');
+		expect(p.properties.Preview.files[0].external.url).toBe('https://three.ws/cdn/p.webp');
 		expect(p.properties.Category.select).toEqual({ name: 'item' });
 		expect(p.properties.Tier.select).toEqual({ name: 'pro' });
 		expect(p.properties.Visibility.select).toEqual({ name: 'unlisted' });
 		expect(p.properties['Size (KB)'].number).toBe(200);
 		expect(p.properties.Created.date.start).toBe('2026-11-02T10:00:00.000Z');
-		expect(p.cover.external.url).toBe('https://cdn.three.ws/p.webp');
+		expect(p.cover.external.url).toBe('https://three.ws/cdn/p.webp');
 		expect(p.children.map((b) => b.type)).toEqual(['image', 'paragraph', 'bookmark', 'paragraph']);
 	});
 
@@ -314,10 +314,10 @@ function fakeNotion() {
 const at = (i) => new Date(Date.UTC(2026, 10, 1, 0, i)).toISOString();
 const cid = (i) => `20000000-0000-4000-8000-${String(i).padStart(12, '0')}`;
 
-async function addCreation(i, { user = USER, visibility = null, status = 'done', glb = 'https://cdn.three.ws/m.glb', internal = false, supersededBy = null } = {}) {
+async function addCreation(i, { user = USER, visibility = null, status = 'done', glb = 'https://three.ws/cdn/m.glb', internal = false, supersededBy = null } = {}) {
 	await dbState.pg.query(
 		`insert into forge_creations (id, user_id, prompt, preview_image_url, glb_url, size_bytes, tier, model_category, visibility, status, superseded_by, internal, created_at)
-		 values ($1, $2, $3, 'https://cdn.three.ws/p.webp', $4, 4096, 'free', 'item', $5, $6, $7, $8, $9)`,
+		 values ($1, $2, $3, 'https://three.ws/cdn/p.webp', $4, 4096, 'free', 'item', $5, $6, $7, $8, $9)`,
 		[cid(i), user, `model ${i}`, glb, visibility, status, supersededBy, internal, at(i)],
 	);
 }
