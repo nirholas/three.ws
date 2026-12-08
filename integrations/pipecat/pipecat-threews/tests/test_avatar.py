@@ -150,3 +150,51 @@ async def test_user_stopped_speaking_does_not_leak_prior_turn_transcript():
         {"type": "speech_started"},
         {"type": "speech_ended", "transcript": ""},
     ]
+
+
+@pytest.mark.asyncio
+async def test_rtvi_mode_publishes_rtvi_server_messages():
+    """``message_format="rtvi"`` wraps every payload in an RTVI server message.
+
+    Pipecat's own browser SDK (``@pipecat-ai/client-js``), which RTVI apps
+    such as NVIDIA's Nemotron Voice Agent blueprint use, surfaces only
+    messages carrying the RTVI label, so the raw transport message the
+    default mode sends never reaches ``onServerMessage``. In RTVI mode the
+    processor pushes ``RTVIServerMessageFrame`` instead, which the pipeline's
+    RTVI observer sends as ``{"label": "rtvi-ai", "type": "server-message"}``.
+    Each payload carries ``source`` so a page can tell the avatar's messages
+    from the app's other server messages.
+    """
+    from pipecat.processors.frameworks.rtvi import RTVIServerMessageFrame
+
+    processor = ThreeWsAvatarProcessor(message_format="rtvi")
+
+    down_frames, _ = await run_test(
+        processor,
+        frames_to_send=[
+            UserStartedSpeakingFrame(),
+            TranscriptionFrame("what can you do", "user-1", "2026-12-08T00:00:00Z", finalized=True),
+            # UserStoppedSpeakingFrame is a system frame and would overtake the
+            # queued transcription without this pause.
+            SleepFrame(sleep=0.05),
+            UserStoppedSpeakingFrame(),
+            TTSStartedFrame(),
+            TTSTextFrame("Yes, I can help.", "sentence"),
+            TTSStoppedFrame(),
+        ],
+    )
+
+    assert not [f for f in down_frames if isinstance(f, OutputTransportMessageUrgentFrame)]
+    published = [f.data for f in down_frames if isinstance(f, RTVIServerMessageFrame)]
+    assert published == [
+        {"source": "threews.avatar", "type": "speech_started"},
+        {"source": "threews.avatar", "type": "speech_ended", "transcript": "what can you do"},
+        {"source": "threews.avatar", "type": "transcript", "text": "Yes, I can help."},
+        {"source": "threews.avatar", "type": "gesture", "name": "nod"},
+    ]
+
+
+def test_unknown_message_format_is_rejected():
+    """A typo in ``message_format`` fails at construction, not silently at runtime."""
+    with pytest.raises(ValueError, match="message_format"):
+        ThreeWsAvatarProcessor(message_format="rtv")

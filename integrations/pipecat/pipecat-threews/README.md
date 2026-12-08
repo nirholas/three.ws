@@ -186,9 +186,34 @@ The browser side can also talk to Grok Voice directly, without a bot
 process: `<agent-3d voice-provider="grok-realtime">` (see
 [docs/voice-grok.md](../../../docs/voice-grok.md)).
 
+## RTVI apps (Pipecat's browser SDK)
+
+Pipecat's own browser SDK, `@pipecat-ai/client-js`, only surfaces messages
+that carry the RTVI label, so the raw data-channel messages above never
+reach an RTVI app's page. For those apps, construct the processor in RTVI
+mode:
+
+```python
+ThreeWsAvatarProcessor(message_format="rtvi")
+```
+
+Every payload is then sent as an `RTVIServerMessageFrame` with a `source`
+field, and arrives in the page through `onServerMessage`:
+
+```js
+client.on("serverMessage", (data) => {
+  if (data.source !== "threews.avatar") return;
+  if (data.type === "gesture") avatar.play(data.name);
+});
+```
+
+This is how [`integrations/nvidia/nemotron-voice-agent`](../../nvidia/nemotron-voice-agent)
+gives NVIDIA's Nemotron Voice Agent blueprint a three.ws face.
+
 ## Pipecat version compatibility
 
-Tested with Pipecat v1.16.0.
+Tested with Pipecat v1.15.0 (the version NVIDIA's Nemotron Voice Agent
+blueprint pins) and v1.18.0.
 
 ## License
 

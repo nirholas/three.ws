@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
+
+- `ThreeWsAvatarProcessor(message_format="rtvi")` sends every payload as an
+  `RTVIServerMessageFrame` with a `source` field, so apps whose browser side
+  is Pipecat's own client SDK (`@pipecat-ai/client-js`, which drops messages
+  without the RTVI label) receive them through `onServerMessage`. An unknown
+  `message_format` raises `ValueError` at construction. Used by
+  `integrations/nvidia/nemotron-voice-agent`.
 
 - `examples/grok_realtime_bot.py`: Pipecat's own Grok Voice realtime service
   (`pipecat.services.xai.realtime.llm.GrokRealtimeLLMService`, speech to

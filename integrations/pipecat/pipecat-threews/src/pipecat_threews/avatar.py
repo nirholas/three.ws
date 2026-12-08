@@ -20,8 +20,11 @@ from pipecat.frames.frames import (
     UserStoppedSpeakingFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+from pipecat.processors.frameworks.rtvi import RTVIServerMessageFrame
 
 DEFAULT_TOPIC = "threews.avatar"
+
+MESSAGE_FORMATS = ("raw", "rtvi")
 
 # Gesture cues are a best-effort read of the assistant's own final text, the
 # same heuristic family three.ws's browser widget already uses for lip sync
@@ -113,16 +116,33 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         )
     """
 
-    def __init__(self, *, topic: str = DEFAULT_TOPIC) -> None:
+    def __init__(self, *, topic: str = DEFAULT_TOPIC, message_format: str = "raw") -> None:
         """Initialize the processor.
 
         Args:
             topic: The transport data-channel topic to publish on. Defaults
                 to ``"threews.avatar"``, the topic three.ws's LiveKit client
                 (``src/runtime/livekit-voice.js``) already subscribes to.
+            message_format: ``"raw"`` (the default) sends each payload as an
+                ``OutputTransportMessageUrgentFrame``, for clients that read
+                the data channel directly (three.ws's LiveKit client).
+                ``"rtvi"`` sends it as an ``RTVIServerMessageFrame`` with a
+                ``source`` field set to ``topic``, for apps whose browser
+                side is Pipecat's own client SDK (``@pipecat-ai/client-js``),
+                which only surfaces RTVI-labelled messages, through
+                ``onServerMessage``. NVIDIA's Nemotron Voice Agent blueprint
+                is one such app.
+
+        Raises:
+            ValueError: If ``message_format`` is not ``"raw"`` or ``"rtvi"``.
         """
         super().__init__()
+        if message_format not in MESSAGE_FORMATS:
+            raise ValueError(
+                f"message_format must be one of {MESSAGE_FORMATS}, got {message_format!r}"
+            )
         self._topic = topic
+        self._message_format = message_format
         self._tts_text_buffer = ""
         self._speaking_tts = False
         self._last_user_transcript = ""
@@ -171,7 +191,8 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         await self.push_frame(frame, direction)
 
     async def _publish(self, payload: dict) -> None:
-        await self.push_frame(
-            OutputTransportMessageUrgentFrame(message=payload),
-            FrameDirection.DOWNSTREAM,
-        )
+        if self._message_format == "rtvi":
+            frame = RTVIServerMessageFrame(data={"source": self._topic, **payload})
+        else:
+            frame = OutputTransportMessageUrgentFrame(message=payload)
+        await self.push_frame(frame, FrameDirection.DOWNSTREAM)
