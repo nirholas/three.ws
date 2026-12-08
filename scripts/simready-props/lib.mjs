@@ -33,6 +33,20 @@ export const RATES = Object.freeze({
 export const TRELLIS_INSTANCE_USD_PER_S = RATES.l4_gpu_per_s + 8 * RATES.vcpu_per_s + 32 * RATES.gib_per_s;
 export const EXPORT_INSTANCE_USD_PER_S = 8 * RATES.vcpu_per_s + 16 * RATES.gib_per_s;
 
+// Classes of things people wear or carry. Asked for plainly, the reference
+// image tends to draw someone wearing the object, and the 3D model then
+// reconstructs that person (on 2026-12-08 "a plain navy blue backpack" came
+// back as a person with backpack straps on both attempts). Their generation
+// prompt asks for the object alone, in words that name no person, since a
+// negated "no person" still puts a person in the picture for a diffusion model.
+export const STANDALONE_CLASSES = Object.freeze(new Set(['bag', 'shoe', 'hat', 'helmet', 'glasses', 'jewelry', 'garment', 'headphones']));
+const STANDALONE_SUFFIX = ', shown alone as a standalone object';
+
+/** The prompt Forge is sent for an object; the judge still scores against object.prompt. */
+export function generationPrompt(object) {
+	return STANDALONE_CLASSES.has(object.class) ? `${object.prompt}${STANDALONE_SUFFIX}` : object.prompt;
+}
+
 // Class labels the OpenUSD exporter knows (workers/usd-export/semantics.py).
 // A label outside this set would fall back to the generic class and lose its
 // density and typical size, so the object list may only use these.
@@ -381,6 +395,7 @@ export function publicIndex(manifest, objects, { now = new Date() } = {}) {
 			name: o.name,
 			class: o.class,
 			prompt: o.prompt,
+			generation_prompt: a.generation_prompt || o.prompt,
 			size_m: a.size_m,
 			mass_kg: a.mass_kg,
 			density_kg_m3: a.density_kg_m3,
@@ -439,6 +454,7 @@ export function datasetRecord(entry) {
 		name: entry.name,
 		class: entry.class,
 		prompt: entry.prompt,
+		generation_prompt: entry.generation_prompt || entry.prompt,
 		size_m: entry.size_m,
 		mass_kg: entry.mass_kg,
 		density_kg_m3: entry.density_kg_m3,
@@ -521,7 +537,8 @@ LICENSE                     CC0 1.0 Universal
 SHA256SUMS                  checksums of every file above
 \`\`\`
 
-Columns of \`metadata.jsonl\`: \`id\`, \`name\`, \`class\`, \`prompt\`, \`size_m\` (bounding box after scaling, meters,
+Columns of \`metadata.jsonl\`: \`id\`, \`name\`, \`class\`, \`prompt\`, \`generation_prompt\` (the text
+Forge was sent, which with \`seed\` reproduces the generation), \`size_m\` (bounding box after scaling, meters,
 Z up), \`mass_kg\`, \`density_kg_m3\`, \`material\`, \`triangles\`, \`collision_hulls\`, \`seed\`, \`quality_score\`
 (0-100 from the vision judge), the validator versions (\`openusd\`, \`usdchecker_validators\`, \`asset_validator\`,
 \`asset_validator_rules\`), \`exporter\`, \`coacd\`, the file paths and \`license\`.

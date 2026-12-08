@@ -62,6 +62,7 @@ import {
 	queuedDecision,
 	seedFor,
 	spreadOrder,
+	generationPrompt,
 	validateObjects,
 	validationVerdict,
 } from './lib.mjs';
@@ -204,7 +205,7 @@ async function waitForClearLine() {
 
 /** Submit one generation, yielding to visitors; resolves with the submit body. */
 async function submitForge(object, seed) {
-	const body = JSON.stringify({ prompt: object.prompt, seed, visibility: 'public', backend: BACKEND });
+	const body = JSON.stringify({ prompt: generationPrompt(object), seed, visibility: 'public', backend: BACKEND });
 	for (;;) {
 		if (!(await waitForClearLine())) return null;
 		let r = await forgeFetch('/api/forge', { method: 'POST', body });
@@ -462,6 +463,7 @@ async function runAttempt(object, asset, attempt) {
 
 	asset.files = await store(object, { glbUrl: attempt.glb_url, files: exported.files, png });
 	asset.seed = attempt.seed;
+	asset.generation_prompt = attempt.generation_prompt || object.prompt;
 	asset.creation_id = attempt.creation_id;
 	asset.license_chain = lic.chain;
 	asset.size_m = report.stats?.size_m || exported.summary?.size_m || null;
@@ -570,7 +572,7 @@ for (;;) {
 			break;
 		}
 		if (started >= MAX_NEW_ATTEMPTS) break;
-		attempt = { n: asset.attempts.length + 1, seed: seedFor(object.id, asset.attempts.length + 1), started_at: now() };
+		attempt = { n: asset.attempts.length + 1, seed: seedFor(object.id, asset.attempts.length + 1), generation_prompt: generationPrompt(object), started_at: now() };
 		asset.attempts.push(attempt);
 		started += 1;
 		saveManifest();

@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
 	validateObjects,
+	generationPrompt,
 	lineDecision,
 	queuedDecision,
 	licenseVerdict,
@@ -423,5 +424,47 @@ describe('/simready/props page wiring', () => {
 	it('carries no dash characters the house style bans', () => {
 		expect(html).not.toMatch(/[\u2013\u2014]/);
 		expect(js).not.toMatch(/[\u2013\u2014]/);
+	});
+});
+
+describe('generationPrompt: the text Forge is sent for an object', () => {
+	const objects = objectsDoc.objects;
+	const byId = Object.fromEntries(objects.map((o) => [o.id, o]));
+
+	// 2026-12-08: "a plain navy blue backpack" came back as a person wearing
+	// backpack straps on both attempts (the reference image drew the wearer, and
+	// TRELLIS reconstructed the person). Things people wear or carry must be
+	// asked for standing alone.
+	it('asks for a worn or carried object on its own, without naming a person', () => {
+		for (const id of ['backpack', 'baseball-cap', 'sneaker', 'sunglasses', 'wristwatch', 'over-ear-headphones', 'pair-of-gloves', 'bicycle-helmet']) {
+			const text = generationPrompt(byId[id]);
+			expect(text.startsWith(byId[id].prompt)).toBe(true);
+			expect(text).toMatch(/standalone object/);
+			expect(text).not.toMatch(/\b(person|people|human|man|woman|model|wearer|worn|wearing)\b/i);
+		}
+	});
+
+	it('sends every other object exactly as the list writes it', () => {
+		for (const id of ['armchair', 'coffee-mug', 'wine-barrel', 'desk-lamp']) {
+			expect(generationPrompt(byId[id])).toBe(byId[id].prompt);
+		}
+	});
+
+	it('keeps every generation prompt inside the Forge prompt limit', () => {
+		for (const o of objects) expect(generationPrompt(o).length).toBeLessThanOrEqual(300);
+	});
+
+	it('publishes the prompt that was sent beside the seed, so an asset can be regenerated', () => {
+		const list = [
+			{ id: 'cap', name: 'cap', class: 'hat', prompt: 'a plain navy baseball cap' },
+			{ id: 'mug', name: 'mug', class: 'cup', prompt: 'a white mug' },
+		];
+		const m = emptyManifest();
+		m.assets.cap = { status: 'included', seed: 3, generation_prompt: 'a plain navy baseball cap, shown alone as a standalone object', files: { glb: 'g' }, attempts: [] };
+		m.assets.mug = { status: 'included', seed: 4, files: { glb: 'g' }, attempts: [] };
+		const idx = publicIndex(m, list, { now: new Date('2026-12-08T10:00:00Z') });
+		expect(idx.assets[0]).toMatchObject({ prompt: 'a plain navy baseball cap', generation_prompt: 'a plain navy baseball cap, shown alone as a standalone object' });
+		expect(idx.assets[1].generation_prompt).toBe('a white mug');
+		expect(datasetRecord(idx.assets[0]).generation_prompt).toBe('a plain navy baseball cap, shown alone as a standalone object');
 	});
 });
