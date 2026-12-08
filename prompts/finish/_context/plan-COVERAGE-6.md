@@ -162,7 +162,7 @@ Rows `packages/companion-sdk/README.md` to `robinhood/robinhood-chain-examples/e
 | `prompts/finish/_context/production-100-OWNER-ACTIONS.md` | order | [249](../249-plan-ops-db-storage-cap-archive-and-reclaim.md), [263](../../awaiting-owner/947-plan-ops-gpu-worker-images-redeploy-and-drift-check.md), [271](../../awaiting-owner/271-plan-ops-world-health-retired-state.md). rows 32, 31/38/46/67/69/71, 68; rest owner-only |
 | `prompts/finish/_context/production-100-PROGRESS.md` | order | [262](../../awaiting-owner/262-plan-i18n-restore-language-picker-manifest.md). untranslated locale keys; rest shipped |
 | `prompts/finish/_context/quality-bar-_shared.md` | not-a-plan | shared rules |
-| `prompts/finish/_context/quality-bar-README.md` | order | [733](../../incomplete/733-plan-web-mobile-core-vitals-remeasure-and-fix.md). stale mobile baseline |
+| `prompts/finish/_context/quality-bar-README.md` | order | [733](../../awaiting-owner/733-plan-web-mobile-core-vitals-remeasure-and-fix.md). stale mobile baseline |
 | `prompts/finish/_context/roadmap-00-README.md` | order | [754](../../incomplete/754-plan-factcheck-benchmark-evidence-ranking-and-publish.md). fact-check benchmark rung |
 | `prompts/finish/_context/roadmap-REUSE-MAP.md` | not-a-plan | reuse map |
 | `prompts/finish/_context/swarm-100-README.md` | order | [275](../../incomplete/275-plan-site-console-resweep-and-fix.md). console sweep failures |

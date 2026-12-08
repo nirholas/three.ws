@@ -102,7 +102,7 @@ On 2026-11-03 every tracked markdown file in this repository (2969 of them) was 
 | 730 | [Dense per-subject face geometry by differentiable fit on the RTX PRO 6000](../730-plan-avatar-dense-identity-fit-rtx.md) | avatar | 52 |
 | 731 | [Turn a diorama sentence into a shareable microgame with win conditions, spawn rules and the walk controller](../../awaiting-owner/731-plan-diorama-text-to-microgame-win-rules.md) | diorama | 52 |
 | 732 | [Let an agent drive the screen browser autonomously with the owner lease as instant interrupt](../732-plan-screen-autonomous-browser-agent-owner-lease.md) | screen | 52 |
-| 733 | [Re-measure mobile performance on the worst pages and cut LCP, blocking time and layout shift to budget](../../incomplete/733-plan-web-mobile-core-vitals-remeasure-and-fix.md) | web | 52 |
+| 733 | [Re-measure mobile performance on the worst pages and cut LCP, blocking time and layout shift to budget](../../awaiting-owner/733-plan-web-mobile-core-vitals-remeasure-and-fix.md) | web | 52 |
 | 734 | [One command reports which workers are live versus built-only, with verify builds and tests for each undeployed worker](../734-plan-workers-fleet-status-and-ship-readiness.md) | workers | 52 |
 | 735 | Add a hire-this-agent Solana Blink and cover all agent Blinks in actions.json discovery (shipped) | actions | 50 |
 | 736 | [Texture the unseen 60 percent of the head from identity-gated synthesised views](../../awaiting-owner/736-plan-avatar-unseen-head-texture-synthesis.md) | avatar | 50 |
