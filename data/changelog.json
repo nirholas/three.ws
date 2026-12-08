@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Restyle materials gives you 15 instant looks, and a look's download is now full quality",
+			"summary": "Restyle materials under a finished Forge model offers 15 looks in two groups. Finishes: glossy, satin, matte, lacquer, metallic paint and velvet. Materials: clay, glazed ceramic, chrome, gold, copper, brushed steel, glass, neon and holographic. Each applies in moments on your own device, with no server call and no quota, and changes only the surface: the shape, UVs and textures stay exactly as they were. Every look is a step you can click back to, along with the original. A model reopened from the gallery or a share link shows a lighter copy built for phones, and a look's download used to be built from that copy. It is now built from the full-resolution file, so the download matches the original's quality.",
+			"tags": [
+				"feature",
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Making 3D models from ChatGPT now gets the same fixes as the Forge page",
 			"summary": "The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.",
 			"tags": ["fix"]
