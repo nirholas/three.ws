@@ -121,8 +121,19 @@ def test_signs_endpoint_validates_frames(client, monkeypatch):
     assert r.status_code == 400
 
 
+def test_signs_schema_is_503_when_no_signs_model_is_loaded(client, monkeypatch):
+    # The proxy and the browser's mode probe read a 200 here as "word signs are
+    # live", so a worker without weights must not answer it with 200.
+    monkeypatch.setattr(main, "_signs_runner", None)
+    monkeypatch.setattr(main, "_signs_labels", [])
+    r = client.get("/signs-schema", headers=_auth())
+    assert r.status_code == 503
+    assert r.json()["detail"] == "signs_model_unavailable"
+
+
 def test_signs_schema_matches_the_fingerspelling_layout(client, monkeypatch):
     monkeypatch.setattr(main, "_signs_labels", LABELS)
+    monkeypatch.setattr(main, "_signs_runner", object())
     r = client.get("/signs-schema", headers=_auth())
     assert r.status_code == 200
     body = r.json()

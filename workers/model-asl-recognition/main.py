@@ -13,6 +13,7 @@ API (bearer auth via API_KEY, same secret family as the reconstruction lanes):
   POST /transcribe  { frames: [[390 floats|null]...] }
                     → { text, confidence, frames, ms }
   GET  /signs-schema     → { columns, max_frames, min_frames, labels, top_k }
+                      (503 signs_model_unavailable without a word model)
   POST /recognize-signs  { frames: [[390 floats|null]...] }
                     → { signs: [{sign, probability} x5], confidence, frames, ms }
                       (word-level; 503 signs_model_unavailable until the
@@ -127,6 +128,10 @@ def _infer(arr: np.ndarray) -> np.ndarray:
 @app.get("/signs-schema")
 async def signs_schema(request: Request):
     _check_auth(request)
+    # The schema is the client's "is word recognition live?" signal, so it is
+    # only served when a word model is actually loaded.
+    if _signs_runner is None or not _signs_labels:
+        raise HTTPException(status_code=503, detail="signs_model_unavailable")
     return {
         "columns": FEATURE_COLUMNS,
         "max_frames": MAX_FRAMES,
