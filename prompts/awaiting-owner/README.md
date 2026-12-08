@@ -56,6 +56,8 @@ Order 143 (Forge share pages, embeds and link previews) moved in on 2026-12-08 f
 
 Order 137 (Game-Ready export produces a package a game engine opens as it is) moved in on 2026-12-08 from [../incomplete/](../incomplete/). A test per engine preset pinning its axes, units, names, collision and packing, the FBX read-back of its up and front axes, an honest GLB fallback readme, the panel's engine, name and height fields with the zip download and measured facts (walked in a browser at desktop and phone width), the Forge Workflows node, docs and the changelog entry are committed. What remains: your decision to let the remesh worker take public traffic again (production removed `GCP_REMESH_URL` on 2026-12-08, so Game-Ready is hidden), two config commands, push and deploy. The steps are row 84 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
 
+Order 172 (every finished model keeps its files and a thumbnail, and cleanup never eats live work) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Retention holds with a test per protected category, the shared-object rule for deletes and the purge drain, the expired-preview and checksum fixes in persistence, the bounded thumbnail backfill, the corrected failover doc and the changelog entry are committed. What remains: push and deploy, then mint a new R2 token and install it, both in row 85 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,

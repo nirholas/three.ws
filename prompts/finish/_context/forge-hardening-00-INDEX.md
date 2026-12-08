@@ -130,7 +130,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [166](../../incomplete/166-forge-hardening-66-search-presence-and-product-name.md) | quality: search, link previews and naming | Make Forge findable and consistently named everywhere | 0 |
 | [170](../../incomplete/170-forge-hardening-70-stats-and-health-truth.md) | operations: the numbers Forge reports about itself | Make Forge's own health and stats pages tell the truth | 0 |
 | [171](../../incomplete/171-forge-hardening-71-daily-smoke-test-coverage.md) | operations: the daily end-to-end check | Make the daily smoke test catch the failures that actually happened | 0 |
-| [172](../../incomplete/172-forge-hardening-72-storage-thumbnails-and-retention.md) | operations: files, thumbnails and cleanup | Make sure every finished model keeps its files and has a thumbnail, and that cleanup never eats live work | 0 |
+| [172](../../awaiting-owner/172-forge-hardening-72-storage-thumbnails-and-retention.md) | operations: files, thumbnails and cleanup | Make sure every finished model keeps its files and has a thumbnail, and that cleanup never eats live work | 0 |
 | [173](../../incomplete/173-forge-hardening-73-background-completion.md) | operations: finishing jobs when nobody is watching | Make sure a generation finishes and is saved even if the user closed the tab | 0 |
 | [175](../../incomplete/175-forge-hardening-75-forge-test-suite-health.md) | quality: the Forge test suite itself | Make the Forge tests trustworthy: all green, none flaky, none testing nothing | 0 |
 | [176](../176-forge-hardening-76-documentation-truth.md) | quality: Forge documentation | Make every Forge document say what the product does today | 0 |
