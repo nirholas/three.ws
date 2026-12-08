@@ -84,7 +84,9 @@ article is live on the Builder Center, and each lists the preconditions that mus
 Posting from this folder is manual and owner-gated: nothing here is on an automated lane. Treat every
 file as copy waiting for a human to send. (Changelog entries are a separate, automatic lane:
 `/api/cron/changelog-push` posts each one as its own post, the text the Telegram channel gets
-without its "Update:" lead, highest $THREE score first (`data/changelog-x-priority.json`). Preview
+without its "Update:" lead, ranked and timed by what moved $THREE volume (`data/changelog-x-priority.json`,
+from [the volume study](../x-archive/trythreews-volume-impact.md)): partnership news first, posted
+15:00 to 18:00 UTC. Preview
 it with `npm run changelog:x:preview`, or the whole queue with `-- --rank=40`.)
 
 Not registered in `data/pages.json`, and doesn't need to be: `scripts/audit-docs.mjs` only checks

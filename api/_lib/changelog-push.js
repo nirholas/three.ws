@@ -160,14 +160,17 @@ export async function pushTelegramLane(feed) {
 // reply thread on 2026-12-08: replies under one anchor never showed on the
 // profile.
 //
-// Both shares go highest $THREE score first (xPriority over
-// data/changelog-x-priority.json: entries that give a reason to hold or spend
-// the coin, then trading and launch tools, then the rest; ties newest first).
+// The company earns from $THREE creator rewards, which scale with trading
+// volume, so the lane ranks and times posts by what moved volume in the past.
+// data/changelog-x-priority.json holds weights and a posting window, both
+// taken from the study that matched each account post against $THREE volume
+// (docs/x-archive/trythreews-volume-impact.md). Both shares go highest score
+// first (xPriority; ties newest first) and post only inside the window.
 //
 // Two shares of one daily budget:
 //   live       entries from the last CUTOFF_DAYS
 //   backfill   older entries that went out on Telegram but never as an X post,
-//              one at a time, spread evenly over the day. The
+//              one per tick and burstGapMinutes apart, inside the window. The
 //              set comes from data/changelog-x-backfill.json (entries before
 //              its `through` date) plus every entry from `through` on, which
 //              the Cloudflare Worker posts to Telegram without exception. A
@@ -240,18 +243,50 @@ export function backfillProvenance(value) {
 	return { count, compareUrl };
 }
 
-/** The ranking rules (data/changelog-x-priority.json), regexes compiled once. */
+/**
+ * The ranking rules and posting times (data/changelog-x-priority.json),
+ * regexes compiled once.
+ */
 export function loadXPriority() {
 	const raw = loadRepoState('changelog-x-priority.json') || {};
+	const hour = (h) => Number.isInteger(h) && h >= 0 && h <= 24;
 	return {
 		tags: raw.tags || {},
 		linkBonus: raw.linkBonus?.weight || 0,
 		rules: (raw.rules || []).map((r) => ({ re: new RegExp(r.pattern, 'i'), weight: r.weight })),
+		windows: (raw.postingWindows || [])
+			.filter((w) => hour(w.fromUtcHour) && hour(w.toUtcHour) && w.fromUtcHour % 24 !== w.toUtcHour % 24)
+			.map((w) => ({ fromUtcHour: w.fromUtcHour % 24, toUtcHour: w.toUtcHour % 24 })),
+		burstGapMs: Math.max(0, Number(raw.burstGapMinutes?.value) || 0) * 60_000,
 	};
 }
 
+const HOUR_MS = 3_600_000;
+
 /**
- * How likely an entry is to bring $THREE buyers, from the ranking rules: tag
+ * Whether `now` falls inside one of the daily UTC posting windows, and when
+ * the current one opened or the next one opens. A window whose end hour is
+ * not after its start hour runs past midnight (22 to 2 is four hours).
+ * @param {{fromUtcHour: number, toUtcHour: number}[]} windows
+ * @returns {{open: boolean, openedAt: number|null, opensAt: number|null}}
+ */
+export function postingWindowAt(windows, now) {
+	const midnight = Math.floor(now / DAY_MS) * DAY_MS;
+	let openedAt = null;
+	let opensAt = null;
+	for (const { fromUtcHour, toUtcHour } of windows) {
+		const length = (((toUtcHour - fromUtcHour) % 24) + 24) % 24 || 24;
+		for (const day of [-1, 0, 1]) {
+			const start = midnight + day * DAY_MS + fromUtcHour * HOUR_MS;
+			if (start <= now && now < start + length * HOUR_MS) openedAt = Math.max(openedAt ?? start, start);
+			else if (start > now) opensAt = Math.min(opensAt ?? start, start);
+		}
+	}
+	return { open: openedAt !== null, openedAt, opensAt };
+}
+
+/**
+ * An entry's ranking score from the rules, which the volume study set: tag
  * weights, plus each rule in full on a title match and half on a summary-only
  * match (a penalty always counts in full), plus the link bonus for an entry
  * that links a real page.
@@ -389,19 +424,34 @@ export function planXTick({ feed, state, cfg, filter, backfill, priority, now = 
 		if (xFilterReason(e, filter, { requireTags: false })) return;
 		(e.date >= cutoff ? live : old).push({ e, index, score: xPriority(e, priority) });
 	});
-	// Highest $THREE score first; ties go to the newest entry (the feed is newest
+	// Highest score first; ties go to the newest entry (the feed is newest
 	// first, so a lower index is newer on the same date).
 	const ranked = (a, b) => b.score - a.score || (a.e.date > b.e.date ? -1 : a.e.date < b.e.date ? 1 : a.index - b.index);
 	live.sort(ranked);
 	old.sort(ranked);
 
+	// With posting windows set, both shares post only inside one: the hours
+	// whose posts moved $THREE volume most. Without them, any hour.
+	const windows = priority.windows || [];
+	const win = windows.length ? postingWindowAt(windows, now) : null;
+	const inWindow = !win || win.open;
+
 	const total = cfg.dailyCap - recent.length;
 	const liveUsed = Math.max(0, recent.length - backfillRecent.length);
-	const liveRoom = Math.max(0, Math.min(X_LIMIT, cfg.liveDaily - liveUsed, total));
-	// One backfill post per tick at most, spaced evenly across the day, so the
-	// history reads as a steady drip on the profile rather than a burst.
-	const gapMs = cfg.backfillDaily > 0 ? DAY_MS / cfg.backfillDaily : Infinity;
-	const backfillDue = now - (state.lastBackfillAt || 0) >= gapMs;
+	const liveRoom = inWindow ? Math.max(0, Math.min(X_LIMIT, cfg.liveDaily - liveUsed, total)) : 0;
+	// One backfill post per tick at most. Inside windows: each window gets its
+	// share of the day's backfill, at least burstGapMs apart, so the posts land
+	// together (bursts outdrew lone posts). Without windows: spaced evenly
+	// across the day.
+	let backfillDue;
+	if (win) {
+		const perWindow = Math.ceil(cfg.backfillDaily / windows.length);
+		const thisWindow = backfillRecent.filter((t) => t >= win.openedAt).length;
+		backfillDue = win.open && thisWindow < perWindow && now - (state.lastBackfillAt || 0) >= (priority.burstGapMs || 0);
+	} else {
+		const gapMs = cfg.backfillDaily > 0 ? DAY_MS / cfg.backfillDaily : Infinity;
+		backfillDue = now - (state.lastBackfillAt || 0) >= gapMs;
+	}
 	const backfillRoom =
 		cfg.backfillDaily - backfillRecent.length > 0 && backfillDue && total - Math.min(liveRoom, live.length) > 0 ? 1 : 0;
 
@@ -411,6 +461,11 @@ export function planXTick({ feed, state, cfg, filter, backfill, priority, now = 
 		backfillQueue: old.map((x) => x.e),
 		backlog: { live: live.length, backfill: old.length },
 		budget: { used24h: recent.length, backfill24h: backfillRecent.length, dailyCap: cfg.dailyCap, backfillDaily: cfg.backfillDaily },
+		window: win && {
+			open: win.open,
+			openedAt: win.openedAt && new Date(win.openedAt).toISOString(),
+			opensAt: win.opensAt && new Date(win.opensAt).toISOString(),
+		},
 	};
 }
 
@@ -475,7 +530,9 @@ export async function pushXLane(feed) {
 	const report = { posted: 0, backfilled: 0, backlog: plan.backlog };
 	if (plan.live.length === 0 && plan.backfill.length === 0) {
 		await saveState(); // persist the pruned 24h windows
-		return { ...report, ...(recent.length >= cfg.dailyCap ? { skipped: 'daily_cap' } : {}) };
+		if (recent.length >= cfg.dailyCap) return { ...report, skipped: 'daily_cap' };
+		if (plan.window && !plan.window.open) return { ...report, skipped: 'outside_posting_window', opensAt: plan.window.opensAt };
+		return report;
 	}
 	if (backoffUntil > Date.now()) {
 		return { ...report, skipped: 'rate_limited', until: new Date(backoffUntil).toISOString() };

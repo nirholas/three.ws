@@ -1,46 +1,86 @@
 {
-	"$comment": "Which changelog entries the X lane (api/_lib/changelog-push.js, planXTick) posts first, ranked by how likely each one is to bring buyers and holders to $THREE. Platform revenue does not buy $THREE back (api/_lib/launch-economics.js), so demand comes from people who want to hold or spend the coin: an entry that gives a reason to do that ranks first, then trading and launch tools (traders are the readers most likely to buy), then everything else. Score = the tag weight of each tag + every matching rule's weight, full when the rule matches the title and half when only the summary does (negative weights always count in full) + linkBonus for an entry that links a real page. Ties go to the newest entry. Every weight records why, so changing one is a decision, not a guess. Preview the order with `npm run changelog:x:preview -- --backfill=20`.",
-	"tags": {
-		"feature": { "weight": 20, "reason": "Something new to try is the strongest reason to visit." },
-		"sdk": { "weight": 10, "reason": "Builders bring their own users." },
-		"improvement": { "weight": 8, "reason": "A better version of something people already use." }
+	"$comment": "Which changelog entries the X lane (api/_lib/changelog-push.js, planXTick) posts first, and when it posts. The company earns from $THREE creator rewards, a share of every trade whichever way the price moves, so the goal is trading volume, not price. Every weight below comes from the study that matched each @trythreews post against the $THREE volume in the hours after it (docs/x-archive/trythreews-volume-impact.md, data in data/x-archive/analysis/trythreews-volume-impact.json, rerun with `npm run x:archive:volume`). A topic earns a weight only when it appeared in 10 or more post moments, its effect on 4-hour volume was positive both raw and net of the volume already rising before the post, and at least one of those two had a 95% interval clear of zero. The weight is 100 x the smaller of the two median log2 differences. `npm run x:archive:volume` measures every pattern here on each run and prints the weight it has earned (priorityRules in the study JSON). Topics the study measured and found no effect for are listed in `measuredNoEffect` with weight 0, so nobody re-adds them as a guess. Score = each tag's weight + each rule's weight, full on a title match and half on a summary-only match (negative weights always count in full) + linkBonus for an entry linking a real page. Ties go to the newest entry. Preview the order with `npm run changelog:x:preview -- --rank=40`.",
+	"source": {
+		"report": "docs/x-archive/trythreews-volume-impact.md",
+		"data": "data/x-archive/analysis/trythreews-volume-impact.json",
+		"measuredThrough": "2026-11-14",
+		"moments": 172,
+		"momentsWithText": 158
 	},
-	"linkBonus": { "weight": 5, "reason": "A post that lands on the feature's own page turns a reader into a visitor." },
+	"postingWindows": [
+		{
+			"fromUtcHour": 15,
+			"toUtcHour": 18,
+			"reason": "Posts sent 15:00 to 17:59 UTC (US morning) had a median 4-hour volume 2.56x the usual for that hour, against 1.0x for 18:00 to 20:59 and 0.88x for quiet hours. It was the only 3-hour block clearly above the rest (log2 difference +1.07, 95% interval +0.42 to +1.59); 18:00 to 20:59 was clearly below (-0.51, interval -1.16 to -0.11). Both shares post only inside the window."
+		}
+	],
+	"burstGapMinutes": {
+		"value": 20,
+		"reason": "Two or more posts within the hour beat a lone post (4-hour log2 difference +0.60, interval +0.18 to +1.13; net of the pre-post trend +0.61, interval +0.09 to +1.25). Backfill posts go out one per tick at least this far apart, so a window's posts land as a burst instead of being spread across the day."
+	},
+	"tags": {
+		"feature": {
+			"weight": 6,
+			"reason": "Editorial tie-break, not measured: something new to try reads better than a repair."
+		},
+		"sdk": {
+			"weight": 4,
+			"reason": "Editorial tie-break, not measured: builders bring their own users."
+		},
+		"improvement": {
+			"weight": 3,
+			"reason": "Editorial tie-break, not measured."
+		}
+	},
+	"linkBonus": {
+		"weight": 0,
+		"reason": "Measured: posts carrying a link showed no clear volume effect (4-hour log2 difference +0.25, interval -0.16 to +0.89). Kept at 0 so the field documents the finding."
+	},
 	"rules": [
 		{
-			"pattern": "\\$THREE\\b|\\bTHREE (token|coin)\\b",
-			"weight": 50,
-			"reason": "Names the coin, so every reader sees $THREE next to a reason to use the platform."
+			"pattern": "\\bpartner",
+			"weight": 128,
+			"reason": "Named partnerships. Posts with the word partner (15 moments) had 4-hour volume a log2 +1.28 above the rest (95% interval +0.53 to +3.59), +1.45 net of the volume already rising before them, and still +0.86 at 24 hours (interval +0.04 to +3.45): the strongest content signal in the study. The study's wider partner topic also counted 'now on', 'verified on', 'integrates' and 'listed'; measured alone those showed no effect (see measuredNoEffect), so they earn nothing here."
 		},
 		{
-			"pattern": "\\bhold(s|ing)? \\$?THREE\\b|\\$?THREE holders?\\b|\\bholders?[- ]only\\b|\\bhold gate\\b|\\btoken[- ]gated\\b|\\b(bronze|silver|gold|platinum|diamond) (holders?|tier)\\b",
-			"weight": 40,
-			"reason": "Holding the coin unlocks something, which is a direct reason to buy and keep it."
-		},
-		{
-			"pattern": "\\bpay(s|ing)? (with|in) \\$?THREE\\b|\\bin \\$THREE\\b|\\bbuy(s|ing)? \\$?THREE\\b|\\$THREE (price|chart|page|buy)\\b",
-			"weight": 35,
-			"reason": "Spending or buying the coin on three.ws is volume by definition."
-		},
-		{
-			"pattern": "\\blaunch(es|ed|ing)? (a |an |your |their )?(own )?(coin|token)s?\\b|\\b(coin|token) launch(es|er)?\\b|\\blaunchpad\\b|\\bone-click buy\\b",
-			"weight": 20,
-			"reason": "Coin launching on three.ws brings the traders most likely to buy $THREE."
-		},
-		{
-			"pattern": "\\btrad(e|es|ing|er|ers)\\b|\\bswaps?\\b|\\bmarket ?cap\\b|\\bwhales?\\b|\\bdue diligence\\b",
-			"weight": 15,
-			"reason": "Trading tools put the platform in front of people who already buy coins."
-		},
-		{
-			"pattern": "\\bagents?\\b",
-			"weight": 5,
-			"reason": "Agents are the product the coin is attached to."
+			"pattern": "\\bx402\\b|\\busdc\\b|\\bpayments?\\b|\\bwallet\\b",
+			"weight": 33,
+			"reason": "Payments, the study's payments topic as defined (22 moments): 4-hour log2 +0.33 raw, +1.31 net of the pre-post trend (interval +0.41 to +1.85). Every part of it pointed the same way net (wallet alone +1.72, x402/USDC/payments alone +0.87), so it stays whole. data/changelog-x-filter.json still keeps wallet and fund internals off X; this only orders entries that pass it."
 		},
 		{
 			"pattern": "\\bagain\\b|\\bno longer (fail|break|crash|hang)|^fix(ed|es)?\\b",
 			"weight": -10,
-			"reason": "A repair note reads as an admission; a feature that works sells better than one that works again."
+			"reason": "Editorial, not measured (no account post matched it): a repair note reads as an admission, so it waits behind new work."
+		}
+	],
+	"measuredNoEffect": [
+		{
+			"topic": "Names $THREE",
+			"pattern": "\\$THREE\\b"
+		},
+		{
+			"topic": "Token, holders, market cap",
+			"pattern": "\\btoken\\b|\\bholders?\\b|\\bmarket cap\\b"
+		},
+		{
+			"topic": "Agents, MCP, skills",
+			"pattern": "\\bagents?\\b|\\bmcp\\b|\\bskills?\\b|\\bautonomous\\b"
+		},
+		{
+			"topic": "Avatars and 3D",
+			"pattern": "\\bavatars?\\b|\\b3d\\b|\\bglb\\b|\\brig(ged|ging)?\\b|\\bmesh\\b"
+		},
+		{
+			"topic": "Shipped / changelog style",
+			"pattern": "\\bship(ped|ping)?\\b|\\blive now\\b|\\bjust launched\\b|\\bnew:|\\breleased?\\b"
+		},
+		{
+			"topic": "Listings without a partnership (now on, verified on, integrates, listed)",
+			"pattern": "\\bverified on\\b|\\bnow on\\b|\\bintegrat|\\blisted\\b"
+		},
+		{
+			"topic": "Video",
+			"reason": "Not a text pattern: measured on the post's media. 4-hour log2 difference -0.17, interval -0.70 to +1.00."
 		}
 	]
 }

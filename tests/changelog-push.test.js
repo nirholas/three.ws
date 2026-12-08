@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
 	entryKey,
 	pendingEntries,
@@ -13,6 +15,7 @@ import {
 	loadXBackfill,
 	loadXPriority,
 	planXTick,
+	postingWindowAt,
 	publishXPost,
 	xLaneConfig,
 	xFilterReason,
@@ -158,14 +161,20 @@ describe('xPriority', () => {
 	const priority = loadXPriority();
 	const plain = { tags: [], summary: 'Nothing special.' };
 
-	it('ships ranking rules that all compile and carry a reason', () => {
-		expect(priority.rules.length).toBeGreaterThan(3);
-		expect(priority.linkBonus).toBeGreaterThan(0);
+	it('ships rules that compile, each citing the volume study, and no weight for topics it found no effect for', () => {
+		const raw = JSON.parse(readFileSync(join(process.cwd(), 'data', 'changelog-x-priority.json'), 'utf8'));
+		expect(priority.rules.length).toBe(raw.rules.length);
+		for (const r of raw.rules) expect(r.reason.length).toBeGreaterThan(20);
+		expect(raw.source.report).toBe('docs/x-archive/trythreews-volume-impact.md');
+		expect(raw.measuredNoEffect.length).toBeGreaterThan(0);
+		// Naming the coin showed no clear volume effect, so it earns nothing on its own.
+		expect(xPriority({ ...plain, title: 'Your $THREE holder tier now shows across the site' }, priority)).toBe(0);
 	});
 
 	it('scores a title match in full, a summary-only match at half, and a repair note as a penalty', () => {
-		const inTitle = xPriority({ ...plain, title: 'Holding $THREE unlocks private worlds' }, priority);
-		const inSummary = xPriority({ ...plain, title: 'Private worlds', summary: 'Holding $THREE unlocks them.' }, priority);
+		const inTitle = xPriority({ ...plain, title: 'Agents are now on a new partner network' }, priority);
+		const inSummary = xPriority({ ...plain, title: 'Agents', summary: 'Now on a new partner network.' }, priority);
+		expect(inTitle).toBeGreaterThan(0);
 		expect(inTitle).toBe(2 * inSummary);
 		expect(xPriority({ ...plain, title: 'Private worlds' }, priority)).toBe(0);
 		expect(xPriority({ ...plain, title: 'Private worlds open again' }, priority)).toBeLessThan(0);
@@ -180,23 +189,45 @@ describe('xPriority', () => {
 		expect(xPriority({ ...base, link: '/changelog' }, priority)).toBe(tagged);
 	});
 
-	it('ranks a reason to hold or spend $THREE over trading tools, and trading tools over plain work', () => {
-		const hold = xPriority({ title: 'Your $THREE holder tier now shows across the site', summary: 'x', tags: ['feature'] }, priority);
-		const trade = xPriority({ title: 'Set a per-trade cap for your autopilot', summary: 'x', tags: ['feature'] }, priority);
-		const plainWork = xPriority({ title: 'Forge downloads open in Blender', summary: 'x', tags: ['feature'] }, priority);
-		expect(hold).toBeGreaterThan(trade);
-		expect(trade).toBeGreaterThan(plainWork);
+	it('ranks partner news over plain feature work, whatever the tags', () => {
+		const partner = xPriority({ title: 'three.ws avatars are now listed in a partner catalog', summary: 'x', tags: ['improvement'] }, priority);
+		const plainWork = xPriority({ title: 'Forge downloads open in Blender', summary: 'x', tags: ['feature', 'sdk'] }, priority);
+		expect(partner).toBeGreaterThan(plainWork);
+	});
+});
+
+describe('postingWindowAt', () => {
+	const at = (iso) => Date.parse(iso);
+	const us = [{ fromUtcHour: 15, toUtcHour: 18 }];
+
+	it('opens at the start hour, closes at the end hour, and names the next opening', () => {
+		expect(postingWindowAt(us, at('2026-12-08T15:00:00Z'))).toEqual({ open: true, openedAt: at('2026-12-08T15:00:00Z'), opensAt: at('2026-12-09T15:00:00Z') });
+		expect(postingWindowAt(us, at('2026-12-08T17:59:00Z')).open).toBe(true);
+		expect(postingWindowAt(us, at('2026-12-08T18:00:00Z'))).toEqual({ open: false, openedAt: null, opensAt: at('2026-12-09T15:00:00Z') });
+		expect(postingWindowAt(us, at('2026-12-08T09:00:00Z')).opensAt).toBe(at('2026-12-08T15:00:00Z'));
+	});
+
+	it('runs a window past midnight when its end hour comes before its start', () => {
+		const late = [{ fromUtcHour: 22, toUtcHour: 2 }];
+		expect(postingWindowAt(late, at('2026-12-09T01:30:00Z'))).toMatchObject({ open: true, openedAt: at('2026-12-08T22:00:00Z') });
+		expect(postingWindowAt(late, at('2026-12-09T02:00:00Z')).open).toBe(false);
 	});
 });
 
 describe('planXTick', () => {
-	const now = Date.parse('2026-12-08T12:00:00Z');
+	const now = Date.parse('2026-12-08T16:00:00Z'); // inside the 15:00 to 18:00 UTC window
 	const cfg = { dailyCap: 15, backfillDaily: 5, liveDaily: 10 };
 	const filter = loadXFilter();
 	const priority = loadXPriority();
+	const anyHour = { ...priority, windows: [], burstGapMs: 0 };
 	const old = (title, date = '2026-07-01', over = {}) => ({ date, title, summary: 'Old work.', tags: ['fix'], ...over });
 	const fresh = (title, over = {}) => ({ date: '2026-12-08', title, summary: 'New work.', tags: ['fix'], ...over });
 	const snapshotOf = (...entries) => ({ through: '2026-12-02', entries: new Map(entries.map((e) => [backfillHash(e), 0])) });
+
+	it('ships the posting window the study found, and a burst gap', () => {
+		expect(priority.windows).toEqual([{ fromUtcHour: 15, toUtcHour: 18 }]);
+		expect(priority.burstGapMs).toBe(20 * 60_000);
+	});
 
 	it('backfills only what Telegram carried, and breaks equal scores newest first', () => {
 		const posted1 = old('first on telegram', '2026-06-01');
@@ -209,24 +240,24 @@ describe('planXTick', () => {
 		expect(plan.backlog).toEqual({ live: 4, backfill: 2 });
 	});
 
-	it('posts the highest $THREE score first in both shares, whatever the date', () => {
-		const oldHolder = old('Holding $THREE now unlocks a premium feature', '2026-06-18', { tags: ['feature'] });
-		const oldTrading = old('Traders can price the latency of their calls', '2026-09-03', { tags: ['feature'] });
+	it('posts the highest score first in both shares, whatever the date', () => {
+		const oldPartner = old('Agents are now verified on a partner directory', '2026-06-18', { tags: ['feature'] });
+		const oldFeature = old('Traders can price the latency of their calls', '2026-09-03', { tags: ['feature'] });
 		const newerPlain = old('Docs pages load faster', '2026-11-20', { tags: ['improvement'] });
 		const feed = {
 			entries: [
 				fresh('A crash on the settings page no longer happens'),
-				fresh('A launchpad where every coin is bought with $THREE', { tags: ['feature'] }),
+				fresh('three.ws now on a partner storefront', { tags: ['feature'] }),
 				newerPlain,
-				oldTrading,
-				oldHolder,
+				oldFeature,
+				oldPartner,
 			],
 		};
-		const backfill = snapshotOf(oldHolder, oldTrading, newerPlain);
+		const backfill = snapshotOf(oldPartner, oldFeature, newerPlain);
 		const plan = planXTick({ feed, state: {}, cfg: { ...cfg, liveDaily: 1 }, filter, backfill, priority, now });
-		expect(plan.live.map((e) => e.title)).toEqual(['A launchpad where every coin is bought with $THREE']);
-		expect(plan.backfillQueue.map((e) => e.title)).toEqual([oldHolder.title, oldTrading.title, newerPlain.title]);
-		expect(plan.backfill).toEqual([oldHolder]);
+		expect(plan.live.map((e) => e.title)).toEqual(['three.ws now on a partner storefront']);
+		expect(plan.backfillQueue.map((e) => e.title)).toEqual([oldPartner.title, oldFeature.title, newerPlain.title]);
+		expect(plan.backfill).toEqual([oldPartner]);
 	});
 
 	it('treats everything from `through` on as Telegram-posted, and ages skipped live entries into the backfill', () => {
@@ -251,22 +282,57 @@ describe('planXTick', () => {
 		expect(plan.backfill).toEqual([]);
 	});
 
-	it('spaces backfill posts evenly and holds each share to its daily budget', () => {
+	it('holds both shares outside the posting window and says when it opens', () => {
+		const feed = { entries: [fresh('live one'), old('history')] };
+		const backfill = snapshotOf(feed.entries[1]);
+		const morning = Date.parse('2026-12-08T09:00:00Z');
+		const plan = planXTick({ feed, state: {}, cfg, filter, backfill, priority, now: morning });
+		expect(plan.live).toEqual([]);
+		expect(plan.backfill).toEqual([]);
+		expect(plan.window).toEqual({ open: false, openedAt: null, opensAt: '2026-12-08T15:00:00.000Z' });
+		expect(plan.backlog).toEqual({ live: 1, backfill: 1 });
+	});
+
+	it('bursts backfill inside the window: one per tick, a burst gap apart, up to the window share', () => {
+		const feed = { entries: [old('history one'), old('history two')] };
+		const backfill = snapshotOf(...feed.entries);
+		const tenMinAgo = now - 10 * 60_000;
+		const halfHourAgo = now - 30 * 60_000;
+		// Ten minutes after the last one: inside the burst gap, so wait.
+		let plan = planXTick({ feed, state: { recent: [tenMinAgo], backfillRecent: [tenMinAgo], lastBackfillAt: tenMinAgo }, cfg, filter, backfill, priority, now });
+		expect(plan.backfill).toEqual([]);
+		// Half an hour after: due, even though 24h/5 has not passed.
+		plan = planXTick({ feed, state: { recent: [halfHourAgo], backfillRecent: [halfHourAgo], lastBackfillAt: halfHourAgo }, cfg, filter, backfill, priority, now });
+		expect(plan.backfill).toHaveLength(1);
+		expect(plan.window.open).toBe(true);
+		// Two windows split the day's 6: three already went out since this one opened, so wait.
+		const twoWindows = { ...priority, windows: [{ fromUtcHour: 15, toUtcHour: 18 }, { fromUtcHour: 0, toUtcHour: 3 }] };
+		const three = [22, 44, 58].map((m) => now - m * 60_000);
+		const state = { recent: three, backfillRecent: three, lastBackfillAt: three[0] };
+		plan = planXTick({ feed, state, cfg: { ...cfg, backfillDaily: 6 }, filter, backfill, priority: twoWindows, now });
+		expect(plan.backfill).toEqual([]);
+		// One window gets the whole 6, so the fourth is due.
+		plan = planXTick({ feed, state, cfg: { ...cfg, backfillDaily: 6 }, filter, backfill, priority, now });
+		expect(plan.backfill).toHaveLength(1);
+	});
+
+	it('without windows, spaces backfill posts evenly and holds each share to its daily budget', () => {
 		const feed = { entries: [fresh('live one'), old('history')] };
 		const backfill = snapshotOf(feed.entries[1]);
 		const hourAgo = now - 3_600_000;
 		// A backfill post an hour ago: the next is not due for 24h/5.
-		let plan = planXTick({ feed, state: { recent: [hourAgo], backfillRecent: [hourAgo], lastBackfillAt: hourAgo }, cfg, filter, backfill, priority, now });
+		let plan = planXTick({ feed, state: { recent: [hourAgo], backfillRecent: [hourAgo], lastBackfillAt: hourAgo }, cfg, filter, backfill, priority: anyHour, now });
 		expect(plan.backfill).toEqual([]);
 		expect(plan.live.map((e) => e.title)).toEqual(['live one']);
+		expect(plan.window).toBeNull();
 		// Ten live posts in 24h: live is full, backfill still gets its share.
 		const tenLive = Array.from({ length: 10 }, (_, i) => now - (i + 1) * 60_000);
-		plan = planXTick({ feed, state: { recent: tenLive }, cfg, filter, backfill, priority, now });
+		plan = planXTick({ feed, state: { recent: tenLive }, cfg, filter, backfill, priority: anyHour, now });
 		expect(plan.live).toEqual([]);
 		expect(plan.backfill.map((e) => e.title)).toEqual(['history']);
 		// The whole cap spent: nothing at all.
 		const full = Array.from({ length: 15 }, (_, i) => now - (i + 1) * 60_000);
-		plan = planXTick({ feed, state: { recent: full, backfillRecent: full.slice(0, 5) }, cfg, filter, backfill, priority, now });
+		plan = planXTick({ feed, state: { recent: full, backfillRecent: full.slice(0, 5) }, cfg, filter, backfill, priority: anyHour, now });
 		expect(plan.live).toEqual([]);
 		expect(plan.backfill).toEqual([]);
 	});
