@@ -282,8 +282,10 @@ function winnerBanner(w, label) {
 	const box = el('div', 'fo-winner');
 	if (w.removed) {
 		box.classList.add('fo-winner-gone');
-		box.appendChild(el('span', 'fo-winner-label', label));
-		box.appendChild(el('strong', '', 'Winner withdrawn'));
+		const text = el('div', 'fo-winner-text');
+		text.appendChild(el('span', 'fo-winner-label', label));
+		text.appendChild(el('strong', '', 'Winner withdrawn'));
+		box.appendChild(text);
 		box.appendChild(el('p', '', `The winning model (${w.votes} ${w.votes === 1 ? 'vote' : 'votes'}) has since been deleted, made private or stopped by the content check, so it is no longer shown. The crown is not passed to anyone else.`));
 		return box;
 	}
