@@ -121,7 +121,17 @@ export function headerProblems(declared, served) {
 // Scene Forge runs untrusted scene scripts there through eval inside a blob
 // worker, in an opaque-origin iframe whose policy has default-src 'none', no
 // network and no 'self', so the eval cannot reach the site or its cookies.
-export const UNSAFE_EVAL_ALLOWED_SRCS = ['/scene/?$', '/three/live/three-live-sandbox\\.html'];
+// The third is the OpenUSD viewer (/usd) and the script files of its WebAssembly
+// runtime: the Emscripten embind glue builds its bindings with `new Function`,
+// which 'wasm-unsafe-eval' does not cover. The policy sits on those routes only
+// (commit 0f0322546f), together with the cross-origin isolation headers the
+// threaded runtime needs, so no other page inherits it.
+export const UNSAFE_EVAL_ALLOWED_SRCS = [
+	'/scene/?$',
+	'/three/live/three-live-sandbox\\.html',
+	'/usd/?$',
+	'/(?:node_modules/@openusd-wasm/.*|assets/openusd_pxr_wasm[^/]*\\.js)$',
+];
 
 /**
  * Every vercel.json route whose CSP script-src contains the bare 'unsafe-eval'
