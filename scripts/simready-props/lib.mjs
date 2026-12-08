@@ -481,7 +481,7 @@ export function datasetCard(index, { repo = 'three-ws/simready-props' } = {}) {
 	const reasonRows = Object.entries(s.exclusion_reasons || {}).map(([code, n]) => `| ${OUTCOMES[code] || code} | ${n} |`);
 	return `---
 license: cc0-1.0
-pretty_name: three.ws SimReady Props
+pretty_name: three.ws Simulation-Ready Props
 language:
 - en
 task_categories:
@@ -500,7 +500,7 @@ size_categories:
 - ${sizeCat}
 ---
 
-# three.ws SimReady Props
+# three.ws Simulation-Ready Props
 
 ${assets.length} everyday objects generated from text by [three.ws](https://three.ws) Forge and exported as
 simulation-ready OpenUSD: real-world scale, convex collision, mass and inertia, friction and restitution,

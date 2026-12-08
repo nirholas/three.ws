@@ -24,6 +24,7 @@ import {
 	datasetCard,
 	DATASET_FILES,
 	PACK_LICENSE,
+	PUBLIC_BASE,
 	EXPORTER_CLASSES,
 	TRELLIS_INSTANCE_USD_PER_S,
 	EXPORT_INSTANCE_USD_PER_S,
@@ -380,5 +381,47 @@ describe('dataset package', () => {
 		expect(card).not.toMatch(/\b(token|tokens|coin|crypto|price|pricing|monetiz\w*|revenue|\$THREE|solana|wallet|partner\w*|endorse\w*|premier)\b/i);
 		expect(card).toContain('three.ws is a member of the NVIDIA Inception program.');
 		expect(card).not.toMatch(/[\u2013\u2014]/);
+	});
+});
+
+describe('/simready/props page wiring', () => {
+	const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+	const html = read('pages/simready/props.html');
+	const js = read('src/simready-props-page.js');
+	const vercel = JSON.parse(read('vercel.json'));
+	const vite = read('vite.config.js');
+	const pages = JSON.stringify(JSON.parse(read('data/pages.json')));
+
+	it('is routed before the filesystem phase, built, and served by the dev server', () => {
+		const idx = vercel.routes.findIndex((r) => r.src === '/simready/props/?');
+		const fsIdx = vercel.routes.findIndex((r) => r.handle === 'filesystem');
+		expect(idx).toBeGreaterThan(-1);
+		expect(vercel.routes[idx].dest).toBe('/simready/props.html');
+		expect(fsIdx).toBeGreaterThan(idx);
+		expect(vite).toContain("'simready-props': resolve(__dirname, 'pages/simready/props.html')");
+		expect(vite).toContain("'/simready/props': resolve(root, 'pages/simready/props.html')");
+	});
+
+	it('is declared in data/pages.json and linked from the site nav', () => {
+		expect(pages).toContain('"path":"/simready/props"');
+		expect(read('public/nav-data.js')).toContain("href: '/simready/props'");
+	});
+
+	it('reads the index the builder publishes, not a copy', () => {
+		expect(js).toContain(`'${PUBLIC_BASE}/index.json'`);
+		expect(html).toContain('/src/simready-props-page.js');
+	});
+
+	it('has designed loading, empty, no-match and error states', () => {
+		expect(html).toContain('skel-card');
+		expect(js).toContain('The first props are still being built');
+		expect(js).toContain('No props match');
+		expect(js).toContain('The pack could not be loaded');
+		expect(js).toContain('data-sp-retry');
+	});
+
+	it('carries no dash characters the house style bans', () => {
+		expect(html).not.toMatch(/[\u2013\u2014]/);
+		expect(js).not.toMatch(/[\u2013\u2014]/);
 	});
 });

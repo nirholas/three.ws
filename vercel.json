@@ -504,6 +504,10 @@
 			"dest": "/nvidia/benchmarks.html"
 		},
 		{
+			"src": "/simready/props/?",
+			"dest": "/simready/props.html"
+		},
+		{
 			"src": "/press",
 			"dest": "/press/index.html"
 		},
