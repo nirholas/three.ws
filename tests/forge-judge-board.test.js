@@ -38,13 +38,17 @@ const cosmosPass = { ...cosmosReject, pass: true, plausible: true, issues: [] };
 
 let recordJudgeShadow;
 let board;
+// One PGlite for the file, emptied before each case. Booting a fresh one per
+// case cost about ten seconds each on a loaded machine (the file took two
+// minutes); truncating the one table and its id sequence isolates just as well.
 beforeAll(async () => {
 	({ recordJudgeShadow } = await import('../api/_lib/forge-judge-shadow.js'));
 	board = await import('../api/_lib/forge-judge-board.js');
-});
-beforeEach(async () => {
 	holder.db = createPgliteSql();
 	await holder.db.exec(migration);
+});
+beforeEach(async () => {
+	await holder.db.exec('truncate forge_judge_shadow restart identity');
 	holder.puts = [];
 	holder.objects = new Map();
 });
