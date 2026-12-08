@@ -47,6 +47,11 @@ to a commit in `workers/model-image/engine_policy.py`.
   Gemma-2-2B-IT, which is under the Gemma Terms of Use. Those terms allow
   commercial use and hosting, and they carry a prohibited-use policy that our
   existing content-safety lane already enforces on prompts.
+- License check, 2026-12-08, at the pinned commit: the repo's `README.md`
+  front matter says `license: apache-2.0` and its `LICENSE` file is the
+  Apache License 2.0 text. NVIDIA's NSCL v2-custom license, flagged in
+  `docs/nvidia-showcase-research.md`, covers the original SANA checkpoints,
+  not this SANA-Sprint diffusers release.
 - Pipeline: `SanaSprintPipeline` (`SanaTransformer2DModel`, `AutoencoderDC`,
   `SCMScheduler`, `Gemma2Model`), 2 steps, about 9.7 GB of weights in bf16.
   This leaves most of the L4's 24 GB free.
