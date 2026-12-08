@@ -281,6 +281,33 @@ describe('objects, layout and delivery files', () => {
 	});
 });
 
+describe('time left while a kit runs', () => {
+	const est = { seconds: 600, per_object_seconds: 150 };
+	const t0 = 1_000_000;
+
+	it('counts down the running object instead of holding the estimate flat between refreshes', async () => {
+		const { remainingSeconds } = await import('../src/scene-kit/kit-rules.js');
+		const items = [{ status: 'running', started_at: t0 }, { status: 'pending' }, { status: 'pending' }, { status: 'pending' }];
+		expect(remainingSeconds(est, items, t0)).toBe(600);
+		expect(remainingSeconds(est, items, t0 + 60_000)).toBe(540);
+		expect(remainingSeconds(est, items, t0 + 120_000)).toBe(480);
+	});
+
+	it('never credits the running object with more than most of one object, so an overrun does not read as done', async () => {
+		const { remainingSeconds } = await import('../src/scene-kit/kit-rules.js');
+		const items = [{ status: 'queued', started_at: t0 }, { status: 'pending' }];
+		expect(remainingSeconds({ seconds: 300, per_object_seconds: 150 }, items, t0 + 900_000)).toBe(165);
+		expect(remainingSeconds({ seconds: 150, per_object_seconds: 150 }, [{ status: 'running', started_at: t0 }], t0 + 900_000)).toBe(30);
+	});
+
+	it('ignores a clock ahead of the server and objects that are not running', async () => {
+		const { remainingSeconds } = await import('../src/scene-kit/kit-rules.js');
+		expect(remainingSeconds(est, [{ status: 'running', started_at: t0 + 50_000 }], t0)).toBe(600);
+		expect(remainingSeconds(est, [{ status: 'done', started_at: t0 }, { status: 'pending' }], t0 + 60_000)).toBe(600);
+		expect(remainingSeconds(null, [], t0)).toBeNull();
+	});
+});
+
 describe('delivery endpoints', () => {
 	const batch = {
 		batch_id: 'kit-1',

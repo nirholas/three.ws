@@ -23,3 +23,22 @@ export function kitPrompt(object, style) {
 	const text = look ? `${own}. Style: ${look}.` : `${own}.`;
 	return text.slice(0, FORGE_PROMPT_MAX);
 }
+
+const RUNNING = new Set(['queued', 'running']);
+
+/**
+ * Seconds left in a running kit. The estimate (GET /api/scene-kit?estimate=n)
+ * counts the object on the GPU as a whole object and is only refreshed every
+ * half minute, so this credits the time that object has already been running
+ * (from the server's started_at). The credit stops at 90% of one object, so an
+ * object that overruns the median still reads as work left, and the answer
+ * never drops under 30 seconds while anything is unfinished.
+ */
+export function remainingSeconds(estimate, items, now = Date.now()) {
+	if (!estimate) return null;
+	const per = Math.max(0, Number(estimate.per_object_seconds) || 0);
+	const credit = (items || [])
+		.filter((item) => RUNNING.has(item.status) && Number.isFinite(Number(item.started_at)))
+		.reduce((sum, item) => sum + Math.min(Math.max(0, (now - Number(item.started_at)) / 1000), per * 0.9), 0);
+	return Math.max(30, Math.round((Number(estimate.seconds) || 0) - credit));
+}

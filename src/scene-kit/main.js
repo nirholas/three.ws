@@ -24,6 +24,7 @@ import {
 	SIZE_MAX_M,
 	kitPrompt,
 	squash,
+	remainingSeconds,
 } from './kit-rules.js';
 
 const POLL_MS = 4000;
@@ -756,7 +757,7 @@ const viewers = new Map();
 function remainingLine() {
 	const est = state.remainingEstimate;
 	if (!est || !kitActive(state.kit)) return h('p', { id: 'sk-remaining', hidden: true });
-	return h('p', { id: 'sk-remaining', class: 'sk-help' }, `About ${duration(est.seconds)} left at the current pace.`);
+	return h('p', { id: 'sk-remaining', class: 'sk-help' }, `About ${duration(remainingSeconds(est, state.kit.items))} left at the current pace.`);
 }
 
 function statusText(item, ahead) {
