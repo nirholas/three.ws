@@ -3,6 +3,20 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Forge puts people ahead of the platform's own background generation",
+			"summary": "The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.",
+			"tags": ["improvement"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
+			"title": "Forge only offers the editing tools this site can run right now",
+			"summary": "Rig for animation, Stylize, Split into parts, the Quad and Low-poly optimizers and the FBX and 3MF downloads now check with the server before they appear on a finished model. When a tool's worker is not running, it is simply not offered (Optimize says which parts are off and keeps the in-browser repair, smooth, decimate and triangle GLB optimize), instead of letting you start something that could only fail. Auto-rig is also reported correctly when its backup rigging service can serve it.",
+			"tags": ["fix"],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Phones see the main content and the cookie question sooner on /play, the marketplace and the home page",
 			"summary": "The cookie consent banner used to wait for every script on the page, so on a slow phone it popped up 5 to 50 seconds in, after you had started using the page. It now appears as soon as the page opens. On /play the welcome card shows straight away while the 3D world loads behind it, and \"Drop in now\" pressed early takes you in the moment the world is ready. The marketplace starts loading its featured avatars together with the page instead of after the agent list, and the home page no longer redraws its headline when translations load.",
 			"tags": ["improvement"],
