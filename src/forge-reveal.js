@@ -264,6 +264,17 @@ export async function playForgeReveal({ container, glbUrl, waitFor }) {
 			});
 		});
 
+		// Compile every program before the first frame. A first render compiles
+		// synchronously and blocks the main thread until the driver finishes
+		// (913 ms in a profiled generation); with parallel shader compilation the
+		// driver works in the background and the page stays responsive. Without
+		// the extension compileAsync would only move the same blocking compile
+		// earlier (and log a warning), so the first frame keeps that job there.
+		if (renderer.extensions?.has?.('KHR_parallel_shader_compile')) {
+			await renderer.compileAsync(scene, camera);
+			if (cancelled) return null;
+		}
+
 		// Timeline --------------------------------------------------------------
 		const startAzimuth = -0.7; // radians; drifts continuously from here
 		let azimuth = startAzimuth;
