@@ -27,6 +27,8 @@
 // instance while the first runs.
 
 import { json, readBody } from './http.js';
+import { resolveCreator } from './creator-account.js';
+import { clientIp } from './rate-limit.js';
 import {
 	IDEMPOTENCY_KEY_MAX,
 	IDEMPOTENCY_TTL_S,
@@ -198,4 +200,35 @@ export async function withForgeIdempotency(req, res, { scope, caller, run, bodyL
 	} finally {
 		runningHere.delete(storeKey);
 	}
+}
+
+/**
+ * The caller a forge key is scoped to: the signed-in account (session, API key,
+ * OAuth bearer, or the person a platform job names), else the client IP.
+ * Resolved once per request (resolveCreator caches it), so the handler's own
+ * sign-in check costs nothing more.
+ * @param {import('http').IncomingMessage} req
+ */
+export async function forgeCaller(req) {
+	const who = await resolveCreator(req);
+	return who.user?.id ? `user:${who.user.id}` : `ip:${clientIp(req)}`;
+}
+
+/**
+ * Run a forge GPU tool's create handler at most once per Idempotency-Key, scoped
+ * to the caller and to the tool (`tool:<name>`), so a repeated press, a client
+ * retry or a duplicate submit returns the first job instead of a second one.
+ * @param {import('http').IncomingMessage} req
+ * @param {import('http').ServerResponse} res
+ * @param {string} tool
+ * @param {(req: any, res: any) => Promise<unknown>} startJob
+ * @param {{ bodyLimit?: number }} [opts] the handler's own body limit when it reads more than 8 KB
+ */
+export function withToolIdempotency(req, res, tool, startJob, { bodyLimit } = {}) {
+	return withForgeIdempotency(req, res, {
+		scope: `tool:${tool}`,
+		caller: () => forgeCaller(req),
+		run: () => startJob(req, res),
+		...(bodyLimit ? { bodyLimit } : {}),
+	});
 }

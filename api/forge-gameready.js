@@ -38,6 +38,7 @@ import { createHash } from 'node:crypto';
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
+import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { createRegenProvider } from './_providers/gcp.js';
 import { mirrorToR2 } from './_lib/mirror-r2.js';
@@ -680,7 +681,9 @@ export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
-	if (req.method === 'POST') return startJob(req, res);
+	// A repeated press or a client retry with the same Idempotency-Key gets the
+	// first job back instead of a second one (_lib/forge-idempotency.js).
+	if (req.method === 'POST') return withToolIdempotency(req, res, 'gameready', startJob);
 
 	const url = new URL(req.url, 'http://localhost');
 	const jobId = (url.searchParams.get('job') || '').trim();

@@ -15,6 +15,7 @@ import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js'
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob, refundFailedGeneration } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
+import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { createRegenProvider } from './_providers/gcp.js';
 import { verifySplatResult } from './_lib/splat-result.js';
@@ -207,7 +208,9 @@ async function pollJob(req, res, jobId) {
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
-	if (req.method === 'POST') return startJob(req, res);
+	// A repeated press or a client retry with the same Idempotency-Key gets the
+	// first job back instead of a second one (_lib/forge-idempotency.js).
+	if (req.method === 'POST') return withToolIdempotency(req, res, 'splat', startJob);
 
 	const jobId = (new URL(req.url, 'http://localhost').searchParams.get('job') || '').trim();
 	if (!jobId) return json(res, 400, { error: 'missing_job', message: 'Pass ?job=<id> to poll.' });

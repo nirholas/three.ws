@@ -52,6 +52,7 @@ import {
 	refundFailedGeneration,
 } from './_lib/forge-charge-ledger.js';
 import { requireCreator } from './_lib/creator-account.js';
+import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { createRegenProvider } from './_providers/gcp.js';
 import { requestTerritory } from './_lib/forge-territory.js';
@@ -337,7 +338,9 @@ export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
-	if (req.method === 'POST') return startJob(req, res);
+	// A repeated press or a client retry with the same Idempotency-Key gets the
+	// first job back instead of a second one (_lib/forge-idempotency.js).
+	if (req.method === 'POST') return withToolIdempotency(req, res, 'scene-objects', startJob, { bodyLimit: 16_000 });
 
 	const url = new URL(req.url, 'http://localhost');
 	if (url.searchParams.has('status')) return availability(req, res);
