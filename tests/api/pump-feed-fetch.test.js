@@ -148,9 +148,11 @@ describe('fetchPumpBoard: coin filtering + cache', () => {
 	it('reuses the cached board for the same limit', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(jsonRes({ coins: [coinRow] }));
 		vi.stubGlobal('fetch', fetchMock);
+		// One build reads the live board and the recently traded listing.
 		await withTimers(fetchPumpBoard({ limit: 20 }));
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 		await withTimers(fetchPumpBoard({ limit: 20 }));
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 
 	it('null when the board is unreachable with no last-known-good copy', async () => {
