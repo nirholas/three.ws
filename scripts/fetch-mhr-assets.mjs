@@ -112,6 +112,33 @@ async function fetchAssets() {
 	await rm(archivePath, { force: true });
 }
 
+/** The first executable named `name` on PATH, or null. */
+function onPath(name) {
+	const r = spawnSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' });
+	return r.status === 0 ? r.stdout.trim() || null : null;
+}
+
+/**
+ * The commands that create the venv and install the pinned packages, as
+ * [cmd, args] pairs. `python3 -m venv` needs ensurepip, which Debian and Ubuntu
+ * leave out unless python3-venv is installed, so uv is preferred whenever it is
+ * on PATH: it creates the venv without ensurepip and installs the same pins.
+ */
+export function venvSteps({ venvDir, uv, ensurepip }) {
+	const python = join(venvDir, 'bin', 'python');
+	if (uv) {
+		return [
+			[uv, ['venv', '--python', 'python3', venvDir]],
+			...PIP.map((args) => [uv, ['pip', 'install', '--python', python, '-q', ...args]]),
+		];
+	}
+	if (ensurepip) {
+		const pip = join(venvDir, 'bin', 'pip');
+		return [['python3', ['-m', 'venv', venvDir]], ...PIP.map((args) => [pip, ['install', '-q', ...args]])];
+	}
+	throw new Error('python3 has no ensurepip and uv is not on PATH: install uv (https://docs.astral.sh/uv/) or the python3-venv package');
+}
+
 async function setupVenv() {
 	if (existsSync(MHR_PYTHON)) {
 		const probe = spawnSync(MHR_PYTHON, ['-s', '-c', 'import pymomentum.geometry, mhr.mhr, torch, scipy'], { stdio: 'ignore' });
@@ -120,9 +147,11 @@ async function setupVenv() {
 			return;
 		}
 	}
-	run('python3', ['-m', 'venv', venvDir]);
-	const pip = join(venvDir, 'bin', 'pip');
-	for (const args of PIP) run(pip, ['install', '-q', ...args]);
+	const ensurepip = spawnSync('python3', ['-c', 'import ensurepip'], { stdio: 'ignore' }).status === 0;
+	const steps = venvSteps({ venvDir, uv: onPath('uv'), ensurepip });
+	// A half-built venv from an earlier failed run would make the creation step refuse.
+	await rm(venvDir, { recursive: true, force: true });
+	for (const [cmd, args] of steps) run(cmd, args);
 }
 
 async function main() {

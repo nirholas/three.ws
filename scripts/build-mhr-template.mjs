@@ -22,16 +22,21 @@
 // forward pass); this script only assembles the GLB, deterministically.
 //
 //   node scripts/fetch-mhr-assets.mjs
-//   <cache>/venv/bin/python -s scripts/build-mhr-template-data.py --cache <cache>
 //   node scripts/build-mhr-template.mjs
+//
+// When <cache>/build/manifest.json is missing (a clean cache), this script runs
+// the data step first: <cache>/venv/bin/python -s scripts/build-mhr-template-data.py
+// --cache <cache>. Pass --data to rerun it on a cache that already has a build,
+// or --build <dir> to assemble from a build directory made elsewhere.
 
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, NodeIO } from '@gltf-transform/core';
 import sharp from 'sharp';
 import { ARKIT_NAMES, OCULUS_TO_ARKIT } from '../src/voice/arkit-blendshapes.js';
-import { MHR_CACHE } from './fetch-mhr-assets.mjs';
+import { MHR_CACHE, MHR_PYTHON } from './fetch-mhr-assets.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT = resolve(ROOT, 'workers/avatar-reconstruction/templates/mhr.glb');
@@ -125,6 +130,12 @@ async function main() {
 	};
 	const OUT = flag('--out') || DEFAULT_OUT;
 	const build = flag('--build') || join(MHR_CACHE, 'build');
+	if (!flag('--build') && (process.argv.includes('--data') || !existsSync(join(build, 'manifest.json')))) {
+		if (!existsSync(MHR_PYTHON)) throw new Error(`no MHR environment at ${MHR_PYTHON}: run node scripts/fetch-mhr-assets.mjs first`);
+		console.log(`running the data step into ${build}`);
+		const r = spawnSync(MHR_PYTHON, ['-s', join(ROOT, 'scripts', 'build-mhr-template-data.py'), '--cache', MHR_CACHE], { stdio: 'inherit' });
+		if (r.status !== 0) throw new Error(`build-mhr-template-data.py exited ${r.status}`);
+	}
 	const manifest = JSON.parse(readFileSync(join(build, 'manifest.json'), 'utf8'));
 	const read = loadArrays(build, manifest);
 
