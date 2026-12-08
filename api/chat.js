@@ -275,6 +275,10 @@ const chatBody = z.object({
 	// owner audition an unsaved compiled persona against /api/chat even when the
 	// agent already has a stored persona. Ignored unless the caller owns agentId.
 	persona_override: z.string().trim().min(1).max(16000).optional(),
+	// Opt-in for a surface that speaks the reply and has no viewer or tool
+	// runner (the /audio2face digital human and its monitor): the turn carries
+	// only the caller's persona, with no platform pitch and no action tools.
+	speech_only: z.boolean().optional(),
 	agentId: z.string().uuid().optional(),
 	provider: z
 		.enum(['anthropic', 'openrouter', 'groq', 'nvidia', 'sambanova', 'mistral', 'zai', 'openai', 'grok', 'watsonx', 'orchestrate'])
@@ -769,6 +773,7 @@ export default wrap(async (req, res) => {
 		installedSkills,
 		agentSkills.block,
 		knowledgePromptBlock(knowledgeHits),
+		{ speechOnly: body.speech_only === true },
 	);
 	const suggestCount = body.suggestReplies || 0;
 	const systemPrompt = suggestCount ? `${sys.text}\n\n${suggestionsInstruction(suggestCount)}` : sys.text;
@@ -805,7 +810,8 @@ export default wrap(async (req, res) => {
 	let routeIdx = 0;
 	// Tool support varies by model/provider. We always ask with the action tools
 	// first; if a route rejects them we retry that same route without tools.
-	let includeTools = true;
+	const toolsAllowed = actionToolsOffered(body);
+	let includeTools = toolsAllowed;
 	// One in-place retry per route on transient gateway errors (503/504) before
 	// failing over. Reset to false every time we advance to a new route.
 	let retriedTransient = false;
@@ -860,7 +866,7 @@ export default wrap(async (req, res) => {
 			routeIdx++;
 			if (routeIdx < fallbackRoutes.length && Date.now() < deadline) {
 				route = fallbackRoutes[routeIdx];
-				includeTools = true;
+				includeTools = toolsAllowed;
 				retriedTransient = false;
 				continue;
 			}
@@ -927,7 +933,7 @@ export default wrap(async (req, res) => {
 				);
 				routeIdx++;
 				route = fallbackRoutes[routeIdx];
-				includeTools = true;
+				includeTools = toolsAllowed;
 				retriedTransient = false;
 				continue;
 			}
@@ -978,7 +984,7 @@ export default wrap(async (req, res) => {
 				);
 				routeIdx = next;
 				route = fallbackRoutes[routeIdx];
-				includeTools = true;
+				includeTools = toolsAllowed;
 				retriedTransient = false;
 				continue;
 			}
@@ -1029,7 +1035,7 @@ export default wrap(async (req, res) => {
 				if (next < fallbackRoutes.length && Date.now() < deadline) {
 					routeIdx = next;
 					route = fallbackRoutes[routeIdx];
-					includeTools = true;
+					includeTools = toolsAllowed;
 					retriedTransient = false;
 					continue;
 				}
@@ -1042,7 +1048,7 @@ export default wrap(async (req, res) => {
 			void markProviderCooldown(route.name);
 			routeIdx++;
 			route = fallbackRoutes[routeIdx];
-			includeTools = true;
+			includeTools = toolsAllowed;
 			retriedTransient = false;
 			continue;
 		}
@@ -2452,7 +2458,22 @@ async function recallForChat(agentId, message, isOwner) {
 // the Anthropic route can put a prompt-cache breakpoint after it; `volatile`
 // (recalled memories, retrieved document chunks, live viewer context) changes per message and stays
 // after the breakpoint. `text` is the joined form every other provider uses.
-export function buildSystemPrompt(ctx = {}, personaPrompt = null, recalled = [], installedSkills = [], agentSkillsBlock = '', knowledgeBlock = '') {
+// A speech-only turn is offered no action tools: nothing on that surface
+// could run them, and the model would describe actions it cannot take.
+export function actionToolsOffered(body = {}) {
+	return body.speech_only !== true;
+}
+
+export function buildSystemPrompt(
+	ctx = {},
+	personaPrompt = null,
+	recalled = [],
+	installedSkills = [],
+	agentSkillsBlock = '',
+	knowledgeBlock = '',
+	{ speechOnly = false } = {},
+) {
+	if (speechOnly) return buildSpokenPrompt(personaPrompt, recalled, knowledgeBlock);
 	const loaded = ctx.modelName
 		? `A model named "${ctx.modelName}" is loaded. Stats: ${fmt(ctx.vertices)} vertices, ${fmt(ctx.triangles)} triangles, ${fmt(ctx.materials)} materials, ${ctx.animations ?? 0} animations.`
 		: 'No model is currently loaded in the viewer.';
@@ -2506,6 +2527,26 @@ export function buildSystemPrompt(ctx = {}, personaPrompt = null, recalled = [],
 	const stable = lines.join('\n');
 	const volatile = volatileLines.join('\n');
 	return { stable, volatile, text: `${stable}\n\n${volatile}` };
+}
+
+// The prompt for a surface that speaks the reply: the caller's persona, how a
+// spoken answer should read, and what this conversation recalled. No viewer
+// state and no platform pitch, because that surface shows neither.
+function buildSpokenPrompt(personaPrompt, recalled, knowledgeBlock) {
+	const lines = [];
+	if (personaPrompt) lines.push(personaPrompt, '');
+	lines.push('Your reply is spoken aloud as you write it: plain sentences, no markdown, no lists, no emoji, nothing that only reads well on a screen.');
+	const volatileLines = [];
+	if (Array.isArray(recalled) && recalled.length) {
+		volatileLines.push(
+			'What you remember (recalled for this conversation, speak from it naturally, never read it back verbatim or mention "memory IDs"):',
+			...recalled.map((m) => `- (${m.type}) ${m.snippet}`),
+		);
+	}
+	if (knowledgeBlock) volatileLines.push(knowledgeBlock);
+	const stable = lines.join('\n');
+	const volatile = volatileLines.join('\n');
+	return { stable, volatile, text: volatile ? `${stable}\n\n${volatile}` : stable };
 }
 
 async function resolveAuth(req) {

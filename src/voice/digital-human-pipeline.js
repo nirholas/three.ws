@@ -362,6 +362,9 @@ export function createDigitalHumanClient({
 					message,
 					history: history.slice(-20),
 					...(systemPrompt ? { system_prompt: systemPrompt.slice(0, 2000) } : {}),
+					// Spoken by the avatar, which has no viewer or tool runner:
+					// ask for the persona alone, without the platform pitch or tools.
+					speech_only: true,
 					...(provider ? { provider } : {}),
 					...(model ? { model } : {}),
 				}),
