@@ -1,6 +1,6 @@
 {
   "name": "home-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server that gives an assistant safe control of a Home Assistant house, with a gate that refuses anything that opens it.",
   "author": {
     "name": "nirholas"

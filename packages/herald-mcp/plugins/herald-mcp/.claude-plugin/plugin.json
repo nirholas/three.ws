@@ -1,6 +1,6 @@
 {
   "name": "herald-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server that lets an agent tell its human something in person through a 3D character on their open browser tab.",
   "author": {
     "name": "nirholas"

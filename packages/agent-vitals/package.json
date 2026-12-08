@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/agent-vitals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Capability attestation for autonomous agents. Not \"is it up\" but \"can it act\": model an agent's preconditions as a causal graph, get back the root blocker and the command that fixes it.",
   "type": "module",
   "main": "./src/index.js",

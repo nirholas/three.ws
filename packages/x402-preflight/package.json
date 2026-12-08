@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/x402-preflight",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Ask an x402 seller whether it can actually settle, before you sign anything. Fetches and verifies a signed, time-bounded payability attestation, then routes you to a rail that works. The missing reliability layer for agent payments.",
   "type": "module",
   "main": "./src/index.js",

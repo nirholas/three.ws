@@ -1,6 +1,6 @@
 {
   "name": "skill-license",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Verify and read on-chain agent skill licenses (1/1 SPL NFT plus SkillLicense PDA) on Solana with @three-ws/skill-license.",
   "author": {
     "name": "nirholas"

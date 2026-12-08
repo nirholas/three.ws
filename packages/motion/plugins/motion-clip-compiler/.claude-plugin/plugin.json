@@ -1,6 +1,6 @@
 {
   "name": "motion-clip-compiler",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compile a prompt or a Motion Score into a full-body humanoid three.js AnimationClip using the @three-ws/motion CLI.",
   "author": {
     "name": "nirholas"

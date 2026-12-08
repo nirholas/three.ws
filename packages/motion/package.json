@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/motion",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Text and structure to full-body 3D animation. A Motion Score in, a three.js AnimationClip out: forward and inverse kinematics, balance, ground contact and secondary motion in plain JavaScript, with no mocap data, no model weights and no renderer.",
   "type": "module",
   "main": "./src/index.js",

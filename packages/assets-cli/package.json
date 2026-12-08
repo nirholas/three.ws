@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/assets",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find a ready-made 3D prop, rigged character, or motion clip on three.ws and add it to your project with the code that renders it. Free and public: no account, no API key, no payment.",
   "keywords": [
     "three.ws",

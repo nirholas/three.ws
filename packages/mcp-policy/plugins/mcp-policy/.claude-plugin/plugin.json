@@ -1,6 +1,6 @@
 {
   "name": "mcp-policy",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Gate an MCP server's tools by tier and group: read-only by default, financial tools behind a confirm flag and a fresh preview id.",
   "author": {
     "name": "nirholas"

@@ -53,7 +53,7 @@ export async function connectHomeMcp({ baseUrl, token, api, clientName = 'three.
 		throw new HomeBridgeError(ERR.NO_MCP, 'The MCP channel needs @modelcontextprotocol/sdk installed alongside this package.', cause);
 	}
 
-	const client = new Client({ name: clientName, version: '0.1.0' }, { capabilities: {} });
+	const client = new Client({ name: clientName, version: '0.1.1' }, { capabilities: {} });
 	const attempts = [
 		{ transport: 'streamable-http', url: new URL(`${http}/api/mcp${api ? `/${api}` : ''}`) },
 		{ transport: 'sse', url: new URL(`${http}/mcp_server/sse`) },

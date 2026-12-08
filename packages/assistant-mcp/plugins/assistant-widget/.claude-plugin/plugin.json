@@ -1,6 +1,6 @@
 {
   "name": "assistant-widget",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "MCP server that generates a paste-ready three.ws 3D avatar chatbot widget embed for any website. Offline and keyless.",
   "author": {
     "name": "nirholas"

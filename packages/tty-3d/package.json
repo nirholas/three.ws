@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/tty-3d",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "The terminal 3D renderer core: GLB in, skinned and animated ANSI frames out. A software rasterizer with real glTF skeletal animation, no GPU, no browser and no display server, plus the three-tty CLI.",
 	"type": "module",
 	"main": "./src/index.js",

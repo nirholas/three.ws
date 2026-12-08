@@ -1,6 +1,6 @@
 {
   "name": "avatar-agent",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "description": "Spawn and dress a 3D avatar, give it a voice, and inspect, validate, optimize or render any GLB model.",
   "author": {
     "name": "nirholas"

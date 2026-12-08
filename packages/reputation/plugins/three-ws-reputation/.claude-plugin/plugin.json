@@ -1,6 +1,6 @@
 {
   "name": "three-ws-reputation",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Read ERC-8004 and Solana agent trust scores, leaderboards and validations with the @three-ws/reputation SDK.",
   "author": {
     "name": "nirholas"

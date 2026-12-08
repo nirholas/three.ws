@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/herald",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Deliver a message in person: a 3D character walks onto your page and tells the user, with importance scoring, quiet hours, dedupe and an accessible fallback. Works with any feed, plus a CLI that announces when your build finishes.",
 	"keywords": [
 		"notifications",

@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/see",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Let an AI agent SEE a 3D model: render any GLB from several angles and get back frames it can actually look at, plus the geometry facts.",
 	"type": "module",
 	"main": "./src/index.js",

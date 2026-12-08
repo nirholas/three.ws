@@ -1,6 +1,6 @@
 {
   "name": "agent-runtime",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Agent decision loop with human-approval gates, a seven-layer GuardChain preflight and a hash-chained action ledger.",
   "author": {
     "name": "nirholas"

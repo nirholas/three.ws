@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/avatar-stream",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Progressive 3D over plain HTTP. Pack a GLB into a layered A3S stream whose first 50 KB is already a complete, skinned, spec-valid avatar, then refine it in place with byte-range requests. No custom server, no WebSocket, no new codec.",
   "type": "module",
   "main": "./src/index.js",

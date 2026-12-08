@@ -1,6 +1,6 @@
 {
   "name": "ibm-watsonx-mcp",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "IBM watsonx.ai over MCP: Granite chat, text generation, embeddings, tokenization, time-series forecasts and model discovery.",
   "author": {
     "name": "nirholas"

@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/home-bridge",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Connect a three.ws agent to a real Home Assistant instance: live entity state, safe service calls, a room graph for the 3D scene, and the optional Model Context Protocol capability channel.",
 	"keywords": [
 		"home-assistant",

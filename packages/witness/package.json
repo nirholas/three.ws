@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/witness",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Turn a real user session into a runnable failing test. A tiny, privacy-first session recorder that captures intent (not pixels, not DOM mutations) and compiles it into a Playwright spec that stays red until the reported bug is fixed.",
 	"type": "module",
 	"main": "./src/index.js",

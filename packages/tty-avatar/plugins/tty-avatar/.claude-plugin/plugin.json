@@ -1,6 +1,6 @@
 {
   "name": "tty-avatar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Render a live 3D avatar in the terminal and drive its mood and caption from Claude Code hooks.",
   "author": {
     "name": "nirholas"

@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/mcp-policy",
-	"version": "0.1.0",
+	"version": "0.1.2",
 	"description": "The three.ws MCP tool policy: every tool's group and tier, read-only by default with opt-in financial groups, named confirm flags, and preview ids that must precede every irreversible call.",
 	"type": "module",
 	"main": "./src/index.js",

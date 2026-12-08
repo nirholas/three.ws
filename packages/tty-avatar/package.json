@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/tty-avatar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A live 3D avatar in your terminal. Renders any GLB (or any three.ws avatar by id) with a software rasterizer to truecolor half-blocks or braille, animates it with moods, and reacts in real time to Claude Code hooks so your coding agent has a face.",
   "keywords": [
     "three.ws",

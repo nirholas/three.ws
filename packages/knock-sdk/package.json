@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/knock",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Reach a real person, and pay their price to do it. Every three.ws account can publish a priced door; paying it buys one message through, delivered in person by their 3D companion. Wallet-agnostic: bring any x402 client.",
 	"type": "module",
 	"author": "nirholas <support@three.ws>",

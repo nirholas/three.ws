@@ -37,7 +37,7 @@
 // is configurable via `configure({...})` or `data-*` attributes on the script
 // tag — see CONFIG / configure() below and docs/api-reference.md.
 
-const VERSION = '1.2.1';
+const VERSION = '1.3.0';
 
 /** Library version. Kept in lockstep with package.json (see test/client.test.js). */
 export const version = VERSION;

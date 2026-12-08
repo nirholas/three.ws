@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/render",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Render rigged, animated 3D avatars to PNG, GIF and truecolor terminal ANSI with no GPU, no WebGL and no headless browser. Pure JavaScript software rasterizer for glTF/GLB.",
 	"keywords": [
 		"3d",

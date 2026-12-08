@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/spatial-mcp",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Validator, builder, and conformance fixtures for Spatial MCP — the open (CC0) shape for returning a live, interactive 3D scene as a first-class MCP tool result.",
 	"keywords": [
 		"mcp",

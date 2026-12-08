@@ -1,6 +1,6 @@
 {
   "name": "glb-diff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Structural diff for glTF and GLB models with rename detection, severity levels and a CI-ready CLI.",
   "author": {
     "name": "nirholas"

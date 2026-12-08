@@ -1,6 +1,6 @@
 {
   "name": "avatar-stream",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pack a GLB into a layered A3S stream that renders a skinned avatar from its first 50 KB, then refines over byte-range requests.",
   "author": {
     "name": "nirholas"

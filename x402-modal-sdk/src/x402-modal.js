@@ -40,7 +40,7 @@ import {
 
 // Kept byte-identical to package.json's `version`; test/configure.test.js pins
 // the two together so a release bump cannot leave the shipped string behind.
-const VERSION = '0.3.0';
+const VERSION = '0.3.1';
 
 // ─────────────────────────────────────────────────────────── configuration ───
 // Everything the host wants to brand or repoint lives here. Defaults reproduce

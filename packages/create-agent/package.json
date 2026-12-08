@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/create-agent",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "One command from a sentence to a rigged, animated 3D agent you can embed anywhere. npm create @three-ws/agent \"a friendly cartoon astronaut\"",
 	"keywords": [
 		"three.ws",

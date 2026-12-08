@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/glb-diff",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Structural diff for glTF/GLB. Tells you what actually changed between two 3D models: geometry, materials, textures, skeletons, animations, with git-style rename and move detection. Isomorphic library plus a CI-ready CLI.",
   "type": "module",
   "main": "./src/index.js",

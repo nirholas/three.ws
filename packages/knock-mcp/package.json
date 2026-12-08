@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/knock-mcp",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"mcpName": "io.github.nirholas/knock-mcp",
 	"description": "Let an agent reach a real person. Read what someone charges for one message, browse every open door, knock, and read the reply. Paid doors are quoted, never auto-paid: this server holds no wallet.",
 	"type": "module",

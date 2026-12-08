@@ -1,6 +1,6 @@
 {
   "name": "website-concierge",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Ask a grounded question about any web page and generate embed code for a three.ws Concierge chat widget with a 3D avatar.",
   "author": {
     "name": "nirholas"

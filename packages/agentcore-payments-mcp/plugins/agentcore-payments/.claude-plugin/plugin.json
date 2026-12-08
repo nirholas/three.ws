@@ -1,6 +1,6 @@
 {
   "name": "agentcore-payments",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "MCP server for budgeted agent payment sessions: quote and pay x402 endpoints under spend limits and URL allowlists.",
   "author": {
     "name": "nirholas"

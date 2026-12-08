@@ -57,7 +57,7 @@ function fail(err) {
 }
 
 export function createServer() {
-	const server = new McpServer({ name: 'three-ws-portal', version: '0.1.0' });
+	const server = new McpServer({ name: 'three-ws-portal', version: '0.1.1' });
 
 	server.registerTool(
 		'walk_site',

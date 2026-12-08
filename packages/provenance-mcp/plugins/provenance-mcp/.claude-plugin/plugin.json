@@ -1,6 +1,6 @@
 {
   "name": "provenance-mcp",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Append-only, signed agent action log over MCP: record what an agent did and audit and verify any trail.",
   "author": {
     "name": "nirholas"

@@ -17,7 +17,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const DEFAULT_ORIGIN = process.env.THREE_WS_ORIGIN || 'https://three.ws';
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 const HELP = `herald ${VERSION}: deliver a message in person.
 

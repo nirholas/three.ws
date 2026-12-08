@@ -39,7 +39,7 @@ import { createCardPresenter } from './presenters/card.js';
 import { createVoice } from './voice.js';
 import { manualSource } from './sources/index.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 
 export {
 	DEFAULT_RULES,

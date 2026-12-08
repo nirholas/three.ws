@@ -1,6 +1,6 @@
 {
   "name": "notifications-mcp",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Manage a three.ws notification inbox over MCP: list and mark events, tune delivery preferences, register Web Push devices.",
   "author": {
     "name": "nirholas"

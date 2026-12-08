@@ -1,6 +1,6 @@
 {
   "name": "@three-ws/shipfeed",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn a repo's raw commit history into a release feed humans actually read: conventional-commit parsing, audience classification, and changelog-to-commit provenance with no extra metadata.",
   "type": "module",
   "main": "./src/index.js",

@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/agent-glance",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Put a three.ws agent on any surface that has a slot: home screen widgets, README badges, Slack unfurls, and a live <agent-glance> web component.",
 	"keywords": [
 		"three.ws",

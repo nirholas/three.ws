@@ -1,6 +1,6 @@
 {
   "name": "tutor-mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "MCP server that reads a three.ws Pay-As-You-Learn session ledger and closes it for an attested invoice.",
   "author": {
     "name": "nirholas"

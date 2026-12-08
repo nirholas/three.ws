@@ -1,6 +1,6 @@
 {
   "name": "home-bridge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect an agent to a real Home Assistant instance: live state, gated service calls, a room graph and scene intents.",
   "author": {
     "name": "nirholas"

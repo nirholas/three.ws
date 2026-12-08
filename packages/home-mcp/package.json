@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/home-mcp",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"mcpName": "io.github.nirholas/home-mcp",
 	"description": "Give any MCP assistant safe control of a real Home Assistant house: floors, rooms and live state, the household's own scenes, and service calls behind a physical-action gate that refuses anything which opens the house.",
 	"type": "module",

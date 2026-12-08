@@ -1,6 +1,6 @@
 {
   "name": "three-ws-assistant",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Embed the three.ws 3D avatar assistant widget with chat and speak modes on any website.",
   "author": {
     "name": "nirholas"

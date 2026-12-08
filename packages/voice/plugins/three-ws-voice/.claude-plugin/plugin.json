@@ -1,6 +1,6 @@
 {
   "name": "three-ws-voice",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Speech for 3D avatars: speech to text, text to speech and Audio2Face-3D lipsync visemes through the @three-ws/voice SDK.",
   "author": {
     "name": "nirholas"

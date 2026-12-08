@@ -25,7 +25,7 @@
  */
 
 // Kept in lockstep with package.json "version" by test/index.test.js.
-export const VERSION = '0.1.1';
+export const VERSION = '0.1.2';
 
 export { Concierge, drainSentences } from './widget.js';
 export { ThreeConciergeElement, registerElement } from './element.js';
