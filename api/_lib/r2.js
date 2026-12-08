@@ -18,6 +18,7 @@ import {
 	fallbackGet,
 	fallbackHead,
 	fallbackDelete,
+	fallbackList,
 	fallbackCanPresign,
 	fallbackPresignPut,
 	noteFallback,
@@ -325,12 +326,23 @@ export async function headObject(key) {
 
 // One page of a prefix listing (key, size, last-modified). Used by sweepers that
 // must walk a prefix; callers loop on `nextToken` until it is null.
-export async function listObjectsPage({ prefix, continuationToken, maxKeys = 1000 }) {
+//
+// With a fallback bucket the walk covers both stores: every R2 page, then every
+// GCS page, with the store named in the token (`r2:` / `gcs:`). Objects written
+// while R2 refused the credential live only in GCS, and a sweep that listed R2
+// alone never saw them (the forge purge drain, the anon-upload sweep, the PQ
+// provenance backfill). A refusal from R2 hides only R2's half; the walk moves
+// on to GCS. A key held by both stores can appear twice, which every sweeper
+// tolerates (deletes and re-checks are idempotent).
+const LIST_R2 = 'r2:';
+const LIST_GCS = 'gcs:';
+
+async function listR2Page({ prefix, continuationToken, maxKeys }) {
 	const out = await r2.send(
 		new ListObjectsV2Command({
 			Bucket: env.S3_BUCKET,
 			Prefix: prefix,
-			ContinuationToken: continuationToken,
+			ContinuationToken: continuationToken || undefined,
 			MaxKeys: maxKeys,
 		}),
 	);
@@ -342,6 +354,35 @@ export async function listObjectsPage({ prefix, continuationToken, maxKeys = 100
 		})),
 		nextToken: out.IsTruncated ? out.NextContinuationToken || null : null,
 	};
+}
+
+async function listFallbackPage({ prefix, pageToken, maxKeys }) {
+	const page = await fallbackList({ prefix, pageToken: pageToken || null, maxKeys });
+	return { objects: page.objects, nextToken: page.nextToken ? LIST_GCS + page.nextToken : null };
+}
+
+export async function listObjectsPage({ prefix, continuationToken, maxKeys = 1000 }) {
+	const token = continuationToken || '';
+	if (!fallbackBucket()) {
+		return listR2Page({ prefix, continuationToken: token.startsWith(LIST_R2) ? token.slice(LIST_R2.length) : token, maxKeys });
+	}
+	if (token.startsWith(LIST_GCS)) return listFallbackPage({ prefix, pageToken: token.slice(LIST_GCS.length), maxKeys });
+
+	let page;
+	try {
+		page = await listR2Page({ prefix, continuationToken: token.startsWith(LIST_R2) ? token.slice(LIST_R2.length) : token, maxKeys });
+	} catch (err) {
+		if (!isStorageInfrastructureError(err)) throw err;
+		try {
+			const fallback = await listFallbackPage({ prefix, pageToken: null, maxKeys });
+			noteFallback('list', prefix, err);
+			return fallback;
+		} catch {
+			throw err;
+		}
+	}
+	// R2's half is done: hand over to the fallback bucket's first page.
+	return { objects: page.objects, nextToken: page.nextToken ? LIST_R2 + page.nextToken : LIST_GCS };
 }
 
 export async function deleteObject(key) {

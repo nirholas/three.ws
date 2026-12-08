@@ -252,28 +252,22 @@ export async function ingestSpoolEnvelope({ sql = defaultSql, envelope, put = de
 }
 
 // Every spool key in both stores. While R2 refuses the credential the spool lands
-// in the GCS fallback bucket, which R2's lister cannot see, so both are listed
-// and an outage of either one only hides that store's half.
+// in the GCS fallback bucket; listObjectsPage walks R2 and then that bucket, and a
+// refusal from R2 hides only R2's half. A key already collected survives a later
+// page failing.
 async function defaultSpoolList(prefix, max) {
 	const keys = new Set();
 	const errors = [];
 	const { listObjectsPage } = await import('../r2.js');
-	const { fallbackBucket, fallbackList } = await import('../storage-fallback.js');
-	const sources = [
-		async (token) => { const p = await listObjectsPage({ prefix, continuationToken: token || undefined }); return { objects: p.objects, next: p.nextToken || null }; },
-	];
-	if (fallbackBucket()) sources.push(async (token) => { const p = await fallbackList({ prefix, pageToken: token }); return { objects: p.objects, next: p.nextToken }; });
-	for (const page of sources) {
-		let token = null;
-		try {
-			do {
-				const { objects, next } = await page(token);
-				for (const o of objects) keys.add(o.key);
-				token = next;
-			} while (token && keys.size < max);
-		} catch (err) {
-			errors.push(err?.message || String(err));
-		}
+	let token = null;
+	try {
+		do {
+			const page = await listObjectsPage({ prefix, continuationToken: token || undefined });
+			for (const o of page.objects) keys.add(o.key);
+			token = page.nextToken || null;
+		} while (token && keys.size < max);
+	} catch (err) {
+		errors.push(err?.message || String(err));
 	}
 	return { keys: [...keys].sort().slice(0, max), errors };
 }
