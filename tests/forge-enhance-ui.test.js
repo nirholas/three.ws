@@ -84,7 +84,7 @@ describe('Enhance on the Forge page', () => {
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () =>
-				json(200, { prompt: 'a red dragon, one single subject, centered and fully in frame', enhanced: true, builtin: true, provider: 'builtin' }),
+				json(200, { prompt: 'a red dragon, one single subject, centered, fully in frame', enhanced: true, builtin: true, provider: 'builtin' }),
 			),
 		);
 		await loadModule();

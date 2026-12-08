@@ -69,10 +69,10 @@ const USER_STYLE = /\b(?:cartoon|cartoony|anime|manga|toy|chibi|low[\s-]?poly|vo
 const JOINED_SUBJECTS = /(?:\band\b|&|\bplus\b|\bbeside\b|\bnext to\b|\balongside\b|\btogether with\b|\bbetween\b|\bpair of\b|\bset of\b)/i;
 
 const MATERIAL_CUE = {
-	person: 'true-to-life skin, fabric and material detail',
+	person: 'true-to-life skin with detailed fabric',
 	animal: 'true-to-life natural surface texture',
 	vehicle: 'painted metal body panels with rubber tires',
-	food: 'fresh edible texture and true-to-life color',
+	food: 'fresh edible texture with true-to-life color',
 	object: 'solid opaque material with visible surface detail',
 };
 
@@ -85,8 +85,10 @@ const STYLE_CUE = {
 };
 
 const PHOTOREAL_CUE = 'photorealistic, as if photographed';
-const FRAMING_SINGLE = 'one single subject, centered and fully in frame';
-const FRAMING = 'centered and fully in frame';
+// No cue says "x and y": the page's prompt coach reads that join as a second
+// subject (src/forge-prompt-studio.js looksMultiSubject).
+const FRAMING_SINGLE = 'one single subject, centered, fully in frame';
+const FRAMING = 'centered, fully in frame';
 const LIGHTING_CUE = 'soft even studio lighting';
 const BACKGROUND_CUE = 'plain light-grey seamless background';
 

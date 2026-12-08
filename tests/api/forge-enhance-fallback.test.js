@@ -290,6 +290,17 @@ describe('quality rules on a rewrite from a model', () => {
 	});
 });
 
+// Mirrors looksMultiSubject in src/forge-prompt-studio.js (a DOM module that
+// cannot be imported here): the coach under the prompt box warns on an
+// " x and y " join. Before 2026-12-08 the built-in rewrite's own "centered and
+// fully in frame" cue tripped it, so the page told the user the helper's
+// rewrite had multiple subjects.
+function coachSeesMultipleSubjects(prompt) {
+	const text = prompt.trim().toLowerCase();
+	if (/\b(two|three|four|several|a group of|a pair of|a set of)\b/.test(text)) return true;
+	return /\w+\s+and\s+\w+/.test(text) && !/black and white|red and white|salt and pepper/.test(text);
+}
+
 describe('the built-in rewrite on a dozen terse prompts', () => {
 	const PROMPTS = [
 		'a red dragon',
@@ -327,6 +338,9 @@ describe('the built-in rewrite on a dozen terse prompts', () => {
 			// Passes every rule a model rewrite must pass.
 			expect(mod.enhanceRewriteProblem(out.prompt, raw)).toBeNull();
 			expect(out.prompt).not.toMatch(/[\u2013\u2014]/);
+			// The page's prompt coach (src/forge-prompt-studio.js looksMultiSubject)
+			// must not warn "multiple subjects" about cues the helper itself added.
+			if (!coachSeesMultipleSubjects(raw)) expect(coachSeesMultipleSubjects(out.prompt)).toBe(false);
 		});
 	}
 

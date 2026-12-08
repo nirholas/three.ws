@@ -35,7 +35,7 @@ describe('requestEnhance', () => {
 	});
 
 	it('a built-in rewrite (every model failed) is still a rewrite, and says which helper wrote it', async () => {
-		const next = 'a rocking chair, one single subject, centered and fully in frame, soft even studio lighting';
+		const next = 'a rocking chair, one single subject, centered, fully in frame, soft even studio lighting';
 		const fetchImpl = async () =>
 			json(200, { prompt: next, enhanced: true, builtin: true, provider: 'builtin', fallback_reason: 'llm_unavailable' });
 		const out = await requestEnhance('a rocking chair', { fetchImpl });
