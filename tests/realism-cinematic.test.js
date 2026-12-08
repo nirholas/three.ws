@@ -83,6 +83,19 @@ describe('CinematicPipeline realism', () => {
 		expect(onUpdate).toHaveBeenCalled();
 	});
 
+	it('hands the pass the skin meshes it tagged, and drops them when the stage clears', () => {
+		const { fx } = build({ sss: true });
+		const root = avatar();
+		fx.setRealismContent(root);
+		expect(fx._sss._skinMeshes).toEqual([root.children[0]]);
+		fx.setRealismContent(null);
+		expect(fx._sss._skinMeshes).toEqual([]);
+		fx.setRealism({ sss: false });
+		fx.setRealismContent(root);
+		fx.setRealism({ sss: true });
+		expect(fx._sss._skinMeshes).toEqual([root.children[0]]);
+	});
+
 	it('forwards content size and camera to the pass', () => {
 		const { fx } = build({ sss: true });
 		fx.setContentSize(3);

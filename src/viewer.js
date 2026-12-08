@@ -3025,6 +3025,8 @@ export class Viewer {
 		disposeContent(this.content);
 
 		this.content = null;
+		// The scattering pass drops its references to the outgoing skin meshes.
+		this._cinematic?.setRealismContent?.(null);
 		if (!this._disposed) this.invalidate();
 	}
 

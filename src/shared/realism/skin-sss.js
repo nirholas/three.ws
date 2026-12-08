@@ -8,9 +8,12 @@
  * weights make red travel furthest under the skin and blue the least.
  *
  * Pipeline per frame:
- *   1. Mask. Only meshes on SKIN_MASK_LAYER are drawn, with a flat white
- *      override material, into a target that owns a depth texture. Skinning and
- *      morph targets deform the mask because the real meshes draw it.
+ *   1. Mask. Only the skin meshes (SKIN_MASK_LAYER) are drawn, with a flat
+ *      white override material, into a target that owns a depth texture.
+ *      Skinning and morph targets deform the mask because the real meshes draw
+ *      it. They are drawn as the children of a private scene, from the world
+ *      matrices the scene pass already computed this frame, so the mask costs
+ *      two draw calls instead of a second walk of the whole stage.
  *   2. Horizontal blur of the lit colour, then vertical blur, each a 7 tap
  *      kernel fitted to the profile. The tap spacing is derived from the linear
  *      depth and the projection, so the scattering width stays constant in
@@ -37,6 +40,7 @@ import {
 	Vector4,
 	WebGLRenderTarget,
 	RGBAFormat,
+	Scene,
 	UnsignedByteType,
 } from 'three';
 import { Pass } from 'postprocessing';
@@ -144,23 +148,27 @@ float lin(float d) {
 }
 
 // Skin only where the skin-only render is the nearest surface in the scene.
+// The mask is read first: most of the frame is not skin, and those pixels then
+// cost one fetch here instead of three.
 bool skinAt(vec2 uv, out float z) {
-	z = lin(texture2D(tDepth, uv).r);
+	z = 0.0;
 	if (texture2D(tMask, uv).r < 0.5) return false;
+	z = lin(texture2D(tDepth, uv).r);
 	return abs(lin(texture2D(tMaskDepth, uv).r) - z) < depthTol;
 }
 
 void main() {
-	vec4 c = texture2D(tDiffuse, vUv);
 	float zc;
 	bool skin = skinAt(vUv, zc);
 	#ifdef PASS_V
+		if (!skin) { gl_FragColor = texture2D(tOriginal, vUv); return; }
 		vec4 orig = texture2D(tOriginal, vUv);
-		if (!skin) { gl_FragColor = orig; return; }
-		vec3 centre = c.rgb;
+		vec3 centre = texture2D(tDiffuse, vUv).rgb;
 	#else
+		// The vertical pass reads this target only at skin pixels.
+		if (!skin) discard;
+		vec4 c = texture2D(tDiffuse, vUv);
 		vec3 centre = min(c.rgb, vec3(knee));
-		if (!skin) { gl_FragColor = vec4(centre, c.a); return; }
 	#endif
 
 	vec2 stepUv = dir * widthWorld * 0.5 * projScale / (isOrtho > 0.5 ? 1.0 : zc);
@@ -227,6 +235,38 @@ function makePassthrough() {
 	});
 }
 
+function shownInScene(mesh, root) {
+	for (let node = mesh; node; node = node.parent) {
+		if (!node.visible) return false;
+		if (node === root) return true;
+	}
+	return false;
+}
+
+/**
+ * The skin meshes the mask should draw this frame: still on SKIN_MASK_LAYER,
+ * still attached under `root`, and visible along their whole ancestor chain
+ * (the private mask scene sees only the meshes, not their parents).
+ *
+ * @param {Iterable<import('three').Object3D>} meshes
+ * @param {import('three').Object3D} root
+ */
+export function collectMaskMeshes(meshes, root) {
+	const out = [];
+	for (const mesh of meshes) {
+		if (mesh.layers.isEnabled(SKIN_MASK_LAYER) && shownInScene(mesh, root)) out.push(mesh);
+	}
+	return out;
+}
+
+function findSkinMeshes(root) {
+	const out = [];
+	root.traverse((node) => {
+		if (node.isMesh && node.layers.isEnabled(SKIN_MASK_LAYER)) out.push(node);
+	});
+	return out;
+}
+
 export class SkinSSSPass extends Pass {
 	/**
 	 * @param {import('three').Scene} scene
@@ -248,6 +288,12 @@ export class SkinSSSPass extends Pass {
 		this._blurH = makeBlurMaterial(false, kernel);
 		this._blurV = makeBlurMaterial(true, kernel);
 		this._maskMaterial = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false });
+		// Holds the skin meshes for the length of one mask draw. Its matrices are
+		// never recomputed: the scene pass has already done that this frame.
+		this._maskScene = new Scene();
+		this._maskScene.matrixWorldAutoUpdate = false;
+		this._maskScene.overrideMaterial = this._maskMaterial;
+		this._skinMeshes = null;
 		this._passthrough = null;
 		this._maskTarget = null;
 		this._tmpTarget = null;
@@ -265,6 +311,16 @@ export class SkinSSSPass extends Pass {
 
 	setCamera(camera) {
 		this.cameraRef = camera;
+	}
+
+	/**
+	 * The skin meshes on stage, as tagSkinMeshes found them. Without a list the
+	 * pass walks the scene for tagged meshes every frame.
+	 *
+	 * @param {import('three').Object3D[] | null} meshes
+	 */
+	setSkinMeshes(meshes) {
+		this._skinMeshes = meshes ? [...meshes] : null;
 	}
 
 	setSize(width, height) {
@@ -295,32 +351,26 @@ export class SkinSSSPass extends Pass {
 	}
 
 	_renderMask(renderer) {
-		const scene = this.sceneRef;
 		const camera = this.cameraRef;
+		const maskScene = this._maskScene;
 		const prevTarget = renderer.getRenderTarget();
 		const prevAutoClear = renderer.autoClear;
 		const prevShadowAuto = renderer.shadowMap.autoUpdate;
 		const prevClearAlpha = renderer.getClearAlpha();
-		const prevBackground = scene.background;
-		const prevOverride = scene.overrideMaterial;
 		const prevMask = camera.layers.mask;
-		const prevFog = scene.fog;
 
+		// Borrowed, not reparented: each mesh keeps its parent and world matrix.
+		maskScene.children = collectMaskMeshes(this._skinMeshes ?? findSkinMeshes(this.sceneRef), this.sceneRef);
 		renderer.shadowMap.autoUpdate = false;
 		renderer.autoClear = true;
 		renderer.setClearAlpha(0);
-		scene.background = null;
-		scene.fog = null;
-		scene.overrideMaterial = this._maskMaterial;
 		camera.layers.set(SKIN_MASK_LAYER);
 		renderer.setRenderTarget(this._maskTarget);
 		try {
-			renderer.render(scene, camera);
+			renderer.render(maskScene, camera);
 		} finally {
+			maskScene.children = [];
 			camera.layers.mask = prevMask;
-			scene.overrideMaterial = prevOverride;
-			scene.background = prevBackground;
-			scene.fog = prevFog;
 			renderer.setClearAlpha(prevClearAlpha);
 			renderer.autoClear = prevAutoClear;
 			renderer.shadowMap.autoUpdate = prevShadowAuto;

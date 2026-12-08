@@ -80,6 +80,7 @@ export class CinematicPipeline {
 		// while the resolved realism options ask for it; see setRealism().
 		this._sss = null;
 		this._hasSkin = false;
+		this._skinMeshes = [];
 		this._disposed = false;
 		this.scene = scene;
 		this.camera = camera;
@@ -163,6 +164,7 @@ export class CinematicPipeline {
 		if (wantSss && !this._sss) {
 			this._sss = new SkinSSSPass(this.scene, this.camera);
 			this._sss.setContentSize(this.contentSize);
+			this._sss.setSkinMeshes(this._skinMeshes);
 			this._sss.enabled = this._hasSkin;
 			// Right after the lit frame and its AO, ahead of DoF and bloom.
 			const anchor = this._ao ?? this._renderPass;
@@ -183,8 +185,12 @@ export class CinematicPipeline {
 	 * whether there is skin to scatter. Pass null when the stage is cleared.
 	 */
 	setRealismContent(root) {
-		this._hasSkin = root ? tagSkinMeshes(root).meshes.length > 0 : false;
-		if (this._sss) this._sss.enabled = this._hasSkin;
+		this._skinMeshes = root ? tagSkinMeshes(root).meshes : [];
+		this._hasSkin = this._skinMeshes.length > 0;
+		if (this._sss) {
+			this._sss.setSkinMeshes(this._skinMeshes);
+			this._sss.enabled = this._hasSkin;
+		}
 	}
 
 	/** Apply a named preset: reset to defaults, layer the preset's overrides, push. */
@@ -317,6 +323,7 @@ export class CinematicPipeline {
 	dispose() {
 		this._disposed = true;
 		this._sss = null; // the composer disposes every pass it still holds
+		this._skinMeshes = [];
 		this.composer.dispose();
 	}
 }
