@@ -81,9 +81,10 @@ article is live on the Builder Center, and each lists the preconditions that mus
 
 ## Conventions
 
-Posting is manual and owner-gated. **X delivery of the changelog is retired** (owner directive
-2026-07-18): `scripts/changelog-x.mjs` still exists but no cron calls it, so nothing in this folder
-is on an automated lane. Treat every file here as copy waiting for a human to send.
+Posting from this folder is manual and owner-gated: nothing here is on an automated lane. Treat every
+file as copy waiting for a human to send. (Changelog entries are a separate, automatic lane:
+`/api/cron/changelog-push` posts each one as its own "Update:" post, the same text the Telegram
+channel gets. Preview it with `npm run changelog:x:preview`.)
 
 Not registered in `data/pages.json`, and doesn't need to be: `scripts/audit-docs.mjs` only checks
 direct `docs/*.md` files for a page entry, not files under a `docs/` subdirectory, so a nested

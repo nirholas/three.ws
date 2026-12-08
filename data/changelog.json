@@ -2,6 +2,15 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-08",
+			"title": "Every release gets its own post on X, written the way the Telegram channel writes it",
+			"summary": "Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Older releases that went out on Telegram follow at a few a day, oldest first, so the history fills in on X without crowding the timeline.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/changelog"
+		},
+		{
 			"date": "2026-12-07",
 			"title": "Forge compare: both models on one camera, under one light, with the facts that explain the difference",
 			"summary": "Comparing two Forge models side by side is now a fair test. Both panes share the main viewer's lighting, and dragging, zooming or using the arrow keys on one moves the other on the same frame, with zoom matched to each model's own framing so a smaller model is never zoomed into. The old link let the trailing pane drag the leading one back and ignored zoom entirely. You can unlink the cameras, reset both views, and the dialog says plainly that each model is scaled to fill its pane. Each side lists engine, options, generation time, triangle and vertex counts, file size and real dimensions. Use this one opens the winner in the main viewer, and the other model stays in your gallery. The dialog now loads its own 3D viewer, so it no longer opens to two blank panes when no model had been shown yet. On a phone the models stack at a usable size, and the whole dialog works from the keyboard with focus kept inside it and returned when it closes. The floating corner widgets and walk companion step aside while it is open, so they no longer cover the second model's Use this one button.",

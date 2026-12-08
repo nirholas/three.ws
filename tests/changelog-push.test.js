@@ -3,9 +3,17 @@ import {
 	entryKey,
 	pendingEntries,
 	formatTelegramMessage,
-	formatTweet,
+	formatXPost,
+	formatXPostCompact,
 	weightedLength,
+	xLength,
 	classifyXError,
+	backfillHash,
+	backfillProvenance,
+	loadXBackfill,
+	planXTick,
+	publishXPost,
+	xLaneConfig,
 	xFilterReason,
 	loadXFilter,
 	pushTelegramLane,
@@ -80,20 +88,167 @@ describe('formatTelegramMessage', () => {
 	});
 });
 
-describe('formatTweet', () => {
-	it('keeps a short entry intact and appends the detail URL', () => {
-		const t = formatTweet(entry());
-		expect(t).toContain('A test release');
-		expect(t).toContain('Something shipped.');
+describe('formatXPost', () => {
+	it('is the Telegram announcement in plain text, with the permalink as the last URL', () => {
+		const e = entry({ date: '2026-12-07', title: 'A motion with Loop off can be played again', summary: 'It stops on its last frame.', tags: ['fix'] });
+		const t = formatXPost(e, { count: 6, compareUrl: 'https://github.com/nirholas/three.ws/compare/aaa...bbb' });
+		expect(t).toBe(
+			[
+				'Update: A motion with Loop off can be played again',
+				'',
+				'It stops on its last frame.',
+				'',
+				'shipped in 6 commits: https://github.com/nirholas/three.ws/compare/aaa...bbb',
+				'',
+				'https://three.ws/changelog/2026-12-07-a-motion-with-loop-off-can-be-played-again · 2026-12-07 · #fix',
+			].join('\n'),
+		);
+		// X builds the link card from the last URL, which must be the three.ws page.
+		expect(t.match(/https:\/\/\S+/g).at(-1)).toMatch(/^https:\/\/three\.ws\/changelog\//);
+	});
+
+	it('drops the commits line when the work behind the entry is unknown, and says commit for one', () => {
+		expect(formatXPost(entry())).not.toContain('shipped in');
+		expect(formatXPost(entry(), { count: 1, compareUrl: 'https://github.com/nirholas/three.ws/commit/abc' })).toContain('shipped in 1 commit: ');
+	});
+});
+
+describe('formatXPostCompact', () => {
+	it('keeps the full title and trims a long summary to 280 as X counts it', () => {
+		const t = formatXPostCompact(entry({ summary: 'word '.repeat(200).trim() }));
+		expect(t.startsWith('Update: A test release\n\n')).toBe(true);
+		expect(xLength(t)).toBeLessThanOrEqual(280);
+		expect(t).toContain('…');
 		expect(t).toMatch(/https:\/\/three\.ws\/changelog\/\S+$/);
 	});
 
-	it('trims a long summary to the 280 weighted-char budget on a word boundary', () => {
-		const t = formatTweet(entry({ summary: 'word '.repeat(200).trim() }));
-		// Weigh the t.co-wrapped URL at 23 like X does.
-		const weighted = weightedLength(t.replace(/https:\/\/\S+$/, 'x'.repeat(23)));
-		expect(weighted).toBeLessThanOrEqual(280);
-		expect(t).toContain('…');
+	it('leaves a short entry whole', () => {
+		const t = formatXPostCompact(entry());
+		expect(t).toContain('Something shipped.');
+		expect(t).not.toContain('…');
+		expect(weightedLength('a')).toBe(1);
+	});
+});
+
+describe('backfill snapshot', () => {
+	it('decodes a commit range and a single commit, and nothing else', () => {
+		expect(backfillProvenance('5:00c953b818e3:f25b70e428e6')).toEqual({
+			count: 5,
+			compareUrl: 'https://github.com/nirholas/three.ws/compare/00c953b818e3...f25b70e428e6',
+		});
+		expect(backfillProvenance('1:f3b9ad656c50')).toEqual({ count: 1, compareUrl: 'https://github.com/nirholas/three.ws/commit/f3b9ad656c50' });
+		expect(backfillProvenance(0)).toBeNull();
+		expect(backfillProvenance(undefined)).toBeNull();
+	});
+
+	it('ships a snapshot whose values all decode', () => {
+		const { through, entries } = loadXBackfill();
+		expect(through).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(entries.size).toBeGreaterThan(1000);
+		for (const [hash, value] of entries) {
+			expect(hash).toMatch(/^[0-9a-f]{12}$/);
+			if (value !== 0) expect(backfillProvenance(value)).not.toBeNull();
+		}
+	});
+});
+
+describe('planXTick', () => {
+	const now = Date.parse('2026-12-08T12:00:00Z');
+	const cfg = { dailyCap: 15, backfillDaily: 5, liveDaily: 10 };
+	const filter = loadXFilter();
+	const old = (title, date = '2026-07-01', over = {}) => ({ date, title, summary: 'Old work.', tags: ['fix'], ...over });
+	const fresh = (title, over = {}) => ({ date: '2026-12-08', title, summary: 'New work.', tags: ['fix'], ...over });
+	const snapshotOf = (...entries) => ({ through: '2026-12-02', entries: new Map(entries.map((e) => [backfillHash(e), 0])) });
+
+	it('posts live fixes newest-first and backfills only what Telegram carried, oldest first', () => {
+		const posted1 = old('first on telegram', '2026-06-01');
+		const posted2 = old('second on telegram', '2026-07-01');
+		const neverOnTelegram = old('never announced', '2026-05-01');
+		const feed = { entries: [fresh('c'), fresh('b'), fresh('a'), fresh('z'), posted2, neverOnTelegram, posted1] };
+		const plan = planXTick({ feed, state: {}, cfg, filter, backfill: snapshotOf(posted1, posted2), now });
+		expect(plan.live.map((e) => e.title)).toEqual(['a', 'b', 'c']);
+		expect(plan.backfill.map((e) => e.title)).toEqual(['first on telegram']);
+		expect(plan.backlog).toEqual({ live: 4, backfill: 2 });
+	});
+
+	it('treats everything from `through` on as Telegram-posted, and ages skipped live entries into the backfill', () => {
+		const workerEra = old('worker posted this', '2026-12-03');
+		const plan = planXTick({ feed: { entries: [workerEra] }, state: {}, cfg, filter, backfill: snapshotOf(), now });
+		expect(plan.backfill.map((e) => e.title)).toEqual(['worker posted this']);
+	});
+
+	it('never repeats an entry, never posts launches, and keeps the safety filter', () => {
+		const done = old('already on x');
+		const feed = {
+			entries: [
+				fresh('launch page', { type: 'launch' }),
+				fresh('security work', { tags: ['security'] }),
+				fresh('wallet internals', { summary: 'The payer wallets now hold funds.' }),
+				fresh('other coin', { summary: 'Quoting $ABC on the chart.' }),
+				done,
+			],
+		};
+		const plan = planXTick({ feed, state: { done: [backfillHash(done)] }, cfg, filter, backfill: snapshotOf(done), now });
+		expect(plan.live).toEqual([]);
+		expect(plan.backfill).toEqual([]);
+	});
+
+	it('spaces backfill posts evenly and holds each share to its daily budget', () => {
+		const feed = { entries: [fresh('live one'), old('history')] };
+		const backfill = snapshotOf(feed.entries[1]);
+		const hourAgo = now - 3_600_000;
+		// A backfill post an hour ago: the next is not due for 24h/5.
+		let plan = planXTick({ feed, state: { recent: [hourAgo], backfillRecent: [hourAgo], lastBackfillAt: hourAgo }, cfg, filter, backfill, now });
+		expect(plan.backfill).toEqual([]);
+		expect(plan.live.map((e) => e.title)).toEqual(['live one']);
+		// Ten live posts in 24h: live is full, backfill still gets its share.
+		const tenLive = Array.from({ length: 10 }, (_, i) => now - (i + 1) * 60_000);
+		plan = planXTick({ feed, state: { recent: tenLive }, cfg, filter, backfill, now });
+		expect(plan.live).toEqual([]);
+		expect(plan.backfill.map((e) => e.title)).toEqual(['history']);
+		// The whole cap spent: nothing at all.
+		const full = Array.from({ length: 15 }, (_, i) => now - (i + 1) * 60_000);
+		plan = planXTick({ feed, state: { recent: full, backfillRecent: full.slice(0, 5) }, cfg, filter, backfill, now });
+		expect(plan.live).toEqual([]);
+		expect(plan.backfill).toEqual([]);
+	});
+});
+
+describe('publishXPost', () => {
+	it('sends the full post, and resends compact only when X says it is too long', async () => {
+		const sent = [];
+		const longRefused = async (text) => {
+			sent.push(text);
+			if (xLength(text) > 280) throw Object.assign(new Error('Forbidden'), { code: 403, data: { detail: 'Your Tweet text is too long.' } });
+			return 'id-1';
+		};
+		const e = entry({ summary: 'word '.repeat(120).trim() });
+		expect(await publishXPost(longRefused, e)).toBe('id-1');
+		expect(sent).toHaveLength(2);
+		expect(sent[0]).toBe(formatXPost(e));
+		expect(sent[1]).toBe(formatXPostCompact(e));
+	});
+
+	it('does not retry an auth failure', async () => {
+		let calls = 0;
+		const unauthorized = async () => {
+			calls++;
+			throw Object.assign(new Error('Unauthorized'), { code: 401, data: { title: 'Unauthorized' } });
+		};
+		await expect(publishXPost(unauthorized, entry())).rejects.toThrow('Unauthorized');
+		expect(calls).toBe(1);
+	});
+});
+
+describe('xLaneConfig', () => {
+	it('defaults to 15 a day with 5 for the backfill, and ignores blank or bad values', () => {
+		expect(xLaneConfig({})).toEqual({ dailyCap: 15, backfillDaily: 5, liveDaily: 10 });
+		expect(xLaneConfig({ X_CHANGELOG_DAILY_CAP: '', X_CHANGELOG_BACKFILL_DAILY: 'lots' })).toEqual({ dailyCap: 15, backfillDaily: 5, liveDaily: 10 });
+	});
+
+	it('takes overrides and never gives the backfill more than the whole cap', () => {
+		expect(xLaneConfig({ X_CHANGELOG_DAILY_CAP: '90', X_CHANGELOG_BACKFILL_DAILY: '70' })).toEqual({ dailyCap: 90, backfillDaily: 70, liveDaily: 20 });
+		expect(xLaneConfig({ X_CHANGELOG_DAILY_CAP: '4', X_CHANGELOG_BACKFILL_DAILY: '9' })).toEqual({ dailyCap: 4, backfillDaily: 4, liveDaily: 0 });
 	});
 });
 
@@ -118,6 +273,13 @@ describe('the X filter', () => {
 		expect(verdict({ tags: ['infra', 'docs'] })).not.toBeNull();
 	});
 
+	it('lets the changelog lane post fixes while every safety rule still holds', () => {
+		const lane = (over) => xFilterReason(entry(over), filter, { requireTags: false });
+		expect(lane({ tags: ['fix'] })).toBeNull();
+		expect(lane({ tags: ['security', 'fix'] })).not.toBeNull();
+		expect(lane({ summary: 'Paid calls settle over x402.', tags: ['fix'] })).not.toBeNull();
+	});
+
 	it('allows $THREE and blocks any other ticker', () => {
 		expect(verdict({ summary: 'Every coin on the launchpad is bought with $THREE.', tags: ['feature'] })).toBeNull();
 		expect(verdict({ summary: 'Now quoting $ABC next to the chart.', tags: ['feature'] })).not.toBeNull();
@@ -139,6 +301,10 @@ describe('classifyXError', () => {
 		const verdict = classifyXError({ code: 429 }, now);
 		expect(verdict.kind).toBe('rate_limited');
 		expect(verdict.until).toBeGreaterThan(now);
+	});
+
+	it('recognizes a post that is too long for the account, so it can be resent compact', () => {
+		expect(classifyXError({ code: 403, data: { detail: 'Your Tweet text is too long.' } }).kind).toBe('too_long');
 	});
 
 	it('recognizes duplicate content and a deleted reply target', () => {

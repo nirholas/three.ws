@@ -10,10 +10,12 @@
 //
 // Two lanes, independent of each other:
 //   Telegram gets every entry.
-//   X gets every entry that passes data/changelog-x-filter.json (nothing about
-//     wallets, funds, payment internals, keys, outages, or other coins, and
-//     nothing that is only a fix), as replies in one thread under a daily cap.
-//     X was retired on 2026-07-18 and turned back on by the owner on 2026-09-24.
+//   X gets the same "Update:" announcement as its own post, for every entry
+//     that passes data/changelog-x-filter.json (nothing about wallets, funds,
+//     payment internals, keys, outages, security or other coins), under a daily
+//     cap, plus a metered backfill of older entries Telegram carried. X was
+//     retired on 2026-07-18, turned back on by the owner on 2026-09-24, and
+//     moved from a reply thread to standalone posts on 2026-12-08.
 // The reviewed feature posts (three a day) are a separate pipeline,
 // api/cron/x-content.js.
 //

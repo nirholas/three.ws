@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-07T19:53:40.247Z",
+	"generated_at": "2026-12-08T02:40:00.627Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 4975,
+	"total": 4976,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Every release gets its own post on X, written the way the Telegram channel writes it",
+			"summary": "Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Older releases that went out on Telegram follow at a few a day, oldest first, so the history fills in on X without crowding the timeline.",
+			"link": "/changelog",
+			"tags": [
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-07",
 			"type": "update",
@@ -1543,16 +1553,6 @@
 			"link": "/floor-plan-to-3d",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-12-01",
-			"type": "update",
-			"title": "Pages with a 3D agent load much faster, and stay fast on repeat visits",
-			"summary": "The home page and every other page that shows a live 3D agent used to wait on one 4.8 MB script before the agent could appear, and browsers were only allowed to keep it for an hour. Those pages now load a split build: what they need to start is 1.8 MB (488 KB compressed, down from 1.35 MB), and the WebGPU renderer, path tracer, ambient occlusion, material variants, text overlays and wallet code load only when something uses them. The files are content-addressed, so a returning visitor reuses them for up to a year instead of downloading them again. Third-party embeds keep the single-file /agent-3d/latest/ script.",
-			"link": "/classic",
-			"tags": [
-				"improvement"
 			]
 		}
 	]

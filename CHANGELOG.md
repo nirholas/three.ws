@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-08
+
+- **Every release gets its own post on X, written the way the Telegram channel writes it**: Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Older releases that went out on Telegram follow at a few a day, oldest first, so the history fills in on X without crowding the timeline. (`/changelog`) `[improvement]`
+
 ## 2026-12-07
 
 - **A motion with Loop off can be played again in Pose Studio**: In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again. (`/pose`) `[fix]`

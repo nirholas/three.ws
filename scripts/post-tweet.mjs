@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Post a single one-off tweet (or reply) from the @trythreews X account.
 //
-// scripts/changelog-x.mjs handles the chained release thread; this script is
-// for standalone announcements that aren't a changelog entry (community
+// Changelog entries go out automatically from /api/cron/changelog-push (preview
+// with scripts/changelog-x.mjs); this script is for standalone announcements that aren't a changelog entry (community
 // channel launches, milestones, partnerships).
 //
 // Env (reads .env.local -> .env -> environment) — same OAuth 1.0a user
