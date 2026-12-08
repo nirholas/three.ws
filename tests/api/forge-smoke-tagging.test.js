@@ -1,7 +1,8 @@
 // The daily smoke run's models are tagged source = 'smoke' and kept out of
 // everything that describes real use: the public galleries (showcase, archive,
 // recent feed) and the lane success stats (/api/nvidia/stats, which decides
-// which Forge lanes are protected). Runs on the real schema (schema.sql plus
+// which Forge lanes are protected). Platform background rows (showcase seeds,
+// internal) stay in the galleries but are counted apart from people's jobs. Runs on the real schema (schema.sql plus
 // every migration on PGlite), written through the forge's own writers.
 
 import { beforeAll, describe, it, expect, vi } from 'vitest';
@@ -70,6 +71,8 @@ describe('smoke rows are tagged and kept out of public listings and lane stats',
 		// A platform showcase seed: public by default, so it is the control row
 		// every listing must show.
 		seed = await made('seed-job-1', { internal: true });
+		// A seed the lane failed: background work, so it counts apart from people.
+		await made('seed-job-2', { internal: true }, { status: 'failed' });
 		// The smoke run's model, and a failed smoke run on the same lane.
 		smoke = await made('smoke-job-1', { smoke: true });
 		smokeFailed = await made('smoke-job-2', { smoke: true }, { status: 'failed' });
@@ -106,19 +109,22 @@ describe('smoke rows are tagged and kept out of public listings and lane stats',
 		}
 	});
 
-	it('leaves smoke rows out of the lane success stats', async () => {
+	it('leaves smoke and background rows out of the lane success stats and counts background apart', async () => {
 		const stats = await buildNvidiaStats({ sql });
 		const lane = stats.lanes.find((l) => l.id === 'triposg');
-		// Every non-smoke row on the lane counts (the seed, the user's two jobs and
-		// the row whose body claimed the tag); the done and failed smoke rows do not.
+		// Only people's rows count toward success (the user's two jobs and the row
+		// whose body claimed the tag). The smoke rows count nowhere; the two
+		// showcase seeds (internal: platform background work) are shown on their
+		// own so the lane's rate is what people got.
 		const [all] = await sql`
 			select count(*) filter (where status = 'done')::int as done,
 				count(*) filter (where status = 'failed')::int as failed,
 				count(*) filter (where source = 'smoke')::int as smoke
 			from forge_creations where backend = 'triposg'
 		`;
-		expect(all).toEqual({ done: 4, failed: 2, smoke: 2 });
-		expect(lane.jobs['7d']).toMatchObject({ done: 3, failed: 1 });
+		expect(all).toEqual({ done: 4, failed: 3, smoke: 2 });
+		expect(lane.jobs['7d']).toMatchObject({ done: 2, failed: 1, success_pct: 66.7, background: { done: 1, failed: 1 } });
+		expect(stats.methodology.job_counting.background).toMatch(/internal/);
 	});
 
 	it('hands the tag to a failover successor through the stored row', async () => {

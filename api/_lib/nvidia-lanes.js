@@ -601,19 +601,26 @@ async function shadowAggregates(sql, days, shadowLanes) {
 }
 
 async function jobAggregates(sql, days, backends) {
+	// People's jobs decide the success rate; platform background work (showcase
+	// seeds and other internal rows, see JOB_COUNTING.background) is counted on
+	// its own, so a seed cron that floods a lane can neither prop up nor drag
+	// down the number the protected-lanes rule reads.
 	return sql`
 		select backend,
-			count(*) filter (where status = 'done')::int as done,
-			count(*) filter (where status = 'failed')::int as failed_rows,
-			count(*) filter (where status = 'generating' and created_at <= now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as abandoned,
-			count(*) filter (where status = 'generating' and created_at > now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as in_progress,
+			count(*) filter (where status = 'done' and internal is not true)::int as done,
+			count(*) filter (where status = 'failed' and internal is not true)::int as failed_rows,
+			count(*) filter (where status = 'generating' and internal is not true and created_at <= now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as abandoned,
+			count(*) filter (where status = 'generating' and internal is not true and created_at > now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))::int as in_progress,
 			percentile_disc(0.5) within group (order by extract(epoch from (completed_at - created_at)) * 1000)
-				filter (where status = 'done' and completed_at is not null and completed_at >= created_at) as p50,
+				filter (where status = 'done' and internal is not true and completed_at is not null and completed_at >= created_at) as p50,
 			percentile_disc(0.95) within group (order by extract(epoch from (completed_at - created_at)) * 1000)
-				filter (where status = 'done' and completed_at is not null and completed_at >= created_at) as p95,
-			percentile_disc(0.5) within group (order by gpu_ms) filter (where status = 'done' and gpu_ms is not null) as gpu_p50,
-			percentile_disc(0.95) within group (order by gpu_ms) filter (where status = 'done' and gpu_ms is not null) as gpu_p95,
-			count(gpu_ms) filter (where status = 'done')::int as gpu_measured
+				filter (where status = 'done' and internal is not true and completed_at is not null and completed_at >= created_at) as p95,
+			percentile_disc(0.5) within group (order by gpu_ms) filter (where status = 'done' and internal is not true and gpu_ms is not null) as gpu_p50,
+			percentile_disc(0.95) within group (order by gpu_ms) filter (where status = 'done' and internal is not true and gpu_ms is not null) as gpu_p95,
+			count(gpu_ms) filter (where status = 'done' and internal is not true)::int as gpu_measured,
+			count(*) filter (where status = 'done' and internal)::int as background_done,
+			count(*) filter (where internal and (status = 'failed'
+				or (status = 'generating' and created_at <= now() - make_interval(mins => ${ABANDONED_AFTER_MINUTES}))))::int as background_failed
 		from forge_creations
 		where created_at > now() - make_interval(days => ${days}) and backend = any(${backends})
 			-- The daily smoke run tests the lanes; it is not one of their users.
@@ -641,7 +648,7 @@ async function fleetAggregates(sql, days, backends) {
 		where f.created_at > now() - make_interval(days => ${days})
 			and f.backend = any(${backends}) and f.status = 'done'
 			and f.completed_at is not null and f.completed_at >= f.created_at
-			and f.source is distinct from 'smoke'
+			and f.source is distinct from 'smoke' and f.internal is not true
 		group by f.backend, h.gpu_name, h.region
 	`;
 }
@@ -680,9 +687,13 @@ export function shadowWindow(row, w) {
 }
 
 // Counted by the rules in forge-job-rates.js (JOB_COUNTING): abandoned rows
-// count as failed, in-progress rows count as neither.
+// count as failed, in-progress rows count as neither, background rows count
+// apart (shown as `background` only when the window had any).
 function jobWindow(row, w) {
-	if (!row || (!row.done && !row.failed_rows && !row.abandoned && !row.in_progress)) return { done: 0, failed: 0, note: noJobs(w) };
+	const bgDone = Number(row?.background_done) || 0;
+	const bgFailed = Number(row?.background_failed) || 0;
+	const background = bgDone + bgFailed > 0 ? { background: { done: bgDone, failed: bgFailed } } : {};
+	if (!row || (!row.done && !row.failed_rows && !row.abandoned && !row.in_progress)) return { done: 0, failed: 0, note: noJobs(w), ...background };
 	const ms = (v) => (num(v) == null ? null : Math.round(num(v)));
 	const failed = row.failed_rows + row.abandoned;
 	return {
@@ -697,6 +708,7 @@ function jobWindow(row, w) {
 		gpu_p50_ms: ms(row.gpu_p50),
 		gpu_p95_ms: ms(row.gpu_p95),
 		gpu_measured: row.gpu_measured,
+		...background,
 	};
 }
 
