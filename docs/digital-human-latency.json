@@ -1,0 +1,754 @@
+{
+	"before": {
+		"base": "https://three.ws",
+		"strategy": "pipelined",
+		"llm": "default chain",
+		"at": "2026-12-08T11:31:12.985Z",
+		"runs": 20,
+		"succeeded": 20,
+		"summary": {
+			"asrText": {
+				"p50": 842,
+				"p95": 2955,
+				"n": 20
+			},
+			"llmFirstToken": {
+				"p50": 3383,
+				"p95": 11832,
+				"n": 20
+			},
+			"ttsFirstAudio": {
+				"p50": 4206,
+				"p95": 13165,
+				"n": 20
+			},
+			"a2fFirstFrame": {
+				"p50": null,
+				"p95": null,
+				"n": 0
+			},
+			"a2fTotal": {
+				"p50": 9755,
+				"p95": 38373,
+				"n": 20
+			},
+			"total": {
+				"p50": 9755,
+				"p95": 38373,
+				"n": 20
+			}
+		},
+		"samples": [
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 12025,
+					"llmFirstToken": 12931,
+					"llmDone": 12987,
+					"ttsFirstAudio": 13625,
+					"a2fTotal": 73790,
+					"total": 73790
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 1365,
+					"llmFirstToken": 2417,
+					"llmDone": 2454,
+					"ttsFirstAudio": 2841,
+					"a2fTotal": 3794,
+					"total": 3794
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 2478,
+					"llmFirstToken": 4420,
+					"llmDone": 4573,
+					"ttsFirstAudio": 4979,
+					"a2fTotal": 34764,
+					"total": 34764
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 982,
+					"llmFirstToken": 4925,
+					"llmDone": 4973,
+					"ttsFirstAudio": 5360,
+					"a2fTotal": 35878,
+					"total": 35878
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 757,
+					"llmFirstToken": 5998,
+					"llmDone": 6157,
+					"ttsFirstAudio": 6740,
+					"a2fTotal": 36509,
+					"total": 36509
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 1034,
+					"llmFirstToken": 1984,
+					"llmDone": 2005,
+					"ttsFirstAudio": 2612,
+					"a2fTotal": 32514,
+					"total": 32514
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 2271,
+					"llmFirstToken": 5581,
+					"llmDone": 5741,
+					"ttsFirstAudio": 6133,
+					"a2fTotal": 6763,
+					"total": 6763
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 737,
+					"llmFirstToken": 5780,
+					"ttsFirstAudio": 6212,
+					"llmDone": 6313,
+					"a2fTotal": 11020,
+					"total": 11020
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 848,
+					"llmFirstToken": 1590,
+					"llmDone": 1637,
+					"ttsFirstAudio": 2079,
+					"a2fTotal": 2343,
+					"total": 2343
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 554,
+					"llmFirstToken": 1881,
+					"llmDone": 2539,
+					"ttsFirstAudio": 2983,
+					"a2fTotal": 3279,
+					"total": 3279
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 513,
+					"llmFirstToken": 11774,
+					"llmDone": 12730,
+					"ttsFirstAudio": 13141,
+					"a2fTotal": 13398,
+					"total": 13398
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 803,
+					"llmFirstToken": 5293,
+					"llmDone": 5464,
+					"ttsFirstAudio": 5829,
+					"a2fTotal": 6582,
+					"total": 6582
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 704,
+					"llmFirstToken": 2108,
+					"llmDone": 2292,
+					"ttsFirstAudio": 2736,
+					"a2fTotal": 32631,
+					"total": 32631
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 738,
+					"llmFirstToken": 1552,
+					"llmDone": 1595,
+					"ttsFirstAudio": 2003,
+					"a2fTotal": 2219,
+					"total": 2219
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 499,
+					"llmFirstToken": 7425,
+					"llmDone": 7425,
+					"ttsFirstAudio": 7957,
+					"a2fTotal": 8490,
+					"total": 8490
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 820,
+					"llmFirstToken": 2593,
+					"llmDone": 2778,
+					"ttsFirstAudio": 3311,
+					"a2fTotal": 33080,
+					"total": 33080
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 839,
+					"llmFirstToken": 1768,
+					"llmDone": 1833,
+					"ttsFirstAudio": 2341,
+					"a2fTotal": 3337,
+					"total": 3337
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 844,
+					"llmFirstToken": 3336,
+					"llmDone": 3543,
+					"ttsFirstAudio": 3872,
+					"a2fTotal": 4536,
+					"total": 4536
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 2338,
+					"llmFirstToken": 3429,
+					"llmDone": 3597,
+					"ttsFirstAudio": 4539,
+					"a2fTotal": 34100,
+					"total": 34100
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 844,
+					"llmFirstToken": 2233,
+					"llmDone": 2277,
+					"ttsFirstAudio": 2694,
+					"a2fTotal": 2989,
+					"total": 2989
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			}
+		]
+	},
+	"after": {
+		"base": "https://three.ws",
+		"strategy": "pipelined",
+		"llm": "nvidia/nemotron-3.5-lightning-30b-a3b",
+		"at": "2026-12-08T13:08:17.571Z",
+		"runs": 20,
+		"succeeded": 20,
+		"summary": {
+			"asrText": {
+				"p50": 861,
+				"p95": 3133,
+				"n": 20
+			},
+			"llmFirstToken": {
+				"p50": 1689,
+				"p95": 5295,
+				"n": 20
+			},
+			"ttsFirstAudio": {
+				"p50": 2393,
+				"p95": 5890,
+				"n": 20
+			},
+			"a2fFirstFrame": {
+				"p50": null,
+				"p95": null,
+				"n": 0
+			},
+			"a2fTotal": {
+				"p50": 3724,
+				"p95": 33479,
+				"n": 20
+			},
+			"total": {
+				"p50": 3724,
+				"p95": 33479,
+				"n": 20
+			}
+		},
+		"samples": [
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 850,
+					"llmFirstToken": 1660,
+					"ttsFirstAudio": 2240,
+					"llmDone": 2285,
+					"a2fTotal": 3190,
+					"total": 3190
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 1219,
+					"llmFirstToken": 1903,
+					"llmDone": 2379,
+					"ttsFirstAudio": 2678,
+					"a2fTotal": 3204,
+					"total": 3204
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 785,
+					"llmFirstToken": 1498,
+					"llmDone": 1710,
+					"ttsFirstAudio": 2158,
+					"a2fTotal": 2458,
+					"total": 2458
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 719,
+					"llmFirstToken": 1520,
+					"llmDone": 1821,
+					"ttsFirstAudio": 1973,
+					"a2fTotal": 2778,
+					"total": 2778
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 4687,
+					"llmFirstToken": 5427,
+					"llmDone": 5857,
+					"ttsFirstAudio": 5919,
+					"a2fTotal": 36414,
+					"total": 36414
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 3051,
+					"llmFirstToken": 5288,
+					"llmDone": 5289,
+					"ttsFirstAudio": 5888,
+					"a2fTotal": 6817,
+					"total": 6817
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 654,
+					"llmFirstToken": 2106,
+					"llmDone": 2496,
+					"ttsFirstAudio": 3007,
+					"a2fTotal": 33324,
+					"total": 33324
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 1113,
+					"llmFirstToken": 1839,
+					"ttsFirstAudio": 3598,
+					"llmDone": 4966,
+					"a2fTotal": 7787,
+					"total": 7787
+				},
+				"lanes": [
+					"stream",
+					"stream",
+					"stream",
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 743,
+					"llmFirstToken": 1659,
+					"ttsFirstAudio": 2168,
+					"llmDone": 5868,
+					"a2fTotal": 6568,
+					"total": 6568
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 834,
+					"llmFirstToken": 1502,
+					"llmDone": 2097,
+					"ttsFirstAudio": 2211,
+					"a2fTotal": 3160,
+					"total": 3160
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 872,
+					"llmFirstToken": 1548,
+					"ttsFirstAudio": 1955,
+					"llmDone": 2021,
+					"a2fTotal": 2869,
+					"total": 2869
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 932,
+					"llmFirstToken": 3309,
+					"llmDone": 3343,
+					"ttsFirstAudio": 3756,
+					"a2fTotal": 4733,
+					"total": 4733
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 2111,
+					"llmFirstToken": 2670,
+					"llmDone": 2952,
+					"ttsFirstAudio": 3199,
+					"a2fTotal": 4032,
+					"total": 4032
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 928,
+					"llmFirstToken": 1717,
+					"llmDone": 2309,
+					"ttsFirstAudio": 2401,
+					"a2fTotal": 3416,
+					"total": 3416
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 611,
+					"llmFirstToken": 1197,
+					"llmDone": 1603,
+					"ttsFirstAudio": 1695,
+					"a2fTotal": 2646,
+					"total": 2646
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 726,
+					"llmFirstToken": 1726,
+					"llmDone": 2324,
+					"ttsFirstAudio": 2527,
+					"a2fTotal": 33105,
+					"total": 33105
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:timeout",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 806,
+					"llmFirstToken": 1370,
+					"llmDone": 1751,
+					"ttsFirstAudio": 2378,
+					"a2fTotal": 2689,
+					"total": 2689
+				},
+				"lanes": [
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 918,
+					"llmFirstToken": 1754,
+					"llmDone": 2196,
+					"ttsFirstAudio": 2453,
+					"a2fTotal": 32967,
+					"total": 32967
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 701,
+					"llmFirstToken": 1503,
+					"llmDone": 1696,
+					"ttsFirstAudio": 2159,
+					"a2fTotal": 26084,
+					"total": 26084
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			},
+			{
+				"ok": true,
+				"timings": {
+					"asrText": 891,
+					"llmFirstToken": 1530,
+					"llmDone": 1972,
+					"ttsFirstAudio": 2384,
+					"a2fTotal": 3171,
+					"total": 3171
+				},
+				"lanes": [
+					"stream",
+					"stream"
+				],
+				"degraded": "a2f:breaker_open",
+				"errors": []
+			}
+		]
+	}
+}

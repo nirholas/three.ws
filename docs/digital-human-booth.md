@@ -169,6 +169,25 @@ and no stray cursor.
 Latency, 20 turns before and after the pipelining work:
 `node scripts/digital-human-latency-bench.mjs --runs 20 --login --label <name>`.
 Results are in [docs/digital-human-latency.json](digital-human-latency.json).
+Measured against `https://three.ws` on 2026-12-08, 20 of 20 turns each, in
+milliseconds from the end of the visitor's speech:
+
+| Stage | Before p50 | Before p95 | After p50 | After p95 |
+| --- | --- | --- | --- | --- |
+| ASR text | 842 | 2955 | 861 | 3133 |
+| LLM first token | 3383 | 11832 | 1689 | 5295 |
+| First audio | 4206 | 13165 | 2393 | 5890 |
+| Turn total | 9755 | 38373 | 3724 | 33479 |
+
+"Before" (11:31 UTC) is the turn pipeline as it stood, which already voiced
+each sentence while the reply streamed, on the platform's default model chain.
+"After" (13:08 UTC) adds this work's client changes (the next sentence starts
+the moment the previous one's audio is in, a hung Audio2Face tail is capped)
+and the pinned Nemotron 3.5 Lightning, against the same production server; the
+server-side changes were not deployed yet. ASR is the same service both times. No Audio2Face frames arrived in either run (the
+hosted function was failing; the mouth ran on amplitude), so the first-frame
+stage has no numbers yet, and the long p95 totals are turns that waited out the
+Audio2Face timeout after the voice had already played.
 
 ## When something breaks at the booth
 
