@@ -132,7 +132,7 @@ export function mountCollab(editor, container) {
 				<h4>Share</h4>
 				<p class="tws-co-note">${s.owner ? 'Anyone with a link joins this scene. Editors change it, viewers only watch.' : 'Send the link you joined with to bring someone else in.'}</p>
 				<div class="tws-co-actions">
-					${s.owner ? '<button type="button" class="tws-co-btn" data-link="editor">Copy editor link</button><button type="button" class="tws-co-btn" data-link="viewer">Copy viewer link</button>' : '<button type="button" class="tws-co-btn" data-link="self">Copy this link</button>'}
+					${s.owner ? '<button type="button" class="tws-co-btn" data-copy-link="editor">Copy editor link</button><button type="button" class="tws-co-btn" data-copy-link="viewer">Copy viewer link</button>' : '<button type="button" class="tws-co-btn" data-copy-link="self">Copy this link</button>'}
 				</div>
 				${s.owner ? '<button type="button" class="tws-co-btn tws-co-danger" data-revoke>Revoke all links</button>' : ''}
 				<input class="tws-co-input" data-linkbox readonly hidden aria-label="Invite link" />
@@ -416,7 +416,7 @@ export function mountCollab(editor, container) {
 		if (!t) return;
 		if (t.matches('[data-start]')) start(t);
 		else if (t.matches('[data-leave]')) leave();
-		else if (t.matches('[data-link]')) copyLink(t.dataset.link);
+		else if (t.matches('[data-copy-link]')) copyLink(t.dataset.copyLink);
 		else if (t.matches('[data-revoke]')) {
 			api(`/api/scene/rooms?id=${encodeURIComponent(session.roomId)}&action=revoke`, { method: 'POST', body: {} })
 				.then(() => toastSuccess('All invite links revoked. People already inside stay until they leave.'))

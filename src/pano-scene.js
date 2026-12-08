@@ -235,7 +235,8 @@ function poll(id, jobId, kind) {
 async function finish(id, result) {
 	renderProgress(busyKind, 'done', 1, 'succeeded');
 	$('#ps-dl-glb').href = result.glb_url;
-	$('#ps-dl-ply').href = result.ply_url || '#';
+	if (result.ply_url) $('#ps-dl-ply').href = result.ply_url;
+	else $('#ps-dl-ply').removeAttribute('href');
 	$('#ps-dl-ply').hidden = !result.ply_url;
 	$('#ps-open').href = result.viewer_url || `/viewer?src=${encodeURIComponent(result.glb_url)}`;
 	try {

@@ -3345,6 +3345,13 @@
 			"dest": "/dashboard-next/monetize.html"
 		},
 		{
+			"src": "/account/?",
+			"status": 301,
+			"headers": {
+				"Location": "/dashboard/account"
+			}
+		},
+		{
 			"src": "/dashboard/account/?",
 			"dest": "/dashboard-next/account.html"
 		},

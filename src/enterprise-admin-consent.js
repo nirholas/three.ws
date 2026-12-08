@@ -84,7 +84,7 @@ function showLanding(config) {
 					<p class="ac-hint" id="ac-tenant-hint">Leave empty to sign in with any work or school account. Fill it in to send the administrator straight to your tenant.</p>
 				</div>
 				<div class="ac-actions">
-					<a class="ac-btn ac-btn-primary" id="ac-go" href="#">Approve for my organisation</a>
+					<a class="ac-btn ac-btn-primary" id="ac-go" role="link" aria-disabled="true">Approve for my organisation</a>
 					<button class="ac-btn" type="button" id="ac-copy">Copy link for an administrator</button>
 				</div>
 				<p class="ac-hint" id="ac-status" role="status"></p>
@@ -105,7 +105,9 @@ function showLanding(config) {
 	};
 	const refresh = () => {
 		const href = current();
-		go.href = href || '#';
+		// A disabled link has no target at all, so nothing can open or copy it.
+		if (href) go.href = href;
+		else go.removeAttribute('href');
 		go.setAttribute('aria-disabled', href ? 'false' : 'true');
 		url.textContent = href || '';
 		status.textContent = href ? '' : 'Enter a domain like contoso.com or a tenant id like 00000000-0000-0000-0000-000000000000.';
