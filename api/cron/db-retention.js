@@ -83,7 +83,7 @@ import { requireCron } from '../_lib/cron-auth.js';
 import { purgeExpiredActionLog } from '../_lib/home/privacy.js';
 import { purgeExpiredMcpSessions } from '../_lib/mcp-clients.js';
 import { purgePrivacyRetention } from '../_lib/privacy-retention.js';
-import { cacheSet } from '../_lib/cache.js';
+import { cacheGet, cacheSet } from '../_lib/cache.js';
 import { LAST_RUN_CACHE_KEY } from '../_lib/ops/database-storage-health.js';
 import { createGcsStore, archiveSlice, archiveAccessToken } from '../_lib/db-archive.js';
 import { ARCHIVED_TABLES } from '../_lib/db-archive-tables.js';
@@ -477,6 +477,38 @@ export function summarizeArchiveRun(tables) {
 	};
 }
 
+// Where the next tick's cold-table archive starts. A tick that runs out of
+// budget leaves the rest of ARCHIVED_TABLES skipped; without a cursor the next
+// tick started from the top again, so the tables at the end of the list were
+// never pruned while the first few ate every tick.
+const ARCHIVE_CURSOR_KEY = 'db-retention:archive-cursor';
+const ARCHIVE_CURSOR_TTL_S = 7 * 86_400;
+
+/**
+ * ARCHIVED_TABLES rotated to start at `startTable` (wrapping around), or in the
+ * declared order when there is no cursor or it names a table no longer listed.
+ * Pure, exported for tests.
+ * @template {{table: string}} T
+ * @param {T[]} specs
+ * @param {string|null|undefined} startTable
+ * @returns {T[]}
+ */
+export function archiveOrder(specs, startTable) {
+	const i = startTable ? specs.findIndex((s) => s.table === startTable) : -1;
+	return i <= 0 ? [...specs] : [...specs.slice(i), ...specs.slice(0, i)];
+}
+
+/**
+ * The table the next tick should start from: the first one this tick skipped
+ * on its time budget, or null when every table got its turn. Pure, exported
+ * for tests.
+ * @param {Array<{table: string, skipped?: string|null}>} tables
+ * @returns {string|null}
+ */
+export function nextArchiveStart(tables) {
+	return tables.find((t) => t.skipped === 'time_budget')?.table ?? null;
+}
+
 /**
  * G. Archive-then-prune the large append-only tables. A row is deleted only
  * after its gzip NDJSON part and manifest are verified in the archive bucket;
@@ -490,7 +522,8 @@ async function archiveColdTables(startedMs, { store, runId }) {
 	if (process.env.DB_ARCHIVE_ENABLED === '0') return { enabled: false, tables: [] };
 	const deadlineMs = startedMs + ARCHIVE_BUDGET_MS;
 	const tables = [];
-	for (const spec of ARCHIVED_TABLES) {
+	const cursor = await cacheGet(ARCHIVE_CURSOR_KEY).catch(() => null);
+	for (const spec of archiveOrder(ARCHIVED_TABLES, cursor?.table)) {
 		if (Date.now() >= deadlineMs) {
 			tables.push({ table: spec.table, skipped: 'time_budget' });
 			continue;
@@ -517,6 +550,7 @@ async function archiveColdTables(startedMs, { store, runId }) {
 			tables.push({ table: spec.table, skipped: `error: ${String(err?.message || err).slice(0, 160)}` });
 		}
 	}
+	await cacheSet(ARCHIVE_CURSOR_KEY, { table: nextArchiveStart(tables) }, ARCHIVE_CURSOR_TTL_S).catch(() => {});
 	return { enabled: true, tables };
 }
 

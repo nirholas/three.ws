@@ -358,3 +358,11 @@ error) and `idle` (tables that ran with nothing past their window). The cold-tab
 archive runs right after the firehose passes, before the time-series, audit and
 regen steps, so a slow earlier step cannot starve it. If every table is skipped on
 `time_budget`, the cron raises the `db:archive-starved` ops alert.
+
+A table skipped on `time_budget` is not starved forever: the cold-table archive keeps
+a cursor in the shared cache (`db-retention:archive-cursor`) naming the first table
+the last tick skipped, and the next tick starts there and wraps around
+`ARCHIVED_TABLES`. Before the cursor, the tables at the end of the list
+(`x402_self_facilitator_log`, `usage_events` and the rest) were skipped on every
+tick while the first few used the whole budget. Deleting the key only resets the
+walk to the declared order.
