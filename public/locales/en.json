@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "Can I use the models commercially?",
 		"cancel": "Cancel",
 		"chain_steps_in_workflows": "Chain steps in Workflows",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "Pick the objects",
+				"todo": "Draw a box around each object you want, then run it again.",
+				"what": "The tool found more objects than it can tell apart."
+			},
+			"archive_unavailable": {
+				"title": "The archive did not load",
+				"todo": "Try again in {{wait}}.",
+				"what": "The archive of finished models could not be read just now."
+			},
+			"backend_image_only": {
+				"title": "This engine needs a photo",
+				"todo": "Add a photo, or switch to a text engine.",
+				"what": "The engine you picked builds models from a reference image."
+			},
+			"backend_text_only": {
+				"title": "This engine works from text",
+				"todo": "Remove the photo, or switch to a photo engine.",
+				"what": "The engine you picked makes models from a text prompt, not from a photo."
+			},
+			"bad_image": {
+				"title": "Check the image",
+				"todo": "Use a PNG, JPEG or WebP photo and try again.",
+				"what": "That image could not be used."
+			},
+			"bad_image_url": {
+				"title": "Could not use that photo",
+				"todo": "Add the photo again, then retry.",
+				"what": "The photo link is not one Forge can open."
+			},
+			"bad_photo": {
+				"title": "Could not read that photo",
+				"todo": "Use a JPG, PNG or WebP photo that is publicly reachable, then try again.",
+				"what": "The 3D engine could not open this photo."
+			},
+			"batch_busy": {
+				"title": "An item is starting",
+				"todo": "Try again in {{wait}}.",
+				"what": "One item of this batch is starting right now, so it cannot be changed this second."
+			},
+			"batch_in_progress": {
+				"title": "A batch is already running",
+				"todo": "Let it finish, or cancel the items that have not started, then start another.",
+				"what": "You already have a batch in progress, and only one runs at a time."
+			},
+			"batch_not_found": {
+				"title": "This batch is no longer available",
+				"todo": "Start it again. Finished models are saved to your gallery automatically.",
+				"what": "Forge no longer has a record of this batch."
+			},
+			"batch_unavailable": {
+				"title": "Batches are unavailable",
+				"todo": "Generate one model at a time, or try the batch again in {{wait}}. Your prompts are kept.",
+				"what": "The batch queue is not taking work right now, so nothing was started."
+			},
+			"billing": {
+				"title": "Generation is paused",
+				"todo": "Try again in a few minutes, or switch to another engine.",
+				"what": "A provider Forge relies on is not taking new work from us right now."
+			},
+			"blocked_by_safety_review": {
+				"title": "This model cannot be shared",
+				"todo": "Keep it private. If you think this is a mistake, contact support with the model link.",
+				"what": "This model did not pass our content review, so it cannot be public or shared by link."
+			},
+			"busy": {
+				"title": "The engine is busy",
+				"todo": "Try again in {{wait}}.",
+				"what": "The engine for this edit is working on other jobs."
+			},
+			"content_blocked": {
+				"title": "This line was flagged",
+				"todo": "Rephrase it or remove the line.",
+				"what": "The content check flagged this description, so it cannot be generated."
+			},
+			"content_refused": {
+				"title": "The provider refused this request",
+				"todo": "Reword the prompt or use a different image, then try again.",
+				"what": "The provider behind the engine you picked declined this prompt or image on content grounds. Nothing was charged by Forge."
+			},
+			"daily_limit_reached": {
+				"title": "Daily limit reached",
+				"todo": "The limit resets {{reset}}. Finished models stay in your gallery meanwhile.",
+				"what": "You have used all of today’s generations on this account."
+			},
+			"db_unavailable": {
+				"title": "Forge is briefly unavailable",
+				"todo": "Try again in {{wait}}.",
+				"what": "The model library is recovering."
+			},
+			"delete_failed": {
+				"title": "Could not delete the model",
+				"todo": "Try again in a moment.",
+				"what": "The delete did not go through. The model is unchanged."
+			},
+			"detect_failed": {
+				"title": "Object detection did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The object detection engine could not finish this model. Your original model is unchanged."
+			},
+			"download_failed": {
+				"title": "Download did not start",
+				"todo": "Try again. If it keeps failing, open the model and use your browser to save it.",
+				"what": "Forge could not prepare the file for download."
+			},
+			"duplicate": {
+				"title": "Two lines are the same",
+				"todo": "Remove one of them, or change one so they differ.",
+				"what": "Another line in this batch asks for exactly the same model."
+			},
+			"empty": {
+				"title": "This line is empty",
+				"todo": "Describe one subject, or remove the line.",
+				"what": "The line has no description and no photo."
+			},
+			"forge_full": {
+				"title": "The line is full",
+				"todo": "Try again in {{wait}}, or upload a photo to skip the image step.",
+				"what": "Too many generations are already waiting for the image step."
+			},
+			"forge_queued": {
+				"title": "You are in line",
+				"todo": "Try again in {{wait}}.",
+				"what": "Your generation is waiting behind others for the image step."
+			},
+			"forge_yielding": {
+				"title": "Background generation is paused",
+				"todo": "Try again in {{wait}}.",
+				"what": "People are waiting for the image step, so background jobs hold back."
+			},
+			"forged_feed_error": {
+				"title": "The model feed did not load",
+				"todo": "Reload in a minute.",
+				"what": "Forge hit an unexpected error. Nothing you did caused it."
+			},
+			"free_lane_unavailable": {
+				"title": "The free engines are busy",
+				"todo": "Forge retries in {{wait}}, or you can switch to another engine now.",
+				"what": "Every free 3D engine is briefly unavailable."
+			},
+			"gameready_failed": {
+				"title": "Game-ready did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The game-ready engine could not finish this model. Your original model is unchanged."
+			},
+			"gameready_source_unreadable": {
+				"title": "Could not read the model",
+				"todo": "Check again in a moment, since the export retries on its own. If it keeps failing, open the model from your gallery and export it again.",
+				"what": "Game-ready export could not open the model file it was given."
+			},
+			"generation_failed": {
+				"title": "Generation did not finish",
+				"todo": "Try again, or try a simpler single-subject prompt or a clearer photo.",
+				"what": "The 3D engine could not finish this model."
+			},
+			"generation_unavailable": {
+				"title": "Generation is briefly unavailable",
+				"todo": "Try again in {{wait}}. Your prompt and settings are kept.",
+				"what": "No engine can take this generation right now."
+			},
+			"holopart_failed": {
+				"title": "Part completion did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The part completion engine could not finish this model. Your original model is unchanged."
+			},
+			"holopart_status_failed": {
+				"title": "Lost track of part completion",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this part completion job. Your original model is unchanged."
+			},
+			"idempotency_in_progress": {
+				"title": "Already working on it",
+				"todo": "Wait {{wait}} for it to finish rather than sending it again.",
+				"what": "This exact request is already running."
+			},
+			"image_fetch_failed": {
+				"title": "Could not open the image",
+				"todo": "Add the photo again, or try a different one.",
+				"what": "Forge could not download the image it was given."
+			},
+			"image_not_usable": {
+				"title": "That photo may not work well",
+				"todo": "Try one clear photo of a single object on a plain background, or press Generate anyway.",
+				"what": "The photo check thinks this image will not make a good 3D model."
+			},
+			"image_too_large": {
+				"title": "That image is too large",
+				"todo": "Use a smaller photo (under 10 MB) and try again.",
+				"what": "The image is bigger than the engine accepts."
+			},
+			"instruction_too_long": {
+				"title": "Shorten the instruction",
+				"todo": "Keep it under 500 characters.",
+				"what": "The edit instruction is longer than the engine accepts."
+			},
+			"insufficient_credits": {
+				"title": "Not enough credits",
+				"todo": "Top up your credits, or switch to a free engine or a lower quality.",
+				"what": "The account paying for this generation does not have enough credit left."
+			},
+			"insufficient_scope": {
+				"title": "This key cannot do that",
+				"todo": "Create a key with the needed permission on your account page, or sign in instead.",
+				"what": "The API key used here does not have permission for this action."
+			},
+			"internal_error": {
+				"title": "Something broke on our side",
+				"todo": "Try again in a minute. If it keeps happening, contact support and quote the reference below.",
+				"what": "Forge hit an unexpected error. Nothing you did caused it."
+			},
+			"invalid_api_key": {
+				"title": "That API key was not accepted",
+				"todo": "Create a new key on your account page, or sign in and use Forge in the browser.",
+				"what": "The three.ws API key sent with this request is not valid."
+			},
+			"invalid_backend": {
+				"title": "Forge could not send that request",
+				"todo": "Reload the page and try again. Your prompt and settings are kept.",
+				"what": "The engine this page asked for does not exist any more."
+			},
+			"invalid_board": {
+				"title": "That board does not exist",
+				"todo": "Open the event page and pick a board from there.",
+				"what": "The leaderboard in this link is not part of the event."
+			},
+			"invalid_boxes": {
+				"title": "Check the boxes",
+				"todo": "Redraw the boxes, then run it again.",
+				"what": "One of the boxes drawn on the image is not valid."
+			},
+			"invalid_content_type": {
+				"title": "That file type is not supported",
+				"todo": "Save the image in one of those formats and add it again.",
+				"what": "Forge accepts PNG, JPEG and WebP images."
+			},
+			"invalid_fill_other_sides": {
+				"title": "Use one photo for this option",
+				"todo": "Keep one photo, or turn that option off.",
+				"what": "Filling in the other sides works from a single photo."
+			},
+			"invalid_formats": {
+				"title": "Pick export formats",
+				"todo": "Choose from the formats listed, then export again.",
+				"what": "One of the chosen export formats is not supported."
+			},
+			"invalid_image": {
+				"title": "Check the image",
+				"todo": "Use a PNG, JPEG or WebP photo and try again.",
+				"what": "That image could not be used."
+			},
+			"invalid_image_dimensions": {
+				"title": "That photo has too many pixels",
+				"todo": "Resize it, add it again, and generate. Your prompt and other photos are kept.",
+				"what": "The photo is larger on one side than Forge can read."
+			},
+			"invalid_image_type": {
+				"title": "That file is not an image Forge can read",
+				"todo": "Replace that photo and generate again. Your prompt and other photos are kept.",
+				"what": "Forge reads PNG, JPEG and WebP photos."
+			},
+			"invalid_image_url": {
+				"title": "Could not use that photo",
+				"todo": "Add the photo again, then retry.",
+				"what": "The photo link this request used is not one Forge can open."
+			},
+			"invalid_image_urls": {
+				"title": "Could not use those photos",
+				"todo": "Remove the photos and add them again, then retry.",
+				"what": "One or more photo links in this request are not ones Forge can open."
+			},
+			"invalid_item": {
+				"title": "Check the batch",
+				"todo": "Fix or remove that prompt, then start the batch again.",
+				"what": "One of the prompts in this batch is empty or too long."
+			},
+			"invalid_items": {
+				"title": "Fix the batch before starting",
+				"todo": "Fix or remove the lines marked in the list, then start the batch again.",
+				"what": "Some lines in this batch need fixing, so nothing was started."
+			},
+			"invalid_job": {
+				"title": "This job is no longer available",
+				"todo": "Start it again. Finished models are saved to your gallery automatically.",
+				"what": "Forge no longer has a record of this job, so it cannot be checked or resumed."
+			},
+			"invalid_key": {
+				"title": "Your API key was rejected",
+				"todo": "Check the key, paste it again, or switch to a free engine.",
+				"what": "The provider did not accept the API key you added."
+			},
+			"invalid_kit": {
+				"title": "Check the scene kit",
+				"todo": "Fix the object marked in the list, then build the kit again.",
+				"what": "The kit has an object with no name or a size Forge cannot build, or the scene idea is too short."
+			},
+			"invalid_max_objects": {
+				"title": "Check the object count",
+				"todo": "Pick a number between 1 and 12.",
+				"what": "The number of objects to find is out of range."
+			},
+			"invalid_num_gaussians": {
+				"title": "Check the detail level",
+				"todo": "Pick one of the listed detail levels.",
+				"what": "The splat detail setting is out of range."
+			},
+			"invalid_options": {
+				"title": "Check your settings",
+				"todo": "Reset the advanced settings, or pick another value.",
+				"what": "One of the advanced settings has a value this engine does not accept."
+			},
+			"invalid_prompt": {
+				"title": "Check your prompt",
+				"todo": "Describe one subject in up to 1000 characters.",
+				"what": "The prompt is empty or too long for this engine."
+			},
+			"invalid_seed": {
+				"title": "Check the seed",
+				"todo": "Enter a different seed or clear the field.",
+				"what": "The seed must be a whole number of zero or more."
+			},
+			"invalid_size": {
+				"title": "That file is too large",
+				"todo": "Use a photo under 8 MB and add it again.",
+				"what": "The photo is bigger than Forge accepts."
+			},
+			"invalid_tags": {
+				"title": "Check the tags",
+				"todo": "Use short tags of letters, numbers and dashes.",
+				"what": "One of the tags is too long or uses characters Forge does not allow."
+			},
+			"invalid_title": {
+				"title": "Check the name",
+				"todo": "Shorten the name, or leave it empty to name the model after its prompt again.",
+				"what": "A model name can be at most 120 characters."
+			},
+			"invalid_view_labels": {
+				"title": "Check the photo angles",
+				"todo": "Set one angle per photo, or clear the labels.",
+				"what": "The angle labels do not match the photos added."
+			},
+			"job_lost": {
+				"title": "The scene job was lost",
+				"todo": "Start it again.",
+				"what": "The scene job was lost when its GPU restarted. Your allowance was not used."
+			},
+			"job_not_found": {
+				"title": "This result is no longer stored",
+				"todo": "Start it again. Finished models are saved to your gallery automatically.",
+				"what": "Forge no longer has this optimized model."
+			},
+			"lane_offline": {
+				"title": "This engine is offline",
+				"todo": "Switch to another engine. Your photos and settings are kept.",
+				"what": "The engine you picked cannot be reached, and retrying will not bring it back."
+			},
+			"lane_unavailable": {
+				"title": "This engine is unavailable",
+				"todo": "Switch to another engine, or try again in {{wait}}.",
+				"what": "The engine you picked cannot take new jobs right now."
+			},
+			"llm_failed": {
+				"title": "Prompt help did not finish",
+				"todo": "Try again, or generate with your prompt as written.",
+				"what": "The writing assistant could not improve this prompt."
+			},
+			"llm_unavailable": {
+				"title": "Prompt help is unavailable",
+				"todo": "Generate with your prompt as written. It works without the assistant.",
+				"what": "The writing assistant that improves prompts is down right now."
+			},
+			"mesh_too_large": {
+				"title": "Model too large to optimize",
+				"todo": "Use Low-poly for large files, or a smaller model.",
+				"what": "The model is bigger than Optimize accepts."
+			},
+			"missing_batch": {
+				"title": "Forge could not send that request",
+				"todo": "Reload the page and try again. Your prompt and settings are kept.",
+				"what": "The server did not accept the request this page sent, which usually means the page is out of date."
+			},
+			"missing_instruction": {
+				"title": "Say what to change",
+				"todo": "Describe the change you want, then try again.",
+				"what": "There is no instruction for this edit."
+			},
+			"missing_items": {
+				"title": "Add prompts to the batch",
+				"todo": "Add at least one prompt, then start the batch.",
+				"what": "The batch has nothing in it."
+			},
+			"missing_sketch": {
+				"title": "Add your sketch",
+				"todo": "Upload a drawing, then generate again.",
+				"what": "Sketch to 3D needs a drawing to work from."
+			},
+			"model_removed": {
+				"title": "This model was removed",
+				"todo": "Generate it again to get a new one. Your prompt and settings are kept.",
+				"what": "The model this job made has been removed, so it can no longer be opened."
+			},
+			"model_too_large": {
+				"title": "That model is too large to export",
+				"todo": "Optimize the model first to reduce its size, then export again.",
+				"what": "The model is bigger than this export accepts."
+			},
+			"model_unavailable": {
+				"title": "Could not open the model",
+				"todo": "Open the model again from your gallery, then run the tool again.",
+				"what": "Forge could not download this model to export it."
+			},
+			"motion_failed": {
+				"title": "Motion did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The motion engine could not finish this model. Your original model is unchanged."
+			},
+			"motion_offline": {
+				"title": "Motion is offline",
+				"todo": "Come back later. Your model and prompt are kept.",
+				"what": "The motion generator is switched off right now, so nothing was sent. Nothing was used from your allowance."
+			},
+			"motion_worker_unavailable": {
+				"title": "Motion is not taking jobs",
+				"todo": "Try again in {{wait}}.",
+				"what": "The motion GPU is not taking jobs right now. Nothing was used from your allowance."
+			},
+			"needs_key": {
+				"title": "This engine needs your API key",
+				"todo": "Add your key for that provider, or switch to a free engine.",
+				"what": "The engine you picked runs on your own account with its provider."
+			},
+			"network": {
+				"title": "No connection",
+				"todo": "Check your connection, then try again. Your prompt and settings are kept.",
+				"what": "Your browser could not reach Forge."
+			},
+			"nim_auth": {
+				"title": "The engine refused the job",
+				"todo": "Switch to another engine, or try again later.",
+				"what": "The NVIDIA engine did not accept our request."
+			},
+			"nim_bad_artifact": {
+				"title": "Generation did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The generation engine could not finish this model. Your original model is unchanged."
+			},
+			"nim_bad_response": {
+				"title": "Generation did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The generation engine could not finish this model. Your original model is unchanged."
+			},
+			"nim_busy": {
+				"title": "The engine is busy",
+				"todo": "Try again in {{wait}}, or switch to another engine now.",
+				"what": "The engine you picked is working on other people’s jobs right now. This is demand, not your quota."
+			},
+			"nim_empty": {
+				"title": "Generation did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The generation engine could not finish this model. Your original model is unchanged."
+			},
+			"nim_error": {
+				"title": "Generation did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The generation engine could not finish this model. Your original model is unchanged."
+			},
+			"nim_no_artifact": {
+				"title": "Generation did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The generation engine could not finish this model. Your original model is unchanged."
+			},
+			"nim_timeout": {
+				"title": "The engine took too long",
+				"todo": "Try again in {{wait}}. It starts much faster once it is awake.",
+				"what": "The engine did not finish within two minutes. A large model can be slow on its first request after it has been idle."
+			},
+			"nim_unreachable": {
+				"title": "Could not reach the engine",
+				"todo": "Try again in {{wait}}, or switch to another engine now.",
+				"what": "The engine you picked did not answer, so nothing was started."
+			},
+			"no_event": {
+				"title": "No event right now",
+				"todo": "Check back later, or keep making models in the meantime.",
+				"what": "There is no Forge event running at the moment."
+			},
+			"no_image": {
+				"title": "Add a photo",
+				"todo": "Add a photo, then try again.",
+				"what": "This engine needs a photo to work from."
+			},
+			"no_objects_found": {
+				"title": "No objects found",
+				"todo": "Try an image with clearly separated objects, or draw boxes around them.",
+				"what": "The scene tool did not find separate objects in this image."
+			},
+			"no_prompt": {
+				"title": "Add a prompt",
+				"todo": "Describe what you want to make, then try again.",
+				"what": "There is no prompt to work from."
+			},
+			"not_cancellable": {
+				"title": "That item cannot be cancelled",
+				"todo": "Let it finish. It lands in your gallery when it does.",
+				"what": "The item is already on the GPU or finished. Only items that have not started can be cancelled."
+			},
+			"not_found": {
+				"title": "That model is not available",
+				"todo": "Check the link, or open a model from your gallery instead.",
+				"what": "This model does not exist any more, or it was never public."
+			},
+			"not_retryable": {
+				"title": "That item cannot be retried",
+				"todo": "Fix the request and start a new batch.",
+				"what": "Only an item that failed for a temporary reason can be retried as it is."
+			},
+			"not_votable": {
+				"title": "Voting is closed for this model",
+				"todo": "Browse the current entries instead.",
+				"what": "This model is not part of a vote right now."
+			},
+			"nothing_found": {
+				"title": "Nothing to lift out",
+				"todo": "Try a photo with clearly separated objects, or draw a box around each one you want.",
+				"what": "The photo has no separate object the tool could turn into a 3D model. Your allowance was not used."
+			},
+			"out_of_memory": {
+				"title": "That photo was too much for the engine",
+				"todo": "Try again with fewer objects, or a photo with less in it.",
+				"what": "The GPU ran out of memory on this photo. Your allowance was not used."
+			},
+			"own_comment": {
+				"title": "That is your own comment",
+				"todo": "Delete the comment instead if you no longer want it shown.",
+				"what": "Reports are for other people’s comments, so this one cannot be reported."
+			},
+			"payload_too_large": {
+				"title": "That file is too large",
+				"todo": "Use a smaller file and try again.",
+				"what": "The upload is bigger than Forge accepts."
+			},
+			"payment_already_used": {
+				"title": "That payment could not be used",
+				"todo": "Pay again to continue. Nothing was charged for this attempt.",
+				"what": "That $THREE payment was already used for another generation."
+			},
+			"payment_expired": {
+				"title": "That payment could not be used",
+				"todo": "Pay again to continue. Nothing was charged for this attempt.",
+				"what": "The $THREE payment sent with this request has expired."
+			},
+			"payment_invalid": {
+				"title": "That payment could not be used",
+				"todo": "Pay again to continue. Nothing was charged for this attempt.",
+				"what": "The $THREE payment sent with this request could not be verified."
+			},
+			"payment_settling": {
+				"title": "Your payment is safe",
+				"todo": "Keep this page open and try again in {{wait}}. If that generation failed, the retry is free.",
+				"what": "The $THREE payment is still tied to a High generation that is running or just failed."
+			},
+			"presign_failed": {
+				"title": "Upload could not start",
+				"todo": "Press Retry on the photo in a moment. The photo is kept, so there is no need to add it again.",
+				"what": "Forge could not prepare a place to store your photo."
+			},
+			"prompt_too_short": {
+				"title": "Add a few more words",
+				"todo": "Write at least a few words about the subject.",
+				"what": "The prompt is too short to improve."
+			},
+			"provider_busy": {
+				"title": "The free engines are busy",
+				"todo": "Forge retries in {{wait}}, or you can switch to another engine now.",
+				"what": "The free 3D engines are at capacity right now. This is demand, not your quota."
+			},
+			"provider_error": {
+				"title": "The edit did not finish",
+				"todo": "Try again, or reword the instruction more simply.",
+				"what": "The engine could not apply this edit. Your original model is unchanged."
+			},
+			"provider_unavailable": {
+				"title": "Your provider is not responding",
+				"todo": "Try again in {{wait}}, or switch to another engine now.",
+				"what": "The provider for the engine you picked did not answer, so nothing was started. Your key is fine."
+			},
+			"provider_unreachable": {
+				"title": "Could not reach the image engine",
+				"todo": "Try again in {{wait}}, or upload a photo to skip the image step.",
+				"what": "The service that paints the reference image did not answer."
+			},
+			"rate_limited": {
+				"title": "Slow down for a moment",
+				"todo": "Wait {{wait}} and try again. Your prompt and settings are kept.",
+				"what": "You have sent more requests than Forge can take right now."
+			},
+			"rate_limited_queued": {
+				"title": "You are in line",
+				"todo": "Forge picks it up in {{wait}}. Keep this page open.",
+				"what": "Your generation is waiting behind a few others for the image step."
+			},
+			"rate_limiter_unavailable": {
+				"title": "Generation is briefly unavailable",
+				"todo": "Try again in {{wait}}. You can keep refining the model on screen meanwhile.",
+				"what": "The service that keeps generation fair is down, so Forge is not starting new paid jobs."
+			},
+			"region_restricted": {
+				"title": "Not available in your region",
+				"todo": "Use the default engine, which works everywhere. Your prompt is kept.",
+				"what": "This engine’s model licence does not cover your region."
+			},
+			"rejected": {
+				"title": "Comment not posted",
+				"todo": "Edit the comment and post it again.",
+				"what": "That comment did not pass our content checks."
+			},
+			"rembg_failed": {
+				"title": "Background removal did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The background removal engine could not finish this model. Your original model is unchanged."
+			},
+			"rembg_status_failed": {
+				"title": "Lost track of background removal",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this background removal job. Your original model is unchanged."
+			},
+			"remesh_failed": {
+				"title": "Optimize did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The optimize engine could not finish this model. Your original model is unchanged."
+			},
+			"remesh_status_failed": {
+				"title": "Lost track of optimize",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this optimize job. Your original model is unchanged."
+			},
+			"rig_failed": {
+				"title": "Auto-rig did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The auto-rig engine could not finish this model. Your original model is unchanged."
+			},
+			"rig_offline": {
+				"title": "Auto-rig is offline",
+				"todo": "Your model is unchanged and this did not count against your rig allowance. Come back later, or download the model and rig it in another tool.",
+				"what": "The rigging worker cannot be reached, and trying again will not help until it is back."
+			},
+			"rig_unconfigured": {
+				"title": "Not available on this site right now",
+				"todo": "Download the model and rig it in another tool for now.",
+				"what": "Auto-rigging is switched off on this deployment."
+			},
+			"rigged_model": {
+				"title": "This model is rigged",
+				"todo": "Use Triangle, which keeps the rig and skin.",
+				"what": "Quad and Low-poly rebuild the surface, which would drop the skeleton."
+			},
+			"sam3d_failed": {
+				"title": "Scene objects did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The scene objects engine could not finish this model. Your original model is unchanged."
+			},
+			"sam3d_status_failed": {
+				"title": "Lost track of scene objects",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this scene objects job. Your original model is unchanged."
+			},
+			"segment_failed": {
+				"title": "Split into parts did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The split into parts engine could not finish this model. Your original model is unchanged."
+			},
+			"segment_status_failed": {
+				"title": "Lost track of split into parts",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this split into parts job. Your original model is unchanged."
+			},
+			"service_unavailable": {
+				"title": "Forge is briefly unavailable",
+				"todo": "Try again in {{wait}}. Nothing you did caused this.",
+				"what": "A service Forge depends on is recovering."
+			},
+			"sign_in_required": {
+				"title": "Sign in to continue",
+				"todo": "Sign in and you come straight back here, with your prompt and settings kept.",
+				"what": "This needs a free three.ws account."
+			},
+			"splat_worker_unavailable": {
+				"title": "Splat is not taking jobs",
+				"todo": "Try again in {{wait}}.",
+				"what": "The splat GPU is not taking jobs right now. This attempt did not count against your hourly limit."
+			},
+			"standings_unavailable": {
+				"title": "Leaderboard unavailable",
+				"todo": "Try again in {{wait}}.",
+				"what": "The leaderboard could not be read just now."
+			},
+			"storage_unavailable": {
+				"title": "Generation is paused",
+				"todo": "Try again in {{wait}}. Models already made still open from the gallery.",
+				"what": "Our model storage is recovering, so Forge cannot save new models or photos right now."
+			},
+			"store_unavailable": {
+				"title": "Could not save that right now",
+				"todo": "Try again in a minute. Nothing was changed.",
+				"what": "Our storage did not accept the request."
+			},
+			"stylize_failed": {
+				"title": "Stylize did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The stylize engine could not finish this model. Your original model is unchanged."
+			},
+			"stylize_status_failed": {
+				"title": "Lost track of stylize",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this stylize job. Your original model is unchanged."
+			},
+			"three_hold_required": {
+				"title": "High quality is a $THREE holder perk",
+				"todo": "Hold $THREE, pay for this one generation, or switch to Draft or Standard.",
+				"what": "High-quality generation is open to $THREE holders or as a pay-per-use."
+			},
+			"timeout": {
+				"title": "That took too long",
+				"todo": "Try again. Shorter instructions finish faster.",
+				"what": "The engine did not answer in time. Your original model is unchanged."
+			},
+			"too_long": {
+				"title": "Shorten this line",
+				"todo": "Keep it to 1000 characters.",
+				"what": "The description is longer than Forge accepts."
+			},
+			"too_many_items": {
+				"title": "Too many prompts",
+				"todo": "Split it into smaller batches of up to 8.",
+				"what": "The batch has more prompts than one run accepts."
+			},
+			"too_many_links": {
+				"title": "Too many links",
+				"todo": "Remove a link or two, then post it again.",
+				"what": "A comment can hold at most 3 links."
+			},
+			"too_many_objects": {
+				"title": "Too many objects",
+				"todo": "Pick fewer objects and run it again.",
+				"what": "This request asks for more objects than the tool handles at once."
+			},
+			"too_short": {
+				"title": "Add a few more words",
+				"todo": "Describe the subject in at least 3 characters.",
+				"what": "The description is too short to make a model from."
+			},
+			"triposplat_failed": {
+				"title": "Splat did not finish",
+				"todo": "Try again. If it fails twice, try a simpler model or a different tool.",
+				"what": "The splat engine could not finish this model. Your original model is unchanged."
+			},
+			"triposplat_status_failed": {
+				"title": "Lost track of splat",
+				"todo": "Wait a moment and run the tool again.",
+				"what": "Forge could not get the status of this splat job. Your original model is unchanged."
+			},
+			"unavailable_in_region": {
+				"title": "Not available in your region",
+				"todo": "Use another tool. Your model is unchanged.",
+				"what": "This tool’s model licence does not cover your region."
+			},
+			"unconfigured": {
+				"title": "Not available on this site right now",
+				"todo": "Use a different engine or tool. This one will come back when the team turns it on.",
+				"what": "This engine or tool is switched off on this deployment."
+			},
+			"unknown_error": {
+				"title": "Something went wrong",
+				"todo": "Try again. If it keeps happening, contact support and quote the reference below.",
+				"what": "Forge hit an error it does not have a description for yet."
+			},
+			"unknown_event": {
+				"title": "That event does not exist",
+				"todo": "Open the events list and pick one from there.",
+				"what": "Forge has no event with this name."
+			},
+			"unsupported_mesh_format": {
+				"title": "This tool could not read the model",
+				"todo": "Open the model again from your gallery, then run the tool again.",
+				"what": "The model file this tool was given is not one it can open."
+			},
+			"update_failed": {
+				"title": "Could not save that change",
+				"todo": "Try again in a moment.",
+				"what": "The change did not save. Nothing was changed."
+			},
+			"upload_rejected": {
+				"title": "Upload did not finish",
+				"todo": "Press Retry on the photo. The photo is kept, so there is no need to add it again.",
+				"what": "The photo did not reach our storage. The connection may have dropped, or storage turned it away."
+			},
+			"upload_short": {
+				"network": "No connection. Press Retry when back online.",
+				"payload_too_large": "Too large to upload. Use a smaller photo.",
+				"presign_failed": "Upload did not start. Press Retry.",
+				"rate_limited": "Too many uploads. Wait a moment.",
+				"storage_unavailable": "Uploads paused. Try again soon.",
+				"unconfigured": "Uploads are off on this site.",
+				"upload_rejected": "Upload did not finish. Press Retry.",
+				"upload_timeout": "Upload timed out. Press Retry."
+			},
+			"upload_timeout": {
+				"title": "Upload timed out",
+				"todo": "Press Retry on the photo, ideally on a faster connection. The photo is kept.",
+				"what": "The photo was still uploading after two minutes, so Forge stopped waiting."
+			},
+			"url_blocked": {
+				"title": "That link cannot be opened",
+				"todo": "Save the image to your device and add it from there.",
+				"what": "Forge only fetches public http or https addresses."
+			},
+			"url_not_image": {
+				"title": "That link is not an image",
+				"todo": "Copy the image address itself (right-click the picture), or save the picture and add it.",
+				"what": "Forge found no photo at that address."
+			},
+			"url_too_large": {
+				"title": "That image is too large to fetch",
+				"todo": "Save it to your device and add it from there; large photos are shrunk for you.",
+				"what": "Forge fetches images up to 25 MB from a link."
+			},
+			"url_unreachable": {
+				"title": "Could not fetch that link",
+				"todo": "Check the link opens in your browser, or save the image and add it from there.",
+				"what": "The site did not send an image back."
+			},
+			"vote_network_cap": {
+				"title": "Vote limit reached on this network",
+				"todo": "Vote on other entries, or try again from a different network.",
+				"what": "This network has already cast the most votes allowed on this model, so your vote was not counted."
+			},
+			"voting_closed": {
+				"title": "Voting has closed",
+				"todo": "See the final standings, or vote on a board that is still open.",
+				"what": "This board no longer accepts votes or vote removals."
+			},
+			"voting_not_open": {
+				"title": "Voting has not opened",
+				"todo": "Come back when voting opens.",
+				"what": "This board does not accept votes yet."
+			},
+			"worker_cold": {
+				"title": "The 3D engine was still waking up",
+				"todo": "Try again now. Once it is awake it starts much faster.",
+				"what": "The model behind this tool was starting up and did not finish loading in time. Your allowance was not used."
+			},
+			"worker_error": {
+				"title": "Scene objects did not finish",
+				"todo": "Try again. If it fails twice, try a different photo.",
+				"what": "The 3D engine hit an error while rebuilding the objects in this photo. Your allowance was not used."
+			},
+			"worker_unavailable": {
+				"title": "The 3D engine could not start",
+				"todo": "Try again in {{wait}}.",
+				"what": "The model behind this tool could not load on its GPU just now. Your allowance was not used."
+			}
+		},
 		"scene_kit_from_one_idea": "Scene kit from one idea",
 		"choose_from_photos": "Choose <strong>From photos</strong>.",
 		"cinema_mode_fullscreen_turnt_title": "Cinema mode: fullscreen turntable for recording (F)",
@@ -9544,6 +10406,23 @@
 			"engine_pixal3d": "Match my photo",
 			"engine_text_only_title": "This engine generates from text prompts only. Clear the reference views to use it.",
 			"enhance": "Enhance",
+			"err_reset_at": "at {{time}} UTC",
+			"err_reset_at_in": "at {{time}} UTC (in {{wait}})",
+			"err_reset_in": "in {{wait}}",
+			"err_reset_midnight": "at midnight UTC",
+			"err_wait_hours": {
+				"one": "about {{count}} hour",
+				"other": "about {{count}} hours"
+			},
+			"err_wait_minutes": {
+				"one": "about {{count}} minute",
+				"other": "about {{count}} minutes"
+			},
+			"err_wait_seconds": {
+				"one": "about {{count}} second",
+				"other": "about {{count}} seconds"
+			},
+			"err_with_reference": "{{what}} {{todo}} Reference: {{reference}}.",
 			"error_lanes_arialabel": "Retry on another engine",
 			"error_title": "Generation failed",
 			"est_after_cap": "after {{cap}} min it finishes on the standard engine",

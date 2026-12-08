@@ -24,6 +24,14 @@
 //
 // tests/forge-error-copy.test.js extracts every code the server can emit (with
 // scripts/forge-error-codes.mjs) and fails when one has no entry here.
+//
+// Every title, what and todo is shown in the reader's language: each entry is
+// keyed in the locale catalogs under forge.errors.<code>, and the English here
+// is that key's source value. After adding or changing an entry, run
+// `npm run i18n:forge-errors -- --write` so public/locales/en.json carries it;
+// tests/forge-i18n-coverage.test.js fails until it does.
+
+import { t as ft, plural as fplural } from './forge-i18n.js';
 
 const SUPPORT_URL = '/support';
 
@@ -31,6 +39,7 @@ const SUPPORT_URL = '/support';
 // Families of codes that need the same answer. Each is still a full sentence
 // pair: grouping is about not saying the same thing five different ways.
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const SIGN_IN = {
 	title: 'Sign in to continue',
 	what: 'This needs a free three.ws account.',
@@ -39,6 +48,7 @@ const SIGN_IN = {
 	action: 'sign_in',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const PAGE_OUT_OF_DATE = {
 	title: 'Forge could not send that request',
 	what: 'The server did not accept the request this page sent, which usually means the page is out of date.',
@@ -47,6 +57,7 @@ const PAGE_OUT_OF_DATE = {
 	action: 'reload',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const MODEL_LINK_UNREADABLE = {
 	title: 'This tool could not read the model',
 	what: 'The model file this tool was given is not one it can open.',
@@ -55,6 +66,7 @@ const MODEL_LINK_UNREADABLE = {
 	action: 'reload',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const LOST_JOB = {
 	title: 'This job is no longer available',
 	what: 'Forge no longer has a record of this job, so it cannot be checked or resumed.',
@@ -63,6 +75,7 @@ const LOST_JOB = {
 	action: 'retry',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const UNCONFIGURED = {
 	title: 'Not available on this site right now',
 	what: 'This engine or tool is switched off on this deployment.',
@@ -71,6 +84,7 @@ const UNCONFIGURED = {
 	action: 'switch_engine',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const SERVER_FAULT = {
 	title: 'Something broke on our side',
 	what: 'Forge hit an unexpected error. Nothing you did caused it.',
@@ -81,6 +95,7 @@ const SERVER_FAULT = {
 	reference: true,
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const PAYMENT_RETRY = {
 	title: 'That payment could not be used',
 	what: 'The $THREE payment sent with this request could not be verified.',
@@ -89,6 +104,7 @@ const PAYMENT_RETRY = {
 	action: 'pay',
 };
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const NOT_FOUND = {
 	title: 'That model is not available',
 	what: 'This model does not exist any more, or it was never public.',
@@ -98,6 +114,7 @@ const NOT_FOUND = {
 };
 
 // A tool that edits a finished model (optimize, stylize, split, ...) failed.
+// i18n-exempt: builds the English source of one forge.errors.<code> entry per tool; copyField() translates the result.
 function toolFailed(tool) {
 	return {
 		title: `${tool} did not finish`,
@@ -110,6 +127,7 @@ function toolFailed(tool) {
 }
 
 // The job started, but checking on it failed.
+// i18n-exempt: builds the English source of one forge.errors.<code> entry per tool; copyField() translates the result.
 function toolLost(tool) {
 	return {
 		title: `Lost track of ${tool.toLowerCase()}`,
@@ -128,6 +146,7 @@ function badInput(title, what, todo) {
 
 // ── The map ─────────────────────────────────────────────────────────────────
 
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 export const FORGE_ERROR_COPY = Object.freeze({
 	// Account, access and payment
 	sign_in_required: SIGN_IN,
@@ -872,6 +891,7 @@ export const FORGE_ERROR_COPY = Object.freeze({
 
 // The answer for a code this map has never seen: honest that we do not know
 // what it means, still actionable, and carrying a reference support can trace.
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 export const UNKNOWN_ERROR = Object.freeze({
 	title: 'Something went wrong',
 	what: 'Forge hit an error it does not have a description for yet.',
@@ -880,6 +900,46 @@ export const UNKNOWN_ERROR = Object.freeze({
 	action: 'retry',
 	reference: true,
 });
+
+// ── Translation keys ────────────────────────────────────────────────────────
+// An entry is keyed by the first code that uses it, so a family (SIGN_IN answers
+// three codes) is one set of sentences for a translator, not three.
+
+const ENTRY_KEY = new Map([[UNKNOWN_ERROR, 'unknown_error']]);
+for (const [code, entry] of Object.entries(FORGE_ERROR_COPY)) {
+	if (!ENTRY_KEY.has(entry)) ENTRY_KEY.set(entry, code);
+}
+
+/** The fields of an entry a person reads, in the order they read them. */
+export const TRANSLATED_FIELDS = Object.freeze(['title', 'what', 'todo']);
+
+/** The catalog key prefix of a copy entry: forge.errors.<first code that uses it>. */
+export function errorCopyKey(entry) {
+	return `forge.errors.${ENTRY_KEY.get(entry)}`;
+}
+
+/** An entry's English as the catalog stores it: {wait} and {reset} become placeholders. */
+export function errorCopySource(text) {
+	return text.replace(/\{(wait|reset)\}/g, '{{$1}}');
+}
+
+/** Every catalog key this map needs and its English source value. */
+export function errorCopyCatalog() {
+	const out = {};
+	for (const [entry, code] of ENTRY_KEY) {
+		for (const field of TRANSLATED_FIELDS) {
+			if (typeof entry[field] === 'string') out[`forge.errors.${code}.${field}`] = errorCopySource(entry[field]);
+		}
+	}
+	for (const [code, text] of Object.entries(UPLOAD_SHORT)) out[`forge.errors.upload_short.${code}`] = text;
+	return out;
+}
+
+function copyField(entry, field, vars) {
+	const text = entry[field];
+	if (typeof text !== 'string') return text;
+	return ft(`${errorCopyKey(entry)}.${field}`, errorCopySource(text), vars);
+}
 
 // ── Safety screen for any server-provided text ──────────────────────────────
 
@@ -924,22 +984,24 @@ export function safeJobErrorText(text) {
 
 function humanWait(seconds) {
 	const s = Math.max(1, Math.round(seconds));
-	if (s < 60) return `about ${s} second${s === 1 ? '' : 's'}`;
+	if (s < 60) return fplural('forge.ui.err_wait_seconds', s, 'about {{count}} second', 'about {{count}} seconds');
 	const m = Math.round(s / 60);
-	if (m < 60) return `about ${m} minute${m === 1 ? '' : 's'}`;
+	if (m < 60) return fplural('forge.ui.err_wait_minutes', m, 'about {{count}} minute', 'about {{count}} minutes');
 	const h = Math.round(m / 60);
-	return `about ${h} hour${h === 1 ? '' : 's'}`;
+	return fplural('forge.ui.err_wait_hours', h, 'about {{count}} hour', 'about {{count}} hours');
 }
 
 function humanReset(resetAt, seconds) {
 	const at = resetAt ? new Date(resetAt) : null;
 	if (at && !Number.isNaN(at.getTime())) {
-		const hh = String(at.getUTCHours()).padStart(2, '0');
-		const mm = String(at.getUTCMinutes()).padStart(2, '0');
-		const rel = seconds > 0 ? ` (in ${humanWait(seconds)})` : '';
-		return `at ${hh}:${mm} UTC${rel}`;
+		const time = `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`;
+		return seconds > 0
+			? ft('forge.ui.err_reset_at_in', 'at {{time}} UTC (in {{wait}})', { time, wait: humanWait(seconds) })
+			: ft('forge.ui.err_reset_at', 'at {{time}} UTC', { time });
 	}
-	return seconds > 0 ? `in ${humanWait(seconds)}` : 'at midnight UTC';
+	return seconds > 0
+		? ft('forge.ui.err_reset_in', 'in {{wait}}', { wait: humanWait(seconds) })
+		: ft('forge.ui.err_reset_midnight', 'at midnight UTC');
 }
 
 function utcStamp(now) {
@@ -986,21 +1048,24 @@ export function describeForgeError({ status = 0, body = {}, retryAfter, now = Da
 	const wait =
 		serverWait > 0 ? Math.ceil(serverWait) : Number(retryAfter) > 0 ? Math.ceil(Number(retryAfter)) : entry.wait || null;
 
-	const fill = (s) =>
-		s.replace('{wait}', humanWait(wait || 30)).replace('{reset}', humanReset(data.reset_at, wait || 0));
-	const what = fill(entry.what);
-	let todo = fill(entry.todo);
+	const vars = { wait: humanWait(wait || 30), reset: humanReset(data.reset_at, wait || 0) };
+	const title = copyField(entry, 'title', vars);
+	const what = copyField(entry, 'what', vars);
+	let todo = copyField(entry, 'todo', vars);
 	if (entry.serverDetail && isSafeServerText(data.message)) todo = `${data.message.trim()} ${todo}`;
 
 	const ref = typeof data.ref === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(data.ref) ? data.ref : null;
+	// i18n-exempt: a support reference is quoted to support verbatim, so it reads the same in every language.
 	const reference = ref || `${code || 'unknown'}/${status || 'offline'} at ${utcStamp(now)}`;
 	const showReference = Boolean(entry.reference || ref || !known);
-	const message = showReference ? `${what} ${todo} Reference: ${reference}.` : `${what} ${todo}`;
+	const message = showReference
+		? ft('forge.ui.err_with_reference', '{{what}} {{todo}} Reference: {{reference}}.', { what, todo, reference })
+		: `${what} ${todo}`;
 
 	return {
 		code,
 		known,
-		title: entry.title,
+		title,
 		what,
 		todo,
 		message,
@@ -1049,6 +1114,7 @@ export function forgeJobFailedError(text, code = 'generation_failed') {
 // A photo slot is a small tile: it shows a short line, and the full sentence
 // pair goes to screen readers (and to `detail` for any caller with room).
 // Some generation titles read wrong on a photo, so uploads get their own.
+// i18n-exempt: the English source of forge.errors.* keys; copyField() and forgeUploadFailure() translate it, and npm run i18n:forge-errors keeps en.json in step.
 const UPLOAD_SHORT = {
 	storage_unavailable: 'Uploads paused. Try again soon.',
 	unconfigured: 'Uploads are off on this site.',
@@ -1065,7 +1131,8 @@ export function forgeUploadFailure(status, body = {}) {
 	const d = describeForgeError({ status, body });
 	const key = d.code && Object.hasOwn(UPLOAD_SHORT, d.code) ? d.code : status === 503 ? 'storage_unavailable' : null;
 	announceForgeError(d.title, d.message);
-	return { ok: false, message: key ? UPLOAD_SHORT[key] : d.title, detail: d.message, error: d };
+	const message = key ? ft(`forge.errors.upload_short.${key}`, UPLOAD_SHORT[key]) : d.title;
+	return { ok: false, message, detail: d.message, error: d };
 }
 
 /** An Error whose message is our own copy (a timeout, a client-side check). */

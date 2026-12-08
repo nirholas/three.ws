@@ -33,6 +33,8 @@ import {
 	formatPercent,
 	generateLabelText,
 } from '../src/forge-i18n.js';
+import { describeForgeError, forgeUploadFailure, errorCopyCatalog } from '../src/forge-errors.js';
+import { errorsDrift } from '../scripts/i18n-forge-errors.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -356,7 +358,7 @@ function bareEnglish(source) {
 }
 
 describe('Forge scripts write no copy around the bridge', () => {
-	it.each(['src/forge.js'])('%s sends every user-visible string through ft() or fplural()', (rel) => {
+	it.each(['src/forge.js', 'src/forge-errors.js'])('%s sends every user-visible string through ft() or fplural()', (rel) => {
 		expect(bareEnglish(read(rel))).toEqual([]);
 	});
 
@@ -479,5 +481,131 @@ describe('Forge falls back to English for a missing translation', () => {
 		expect(formatPercent(-1)).toBe('0%');
 		expect(formatPercent(undefined)).toBe('0%');
 		expect(formatUsd('soon')).toBe('$soon');
+	});
+});
+
+// Every error a Forge endpoint can return is shown from src/forge-errors.js. On
+// 2026-12-08 all 453 strings of that map (titles, what happened, what to do,
+// the upload toasts and the wait phrases) were bare English, so a reader in
+// Arabic or German was told what went wrong in English. The map is now the
+// English source of forge.errors.<code>.<field> keys.
+describe('Forge error copy reads in the reader language', () => {
+	afterEach(() => {
+		delete globalThis.threewsI18n;
+	});
+
+	// A runtime that knows only the given keys, interpolating as src/i18n.js does.
+	const runtime = (locale, table) => ({
+		getLocale: () => locale,
+		t: (key, vars = {}) =>
+			table[key] === undefined ? key : table[key].replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? '')),
+	});
+
+	it('en.json carries every key the error map needs, and none it dropped', () => {
+		const { want, missing, changed, stale } = errorsDrift(en);
+		expect(Object.keys(want).length).toBeGreaterThan(400);
+		expect({ missing, changed, stale }).toEqual({ missing: [], changed: [], stale: [] });
+	});
+
+	it('every error key resolves through the same lookup the page uses', () => {
+		for (const [key, value] of Object.entries(errorCopyCatalog())) expect(lookup(key)).toBe(value);
+	});
+
+	it('shows a translated title, explanation and next step when the locale has them', () => {
+		globalThis.threewsI18n = runtime('de', {
+			'forge.errors.rate_limited.title': 'Kurz durchatmen',
+			'forge.errors.rate_limited.what': 'Du hast mehr Anfragen gesendet, als Forge gerade annehmen kann.',
+			'forge.errors.rate_limited.todo': 'Warte {{wait}} und versuche es erneut.',
+			'forge.ui.err_wait_seconds.other': 'etwa {{count}} Sekunden',
+		});
+		const d = describeForgeError({ status: 429, body: { error: 'rate_limited', retry_after: 12 } });
+		expect(d.title).toBe('Kurz durchatmen');
+		expect(d.todo).toBe('Warte etwa 12 Sekunden und versuche es erneut.');
+		expect(d.message).toBe(
+			'Du hast mehr Anfragen gesendet, als Forge gerade annehmen kann. Warte etwa 12 Sekunden und versuche es erneut.',
+		);
+	});
+
+	it('falls back to the English entry, wait filled in, on a total miss', () => {
+		globalThis.threewsI18n = runtime('de', {});
+		const d = describeForgeError({ status: 429, body: { error: 'rate_limited', retry_after: 90 } });
+		expect(d.title).toBe('Slow down for a moment');
+		expect(d.todo).toBe('Wait about 2 minutes and try again. Your prompt and settings are kept.');
+	});
+
+	it('writes the wait count in the reader digits', () => {
+		globalThis.threewsI18n = runtime('ar', {});
+		const d = describeForgeError({ status: 429, body: { error: 'rate_limited', retry_after: 12 } });
+		expect(d.todo).toContain(`about ${new Intl.NumberFormat('ar').format(12)} seconds`);
+	});
+
+	it('translates the reference sentence around a verbatim support reference', () => {
+		globalThis.threewsI18n = runtime('de', {
+			'forge.ui.err_with_reference': '{{what}} {{todo}} Referenz: {{reference}}.',
+		});
+		const d = describeForgeError({ status: 500, body: { error: 'definitely_new_code', ref: 'abc123' } });
+		expect(d.message).toMatch(/ Referenz: abc123\.$/);
+	});
+
+	it('shows the short upload toast in the reader language', () => {
+		globalThis.threewsI18n = runtime('de', {
+			'forge.errors.upload_short.rate_limited': 'Zu viele Uploads. Warte kurz.',
+		});
+		expect(forgeUploadFailure(429, { error: 'rate_limited' }).message).toBe('Zu viele Uploads. Warte kurz.');
+		delete globalThis.threewsI18n;
+		expect(forgeUploadFailure(429, { error: 'rate_limited' }).message).toBe('Too many uploads. Wait a moment.');
+	});
+});
+
+// The modules Forge loads still write copy around the bridge (measured
+// 2026-12-08 with the scanner above). Each count may only go down: a new bare
+// English string in any of them fails here. Lower the number when you wire a
+// module, and move it to the zero list above once it reaches 0.
+const BARE_ENGLISH_CEILING = {
+	'src/forge-timeline.js': 61,
+	'src/forge-prompt-gen.js': 51,
+	'src/forge-throttle.js': 44,
+	'src/modly-local.js': 34,
+	'src/forge-compare.js': 29,
+	'src/forge-modly.js': 21,
+	'src/three-access.js': 19,
+	'src/three-lock.js': 15,
+	'src/forge-line-wait.js': 15,
+	'src/forge-eta.js': 15,
+	'src/shared/upload-sign-in.js': 14,
+	'src/forge-keep.js': 13,
+	'src/shared/forge-image-normalize.js': 12,
+	'src/shared/share.js': 9,
+	'src/forge-export-files.js': 9,
+	'src/forge-seed-field.js': 8,
+	'src/forge-inflight.js': 6,
+	'src/forge-shared-miss.js': 5,
+	'src/forge-region.js': 5,
+	'src/forge-studio/sketch-guard.js': 4,
+	'src/shared/state-kit.js': 3,
+	'src/shared/model-viewer-loader.js': 3,
+	'src/shared/glb-attribution.js': 3,
+	'src/forge-entry-handoff.js': 3,
+	'src/shared/resilient-poll.js': 2,
+	'src/shared/byok-key-ui.js': 2,
+	'src/forge-tab-title.js': 2,
+	'src/forge-sign-in-return.js': 2,
+	'src/forge-max-mode.js': 2,
+	'src/forge-control-state.js': 2,
+	'src/forge-wallet-lazy.js': 1,
+};
+
+describe('Forge modules write no more bare English than they did', () => {
+	it.each(Object.entries(BARE_ENGLISH_CEILING))('%s stays at or under %i', (rel, ceiling) => {
+		expect(bareEnglish(read(rel)).length).toBeLessThanOrEqual(ceiling);
+	});
+
+	it('covers every module src/forge.js imports that still writes copy', () => {
+		const imported = [...read('src/forge.js').matchAll(/from '\.\/([^']+)'/g)].map((m) => `src/${m[1]}`);
+		const zero = new Set(['src/forge.js', 'src/forge-errors.js']);
+		const uncovered = imported.filter(
+			(rel) => !zero.has(rel) && !(rel in BARE_ENGLISH_CEILING) && bareEnglish(read(rel)).length > 0,
+		);
+		expect(uncovered).toEqual([]);
 	});
 });
