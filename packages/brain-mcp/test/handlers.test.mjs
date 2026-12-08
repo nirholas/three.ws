@@ -236,11 +236,16 @@ test('chat maps a transport failure to network_error', async () => {
 
 // ── list_providers ────────────────────────────────────────────────────────
 
-test('list_providers GETs /api/brain/chat and resolves requiresAuth per provider key', async () => {
+// requiresAuth is the server's own anon gate (api/brain/chat.js reports
+// !ANON_BRAIN_PROVIDERS.has(key)), passed through as-is. A server that omits it
+// is treated as needing a key, so a signed-out caller is never offered a model
+// that can only answer 401.
+test('list_providers GETs /api/brain/chat and passes the server requiresAuth through', async () => {
 	const providers = [
-		{ key: 'gpt-oss-120b', label: 'GPT-OSS 120B', network: 'OpenRouter', tier: 'balanced', maxOutput: 8192, description: 'free', available: 1 },
-		{ key: 'nvidia-nemotron-nano', label: 'Nemotron Nano', network: 'NVIDIA NIM', tier: 'fast', maxOutput: 4096, description: 'free', available: true },
-		{ key: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', network: 'Anthropic', tier: 'flagship', maxOutput: 16384, description: 'paid', available: false },
+		{ key: 'gpt-oss-120b', label: 'GPT-OSS 120B', network: 'OpenRouter', tier: 'balanced', maxOutput: 8192, description: 'free', available: 1, requiresAuth: false },
+		{ key: 'nvidia-nemotron-nano', label: 'Nemotron Nano', network: 'NVIDIA NIM', tier: 'fast', maxOutput: 4096, description: 'free', available: true, requiresAuth: false },
+		{ key: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6', network: 'Anthropic', tier: 'flagship', maxOutput: 16384, description: 'paid', available: false, requiresAuth: true },
+		{ key: 'older-server-model', label: 'Older server', network: 'OpenRouter', tier: 'fast', maxOutput: 4096, description: 'no flag', available: true },
 	];
 	const log = [];
 	const res = new Response(JSON.stringify({ providers }), {
@@ -254,14 +259,15 @@ test('list_providers GETs /api/brain/chat and resolves requiresAuth per provider
 	assert.equal(log[0].init.headers.authorization, 'Bearer sk_test_brain_mcp');
 
 	assert.equal(out.ok, true);
-	assert.equal(out.count, 3);
-	assert.equal(out.available, 2, 'available flags are coerced to booleans and counted');
+	assert.equal(out.count, 4);
+	assert.equal(out.available, 3, 'available flags are coerced to booleans and counted');
 	assert.equal(out.default_provider, 'gpt-oss-120b');
 
 	const byKey = Object.fromEntries(out.providers.map((p) => [p.key, p]));
 	assert.equal(byKey['gpt-oss-120b'].requiresAuth, false, 'free open-weight tier');
 	assert.equal(byKey['nvidia-nemotron-nano'].requiresAuth, false, 'NVIDIA NIM free tier');
 	assert.equal(byKey['claude-sonnet-4-6'].requiresAuth, true, 'paid flagship needs a key');
+	assert.equal(byKey['older-server-model'].requiresAuth, true, 'a missing flag fails closed');
 	assert.equal(byKey['gpt-oss-120b'].available, true, 'truthy available becomes boolean true');
 	assert.equal(byKey['claude-sonnet-4-6'].available, false);
 	assert.equal(byKey['claude-sonnet-4-6'].maxOutput, 16384);
