@@ -764,6 +764,7 @@ export const FORGE_ERROR_COPY = Object.freeze({
 	missing_items: badInput('Add prompts to the batch', 'The batch has nothing in it.', 'Add at least one prompt, then start the batch.'),
 	too_many_items: badInput('Too many prompts', 'The batch has more prompts than one run accepts.', 'Split it into smaller batches of up to 8.'),
 	invalid_item: badInput('Check the batch', 'One of the prompts in this batch is empty or too long.', 'Fix or remove that prompt, then start the batch again.'),
+	invalid_kit: badInput('Check the scene kit', 'The kit has an object with no name or a size Forge cannot build, or the scene idea is too short.', 'Fix the object marked in the list, then build the kit again.'),
 	invalid_items: badInput('Fix the batch before starting', 'Some lines in this batch need fixing, so nothing was started.', 'Fix or remove the lines marked in the list, then start the batch again.'),
 	empty: badInput('This line is empty', 'The line has no description and no photo.', 'Describe one subject, or remove the line.'),
 	too_short: badInput('Add a few more words', 'The description is too short to make a model from.', 'Describe the subject in at least 3 characters.'),
