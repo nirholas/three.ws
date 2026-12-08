@@ -16,6 +16,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Readable } from 'node:stream';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 vi.mock('../../api/_lib/gcp-auth.js', () => ({ getGcpAccessToken: vi.fn(async () => 'gcp-token') }));
 vi.mock('../../api/_lib/usage.js', () => ({ recordEvent: vi.fn() }));
@@ -301,6 +303,13 @@ function coachSeesMultipleSubjects(prompt) {
 	return /\w+\s+and\s+\w+/.test(text) && !/black and white|red and white|salt and pepper/.test(text);
 }
 
+// The coach's own material lexicon, read from the page module so it cannot drift.
+const COACH_MATERIAL_WORDS = (() => {
+	const src = readFileSync(join(process.cwd(), 'src/forge-prompt-studio.js'), 'utf8');
+	const block = src.slice(src.indexOf('const MATERIAL_WORDS = ['), src.indexOf('];', src.indexOf('const MATERIAL_WORDS = [')));
+	return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+})();
+
 describe('the built-in rewrite on a dozen terse prompts', () => {
 	const PROMPTS = [
 		'a red dragon',
@@ -341,6 +350,8 @@ describe('the built-in rewrite on a dozen terse prompts', () => {
 			// The page's prompt coach (src/forge-prompt-studio.js looksMultiSubject)
 			// must not warn "multiple subjects" about cues the helper itself added.
 			if (!coachSeesMultipleSubjects(raw)) expect(coachSeesMultipleSubjects(out.prompt)).toBe(false);
+			// ...and grades it as carrying a material, not "add a material or finish".
+			expect(COACH_MATERIAL_WORDS.some((w) => out.prompt.toLowerCase().includes(w)), out.prompt).toBe(true);
 		});
 	}
 
