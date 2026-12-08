@@ -143,10 +143,23 @@
 
 		.handoff { display: none; border: 1px solid var(--line); border-radius: 16px; padding: 16px; gap: 16px; align-items: center; background: rgba(255,255,255,0.025); }
 		.handoff.show { display: flex; }
-		.handoff canvas, .handoff img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 8px; flex: 0 0 auto; }
-		.handoff .txt { min-width: 0; }
+		.handoff:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+		.handoff .qrbox { position: relative; width: 132px; height: 132px; flex: 0 0 auto; }
+		.handoff canvas, .handoff img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 8px; }
+		.handoff canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .25s ease; }
+		.handoff .qrbox.ready canvas { opacity: 1; }
+		/* Skeleton while the QR library loads; it stays as a quiet tile if the
+		   library never arrives, and the link row beside it still works. */
+		.handoff .qrbox .qrskel { position: absolute; inset: 0; border-radius: 10px; background: linear-gradient(100deg, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.05) 70%); background-size: 220% 100%; animation: shimmer 1.4s linear infinite; }
+		.handoff .qrbox.ready .qrskel { display: none; }
+		.handoff .qrbox.failed .qrskel { animation: none; }
+		@media (prefers-reduced-motion: reduce) { .handoff .qrbox .qrskel { animation: none; } }
+		.handoff .txt { min-width: 0; flex: 1 1 auto; }
 		.handoff .txt .h { margin-bottom: 4px; }
-		@media (max-width: 480px) { .handoff.show { display: none; } }
+		.handoff .linkrow { display: flex; gap: 8px; margin-top: 10px; min-width: 0; }
+		.handoff .linkrow input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 12.5px; color: var(--ink); background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+		.handoff .linkrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+		@media (max-width: 480px) { .handoff.show { flex-direction: column; align-items: stretch; } .handoff .qrbox { margin: 0 auto; } }
 
 		section.recent h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; }
 		.rail { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -234,11 +247,18 @@
 			</div>
 		</div>
 
-		<div class="handoff" id="handoff" aria-label="Continue on your phone">
-			<canvas id="qr" width="132" height="132" role="img" aria-label="QR code that opens this model in AR on a phone"></canvas>
+		<div class="handoff" id="handoff" role="region" aria-label="Continue on your phone" tabindex="-1">
+			<div class="qrbox" id="qrbox">
+				<div class="qrskel" aria-hidden="true"></div>
+				<canvas id="qr" width="132" height="132" role="img" aria-label="QR code that opens this model in AR on a phone"></canvas>
+			</div>
 			<div class="txt">
-				<div class="h">No AR on this device? Send it to your phone.</div>
-				<div class="muted">Scan with your phone camera. It opens straight into AR: Scene Viewer on Android, Quick Look on iPhone.</div>
+				<div class="h">AR runs on your phone</div>
+				<div class="muted" id="handoff-msg">Scan the code with your phone camera. It opens this model one tap from your room: Quick Look on iPhone and iPad, Chrome AR or Scene Viewer on Android.</div>
+				<div class="linkrow">
+					<input id="handoff-url" type="text" readonly aria-label="Link that opens this model in AR on your phone" />
+					<button class="btn" id="handoff-copy" type="button">Copy link</button>
+				</div>
 			</div>
 		</div>
 
@@ -249,7 +269,7 @@
 	</main>
 
 	<footer class="foot">
-		Free lane, fair-use rate limited · Models are meshopt-compressed glTF binaries ·
+		Free lane, fair-use rate limited · Models download as standard glTF binaries (GLB) ·
 		<a href="/daily" data-i18n="ar_forge.daily_forge_challenge">Daily Forge challenge</a> · <a href="/ar/studio" data-i18n="ar_forge.ar_studio_multi_model">AR Studio (multi-model)</a> · <a href="/forge" data-i18n="ar_forge.forge_studio">Forge studio</a> · <a href="/viewer" data-i18n="ar_forge.glb_viewer">GLB viewer</a> · <a href="/features/ar" data-i18n="ar_forge.how_ar_works">How AR works</a> ·
 		<a href="/irl" data-i18n="ar_forge.living_agents_in_ar">Living agents in AR</a>
 	</footer>
@@ -471,6 +491,23 @@
 			openViewer.href = '/viewer?src=' + encodeURIComponent(glbUrl) + '&title=' + title;
 			var studioEl = $('open-studio');
 			if (studioEl) studioEl.href = '/ar/studio?src=' + encodeURIComponent(glbUrl) + '&title=' + title;
+			wireAr();
+		}
+
+		// The AR button's plan for this device. Set as soon as the model link is
+		// known, so it is right while the model loads and after a display failure
+		// (a phone can often place a model this browser could not draw).
+		function wireAr() {
+			var action = arAction();
+			arBtn.dataset.arAction = action;
+			arBtn.dataset.arHref = arLink();
+			if (action === 'phone') {
+				arBtn.textContent = t('ar_forge.open_ar_on_your_phone', '📱 Open AR on your phone');
+				renderHandoff(arLink());
+			} else {
+				arBtn.textContent = t('ar_forge.view_in_your_space', '📱 View in your space');
+				handoff.classList.remove('show');
+			}
 		}
 
 		function clearWatchdog() { if (loadWatchdog) { clearTimeout(loadWatchdog); loadWatchdog = null; } }
@@ -516,14 +553,9 @@
 			setBusy(false);
 			mv.classList.remove('veiled');
 			actions.classList.remove('hidden');
+			// Again now the model has loaded: <model-viewer> knows by now whether
+			// it can start AR on this device.
 			wireActions(current.glb, current.prompt);
-			if (mv.canActivateAR) {
-				arBtn.textContent = t('ar_forge.view_in_your_space', '📱 View in your space');
-				handoff.classList.remove('show');
-			} else {
-				arBtn.textContent = t('ar_forge.open_ar_on_your_phone', '📱 Open AR on your phone');
-				renderHandoff(arLink());
-			}
 		}
 
 		mv.addEventListener('load', function () {
@@ -546,10 +578,53 @@
 			actions.classList.remove('hidden');
 		});
 
+		// ── Which AR each device gets ──
+		// Mirrors detectArDevice and the platform notes in src/ar-links.js (this
+		// static page has no bundler); tests/ar-forge-page.test.js holds the two to
+		// the same answers.
+		var IN_APP_RE = /\bInstagram\b|\bFBAN\/|\bFBAV\/|\bFB_IAB\b|\bFBIOS\b|\bMessenger\b|\bmusical_ly\b|\bBytedanceWebview\b|\bTikTok\b|\bSnapchat\b|\bLinkedInApp\b|\bTwitter\b|\bLine\/\d|\bMicroMessenger\b|\bTelegram\b|\bDiscord\b|\bPinterest\b/i;
+		function arDevice() {
+			var ua = navigator.userAgent || '';
+			var touch = Number(navigator.maxTouchPoints) || 0;
+			var os = 'desktop';
+			if (/\b(iPhone|iPad|iPod)\b/i.test(ua)) os = 'ios';
+			// iPadOS 13+ sends a Mac user agent; a Mac has no touch screen.
+			else if (/\bMacintosh\b/.test(ua) && touch > 1) os = 'ios';
+			else if (/\bAndroid\b/i.test(ua)) os = 'android';
+			var inApp = IN_APP_RE.test(ua) ||
+				(os === 'ios' && /\bGSA\/\d/.test(ua)) ||
+				(os === 'android' && /;\s*wv\)/.test(ua));
+			return { os: os, inApp: inApp };
+		}
+		// 'ar'    start AR here from the tap (Android Chrome, a WebXR headset).
+		// 'page'  open /ar/view: every iPhone and iPad (it bakes a USDZ that
+		//         stands on the floor at a believable size, which <model-viewer>'s
+		//         own Quick Look export does not), every in-app browser (it says
+		//         which real browser to open), and a phone without AR (it says why).
+		// 'phone' a desktop: hand off to the phone with the QR code and link.
+		function arAction() {
+			var d = arDevice();
+			if (d.inApp || d.os === 'ios') return 'page';
+			if (mv.canActivateAR) return 'ar';
+			return d.os === 'android' ? 'page' : 'phone';
+		}
+		// The /ar/view link phones open (the same page every Forge QR points at,
+		// see arViewUrl in src/ar-links.js). A Forge .web.glb is the meshopt
+		// display copy Scene Viewer cannot decode; its full .glb sits beside it.
 		function arLink() {
 			if (!current) return location.origin + '/ar';
-			return location.origin + '/api/ar?src=' + encodeURIComponent(current.glb) +
-				'&title=' + encodeURIComponent((current.prompt || '').slice(0, 80));
+			var src = current.glb;
+			try {
+				var u = new URL(src);
+				if (/^\/cdn\/forge\//.test(u.pathname) && /\.web\.glb$/i.test(u.pathname)) {
+					u.pathname = u.pathname.replace(/\.web\.glb$/i, '.glb');
+					src = u.toString();
+				}
+			} catch (e) {}
+			var params = new URLSearchParams({ src: src });
+			var title = String(current.prompt || '').trim().slice(0, 80);
+			if (title) params.set('title', title);
+			return location.origin + '/ar/view?' + params.toString();
 		}
 		function fileName(prompt) {
 			var s = (prompt || 'ar-forge').replace(/[^a-z0-9]+/gi, '-').slice(0, 48).replace(/^-|-$/g, '');
@@ -557,12 +632,19 @@
 		}
 
 		arBtn.addEventListener('click', function () {
-			if (mv.canActivateAR) { try { mv.activateAR(); return; } catch (e) {} }
-			// iOS Safari never reports canActivateAR here (this model-viewer has no
-			// ios-src: Quick Look needs a real USDZ, which only /ar/view generates
-			// on the device). /api/ar 302s any device to the right place: Quick Look
-			// on iOS, the WebGL viewer on desktop. Same-tab so a phone tap feels like
-			// one action, not a background tab nobody notices.
+			if (!current) return;
+			var action = arAction();
+			if (action === 'ar') {
+				try { mv.activateAR(); return; } catch (e) { /* the viewer refused: /ar/view explains why */ }
+			}
+			if (action === 'phone') {
+				renderHandoff(arLink());
+				handoff.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				handoff.focus({ preventScroll: true });
+				return;
+			}
+			// Same tab, so a phone tap feels like one action, not a background tab
+			// nobody notices.
 			location.href = arLink();
 		});
 
@@ -601,13 +683,47 @@
 			}
 			return qrLibPromise;
 		}
+		// The link row shows at once and works without the QR: a QR library that
+		// cannot load (offline, every CDN blocked) still leaves a link to copy.
+		var handoffUrl = $('handoff-url'), handoffCopy = $('handoff-copy'), qrBox = $('qrbox'), qrFor = null;
 		function renderHandoff(url) {
+			handoffUrl.value = url;
+			handoff.classList.add('show');
+			if (qrFor === url) return;
+			qrFor = url;
+			qrBox.classList.remove('ready', 'failed');
 			loadQrLib().then(function (QRCode) {
 				return QRCode.toCanvas($('qr'), url, { width: 132, margin: 1, color: { dark: '#0b0c10', light: '#ffffff' } });
 			}).then(function () {
-				handoff.classList.add('show');
-			}).catch(function () { /* QR is a bonus; the AR button already opens the launcher link. */ });
+				if (qrFor === url) qrBox.classList.add('ready');
+			}).catch(function () {
+				if (qrFor !== url) return;
+				qrFor = null;
+				qrBox.classList.add('failed');
+				$('handoff-msg').textContent = t('ar_forge.handoff_no_qr', 'The QR code could not load. Copy the link and open it on your phone to place this model in your room.');
+			});
 		}
+		handoffUrl.addEventListener('focus', function () { handoffUrl.select(); });
+		handoffCopy.addEventListener('click', function () {
+			var url = handoffUrl.value;
+			if (!url) return;
+			var label = handoffCopy.textContent;
+			function done(text) {
+				handoffCopy.textContent = text;
+				setTimeout(function () { handoffCopy.textContent = label; }, 1600);
+			}
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(url).then(function () { done('Link copied ✓'); }, function () {
+					handoffUrl.focus();
+					handoffUrl.select();
+					done('Link selected: copy it');
+				});
+			} else {
+				handoffUrl.focus();
+				handoffUrl.select();
+				done('Link selected: copy it');
+			}
+		});
 
 		// ── Recent forges (this browser only) ──
 		function readRecent() {
