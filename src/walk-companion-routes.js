@@ -22,7 +22,10 @@
 // of their own animated body, so the mascot would be a second avatar beside
 // it; it also ran a second WebGL context next to the Spark preview and the
 // rig, which costs graphics memory on phones the creator already needs.
+// /audio2face (served from /demos/audio2face.html) is a full-screen digital
+// human the visitor talks to, run unattended as a booth kiosk; the mascot was
+// a second avatar and a second WebGL context beside it.
 
 import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
 
-export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar'];
+export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html'];

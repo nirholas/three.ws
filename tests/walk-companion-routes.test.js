@@ -8,6 +8,9 @@
 // context beside the creator's Spark preview and the rigged result (both the
 // user's own body), and in software GL its frames held the compositor long
 // enough that a single page screenshot took 44 seconds.
+// Regression (2026-12-08): on the /audio2face booth kiosk the corner mascot
+// stood beside the digital human, a second avatar and a second WebGL context
+// next to the one the visitor is talking to.
 import { describe, expect, it } from 'vitest';
 import { COMPANION_EXCLUDED_ROUTES } from '../src/walk-companion-routes.js';
 
@@ -27,6 +30,11 @@ describe('walk companion excluded routes', () => {
 	it('sits out the Splat Avatar creator, a live 3D stage of the user\'s own scan', () => {
 		expect(excluded('/splat-avatar')).toBe(true);
 		expect(excluded('/splat-avatars')).toBe(false);
+	});
+
+	it('sits out the Audio2Face digital human, a full-screen avatar the visitor talks to', () => {
+		expect(excluded('/audio2face')).toBe(true);
+		expect(excluded('/demos/audio2face.html')).toBe(true);
 	});
 
 	it('still runs on ordinary pages', () => {
