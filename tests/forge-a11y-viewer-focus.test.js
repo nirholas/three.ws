@@ -118,3 +118,48 @@ describe('Forge viewer description', () => {
 		expect(input.getAttribute('aria-label')).toBe('3D model: a red lantern');
 	});
 });
+
+// On 2026-12-08, /forge?lang=he and ?lang=ar showed the viewer's Auto-rotate
+// and Reset view buttons, its key hint and the description a screen reader
+// reads in English: forge-a11y.js wrote them as bare strings.
+describe('Forge viewer controls read in the reader language', () => {
+	const DE = {
+		'forge.ui.viewer_autorotate': 'Automatisch drehen',
+		'forge.ui.viewer_reset': 'Ansicht zurücksetzen',
+		'forge.ui.viewer_keys': 'Tasten: Modell auswählen, dann drehen die Pfeile, + und - zoomen, 0 setzt zurück.',
+		'forge.ui.viewer_desc_label': '3D-Modell von {{label}}.',
+		'forge.ui.viewer_desc_made': 'Erstellt mit {{engine}}.',
+		'forge.ui.viewer_desc_dims': 'Proportionen in Modelleinheiten: {{x}} breit, {{y}} hoch, {{z}} tief.',
+	};
+	const runtime = (table, code) => ({
+		getLocale: () => code,
+		t: (key, vars = {}) =>
+			table[key] === undefined ? key : table[key].replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? '')),
+	});
+	afterEach(() => {
+		delete globalThis.threewsI18n;
+	});
+
+	it('labels the buttons and the key hint, and describes the model, through the catalog', async () => {
+		globalThis.threewsI18n = runtime(DE, 'de');
+		const { doc, viewer, input } = await load();
+		expect(doc.querySelector('#viewer-autorotate').textContent.trim()).toBe('Automatisch drehen');
+		expect(doc.querySelector('#viewer-reset').textContent.trim()).toBe('Ansicht zurücksetzen');
+		expect(doc.getElementById('viewer-keys').textContent).toBe(DE['forge.ui.viewer_keys']);
+		viewer.loaded = true;
+		viewer.dispatchEvent(new dom.window.Event('load'));
+		const said = input.getAttribute('aria-description') || '';
+		expect(said).toContain('3D-Modell von a brass compass, weathered.');
+		expect(said).toContain('Erstellt mit NVIDIA NIM, Draft.');
+		expect(said).toContain('0,12 breit, 0,03 hoch, 0,12 tief.');
+	});
+
+	it('relabels the controls when the language changes after load', async () => {
+		const { doc } = await load();
+		expect(doc.querySelector('#viewer-reset').textContent.trim()).toBe('Reset view');
+		globalThis.threewsI18n = runtime(DE, 'de');
+		dom.window.dispatchEvent(new dom.window.CustomEvent('i18n:change', { detail: { locale: 'de' } }));
+		expect(doc.querySelector('#viewer-reset').textContent.trim()).toBe('Ansicht zurücksetzen');
+		expect(doc.getElementById('viewer-keys').textContent).toBe(DE['forge.ui.viewer_keys']);
+	});
+});
