@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · A face for NVIDIA's Nemotron Voice Agent</title>
+			<link>https://three.ws/docs/nvidia-voice-agent-face</link>
+			<guid isPermaLink="false">2026-12-08:Docs · A face for NVIDIA's Nemotron Voice Agent</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.</description>
+		</item>
+		<item>
 			<title>Docs · Multilingual talking avatar</title>
 			<link>https://three.ws/docs/multilingual-avatar</link>
 			<guid isPermaLink="false">2026-12-08:Docs · Multilingual talking avatar</guid>
@@ -207,6 +215,14 @@
 			<description>On /pay, an account opened on or after 2 December 2026 that pressed Generate wallet instantly got &quot;Failed to generate wallet: product_closed&quot;. Accounts from that date do not get a wallet held by three.ws, so the setup window now explains that, says what still works (paying from a wallet you connect yourself, and withdrawals for older accounts), links to the closed-products page, and hides the two buttons that cannot succeed. Other failures read as a plain sentence, with a sign-in prompt when you are signed out, instead of a raw error code.</description>
 		</item>
 		<item>
+			<title>NVIDIA's Nemotron Voice Agent can now speak through a three.ws avatar in your browser</title>
+			<link>https://three.ws/docs/nvidia-voice-agent-face</link>
+			<guid isPermaLink="false">2026-12-08:NVIDIA's Nemotron Voice Agent can now speak through a three.ws avatar in your browser</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new example gives NVIDIA's open Nemotron Voice Agent blueprint a face: a three.ws 3D avatar that renders in the caller's own browser tab, its mouth following the agent's voice and waving or nodding when the reply calls for it. One command applies it to a clean copy of the blueprint and runs it on NVIDIA's hosted models, so no GPU is needed, and any avatar can be used. Measured on a laptop and a phone profile, the face adds no measurable delay to the agent's replies and holds 54 to 58 frames a second during a call. The mouth trails the voice by about 300 ms by default, and an optional audio lead brings it within a frame or two. Fixed along the way: the pipecat-threews plugin no longer runs the agent's sentences together in captions, and the page explains a blocked microphone instead of joining a call that cannot hear you.</description>
+		</item>
+		<item>
 			<title>OpenUSD exports show a physics and sensor check under the download links</title>
 			<link>https://three.ws/docs/openusd-export#simulation-check</link>
 			<guid isPermaLink="false">2026-12-08:OpenUSD exports show a physics and sensor check under the download links</guid>
@@ -357,6 +373,14 @@
 			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read &quot;switched off&quot; with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.</description>
+		</item>
+		<item>
+			<title>The webcam sign demo and the chat's sign button can open your camera again</title>
+			<link>https://three.ws/sign-language</link>
+			<guid isPermaLink="false">2026-12-08:The webcam sign demo and the chat's sign button can open your camera again</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with &quot;Camera access is blocked&quot; before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.</description>
 		</item>
 		<item>
 			<title>Webcam sign input gets a word mode, ready for its model</title>

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T08:37:40.060Z",
+	"generated_at": "2026-12-08T09:03:44.550Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -8019,6 +8019,18 @@
 					"path": "/docs/nemoclaw",
 					"title": "Docs · three.ws in NVIDIA NemoClaw",
 					"description": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
+					"added": "2026-12-08",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/nvidia-voice-agent-face",
+					"title": "Docs · A face for NVIDIA's Nemotron Voice Agent",
+					"description": "Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.",
 					"added": "2026-12-08",
 					"auth": null,
 					"indexable": true,

@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-08T08:37:40.221Z",
+	"generated_at": "2026-12-08T09:03:44.712Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5021,
+	"total": 5024,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-08",
+			"type": "launch",
+			"title": "Docs · A face for NVIDIA's Nemotron Voice Agent",
+			"summary": "Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.",
+			"link": "/docs/nvidia-voice-agent-face",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "launch",
@@ -267,6 +277,17 @@
 		{
 			"date": "2026-12-08",
 			"type": "update",
+			"title": "NVIDIA's Nemotron Voice Agent can now speak through a three.ws avatar in your browser",
+			"summary": "A new example gives NVIDIA's open Nemotron Voice Agent blueprint a face: a three.ws 3D avatar that renders in the caller's own browser tab, its mouth following the agent's voice and waving or nodding when the reply calls for it. One command applies it to a clean copy of the blueprint and runs it on NVIDIA's hosted models, so no GPU is needed, and any avatar can be used. Measured on a laptop and a phone profile, the face adds no measurable delay to the agent's replies and holds 54 to 58 frames a second during a call. The mouth trails the voice by about 300 ms by default, and an optional audio lead brings it within a frame or two. Fixed along the way: the pipecat-threews plugin no longer runs the agent's sentences together in captions, and the page explains a blocked microphone instead of joining a call that cannot hear you.",
+			"link": "/docs/nvidia-voice-agent-face",
+			"tags": [
+				"feature",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
 			"title": "OpenUSD exports show a physics and sensor check under the download links",
 			"summary": "After an OpenUSD export finishes in Forge, the export row now shows whether the file behaves in a simulator: it is dropped onto a floor in seven orientations and checked for landing, settling, sinking and gaining energy, and a camera ring checks that the label the exporter wrote is visible. Each failure comes with what to change, and the full report is one click away. The check is under evaluation and not switched on in production yet, so for now the row tells you it did not run; the files are offered first either way and never wait on it.",
 			"link": "/docs/openusd-export#simulation-check",
@@ -455,6 +476,16 @@
 			"title": "The status page shows switched-off background jobs and services as off, not down",
 			"summary": "Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
 			"link": "/status",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The webcam sign demo and the chat's sign button can open your camera again",
+			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
+			"link": "/sign-language",
 			"tags": [
 				"fix"
 			]
@@ -1526,36 +1557,6 @@
 			"title": "OpenUSD viewer",
 			"summary": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
 			"link": "/usd",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Prepaid x402 balance",
-			"summary": "Deposit USDC on Solana once and pay for x402 calls from a prepaid balance. Withdraw any unspent USDC to the wallet that funded it, anytime.",
-			"link": "/x402-prepaid",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Product Shots",
-			"summary": "Place your 3D product in any generated scene and keep the product itself pixel-exact. The real render is composited back through a mask and checked, with a signed content credential on every paid image. Batch a CSV of prompts and copy lines.",
-			"link": "/product-shots",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "Reality Capture",
-			"summary": "Open a point cloud of any size in your browser, measure it, cut it with a section box, then turn a scanned room into a floor plan with walls and export GLB, OpenUSD or IFC. COPC streaming, no install.",
-			"link": "/reality-capture",
 			"tags": [
 				"launch"
 			]

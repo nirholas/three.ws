@@ -355,6 +355,10 @@
 					"path": "multilingual-avatar"
 				},
 				{
+					"label": "Nemotron Voice Agent face",
+					"path": "nvidia-voice-agent-face"
+				},
+				{
 					"label": "Talking Avatar Video",
 					"path": "talking-avatar-video"
 				}

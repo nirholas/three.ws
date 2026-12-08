@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "NVIDIA's Nemotron Voice Agent can now speak through a three.ws avatar in your browser",
+			"summary": "A new example gives NVIDIA's open Nemotron Voice Agent blueprint a face: a three.ws 3D avatar that renders in the caller's own browser tab, its mouth following the agent's voice and waving or nodding when the reply calls for it. One command applies it to a clean copy of the blueprint and runs it on NVIDIA's hosted models, so no GPU is needed, and any avatar can be used. Measured on a laptop and a phone profile, the face adds no measurable delay to the agent's replies and holds 54 to 58 frames a second during a call. The mouth trails the voice by about 300 ms by default, and an optional audio lead brings it within a frame or two. Fixed along the way: the pipecat-threews plugin no longer runs the agent's sentences together in captions, and the page explains a blocked microphone instead of joining a call that cannot hear you.",
+			"tags": ["feature", "docs"],
+			"link": "/docs/nvidia-voice-agent-face"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "The webcam sign demo and the chat's sign button can open your camera again",
 			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
 			"tags": ["fix"],

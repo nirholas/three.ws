@@ -5411,6 +5411,12 @@
 					"added": "2026-12-08"
 				},
 				{
+					"path": "/docs/nvidia-voice-agent-face",
+					"title": "Docs · A face for NVIDIA's Nemotron Voice Agent",
+					"description": "Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.",
+					"added": "2026-12-08"
+				},
+				{
 					"path": "/docs/chatgpt-ar",
 					"title": "Docs · AR in ChatGPT",
 					"description": "How a sentence typed into ChatGPT becomes a 3D model standing in your room: the free generation lane, the arUrl contract, the device-aware AR launcher, living avatars, and link unfurls.",
