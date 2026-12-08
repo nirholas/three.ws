@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The premium vanity shop lists only keys it can deliver",
+			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
+			"tags": ["fix"],
+			"link": "/vanity/premium"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Every page lives at three.ws only",
 			"summary": "Pages opened on the platform's internal Cloud Run address now forward permanently to the same page on three.ws. Link previews and search results point at the real site, pages load through the content cache, and coin pages there stop re-reading launch data from Solana on every crawler visit. The API keeps answering at both addresses.",
 			"tags": ["fix"],
