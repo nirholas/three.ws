@@ -22,6 +22,11 @@ import { truncateChars } from '../api/_lib/safe-text.js';
 const ORIGIN = 'https://three.ws';
 const MODEL_VIEWER_CDN =
 	'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js';
+// Forge web GLBs are written with EXT_meshopt_compression, and model-viewer
+// leaves the meshopt decoder unset unless the page names one before the
+// element loads (the platform's own pages do it in public/model-viewer-meshopt.js).
+// This is the same vendored classic build, served from three.ws.
+const MESHOPT_DECODER = `${ORIGIN}/vendor/meshopt_decoder.js`;
 // Major-version CDN channel (specs/EMBED_SPEC.md): follows minor/patch
 // releases automatically without pinning exact bytes like a demo snippet
 // would ("latest" is explicitly demo-only per that spec). The major is the
@@ -138,7 +143,12 @@ export function buildWebComponentSnippet(glbUrl, title, sizeId, opts = {}) {
 	const b = embedBackground(opts.bg);
 	const alt = escEmbed(title || '3D model forged on three.ws');
 	return (
-		`<!-- once per page -->\n` +
+		`<!-- once per page: the decoder line lets model-viewer open compressed GLBs -->\n` +
+		`<script>\n` +
+		`  self.ModelViewerElement = self.ModelViewerElement || {};\n` +
+		`  self.ModelViewerElement.meshoptDecoderLocation = '${MESHOPT_DECODER}';\n` +
+		`</scr` +
+		`ipt>\n` +
 		`<script type="module"\n` +
 		`  src="${MODEL_VIEWER_CDN}"></scr` +
 		`ipt>\n\n` +

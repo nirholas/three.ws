@@ -5,6 +5,8 @@
 // that, so these contracts are load-bearing for more than the browser panel).
 
 import { describe, it, expect } from 'vitest';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
 import {
 	buildIframeSnippet,
 	buildWebComponentSnippet,
@@ -58,6 +60,47 @@ describe('buildIframeSnippet / buildWebComponentSnippet / buildAgentThreeDSnippe
 		expect(agent3d).toContain(GLB);
 		expect(agent3d).toContain('<agent-3d');
 		expect(agent3d).toContain('viewer');
+	});
+});
+
+// Every Forge web GLB (and the GLB /m/<id>/use embeds) is written with
+// EXT_meshopt_compression, which <model-viewer> refuses to decode unless the
+// page tells it where the decoder lives ("setMeshoptDecoderLocation must be
+// called before loading compressed files", and the model never appears). The
+// platform's own pages do that in public/model-viewer-meshopt.js; a pasted
+// snippet has to carry it, and before model-viewer's module runs.
+describe('buildWebComponentSnippet: compressed GLBs', () => {
+	const DECODER = 'https://three.ws/vendor/meshopt_decoder.js';
+
+	it('registers the meshopt decoder before model-viewer loads', () => {
+		const html = buildWebComponentSnippet(GLB, TITLE, 'wide');
+		const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+		const config = scripts.findIndex(([, attrs, body]) => !attrs.includes('src=') && body.includes('meshoptDecoderLocation'));
+		const viewer = scripts.findIndex(([, attrs]) => attrs.includes('model-viewer'));
+		expect(config).toBeGreaterThanOrEqual(0);
+		expect(config).toBeLessThan(viewer);
+		// A classic script (not a module) so it runs before the deferred module.
+		expect(scripts[config][1]).not.toContain('type="module"');
+
+		const sandbox = { self: {} };
+		vm.runInNewContext(scripts[config][2], sandbox);
+		expect(sandbox.self.ModelViewerElement.meshoptDecoderLocation).toBe(DECODER);
+	});
+
+	it('keeps whatever model-viewer config the host page already set', () => {
+		const html = buildWebComponentSnippet(GLB, TITLE, 'wide');
+		const inline = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+		const sandbox = { self: { ModelViewerElement: { dracoDecoderLocation: '/draco/' } } };
+		vm.runInNewContext(inline, sandbox);
+		expect(sandbox.self.ModelViewerElement).toEqual({
+			dracoDecoderLocation: '/draco/',
+			meshoptDecoderLocation: DECODER,
+		});
+	});
+
+	it('points at the decoder three.ws serves, the classic build model-viewer expects', () => {
+		const file = readFileSync(new URL('../../public/vendor/meshopt_decoder.js', import.meta.url), 'utf8');
+		expect(file).toMatch(/var MeshoptDecoder\b/);
 	});
 });
 
