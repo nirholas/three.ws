@@ -154,8 +154,13 @@ gcloud run services describe segment-service --region us-central1 \
   --format='value(status.url)'
 ```
 
-When `GCP_SEGMENT_URL` is unset the lane degrades cleanly — `/api/forge-segment`
-returns `503 unconfigured` rather than faking a result.
+When `GCP_SEGMENT_URL` is unset the lane degrades cleanly: `/api/forge-segment`
+returns `503 unconfigured` rather than faking a result, and the Forge catalog
+(`GET /api/forge?catalog=1`) reports `tools.segment.available: false`. Parts
+Studio reads that catalog before it posts, so the visitor sees "Splitting is off
+right now" with the Segment button disabled, and the Forge result panel hides
+Split. A signed-out visitor gets a Sign in link that returns to the same model
+rather than a retry that cannot succeed.
 
 ## Reached from
 

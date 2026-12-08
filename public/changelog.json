@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T13:28:25.878Z",
+	"generated_at": "2026-12-08T13:29:50.579Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -470,6 +470,17 @@
 			"link": "/docs/openusd-export#simulation-check",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Parts Studio explains every split, keeps your textures and lets you undo each edit",
+			"summary": "Splitting a model into parts on /segment now keeps the model's own textures and colours on every part, tells you that every face is accounted for, and says plainly when a model is one fused surface with nothing to split instead of handing back one giant part. Hide, isolate, recolour and delete each step back with Undo or Ctrl+Z, and the part buttons are drawn as real icons that show on every system. Fill hidden surfaces falls back to the quick split when the heavier engine is busy or off, so you still get parts. When the splitter is not running the page says so before you start and turns the Segment button off, and a signed-out visitor gets a Sign in link that brings them back to the same model.",
+			"link": "/segment",
+			"tags": [
+				"improvement",
+				"fix"
 			]
 		},
 		{
