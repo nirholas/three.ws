@@ -75,6 +75,13 @@ export function isLowConfidence(confidence) {
  * with a DOMException whose name says what went wrong.
  */
 export function describeCaptureError(err) {
+	// Proxy answers (src/sign-input.js tags them with the body's error code).
+	if (err?.code === 'unconfigured') {
+		return { kind: 'offline', message: 'Sign recognition is not switched on for this site yet. The avatar can still sign anything you type.' };
+	}
+	if (err?.code === 'worker_unavailable') {
+		return { kind: 'busy', message: 'Sign recognition is waking up. Try again in about 30 seconds.' };
+	}
 	switch (err?.name) {
 		case 'NotAllowedError':
 		case 'SecurityError':
@@ -111,7 +118,9 @@ export function probeSignsMode(apiBase = '/api/asl-recognition', fetchImpl = glo
 			.then(async (r) => {
 				if (!r.ok) return false;
 				const schema = await r.json().catch(() => null);
-				return Array.isArray(schema?.columns) && schema.columns.length > 0;
+				// The worker reports its vocabulary as a count; zero means no model.
+				const labels = Array.isArray(schema?.labels) ? schema.labels.length : Number(schema?.labels);
+				return Array.isArray(schema?.columns) && schema.columns.length > 0 && labels > 0;
 			})
 			.catch(() => {
 				_probes.delete(apiBase);

@@ -141,7 +141,10 @@ export class SignInput {
 		]);
 		if (!schemaRes.ok) {
 			const body = await schemaRes.json().catch(() => ({}));
-			throw new Error(body.message || `sign recognition unavailable (${schemaRes.status})`);
+			throw Object.assign(new Error(body.message || `sign recognition unavailable (${schemaRes.status})`), {
+				code: body.error || 'unavailable',
+				status: schemaRes.status,
+			});
 		}
 		const schema = await schemaRes.json();
 		this._extractors = buildColumnExtractors(schema.columns);

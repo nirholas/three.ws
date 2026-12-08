@@ -75,6 +75,16 @@ describe('describeCaptureError', () => {
 		expect(describeCaptureError({ name: 'NotFoundError' }).kind).toBe('no-camera');
 		expect(describeCaptureError({ name: 'NotReadableError' }).kind).toBe('busy');
 	});
+	it('never shows a visitor the operator setup message', () => {
+		const r = describeCaptureError(
+			Object.assign(new Error('Set GCP_ASL_RECOGNITION_URL on the API service.'), { code: 'unconfigured', status: 503 }),
+		);
+		expect(r.kind).toBe('offline');
+		expect(r.message).not.toMatch(/GCP_|API service/);
+	});
+	it('asks for a retry while the worker is waking', () => {
+		expect(describeCaptureError({ code: 'worker_unavailable', status: 503 }).message).toMatch(/30 seconds/);
+	});
 	it('keeps a server message for anything else', () => {
 		expect(describeCaptureError(new Error('Sign recognition is briefly unavailable.')).message).toBe(
 			'Sign recognition is briefly unavailable.',
@@ -95,14 +105,22 @@ describe('probeSignsMode', () => {
 		const f = vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: 'signs_unavailable' }) }));
 		expect(await probeSignsMode('/api/asl-recognition', f)).toBe(false);
 	});
+	it('is false when the schema reports no word labels', async () => {
+		const f = vi.fn(async () => ok({ columns: ['x_face_0'], labels: 0 }));
+		expect(await probeSignsMode('/api/asl-recognition', f)).toBe(false);
+	});
+	it('accepts the worker\'s label count', async () => {
+		const f = vi.fn(async () => ok({ columns: ['x_face_0'], labels: 250 }));
+		expect(await probeSignsMode('/api/asl-recognition', f)).toBe(true);
+	});
 	it('asks once per page', async () => {
-		const f = vi.fn(async () => ok({ columns: ['x'] }));
+		const f = vi.fn(async () => ok({ columns: ['x'], labels: 250 }));
 		await probeSignsMode('/a', f);
 		await probeSignsMode('/a', f);
 		expect(f).toHaveBeenCalledTimes(1);
 	});
 	it('retries after a network failure instead of caching it', async () => {
-		const f = vi.fn().mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(ok({ columns: ['x'] }));
+		const f = vi.fn().mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(ok({ columns: ['x'], labels: 250 }));
 		expect(await probeSignsMode('/b', f)).toBe(false);
 		expect(await probeSignsMode('/b', f)).toBe(true);
 	});
