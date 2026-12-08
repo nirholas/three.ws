@@ -18,7 +18,7 @@ Two tracks, plus documentation and measurement:
 | 889 | `889-realism-03-skin-sss-webgpu.md` | The same skin SSS on the WebGPU (TSL) path, at parity with 888 | nothing (reuses 888's mask module if present) |
 | 890 | `890-realism-04-skin-micro-detail.md` | Pore-level detail normal, cavity and specular occlusion on skin | nothing |
 | 891 | `archive/891-realism-05-eye-shading.md` | Iris parallax under the cornea, limbal ring, wet eye occlusion | nothing |
-| 892 | `892-realism-06-hair-shading.md` | Anisotropic hair highlights and order-independent cutout transparency | nothing |
+| 892 | `awaiting-owner/892-realism-06-hair-shading.md` | Anisotropic hair highlights and order-independent cutout transparency | nothing |
 | 893 | `archive/893-realism-07-mhr-template-glb.md` | Build an MHR avatar template GLB with our skeleton names, ARKit-52 and visemes | nothing |
 | 894 | `894-realism-08-recon-template-mhr.md` | `RECON_TEMPLATE=mhr` in the avatar-reconstruction worker, staged and verified | 893 |
 | 895 | `895-realism-09-sam3d-body-worker.md` | New `workers/model-sam3d-body` GPU worker: photo to MHR parameters | nothing (live weights need the owner's HF click) |
