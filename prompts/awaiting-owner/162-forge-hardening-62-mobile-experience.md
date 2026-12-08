@@ -1,6 +1,8 @@
 # Forge hardening 62: Make Forge work properly on a phone
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/162-forge-hardening-62-mobile-experience.md`.
+**Status (2026-12-08):** awaiting the owner. Every task is done and committed (fe0e5123f4, a926cbba30, 1fac94ac84): on a phone Generate stays above the keyboard, a job restored after a reload is brought into view, share opens the native share sheet, the poster shows while the model loads, cinema mode keeps a 44px exit, viewer buttons and header links are 44px, phone inputs no longer zoom, and the first-creation card no longer covers someone else's model. Nine browser tests in `tests/e2e/forge-mobile.spec.js` and `tests/forge-celebrate.test.js` prove it. What remains is the owner's: push and `npm run deploy:gcp:full`, row 92 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md). Record in [forge-hardening-PROGRESS.md](../finish/_context/forge-hardening-PROGRESS.md).
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/162-forge-hardening-62-mobile-experience.md`.
 
 **Priority:** P1. **Area:** quality: phones and tablets. **Dev port:** 4162. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 

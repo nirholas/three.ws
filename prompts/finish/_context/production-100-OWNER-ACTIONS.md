@@ -102,16 +102,9 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 89 | **Deploy the simulation check's GPU service, run the NVIDIA engines over 395 exports, decide two exporter defaults** 2026-12-08, order 875. [record](production-100-OWNER-ACTIONS-HISTORY-4.md#row-89). | push, two commands, one Cloud Build, deploy, one service run, two decisions | Every OpenUSD export dropped in ovphysx and Newton and checked by sensor, shown in the download menu | [875](../../awaiting-owner/875-nvidia-25-physics-validated-simready.md), [eval](../../../docs/nvidia/evals/simready-physics-2026-12-08.md) |
 | 90 | **Log gcloud in, finish and upload the prop pack** 2026-12-08, order 879. [record](production-100-OWNER-ACTIONS-HISTORY-4.md#row-90). | login, push, deploy, upload | Open CC0 prop pack | [879](../../awaiting-owner/879-nvidia-29-open-simready-prop-dataset.md) |
 | 91 | **Ship the Forge smoke run fixes, then switch the smoke cron on** 2026-12-08, order 171. [record](production-100-OWNER-ACTIONS-HISTORY-4.md#row-91). | push, deploy, one config command | A twice-daily Forge check that fails when text prompts get no reference image, pages a human, and stays out of the lane stats | [171](../../awaiting-owner/171-forge-hardening-71-daily-smoke-test-coverage.md) |
+| 92 | **Ship the Forge phone fixes** 2026-12-08, order 162. [record](production-100-OWNER-ACTIONS-HISTORY-4.md#row-92). | push, deploy | Forge that works on a phone: Generate above the keyboard, share sheet, poster while loading | [162](../../awaiting-owner/162-forge-hardening-62-mobile-experience.md) |
 
-Deleted 2026-09-01: the former row 5 (`WALLET_ENCRYPTION_KEY_PREVIOUS` policy), which
-declared itself "delete on reading" and had outlived that by three weeks.
-
-Re-measured 2026-09-02, and three premises had rotted. Row 8 asked for a credential that
-nothing needs any more and pointed at the wrong work order. Row 9 asked the owner to
-generate a key that already exists, and named no address to fund. Row 3's brief turned out
-to be unwritable from this workspace at all, which makes row 15 the gate on four rows
-rather than three. Nothing was cleared by the owner; the corrections are all measurement.
-Evidence is in [PROGRESS.md](production-100-PROGRESS.md) under 2026-09-02.
+The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
 
 ## How agents use this file
 
