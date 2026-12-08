@@ -9,11 +9,15 @@
 //        [--variants off,hair] [--angles -50,0,50] [--tint #8b4a2b] [--out docs/realism/img]
 //        [--name hair-default] [--size 480x400] [--adapter swiftshader|hardware]
 //        [--sheet] write one PNG per variant with all angles side by side
+//        [--low-power] emulate a low-power phone (coarse pointer, 4 cores): the
+//        viewer then runs without MSAA, so hair must keep its alpha test
 //
 // Prints per shot the console errors seen, the mean absolute pixel difference
 // against the off variant over the whole frame, and over the bottom quarter
 // (body and shirt, no hair), which must stay at zero: the proof the effect only
-// touches the hair.
+// touches the hair. Also prints, per variant, the hair materials' transparency
+// state (alpha-to-coverage, alpha test) and the MSAA sample count the viewer
+// passed to the realism features.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { PNG } from 'pngjs';
@@ -35,6 +39,7 @@ const name = opt('name', 'hair');
 const [W, H] = opt('size', '480x400').split('x').map(Number);
 const adapter = opt('adapter', 'swiftshader');
 const sheet = args.includes('--sheet');
+const lowPower = args.includes('--low-power');
 
 const IGNORED = [/Outdated Optimize Dep/, /Failed to load resource: net::ERR_/, /GPU stall due to ReadPixels/];
 
@@ -58,7 +63,15 @@ const browser = await launchBenchBrowser({ adapter });
 const shots = {};
 const errors = [];
 for (const variant of variants) {
-	const ctx = await browser.newContext({ viewport: { width: 960, height: 640 }, deviceScaleFactor: 1 });
+	const ctx = await browser.newContext({
+		viewport: { width: 960, height: 640 },
+		deviceScaleFactor: 1,
+		...(lowPower ? { hasTouch: true, isMobile: true } : {}),
+	});
+	if (lowPower) {
+		// viewerLooksLowPower(): coarse pointer plus 4 cores or fewer.
+		await ctx.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 4 }));
+	}
 	const page = await ctx.newPage();
 		page.on('pageerror', (e) => errors.push(`${variant} pageerror: ${e.message}`));
 	page.on('console', (m) => {
@@ -73,7 +86,17 @@ for (const variant of variants) {
 	await page.waitForFunction(() => window.__viewerBench?.loaded, null, { timeout: 240000 });
 	await page.waitForTimeout(4000);
 	await page.evaluate(() => window.__viewerBench.freeze());
-	const info = await page.evaluate(() => ({ backend: window.__viewerBench.backend }));
+	const info = await page.evaluate(() => {
+		const viewer = window.VIEWER.app.viewer;
+		const hair = [];
+		viewer.content.traverse((o) => {
+			if (!o.isMesh || !/hair/i.test(`${o.name} ${o.material?.name || ''}`) || /lash|brow/i.test(o.name)) return;
+			for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+				hair.push(`${m.name || o.name} a2c=${m.alphaToCoverage} alphaTest=${m.alphaTest}`);
+			}
+		});
+		return { backend: window.__viewerBench.backend, lowPower: !!viewer._lowPower, msaa: viewer._msaaSamples?.(), hair };
+	});
 	shots[variant] = [];
 	for (const angle of angles) {
 		const px = await page.evaluate(
@@ -139,7 +162,7 @@ for (const variant of variants) {
 		);
 		shots[variant].push(Uint8Array.from(px));
 	}
-	console.log(`${variant}: backend=${info.backend}`);
+	console.log(`${variant}: backend=${info.backend} lowPower=${info.lowPower} msaa=${info.msaa} ${info.hair.join('; ')}`);
 	await ctx.close();
 }
 await browser.close();

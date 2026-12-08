@@ -13,6 +13,8 @@ import {
 	Color,
 	ShaderChunk,
 	Vector3,
+	RepeatWrapping,
+	LinearFilter,
 } from 'three';
 import { MeshPhysicalNodeMaterial } from 'three/webgpu';
 import * as tsl from 'three/tsl';
@@ -29,6 +31,12 @@ import {
 	STRAND_FREQ_ALONG,
 	STRAND_MASK_FLOOR,
 	strandNoiseCoord,
+	kajiyaKayLobe,
+	PRIMARY_EXPONENT,
+	SECONDARY_EXPONENT,
+	NOISE_CELLS,
+	NOISE_UNIFORM,
+	hairNoiseTexture,
 } from '../src/shared/realism/hair-shading.js';
 import { applyHairShadingTSL, removeHairShadingTSL, hairShadingSource } from '../src/shared/realism/hair-shading-tsl.js';
 import { STRAND_ATTRIBUTE } from '../src/shared/realism/hair-direction.js';
@@ -95,8 +103,8 @@ describe('hair shading patch', () => {
 		expect(PRIMARY_SHIFT).toBeLessThan(0); // towards the root
 		expect(SECONDARY_SHIFT).toBeGreaterThan(0); // towards the tip
 		expect(f).toContain('reflectedLight.directSpecular += hairSpec;');
-		expect(f).toContain('getIBLRadiance(hairV, n1');
-		expect(f).toContain('getIBLRadiance(hairV, n2');
+		expect(f).toContain('getIBLRadiance(hairV, hairNI');
+		expect(f.match(/getIBLRadiance\(/g)).toHaveLength(1);
 		expect(f.indexOf('reflectedLight.indirectSpecular')).toBeLessThan(f.lastIndexOf('#include <aomap_fragment>'));
 	});
 
@@ -130,7 +138,8 @@ describe('hair shading patch', () => {
 		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
 		hairShadingPatch().apply(shader);
 		expect(shader.fragmentShader).toContain('vec3 hairTint = diffuseColor.rgb / max(');
-		expect(Object.keys(shader.uniforms)).toEqual([]);
+		// The only uniform the patch adds is the shared noise lattice; no colour is baked.
+		expect(Object.keys(shader.uniforms)).toEqual([NOISE_UNIFORM]);
 	});
 
 	it('uses hard-edged alpha test by default and swaps in coverage alpha only when asked', () => {
@@ -266,6 +275,83 @@ describe('wardrobe tint', () => {
 		expect(darkGrey).toBeLessThan(0.15);
 		expect(black).toBeLessThan(darkGrey);
 		expect(black).toBeGreaterThan(0);
+	});
+
+	it('evaluates each lobe from t.H and n.H exactly as the normalised bent tangent would', () => {
+		// The shader skips normalize(T + shift N) per lobe: with T and N
+		// orthonormal its dot with H is (t.H + shift n.H) / sqrt(1 + shift^2).
+		// Check the closed form against the textbook form on scattered frames.
+		let seed = 7;
+		const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+		for (let i = 0; i < 200; i++) {
+			const N = new Vector3(rnd(), rnd(), rnd()).normalize();
+			const T = new Vector3(rnd(), rnd(), rnd());
+			T.addScaledVector(N, -T.dot(N)).normalize();
+			const H = new Vector3(rnd(), rnd(), rnd()).normalize();
+			for (const [shift, exponent] of [[PRIMARY_SHIFT, PRIMARY_EXPONENT], [SECONDARY_SHIFT + 0.2, SECONDARY_EXPONENT]]) {
+				const t = T.clone().addScaledVector(N, shift).normalize();
+				const d = t.dot(H);
+				const x = Math.min(Math.max(d + 1, 0), 1);
+				const reference = x * x * (3 - 2 * x) * Math.sqrt(Math.max(1 - d * d, 0)) ** exponent;
+				expect(kajiyaKayLobe(T.dot(H), N.dot(H), shift, exponent)).toBeCloseTo(reference, 9);
+			}
+		}
+	});
+
+	it('hands the shader half exponents, since it raises 1 - d^2 instead of the sine', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		expect(shader.fragmentShader).toContain(`${(PRIMARY_EXPONENT / 2).toFixed(4)})`);
+		expect(shader.fragmentShader).toContain(`${(SECONDARY_EXPONENT / 2).toFixed(4)})`);
+		expect(shader.fragmentShader).toContain('vec4 hairLobe = vec4(hairShift, inversesqrt(1.0 + hairShift * hairShift));');
+		expect(shader.fragmentShader).toContain('float d = (th + shift * nh) * invLen;');
+	});
+
+	it('computes the lobe shifts once per pixel, outside the light loops', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		const f = shader.fragmentShader;
+		const firstLoop = f.indexOf('hairSpec += hairDirect(');
+		expect(f.indexOf('vec4 hairLobe =')).toBeGreaterThan(-1);
+		expect(f.indexOf('vec4 hairLobe =')).toBeLessThan(firstLoop);
+		expect(f.match(/inversesqrt\(/g)).toHaveLength(1);
+	});
+
+	it('reads strand noise from one shared, deterministic, wrapping 3D texture', () => {
+		const shader = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(shader);
+		const tex = shader.uniforms[NOISE_UNIFORM].value;
+		expect(tex.isData3DTexture).toBe(true);
+		expect([tex.image.width, tex.image.height, tex.image.depth]).toEqual([NOISE_CELLS, NOISE_CELLS, NOISE_CELLS]);
+		expect(tex.image.data).toHaveLength(NOISE_CELLS ** 3 * 2);
+		expect(tex.generateMipmaps).toBe(false);
+		expect([tex.wrapS, tex.wrapT, tex.wrapR]).toEqual([RepeatWrapping, RepeatWrapping, RepeatWrapping]);
+		expect([tex.minFilter, tex.magFilter]).toEqual([LinearFilter, LinearFilter]);
+		// One texture for every hair material, and the same values on every load.
+		const again = { vertexShader: vertexSource, fragmentShader: fragmentSource, uniforms: {} };
+		hairShadingPatch().apply(again);
+		expect(again.uniforms[NOISE_UNIFORM].value).toBe(tex);
+		expect(hairNoiseTexture()).toBe(tex);
+		const data = tex.image.data;
+		// Fixed-seed xorshift32: every page and renderer draws the same strands.
+		let x = 0x9e3779b9;
+		const expected = [];
+		for (let i = 0; i < 8; i++) {
+			x ^= x << 13;
+			x ^= x >>> 17;
+			x ^= x << 5;
+			expected.push((x >>> 24) & 0xff);
+		}
+		expect(Array.from(data.slice(0, 8))).toEqual(expected);
+		// Both channels are spread across the byte range, not degenerate.
+		let mean = 0;
+		for (const v of data) mean += v;
+		mean /= data.length;
+		expect(mean).toBeGreaterThan(118);
+		expect(mean).toBeLessThan(137);
+		expect(new Set(data).size).toBeGreaterThan(250);
+		expect(shader.fragmentShader).toContain(`uniform highp sampler3D ${NOISE_UNIFORM};`);
+		expect(shader.fragmentShader).toContain(`texture(${NOISE_UNIFORM}, (i + fr + 0.5) * ${(1 / NOISE_CELLS).toFixed(4)}).rg`);
 	});
 
 	it('gives the shader and its JS mirror the same tint knee', () => {

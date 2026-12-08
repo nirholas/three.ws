@@ -14,12 +14,18 @@
  *   spec = smoothstep(-1, 0, t'.H) * (sqrt(1 - (t'.H)^2)) ^ exponent
  *
  * with T the strand tangent (root to tip), N the surface normal and H the half
- * vector. A value-noise shift breaks the uniformity card to card. The same two
- * lobes are fed through the environment map: the normal is first pulled onto the
- * plane perpendicular to the strand (a fibre has a ring of normals, not one),
- * biased towards the viewer, then shifted along T for each lobe and sent through
- * three's own prefiltered radiance lookup. That is what makes the highlight
- * stretch and slide along the strands as the camera or the light moves.
+ * vector. The shader expands t'.H into (T.H + shift * N.H) / sqrt(1 + shift^2),
+ * so each light costs two dot products and the shifts are worked out once per
+ * pixel. A value-noise shift, read from one shared 3D lattice texture, breaks the
+ * uniformity card to card. The two lobes are also fed through the environment
+ * map: the normal is first pulled onto the plane perpendicular to the strand (a
+ * fibre has a ring of normals, not one), biased towards the viewer, then shifted
+ * along T by the mean of the two lobe shifts and sent through three's own
+ * prefiltered radiance lookup once, weighted white plus tinted. That is what
+ * makes the highlight stretch and slide along the strands as the camera or the
+ * light moves. The texture noise, the hoisted shifts and the single environment
+ * fetch are what keep the feature inside its 2% frame-time budget on a Tesla T4
+ * (measurements in docs/realism/hair.md).
  *
  * Why not three's built-in `anisotropy`: it produces one stretched lobe, has no
  * root and tip shift and no tinted second lobe, and it needs a tangent frame from
@@ -44,7 +50,7 @@
  * The WebGPU twin is hair-shading-tsl.js.
  */
 
-import { Vector3 } from 'three';
+import { Data3DTexture, LinearFilter, RepeatWrapping, RGFormat, UnsignedByteType, Vector3 } from 'three';
 import { addMaterialPatch, removeMaterialPatch } from './material-hooks.js';
 import { resolveStrandTangents } from './hair-direction.js';
 import { applyHairShadingTSL, removeHairShadingTSL } from './hair-shading-tsl.js';
@@ -112,6 +118,63 @@ export function secondaryTint(color, knee = SECONDARY_TINT_KNEE) {
 	return { r: color.r / peak, g: color.g / peak, b: color.b / peak };
 }
 
+/**
+ * The JS mirror of the shader's hairKK: one Kajiya-Kay lobe from t.H and n.H,
+ * with T and N orthonormal. The bent tangent normalize(T + shift N) has length
+ * sqrt(1 + shift^2), so its dot with H is a ratio of the two dot products, and
+ * sin(t', H)^exponent is (1 - d^2)^(exponent / 2).
+ */
+export function kajiyaKayLobe(th, nh, shift, exponent) {
+	const d = (th + shift * nh) / Math.sqrt(1 + shift * shift);
+	const x = Math.min(Math.max(d + 1, 0), 1);
+	return x * x * (3 - 2 * x) * Math.max(1 - d * d, 1e-6) ** (exponent / 2);
+}
+
+/**
+ * Lattice cells per side of the shared strand-noise texture. At the strand
+ * frequencies above the pattern repeats every 36 cm across strands and 12.8 m
+ * along them, wider than any hairstyle.
+ */
+export const NOISE_CELLS = 64;
+/** Name of the noise sampler uniform the patch adds. */
+export const NOISE_UNIFORM = 'hairNoiseTex';
+
+let noiseTexture = null;
+
+/**
+ * The strand-noise lattice: two independent random channels per cell, filtered
+ * trilinearly and wrapped, shared by every hair material. One fetch replaces
+ * the eight hashed corners of an arithmetic value noise, which measured as a
+ * third of the feature's GPU cost on a T4. Values come from a fixed-seed
+ * xorshift, so every page and every renderer sees the same strands.
+ */
+export function hairNoiseTexture() {
+	if (noiseTexture) return noiseTexture;
+	const n = NOISE_CELLS;
+	const data = new Uint8Array(n * n * n * 2);
+	let x = 0x9e3779b9;
+	for (let i = 0; i < data.length; i++) {
+		x ^= x << 13;
+		x ^= x >>> 17;
+		x ^= x << 5;
+		data[i] = (x >>> 24) & 0xff;
+	}
+	const texture = new Data3DTexture(data, n, n, n);
+	texture.name = 'hair-strand-noise';
+	texture.format = RGFormat;
+	texture.type = UnsignedByteType;
+	texture.minFilter = LinearFilter;
+	texture.magFilter = LinearFilter;
+	texture.wrapS = RepeatWrapping;
+	texture.wrapT = RepeatWrapping;
+	texture.wrapR = RepeatWrapping;
+	texture.generateMipmaps = false;
+	texture.unpackAlignment = 1;
+	texture.needsUpdate = true;
+	noiseTexture = texture;
+	return texture;
+}
+
 const f = (n) => Number(n).toFixed(4);
 
 /** The GLSL pieces, exposed so tests can read the constants the shader gets. */
@@ -119,8 +182,9 @@ export function hairShadingPatch({ alphaCoverage = false, cutoff = DEFAULT_CUTOF
 	const flags = alphaCoverage ? `A${f(cutoff)}` : '-';
 	return {
 		id: HAIR_PATCH_ID,
-		key: `${HAIR_PATCH_ID}:v4:${flags}:${f(PRIMARY_SHIFT)}:${f(SECONDARY_SHIFT)}:${PRIMARY_EXPONENT}:${SECONDARY_EXPONENT}:${f(SECONDARY_TINT_KNEE)}:${f(STRAND_FREQ_ACROSS)}:${f(STRAND_FREQ_ALONG)}:${f(STRAND_MASK_FLOOR)}:${f(DIRECT_STRENGTH[0])}:${f(DIRECT_STRENGTH[1])}`,
+		key: `${HAIR_PATCH_ID}:v7:${flags}:${f(PRIMARY_SHIFT)}:${f(SECONDARY_SHIFT)}:${PRIMARY_EXPONENT}:${SECONDARY_EXPONENT}:${f(SECONDARY_TINT_KNEE)}:${f(STRAND_FREQ_ACROSS)}:${f(STRAND_FREQ_ALONG)}:${f(STRAND_MASK_FLOOR)}:${f(DIRECT_STRENGTH[0])}:${f(DIRECT_STRENGTH[1])}`,
 		apply(shader) {
+			shader.uniforms[NOISE_UNIFORM] = { value: hairNoiseTexture() };
 			shader.vertexShader = shader.vertexShader
 				.replace('void main() {', 'attribute vec3 strandTangent;\nvarying vec3 vHairT;\nvarying vec3 vHairObj;\nvarying vec3 vHairObjT;\nvoid main() {')
 				.replace(
@@ -139,30 +203,36 @@ vHairObjT = strandTangent;`,
 varying vec3 vHairT;
 varying vec3 vHairObj;
 varying vec3 vHairObjT;
-float hairHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float hairNoise(vec3 p) {
+uniform highp sampler3D ${NOISE_UNIFORM};
+// Two independent value-noise channels: x jitters the highlight shift, y masks
+// strand brightness. The cell position is smoothstepped before one trilinear
+// fetch of the shared lattice, which is value noise with a smooth fade.
+vec2 hairNoise2(vec3 p) {
 	vec3 i = floor(p);
 	vec3 fr = fract(p);
 	fr = fr * fr * (3.0 - 2.0 * fr);
-	float a = mix(mix(hairHash(i), hairHash(i + vec3(1.0, 0.0, 0.0)), fr.x), mix(hairHash(i + vec3(0.0, 1.0, 0.0)), hairHash(i + vec3(1.0, 1.0, 0.0)), fr.x), fr.y);
-	float b = mix(mix(hairHash(i + vec3(0.0, 0.0, 1.0)), hairHash(i + vec3(1.0, 0.0, 1.0)), fr.x), mix(hairHash(i + vec3(0.0, 1.0, 1.0)), hairHash(i + vec3(1.0, 1.0, 1.0)), fr.x), fr.y);
-	return mix(a, b, fr.z);
+	return texture(${NOISE_UNIFORM}, (i + fr + 0.5) * ${f(1 / NOISE_CELLS)}).rg;
 }
 vec3 hairStrandCoord(vec3 p, vec3 t) {
 	float along = dot(p, t);
 	return p * ${f(STRAND_FREQ_ACROSS)} + t * (along * (${f(STRAND_FREQ_ALONG)} - ${f(STRAND_FREQ_ACROSS)}));
 }
-float hairKK(vec3 T, vec3 N, vec3 H, float shift, float exponent) {
-	vec3 t = normalize(T + N * shift);
-	float d = dot(t, H);
-	float s = sqrt(max(1.0 - d * d, 0.0));
-	return smoothstep(-1.0, 0.0, d) * pow(s, exponent);
+// Kajiya-Kay lobe from t.H and n.H. T and N are orthonormal in the tail, so
+// the bent tangent normalize(T + shift N) dotted with H is exactly
+// (t.H + shift n.H) / sqrt(1 + shift^2): no per-lobe normalize, and both lobes
+// share the two dot products. sin^e = (1 - d^2)^(e/2) drops the square root.
+float hairKK(float th, float nh, float shift, float invLen, float exponent) {
+	float d = (th + shift * nh) * invLen;
+	return smoothstep(-1.0, 0.0, d) * pow(max(1.0 - d * d, 1e-6), exponent);
 }
-vec3 hairDirect(vec3 L, vec3 lightColor, vec3 N, vec3 T, vec3 V, float jitter, vec3 tint, float mask) {
+// lobe: primary shift, secondary shift, and 1 / sqrt(1 + shift^2) of each, per pixel.
+vec3 hairDirect(vec3 L, vec3 lightColor, vec3 N, vec3 T, vec3 V, vec4 lobe, vec3 tint, float mask) {
 	vec3 H = normalize(L + V);
 	float lit = smoothstep(-0.25, 0.4, dot(N, L));
-	float p = hairKK(T, N, H, ${f(PRIMARY_SHIFT)} + jitter, ${f(PRIMARY_EXPONENT)});
-	float s = hairKK(T, N, H, ${f(SECONDARY_SHIFT)} + jitter * 1.5, ${f(SECONDARY_EXPONENT)});
+	float th = dot(T, H);
+	float nh = dot(N, H);
+	float p = hairKK(th, nh, lobe.x, lobe.z, ${f(PRIMARY_EXPONENT / 2)});
+	float s = hairKK(th, nh, lobe.y, lobe.w, ${f(SECONDARY_EXPONENT / 2)});
 	return lightColor * (lit * mask) * (p * ${f(DIRECT_STRENGTH[0])} + s * ${f(DIRECT_STRENGTH[1])} * tint);
 }
 void main() {`;
@@ -184,8 +254,12 @@ void main() {`;
 		// Fade the strand noise to its mean once a pixel spans a noise cell, so
 		// distant hair gets an even sheen instead of sparkling.
 		float hairAA = 1.0 - smoothstep(0.5, 1.5, length(fwidth(hairSC)));
-		float hairJitter = (hairNoise(hairSC) - 0.5) * 2.0 * ${f(SHIFT_JITTER)} * hairAA;
-		float hairMask = mix(${f((1 + STRAND_MASK_FLOOR) / 2)}, mix(${f(STRAND_MASK_FLOOR)}, 1.0, hairNoise(hairSC * 1.7 + vec3(19.1, 7.3, 3.9))), hairAA);
+		vec2 hairNz = hairNoise2(hairSC);
+		float hairJitter = (hairNz.x - 0.5) * 2.0 * ${f(SHIFT_JITTER)} * hairAA;
+		float hairMask = mix(${f((1 + STRAND_MASK_FLOOR) / 2)}, mix(${f(STRAND_MASK_FLOOR)}, 1.0, hairNz.y), hairAA);
+		// Per-pixel lobe shifts and their bent-tangent lengths, shared by every light.
+		vec2 hairShift = vec2(${f(PRIMARY_SHIFT)} + hairJitter, ${f(SECONDARY_SHIFT)} + hairJitter * 1.5);
+		vec4 hairLobe = vec4(hairShift, inversesqrt(1.0 + hairShift * hairShift));
 		vec3 hairTint = diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), ${f(SECONDARY_TINT_KNEE)});
 		vec3 hairSpec = vec3(0.0);
 		IncidentLight hairLight;
@@ -193,7 +267,7 @@ void main() {`;
 		#pragma unroll_loop_start
 		for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
 			getDirectionalLightInfo( directionalLights[ i ], hairLight );
-			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairJitter, hairTint, hairMask);
+			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairLobe, hairTint, hairMask);
 		}
 		#pragma unroll_loop_end
 		#endif
@@ -201,7 +275,7 @@ void main() {`;
 		#pragma unroll_loop_start
 		for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
 			getPointLightInfo( pointLights[ i ], geometryPosition, hairLight );
-			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairJitter, hairTint, hairMask);
+			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairLobe, hairTint, hairMask);
 		}
 		#pragma unroll_loop_end
 		#endif
@@ -209,7 +283,7 @@ void main() {`;
 		#pragma unroll_loop_start
 		for ( int i = 0; i < NUM_SPOT_LIGHTS; i ++ ) {
 			getSpotLightInfo( spotLights[ i ], geometryPosition, hairLight );
-			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairJitter, hairTint, hairMask);
+			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairLobe, hairTint, hairMask);
 		}
 		#pragma unroll_loop_end
 		#endif
@@ -217,7 +291,7 @@ void main() {`;
 		#pragma unroll_loop_start
 		for ( int i = 0; i < NUM_SUN_LIGHTS; i ++ ) {
 			getSunLightInfo( sunLights[ i ], hairLight );
-			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairJitter, hairTint, hairMask);
+			hairSpec += hairDirect(hairLight.direction, hairLight.color, hairN, hairT, hairV, hairLobe, hairTint, hairMask);
 		}
 		#pragma unroll_loop_end
 		#endif
@@ -228,12 +302,13 @@ void main() {`;
 			vec3 toView = hairV - hairT * dot(hairV, hairT);
 			vec3 bent = dot(toView, toView) > 1e-8 ? normalize(toView) : ring;
 			vec3 nEff = normalize(mix(ring, bent, ${f(IBL_BEND)}));
-			vec3 n1 = normalize(nEff + hairT * (${f(PRIMARY_SHIFT * IBL_SHIFT_SCALE)} + hairJitter));
-			vec3 n2 = normalize(nEff + hairT * (${f(SECONDARY_SHIFT * IBL_SHIFT_SCALE)} + hairJitter * 1.5));
-			vec3 r1 = getIBLRadiance(hairV, n1, max(material.roughness * 0.7, 0.12));
-			vec3 r2 = getIBLRadiance(hairV, n2, min(material.roughness + 0.25, 1.0));
+			// One environment lookup for both lobes, at the mean of their shifts and
+			// roughnesses: the prefiltered map is already blurred at hair roughness,
+			// so a second fetch bought little and was the largest single cost.
+			vec3 hairNI = normalize(nEff + hairT * (${f(((PRIMARY_SHIFT + SECONDARY_SHIFT) / 2) * IBL_SHIFT_SCALE)} + hairJitter * 1.25));
+			vec3 hairIBL = getIBLRadiance(hairV, hairNI, clamp(material.roughness + 0.08, 0.12, 1.0));
 			float fres = 0.35 + 0.65 * pow(1.0 - saturate(dot(hairN, hairV)), 3.0);
-			reflectedLight.indirectSpecular += fres * hairMask * (r1 * ${f(IBL_STRENGTH[0])} + r2 * hairTint * ${f(IBL_STRENGTH[1])});
+			reflectedLight.indirectSpecular += fres * hairMask * hairIBL * (${f(IBL_STRENGTH[0])} + hairTint * ${f(IBL_STRENGTH[1])});
 		}
 		#endif
 	}
