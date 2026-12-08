@@ -20,7 +20,14 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
-import { summarizeSplit, createPartEdits, completeHiddenSurfaces, usesVertexColors } from './segment-parts.js';
+import {
+	summarizeSplit,
+	createPartEdits,
+	completeHiddenSurfaces,
+	usesVertexColors,
+	partActionIcon,
+	classifyStartFailure,
+} from './segment-parts.js';
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_MS = 4 * 60 * 1000;
@@ -53,6 +60,8 @@ const els = {
 	resetView: document.getElementById('reset-view'),
 	selectionLabel: document.getElementById('selection-label'),
 	errorMessage: document.getElementById('error-message'),
+	errorTitle: document.getElementById('error-title'),
+	signInLink: document.getElementById('sign-in-link'),
 	retry: document.getElementById('retry'),
 	undo: document.getElementById('undo'),
 	partsNotes: document.getElementById('parts-notes'),
@@ -404,14 +413,14 @@ function renderPartsPanel() {
 					</span>
 				</button>
 				<span class="part-actions">
-					<button class="icon-btn" type="button" data-act="isolate" title="${isolated ? 'Show all parts' : 'Isolate this part'}" aria-label="${isolated ? 'Show all parts' : `Isolate ${name}`}" aria-pressed="${isolated}">⤢</button>
-					<button class="icon-btn" type="button" data-act="visibility" title="${shown ? 'Hide' : 'Show'} this part" aria-label="${shown ? 'Hide' : 'Show'} ${name}" aria-pressed="${!shown}">${shown ? '👁' : '🚫'}</button>
+					<button class="icon-btn" type="button" data-act="isolate" title="${isolated ? 'Show all parts' : 'Isolate this part'}" aria-label="${isolated ? 'Show all parts' : `Isolate ${name}`}" aria-pressed="${isolated}">${partActionIcon(isolated ? 'show-all' : 'isolate')}</button>
+					<button class="icon-btn" type="button" data-act="visibility" title="${shown ? 'Hide' : 'Show'} this part" aria-label="${shown ? 'Hide' : 'Show'} ${name}" aria-pressed="${!shown}">${partActionIcon(shown ? 'hide' : 'show')}</button>
 					<label class="icon-btn color-btn" title="Recolor this part">
 						<input type="color" data-act="recolor" value="${swatch}" aria-label="Recolor ${name}" />
 					</label>
-					${state.color ? `<button class="icon-btn" type="button" data-act="reset-color" title="Restore the original look" aria-label="Restore the original look of ${name}">↺</button>` : ''}
-					<button class="icon-btn icon-danger" type="button" data-act="delete" title="${lastOne ? 'A kit keeps at least one part' : 'Delete this part from the kit'}" aria-label="Delete ${name}" ${lastOne ? 'disabled' : ''}>✕</button>
-					<button class="icon-btn" type="button" data-act="download" title="Download this part as GLB" aria-label="Download ${name}">⭳</button>
+					${state.color ? `<button class="icon-btn" type="button" data-act="reset-color" title="Restore the original look" aria-label="Restore the original look of ${name}">${partActionIcon('reset-color')}</button>` : ''}
+					<button class="icon-btn icon-danger" type="button" data-act="delete" title="${lastOne ? 'A kit keeps at least one part' : 'Delete this part from the kit'}" aria-label="Delete ${name}" ${lastOne ? 'disabled' : ''}>${partActionIcon('delete')}</button>
+					<button class="icon-btn" type="button" data-act="download" title="Download this part as GLB" aria-label="Download ${name}">${partActionIcon('download')}</button>
 				</span>`;
 			row.addEventListener('mouseenter', () => setHover(p.id));
 			row.addEventListener('mouseleave', () => setHover(null));
@@ -573,8 +582,13 @@ function showState(name) {
 	if (name === 'result') onResize();
 }
 
+// The catalog positively says the splitter is down: offer it as down.
+function segmentDown() {
+	return toolUnavailable(tools, 'segment');
+}
+
 function setBusy(busy) {
-	els.segment.disabled = busy;
+	els.segment.disabled = busy || segmentDown();
 	els.segmentLabel.textContent = busy ? 'Segmenting…' : 'Segment';
 }
 
@@ -610,16 +624,13 @@ async function startJob(meshUrl) {
 		}),
 	});
 	const data = await res.json().catch(() => ({}));
-	if (res.status === 503 || data.error === 'unconfigured') {
-		const e = new Error(data.message || 'unconfigured');
-		e.kind = 'unconfigured';
+	const failure = classifyStartFailure(res.status, data, `/segment?mesh=${encodeURIComponent(meshUrl)}`);
+	if (failure) {
+		const e = new Error(failure.message);
+		e.kind = failure.kind;
+		e.signInHref = failure.signInHref;
 		throw e;
 	}
-	if (res.status === 429 || data.error === 'rate_limited') {
-		const secs = Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : 10;
-		throw new Error(`The segmenter is busy. Try again in about ${secs} seconds.`);
-	}
-	if (!res.ok) throw new Error(data.message || `The segmenter returned ${res.status}.`);
 	return data;
 }
 
@@ -676,6 +687,14 @@ async function run(meshUrl) {
 	showState('loading');
 
 	try {
+		// Health first: never spend the visitor's wait on a splitter the
+		// catalog already says is down (the cached read costs nothing).
+		tools = await loadForgeTools();
+		if (segmentDown()) {
+			const e = new Error('unconfigured');
+			e.kind = 'unconfigured';
+			throw e;
+		}
 		const job = await startJob(meshUrl);
 		const done = await pollUntilDone(job.job_id);
 		if (pollAbort || !done) return;
@@ -696,6 +715,10 @@ async function run(meshUrl) {
 		stopElapsed();
 		if (err.kind === 'unconfigured') {
 			showState('unconfigured');
+			return;
+		}
+		if (err.kind === 'sign_in') {
+			showError(err.message, { title: 'Sign in to split models', signInHref: err.signInHref });
 			return;
 		}
 		showError(err.message || 'Something went wrong while segmenting.');
@@ -779,9 +802,14 @@ async function restoreFastSplit() {
 	await showSplit(done, manifest, 'segment');
 }
 
-function showError(message) {
+// A sign-in failure swaps Try again (no retry fixes it) for a Sign in link.
+function showError(message, { title = 'Segmentation failed', signInHref = null } = {}) {
 	stopElapsed();
+	els.errorTitle.textContent = title;
 	els.errorMessage.textContent = message;
+	els.signInLink.classList.toggle('is-hidden', !signInHref);
+	if (signInHref) els.signInLink.href = signInHref;
+	els.retry.classList.toggle('is-hidden', Boolean(signInHref));
 	showState('error');
 }
 
@@ -956,6 +984,10 @@ document.addEventListener('keydown', (e) => {
 loadForgeTools().then((t) => {
 	tools = t;
 	syncFillHidden();
+	if (segmentDown()) {
+		els.segment.disabled = true;
+		if (!els.states.empty.classList.contains('is-hidden')) showState('unconfigured');
+	}
 });
 
 // Deep-link: /segment?mesh=<glb_url> (e.g. from the forge result panel).

@@ -6,6 +6,9 @@
 //                         know: do the parts add up to the model, is there
 //                         anything to split at all, is one fused lump most of it.
 //   createPartEdits       hide, isolate, recolor and delete, each with an undo.
+//   partActionIcon        the SVG icon each part-row action button shows.
+//   classifyStartFailure  why a split could not start (splitter off, sign in,
+//                         busy) and what the visitor does next.
 //   completeHiddenSurfaces the heavy route (HoloPart fills the faces a part hid
 //                         against its neighbours). The page always splits with the
 //                         fast worker first, so whenever HoloPart is not deployed,
@@ -73,6 +76,51 @@ export function summarizeSplit(done) {
 // attribute as black and hides the texture.
 export function usesVertexColors(geometry) {
 	return Boolean(geometry?.attributes?.color);
+}
+
+// Part-row action icons as inline SVG. Font glyphs (an eye emoji, U+2B73 for
+// download) drew as empty boxes wherever the system font lacked them, so the
+// action had no visible icon. Each path is a 24-unit outline in currentColor,
+// so the button's hover, pressed and danger colours apply to it.
+const ICON_PATHS = {
+	isolate: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+	'show-all': '<path d="M9 3H3v6M15 21h6v-6M3 3l7 7M21 21l-7-7"/>',
+	hide: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+	show: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+	'reset-color': '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+	delete: '<path d="M18 6L6 18M6 6l12 12"/>',
+	download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+};
+
+export function partActionIcon(name) {
+	const paths = ICON_PATHS[name];
+	if (!paths) throw new Error(`unknown part action icon: ${name}`);
+	return `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+}
+
+// Why a split could not start, and what the visitor does next. `here` is the
+// page's path and query, so sign-in brings them back to this exact split.
+// Only a same-site path from the response is followed for sign-in.
+export function classifyStartFailure(status, data, here) {
+	const body = data && typeof data === 'object' ? data : {};
+	if (status === 503 || body.error === 'unconfigured') {
+		return { kind: 'unconfigured', message: body.message || 'The parts splitter is not running right now.' };
+	}
+	if (status === 401 || body.error === 'sign_in_required') {
+		const raw = typeof body.sign_in_url === 'string' ? body.sign_in_url : '';
+		const base = raw.startsWith('/') && !raw.startsWith('//') ? raw.split('?')[0] : '/login';
+		return {
+			kind: 'sign_in',
+			message: body.message || 'Sign in to split a model into parts. A three.ws account is free.',
+			signInHref: `${base}?next=${encodeURIComponent(here || '/segment')}`,
+		};
+	}
+	if (status === 429 || body.error === 'rate_limited') {
+		const secs = Number(body.retry_after) > 0 ? Math.ceil(Number(body.retry_after)) : 10;
+		return { kind: 'busy', message: `The segmenter is busy. Try again in about ${secs} seconds.` };
+	}
+	if (status >= 200 && status < 300 && !body.error) return null;
+	return { kind: 'error', message: body.message || `The segmenter returned ${status}.` };
 }
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;

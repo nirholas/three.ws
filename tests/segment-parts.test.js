@@ -16,7 +16,10 @@ import {
 	completeHiddenSurfaces,
 	SINGLE_PART_NOTE,
 	usesVertexColors,
+	partActionIcon,
+	classifyStartFailure,
 } from '../src/segment-parts.js';
+import { readFileSync } from 'node:fs';
 
 const part = (id, faces, name = id) => ({ id, name, face_count: faces, color: '#888888' });
 
@@ -270,5 +273,80 @@ describe('usesVertexColors: textured parts keep their texture on screen', () => 
 	it('is on for an untextured part the worker tinted per face', () => {
 		const geometry = { attributes: { position: {}, color: { itemSize: 4 } } };
 		expect(usesVertexColors(geometry)).toBe(true);
+	});
+});
+
+describe('partActionIcon: every part action shows an icon on every system', () => {
+	// The row buttons used font glyphs (eye and no-entry emoji, U+2B73 for
+	// download). Chromium on a machine without those glyphs drew empty boxes,
+	// so Hide and Download had no recognisable icon (seen live, 2026-12-08).
+	const actions = ['isolate', 'show-all', 'hide', 'show', 'reset-color', 'delete', 'download'];
+
+	it.each(actions)('%s is an inline SVG drawn in the button colour, hidden from screen readers', (name) => {
+		const svg = partActionIcon(name);
+		expect(svg).toMatch(/^<svg [^>]*aria-hidden="true"/);
+		expect(svg).toContain('currentColor');
+		expect(svg).toMatch(/<\/svg>$/);
+	});
+
+	it('gives hide and show different icons, so the visibility state reads at a glance', () => {
+		expect(partActionIcon('hide')).not.toBe(partActionIcon('show'));
+	});
+
+	it('throws on an unknown action instead of rendering an empty button', () => {
+		expect(() => partActionIcon('nope')).toThrow(/unknown part action/);
+	});
+
+	it('the Parts Studio row draws no action with a font glyph', () => {
+		const src = readFileSync(new URL('../src/segment.js', import.meta.url), 'utf8');
+		const buttons = src.match(/<button class="icon-btn[\s\S]*?<\/button>/g) || [];
+		expect(buttons.length).toBeGreaterThanOrEqual(5);
+		for (const b of buttons) {
+			expect(b).toContain('partActionIcon(');
+			expect(b).not.toMatch(/[\u2190-\u2bff\u{1f300}-\u{1faff}]/u);
+		}
+	});
+});
+
+describe('classifyStartFailure: a split that cannot start says why and what to do', () => {
+	// Signed out, the page showed "Segmentation failed" with Try again for a
+	// 401 sign_in_required, which no retry fixes (seen live, 2026-12-08).
+	it('sends a signed-out visitor to sign in and back to this exact split', () => {
+		const f = classifyStartFailure(
+			401,
+			{ error: 'sign_in_required', message: 'Sign in to segment a 3D model. A three.ws account is free.', sign_in_url: '/login' },
+			'/segment?mesh=https%3A%2F%2Fthree.ws%2Fa.glb',
+		);
+		expect(f.kind).toBe('sign_in');
+		expect(f.message).toMatch(/Sign in/);
+		expect(f.signInHref).toBe('/login?next=%2Fsegment%3Fmesh%3Dhttps%253A%252F%252Fthree.ws%252Fa.glb');
+	});
+
+	it('never follows an off-site sign_in_url from the response', () => {
+		const f = classifyStartFailure(401, { error: 'sign_in_required', sign_in_url: 'https://evil.example/login' }, '/segment');
+		expect(f.signInHref).toBe('/login?next=%2Fsegment');
+		const g = classifyStartFailure(401, { error: 'sign_in_required', sign_in_url: '//evil.example/login' }, '/segment');
+		expect(g.signInHref).toBe('/login?next=%2Fsegment');
+	});
+
+	it('treats a 503 or an unconfigured error as the splitter being off', () => {
+		expect(classifyStartFailure(503, {}, '/segment').kind).toBe('unconfigured');
+		expect(classifyStartFailure(200, { error: 'unconfigured' }, '/segment').kind).toBe('unconfigured');
+	});
+
+	it('turns a 429 into a busy message with the stated wait', () => {
+		const f = classifyStartFailure(429, { error: 'rate_limited', retry_after: 42.2 }, '/segment');
+		expect(f.kind).toBe('busy');
+		expect(f.message).toMatch(/about 43 seconds/);
+	});
+
+	it('keeps the server message for any other failure', () => {
+		const f = classifyStartFailure(400, { error: 'invalid_mesh_url', message: 'mesh_url must be a public https URL.' }, '/segment');
+		expect(f).toEqual({ kind: 'error', message: 'mesh_url must be a public https URL.' });
+		expect(classifyStartFailure(502, {}, '/segment').message).toBe('The segmenter returned 502.');
+	});
+
+	it('returns null for an accepted job', () => {
+		expect(classifyStartFailure(202, { job_id: 'abc', status: 'queued' }, '/segment')).toBeNull();
 	});
 });

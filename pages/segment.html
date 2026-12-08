@@ -404,6 +404,9 @@
 				flex: none;
 			}
 			.icon-btn {
+				display: inline-grid;
+				place-items: center;
+				padding: 0;
 				background: transparent;
 				border: none;
 				color: var(--ink-dim);
@@ -694,9 +697,10 @@
 				<!-- Error -->
 				<div class="panel notice error is-hidden" id="state-error">
 					<span class="glyph" aria-hidden="true">⚠</span>
-					<h3 data-i18n="segment.segmentation_failed">Segmentation failed</h3>
+					<h3 id="error-title" data-i18n="segment.segmentation_failed">Segmentation failed</h3>
 					<p id="error-message" data-i18n="segment.something_went_wrong_try_a_simpler_mesh">Something went wrong. Try a simpler mesh or fewer parts.</p>
 					<div class="actions">
+						<a class="btn is-hidden" id="sign-in-link" href="/login" data-i18n="segment.sign_in">Sign in</a>
 						<button class="btn" type="button" id="retry" data-i18n="segment.try_again">Try again</button>
 					</div>
 				</div>
@@ -704,11 +708,11 @@
 				<!-- Unconfigured -->
 				<div class="panel notice is-hidden" id="state-unconfigured">
 					<span class="glyph" aria-hidden="true">◌</span>
-					<h3 data-i18n="segment.segmenter_not_configured">Segmenter not configured</h3>
-					<p data-i18n-html="segment.part_segmentation_needs_the_segment_worker_d">
-						Part segmentation needs the segment worker deployed. Once
-						<code>GCP_SEGMENT_URL</code> and <code>GCP_RECONSTRUCTION_KEY</code> are set, this
-						page runs the full pipeline with no further changes.
+					<h3 data-i18n="segment.splitting_is_off_right_now">Splitting is off right now</h3>
+					<p data-i18n-html="segment.the_parts_splitter_is_not_running">
+						The parts splitter is not running on this server at the moment, so a split cannot
+						start and nothing is taken from your tool allowance. Your model is untouched: open it in
+						<a href="/forge">Forge</a> to view, export or restyle it, and come back to split it later.
 					</p>
 				</div>
 			</section>
