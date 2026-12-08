@@ -132,7 +132,7 @@ Ranked by how much each one improves the product for users first, and how reshar
 | # | Build | Why it is worth doing | NVIDIA technology | Order |
 |---|---|---|---|---|
 | 1 | Our own Audio2Face-3D service from the open SDK | The hosted lane fails most probes, so talking avatars mostly fall back today. Fixes a broken feature. | Audio2Face-3D SDK, TensorRT, an NVIDIA GPU | [871](../prompts/awaiting-owner/871-nvidia-21-self-hosted-audio2face-worker.md) |
-| 2 | A Kimodo motion engine beside the current one | A second, newer motion engine with a measured comparison; the owner decides which serves. | Kimodo | [872](../prompts/incomplete/872-nvidia-22-kimodo-motion-engine.md) |
+| 2 | A Kimodo motion engine beside the current one | A second, newer motion engine with a measured comparison; the owner decides which serves. | Kimodo | [872](../prompts/awaiting-owner/872-nvidia-22-kimodo-motion-engine.md) |
 | 3 | One scene idea to a matched kit of props | The one step of NVIDIA's own 3D blueprint we lack, with no RTX PC needed. Raises what a single visit produces. | Nemotron on NIM, TRELLIS on our GPUs, OpenUSD | [873](../prompts/incomplete/873-nvidia-23-scene-kit-from-one-prompt.md) |
 | 4 | three.ws tools for NemoClaw agents under an OpenShell policy | Puts us inside the thing NVIDIA is promoting hardest, through the one community channel it named. | NemoClaw, OpenShell | [874](../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md) |
 | 5 | Physics-checked simulation-ready assets from text | The Lightwheel story, on a pipeline we already have. | ovphysx, ovrtx, OpenUSD | [875](../prompts/incomplete/875-nvidia-25-physics-validated-simready.md) |
