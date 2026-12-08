@@ -129,6 +129,44 @@ Read this before you install.
 - **Tool list is server-side.** The tool list is served by three.ws at run time,
   so the pinned catalog commit does not cover changes to it.
 
+## Running in NVIDIA NemoClaw
+
+The skills also run in NemoClaw's Hermes Agent harness, inside an OpenShell
+sandbox under a least-privilege policy. The config and the deploy script are in
+[`integrations/nvidia/nemoclaw/hermes/`](../../nvidia/nemoclaw/hermes/), and
+the policy is explained line by line in
+[`integrations/nvidia/nemoclaw/README.md`](../../nvidia/nemoclaw/README.md#the-policy).
+
+Two things differ from a plain Hermes install:
+
+- **No `mcp-remote`, no browser.** The sandbox has no route to the npm registry
+  and no browser, so the plugin's `mcp.json` cannot run there. The NemoClaw
+  config connects the harness to `https://three.ws/api/mcp-studio` directly over
+  streamable HTTP, with the API key header shown above. The key stays with the
+  OpenShell gateway, and the sandbox sees only a placeholder.
+- **Skills from a read-only volume.** `hermes/run.sh` copies `skills/` into a
+  labelled Docker volume that the sandbox mounts read-only at `/sandbox/skills`.
+
+Tested on 2026-12-08 with NemoClaw v0.1.0 and the pinned Hermes release image:
+
+| Check | Result |
+| --- | --- |
+| Skills mount | All four skills loaded. A write to `/sandbox/skills` failed with `Read-only file system`. |
+| `verify.sh --live hermes` | 15 of 15 checks passed, the same probes as for OpenClaw. |
+| `generate-3d-model` | Its tools (`forge_free`, `get_job`) are allowed. The agent reached `get_job` through the policy. No generation was run in Hermes, because the example's budget of five generations was used by the OpenClaw runs. |
+| `find-3d-assets` | Refused by design. The agent called `search_catalog` (denied by a deny rule), then tried `GET /api/catalog` (denied, no matching path), and reported that it could not reach the catalog. |
+| `create-3d-avatar`, `rig-a-model` | Refused by design. Their tools (`text_to_avatar`, `forge_avatar`, `rig_mesh`) are on the deny list. |
+
+The policy allows only the free text-to-3D lane. To use another skill in
+NemoClaw, allow its tools in the policy and remove them from `deny_rules`.
+
+The `generate-3d-model` skill says that `forge_free` returns `glbUrl` and
+`viewerUrl`. The server now answers with a pending job and tells the agent to
+call `get_job`, which returns the GLB URL when the job is done. Agents follow
+the server's message, so this is not a failure. The skill text is a
+byte-identical copy of `.agents/skills/generate-3d-model/SKILL.md`, so a
+correction belongs in that source and its copies together.
+
 ## Links
 
 - Server: `https://three.ws/api/mcp-studio?auth=oauth` (Streamable HTTP, MCP OAuth; an `Authorization: Bearer <API key>` header also works)
