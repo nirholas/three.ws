@@ -120,10 +120,13 @@ describe('model share card (/forge/share/:id)', () => {
 		return res._body;
 	}
 
-	it('is a summary_large_image card whose image is the /api/render/glb poster of the model', async () => {
+	// Order 143: the card is /api/forge-og, a small JPEG render of the model that
+	// falls back to the reference image or a designed card and never errors,
+	// rather than the raw /api/render/glb PNG, which answered a JSON 400 on failure.
+	it('is a summary_large_image card whose image is the /api/forge-og card of the model', async () => {
 		const html = await render();
 		expect(meta(html, 'twitter:card')).toBe('summary_large_image');
-		expect(meta(html, 'og:image')).toMatch(/^https:\/\/three\.ws\/api\/render\/glb\?glbUrl=/);
+		expect(meta(html, 'og:image')).toBe(`https://three.ws/api/forge-og?id=${MODEL_ID}`);
 		expect(meta(html, 'twitter:image')).toBe(meta(html, 'og:image'));
 		expect(meta(html, 'og:image:width')).toBe('1200');
 		expect(meta(html, 'og:image:height')).toBe('630');
@@ -135,7 +138,7 @@ describe('model share card (/forge/share/:id)', () => {
 		const html = await render();
 		expect(meta(html, 'twitter:card')).toBe('player');
 		expect(meta(html, 'twitter:player')).toMatch(/^https:\/\/three\.ws\/forge\/embed\?src=/);
-		expect(meta(html, 'twitter:image')).toMatch(/\/api\/render\/glb\?/);
+		expect(meta(html, 'twitter:image')).toBe(`https://three.ws/api/forge-og?id=${MODEL_ID}`);
 	});
 });
 
