@@ -7,28 +7,32 @@
 // finished and the GLB is sitting in GCS. This cron makes completion
 // server-authoritative so users can leave the page mid-generation:
 //
-//   1. Sweep 'generating' rows older than GRACE (the browser poll path gets
-//      first shot: most generations still finish attended).
-//   2. Rows whose replicate_job_id is a GCP worker envelope (the async
-//      self-host lanes: trellis_selfhost, hunyuan3d, sketch/triposg: exactly
-//      the minutes-long lanes that get orphaned) are polled directly on the
-//      worker. done → materializeCreation (same durable-copy writer the
-//      browser poll uses, so gallery/showcase/streaks all light up
-//      identically). failed → markFailed.
-//   3. Anything still not terminal after HARD_TTL is marked failed as timed
-//      out, so no row is ever stuck at 'generating' forever. Envelope rows are
-//      still polled once first: recovering a finished model always beats
-//      declaring it dead.
-//   4. A creation finalized here completed UNATTENDED: the user wasn't
+//   1. Reap: every 'generating' row past its lane's measured limit
+//      (LANE_TIME_LIMITS) is failed with a reason, in one bulk update that
+//      runs before and independently of the live-poll batch.
+//   2. Sweep 'generating' rows older than GRACE (the browser poll path gets
+//      first shot: most generations still finish attended), each on its own
+//      lane's status call: GCP worker envelopes on the worker, NVIDIA NIM rows
+//      on NVCF, Replicate rows (the trellis lane and Replicate auto-rig) on the
+//      platform token, and BYOK Replicate, Meshy and Tripo rows on the
+//      creator's saved key. done → completeRow (the same writer and the same
+//      submit-time options the browser poll uses, so gallery, showcase, lane
+//      stats and streaks all light up identically). failed → failover or
+//      markFailed with the lane's reason.
+//   3. A creation finalized here completed UNATTENDED: the user wasn't
 //      watching: so this is the one place completion notifications fire
 //      (bell + push + email via api/_lib/forge-notify). The attended path
 //      never notifies: the result is already on screen.
 //
+// The life of an unwatched job, the lane table and the race guarantee are in
+// docs/forge-background-generation.md.
+//
 // Bounded and swarm-safe: one tick at a time (a Redis lock), at most
 // BATCH_LIMIT rows, shared fairly across lanes so one sick lane cannot hold the
 // batch, and no new row is started past SOFT_DEADLINE_MS. A row is re-read
-// right before it is completed, so a job the creator's open tab already
-// finished is never materialized or announced a second time.
+// right before it is completed and the completion write itself is conditional
+// (materializeCreation), so a job the creator's open tab already finished, even
+// one second earlier, is never completed or announced a second time.
 //
 // Auth: the shared, fail-closed cron gate (api/_lib/cron-auth.js), same as every
 // other cron in /api/cron/.
@@ -466,6 +470,16 @@ export function jobHandleFor(row) {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// Lanes whose completion is left exactly as it was when they were measured as
+// working (docs/ops/forge-protected-lanes.md: trellis_selfhost by name,
+// trellis_nvcf, whose rows carry backend 'nvidia', and triposg by measurement).
+// Every other lane is completed with the same model check the creator's own
+// poll applies (api/forge.js pollJob, rejectInvalidModel), so a lane that says
+// done but serves an HTML error page or a truncated file is failed with that
+// reason instead of being stored, listed and announced as a finished model.
+// Extending the check to these lanes is an owner decision.
+export const PROTECTED_COMPLETION_LANES = new Set(['trellis_selfhost', 'nvidia', 'triposg']);
+
 async function readRowStatus(id) {
 	try {
 		const [row] = await sql`select status from forge_creations where id = ${id}`;
@@ -485,14 +499,17 @@ async function readRowStatus(id) {
  * poll was in flight, and completing it again would repeat every side effect
  * and announce a model the creator is already looking at.
  *
- * @returns {Promise<{ outcome: 'done'|'settled'|'retry', durable?: object }>}
+ * @returns {Promise<{ outcome: 'done'|'settled'|'retry'|'invalid', durable?: object, error?: string }>}
  *   settled: someone else already finished or failed it; retry: the durable
- *   copy did not land (storage blip), so the next tick tries again.
+ *   copy did not land (storage blip), so the next tick tries again; invalid:
+ *   the lane served something that is not a model, nothing was stored, and
+ *   the caller handles it as that lane failing (error says why).
  */
 export async function completeRow(row, { glbUrl, workerStats = null, handle = jobHandleFor(row) } = {}) {
 	const current = await readRowStatus(row.id);
 	if (current && current !== 'generating') return { outcome: 'settled' };
 	const bound = handle ? await optionsForJob(handle).catch(() => null) : null;
+	const rejectInvalidModel = !PROTECTED_COMPLETION_LANES.has(row.backend);
 	const durable = await materializeCreation({
 		replicateJobId: row.replicate_job_id,
 		clientKey: row.client_key,
@@ -503,8 +520,13 @@ export async function completeRow(row, { glbUrl, workerStats = null, handle = jo
 		bbox: bound?.bbox ?? null,
 		lods: bound?.lods === true,
 		workerStats: workerStats ?? null,
+		rejectInvalidModel,
 	});
 	if (!durable) return { outcome: 'retry' };
+	if (durable.invalidModel) return { outcome: 'invalid', error: durable.error };
+	// Another writer (an open tab's poll) flipped the row to done while this
+	// one was copying: it owns the completion, and the creator was watching.
+	if (durable.settled) return { outcome: 'settled', durable };
 	const cacheKey = handle ? await cacheKeyForJob(handle).catch(() => null) : null;
 	if (cacheKey && durable.glbUrl) {
 		await putCachedForgeResult(cacheKey, {
@@ -556,7 +578,11 @@ export function byokKindsFor(provider, row) {
  */
 export async function thirdPartyPoller(row, { replicate = null, makeReplicate, byokFactories = {}, keyFor } = {}) {
 	const taskId = row.replicate_job_id;
-	if (row.backend === 'trellis') {
+	// trellis is the Replicate-hosted TRELLIS lane. A row with no backend is an
+	// auto-rig job (api/forge.js rerig) that ran on Replicate because the GPU
+	// worker was unavailable: it stores the bare prediction id, and a GPU rerig
+	// stores a worker envelope, which never reaches this function.
+	if (row.backend === 'trellis' || !row.backend) {
 		return replicate ? { poll: () => replicate.status(taskId), handle: taskId } : null;
 	}
 	const provider = BACKENDS[row.backend]?.byok;
@@ -711,15 +737,18 @@ export async function sweepRow(row, { gcp, nvidia, thirdParty = null }) {
 	const envelope = decodeWorkerEnvelope(row.replicate_job_id);
 
 	if (envelope && gcp) {
-		const status = await gcp.status(row.replicate_job_id).catch(() => null);
+		let status = await gcp.status(row.replicate_job_id).catch(() => null);
 
 		if (status?.status === 'done' && status.resultGlbUrl) {
 			// A failed copy-to-durable (transient storage/network) leaves the row
 			// for the next tick rather than failing a finished model.
-			return countCompletion(
-				out,
-				await completeRow(row, { glbUrl: status.resultGlbUrl, workerStats: status.workerStats }),
-			);
+			const completed = await completeRow(row, { glbUrl: status.resultGlbUrl, workerStats: status.workerStats });
+			if (completed.outcome !== 'invalid') return countCompletion(out, completed);
+			// The worker answered done with a file that is not a model: that is
+			// the lane failing, handled below exactly like a reported failure
+			// (left to an open page inside the attended window, then failed over
+			// or failed with the reason).
+			status = { status: 'failed', error: completed.error };
 		}
 
 		if (status?.status === 'failed') {
@@ -921,16 +950,15 @@ export async function sweepRow(row, { gcp, nvidia, thirdParty = null }) {
 // open page, as for the worker lanes; after it the row is failed and the
 // creator told why.
 async function sweepThirdParty(row, poller, ageMinutes, out) {
-	const status = await poller.poll().catch(() => null);
+	let status = await poller.poll().catch(() => null);
 	if (status?.status === 'done' && status.resultGlbUrl) {
-		return countCompletion(
-			out,
-			await completeRow(row, {
-				glbUrl: status.resultGlbUrl,
-				workerStats: status.workerStats,
-				handle: poller.handle,
-			}),
-		);
+		const completed = await completeRow(row, {
+			glbUrl: status.resultGlbUrl,
+			workerStats: status.workerStats,
+			handle: poller.handle,
+		});
+		if (completed.outcome !== 'invalid') return countCompletion(out, completed);
+		status = { status: 'failed', error: completed.error };
 	}
 	if (status?.status === 'failed' && !(ageMinutes < ATTENDED_POLL_BUDGET_MINUTES)) {
 		await markFailed({

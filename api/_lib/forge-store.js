@@ -47,6 +47,7 @@ import { enqueueCreationDescription, describedBlock } from './creation-descripti
 import { announceIndexNow } from './indexnow-queue.js';
 import { isIndexableCreation } from './seo-resources.js';
 import { verifyManageToken } from './forge-manage-token.js';
+import { normalizeCreationTitle } from './creation-title.js';
 import { gatePublish } from './content-safety-store.js';
 import { VOTES_PER_NETWORK_PER_ENTRY } from './forge-off-standings.js';
 import { currentPaidGeneration, bindPaidGeneration } from './forge-paid-generation.js';
@@ -922,6 +923,21 @@ async function recordServingWorker(id, backend) {
 	}
 }
 
+// The durable copy of a row another writer already completed.
+function settledCopy(row) {
+	return {
+		id: row.id,
+		glbUrl: row.glb_url,
+		previewImageUrl: row.preview_image_url ?? null,
+		quality: null,
+		compression: null,
+		cleaned: null,
+		pbr: null,
+		fit: null,
+		settled: true,
+	};
+}
+
 // recordEvent:false is for the second attempt of a quality retry: the request is
 // one generation and the first attempt already added its 'done' to the counters.
 // rejectInvalidModel:true refuses a body that is not a complete GLB with a mesh:
@@ -933,18 +949,9 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 	const existing = await findByJob({ replicateJobId, clientKey });
 	if (!existing) return null;
 	// Idempotent: a repeat poll after completion returns the durable copy.
-	if (existing.status === 'done' && existing.glb_url) {
-		return {
-			id: existing.id,
-			glbUrl: existing.glb_url,
-			previewImageUrl: existing.preview_image_url ?? null,
-			quality: null,
-			compression: null,
-			cleaned: null,
-			pbr: null,
-			fit: null,
-		};
-	}
+	// settled:true tells the caller another writer completed the job, so it must
+	// not announce it again (api/cron/forge-finalize.js completeRow).
+	if (existing.status === 'done' && existing.glb_url) return settledCopy(existing);
 
 	const keyPrefix = `forge/${clientKey.slice(0, 12)}/${existing.id}`;
 	try {
@@ -994,7 +1001,14 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			}
 		}
 
-		await sql`
+		// Two writers can pass the early return above at once: an open tab's poll
+		// and the finalizer cron both read the row as generating, both copy the
+		// same model to the same key, and both reach this write. Only the first
+		// flip from not-done to done owns the completion; the second gets no row
+		// back, returns the winner's copy as settled, and skips every side effect
+		// below (lane stats, done event, description, webhook, streak), so one
+		// job is one result and one announcement however many writers finish it.
+		const flipped = await sql`
 			update forge_creations
 			set status = 'done',
 				glb_key = ${`${keyPrefix}.glb`},
@@ -1005,7 +1019,14 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 				completed_at = coalesce(completed_at, now()),
 				updated_at = now()
 			where id = ${existing.id} and client_key = ${clientKey}
+				and (status is distinct from 'done' or glb_url is null)
+			returning id
 		`;
+		if (!flipped?.length) {
+			const winner = await findByJob({ replicateJobId, clientKey });
+			if (winner?.status === 'done' && winner.glb_url) return settledCopy(winner);
+			return null;
+		}
 		await recordWorkerStats(existing.id, workerStats);
 		await recordServingWorker(existing.id, existing.backend);
 		// Terminal success — the one universal completion writer every lane (free
@@ -1471,6 +1492,40 @@ export async function setCreationVisibility({ id, clientKey = null, userId = nul
 	}
 }
 
+// Rename a finished creation. Same credentials as deleteCreation; the title is
+// normalized here too (creation-title.js), so no caller can store an empty,
+// oversized or invisible-character name. null (or text that normalizes to
+// nothing) clears the rename, and every reader falls back to the prompt.
+// Returns { outcome: 'updated', title } | { outcome: 'not_found' | 'invalid' |
+// 'error' | 'unavailable' }, with a missing id and another account's id
+// answering the same not_found.
+export async function setCreationTitle({ id, clientKey = null, userId = null, manageToken = null, moderator = false, title }) {
+	const parsed = normalizeCreationTitle(title);
+	if (!parsed.ok) return { outcome: 'invalid' };
+	if (!id) return { outcome: 'not_found' };
+	const cred = managementCredentials({ id, clientKey, userId, manageToken, moderator });
+	if (!cred) return { outcome: 'not_found' };
+	if (!forgeStoreEnabled()) return { outcome: 'unavailable' };
+	try {
+		const rows = await sql`
+			update forge_creations
+			set title = ${parsed.title}, updated_at = now()
+			where id = ${id} and status = 'done'
+				and (${cred.grant}
+					or (${cred.ck}::text is not null and client_key = ${cred.ck})
+					or (${cred.uid}::uuid is not null and user_id = ${cred.uid}::uuid))
+			returning id, title
+		`;
+		const row = rows[0];
+		if (!row) return { outcome: 'not_found' };
+		return { outcome: 'updated', title: row.title ?? null };
+	} catch (err) {
+		if (isDbUnavailableError(err)) return { outcome: 'unavailable' };
+		console.error('[forge-store] setCreationTitle failed:', err?.message);
+		return { outcome: 'error' };
+	}
+}
+
 const VALID_OUTCOMES = new Set(['accepted', 'rejected', 'generated']);
 
 // Capture the human verdict on a creation. Scoped to the owning client so a
@@ -1561,7 +1616,7 @@ export async function getPublicCreation({ id, voterKey = null, includePrivate = 
 	if (!forgeStoreEnabled() || !id) return null;
 	try {
 		const rows = await sql`
-			select fc.id, fc.prompt, fc.aspect, fc.glb_url, fc.web_glb_url, fc.web_size_bytes,
+			select fc.id, fc.prompt, fc.title, fc.aspect, fc.glb_url, fc.web_glb_url, fc.web_size_bytes,
 				fc.preview_image_url, fc.outcome, fc.visibility,
 				fc.views_used, fc.multiview, fc.backend, fc.tier, fc.path, fc.model_category, fc.created_at,
 				fc.x402_payer, fc.x402_tx_sig, fc.x402_price_atomic,
@@ -1602,6 +1657,8 @@ export async function getPublicCreation({ id, voterKey = null, includePrivate = 
 		return {
 			id: r.id,
 			prompt: r.prompt,
+			// The owner's rename, or null: creationName() then names it from the prompt.
+			title: r.title ?? null,
 			aspect: r.aspect,
 			glb_url: normalizeStoredUrl(r.glb_url),
 			// The phone-sized delivery variant, or null when one was never built.
@@ -1789,21 +1846,28 @@ export async function getLineage({ rootCreationId, clientKey }) {
 // Newest durable creations for one anonymous client — powers the gallery.
 // Never the shared anon bucket: that would list every headerless caller's
 // models, including unlisted and private ones, to anyone.
-export async function listCreations({ clientKey, limit = 24 }) {
-	if (!forgeStoreEnabled() || !ownerClientKey(clientKey)) return [];
+// userId (the signed-in account, when there is one) widens the strip to every
+// model that account made, so a job started on one device and finished in the
+// background by the finalizer (api/cron/forge-finalize.js) is waiting in "Your
+// creations" on any other device the creator signs in on.
+export async function listCreations({ clientKey, userId = null, limit = 24 }) {
+	const ck = ownerClientKey(clientKey);
+	if (!forgeStoreEnabled() || (!ck && !userId)) return [];
 	const capped = Math.min(Math.max(Number(limit) || 24, 1), 48);
 	try {
 		const rows = await sql`
-			select id, prompt, aspect, glb_url, web_glb_url, preview_image_url, outcome, downloaded,
+			select id, prompt, title, aspect, glb_url, web_glb_url, preview_image_url, outcome, downloaded,
 				views_used, multiview, backend, tier, path, model_category, visibility, created_at
 			from forge_creations
-			where client_key = ${clientKey} and status = 'done' and glb_url is not null
+			where (client_key = ${ck} or (${userId}::uuid is not null and user_id = ${userId}::uuid))
+				and status = 'done' and glb_url is not null
 			order by created_at desc
 			limit ${capped}
 		`;
 		return rows.map((r) => ({
 			id: r.id,
 			prompt: r.prompt,
+			title: r.title ?? null,
 			aspect: r.aspect,
 			glb_url: normalizeStoredUrl(r.glb_url),
 			web_glb_url: normalizeStoredUrl(r.web_glb_url) ?? null,
@@ -1820,8 +1884,9 @@ export async function listCreations({ clientKey, limit = 24 }) {
 			// names exactly what produced the mesh without a schema change.
 			engine_version: r.backend === 'tripo' ? tripoModelVersion() : null,
 			model_category: r.model_category ?? 'other',
-			// The caller owns every row here (client_key scope), so /mine can show
-			// and change each model's visibility from this browser.
+			// The caller owns every row here (this browser's client_key, or the
+			// signed-in account), so /mine can show and change each model's
+			// visibility from this browser.
 			visibility: r.visibility ?? 'public',
 			created_at: r.created_at,
 		}));
@@ -1892,7 +1957,7 @@ export async function listOwnCreations({ userId, limit = 24, before } = {}) {
 	try {
 		const rows = before
 			? await sql`
-				select id, prompt, preview_image_url, visibility, created_at,
+				select id, prompt, title, preview_image_url, visibility, created_at,
 					glb_url, web_glb_url, model_category
 				from forge_creations
 				where user_id = ${userId} and status = 'done' and glb_url is not null
@@ -1901,7 +1966,7 @@ export async function listOwnCreations({ userId, limit = 24, before } = {}) {
 				limit ${capped}
 			`
 			: await sql`
-				select id, prompt, preview_image_url, visibility, created_at,
+				select id, prompt, title, preview_image_url, visibility, created_at,
 					glb_url, web_glb_url, model_category
 				from forge_creations
 				where user_id = ${userId} and status = 'done' and glb_url is not null

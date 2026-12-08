@@ -27,6 +27,10 @@ let selectRows = [];
 const sqlMock = vi.fn(async (strings) => {
 	const text = Array.isArray(strings) ? strings.join(' ') : String(strings);
 	if (text.includes('select')) return selectRows;
+	// The completion write is conditional and returns the row it flipped
+	// (api/_lib/forge-store.js materializeCreation); an empty answer means
+	// another writer finished the job first.
+	if (text.includes("set status = 'done'")) return [{ id: 'flipped' }];
 	return [];
 });
 vi.mock('../api/_lib/db.js', () => ({

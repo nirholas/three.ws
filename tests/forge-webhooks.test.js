@@ -66,7 +66,8 @@ const sqlMock = vi.fn(async (strings, ...values) => {
 	if (text.includes('update forge_creations') && text.includes("status = 'done'")) {
 		row.status = 'done';
 		row.glb_url = `https://cdn.example.com/forge/client-1/${row.id}.glb`;
-		return [];
+		// The conditional completion write returns the row it flipped.
+		return [{ id: row.id }];
 	}
 	return [];
 });

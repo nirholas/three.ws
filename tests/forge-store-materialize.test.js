@@ -48,6 +48,10 @@ const existingRow = {
 const sqlMock = vi.fn(async (strings) => {
 	const text = strings.join(' ');
 	if (text.includes('select')) return [existingRow];
+	// The completion write is conditional and returns the row it flipped
+	// (api/_lib/forge-store.js materializeCreation); an empty answer means
+	// another writer finished the job first.
+	if (text.includes("set status = 'done'")) return [{ id: 'flipped' }];
 	return [];
 });
 

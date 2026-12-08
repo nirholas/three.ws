@@ -196,7 +196,8 @@ describe('GET /api/forge-gallery (personal scope)', () => {
 
 		expect(parsed(res)).toEqual({ enabled: true, creations: rows });
 		expect(hashClientMock).toHaveBeenCalledWith('anon-123');
-		expect(listCreationsMock).toHaveBeenCalledWith({ clientKey: 'hashed-client', limit: 8 });
+		// No session cookie: this browser's own models only.
+		expect(listCreationsMock).toHaveBeenCalledWith({ clientKey: 'hashed-client', userId: null, limit: 8 });
 		expect(listShowcaseMock).not.toHaveBeenCalled();
 		expect(res.getHeader('cache-control') || '').not.toMatch(/s-maxage/);
 	});

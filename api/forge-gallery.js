@@ -8,8 +8,10 @@
  *                                               lane (the /microsoft TRELLIS.2 strip)
  *
  * Default scope reads the persisted models for the browser identified by the
- * x-forge-client header, newest first — the "Your creations" strip on /forge,
- * so generated meshes are reusable instead of lost the moment the tab closes.
+ * x-forge-client header, plus every model of the signed-in account when the
+ * request carries a session, newest first: the "Your creations" strip on
+ * /forge, so generated meshes are reusable instead of lost the moment the tab
+ * closes, and a job finished in the background shows on any device.
  *
  *   GET /api/forge-gallery?scope=archive&sort=fresh|top&category=avatar&cursor=…
  *                                             → { creations, next_cursor, total }: the
@@ -40,6 +42,7 @@ import {
 } from './_lib/forge-store.js';
 import { currentDayWindow, getEvent, isValidSlug } from './_lib/forge-off-events.js';
 import { loadWindow, publicEntry, rankBoard, votedBy } from './_lib/forge-off-standings.js';
+import { getSessionUser } from './_lib/auth.js';
 
 export default wrap(async (req, res) => {
 	// Open CORS: this is a public, keyless, read-only feed of models people chose
@@ -188,6 +191,10 @@ export default wrap(async (req, res) => {
 
 	const rawClient = req.headers['x-forge-client'];
 	const clientKey = hashClient(Array.isArray(rawClient) ? rawClient[0] : rawClient);
-	const creations = await listCreations({ clientKey, limit });
+	// Signed in, the strip is the account's too: a model started on another
+	// device, or finished there in the background while no page was open, is
+	// here as well. A session that cannot be read just leaves this browser's own.
+	const user = req.headers.cookie ? await getSessionUser(req).catch(() => null) : null;
+	const creations = await listCreations({ clientKey, userId: user?.id ?? null, limit });
 	return json(res, 200, { enabled: true, creations });
 });

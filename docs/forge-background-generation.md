@@ -13,7 +13,7 @@ the job, saves the model to your gallery, and tells you when it's ready.
   timer included), even if you left while the request was still being sent. A
   job that finished while you were away opens on the result with a "Finished
   while you were away" chip. The finished model also appears in the on-page
-  gallery on any later visit.
+  gallery on any later visit, on any device signed in to the same account.
 - **One click, one generation.** A double click, a held Enter, an Enter pressed
   again mid-run, or a second tab submitting the same request all join the one
   generation already running instead of starting (and charging) a second.
@@ -155,37 +155,142 @@ Three cooperating pieces:
      the key of the attempt it repeats.
 
 2. **Server-side finalizer** ([api/cron/forge-finalize.js](../api/cron/forge-finalize.js),
-   every minute via Cloud Scheduler): sweeps `forge_creations` rows still at
-   `status='generating'` after a 2-minute grace period. Rows whose job id is a
-   GCP worker envelope (the async self-host lanes: TRELLIS, Hunyuan3D,
-   TripoSG sketch) are polled directly on the worker, and NVIDIA NIM rows are
-   polled too (the x402 lane stores the signed job token; browser free-lane
-   rows store the bare NVCF request id). Finished jobs are materialized into
-   durable storage with the exact same writer the browser poll uses
-   (`materializeCreation`). Failures do not dead-end: a failed self-host job
-   past the attended polling window (13 minutes, so a live browser's own
-   failover is never raced) is redispatched unattended to the next healthy
-   lane under the same hop cap as the attended path, and an expired NVCF
-   request is resubmitted from the inputs stored on the row. NVIDIA NIM is the
-   only text-to-3D lane, so a stalled NVCF poll has nowhere to fail over to:
-   once the row is past the same 13-minute window it gets exactly one unattended
-   resubmit (`decideNvidiaStall`), and an in-flight marker is written before the
-   paid submission so a tick cut off mid-flight is never re-fired. A failed
-   resubmit raises an ops alert (`console.warn` from this handler never reached
-   Cloud Logging). A redispatched
-   attempt is linked to its successor row (`forge_creations.superseded_by`,
-   migration `20260814200000_forge_failover_supersede.sql`), so the outcome
-   ledger records a recovery rather than a loss. Only a job with nothing left
-   to try is marked failed, and the finalizer logs that it declined the
-   failover (every alternative lane already attempted or cooling) rather than
-   failing silently. Anything non-terminal after 45 minutes is marked failed
-   as timed out (`FORGE_JOB_HARD_TTL_MINUTES`), so no row can be orphaned at
-   `generating` again, including jobs no browser ever polls. That reap
-   (`reapExpiredRows`) is one bulk update that runs first on every tick,
-   independent of the live-poll batch, so a batch filled by one unhealthy lane
-   cannot keep other lanes' rows from being reaped. Reaping an NVIDIA row also
-   cools the NIM submit breaker, so new text requests skip the lane that just
-   timed out.
+   every minute via Cloud Scheduler's `scheduler-tick`): the only thing that
+   finishes a job nobody is watching. The next section follows one such job
+   from start to finish; the short version is that every lane that can leave a
+   job in progress is polled through its own status call, a finished job is
+   completed exactly as the creator's own poll would have completed it, a
+   failed one is failed over or failed with a reason, and a job past its
+   lane's measured limit is failed with that reason.
+
+   Failures do not dead-end: a failed worker job past the attended polling
+   window (13 minutes, so a live browser's own failover is never raced) is
+   redispatched unattended to the next healthy lane under the same hop cap as
+   the attended path, and an expired NVCF request is resubmitted from the
+   inputs stored on the row. NVIDIA NIM is the only text-to-3D lane, so a
+   stalled NVCF poll has nowhere to fail over to: once the row is past the
+   same 13-minute window it gets exactly one unattended resubmit
+   (`decideNvidiaStall`), and an in-flight marker is written before the paid
+   submission so a tick cut off mid-flight is never re-fired. A failed
+   resubmit raises an ops alert. A redispatched attempt is linked to its
+   successor row (`forge_creations.superseded_by`, migration
+   `20260814200000_forge_failover_supersede.sql`), so the outcome ledger
+   records a recovery rather than a loss. Only a job with nothing left to try
+   is marked failed, and the finalizer logs that it declined the failover
+   (every alternative lane already attempted or cooling) rather than failing
+   silently.
+
+### The life of a job nobody is polling
+
+Take a photo-to-3D job on a GPU worker lane whose creator closes the tab ten
+seconds after pressing Generate.
+
+1. **Submit.** `POST /api/forge` writes a `forge_creations` row at
+   `status='generating'` with the lane (`backend`), tier, path, the owner, and
+   the handle the lane's status call needs (`replicate_job_id`, see the
+   coverage list below). The browser's `forge:inflight` record is the only
+   other trace of the job, and it stays on that one device.
+2. **Grace.** For its first 2 minutes the row belongs to the creator's own
+   poll: most generations still finish attended, and the cron does not touch
+   a row that young.
+3. **Every minute after that**, one tick runs (a Redis lock,
+   `forge-finalize:tick`, makes a second overlapping tick skip with
+   `skipped: 'overlap'`):
+   - **Reap first.** One bulk SQL update (`reapExpiredRows`) fails every
+     `generating` row older than its lane's limit (the table below), writing
+     `generation timed out after N minutes: <reason>`. It runs before and
+     independently of the live-poll batch, so no backlog can keep a dead row
+     alive. Each reaped row's owner gets one failure notification, and a
+     reaped NVIDIA row also cools the NIM submit breaker.
+   - **Pick a fair batch.** At most 25 rows (`FORGE_FINALIZE_BATCH`), and
+     lanes take turns: every lane's oldest row comes before any lane's second,
+     so 200 stuck rows on one sick lane cannot keep another lane's finished
+     job waiting.
+   - **Poll each row on its own lane**, 8 at a time
+     (`FORGE_FINALIZE_CONCURRENCY`). A row that throws is counted and the
+     rest carry on. No new row starts after 40 seconds; the rows not reached
+     lead the next tick, which keeps the tick inside its 60-second budget.
+4. **The lane says done.** The row is re-read; if an open tab already
+   finished it, nothing happens. Otherwise `completeRow` does what the
+   attended poll does: the same writer (`materializeCreation`) with the
+   options the creator chose at submit (compression, PBR, LODs, bounding box,
+   read back by the job handle), quality scoring, the worker's own timings for
+   the lane stats, and the result cache. The writer copies the model to
+   durable storage, flips the row to `done`, and records the `done` event and
+   serving worker for the lane stats, the physics grade, the content
+   credential, the IndexNow announcement, the description queue, the
+   phone-sized and LOD variants, the streak and first-creation badge, and the
+   `forge.completed` webhook. The thumbnail backfill cron and the content
+   safety sweep read `done` rows whoever completed them, so the public
+   listing gate runs on a background completion exactly as on an attended
+   one. Then the owner gets the one completion notification.
+5. **The lane says done but serves something that is not a model** (an HTML
+   error page, a truncated file). The cron applies the same check the
+   attended poll does (`rejectInvalidModel`): nothing is stored, and the job
+   is handled as that lane failing, below. The protected lanes
+   (`trellis_selfhost`, `nvidia`, `triposg`,
+   [forge-protected-lanes.md](./ops/forge-protected-lanes.md)) are completed
+   exactly as they were measured, without this check
+   (`PROTECTED_COMPLETION_LANES`).
+6. **The lane says failed.** Inside the 13-minute attended window the row is
+   left alone, because an open page may be about to fail it over itself.
+   After it, the lane is marked unhealthy, the job is redispatched to the
+   next healthy lane when one is left (the old row is linked to its successor
+   and no one is notified, since the job is still running), and otherwise the
+   row is failed with the lane's error and the owner is told.
+7. **The lane says nothing useful** (running, queued, a poll error): the row
+   waits for the next tick, and the reap ends it at its lane's limit.
+8. **The creator comes back.**
+   - On the same device, `/forge` resumes the job from `forge:inflight` and
+     polls it; the poll returns the stored copy (the writer's early return,
+     and the store re-check when the lane no longer knows the task:
+     `gcp_task_missing`, `nvcf_expired`), and the result opens with the
+     "Finished while you were away" chip. A job the cron failed takes the
+     poll's failure path and fails over like any other failure.
+   - On another device, signed in to the same account, the "Your creations"
+     strip on `/forge` lists the account's models as well as that browser's
+     (`GET /api/forge-gallery` reads the session), so the model is waiting
+     there; `/mine` lists it too, and the notification links straight to it.
+
+**One result per job.** The cron and the creator's own poll can finish the
+same job in the same second: both read the row as `generating`, both copy the
+model (to the same storage key), and both reach the write. That write is
+conditional, so only the first flip to `done` owns the completion; the second
+writer gets the winner's copy back marked `settled` and skips every side
+effect. A job is one stored file, one `done` event, one webhook, one
+description, one streak entry, and at most one notification (none when the
+poll won, since the creator was watching).
+`tests/api/forge-finalize-coverage.test.js` runs both orders of that race on
+real SQL.
+
+### Lane coverage and time limits
+
+How each lane's row is polled unattended, and how long it may stay
+`generating`. Each limit is the lane's slowest real finish plus room for a
+cold start, raised where a recovery step must get its turn first (measured
+2026-11-27 over 30 days of finished jobs, recorded in
+`LANE_TIME_LIMITS`). GPU workers declare a lost task orphaned at 30 minutes
+and that verdict is what lets the cron redispatch, so worker lanes stop at 35.
+A synchronous lane's row belongs to one request, and Cloud Run ends a request
+at 15 minutes, so those stop at 20.
+
+| Lane (`backend`) | Handle stored | Polled unattended by | Limit | Measured basis |
+| --- | --- | --- | --- | --- |
+| `trellis_selfhost` | worker envelope | GPU worker status | 45 min | protected; limit and message unchanged |
+| `pixal3d`, `triposg`, `hunyuan3d`, `trellis2`, `modly`, `modly_hunyuan`, `anigen`, `partcrafter` and every other GCP worker lane | worker envelope | GPU worker status | 35 min | slowest pixal3d 16.4, triposg 10.3 |
+| auto-rig on the GPU worker (no backend) | worker envelope | GPU worker status | 35 min | slowest rerig 17.0 |
+| auto-rig on Replicate (no backend) | Replicate prediction id | platform Replicate token | 45 min | no finished job to measure |
+| `nvidia` (TRELLIS on NVIDIA NIM) | bare NVCF id, or a signed token (x402) | NVCF status, one automatic resubmit | 35 min | slowest 14.7; 13 + 15 + margin |
+| `trellis` (Replicate-hosted) | Replicate prediction id | platform Replicate token | 45 min | no finished job to measure |
+| `replicate_byok`, `meshy`, `tripo` | provider task id | the creator's saved key (Tripo's house key) | 45 min | no finished job to measure |
+| `huggingface`, `stability` | none pollable | not pollable (synchronous) | 20 min | request ceiling 15 + 5 |
+| `rodin` | per-job key the page held | not pollable | 45 min | only finishes while `/forge` is open |
+
+A key typed into the page for one request is never stored, so such a BYOK job
+can only finish while the page is open; the tick counts it as `unpollable`
+and the reap ends it with its reason. Every lane in `BACKENDS` is covered by
+`tests/api/forge-finalize-coverage.test.js`, which also proves each limit
+fails the row with its reason on real SQL and leaves a younger row alone.
 
 3. **Notifications** ([api/_lib/forge-notify.js](../api/_lib/forge-notify.js)):
    the finalizer, and only the finalizer, notifies. `forge_complete` and
@@ -288,18 +393,26 @@ first, because that shape is a shared dependency rather than a lane fault.
 
 - The finalizer needs `CRON_SECRET` (the shared fail-closed cron gate,
   `api/_lib/cron-auth.js`), `DATABASE_URL`, the
-  R2 `S3_*` storage vars, and `GCP_RECONSTRUCTION_KEY` to poll workers. With
-  no worker key it still reaps timed-out rows.
-- Batch size is 25 per tick (`FORGE_FINALIZE_BATCH` overrides), swept 8 rows at
-  a time (`FORGE_FINALIZE_CONCURRENCY`) so one slow lane costs the tick its
-  slowest poll, not the sum of them. Ticks are idempotent and safe to overlap.
+  R2 `S3_*` storage vars, `GCP_RECONSTRUCTION_KEY` to poll workers, the NIM
+  key for NVIDIA rows and the platform Replicate token for Replicate rows. A
+  lane whose key is missing is not polled, and the reap still ends its rows.
+- Batch size is 25 per tick (`FORGE_FINALIZE_BATCH` overrides), shared fairly
+  across lanes and swept 8 rows at a time (`FORGE_FINALIZE_CONCURRENCY`) so one
+  slow lane costs the tick its slowest poll, not the sum of them. One tick runs
+  at a time (`forge-finalize:tick`, a Redis lock that outlives the 60-second
+  budget by 5 seconds), and no new row starts past 40 seconds.
 - Cron handlers run under `wrapCron`'s time budget (60 s here, 120 s for the
   web-variant cron): past it the request answers `503 { reason: 'cron_timeout' }`,
   writes the heartbeat as timed out and raises one deduplicated ops alert,
   instead of hanging until Cloud Run's 900 s kill.
 - The response body reports `{ enabled, reaped, swept, done, failed, failed_over,
-  resubmitted, timed_out, still_running, unpollable, elapsed_ms }` per tick, so a
-  quick manual hit shows queue health at a glance.
+  resubmitted, timed_out, still_running, unpollable, already_final, deferred,
+  elapsed_ms }` per tick, so a quick manual hit shows queue health at a glance.
+  `already_final` counts rows another writer finished while the tick was
+  polling them, `deferred` rows left for the next tick by the 40-second soft
+  deadline, and `unpollable` rows with no server-side status call (plus any row
+  whose sweep threw). A tick that found another one running answers
+  `{ enabled: true, skipped: 'overlap' }`.
 - A finished mesh also gets a phone-sized delivery variant (`buildWebVariant`,
   meshopt geometry plus WebP textures capped at 2048 px) written straight after
   materialization, to a second key, so the stored original is never touched and
