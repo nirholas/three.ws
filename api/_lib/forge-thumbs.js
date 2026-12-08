@@ -201,9 +201,17 @@ export async function renderThumbnail({ id, glb_url: glbUrl }) {
 // instance. If the browser dies the batch ABORTS (rather than charging a retry
 // to every remaining good model) and refunds untouched claims — identical
 // failure semantics to the avatar backfill.
-export async function renderBatch({ limit = 8, concurrency = 2, onResult } = {}) {
+// `deadlineAt` (epoch ms) bounds the batch in time: once it passes no new
+// render starts, the ones in flight finish, and every claim not reached gets
+// its attempt back. The cron sets it so a tick ends inside its maxDuration.
+export async function renderBatch({ limit = 8, concurrency = 2, deadlineAt = null, onResult } = {}) {
 	const jobs = await claimCreations(limit);
-	if (!jobs.length) return { claimed: 0, rendered: 0, failed: 0, aborted: false, results: [] };
+	if (!jobs.length) return { claimed: 0, rendered: 0, failed: 0, aborted: false, deadline: false, results: [] };
+	let deadline = false;
+	const timeLeft = () => {
+		if (deadlineAt != null && Date.now() >= deadlineAt) deadline = true;
+		return !deadline;
+	};
 
 	const { isBrowserInfrastructureError } = await import('./render-glb.js');
 
@@ -212,7 +220,8 @@ export async function renderBatch({ limit = 8, concurrency = 2, onResult } = {})
 	let aborted = null;
 
 	const workers = Array.from({ length: Math.max(1, Math.min(concurrency, jobs.length)) }, async () => {
-		for (let job = queue.shift(); job && !aborted; job = queue.shift()) {
+		while (queue.length && !aborted && timeLeft()) {
+			const job = queue.shift();
 			try {
 				const r = await renderThumbnail(job);
 				const ok = { id: job.id, status: 'done', ...r };
@@ -237,7 +246,8 @@ export async function renderBatch({ limit = 8, concurrency = 2, onResult } = {})
 	});
 	await Promise.all(workers);
 
-	// Untouched claims from an aborted batch must not keep their charged attempt.
+	// Untouched claims from an aborted or out-of-time batch must not keep their
+	// charged attempt.
 	for (const job of queue) await rollbackClaim(job.id);
 
 	return {
@@ -245,6 +255,7 @@ export async function renderBatch({ limit = 8, concurrency = 2, onResult } = {})
 		rendered: results.filter((r) => r.status === 'done').length,
 		failed: results.filter((r) => r.status === 'failed').length,
 		aborted: aborted || false,
+		deadline,
 		results,
 	};
 }

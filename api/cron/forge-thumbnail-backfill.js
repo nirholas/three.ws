@@ -18,8 +18,15 @@
 //
 // Env:
 //   CRON_SECRET                       required (Bearer)
-//   FORGE_THUMBNAIL_RENDER_BATCH      models rendered per tick (default 8)
-//   FORGE_THUMBNAIL_CONCURRENCY       parallel renders (default 2)
+//   FORGE_THUMBNAIL_RENDER_BATCH      models rendered per tick (default 8, max 24)
+//   FORGE_THUMBNAIL_CONCURRENCY       parallel renders (default 2, max 3)
+//   FORGE_THUMBNAIL_UPGRADE_BATCH     legacy PNGs re-encoded per tick (default 25, max 100)
+//
+// Bounds: the renders share the API container with live traffic, so the env
+// values are clamped (THUMB_BOUNDS) and a value that is not a number falls back
+// to the default. Each tick also hands renderBatch a deadline: no render starts
+// after it, and claims it did not reach get their attempt back, so a slow tick
+// ends inside maxDuration instead of overlapping the next one.
 //
 // Sizing: a render is ~3-6s, so 8 models at concurrency 2 lands ~25-40s, inside
 // maxDuration=120. At */5 that is ~96 models/hour. A large legacy PNG backlog
@@ -37,10 +44,34 @@ export const maxDuration = 120;
 
 const log = logger('forge-thumbnail-backfill');
 
-const RENDER_BATCH = Math.max(0, Number(process.env.FORGE_THUMBNAIL_RENDER_BATCH || 8));
-const CONCURRENCY = Math.max(1, Number(process.env.FORGE_THUMBNAIL_CONCURRENCY || 2));
+// Ceilings for the env-tunable sizes, and the default used for a missing or
+// non-numeric value.
+export const THUMB_BOUNDS = {
+	renderBatch: { min: 0, max: 24, fallback: 8 },
+	concurrency: { min: 1, max: 3, fallback: 2 },
+	upgradeBatch: { min: 0, max: 100, fallback: 25 },
+};
+
+// Time left in maxDuration for the render that started just before the
+// deadline: the chromium lane's stage timeouts on a warm browser (20s page
+// load, 15s settle, 15s screenshot in render-glb.js) plus the GLB fetch and the
+// upload. A cold browser launch or a crash retry can run past it; wrapCron's
+// maxDurationMs still answers the scheduler on time, and render-glb's own
+// render slot caps how many renders the container runs at once.
+export const WORST_RENDER_MS = 55_000;
+
+function bounded(raw, { min, max, fallback }) {
+	const n = raw == null || raw === '' ? NaN : Math.floor(Number(raw));
+	if (!Number.isFinite(n) || n < min) return fallback;
+	return Math.min(n, max);
+}
+
+const RENDER_BATCH = bounded(process.env.FORGE_THUMBNAIL_RENDER_BATCH, THUMB_BOUNDS.renderBatch);
+const CONCURRENCY = bounded(process.env.FORGE_THUMBNAIL_CONCURRENCY, THUMB_BOUNDS.concurrency);
+const UPGRADE_BATCH = bounded(process.env.FORGE_THUMBNAIL_UPGRADE_BATCH, THUMB_BOUNDS.upgradeBatch);
 
 export default wrapCron(async (req, res) => {
+	const startedAt = Date.now();
 	if (!method(req, res, ['GET'])) return;
 	if (!requireCron(req, res)) return;
 
@@ -57,7 +88,6 @@ export default wrapCron(async (req, res) => {
 		return json(res, 200, { ok: true, dry_run: true, coverage: cov, render_batch: RENDER_BATCH });
 	}
 
-	const UPGRADE_BATCH = Math.max(0, Number(process.env.FORGE_THUMBNAIL_UPGRADE_BATCH || 25));
 	const runUpgrade = () =>
 		UPGRADE_BATCH
 			? upgradeLegacyBatch({ limit: UPGRADE_BATCH }).catch((err) => {
@@ -76,7 +106,7 @@ export default wrapCron(async (req, res) => {
 
 	let result;
 	try {
-		result = await renderBatch({ limit: RENDER_BATCH, concurrency: CONCURRENCY });
+		result = await renderBatch({ limit: RENDER_BATCH, concurrency: CONCURRENCY, deadlineAt: startedAt + maxDuration * 1000 - WORST_RENDER_MS });
 	} catch (err) {
 		log.warn('render_batch_failed', { message: err?.message });
 		return json(res, 200, { ok: false, reason: `render_failed: ${err?.message}`, coverage: cov });
@@ -87,6 +117,7 @@ export default wrapCron(async (req, res) => {
 		else if (r.status === 'failed') log.warn('render_failed', { id: r.id, error: r.error });
 	}
 	if (result.aborted) log.warn('batch_aborted', { reason: result.aborted });
+	if (result.deadline) log.warn('batch_out_of_time', { claimed: result.claimed, rendered: result.rendered });
 
 	// The exhausted ledger can count rows that have since been covered, so a
 	// render tick may claim nothing. Spend that tick on the upgrade instead.
@@ -99,6 +130,7 @@ export default wrapCron(async (req, res) => {
 		rendered: result.rendered,
 		failed: result.failed,
 		aborted: result.aborted,
+		deadline: result.deadline,
 		upgrade,
 	});
 }, { maxDurationMs: maxDuration * 1000 });

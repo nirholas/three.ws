@@ -53,7 +53,7 @@ vi.mock('../api/_lib/avatar-thumbs.js', () => ({
 	thumbBackdropFor: (id) => ({ inner: '#111', outer: '#000', _id: id }),
 }));
 
-const { renderThumbnail, forgeThumbKeyFor, THUMB_SIZE, upgradeLegacyBatch } = await import('../api/_lib/forge-thumbs.js');
+const { renderThumbnail, forgeThumbKeyFor, THUMB_SIZE, upgradeLegacyBatch, renderBatch } = await import('../api/_lib/forge-thumbs.js');
 
 beforeEach(() => {
 	sqlCalls.length = 0;
@@ -149,5 +149,50 @@ describe('upgradeLegacyBatch', () => {
 		const r = await upgradeLegacyBatch({ limit: 5 });
 		expect(r).toMatchObject({ scanned: 1, upgraded: 0, failed: 1 });
 		expect(putObjectMock).not.toHaveBeenCalled();
+	});
+});
+
+// The cron gives each tick a deadline (work order 172, task 4): past it the
+// batch takes no new render, and every claim it did not reach gets its attempt
+// back so the model is not pushed toward retirement for a slow neighbour.
+describe('renderBatch deadline', () => {
+	const jobs = [
+		{ id: 'a0000000-0000-4000-8000-000000000001', glb_url: 'https://three.ws/cdn/forge/a/m.glb' },
+		{ id: 'a0000000-0000-4000-8000-000000000002', glb_url: 'https://three.ws/cdn/forge/b/m.glb' },
+		{ id: 'a0000000-0000-4000-8000-000000000003', glb_url: 'https://three.ws/cdn/forge/c/m.glb' },
+	];
+	const refunds = () => sqlCalls.filter((c) => /attempts = greatest\(0, attempts - 1\)/.test(c.text)).map((c) => c.vals.at(-1));
+
+	it('renders nothing and refunds every claim when the deadline has already passed', async () => {
+		sqlRoutes = [{ match: /claimed AS/, rows: jobs }];
+		const r = await renderBatch({ limit: 3, concurrency: 1, deadlineAt: Date.now() - 1 });
+		expect(renderGlbToPngMock).not.toHaveBeenCalled();
+		expect(r).toMatchObject({ claimed: 3, rendered: 0, deadline: true });
+		expect(refunds().sort()).toEqual(jobs.map((j) => j.id).sort());
+	});
+
+	it('finishes the render in flight, then stops and refunds the rest', async () => {
+		sqlRoutes = [{ match: /claimed AS/, rows: jobs }];
+		let now = 1_000_000;
+		const spy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+		renderGlbToPngMock.mockImplementationOnce(async () => {
+			now += 60_000;
+			return realPng;
+		});
+		try {
+			const r = await renderBatch({ limit: 3, concurrency: 1, deadlineAt: now + 30_000 });
+			expect(renderGlbToPngMock).toHaveBeenCalledTimes(1);
+			expect(r).toMatchObject({ claimed: 3, rendered: 1, deadline: true });
+			expect(refunds().sort()).toEqual([jobs[1].id, jobs[2].id].sort());
+		} finally {
+			spy.mockRestore();
+		}
+	});
+
+	it('runs the whole batch when no deadline is given', async () => {
+		sqlRoutes = [{ match: /claimed AS/, rows: jobs }];
+		const r = await renderBatch({ limit: 3, concurrency: 2 });
+		expect(r).toMatchObject({ claimed: 3, rendered: 3, deadline: false });
+		expect(refunds()).toEqual([]);
 	});
 });
