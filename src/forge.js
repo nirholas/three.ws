@@ -34,6 +34,8 @@ import {
 	plural as fplural,
 	formatNumber,
 	formatSeconds,
+	formatUsd,
+	formatPercent,
 	generateLabelText,
 	onLocaleChange,
 } from './forge-i18n.js';
@@ -580,7 +582,7 @@ function revealStage() {
 
 // Human label for a backend id, from the short-label map or the live catalog.
 function engineLabel(id) {
-	if (!id) return 'the engine';
+	if (!id) return ft('forge.ui.engine_fallback_label', 'the engine');
 	if (isModlyEngine(id)) return modlyEngineLabel(id);
 	return ENGINE_LABELS[id] || catalog?.backends?.find((b) => b.id === id)?.label || id;
 }
@@ -764,7 +766,7 @@ function markProgressDone() {
 	// The model is finished: say so in the tab title and, politely, to a screen
 	// reader. This is the one path every successful generation goes through.
 	tabTitle.done();
-	announcePolite('Your model is ready.');
+	announcePolite(ft('forge.ui.model_ready_announce', 'Your model is ready.'));
 }
 
 function stopElapsed() {
@@ -1345,7 +1347,7 @@ async function reflectHighAccess(tierId, { silent = false } = {}) {
 		lockStateFromAccess(access, {
 			getThreeUrl: '/three',
 			onUseFree: () => selectTier('standard'),
-			useFreeLabel: 'Use Standard (free)',
+			useFreeLabel: ft('forge.ui.use_standard_free', 'Use Standard (free)'),
 			// Working Pay-per-use CTA: pay $THREE for one High generation in place.
 			onPayPerUse: (pay) => payThenGenerate(pay),
 		}),
@@ -1395,8 +1397,14 @@ function applyHighAffordances(access) {
 	if (note) {
 		note.dataset.state = state;
 		note.innerHTML = eligible
-			? '<span class="fq-holder-ico" aria-hidden="true">◆</span> High quality is unlocked — you hold <a href="/three-token">$THREE</a>.'
-			: '<span class="fq-holder-ico" aria-hidden="true">◆</span> High quality is a <a href="/three-token">$THREE holder</a> feature: hold to unlock, or pay per generation.';
+			? ft(
+					'forge.ui.holder_unlocked_html',
+					'<span class="fq-holder-ico" aria-hidden="true">◆</span> High quality is unlocked: you hold <a href="/three-token">$THREE</a>.',
+				)
+			: ft(
+					'forge.high_quality_is_a_three_holder_feature',
+					'<span class="fq-holder-ico" aria-hidden="true">◆</span> High quality is a <a href="/three-token">$THREE holder</a> feature: hold to unlock, or pay per generation.',
+				);
 	}
 }
 
@@ -1456,13 +1464,16 @@ async function updatePerkLine() {
 // hold, so a holder sees High as already unlocked.
 function costSegment(backend, tierMeta) {
 	const houseLane = backend.house_key_available && !providerKey;
-	if (backend.byok && !houseLane) return 'billed to your own key';
+	if (backend.byok && !houseLane) return ft('forge.ui.cost_own_key', 'billed to your own key');
+	const free = `<span class="est-free">${ft('forge.ui.free_pill', 'Free')}</span>`;
 	if (tierMeta.id === 'high') {
 		return _highAccess?.eligible
-			? '<span class="est-free">Free</span> · you hold $THREE'
-			: `<span class="est-cost">$${tierMeta.price_usdc}</span> or hold $THREE`;
+			? `${free} · ${ft('forge.ui.cost_you_hold', 'you hold $THREE')}`
+			: ft('forge.ui.cost_or_hold_html', '<span class="est-cost">{{price}}</span> or hold $THREE', {
+					price: formatUsd(tierMeta.price_usdc),
+				});
 	}
-	return '<span class="est-free">Free</span>';
+	return free;
 }
 
 // Render the honest time/cost/poly estimate for the current engine + tier from
@@ -1875,13 +1886,16 @@ function presignAndPut(file) {
 // Progress copy for the on-device check, from the worker's real events.
 function photoPrepProgress(p) {
 	if (p.stage === 'model' && p.total) {
-		return { text: p.cached ? 'Photo check ready' : `Loading photo check ${Math.round((p.loaded / p.total) * 100)}%`, progress: p.loaded / p.total };
+		const text = p.cached
+			? ft('forge.ui.photo_check_ready', 'Photo check ready')
+			: ft('forge.ui.photo_check_loading_pct', 'Loading photo check {{pct}}', { pct: formatPercent(p.loaded / p.total) });
+		return { text, progress: p.loaded / p.total };
 	}
-	if (p.stage === 'runtime') return { text: 'Loading photo check…', progress: null };
-	if (p.stage === 'inference') return { text: 'Finding the subject…', progress: null };
-	if (p.stage === 'encode') return { text: 'Preparing image…', progress: null };
-	if (p.stage === 'review') return { text: 'Waiting for your review', progress: 1 };
-	return { text: 'Checking photo…', progress: null };
+	if (p.stage === 'runtime') return { text: ft('forge.ui.photo_check_loading', 'Loading photo check…'), progress: null };
+	if (p.stage === 'inference') return { text: ft('forge.ui.photo_check_finding', 'Finding the subject…'), progress: null };
+	if (p.stage === 'encode') return { text: ft('forge.ui.photo_check_preparing', 'Preparing image…'), progress: null };
+	if (p.stage === 'review') return { text: ft('forge.ui.photo_check_review', 'Waiting for your review'), progress: 1 };
+	return { text: ft('forge.ui.slot_checking', 'Checking photo…'), progress: null };
 }
 
 function photoPrepNoteEl() {
@@ -1923,7 +1937,7 @@ async function requireUploadAccount() {
 async function photoPrepGate(index, file, objectUrl) {
 	// Aborted by "Use original photo" on a slow check, or by removing the photo.
 	const skip = new AbortController();
-	slots[index] = { state: 'preparing', url: null, objectUrl, errorMsg: '', progressText: 'Waiting to check…', progress: null, skip };
+	slots[index] = { state: 'preparing', url: null, objectUrl, errorMsg: '', progressText: ft('forge.ui.photo_check_waiting', 'Waiting to check…'), progress: null, skip };
 	renderSlot(index);
 	const onProgress = (p) => {
 		if (slots[index].objectUrl !== objectUrl) return;
@@ -1941,7 +1955,11 @@ async function photoPrepGate(index, file, objectUrl) {
 		outcome = await reviewPhoto(file, { viewLabel: viewLabel(index), onProgress, onSlow, signal: skip.signal });
 	} catch (err) {
 		console.warn('[forge] photo check unavailable:', err);
-		outcome = { action: 'fallback', file, note: 'The photo check could not load, so your photo uploads as before.' };
+		outcome = {
+			action: 'fallback',
+			file,
+			note: ft('forge.ui.photo_check_unavailable', 'The photo check could not load, so your photo uploads as before.'),
+		};
 	}
 	withdrawOffer();
 	if (slots[index].objectUrl !== objectUrl) return null; // removed while checking
@@ -1972,7 +1990,7 @@ async function uploadToSlot(index, file) {
 	const prev = slots[index];
 	if (prev.objectUrl) URL.revokeObjectURL(prev.objectUrl);
 	const reading = {};
-	slots[index] = { state: 'preparing', url: null, objectUrl: null, errorMsg: '', progressText: 'Reading photo…', progress: null, reading };
+	slots[index] = { state: 'preparing', url: null, objectUrl: null, errorMsg: '', progressText: ft('forge.ui.photo_reading', 'Reading photo…'), progress: null, reading };
 	renderSlot(index);
 	const ready = await normalizeForgeImage(file);
 	if (slots[index].reading !== reading) return; // removed or replaced while reading
@@ -2057,18 +2075,18 @@ function buildSketchSlot() {
 	slot.innerHTML = `
 		<div class="vs-empty">
 			<span class="vs-icon" aria-hidden="true">✎</span>
-			<span class="vs-label">Sketch</span>
+			<span class="vs-label"></span>
 		</div>
 		<div class="vs-uploading">
 			<div class="shimmer" aria-hidden="true"></div>
-			<span>Uploading…</span>
+			<span class="vs-uploading-text"></span>
 		</div>
 		<img loading="lazy" decoding="async" class="vs-thumb" alt="" />
-		<span class="vs-badge">Sketch</span>
-		<button type="button" class="vs-remove" aria-label="Remove sketch">×</button>
+		<span class="vs-badge"></span>
+		<button type="button" class="vs-remove">×</button>
 		<div class="vs-error">
-			<span class="vs-error-msg">Upload failed</span>
-			<button type="button" class="vs-retry">Retry</button>
+			<span class="vs-error-msg"></span>
+			<button type="button" class="vs-retry"></button>
 		</div>`;
 
 	slot.querySelector('.vs-remove').addEventListener('click', (e) => {
@@ -2116,6 +2134,14 @@ function renderSketchSlot() {
 	const el = sketchSlotEl();
 	if (!el) return;
 	el.dataset.state = sketch.state;
+	// The slot's fixed labels are written here, not in its markup, so a
+	// language switch (onLocaleChange re-runs this) rewrites them too.
+	const name = ft('forge.ui.sketch_aria', 'Sketch');
+	el.querySelector('.vs-label').textContent = name;
+	el.querySelector('.vs-badge').textContent = name;
+	el.querySelector('.vs-uploading-text').textContent = ft('forge.ui.slot_uploading', 'Uploading…');
+	el.querySelector('.vs-retry').textContent = ft('forge.ui.slot_retry', 'Retry');
+	el.querySelector('.vs-remove').setAttribute('aria-label', ft('forge.ui.sketch_remove_arialabel', 'Remove sketch'));
 	const img = el.querySelector('.vs-thumb');
 	if (sketch.objectUrl) {
 		img.src = sketch.objectUrl;
@@ -2163,7 +2189,7 @@ async function uploadSketch(file) {
 			state: 'error',
 			url: null,
 			objectUrl: null,
-			errorMsg: 'Draw a clearer outline',
+			errorMsg: ft('forge.ui.sketch_unclear', 'Draw a clearer outline'),
 		});
 		renderSketchSlot();
 		setSketchGuardNote(out.message);
@@ -2281,8 +2307,13 @@ function composeJobBody({ prompt, imageUrls, skipValidation, payment, seed, prog
 	return honoredRequest(body);
 }
 
-const JOINING_NOTE =
-	'This request is already being started, by another tab or an earlier visit. Waiting for that generation instead of starting a second one.';
+// Notes are functions, not constants: a constant would be read once at load,
+// before the reader's catalog arrives, and stay English.
+const joiningNote = () =>
+	ft(
+		'forge.ui.joining_note',
+		'This request is already being started, by another tab or an earlier visit. Waiting for that generation instead of starting a second one.',
+	);
 
 // Send one generation request. `idempotencyKey` is the key recorded with it:
 // a duplicate under the same key collects the first job rather than making one.
@@ -2302,7 +2333,7 @@ async function startJob(body, idempotencyKey) {
 		body,
 		key: idempotencyKey,
 		headers: forgeHeaders(),
-		onWaiting: () => setLaneNote(JOINING_NOTE),
+		onWaiting: () => setLaneNote(joiningNote()),
 		isCancelled: () => pollAbort,
 	});
 	// What a refusal means is read once for both composers
@@ -2316,12 +2347,18 @@ async function startJob(body, idempotencyKey) {
 	return data;
 }
 
-const QUEUE_NOTE =
-	'The engine is finishing earlier jobs. Yours is queued and will run at full quality, nothing is downgraded.';
-const PATCHY_NETWORK_NOTE =
-	'Your connection dropped. Still holding this generation, it keeps running on the server.';
-const OFFLINE_NOTE =
-	'You are offline. Your model is still being made on the server, and this page picks it back up as soon as you are connected.';
+const queueNote = () =>
+	ft(
+		'forge.ui.queue_note',
+		'The engine is finishing earlier jobs. Yours is queued and will run at full quality, nothing is downgraded.',
+	);
+const patchyNetworkNote = () =>
+	ft('forge.ui.patchy_network_note', 'Your connection dropped. Still holding this generation, it keeps running on the server.');
+const offlineNote = () =>
+	ft(
+		'forge.ui.offline_note',
+		'You are offline. Your model is still being made on the server, and this page picks it back up as soon as you are connected.',
+	);
 
 // `stats.finishedAway` comes back true when the job turned out to be done on
 // the first status check after the user was gone (a resumed visit, or a tab
@@ -2374,7 +2411,7 @@ async function pollUntilDone(jobId, stats = {}) {
 				// long outage only changes what the notice says. The poll keeps
 				// backing off, wakes the moment the device is online again, and
 				// picks the job back up.
-				setLaneNote(runNow() - offlineSince > POLL_TRANSPORT_GRACE_MS ? OFFLINE_NOTE : PATCHY_NETWORK_NOTE);
+				setLaneNote(runNow() - offlineSince > POLL_TRANSPORT_GRACE_MS ? offlineNote() : patchyNetworkNote());
 				backoffMs = nextBackoff(backoffMs, POLL_MAX_BACKOFF_MS);
 				continue;
 			}
@@ -2383,7 +2420,7 @@ async function pollUntilDone(jobId, stats = {}) {
 				// job state itself has to say.
 				offlineSince = 0;
 				backoffMs = POLL_INTERVAL_MS;
-				setLaneNote(inQueue ? QUEUE_NOTE : '');
+				setLaneNote(inQueue ? queueNote() : '');
 			}
 			if (data.error === 'unconfigured') {
 				const e = forgeErrorFromResponse(503, { ...data, error: 'unconfigured' });
@@ -2436,7 +2473,7 @@ async function pollUntilDone(jobId, stats = {}) {
 				// notice is for a warm lane that is simply busy, so it never doubles up.
 				if (!inQueue && queuedPolls >= 3 && !timeline.isCold()) {
 					inQueue = true;
-					setLaneNote(QUEUE_NOTE);
+					setLaneNote(queueNote());
 				}
 			}
 			if (data.status === 'running') {
@@ -2454,14 +2491,19 @@ async function pollUntilDone(jobId, stats = {}) {
 					// TripoSG is the last-resort photo lane and returns shape only, so
 					// say so now rather than let an untextured result read as a bug.
 					const shapeOnly =
-						data.backend === 'triposg' ? ' It returns the shape without textures.' : '';
+						data.backend === 'triposg'
+							? ` ${ft('forge.ui.failover_shape_only', 'It returns the shape without textures.')}`
+							: '';
 					const reason =
 						data.failover_from === 'pixal3d'
-							? `${engineLabel('pixal3d')} was taking too long.`
-							: `${engineLabel(data.failover_from)} hit a snag.`;
-					setLaneNote(
-						`${reason} Your model is now being made with the standard engine (${engineLabel(data.backend)}) from your original photo, no action needed.${shapeOnly}`,
+							? ft('forge.ui.failover_reason_slow', '{{engine}} was taking too long.', { engine: engineLabel('pixal3d') })
+							: ft('forge.ui.failover_reason_snag', '{{engine}} hit a snag.', { engine: engineLabel(data.failover_from) });
+					const moved = ft(
+						'forge.ui.failover_moved',
+						'Your model is now being made with the standard engine ({{engine}}) from your original photo, no action needed.',
+						{ engine: engineLabel(data.backend) },
 					);
+					setLaneNote(`${reason} ${moved}${shapeOnly}`);
 				}
 			}
 		}
@@ -2764,7 +2806,7 @@ function renderMadeWith(meta) {
 	const text = tier
 		? madeWithSummary({
 				tier,
-				engineLabel: backend ? engineLabel(backend) : 'Auto',
+				engineLabel: backend ? engineLabel(backend) : ft('forge.ui.engine_auto', 'Auto'),
 				backend,
 				aspect: made?.aspect,
 				seed: made && (!made.backend || made.backend === backend) ? made.seed : null,
@@ -2987,9 +3029,11 @@ async function loadGallery() {
 	} catch {
 		els.creationsGrid.removeAttribute('aria-busy');
 		els.creationsGrid.innerHTML = errorStateHTML({
-			title: "Couldn't load your creations",
-			body: 'Check your connection — your models are still saved.',
+			title: ft('forge.ui.gallery_load_failed_title', "Couldn't load your creations"),
+			body: ft('forge.ui.gallery_load_failed_body', 'Check your connection. Your models are still saved.'),
 		});
+		const retry = els.creationsGrid.querySelector('[data-sk-retry]');
+		if (retry) retry.textContent = ft('forge.ui.slot_retry', 'Retry');
 		els.creationsGrid.querySelector('[data-sk-retry]')?.addEventListener('click', loadGallery);
 		return;
 	}
@@ -3067,7 +3111,7 @@ async function loadGallery() {
 				.filter(Boolean)
 				.join(' ');
 			prov.title =
-				`${c.path === 'geometry' ? 'Geometry-first' : c.path === 'sketch' ? 'Sketch→3D' : 'Image path'} · ${c.backend || ''}${c.engine_version ? ` ${c.engine_version}` : ''} · ${c.tier || ''}`.trim();
+				`${c.path === 'geometry' ? ft('forge.ui.path_geometry', 'Geometry-first') : c.path === 'sketch' ? ft('forge.ui.path_sketch', 'Sketch to 3D') : ft('forge.ui.path_image', 'Image path')} · ${c.backend || ''}${c.engine_version ? ` ${c.engine_version}` : ''} · ${c.tier || ''}`.trim();
 			card.appendChild(prov);
 		}
 
@@ -3191,7 +3235,7 @@ function openCreation(c, { scroll = true } = {}) {
 	lastJob = { prompt: c.prompt || '', imageUrls: [] };
 	showResult(
 		c.web_glb_url || c.glb_url,
-		c.prompt || 'Forged model',
+		c.prompt || ft('forge.ui.gallery_forged_model', 'Forged model'),
 		{
 			views_used: c.views_used,
 			multiview: c.multiview,
@@ -3273,7 +3317,7 @@ function showError(message, { allowOverride = false, title = ft('forge.ui.error_
 		els.errorLanes.innerHTML = '';
 		// showStorageDown relabels this group for its own contents; every other
 		// state that reveals it fills it with engine switches, so reset the name.
-		els.errorLanes.setAttribute('aria-label', 'Retry on another engine');
+		els.errorLanes.setAttribute('aria-label', ft('forge.ui.error_lanes_arialabel', 'Retry on another engine'));
 	}
 	if (els.retry) {
 		els.retry.disabled = false;
@@ -3438,7 +3482,9 @@ function showLaneFailed(message, backends, { title = ft('forge.ui.lane_failed_ti
 		const btn = document.createElement('button');
 		btn.type = 'button';
 		btn.className = 'btn btn-ghost';
-		btn.textContent = info?.free ? `Try on ${label} (free)` : `Try on ${label}`;
+		btn.textContent = info?.free
+			? ft('forge.ui.try_on_free', 'Try on {{engine}} (free)', { engine: label })
+			: ft('forge.ui.try_on', 'Try on {{engine}}', { engine: label });
 		btn.addEventListener('click', () => {
 			if (!lastJob) return;
 			// The picker flip is the affordance: the user sees exactly which engine
@@ -3491,13 +3537,19 @@ function showStorageDown({ retryAfter = 60, message = '' } = {}) {
 	let remaining = Math.max(1, Math.ceil(retryAfter));
 	const base =
 		message ||
-		'3D generation is paused while our asset storage recovers. Nothing you did caused this and nothing was charged.';
-	const tail = canRefineLocally ? ' Your current model is still here: refine it locally, no storage needed.' : '';
+		ft(
+			'forge.ui.storage_paused',
+			'3D generation is paused while our asset storage recovers. Nothing you did caused this and nothing was charged.',
+		);
+	const tail = canRefineLocally
+		? ` ${ft('forge.ui.storage_refine_locally', 'Your current model is still here: refine it locally, no storage needed.')}`
+		: '';
 	const render = () => {
-		els.errorMessage.textContent =
+		const when =
 			remaining > 0
-				? `${base} Retrying is available in ${remaining}s.${tail}`
-				: `${base} You can try again now.${tail}`;
+				? ft('forge.ui.storage_retry_in', 'Retrying is available in {{time}}.', { time: formatSeconds(remaining) })
+				: ft('forge.ui.storage_retry_now', 'You can try again now.');
+		els.errorMessage.textContent = `${base} ${when}${tail}`;
 	};
 	if (els.retry) els.retry.disabled = remaining > 0;
 	render();
@@ -3588,7 +3640,7 @@ async function run(cfg, { handoff = false } = {}) {
 	if (joined?.jobId) {
 		lastJob = cfg;
 		runGate.leave(gateToken);
-		await resumeInflight({ note: JOINED_NOTE });
+		await resumeInflight({ note: joinedNote() });
 		return;
 	}
 	// Capture before the single-use payment proof is stripped below — it tells the
@@ -3700,7 +3752,7 @@ async function run(cfg, { handoff = false } = {}) {
 		// Prefer the poll's recorded meta; fall back to the submit response.
 		showResult(
 			done.glb_url,
-			label || 'Forged model',
+			label || ft('forge.ui.gallery_forged_model', 'Forged model'),
 			{
 				views_used: done.views_used ?? job.views_used,
 				multiview: done.multiview ?? job.multiview,
@@ -3848,9 +3900,20 @@ async function run(cfg, { handoff = false } = {}) {
 					autoLaneHops += 1;
 					// Queue the switch notice for the re-run's generating panel, so the
 					// automatic hop is visible (picker flip + an in-panel line), never silent.
-					pendingLaneNote = err.regionRestricted
-						? `${engineLabel(failedId)} is ${territoryResolved === true ? 'not available in your region' : 'off because we could not confirm your location'}. Generating on ${engineLabel(err.retryBackends[0])} instead, no action needed.`
-						: `${engineLabel(failedId)} hit a snag. Retrying on ${engineLabel(err.retryBackends[0])}, no action needed.`;
+					const hop = { engine: engineLabel(failedId), backup: engineLabel(err.retryBackends[0]) };
+					pendingLaneNote = !err.regionRestricted
+						? ft('forge.ui.lane_hop_snag', '{{engine}} hit a snag. Retrying on {{backup}}, no action needed.', hop)
+						: territoryResolved === true
+							? ft(
+									'forge.ui.lane_hop_region',
+									'{{engine}} is not available in your region. Generating on {{backup}} instead, no action needed.',
+									hop,
+								)
+							: ft(
+									'forge.ui.lane_hop_region_unknown',
+									'{{engine}} is off because we could not confirm your location. Generating on {{backup}} instead, no action needed.',
+									hop,
+								);
 					if (err.regionRestricted) updateEngineAvailability();
 					run(lastJob, { handoff: true });
 					return;
@@ -3907,8 +3970,11 @@ async function run(cfg, { handoff = false } = {}) {
 	}
 }
 
-const JOINED_NOTE =
-	'This exact request is already being made, in another tab or an earlier visit. Showing that generation here instead of starting a second one.';
+const joinedNote = () =>
+	ft(
+		'forge.ui.joined_note',
+		'This exact request is already being made, in another tab or an earlier visit. Showing that generation here instead of starting a second one.',
+	);
 
 // Resend a recorded request. One that is only holding a place in the image-step
 // line waits for its turn like a fresh submit does, then goes out again under a
@@ -3954,7 +4020,7 @@ function isModlyEngine(id) {
 
 function modlyEngineLabel(id) {
 	const modelId = id.slice('modly:'.length);
-	return `Your GPU (${modly?.modelById(modelId)?.name || modelId})`;
+	return ft('forge.ui.modly_engine_label', 'Your GPU ({{name}})', { name: modly?.modelById(modelId)?.name || modelId });
 }
 
 // Models that can serve the current tab: Modly takes a photo, so only the
@@ -4075,30 +4141,39 @@ function modlyErrorCopy(err, modelName) {
 	switch (err?.code) {
 		case 'GENERATION_FAILED':
 			return {
-				title: `${modelName} couldn't finish`,
-				message: `Modly reported: ${err.message} The full trace is in Modly's log.`,
+				title: ft('forge.ui.modly_failed_title', "{{name}} couldn't finish", { name: modelName }),
+				message: ft('forge.ui.modly_failed_msg', "Modly reported: {{detail}} The full trace is in Modly's log.", {
+					detail: err.message,
+				}),
 			};
 		case 'CANCELLED':
 			return {
-				title: 'Cancelled in Modly',
-				message: 'The generation was stopped from inside the Modly app. Press Try again to run it again.',
+				title: ft('forge.ui.modly_cancelled_title', 'Cancelled in Modly'),
+				message: ft(
+					'forge.ui.modly_cancelled_msg',
+					'The generation was stopped from inside the Modly app. Press Try again to run it again.',
+				),
 			};
 		case 'NOT_RUNNING':
 		case 'BLOCKED':
 		case 'TIMEOUT':
 			return {
-				title: 'Modly stopped answering',
-				message: `${err.message} Make sure Modly is still open, then press Try again.`,
+				title: ft('forge.ui.modly_stopped_title', 'Modly stopped answering'),
+				message: ft('forge.ui.modly_stopped_msg', '{{detail}} Make sure Modly is still open, then press Try again.', {
+					detail: err.message,
+				}),
 			};
 		case 'UNKNOWN_MODEL':
 			return {
-				title: 'Model not available in Modly',
-				message: `${err.message} Press Refresh under "Use your GPU" to reload the model list.`,
+				title: ft('forge.ui.modly_unknown_title', 'Model not available in Modly'),
+				message: ft('forge.ui.modly_unknown_msg', '{{detail}} Press Refresh under "Use your GPU" to reload the model list.', {
+					detail: err.message,
+				}),
 			};
 		default:
 			return {
-				title: 'Modly couldn’t finish',
-				message: err?.message || 'Modly could not finish this generation.',
+				title: ft('forge.ui.modly_generic_title', 'Modly couldn’t finish'),
+				message: err?.message || ft('forge.ui.modly_generic_msg', 'Modly could not finish this generation.'),
 			};
 	}
 }
@@ -4113,16 +4188,23 @@ async function runModly(modelId) {
 	const model = origin ? modly.readyModels().find((m) => m.id === modelId) : null;
 	if (!origin) {
 		showError(
-			'Forge could not reach Modly on this computer. Start Modly, then press Try again. The "Use your GPU" panel in the photos tab shows what the browser saw.',
-			{ title: 'Modly is not reachable' },
+			ft(
+				'forge.ui.modly_unreachable_msg',
+				'Forge could not reach Modly on this computer. Start Modly, then press Try again. The "Use your GPU" panel in the photos tab shows what the browser saw.',
+			),
+			{ title: ft('forge.ui.modly_unreachable_title', 'Modly is not reachable') },
 		);
 		offerHostedFallback({ code: 'NOT_RUNNING' });
 		return;
 	}
 	if (!model) {
 		showError(
-			`${modelId} is no longer downloaded in Modly. Pick another engine, or download it again in Modly's Models page.`,
-			{ title: 'Model not available in Modly' },
+			ft(
+				'forge.ui.modly_model_gone_msg',
+				"{{model}} is no longer downloaded in Modly. Pick another engine, or download it again in Modly's Models page.",
+				{ model: modelId },
+			),
+			{ title: ft('forge.ui.modly_unknown_title', 'Model not available in Modly') },
 		);
 		offerHostedFallback({ code: 'UNKNOWN_MODEL' });
 		return;
@@ -4139,15 +4221,15 @@ async function runModly(modelId) {
 	try {
 		image = await (await fetch(source.slot.objectUrl)).blob();
 	} catch {
-		showError('Forge could not read your photo. Add it again, then press Try again.', {
-			title: 'Photo unavailable',
+		showError(ft('forge.ui.photo_unreadable_msg', 'Forge could not read your photo. Add it again, then press Try again.'), {
+			title: ft('forge.ui.photo_unreadable_title', 'Photo unavailable'),
 		});
 		return;
 	}
 
 	const backend = `modly:${modelId}`;
 	const controller = new AbortController();
-	modlyRun = { controller, pct: 0, step: 'Sending your photo to Modly', state: 'pending' };
+	modlyRun = { controller, pct: 0, step: ft('forge.ui.modly_step_sending', 'Sending your photo to Modly'), state: 'pending' };
 	currentCreationId = null;
 	pollAbort = false;
 	setBusy(true);
@@ -4174,7 +4256,7 @@ async function runModly(modelId) {
 	revealStage();
 
 	const prompt = els.imagePrompt?.value.trim() || '';
-	const label = prompt || `${model.name} model`;
+	const label = prompt || ft('forge.ui.modly_model_label', '{{name}} model', { name: model.name });
 	try {
 		const result = await generateWithModly(origin, {
 			image,
@@ -4197,7 +4279,7 @@ async function runModly(modelId) {
 
 		// The mesh is on this machine. Give it a public copy so every downstream
 		// tool (rig, optimize, AR, embed, save) can fetch it like a cloud result.
-		Object.assign(modlyRun, { pct: 100, step: 'Copying the model to three.ws storage' });
+		Object.assign(modlyRun, { pct: 100, step: ft('forge.ui.modly_step_copying', 'Copying the model to three.ws storage') });
 		elapsedRetick?.();
 		markProgressDone();
 		const objectUrl = URL.createObjectURL(result.blob);
@@ -4210,7 +4292,7 @@ async function runModly(modelId) {
 				URL.revokeObjectURL(objectUrl);
 				throw err;
 			}
-			storageError = err?.message || 'Storage is unavailable.';
+			storageError = err?.message || ft('forge.ui.storage_unavailable', 'Storage is unavailable.');
 		}
 
 		releaseModlyResult();
@@ -4243,7 +4325,7 @@ async function runModly(modelId) {
 			stopElapsed();
 			timeline.fail();
 			showState('empty');
-			modly?.notify('Cancelled. Modly stopped the generation.');
+			modly?.notify(ft('forge.ui.modly_cancelled_notify', 'Cancelled. Modly stopped the generation.'));
 			els.imagePrompt?.focus();
 			return;
 		}
@@ -4319,7 +4401,9 @@ function renderModlySave(phase = 'ready', detail = {}) {
 	btn.hidden = phase === 'saved';
 	btn.disabled = phase === 'saving';
 	btn.setAttribute('aria-busy', String(phase === 'saving'));
-	btn.textContent = r.publicUrl ? 'Save to my avatars' : 'Upload and save';
+	btn.textContent = r.publicUrl
+		? ft('forge.ui.save_to_avatars', 'Save to my avatars')
+		: ft('forge.ui.modly_upload_and_save', 'Upload and save');
 	const strong = (s) => {
 		const el = document.createElement('strong');
 		el.textContent = s;
@@ -4331,28 +4415,54 @@ function renderModlySave(phase = 'ready', detail = {}) {
 		a.textContent = s;
 		return a;
 	};
+	// A translated sentence keeps the link where its language puts it: the
+	// {{link}} marker is split out and replaced by the anchor node.
+	const withLink = (sentence, anchor) => {
+		const [before, after = ''] = sentence.split('{{link}}');
+		return [before, anchor, after].filter((part) => part !== '');
+	};
 	if (phase === 'saving') {
-		text.replaceChildren(r.publicUrl ? 'Saving to your avatars…' : 'Uploading, then saving to your avatars…');
+		text.replaceChildren(
+			r.publicUrl
+				? ft('forge.ui.modly_saving', 'Saving to your avatars…')
+				: ft('forge.ui.modly_uploading_saving', 'Uploading, then saving to your avatars…'),
+		);
 	} else if (phase === 'saved') {
-		text.replaceChildren(strong('Saved to your avatars.'), ' ');
-		if (detail.viewUrl) text.append(link(detail.viewUrl, 'Open it'));
+		text.replaceChildren(strong(ft('forge.ui.modly_saved', 'Saved to your avatars.')), ' ');
+		if (detail.viewUrl) text.append(link(detail.viewUrl, ft('forge.ui.modly_open_it', 'Open it')));
 	} else if (phase === 'signin') {
 		text.replaceChildren(
-			strong('Sign in to save it.'),
+			strong(ft('forge.ui.modly_signin_lead', 'Sign in to save it.')),
 			' ',
-			link(`/login?next=${encodeURIComponent('/forge')}`, 'Sign in'),
-			' in a new tab if you want to keep this model on screen, then press Save again. Download works without an account.',
+			...withLink(
+				ft(
+					'forge.ui.modly_signin_rest',
+					'{{link}} in a new tab if you want to keep this model on screen, then press Save again. Download works without an account.',
+				),
+				link(`/login?next=${encodeURIComponent('/forge')}`, ft('forge.ui.sign_in', 'Sign in')),
+			),
 		);
 	} else if (phase === 'error') {
-		text.replaceChildren(strong('Not saved.'), ` ${detail.message || 'Try again.'}`);
+		text.replaceChildren(
+			strong(ft('forge.ui.modly_not_saved', 'Not saved.')),
+			` ${detail.message || ft('forge.ui.try_again_sentence', 'Try again.')}`,
+		);
 	} else if (r.publicUrl) {
 		text.replaceChildren(
-			`Made on your GPU with ${r.modelName}. It is not in Your creations: save it to your avatars to keep it in your library.`,
+			ft(
+				'forge.ui.modly_made_on_gpu',
+				'Made on your GPU with {{name}}. It is not in Your creations: save it to your avatars to keep it in your library.',
+				{ name: r.modelName },
+			),
 		);
 	} else {
 		text.replaceChildren(
-			strong('Only on this computer.'),
-			` Copying it to three.ws failed (${r.storageError}), so rigging, optimizing and saving need an upload first. Download keeps the GLB either way.`,
+			strong(ft('forge.ui.modly_local_only_lead', 'Only on this computer.')),
+			` ${ft(
+				'forge.ui.modly_local_only_rest',
+				'Copying it to three.ws failed ({{error}}), so rigging, optimizing and saving need an upload first. Download keeps the GLB either way.',
+				{ error: r.storageError },
+			)}`,
 		);
 	}
 }
@@ -4366,8 +4476,10 @@ async function saveModlyResult() {
 			r.publicUrl = await promoteModlyGlb(r.blob);
 			r.storageError = '';
 		} catch (err) {
-			r.storageError = err?.message || 'Storage is unavailable.';
-			renderModlySave('error', { message: `Upload failed: ${r.storageError}` });
+			r.storageError = err?.message || ft('forge.ui.storage_unavailable', 'Storage is unavailable.');
+			renderModlySave('error', {
+				message: ft('forge.ui.upload_failed_detail', 'Upload failed: {{error}}', { error: r.storageError }),
+			});
 			return;
 		}
 		if (modlyResult !== r) return;
@@ -4417,7 +4529,7 @@ async function resumeInflight({ note } = {}) {
 		referenceUrl: inflight.previewImageUrl || null,
 		elapsedS: Math.max(0, Math.round((Date.now() - inflight.startedAt) / 1000)),
 	});
-	setLaneNote(note || 'Welcome back. This generation kept running while you were away.');
+	setLaneNote(note || ft('forge.ui.welcome_back_note', 'Welcome back. This generation kept running while you were away.'));
 	startElapsed({ waitedS: (Date.now() - inflight.startedAt) / 1000, onLane: Boolean(inflight.jobId) });
 	showState('generating');
 	// A reload lands at the top of the page; on a phone the restored progress
@@ -4457,7 +4569,7 @@ async function resumeInflight({ note } = {}) {
 		// own reset leaves the panel hidden rather than showing a stale prompt.
 		showResult(
 			done.glb_url,
-			inflight.label || 'Forged model',
+			inflight.label || ft('forge.ui.gallery_forged_model', 'Forged model'),
 			{
 				views_used: done.views_used,
 				multiview: done.multiview,
@@ -4603,7 +4715,7 @@ async function payThenGenerate(pay) {
 	try {
 		({ payForHighGeneration } = await import('./forge-pay.js'));
 	} catch {
-		announcePolite("Couldn't load the payment step. Check your connection and press Pay again.");
+		announcePolite(ft('forge.ui.pay_load_failed', "Couldn't load the payment step. Check your connection and press Pay again."));
 		return;
 	}
 	const result = await payForHighGeneration({ usd });
@@ -4776,6 +4888,7 @@ injectFestivePresets({
 	container: els.examples,
 	chipClass: 'chip',
 	festiveClass: 'chip--festive',
+	// i18n-exempt: prompt text sent to the engines, which read English best.
 	prompts: [
 		'a bald eagle statue, wings spread, patriotic pose',
 		'a rippling American flag on a golden pole',
@@ -5104,12 +5217,12 @@ if (els.forgeShareBtn) {
 		const entity = {
 				kind: 'forge',
 				id: id || '',
-				title: prompt || 'Forged creation',
+				title: prompt || ft('forge.ui.share_title_fallback', 'Forged creation'),
 				// Real metadata for "Ask @grok about it" (src/shared/grok-ask.js):
 				// the prompt picks the question, and stays empty until it exists.
 				prompt,
 				category: els.categoryPicker?.querySelector('.forge-cat-btn.active')?.dataset.cat || '',
-				description: 'A 3D model generated with text / image → 3D on three.ws',
+				description: ft('forge.ui.share_description', 'A 3D model generated from text or photos on three.ws'),
 				shareUrl,
 				remixUrl,
 				// Show the exact OG card the link unfurls as (forge-og 302s to the
@@ -5165,7 +5278,13 @@ function claimDocumentTitle(title) {
 	const path = location.pathname.replace(/\/+$/, '');
 	const wanted = new URLSearchParams(location.search).get('mode') || (path === '/image-to-3d' ? 'image' : '');
 	if (wanted === 'image') setMode('image');
-	if (path === '/image-to-3d') claimDocumentTitle('Image to 3D — Turn a Photo into a 3D Model · three.ws');
+	if (path !== '/image-to-3d') return;
+	// Claimed again on every language change: the first i18n:change is the
+	// reader's catalog arriving, which is when the title can first be theirs.
+	const claim = () =>
+		claimDocumentTitle(ft('forge.ui.image_to_3d_title', 'Image to 3D: Turn a Photo into a 3D Model · three.ws'));
+	claim();
+	onLocaleChange(claim);
 })();
 
 // Quality deep links: /forge-max lands on the Forge with the High tier pinned,

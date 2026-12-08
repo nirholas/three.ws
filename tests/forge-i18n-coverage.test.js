@@ -22,8 +22,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import * as acorn from 'acorn';
 
-import { t, plural, formatNumber, formatSeconds, generateLabelText } from '../src/forge-i18n.js';
+import {
+	t,
+	plural,
+	formatNumber,
+	formatSeconds,
+	formatUsd,
+	formatPercent,
+	generateLabelText,
+} from '../src/forge-i18n.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
@@ -261,6 +270,122 @@ describe('script-held nodes survive the translation pass', () => {
 	});
 });
 
+// A string the script writes into the page without the bridge reads English in
+// every locale. On 2026-12-08 src/forge.js still built about eighty of them by
+// hand (the photo check's progress, the queue and offline notes, the engine
+// switch notes, the storage outage countdown, every Modly message and the
+// local-result save row), so a reader in Arabic or German met English in the
+// middle of a generation. This walks the script's syntax tree and fails on any
+// string literal that reads as copy and does not go through ft()/fplural().
+// A literal that is deliberately not translated (a prompt sent to an engine)
+// carries an `i18n-exempt: <reason>` comment on the line above it or above the
+// array or property that holds it.
+const COPY_WORD = /\b(the|a|an|to|your|you|is|are|of|on|in|and|or|it|this|with|for|no|not|be|was|now|then)\b/i;
+
+function readsAsCopy(raw) {
+	const s = raw.replace(/\$\{\}/g, ' ');
+	if (/^\s*(https?:|\/|[.#[(@])/.test(s)) return false;
+	// Text between two tags (">Free<") is copy even when it is one word. The
+	// coin's ticker ($THREE) is a name and reads the same in every language.
+	if (/>[^<>]*\p{L}{2}[^<>]*</u.test(s.replace(/\$THREE/g, ''))) return true;
+	const text = s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+	if (!/\s/.test(text)) return false;
+	const words = text.match(/\p{L}[\p{L}'’-]*/gu) || [];
+	if (words.length < 2) return false;
+	return COPY_WORD.test(text) || /\p{Lu}\p{Ll}+ \p{Ll}{2,}/u.test(text) || /\p{Ll}[.!?…]$/u.test(text);
+}
+
+const NON_COPY_CALLEES =
+	/^(\w*\.(querySelector|querySelectorAll|closest|matches|matchMedia|addEventListener|removeEventListener|getAttribute|removeAttribute|hasAttribute|getElementById|getItem|setItem|removeItem|toggle|add|remove|contains)|matchMedia|fetch|CustomEvent|URL)$/;
+
+function calleeName(node) {
+	const c = node.callee;
+	if (c.type === 'Identifier') return c.name;
+	if (c.type === 'MemberExpression') {
+		const obj = c.object.type === 'Identifier' ? c.object.name : c.object.type === 'MemberExpression' ? c.object.property.name : '';
+		return `${obj}.${c.property.name || ''}`;
+	}
+	return '';
+}
+
+function bareEnglish(source) {
+	const comments = [];
+	const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true, onComment: comments });
+	const exemptLines = new Set();
+	for (const c of comments) if (/i18n-exempt:\s*\S/.test(c.value)) exemptLines.add(c.loc.end.line + 1);
+	const misses = [];
+	const visit = (node, parents) => {
+		if (!node || typeof node.type !== 'string') return;
+		if (node.type === 'ImportDeclaration' || node.type.startsWith('Export') && node.source) return;
+		if (node.type === 'CallExpression') {
+			const name = calleeName(node);
+			if (name === 'ft' || name === 'fplural' || /^console\./.test(name)) return;
+			// A selector, event name, storage key or URL argument is code; a
+			// callback passed beside it still writes copy, so it is walked.
+			if (NON_COPY_CALLEES.test(name)) {
+				node.arguments
+					.filter((a) => a.type !== 'Literal' && a.type !== 'TemplateLiteral')
+					.forEach((a) => visit(a, [node, ...parents]));
+				return;
+			}
+			// setAttribute('aria-label', ...): the name is code, the value is copy.
+			if (/\.setAttribute$/.test(name)) {
+				node.arguments.slice(1).forEach((a) => visit(a, [node, ...parents]));
+				return;
+			}
+		}
+		if (node.type === 'Property' && !node.computed) {
+			visit(node.value, [node, ...parents]);
+			return;
+		}
+		let raw = null;
+		if (node.type === 'Literal' && typeof node.value === 'string') raw = node.value;
+		if (node.type === 'TemplateLiteral') raw = node.quasis.map((q) => q.value.cooked).join('${}');
+		if (raw !== null && readsAsCopy(raw)) {
+			const exempt = [node, ...parents].some((n) => exemptLines.has(n.loc.start.line));
+			if (!exempt) misses.push(`${node.loc.start.line}: ${raw.replace(/\s+/g, ' ').trim().slice(0, 90)}`);
+		}
+		for (const [k, v] of Object.entries(node)) {
+			if (k === 'loc') continue;
+			if (Array.isArray(v)) v.forEach((x) => visit(x, [node, ...parents]));
+			else if (v && typeof v === 'object' && typeof v.type === 'string') visit(v, [node, ...parents]);
+		}
+	};
+	visit(ast, []);
+	return misses;
+}
+
+describe('Forge scripts write no copy around the bridge', () => {
+	it.each(['src/forge.js'])('%s sends every user-visible string through ft() or fplural()', (rel) => {
+		expect(bareEnglish(read(rel))).toEqual([]);
+	});
+
+	it('the scanner flags hand-built copy and lets code strings through', () => {
+		const flagged = bareEnglish(
+			[
+				"el.textContent = 'Checking photo…';",
+				"btn.title = `Try on ${label} (free)`;",
+				"el.setAttribute('aria-label', 'Retry on another engine');",
+				"note.innerHTML = '<span class=\"est-free\">Free</span>';",
+				"x = cond ? 'billed to your own key' : '';",
+			].join('\n'),
+		);
+		expect(flagged).toHaveLength(5);
+		expect(
+			bareEnglish(
+				[
+					"btn.className = 'btn btn-ghost';",
+					"document.querySelector('.tier-lock .tier-lock-txt');",
+					"el.setAttribute('aria-label', label);",
+					"x = ft('forge.ui.in_line', 'In line…');",
+					"orbit = `${a}deg ${b}deg auto`;",
+					"// i18n-exempt: prompt text the engine reads in English\nconst p = ['a bald eagle statue, wings spread'];",
+				].join('\n'),
+			),
+		).toEqual([]);
+	});
+});
+
 describe('Forge markup has no untranslatable copy', () => {
 	it('every visible string and copy attribute is annotated or a proper noun', () => {
 		expect(untranslatedMarkup(html)).toEqual([]);
@@ -330,5 +455,29 @@ describe('Forge falls back to English for a missing translation', () => {
 		expect(formatSeconds(12)).toBe(
 			new Intl.NumberFormat('en', { style: 'unit', unit: 'second', unitDisplay: 'narrow' }).format(12),
 		);
+	});
+
+	it('writes a price and a percentage the way the reader writes them', () => {
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'en' };
+		expect(formatUsd(0.5)).toBe('$0.50');
+		expect(formatPercent(0.42)).toBe('42%');
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'de' };
+		expect(formatUsd(0.5)).toBe(new Intl.NumberFormat('de', { style: 'currency', currency: 'USD' }).format(0.5));
+		expect(formatUsd(0.5)).not.toBe('$0.50');
+		expect(formatPercent(0.42)).toBe(
+			new Intl.NumberFormat('de', { style: 'percent', maximumFractionDigits: 0 }).format(0.42),
+		);
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'ar' };
+		expect(formatPercent(0.42)).toBe(
+			new Intl.NumberFormat('ar', { style: 'percent', maximumFractionDigits: 0 }).format(0.42),
+		);
+	});
+
+	it('keeps a percentage between 0 and 100 and survives a price it cannot read', () => {
+		globalThis.threewsI18n = { t: (key) => key, getLocale: () => 'en' };
+		expect(formatPercent(1.7)).toBe('100%');
+		expect(formatPercent(-1)).toBe('0%');
+		expect(formatPercent(undefined)).toBe('0%');
+		expect(formatUsd('soon')).toBe('$soon');
 	});
 });

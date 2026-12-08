@@ -90,6 +90,27 @@ export function formatSeconds(value) {
 	}
 }
 
+/** A US-dollar price in the reader's own format: $0.50 / 0,50 $ / US$ in Arabic digits. */
+export function formatUsd(value) {
+	const n = Number(value);
+	if (!Number.isFinite(n)) return `$${value}`;
+	try {
+		return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'USD' }).format(n);
+	} catch {
+		return `$${n}`;
+	}
+}
+
+/** A fraction (0..1) as a whole percentage in the reader's language: 42% / 42 % / Arabic digits. */
+export function formatPercent(fraction) {
+	const n = Math.min(1, Math.max(0, Number(fraction) || 0));
+	try {
+		return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(n);
+	} catch {
+		return `${Math.round(n * 100)}%`;
+	}
+}
+
 /**
  * The generate button's resting label in the reader's language.
  *
