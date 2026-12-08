@@ -44,13 +44,31 @@ export function pagePreference(el) {
  * `requestAdapter()` to null.
  */
 export async function isWebGPUAvailable() {
+	return !!(await requestWebGPUAdapter());
+}
+
+async function requestWebGPUAdapter() {
 	try {
-		if (typeof navigator === 'undefined' || !navigator.gpu) return false;
-		const adapter = await navigator.gpu.requestAdapter();
-		return !!adapter;
+		if (typeof navigator === 'undefined' || !navigator.gpu) return null;
+		return (await navigator.gpu.requestAdapter()) || null;
 	} catch {
-		return false;
+		return null;
 	}
+}
+
+// WebGPU's default for maxTextureArrayLayers, what a device gets unless asked.
+const DEFAULT_TEXTURE_ARRAY_LAYERS = 256;
+
+/**
+ * Device limits to request above the WebGPU defaults. The node renderer packs
+ * a mesh's morph targets into a texture array, one layer per target, so a head
+ * with more than 256 blendshapes (the parametric template has 306) is an
+ * invalid texture on a default device, and every draw that binds it fails.
+ * Most adapters offer 2048 layers; ask for whatever this one has.
+ */
+function requiredLimitsFor(adapter) {
+	const layers = adapter?.limits?.maxTextureArrayLayers;
+	return layers > DEFAULT_TEXTURE_ARRAY_LAYERS ? { maxTextureArrayLayers: layers } : undefined;
 }
 
 /**
@@ -65,7 +83,8 @@ export async function isWebGPUAvailable() {
 export async function createAutoRenderer(options = {}, { prefer = BACKEND_WEBGL, fallback } = {}) {
 	let reason = 'webgl default';
 	if (prefer === BACKEND_WEBGPU) {
-		if (!(await isWebGPUAvailable())) {
+		const adapter = await requestWebGPUAdapter();
+		if (!adapter) {
 			reason = 'webgpu requested but no adapter, using webgl';
 		} else {
 			try {
@@ -73,7 +92,8 @@ export async function createAutoRenderer(options = {}, { prefer = BACKEND_WEBGL,
 				// forceWebGL stays false: a WebGPU opt-in that cannot get a GPU device
 				// must land on the CLASSIC renderer below, not on the node renderer's
 				// own GL2 backend, so the fallback is exactly the shipped picture.
-				const renderer = new WebGPURenderer({ ...options, forceWebGL: false });
+				const requiredLimits = requiredLimitsFor(adapter);
+				const renderer = new WebGPURenderer({ ...options, ...(requiredLimits && { requiredLimits }), forceWebGL: false });
 				await renderer.init();
 				const usedBackend = renderer.backend?.isWebGPUBackend ? BACKEND_WEBGPU : null;
 				if (usedBackend) {

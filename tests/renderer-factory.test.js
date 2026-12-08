@@ -4,6 +4,21 @@ import { MeshStandardMaterial, Mesh, BoxGeometry, Group } from 'three';
 const createWebGL = vi.fn((options) => ({ kind: 'webgl', options, domElement: { dataset: {} } }));
 vi.mock('../src/webgl-support.js', () => ({ createRenderer: (...a) => createWebGL(...a) }));
 
+// The node renderer, reduced to what createAutoRenderer touches: it records the
+// options it was built with and initialises onto a WebGPU backend.
+const webgpuOptions = [];
+vi.mock('three/webgpu', async () => ({
+	...(await vi.importActual('three/webgpu')),
+	WebGPURenderer: class {
+		constructor(options) {
+			webgpuOptions.push(options);
+			this.backend = { isWebGPUBackend: true };
+			this.domElement = { dataset: {} };
+		}
+		async init() {}
+	},
+}));
+
 const { resolveRendererPreference, isWebGPUAvailable, createAutoRenderer } = await import('../src/renderer-factory.js');
 const { createRestyleEffects } = await import('../src/restyle-effects.js');
 
@@ -53,6 +68,25 @@ describe('createAutoRenderer fallback', () => {
 		vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => null } });
 		expect(await isWebGPUAvailable()).toBe(false);
 		expect((await createAutoRenderer({}, { prefer: 'webgpu' })).backend).toBe('webgl');
+	});
+
+	it('asks the device for every morph-texture layer the adapter has', async () => {
+		// The parametric template's head carries 306 morph targets, one array layer
+		// each; the WebGPU default of 256 layers made its morph texture invalid.
+		webgpuOptions.length = 0;
+		const adapter = { limits: { maxTextureArrayLayers: 2048 } };
+		vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => adapter } });
+		const r = await createAutoRenderer({ antialias: true }, { prefer: 'webgpu' });
+		expect(r.backend).toBe('webgpu');
+		expect(webgpuOptions[0]).toMatchObject({ antialias: true, forceWebGL: false });
+		expect(webgpuOptions[0].requiredLimits).toEqual({ maxTextureArrayLayers: 2048 });
+	});
+
+	it('keeps the default device limits when the adapter reports none above them', async () => {
+		webgpuOptions.length = 0;
+		vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => ({ limits: { maxTextureArrayLayers: 256 } }) } });
+		await createAutoRenderer({}, { prefer: 'webgpu' });
+		expect(webgpuOptions[0].requiredLimits).toBeUndefined();
 	});
 
 	it('falls back when requestAdapter throws', async () => {
