@@ -86,6 +86,7 @@ import { normalizeForgeImage } from './shared/forge-image-normalize.js';
 import { uploadForgePhoto } from './shared/forge-upload-client.js';
 import { createLineWaiter } from './forge-line-wait.js';
 import { submitRefusal } from './forge-submit-refusal.js';
+import { installKeyboardInset, prefersNativeShare, shareNatively, applyViewerPoster } from './forge-mobile.js';
 ensureStateKitStyles();
 //
 // Drives /api/forge. Three paths share one polling loop:
@@ -2857,7 +2858,7 @@ function savedSourceImage(c) {
 // variant (api/_lib/forge-store.js): the viewer takes the phone-sized meshopt +
 // WebP build, the download always takes the full-resolution original. For a
 // fresh generation there is only one URL and they are the same.
-function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null, posterUrl = null } = {}) {
+function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null, posterUrl = null, opened = false } = {}) {
 	stopElapsed();
 	// Every entry into the result state starts with no directed-prompt reveal:
 	// only a fresh generation whose response carried one re-opens it (run()
@@ -2877,6 +2878,9 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	// The viewer guard falls back to the original if the delivery variant will
 	// not load, and shows the poster when 3D cannot be shown at all.
 	noteViewerModel(els.viewer, { src: glbUrl, downloadUrl: downloadUrl || glbUrl, posterUrl });
+	// The preview image paints while the GLB downloads (several MB on a phone
+	// network), so the stage shows the creation at once instead of a blank veil.
+	applyViewerPoster(els.viewer, els.viewerShell, posterUrl);
 	els.viewer.setAttribute('src', glbUrl);
 	els.viewer.setAttribute('alt', ft('forge.ui.viewer_alt_label', '3D model: {{label}}', { label }));
 	// A turntable that never stops is exactly the motion prefers-reduced-motion
@@ -2969,7 +2973,8 @@ function showResult(glbUrl, label, meta, { autoSaved = false, downloadUrl = null
 	);
 	document.dispatchEvent(
 		new CustomEvent('tws:feature-done', {
-			detail: { feature: 'forge', model: { glbUrl, label } },
+			// `opened`: a share link or gallery card, not a fresh generation.
+			detail: { feature: 'forge', opened, model: { glbUrl, label } },
 		}),
 	);
 	if (els.forgeShareBtn) {
@@ -3228,7 +3233,11 @@ function openCreation(c, { scroll = true } = {}) {
 			creatorUsername: c.creatorUsername || null,
 			source: savedSourceImage(c),
 		},
-		{ downloadUrl: c.glb_url, posterUrl: /^https?:\/\//i.test(c.preview_image_url || '') ? c.preview_image_url : null },
+		{
+			downloadUrl: c.glb_url,
+			posterUrl: /^https?:\/\//i.test(c.preview_image_url || '') ? c.preview_image_url : null,
+			opened: true,
+		},
 	);
 	if (els.verdict) {
 		for (const b of els.verdict.querySelectorAll('button')) {
@@ -4443,6 +4452,9 @@ async function resumeInflight({ note } = {}) {
 	setLaneNote(note || 'Welcome back. This generation kept running while you were away.');
 	startElapsed({ waitedS: (Date.now() - inflight.startedAt) / 1000, onLane: Boolean(inflight.jobId) });
 	showState('generating');
+	// A reload lands at the top of the page; on a phone the restored progress
+	// panel sits a screen or more below the composer. Bring it into view.
+	revealStage();
 
 	const pollStats = { resumed: true };
 	try {
@@ -5019,6 +5031,9 @@ els.download.addEventListener('click', async (e) => {
 });
 
 els.cinema?.addEventListener('click', () => setCinema(!cinemaOn));
+// Publishes the on-screen keyboard's height as --forge-kb-inset so the sticky
+// phone Generate button rides above the keyboard instead of under it.
+installKeyboardInset();
 
 // ── Escape collapses the panel you just opened ───────────────────────────────
 // The result column stacks a lot of disclosures (Materials, Optimize, Split
@@ -5118,8 +5133,7 @@ if (els.forgeShareBtn) {
 		// which actually rebuilds the model for whoever opens it, never a bare
 		// /forge that unfurls to nothing.
 		const shareUrl = id ? `${origin}/forge/share/${id}` : remixUrl;
-		showSharePanel(
-			{
+		const entity = {
 				kind: 'forge',
 				id: id || '',
 				title: prompt || 'Forged creation',
@@ -5134,9 +5148,18 @@ if (els.forgeShareBtn) {
 				// real preview image, or renders an SVG card). Only meaningful with a
 				// permalink; the remix-link fallback has no per-creation card.
 				previewImage: id ? `${origin}/api/forge-og?id=${id}` : undefined,
-			},
-			els.forgeShareBtn,
-		);
+		};
+		// On a phone the platform share sheet reaches every app the person
+		// actually uses. navigator.share must run inside this tap, so it is
+		// called synchronously; the in-page panel opens only when the sheet
+		// cannot (unsupported, blocked, or failed), never after a cancel.
+		if (prefersNativeShare()) {
+			shareNatively({ title: entity.title, text: entity.description, url: shareUrl }).then((how) => {
+				if (how === 'unavailable') showSharePanel(entity, els.forgeShareBtn);
+			});
+			return;
+		}
+		showSharePanel(entity, els.forgeShareBtn);
 	});
 }
 
