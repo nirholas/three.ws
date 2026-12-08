@@ -1,5 +1,7 @@
 # Forge hardening 50: Bring Forge Studio level with the main Forge page, and stop the two from drifting
 
+**Status (2026-12-08):** awaiting the owner. Every task is done and committed with its tests: the module merges, the drift guard and the shared refusal classifier (2026-12-07, 18ec9edc0d and the refactor commits before it), then this session's sign-in round trip, in-flight resume, "still being made", lazy wallet and touch cinema floors on Studio (eeeda8d579, eed7a3ffca), the docs and changelog entry (5c6a15bc26, b178611768). One live text generation on the dev server proved the record, the reload resume and the result. What remains is the owner's: push and deploy, row 108 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md).
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/150-forge-hardening-50-studio-page-parity.md`.
 
 **Priority:** P1. **Area:** surfaces: Forge Studio. **Dev port:** 4150. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
