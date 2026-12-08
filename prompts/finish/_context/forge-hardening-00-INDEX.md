@@ -101,7 +101,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [130](../../awaiting-owner/130-forge-hardening-30-rig-tool.md) | tools: auto-rig | Make "Rig" turn any reasonable model into one that can move, or say clearly why it cannot | 0 |
 | [131](../../awaiting-owner/131-forge-hardening-31-motion-tool.md) | tools: text to motion | Make "describe a motion" produce an animation that plays, on every rigged model | 0 |
 | [132](../132-forge-hardening-32-remesh-and-optimize-tool.md) | tools: remesh and optimize | Make "Optimize" produce a smaller model that still looks like the original | 0 |
-| [133](../../incomplete/133-forge-hardening-33-stylize-and-materials-tool.md) | tools: stylize and materials | Make restyling change the look without wrecking the model | 0 |
+| [133](../../awaiting-owner/133-forge-hardening-33-stylize-and-materials-tool.md) | tools: stylize and materials | Make restyling change the look without wrecking the model | 0 |
 | [134](../../awaiting-owner/134-forge-hardening-34-segment-and-parts-tool.md) | tools: segment into parts | Make "split into parts" give clean, usable pieces | 0 |
 | [135](../../incomplete/135-forge-hardening-35-iterate-and-refine.md) | iterate, refine and "more like this" | Make "change this" and "more like this" behave like a conversation, not a lottery | 2 |
 | [136](../../awaiting-owner/136-forge-hardening-36-texture-lanes.md) | texture generation and upscaling | Make texturing dependable and worth the wait | 0 |

@@ -1,5 +1,7 @@
 # Forge hardening 33: Make restyling change the look without wrecking the model
 
+**Status (2026-12-08):** agent work done (fixes 04dd3fd4bd and 1bc8195fa2, changelog 62191a0889 and 3ef63d6eb5, record in `prompts/finish/_context/forge-hardening-PROGRESS.md`). What remains is the owner's: restore `GCP_STYLIZE_URL`, rebuild the stylize worker if it predates 100beeb8ae, push and deploy, then an agent runs the live voxel and low-poly Stylize check. Row 107 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/133-forge-hardening-33-stylize-and-materials-tool.md`.
 
 **Priority:** P1. **Area:** tools: stylize and materials. **Dev port:** 4133. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
