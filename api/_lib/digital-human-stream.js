@@ -20,6 +20,9 @@
 //   emotion  { names, frames: [{ t, v }] }  the emotion A2F applied (v in names
 //            order), forwarded as it is reported; absent when emotion is off
 //   degraded { stage: 'a2f', code, message }
+//   audio_end { audioBytes, audioSeconds, ttsEndMs }  every audio chunk of the
+//            line has been sent; frames may still follow. The browser starts
+//            the next sentence's stream here instead of waiting for `done`.
 //   done     { timings, functionId, healedFrom, audioBytes, frameCount, degraded,
 //              emotion: { input, a2e, mean, peak, dominant, frameCount } | null }
 // Throws (with .stage = 'tts') only when no audio could be produced at all.
@@ -38,6 +41,29 @@ import { A2F_EMOTIONS } from '../../src/voice/a2f-emotion-intent.js';
 
 const A2F_FPS = 30;
 
+// How long Audio2Face may keep a line open after its last audio chunk. Hosted
+// A2F runs faster than real time, so a healthy session finishes well inside
+// this; one that does not is hung, and waiting the full session timeout
+// (40 s) used to stall the line and the sentence queued behind it.
+const A2F_TAIL_MIN_MS = 4000;
+const A2F_TAIL_MAX_MS = 20_000;
+
+/** Post-audio wait for A2F's last frames: max(4 s, 1x the line), capped at 20 s. */
+export function a2fTailBudgetMs(audioSeconds) {
+	const sec = Number.isFinite(audioSeconds) && audioSeconds > 0 ? audioSeconds : 0;
+	return Math.round(Math.min(A2F_TAIL_MAX_MS, Math.max(A2F_TAIL_MIN_MS, sec * 1000)));
+}
+
+const TAIL_TIMEOUT = Symbol('tail-timeout');
+function withinTail(promise, ms) {
+	let timer;
+	const limit = new Promise((resolve) => {
+		timer = setTimeout(() => resolve(TAIL_TIMEOUT), ms);
+		timer.unref?.();
+	});
+	return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
 /**
  * @param {object} opts
  * @param {string} opts.text
@@ -50,6 +76,8 @@ const A2F_FPS = 30;
  * @param {AbortSignal} [opts.signal]     client went away: stop both upstreams
  * @param {number} [opts.ttsTimeoutMs]
  * @param {number} [opts.a2fTimeoutMs]
+ * @param {number} [opts.a2fTailMs]  max wait for A2F after the last audio chunk
+ *   (default a2fTailBudgetMs(line seconds))
  * @param {(args: { mono16k: Int16Array, durationSec: number, emotion?: object, signal?: AbortSignal }) =>
  *   Promise<{ ok: boolean, animation?: object, code?: string, ms?: number } | null>} [opts.rescue]
  *   our own Audio2Face-3D lane, taken when the hosted session fails or is skipped
@@ -66,6 +94,7 @@ export async function streamSpeechAnimation(
 		signal,
 		ttsTimeoutMs = 20_000,
 		a2fTimeoutMs = 30_000,
+		a2fTailMs = null,
 		rescue = null,
 	},
 	deps = {},
@@ -207,16 +236,33 @@ export async function streamSpeechAnimation(
 		signal?.removeEventListener('abort', onAbort);
 	}
 
+	const audioSeconds = audioBytes / 2 / STREAM_SAMPLE_RATE_HZ;
+	emit('audio_end', { audioBytes, audioSeconds, ttsEndMs: timings.ttsEndMs });
+
 	let functionId = null;
 	let healedFrom = null;
-	const s = await sessionReady;
-	if (s && !hostedDown) {
+	const tailMs = a2fTailMs ?? a2fTailBudgetMs(audioSeconds);
+	const tailTimedOut = () =>
+		degrade(
+			'timeout',
+			`Audio2Face did not finish within ${(tailMs / 1000).toFixed(1)} s of the last audio`,
+		);
+	const tailStart = now();
+	const s = animate && !hostedDown ? await withinTail(sessionReady, tailMs) : null;
+	if (s === TAIL_TIMEOUT) {
+		tailTimedOut();
+		sessionReady.then((late) => late?.cancel());
+	} else if (s && !hostedDown) {
 		for (const chunk of pending16k) s.write(chunk);
 		s.end();
 		try {
-			const result = await s.done;
-			functionId = result.functionId;
-			healedFrom = result.healedFrom;
+			const left = Math.max(0, tailMs - (now() - tailStart));
+			const result = await withinTail(s.done, left);
+			if (result === TAIL_TIMEOUT) tailTimedOut();
+			else {
+				functionId = result.functionId;
+				healedFrom = result.healedFrom;
+			}
 		} catch (e) {
 			degrade(e?.code, e?.message);
 		}
@@ -268,7 +314,7 @@ export async function streamSpeechAnimation(
 		functionId,
 		healedFrom,
 		audioBytes,
-		audioSeconds: audioBytes / 2 / STREAM_SAMPLE_RATE_HZ,
+		audioSeconds,
 		frameCount,
 		degraded: degraded ? degraded.code : null,
 		emotion: emotionOn ? (rescuedEmotion ?? emotionTrack.summary()) : null,

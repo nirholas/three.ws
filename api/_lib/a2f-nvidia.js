@@ -172,8 +172,15 @@ export async function listNvcfFunctions({ apiKey, timeoutMs = 8000 } = {}) {
  *   markHealed(base, id)   → remember a replacement that just served
  *   refresh(base)          → proactive check (warm probe, monitor): switch
  *                            early when the pinned id has no ACTIVE version
+ *   suspect(base, code)    → after a failure that is not rotation-shaped but
+ *                            could be a dying function (timeout, unreachable,
+ *                            provider error): refresh, never throw
  *   state()                → for the capability probe and the monitor
  */
+// Failures a different function id could cure only if the current one is
+// being torn down: the listing decides. Throttling, auth and bad input never.
+const SUSPECT_CODES = new Set(['timeout', 'provider_unreachable', 'provider_error']);
+
 export function createFunctionHealer({
 	listFunctions = () => listNvcfFunctions(),
 	now = Date.now,
@@ -219,6 +226,14 @@ export function createFunctionHealer({
 				using: this.resolve(base),
 				activeId: active,
 			};
+		},
+		async suspect(base, code) {
+			if (!SUSPECT_CODES.has(code)) return null;
+			try {
+				return await this.refresh(base);
+			} catch {
+				return null;
+			}
 		},
 		state() {
 			return healed
@@ -592,6 +607,10 @@ export async function openA2fSession(
 				start(next);
 				return;
 			}
+		} else if (!framesSeen) {
+			// A dying function often just stops answering: let the listing decide
+			// whether the next call should go elsewhere. Never delays this one.
+			healer.suspect?.(base, err.code);
 		}
 		finish(rejectDone, err);
 	}

@@ -156,3 +156,88 @@ describe('streamSpeechAnimation degrades instead of failing', () => {
 		expect(log).toContain('a2f:cancel');
 	});
 });
+
+// Order 866 (GTC-ready demo): the browser starts the next sentence the moment
+// this one's audio is complete, and a hung Audio2Face session can no longer
+// hold a line (and the sentence queued behind it) for the full A2F timeout.
+describe('streamSpeechAnimation releases the next sentence early', () => {
+	it('emits audio_end once synthesis finishes, before the A2F tail', async () => {
+		const log = [];
+		const { events, emit } = collect();
+		await streamSpeechAnimation(
+			{ text: 'Hello there.', emit },
+			{ synthesize: fakeTts(log), openSession: fakeA2f(log) },
+		);
+		const types = events.map((e) => e.type);
+		const audioEnd = types.indexOf('audio_end');
+		expect(audioEnd).toBeGreaterThan(types.lastIndexOf('audio'));
+		expect(audioEnd).toBeLessThan(types.indexOf('done'));
+		expect(events[audioEnd].data).toMatchObject({ audioBytes: 4 * 2205 * 2 });
+		expect(events[audioEnd].data.audioSeconds).toBeCloseTo(0.4, 2);
+	});
+
+	it('stops waiting on an A2F session that never finishes after the tail budget', async () => {
+		const log = [];
+		const { events, emit } = collect();
+		const hung = async ({ onHeader }) => ({
+			write() {
+				onHeader(['JawOpen']);
+			},
+			end() {
+				log.push('a2f:end');
+			},
+			cancel() {
+				log.push('a2f:cancel');
+			},
+			done: new Promise(() => {}),
+		});
+		const started = Date.now();
+		const out = await streamSpeechAnimation(
+			{ text: 'Hi.', emit, a2fTailMs: 40 },
+			{ synthesize: fakeTts(log), openSession: hung },
+		);
+		expect(Date.now() - started).toBeLessThan(2000);
+		expect(out.degraded).toBe('timeout');
+		expect(log).toContain('a2f:cancel');
+		expect(events.find((e) => e.type === 'degraded').data).toMatchObject({
+			stage: 'a2f',
+			code: 'timeout',
+		});
+		expect(events.at(-1).type).toBe('done');
+	});
+
+	it('stops waiting on an A2F session that is still opening after the tail budget', async () => {
+		const log = [];
+		const { emit } = collect();
+		let lateCancel = false;
+		const neverOpens = () =>
+			new Promise((resolve) =>
+				setTimeout(
+					() =>
+						resolve({
+							write() {},
+							end() {},
+							cancel() {
+								lateCancel = true;
+							},
+							done: new Promise(() => {}),
+						}),
+					120,
+				),
+			);
+		const out = await streamSpeechAnimation(
+			{ text: 'Hi.', emit, a2fTailMs: 30 },
+			{ synthesize: fakeTts(log), openSession: neverOpens },
+		);
+		expect(out.degraded).toBe('timeout');
+		await new Promise((r) => setTimeout(r, 200));
+		expect(lateCancel).toBe(true);
+	});
+
+	it('gives longer lines a proportionally longer tail', async () => {
+		const { a2fTailBudgetMs } = await import('../api/_lib/digital-human-stream.js');
+		expect(a2fTailBudgetMs(0.5)).toBe(4000);
+		expect(a2fTailBudgetMs(10)).toBe(10_000);
+		expect(a2fTailBudgetMs(60)).toBe(20_000);
+	});
+});

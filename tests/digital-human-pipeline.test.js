@@ -314,3 +314,140 @@ describe('runTurn timings', () => {
 		expect(typeof out.timings.llmFirstToken).toBe('number');
 	});
 });
+
+// Order 866 (GTC-ready demo).
+describe('runTurn overlaps sentences on audio_end', () => {
+	// A line whose audio finishes quickly but whose A2F tail runs long, as the
+	// hosted function does when it is slow or hung.
+	function slowTailClient(log, { audioEnd = true } = {}) {
+		return {
+			...fakeClient(log, { tokens: ['First sentence here. ', 'Second sentence follows it now.'] }),
+			async speakLine({ text, onEvent }) {
+				log.push(`line:${text}`);
+				await tick();
+				onEvent('audio', { seq: 0, pcm: '' });
+				if (audioEnd) onEvent('audio_end', { audioBytes: 2, audioSeconds: 1 });
+				await tick(60);
+				onEvent('frames', { frames: [{ t: 0.9, w: [0.4] }] });
+				log.push(`tail:${text}`);
+				return { frameCount: 1, degraded: null };
+			},
+		};
+	}
+
+	it('starts the next sentence while the previous one is still finishing its face', async () => {
+		const log = [];
+		const lines = [];
+		const out = await runTurn({
+			client: slowTailClient(log),
+			text: 'hi',
+			sink: { line: (i, type) => lines.push(`${i}:${type}`) },
+		});
+		expect(log.indexOf('line:Second sentence follows it now.')).toBeLessThan(
+			log.indexOf('tail:First sentence here.'),
+		);
+		// Both tails were awaited: the turn ends after the last frame, with every
+		// sentence's frames delivered to its own segment index.
+		expect(lines).toContain('0:frames');
+		expect(lines).toContain('1:frames');
+		expect(out.lanes).toEqual(['stream', 'stream']);
+		expect(out.timings.a2fTotal).toBeGreaterThanOrEqual(out.timings.ttsFirstAudio);
+	});
+
+	it('stays sequential against a server that sends no audio_end', async () => {
+		const log = [];
+		await runTurn({ client: slowTailClient(log, { audioEnd: false }), text: 'hi' });
+		expect(log.indexOf('tail:First sentence here.')).toBeLessThan(
+			log.indexOf('line:Second sentence follows it now.'),
+		);
+	});
+
+	it('records a late A2F degrade against the breaker without re-voicing the sentence', async () => {
+		const log = [];
+		const health = new LaneHealth();
+		const client = {
+			...fakeClient(log, { tokens: ['Only one sentence.'] }),
+			async speakLine({ onEvent }) {
+				onEvent('audio', { seq: 0, pcm: '' });
+				onEvent('audio_end', {});
+				await tick(20);
+				onEvent('degraded', { stage: 'a2f', code: 'timeout' });
+				return { frameCount: 0, degraded: 'timeout' };
+			},
+		};
+		const out = await runTurn({ client, text: 'hi', health });
+		expect(out.lanes).toEqual(['stream']);
+		expect(out.degraded).toBe('a2f:timeout');
+		expect(health.snapshot().a2f.reason).toBe('timeout');
+		expect(log.filter((l) => l.startsWith('clip:'))).toHaveLength(0);
+	});
+});
+
+describe('runTurn pins a fast reply model and falls back to the default chain', () => {
+	it('asks for the pinned model first', async () => {
+		const asked = [];
+		const client = {
+			...fakeClient([], { tokens: ['Hi.'] }),
+			async chat(opts) {
+				asked.push(opts.model || 'default');
+				opts.onToken('Hi.');
+				return { reply: 'Hi.' };
+			},
+		};
+		await runTurn({ client, text: 'hi', llm: { provider: 'nvidia', model: 'nim-fast' } });
+		expect(asked).toEqual(['nim-fast']);
+	});
+
+	it('retries on the default chain when the pinned model fails before any token', async () => {
+		const asked = [];
+		const client = {
+			...fakeClient([], { tokens: [] }),
+			async chat(opts) {
+				asked.push(opts.model || 'default');
+				if (opts.model) throw Object.assign(new Error('model gone'), { stage: 'llm', code: 'http_404' });
+				opts.onToken('Still here. ');
+				return { reply: 'Still here.' };
+			},
+		};
+		const out = await runTurn({ client, text: 'hi', llm: { provider: 'nvidia', model: 'nim-fast' } });
+		expect(asked).toEqual(['nim-fast', 'default']);
+		expect(out.reply).toBe('Still here.');
+		expect(out.degraded).toBe('llm:model');
+		expect(out.errors[0]).toMatchObject({ stage: 'llm', lane: 'pinned', code: 'http_404' });
+	});
+});
+
+describe('withDrill forces a stage to fail the way a real outage would', () => {
+	it('fails each drilled stage and leaves the rest untouched', async () => {
+		const { withDrill } = await import('../src/voice/digital-human-pipeline.js');
+		const base = fakeClient([], { tokens: ['Hi.'] });
+		const c = withDrill(base, new Set(['asr', 'stream']));
+		await expect(c.transcribe(new Uint8Array(2))).rejects.toMatchObject({ stage: 'asr', code: 'drill' });
+		await expect(c.speakLine({ text: 'x', onEvent() {} })).rejects.toMatchObject({ stage: 'tts', code: 'drill' });
+		expect((await c.speakClip({ text: 'x' })).length).toBe(4);
+	});
+
+	it('a2f drill keeps the voice and strips the face, as a dead A2F function does', async () => {
+		const { withDrill } = await import('../src/voice/digital-human-pipeline.js');
+		const events = [];
+		const c = withDrill(fakeClient([], { tokens: [] }), new Set(['a2f']));
+		const summary = await c.speakLine({ text: 'x', onEvent: (t, d) => events.push([t, d]) });
+		expect(events.map((e) => e[0])).toEqual(['meta', 'audio', 'degraded']);
+		expect(events[2][1]).toMatchObject({ stage: 'a2f', code: 'drill' });
+		expect(summary).toMatchObject({ degraded: 'drill', frameCount: 0 });
+	});
+
+	it('model drill fails only the pinned model, so the default chain answers', async () => {
+		const { withDrill } = await import('../src/voice/digital-human-pipeline.js');
+		const c = withDrill(fakeClient([], { tokens: ['Hi.'] }), new Set(['model']));
+		await expect(c.chat({ model: 'nim-fast', onToken() {} })).rejects.toMatchObject({ code: 'drill' });
+		expect((await c.chat({ onToken() {} })).reply).toBe('Hi.');
+	});
+
+	it('parses the drill list from a query value and ignores unknown names', async () => {
+		const { parseDrill } = await import('../src/voice/digital-human-pipeline.js');
+		expect([...parseDrill('a2f, stream,bogus')].sort()).toEqual(['a2f', 'stream']);
+		expect(parseDrill('').size).toBe(0);
+		expect(parseDrill(null).size).toBe(0);
+	});
+});

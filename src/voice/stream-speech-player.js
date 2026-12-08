@@ -108,7 +108,7 @@ export class StreamSpeechPlayer {
 		this._origin = null; // ctx time of turn t=0
 		this._playhead = 0; // turn time where the next chunk goes
 		this._lastChunkStart = null; // ctx time the most recent chunk starts playing
-		this._segments = new Map(); // index -> { clock, rate, coverEnd }
+		this._segments = new Map(); // index -> { clock, rate, coverEnd, frames }
 		this._frames = null; // the array handed to A2FPlayer (grows in place)
 		this._names = null;
 		this._emotionTrack = null; // { names, frames } handed to A2FPlayer (grows in place)
@@ -250,20 +250,52 @@ export class StreamSpeechPlayer {
 	_appendFrames(index, frames) {
 		if (!this._frames || !Array.isArray(frames) || !frames.length) return;
 		const seg = this._seg(index);
-		const rest = new Array(this._names.length).fill(0);
+		if (!seg.frames) seg.frames = [];
+		let late = false;
 		for (const f of frames) {
 			const t = seg.clock.toTurn(f.t);
 			if (t === null) continue;
-			const last = this._frames[this._frames.length - 1];
-			if (t <= last.t) continue;
-			// Close the mouth across the silence between two segments.
-			if (t - last.t > 0.25) {
-				this._frames.push({ t: last.t + REST_GAP_S, w: rest });
-				this._frames.push({ t: t - REST_GAP_S, w: rest });
-			}
-			this._frames.push({ t, w: f.w });
+			const prev = seg.frames[seg.frames.length - 1];
+			if (prev && t <= prev.t) continue;
+			const frame = { t, w: f.w };
+			seg.frames.push(frame);
 			seg.coverEnd = t;
+			if (late) continue;
+			const last = this._frames[this._frames.length - 1];
+			// The next sentence streams as soon as this one's audio is complete,
+			// so this sentence's tail frames can arrive after the next one's
+			// first frames. Those are merged in place below, never dropped.
+			if (t <= last.t) {
+				late = true;
+				continue;
+			}
+			this._pushFrame(this._frames, frame);
 		}
+		if (late) this._mergeFrames();
+	}
+
+	// Append one frame, closing the mouth across the silence between segments.
+	_pushFrame(out, frame) {
+		const last = out[out.length - 1];
+		if (frame.t <= last.t) return;
+		if (frame.t - last.t > 0.25) {
+			const rest = new Array(this._names.length).fill(0);
+			out.push({ t: last.t + REST_GAP_S, w: rest });
+			out.push({ t: frame.t - REST_GAP_S, w: rest });
+		}
+		out.push(frame);
+	}
+
+	// Rebuild the track from every segment's own frames, in turn-time order,
+	// in place: A2FPlayer holds this array and its cursor catches up forward.
+	_mergeFrames() {
+		const segs = [...this._segments.values()]
+			.filter((s) => s.frames?.length)
+			.sort((a, b) => a.frames[0].t - b.frames[0].t);
+		const out = [this._frames[0]];
+		for (const s of segs) for (const f of s.frames) this._pushFrame(out, f);
+		this._frames.length = 0;
+		for (const f of out) this._frames.push(f);
 	}
 
 	// The emotion A2F applied ({ names, frames: [{ t, v }] }, t in segment audio
@@ -280,8 +312,15 @@ export class StreamSpeechPlayer {
 		for (const f of data.frames) {
 			const t = seg.clock.toTurn(f.t);
 			if (t === null) continue;
-			if (out.length && t <= out[out.length - 1].t) continue;
-			out.push({ t, v: f.v });
+			if (!out.length || t > out[out.length - 1].t) {
+				out.push({ t, v: f.v });
+				continue;
+			}
+			// A sentence's late emotion frames go back to their own time.
+			let at = out.length;
+			while (at > 0 && out[at - 1].t > t) at--;
+			if (at > 0 && out[at - 1].t === t) continue;
+			out.splice(at, 0, { t, v: f.v });
 		}
 		if (out.length) this.a2f?.setEmotionTrack?.(this._emotionTrack);
 	}

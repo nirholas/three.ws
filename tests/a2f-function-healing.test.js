@@ -253,6 +253,90 @@ describe('openA2fSession streams frames and heals mid-stream', () => {
 	});
 });
 
+// Order 866: a function that is being torn down often does not answer NOT_FOUND
+// at all; it just never replies, and the call ends in DEADLINE_EXCEEDED (or the
+// stream gives up on it). A timeout alone is not proof of rotation, so the
+// healer reads NVCF's listing and switches only when the id in use has no
+// ACTIVE version. Before this, every timeout left the lane on the dead id.
+describe('the healer checks the listing after a timeout', () => {
+	it('switches to the ACTIVE function when the id in use has no ACTIVE version', async () => {
+		const healer = createFunctionHealer({ listFunctions: async () => LISTING });
+		const out = await healer.suspect(DEGRADING, 'timeout');
+		expect(out).toMatchObject({ using: ACTIVE, pinnedStatus: 'INACTIVE' });
+		expect(healer.resolve(DEGRADING)).toBe(ACTIVE);
+		expect(healer.state()).toMatchObject({ from: DEGRADING, reason: 'pinned INACTIVE' });
+	});
+
+	it('stays on an ACTIVE function after a timeout (a slow call is not a rotation)', async () => {
+		const healer = createFunctionHealer({ listFunctions: async () => LISTING });
+		await healer.suspect(ACTIVE, 'timeout');
+		expect(healer.resolve(ACTIVE)).toBe(ACTIVE);
+		expect(healer.state()).toBe(null);
+	});
+
+	it('does not read the listing for throttling, auth or bad input', async () => {
+		let listed = 0;
+		const healer = createFunctionHealer({
+			listFunctions: async () => {
+				listed++;
+				return LISTING;
+			},
+		});
+		for (const code of ['rate_limited', 'unauthorized', 'bad_input', 'cancelled'])
+			expect(await healer.suspect(DEGRADING, code)).toBe(null);
+		expect(listed).toBe(0);
+	});
+
+	it('never throws when the listing itself is unreachable', async () => {
+		const healer = createFunctionHealer({
+			listFunctions: async () => {
+				throw new Error('NVCF down');
+			},
+		});
+		expect(await healer.suspect(DEGRADING, 'timeout')).toBe(null);
+	});
+
+	it('a session that times out on a dead function points the next call at the ACTIVE one', async () => {
+		const silent = {
+			processAudioStream(metadata) {
+				const call = new EventEmitter();
+				call.fnId = metadata.get('function-id')[0];
+				call.write = (msg) => {
+					if (msg.end_of_audio)
+						setImmediate(() => call.emit('error', { code: 4, details: 'Deadline exceeded' }));
+					return true;
+				};
+				call.end = () => {};
+				call.cancel = () => {};
+				return call;
+			},
+		};
+		const grpc = {
+			Metadata: class {
+				constructor() {
+					this.m = new Map();
+				}
+				set(k, v) {
+					this.m.set(k, [v]);
+				}
+				get(k) {
+					return this.m.get(k) || [];
+				}
+			},
+		};
+		const healer = createFunctionHealer({ listFunctions: async () => LISTING });
+		const session = await openA2fSession(
+			{ functionId: DEGRADING, apiKey: 'k', onHeader() {}, onFrames() {} },
+			{ getClient: async () => ({ grpc, client: silent }), healer },
+		);
+		session.write(new Int16Array(1600).fill(900));
+		session.end();
+		await expect(session.done).rejects.toMatchObject({ code: 'timeout' });
+		await new Promise((r) => setTimeout(r, 20));
+		expect(healer.resolve(DEGRADING)).toBe(ACTIVE);
+	});
+});
+
 describe('StreamingResampler', () => {
 	it('resamples a chunked stream to the same length as one whole-buffer pass', () => {
 		const src = new Int16Array(44100);

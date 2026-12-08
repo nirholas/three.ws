@@ -333,7 +333,7 @@ export function createDigitalHumanClient({
 		},
 
 		/** Stream a reply. onToken(text) per chunk; onGuard(text) when a guard replaces it. */
-		async chat({ message, history = [], systemPrompt, signal, onToken, onGuard }) {
+		async chat({ message, history = [], systemPrompt, provider, model, signal, onToken, onGuard }) {
 			const res = await f(url('/api/chat'), {
 				method: 'POST',
 				headers: h({ 'content-type': 'application/json', accept: 'text/event-stream' }),
@@ -341,6 +341,8 @@ export function createDigitalHumanClient({
 					message,
 					history: history.slice(-20),
 					...(systemPrompt ? { system_prompt: systemPrompt.slice(0, 2000) } : {}),
+					...(provider ? { provider } : {}),
+					...(model ? { model } : {}),
 				}),
 				signal,
 			});
@@ -369,7 +371,7 @@ export function createDigitalHumanClient({
 				{ signal },
 			);
 			if (failure && !reply) throw failure;
-			return { reply: doneReply ?? reply, provider: null };
+			return { reply: doneReply ?? reply, provider: provider || null, model: model || null };
 		},
 
 		/** One streamed spoken line (Magpie + Audio2Face-3D). onEvent(type, data). */
@@ -447,6 +449,77 @@ export function createDigitalHumanClient({
 	};
 }
 
+// ── Drills (rehearse every fallback on purpose) ─────────────────────────────
+
+// Stage names a drill can fail, and what that stands in for:
+//   asr     Riva ASR down          -> the page switches to browser recognition
+//   model   the pinned LLM down    -> the platform's default chain answers
+//   llm     every LLM down         -> an honest spoken apology
+//   stream  Magpie stream down     -> the clip lane (/api/tts/speak)
+//   clip    the clip lane down     -> browser speech with a viseme timeline
+//   a2f     Audio2Face down        -> the voice plays, the mouth follows it
+export const DRILL_STAGES = ['asr', 'model', 'llm', 'stream', 'clip', 'a2f'];
+
+/** `?drill=a2f,stream` -> Set of known stage names (unknown names ignored). */
+export function parseDrill(value) {
+	const want = String(value || '')
+		.split(',')
+		.map((x) => x.trim().toLowerCase());
+	return new Set(DRILL_STAGES.filter((st) => want.includes(st)));
+}
+
+const drilled = (stage) =>
+	stageError(stage, 'drill', `${stage} failure forced by ?drill (rehearsal)`);
+
+/**
+ * Wrap a client so the drilled stages fail exactly where a real outage of that
+ * stage fails, and everything else is the real call. The a2f drill keeps the
+ * real voice and replaces the face with the `degraded` event the server sends
+ * when the hosted function is down.
+ */
+export function withDrill(client, drill) {
+	if (!drill?.size) return client;
+	return {
+		...client,
+		async transcribe(...a) {
+			if (drill.has('asr')) throw drilled('asr');
+			return client.transcribe(...a);
+		},
+		async chat(opts) {
+			if (drill.has('llm') || (drill.has('model') && opts?.model)) throw drilled('llm');
+			return client.chat(opts);
+		},
+		async speakLine(opts) {
+			if (drill.has('stream')) throw drilled('tts');
+			if (!drill.has('a2f')) return client.speakLine(opts);
+			let told = false;
+			const summary = await client.speakLine({
+				...opts,
+				animate: false,
+				onEvent: (type, data) => {
+					// The face events, and the server's own 'skipped' notice, are
+					// replaced by one degraded event after the first audio chunk.
+					if (['header', 'frames', 'emotion', 'degraded'].includes(type)) return;
+					opts.onEvent?.(type, data);
+					if (type === 'audio' && !told) {
+						told = true;
+						opts.onEvent?.('degraded', {
+							stage: 'a2f',
+							code: 'drill',
+							message: 'Audio2Face failure forced by ?drill',
+						});
+					}
+				},
+			});
+			return { ...summary, degraded: 'drill', frameCount: 0 };
+		},
+		async speakClip(...a) {
+			if (drill.has('clip')) throw drilled('tts');
+			return client.speakClip(...a);
+		},
+	};
+}
+
 // ── The turn ────────────────────────────────────────────────────────────────
 
 /**
@@ -463,6 +536,7 @@ export function createDigitalHumanClient({
  *   caption(index, text)                   lane 'text'
  *   lane(index, lane, reason)              which lane voiced the segment
  *   replace(text)                          a guard replaced the reply
+ *   llmFallback(code)                      the pinned model failed; default chain answers
  */
 
 const LANES = ['stream', 'clip', 'browser', 'text'];
@@ -486,6 +560,7 @@ export async function runTurn({
 	strategy = 'pipelined',
 	browserVoice = false,
 	animate = true,
+	llm = null,
 	signal,
 	now = () => (globalThis.performance?.now ? performance.now() : Date.now()),
 	t0 = now(),
@@ -545,27 +620,44 @@ export async function runTurn({
 	const chunker = new SentenceChunker();
 	let reply = '';
 	let replaced = null;
-	const llm = (async () => {
+	const llmTask = (async () => {
 		try {
 			// "Say this line": the reply is given, so it is voiced through the
 			// same chunking and lanes with no LLM in the way.
-			const res = say
-				? { reply: String(say) }
-				: await client.chat({
-						message: transcript,
-						history,
-						systemPrompt,
-						signal,
-						onToken: (tok) => {
-							at('llmFirstToken');
-							sink.token?.(tok);
-							if (strategy === 'pipelined' && !replaced)
-								for (const seg of chunker.push(tok)) enqueue(seg);
-						},
-						onGuard: (t) => {
-							replaced = t;
-						},
-					});
+			let tokens = 0;
+			const ask = (pin) =>
+				client.chat({
+					message: transcript,
+					history,
+					systemPrompt,
+					...(pin || {}),
+					signal,
+					onToken: (tok) => {
+						tokens++;
+						at('llmFirstToken');
+						sink.token?.(tok);
+						if (strategy === 'pipelined' && !replaced)
+							for (const seg of chunker.push(tok)) enqueue(seg);
+					},
+					onGuard: (t) => {
+						replaced = t;
+					},
+				});
+			let res;
+			if (say) res = { reply: String(say) };
+			else if (llm?.model) {
+				// The demo pins a fast model; if it fails before saying anything,
+				// the platform's default chain answers instead of an apology.
+				try {
+					res = await ask({ provider: llm.provider, model: llm.model });
+				} catch (e) {
+					if (signal?.aborted || tokens) throw e;
+					errors.push({ stage: 'llm', lane: 'pinned', code: e.code, message: e.message });
+					degraded = degraded || 'llm:model';
+					sink.llmFallback?.(e.code);
+					res = await ask(null);
+				}
+			} else res = await ask(null);
 			if (say && strategy === 'pipelined') for (const seg of chunker.push(say)) enqueue(seg);
 			reply = res.reply;
 		} catch (e) {
@@ -590,8 +682,15 @@ export async function runTurn({
 		wake?.();
 	})();
 
-	// 3. Voice + face, one segment at a time, in order, behind the LLM.
+	// 3. Voice + face, in order, behind the LLM. A streamed segment releases the
+	// next one at its `audio_end` (every audio chunk is in the player, so the
+	// order of sound is fixed) and finishes its face in the background.
 	let index = 0;
+	const tails = [];
+	const settleStream = (summary) => {
+		if (summary?.degraded && summary.degraded !== 'skipped') health.fail('a2f', summary.degraded);
+		else if (summary?.frameCount) health.ok('a2f');
+	};
 	const speak = async (seg) => {
 		const i = index++;
 		sink.segment?.(i, seg);
@@ -601,7 +700,11 @@ export async function runTurn({
 			if (lane !== 'text' && !health.allow(lane)) continue;
 			try {
 				if (lane === 'stream') {
-					const summary = await client.speakLine({
+					let released;
+					const audioDone = new Promise((r) => {
+						released = r;
+					});
+					const line = client.speakLine({
 						text: seg,
 						voice,
 						turn,
@@ -611,12 +714,25 @@ export async function runTurn({
 							if (type === 'audio') at('ttsFirstAudio');
 							if (type === 'frames') at('a2fFirstFrame');
 							if (type === 'degraded') degraded = degraded || `a2f:${data.code}`;
+							if (type === 'audio_end') released();
 							sink.line?.(i, type, data);
 						},
 					});
-					if (summary?.degraded && summary.degraded !== 'skipped')
-						health.fail('a2f', summary.degraded);
-					else if (summary?.frameCount) health.ok('a2f');
+					const first = await Promise.race([
+						line.then((summary) => ({ summary })),
+						audioDone.then(() => null),
+					]);
+					if (first) settleStream(first.summary);
+					else {
+						tails.push(
+							line.then(settleStream, (e) => {
+								if (signal?.aborted || TRANSIENT.has(e.code)) return;
+								// The audio already played; only the face is lost.
+								errors.push({ stage: e.stage || 'a2f', lane, code: e.code, message: e.message });
+								degraded = degraded || `a2f:${e.code}`;
+							}),
+						);
+					}
 				} else if (lane === 'clip') {
 					const wav = await client.speakClip({ text: seg, voice, signal });
 					at('ttsFirstAudio');
@@ -670,7 +786,9 @@ export async function runTurn({
 		});
 		wake = null;
 	}
-	await llm;
+	await llmTask;
+	await Promise.all(tails);
+	if (signal?.aborted) throw abortError();
 	at('a2fTotal');
 	at('total');
 	return { transcript, reply, timings: mark, lanes: lanesUsed, degraded, errors, turn };

@@ -224,6 +224,9 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 			const hostedCode = rescue ? data.hostedFailed : data.degraded;
 			if (!hostedCode) a2fBreaker.success();
 			else if (isServiceFailure(hostedCode)) a2fBreaker.failure(hostedCode);
+			// A line that timed out may be a function being torn down: the NVCF
+			// listing decides whether the next line goes to an ACTIVE id.
+			if (hostedCode) a2fHealer.suspect(resolveA2fFunctionId(), hostedCode);
 		}
 		return write(type, data);
 	};
