@@ -90,6 +90,56 @@
 	customElements.whenDefined('model-viewer').then(function (resolved) {
 		applyTo(resolved || customElements.get('model-viewer'));
 	});
+	// 4. Recover a decoder fetch that failed. model-viewer fetches the decoder
+	//    the moment its location is set and keeps that one promise for the
+	//    page's life, so one failed fetch (the connection dropped) logged an
+	//    unhandled rejection and then failed every compressed model after it.
+	//    Keep that rejection out of the console and set a fresh location once
+	//    the network is back, which makes model-viewer fetch again. The same
+	//    recovery lives in src/shared/model-viewer-loader.js under the same
+	//    window flag, so a page that loads both installs it once.
+	if (window.__twsMeshoptRecovery) return;
+	window.__twsMeshoptRecovery = true;
+	var RETRY_LIMIT = 5;
+	var RETRY_BASE_MS = 2000;
+	var attempt = 0;
+	var waitingForOnline = false;
+	function isDecoderScript(t) {
+		if (!t || t.tagName !== 'SCRIPT' || !t.src) return false;
+		try {
+			return new URL(t.src, location.href).pathname === DECODER_URL;
+		} catch (e) {
+			return false;
+		}
+	}
+	function refetch() {
+		waitingForOnline = false;
+		var ctor = customElements.get('model-viewer');
+		if (!ctor || attempt >= RETRY_LIMIT) return;
+		attempt += 1;
+		try {
+			ctor.meshoptDecoderLocation = DECODER_URL + '?retry=' + attempt;
+		} catch (e) {
+			/* read-only in some future build: nothing more to do */
+		}
+	}
+	window.addEventListener(
+		'error',
+		function (e) {
+			if (!isDecoderScript(e.target)) return;
+			if (navigator.onLine === false) {
+				if (waitingForOnline) return;
+				waitingForOnline = true;
+				window.addEventListener('online', refetch, { once: true });
+				return;
+			}
+			setTimeout(refetch, RETRY_BASE_MS * Math.pow(2, attempt));
+		},
+		true,
+	);
+	window.addEventListener('unhandledrejection', function (e) {
+		if (e.reason instanceof Event && isDecoderScript(e.reason.target)) e.preventDefault();
+	});
 })();
 
 // Orbit hold: a user who drags a model to an angle wants to KEEP that angle.

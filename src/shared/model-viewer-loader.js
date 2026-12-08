@@ -51,6 +51,61 @@ function registerMeshopt(ctor) {
 	}
 }
 
+// model-viewer fetches the decoder the moment its location is set and keeps
+// that one promise for the life of the page (CachingGLTFLoader in 4.4.0). A
+// failed fetch (the connection dropped while a job waited) used to log an
+// unhandled rejection and then fail every compressed model after it, even once
+// the network was back. Notice the failed <script>, keep the rejection
+// model-viewer leaves unhandled out of the console, and set a fresh location
+// when the network is back, which makes model-viewer fetch again. Installed
+// once per window: the classic shim public/model-viewer-meshopt.js carries the
+// same recovery for pages that only load it, under the same window flag.
+const MESHOPT_RETRY_LIMIT = 5;
+const MESHOPT_RETRY_BASE_MS = 2_000;
+
+export function installMeshoptRecovery(win = typeof window !== 'undefined' ? window : null) {
+	if (!win || win.__twsMeshoptRecovery) return;
+	win.__twsMeshoptRecovery = true;
+	let attempt = 0;
+	let waitingForOnline = false;
+	const isDecoderScript = (t) => {
+		if (!t || t.tagName !== 'SCRIPT' || !t.src) return false;
+		try {
+			return new URL(t.src, win.location.href).pathname === MESHOPT_DECODER_URL;
+		} catch {
+			return false;
+		}
+	};
+	const refetch = () => {
+		waitingForOnline = false;
+		const ctor = win.customElements?.get('model-viewer');
+		if (!ctor || attempt >= MESHOPT_RETRY_LIMIT) return;
+		attempt += 1;
+		try {
+			ctor.meshoptDecoderLocation = `${MESHOPT_DECODER_URL}?retry=${attempt}`;
+		} catch {
+			/* read-only in some future build: nothing more to do */
+		}
+	};
+	win.addEventListener(
+		'error',
+		(e) => {
+			if (!isDecoderScript(e.target)) return;
+			if (win.navigator.onLine === false) {
+				if (waitingForOnline) return;
+				waitingForOnline = true;
+				win.addEventListener('online', refetch, { once: true });
+				return;
+			}
+			win.setTimeout(refetch, MESHOPT_RETRY_BASE_MS * 2 ** attempt);
+		},
+		true,
+	);
+	win.addEventListener('unhandledrejection', (e) => {
+		if (e.reason instanceof win.Event && isDecoderScript(e.reason.target)) e.preventDefault();
+	});
+}
+
 // The chain abandons a source after PER_SOURCE_TIMEOUT_MS, but removing a
 // <script> does not cancel a fetch already in flight: a slow first CDN can
 // still execute after a later one defined the element, and that second
@@ -108,10 +163,12 @@ function loadScript(src) {
  */
 export function ensureModelViewer() {
 	if (typeof customElements !== 'undefined' && customElements.get('model-viewer')) {
+		installMeshoptRecovery();
 		registerMeshopt(customElements.get('model-viewer'));
 		return Promise.resolve();
 	}
 	if (_pending) return _pending;
+	installMeshoptRecovery();
 	guardDuplicateDefine();
 	_pending = (async () => {
 		let lastErr;
