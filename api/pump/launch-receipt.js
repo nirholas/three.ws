@@ -135,7 +135,7 @@ export async function buildReceipt(mint, network) {
 		buildStats(mint),
 		computeFeeInfo(new PublicKey(mint), network),
 		assessTradeSafety({ network, mint, side: 'buy', quoteAmount: DEFAULT_PROBE_LAMPORTS }),
-		findCreation(connection, mint),
+		findCreation(connection, mint, { network }),
 	]);
 
 	const stats = statsResult.status === 'fulfilled' ? statsResult.value : null;
@@ -163,6 +163,15 @@ export async function buildReceipt(mint, network) {
 	return { ...receiptCore, content_hash };
 }
 
+/**
+ * The receipt through the shared cache: the endpoint below and the
+ * `variant=receipt` OG card (api/pump/launch-og.js) both read it here, so a
+ * crawler fetching a shared receipt image never pays for a fresh chain read.
+ */
+export function readReceipt(mint, network) {
+	return cacheWrapLastGood(`pump:launch-receipt:${network}:${mint}`, CACHE_TTL_S, () => buildReceipt(mint, network));
+}
+
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS', origins: '*' })) return;
 	if (!method(req, res, ['GET'])) return;
@@ -175,7 +184,7 @@ export default wrap(async (req, res) => {
 	if (!MINT_RE.test(mint)) return error(res, 400, 'invalid_mint', 'mint must be a base58 address');
 	const network = url.searchParams.get('network') === 'devnet' ? 'devnet' : 'mainnet';
 
-	const body = await cacheWrapLastGood(`pump:launch-receipt:${network}:${mint}`, CACHE_TTL_S, () => buildReceipt(mint, network));
+	const body = await readReceipt(mint, network);
 	res.setHeader('cache-control', 'public, max-age=60, s-maxage=300');
 	return json(res, 200, body);
 });

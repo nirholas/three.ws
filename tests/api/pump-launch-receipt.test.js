@@ -20,6 +20,17 @@ const state = {
 	txResult: null,
 };
 
+// findCreation caches the creation walk per mint; a fresh store per test keeps
+// each case reading the RPC state it sets up.
+const cacheStore = new Map();
+vi.mock('../../api/_lib/cache.js', () => ({
+	cacheGet: vi.fn(async (k) => (cacheStore.has(k) ? cacheStore.get(k) : null)),
+	cacheSet: vi.fn(async (k, v) => {
+		cacheStore.set(k, v);
+	}),
+	cacheWrapLastGood: vi.fn(async (_k, _ttl, fn) => fn()),
+}));
+
 vi.mock('../../api/pump/token-stats.js', () => ({
 	buildStats: vi.fn(async () => {
 		if (state.statsErr) throw state.statsErr;
@@ -125,6 +136,7 @@ function resetState() {
 }
 
 beforeEach(() => {
+	cacheStore.clear();
 	resetState();
 });
 

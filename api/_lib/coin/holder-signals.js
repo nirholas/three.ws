@@ -97,14 +97,12 @@ export function seedingSummary(funderByWallet, { sampled, partial }) {
 export async function traceSeeding(buyers, { endpoint, budgetMs = SEED_BUDGET_MS, resolve = resolveFunder } = {}) {
 	const deadline = Date.now() + budgetMs;
 	const funders = {};
-	let attempted = 0;
 	let next = 0;
 	const worker = async () => {
 		while (next < buyers.length) {
 			const wallet = buyers[next++];
 			const left = deadline - Date.now();
 			if (left <= 0) return;
-			attempted++;
 			try {
 				const r = await Promise.race([
 					resolve(wallet, { endpoint }),
@@ -140,7 +138,7 @@ export async function readLaunchVersion(mint, { network = 'mainnet' } = {}) {
 	const hit = await cacheGet(key);
 	if (hit) return hit;
 	const creation = await Promise.race([
-		findCreation(getConnection({ network }), mint),
+		findCreation(getConnection({ network }), mint, { network }),
 		new Promise((resolve) => setTimeout(() => resolve({ available: false, reason: 'creation lookup timed out' }), CREATION_BUDGET_MS).unref?.()),
 	]);
 	const out = creation.available

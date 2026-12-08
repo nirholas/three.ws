@@ -37,7 +37,7 @@ import { sql } from '../_lib/db.js';
 import { fetchOgImage } from '../_lib/og-avatar.js';
 import { fetchPumpCoin } from '../_lib/pump-feed-fetch.js';
 import { resolveURI } from '../../src/ipfs.js';
-import { buildReceipt } from './launch-receipt.js';
+import { readReceipt } from './launch-receipt.js';
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const CACHE = 'public, max-age=120, s-maxage=900, stale-while-revalidate=60';
@@ -379,12 +379,13 @@ export default wrap(async (req, res) => {
 
 	let svg;
 	if (variant === 'receipt') {
-		// buildReceipt isolates each of its own sources (Promise.allSettled), so it
-		// resolves even when every upstream fact fails; this try/catch only guards
-		// against a genuinely unexpected throw, same contract as buildCardData above.
+		// Same cached read as /api/pump/launch-receipt. buildReceipt isolates each
+		// of its sources (Promise.allSettled), so it resolves even when every
+		// upstream fact fails; this try/catch only guards against a genuinely
+		// unexpected throw, same contract as buildCardData above.
 		let receipt = null;
 		try {
-			receipt = await buildReceipt(mint, 'mainnet');
+			receipt = await readReceipt(mint, 'mainnet');
 		} catch (err) {
 			console.warn('[launch-og] receipt data failed for %s: %s', mint, err?.message || err);
 		}
