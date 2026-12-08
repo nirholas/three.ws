@@ -401,6 +401,14 @@ A creation made from a mention belongs to the system bot account
 (`users.service_account`, email `x-mentions@forge.three.ws`, no credentials,
 created on first use) and carries `forge_creations.x_author_id`, the
 author's numeric X id.
+Every Forge submit and rig the bot makes (`handleMake`, the image and avatar
+handlers, and the on-behalf-of reply) sends
+`platformAuthHeaders({ onBehalf: true })` from
+[`api/_lib/creator-account.js`](../api/_lib/creator-account.js): the
+`x-forge-seed` platform credential plus `x-forge-on-behalf: 1`. That passes the
+Forge account gate (a rig without it is refused) and keeps the creation
+unlisted from the moment it exists, so a model made for an X author never shows
+in the public showcase before it is claimed.
 [`api/_lib/x-creation-claim.js`](../api/_lib/x-creation-claim.js) moves it to
 a person only when that person's verified X link
 (`social_connections.provider_uid`) equals the creation's `x_author_id`:
