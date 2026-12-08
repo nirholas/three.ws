@@ -505,6 +505,50 @@ password was never recorded. It was soft-deleted on 2026-12-02 the same way
 `DELETE /api/auth/me` does it (sessions and credentials revoked, audit row written), so
 the purge cron removes it after the 30-day window. Only `nvidia-catalog-review` is live.
 
+### Check-in to Jiyeon, drafted 2026-12-08
+
+Eleven days (seven business days, over the US Thanksgiving week) after the 2026-11-27 reply,
+NVIDIA has not answered and the catalog does not list us. Checked 2026-12-08 before drafting:
+
+- `node scripts/nvidia-apps-catalog-pull.mjs --inception --find three.ws` and `--find forge`
+  both return 0 matches in 932 Inception entries.
+- `https://three.ws/forge` answers 200 with the title `Forge: AI 3D Model Generator · three.ws`.
+- `/api/forge?health=1`: 12 of 12 jobs succeeded in the last 24 hours (`trellis_selfhost` 10,
+  `nvidia` 2), and the NVIDIA NIM backend is in rotation. Health reads "degraded" only because
+  the chat LLM chain is failing, which is not on the model-making path a reviewer walks.
+
+A named reviewer has the record open, so one short check-in is normal at this point. It does
+not restart the five-ask thread. It keeps to the catalog, tells her the test login is ready
+so she does not have to ask twice, and leaves the Showcase question out for the reason given
+under "Sent, 2026-11-27". The credentials are not in the email: send them only if she asks.
+
+Send as a reply-all from support@three.ws on Jiyeon's 2026-11-25 message:
+
+```text
+Subject: Re: (keep the existing thread subject)
+
+Hi Jiyeon,
+
+I hope you had a good week. I wanted to check in on the Accelerated Apps Catalog review for
+"Forge: AI 3D Model Generator" (https://three.ws/forge).
+
+The portal record is renamed to match the page, and a reviewer test account is ready. If it
+would help, reply here and I will send the login the same day.
+
+Is there anything else you need from us, or a rough idea of when the next review round runs?
+
+Best regards,
+
+Nicholas Resendez
+nich@three.ws
+three.ws
+```
+
+After sending, record the date here and in the status block of
+[nvidia-apps-catalog-listing.md](./nvidia-apps-catalog-listing.md). If this goes unanswered
+too, do not send a third catalog email: keep the monthly catalog pull and route any later
+NVIDIA message through the table below.
+
 The same day, every public page that still promised generation "with no account" (press,
 press kit, OpenAI page, Workbench, AR Forge, watch page, privacy policy section 10a, the
 NVIDIA tutorial description) was corrected to match what the reply told NVIDIA. The test

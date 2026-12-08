@@ -77,6 +77,11 @@ month with `node scripts/nvidia-apps-catalog-pull.mjs --inception --find three.w
   confirm the record is complete and when the next review cycle runs. Text and send record in
   [nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#follow-up-2026-11-02).
   Announced to the community in the changelog the same day.
+- 2026-12-08: the catalog pull returns 0 matches for `three.ws` and for `forge` in 932
+  Inception entries, eleven days after the 2026-11-27 reply. A short check-in to Jiyeon is
+  drafted in
+  [nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-drafted-2026-12-08),
+  ready for the owner to send from support@three.ws.
 
 ### State before the 2026-10-25 save (2026-10-17 snapshot)
 
