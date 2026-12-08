@@ -311,7 +311,9 @@ What is checked, on the exported `asset.usd` exactly as you download it:
   orientations (upright, tilted 17 degrees, on two sides, upside down and two
   seeded random ones) at 240 Hz for up to 6 s. A drop passes when the body
   lands, stays at rest for half a second, sinks no deeper than 10% of its
-  smallest side (2 mm to 1 cm) and never gains more than 10% energy. The drops run in two independent engines, NVIDIA
+  smallest side (2 mm to 1 cm) once at rest, never pushes more than a quarter of
+  its smallest side through the floor even for an instant, and never gains more
+  than 10% energy. The drops run in two independent engines, NVIDIA
   ovphysx (PhysX 5 as a library) and Newton on Warp, and both verdicts are
   kept. Under evaluation means the NVIDIA engines are not live in production
   yet; where they are not installed the check says so instead of guessing.
