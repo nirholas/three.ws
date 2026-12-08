@@ -4,12 +4,13 @@
 // The clone exists to diverge in behavior, so this does NOT pin byte parity
 // (tests/api/gpt-forge-clone.test.js explains why). What it pins is the
 // contract surface: the error codes each handler can answer with, the body
-// fields it reads from a request, and the query parameters it accepts. Fixes
-// to one file have repeatedly missed the other (forge-hardening order 154
-// found a storage-outage fix and a view-label fix that never reached the
-// clone). When one side gains an error code or option the other lacks, this
-// fails and names it, so the author either ports it or records here why the
-// difference is intended.
+// fields it reads from a request, the query parameters it accepts and the
+// request headers it reads. Fixes to one file have repeatedly missed the
+// other (forge-hardening order 154 found a storage-outage fix, a view-label
+// fix and the API-key credits payer that never reached the clone). When one
+// side gains an error code or option the other lacks, this fails and names
+// it, so the author either ports it or records here why the difference is
+// intended.
 //
 // Every intentional difference carries its reason. An entry that no longer
 // matches either file fails too, so the list stays true.
@@ -45,6 +46,7 @@ const EXTRACTORS = {
 		collect(src, [/\bbody\??\.([a-zA-Z_][a-zA-Z0-9_]*)/g, /\bbody\??\.?\[\s*'([a-zA-Z_]+)'\s*\]/g]),
 	'query parameter': (src) =>
 		collect(src, [/searchParams\.(?:get|has)\(\s*'([a-zA-Z_]+)'/g, /\bq\.(?:get|has)\(\s*'([a-zA-Z_]+)'/g]),
+	'request header': (src) => collect(src, [/\breq\.headers(?:\?\.)?\[\s*'([a-z0-9-]+)'\s*\]/g]),
 };
 
 // Present in api/forge.js only, on purpose.
@@ -65,6 +67,10 @@ const FORGE_ONLY = {
 		progress: 'The website progress-crumb poll endpoint.',
 		territory: 'GET ?territory lists the engines a visitor region excludes, for the website engine picker; ChatGPT has no picker and hears the exclusion in the refusal itself.',
 	},
+	'request header': {
+		'x-forge-background':
+			'Set only by api/forge-batch.js (kit items) and the daily smoke cron, both of which call /api/forge; nothing sends it to the clone.',
+	},
 };
 
 // Present in api/gpt-forge.js only, on purpose.
@@ -76,6 +82,7 @@ const CLONE_ONLY = {
 		line_url: 'The waiting-line answer is rewritten to the ChatGPT line page, which only the clone serves.',
 	},
 	'query parameter': {},
+	'request header': {},
 };
 
 const sources = {
