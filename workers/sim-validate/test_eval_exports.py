@@ -66,3 +66,48 @@ def test_read_ids_accepts_one_id_per_line(tmp_path):
     path = tmp_path / "ids.txt"
     path.write_text("a1\n\n  b2 \nc3\n")
     assert eval_exports._read_ids(str(path)) == [{"id": "a1"}, {"id": "b2"}, {"id": "c3"}]
+
+
+def _section(per_orientation: list[dict]) -> dict:
+    return {
+        "status": "done",
+        "physics": {
+            "status": "failed",
+            "causes": ["did_not_settle"],
+            "engines": {"newton": {"status": "ran", "version": "1.8.0", "passed": False, "drops": 2,
+                                   "drops_passed": 1, "causes": ["did_not_settle"], "wall_s": 12.5,
+                                   "device": "cpu", "per_orientation": per_orientation}},
+        },
+        "sensors": {},
+    }
+
+
+_EXPORT = {"task": "t1", "group": "bag", "label": "backpack", "usd_url": "https://example.invalid/a.usd"}
+
+
+def test_row_keeps_each_failed_drop_and_why():
+    section = _section([
+        {"orientation": "upright", "passed": True, "causes": [], "penetration_m": 0.0003,
+         "penetration_limit_m": 0.01, "final_linear_speed_m_s": 0.0, "final_angular_speed_rad_s": 0.0},
+        {"orientation": "side_y", "passed": False, "causes": ["did_not_settle"], "penetration_m": 0.00107,
+         "penetration_limit_m": 0.01, "final_linear_speed_m_s": 0.00126, "final_angular_speed_rad_s": 0.00367,
+         "rest_on_local_axis": "+y", "time_to_rest_s": None},
+    ])
+    newton = eval_exports._row(_EXPORT, section)["physics"]["engines"]["newton"]
+    assert newton["failed_drops"] == [{
+        "orientation": "side_y", "causes": ["did_not_settle"], "penetration_m": 0.00107,
+        "penetration_limit_m": 0.01, "final_linear_speed_m_s": 0.00126, "final_angular_speed_rad_s": 0.00367,
+    }]
+    assert "per_orientation" not in newton
+
+
+def test_report_counts_failed_drops_by_orientation_and_cause():
+    failed = {"orientation": "side_y", "passed": False, "causes": ["did_not_settle"]}
+    rows = [eval_exports._row(_EXPORT, _section([failed])), eval_exports._row({**_EXPORT, "task": "t2"}, _section([
+        {"orientation": "side_y", "passed": False, "causes": ["did_not_settle", "penetrated_floor"]},
+        {"orientation": "upside_down", "passed": False, "causes": ["penetrated_floor"]},
+    ]))]
+    meta = {"checker": "threews.sim.check.v1", "seed": 7, "engines": ["newton"], "sensors": False, "mode": "local"}
+    text = eval_exports.report(rows, meta)
+    assert "| newton | side_y | 2 | did_not_settle 2, penetrated_floor 1 |" in text
+    assert "| newton | upside_down | 1 | penetrated_floor 1 |" in text

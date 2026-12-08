@@ -93,6 +93,12 @@ def load_export(client: httpx.Client, bucket: str, task: str) -> dict | None:
 
 # ---------------------------------------------------------------- running checks
 
+# What a failed drop keeps: which orientation, why, and the numbers that say how
+# far it was from passing (a creeping roll versus a hull through the floor).
+DROP_KEYS = ("orientation", "causes", "penetration_m", "penetration_limit_m", "final_linear_speed_m_s",
+             "final_angular_speed_rad_s")
+
+
 def _row(export: dict, section: dict | None, error: str | None = None) -> dict:
     """One result row. Keeps verdicts and causes; drops every NVIDIA-inclusive timing."""
     row = {**export, "status": "error" if error else section["status"], "error": error}
@@ -112,6 +118,11 @@ def _row(export: dict, section: dict | None, error: str | None = None) -> dict:
             for name, e in (physics.get("engines") or {}).items()
         },
     }
+    for name, e in (physics.get("engines") or {}).items():
+        failed = [{k: d.get(k) for k in DROP_KEYS if k in d} for d in e.get("per_orientation") or []
+                  if not d.get("passed")]
+        if failed:
+            row["physics"]["engines"][name]["failed_drops"] = failed
     newton = (physics.get("engines") or {}).get("newton") or {}
     if newton.get("wall_s") is not None:
         row["physics"]["engines"]["newton"]["wall_s"] = newton["wall_s"]
@@ -208,6 +219,18 @@ def report(rows: list[dict], meta: dict) -> str:
     causes.update(c for r in rows for c in (r.get("sensors") or {}).get("causes", []))
     out += ["", "| failure cause | exports |", "|---|---|"]
     out += [f"| `{c}` | {n} |" for c, n in causes.most_common()] or ["| none | 0 |"]
+
+    by_drop: dict[tuple[str, str], Counter] = defaultdict(Counter)
+    for r in rows:
+        for name, e in ((r.get("physics") or {}).get("engines") or {}).items():
+            for d in e.get("failed_drops") or []:
+                by_drop[(name, d["orientation"])]["drops"] += 1
+                by_drop[(name, d["orientation"])].update(d.get("causes") or [])
+    if by_drop:
+        out += ["", "| engine | drop orientation | failed drops | causes |", "|---|---|---|---|"]
+        for (name, orientation), c in sorted(by_drop.items()):
+            why = ", ".join(f"{k} {n}" for k, n in sorted(c.items()) if k != "drops")
+            out.append(f"| {name} | {orientation} | {c['drops']} | {why} |")
 
     out += ["", "| export | class | label | physics | causes | drops passed |", "|---|---|---|---|---|---|"]
     for r in sorted(rows, key=lambda r: (r["group"], r["label"], r["task"])):
