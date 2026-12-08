@@ -40,8 +40,8 @@
  *   node scripts/forge-state-gallery.mjs --headed
  *
  * Signed-in states use the QA session in .auth/audit-state.json (refresh it with
- * `npm run audit:web:login`). On a localhost base the session cookie is attached
- * to /api requests so the dev proxy forwards it.
+ * `npm run audit:web:login`). On a localhost base the session cookie is set on
+ * the dev server's host so the dev proxy forwards it to the API.
  *
  * Exit code 0 only when no state produced a console error, a console warning or
  * an uncaught exception from page code, and every state reached its screen.
@@ -790,14 +790,21 @@ async function auditInteractiveStates(page) {
 
 // ── Runner ──────────────────────────────────────────────────────────────────
 
-function sessionCookieHeader() {
-	if (!existsSync(AUTH_STATE)) return null;
+// The QA session's three.ws cookies, re-scoped to the dev server's host. A
+// cookie header set through route.continue never reaches the server (Playwright
+// drops it), so the session goes into the context's cookie jar instead. Chromium
+// treats localhost as a secure origin, so the Secure `__Host-sid` cookie is sent
+// over plain http there.
+function sessionCookies() {
+	if (!existsSync(AUTH_STATE)) return [];
 	const state = JSON.parse(readFileSync(AUTH_STATE, 'utf8'));
-	const cookies = (state.cookies || []).filter((c) => c.domain.includes('three.ws'));
-	return cookies.length ? cookies.map((c) => `${c.name}=${c.value}`).join('; ') : null;
+	const host = new URL(BASE).hostname;
+	return (state.cookies || [])
+		.filter((c) => c.domain.includes('three.ws'))
+		.map((c) => ({ name: c.name, value: c.value, domain: host, path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }));
 }
 
-async function runState(browser, state, width, cookieHeader) {
+async function runState(browser, state, width, sessionJar) {
 	const height = width < 600 ? 844 : 900;
 	const ctx = await browser.newContext({
 		viewport: { width, height },
@@ -806,6 +813,7 @@ async function runState(browser, state, width, cookieHeader) {
 		hasTouch: width < 600,
 		...(state.auth && BASE.startsWith('https://three.ws') && existsSync(AUTH_STATE) ? { storageState: AUTH_STATE } : {}),
 	});
+	if (state.auth && sessionJar.length && !BASE.startsWith('https://three.ws')) await ctx.addCookies(sessionJar);
 	await ctx.addInitScript(CLS_INIT);
 	// The cookie banner is its own designed state (src/shared/cookie-consent.js)
 	// and would cover the bottom of every screen here, so it is answered (no
@@ -866,9 +874,6 @@ async function runState(browser, state, width, cookieHeader) {
 			req.__galleryAborted = true;
 			record.console.push({ type: 'guard', kind: 'gallery', text: `blocked an unforced POST ${path}` });
 			return route.abort('blockedbyclient');
-		}
-		if (state.auth && cookieHeader && !BASE.startsWith('https://three.ws')) {
-			return route.continue({ headers: { ...req.headers(), cookie: cookieHeader } });
 		}
 		if (!state.auth && !BASE.startsWith('https://three.ws')) {
 			const headers = { ...req.headers() };
@@ -983,8 +988,8 @@ async function main() {
 		return;
 	}
 	mkdirSync(OUT, { recursive: true });
-	const cookieHeader = sessionCookieHeader();
-	if (!cookieHeader) console.warn('No QA session at .auth/audit-state.json: signed-in states will show signed out. Run `npm run audit:web:login`.');
+	const sessionJar = sessionCookies();
+	if (!sessionJar.length) console.warn('No QA session at .auth/audit-state.json: signed-in states will show signed out. Run `npm run audit:web:login`.');
 
 	const feed = await fetch('https://three.ws/api/forged?limit=12').then((r) => r.json());
 	FEED_MODEL = (feed.props || []).find((p) => p.status === 'done' && p.glb_url)?.glb_url;
@@ -998,7 +1003,7 @@ async function main() {
 	const records = [];
 	for (const state of states) {
 		for (const width of WIDTHS) {
-			const r = await runState(browser, state, width, cookieHeader);
+			const r = await runState(browser, state, width, sessionJar);
 			records.push(r);
 			const pageNoise = r.console.filter((c) => c.kind === 'page' || c.kind === 'gallery').length + r.pageErrors.length;
 			const gaps = r.interactiveGaps?.length ? ` gaps=${r.interactiveGaps.length}` : '';
