@@ -101,12 +101,15 @@ export function setErrorContext({ signedIn, catalog } = {}) {
 	if (catalog) errorContext.engineLabel = (id) => catalog.backends?.find((b) => b.id === id)?.label || id;
 }
 
+// Sign-in link that brings the visitor back to this workflow afterwards.
+const signInHref = () => `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+
 /** Turn a non-2xx endpoint answer into an error the node card can act on. */
 export function errorFromResponse(res, data, what) {
 	return mapErrorFromResponse(res, data, what, {
 		signedIn: errorContext.signedIn,
 		engineLabel: errorContext.engineLabel,
-		signInHref: `/login?next=${encodeURIComponent(location.pathname + location.search)}`,
+		signInHref: signInHref(),
 	});
 }
 
@@ -654,7 +657,7 @@ export const EXECUTORS = {
 			body: { glb_url: glbUrl, name, visibility: params.visibility || 'unlisted', source_prompt: mesh.prompt || undefined, rigged: Boolean(mesh.rigged), tags: ['forge-workflow'] },
 			signal,
 		});
-		if (res.status === 401) throw new StepError('Sign in to save models to your library, then retry this step.', { code: 'auth', action: SIGN_IN() });
+		if (res.status === 401) throw new StepError('Sign in to save models to your library, then retry this step.', { code: 'auth', action: { label: 'Sign in', href: signInHref() } });
 		if (!res.ok) throw errorFromResponse(res, data, 'Saving');
 		const href = data.view_url || (data.avatar?.id ? `/avatars/${data.avatar.id}` : '/dashboard');
 		return { result: { saved: true, links: [{ label: 'Open in library', href }] } };
