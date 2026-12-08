@@ -56,13 +56,19 @@ npm run deploy:gcp:full     # the CLAUDE.md deploy runbook
 
 Orders in `prompts/awaiting-owner/` each name the owner's remaining step. Parked orders are still in `prompts/incomplete/`; their "Runner status" paragraph says what is left.
 
+## Sessions killed from outside
+
+A session that dies from a signal the runner did not send (another agent's `pkill -f`, the OOM killer) is recorded as `killed` and does not spend one of its order's attempts, up to `ORDERS_MAX_KILLS` such kills per order; after that it counts like any crash, so an order that dies every time still parks. The next session on that order is told the uncommitted edits it finds are the killed session's work, to continue rather than report as someone else's.
+
+Each session's command line carries no instruction text: the prompt goes in on stdin and the runner's instructions in `.git/work-orders/prompts/<order>.system.md`. On 2026-12-08 an agent in another repo ran `pkill -f "vitest run"` and killed all twelve running sessions, because the instructions then sat in each session's argv. Never kill by pattern on this machine; kill the PIDs you started.
+
 ## Usage limits
 
 When the subscription hits its limit a session ends with a limit error. The runner records `limited`, does not count the attempt, and starts nothing for `ORDERS_LIMIT_BACKOFF_MIN` (default 15) minutes. `npm run orders:scale 0` holds new sessions without stopping the running ones.
 
 ## Files
 
-All runtime state lives under the git common dir, never in the tree: `.git/work-orders/state.json` (attempts, running sessions), `control.json` (live concurrency), `runs.jsonl` (one record per session: order, attempt, outcome, where the order file ended up, minutes, the `main` commit before and after, session id), `logs/<time>-<number>.jsonl` (the full transcript), `held/` (coin-gate patches) and `daemon.log`. Each session is also a normal Claude Code session named `order <file>`, so `claude --resume` opens it.
+All runtime state lives under the git common dir, never in the tree: `.git/work-orders/state.json` (attempts, outside kills, running sessions), `prompts/` (each session's instructions file), `control.json` (live concurrency), `runs.jsonl` (one record per session: order, attempt, outcome, where the order file ended up, minutes, the `main` commit before and after, session id), `logs/<time>-<number>.jsonl` (the full transcript), `held/` (coin-gate patches) and `daemon.log`. Each session is also a normal Claude Code session named `order <file>`, so `claude --resume` opens it.
 
 ## Configuration
 
@@ -71,6 +77,7 @@ All runtime state lives under the git common dir, never in the tree: `.git/work-
 | `ORDERS_MODEL` | `opus` | Model passed to `claude --model` |
 | `ORDERS_EFFORT` | unset | Passed to `--effort` when set |
 | `ORDERS_MAX_ATTEMPTS` | `2` | Tries per order before it is parked |
+| `ORDERS_MAX_KILLS` | `3` | Outside kills per order that are forgiven before they count as attempts |
 | `ORDERS_RUN_TIMEOUT_MIN` | `300` | A session running longer is stopped |
 | `ORDERS_STAGGER_SEC` | `45` | Minimum gap between two session starts |
 | `ORDERS_MIN_FREE_GB` | `5` | Free disk below which no session starts |

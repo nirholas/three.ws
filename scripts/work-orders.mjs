@@ -50,6 +50,7 @@ const CONFIG = {
 	runTimeoutMin: Number(env('ORDERS_RUN_TIMEOUT_MIN', '300')),
 	limitBackoffMin: Number(env('ORDERS_LIMIT_BACKOFF_MIN', '15')),
 	maxAttempts: Number(env('ORDERS_MAX_ATTEMPTS', '2')),
+	maxKills: Number(env('ORDERS_MAX_KILLS', '3')),
 	staggerSec: Number(env('ORDERS_STAGGER_SEC', '45')),
 };
 
@@ -60,6 +61,7 @@ const STATE_DIR = path.join(
 );
 const HELD_DIR = path.join(STATE_DIR, 'held');
 const LOG_DIR = path.join(STATE_DIR, 'logs');
+const PROMPT_DIR = path.join(STATE_DIR, 'prompts');
 const STATE_FILE = path.join(STATE_DIR, 'state.json');
 const CONTROL_FILE = path.join(STATE_DIR, 'control.json');
 const RUNS_FILE = path.join(STATE_DIR, 'runs.jsonl');
@@ -135,7 +137,7 @@ Third-party skills on this machine were written for interactive use. Where one s
 End your final message with exactly one line in this form:
 EVOLVE_RESULT: <done|partial|blocked> | <one sentence on what shipped or what remains>`;
 
-export function sessionPrompt(file, attempt = 1, maxAttempts = CONFIG.maxAttempts) {
+export function sessionPrompt(file, attempt = 1, maxAttempts = CONFIG.maxAttempts, { resumed = false } = {}) {
 	return `Run the work order prompts/incomplete/${file}. Read it completely, then execute it to 100%: its operating clause, its step 0 re-derivation of the current state, every task, and every line of its definition of done. The order was written days ago, so trust what you measure now over what it says was true then.
 
 Do the work properly: real implementations against real APIs, bug fixes test-first, UI exercised in a real browser, docs and the changelog entry written. No shortcuts, no stubs, nothing left "for later".
@@ -146,7 +148,53 @@ If step 0 shows the order already shipped, verify that against the code and the 
 
 If everything an agent can do is done and what remains is an owner action (a push, a deploy, a key, funding, a decision, a submission), retire it to prompts/awaiting-owner/ instead, with the owner's exact step recorded as your instructions say.
 
-If work an agent could do genuinely cannot be finished in this session, leave the order in place with a dated "Runner status" paragraph directly under its title that says exactly what is done and what remains, so the next attempt starts there. This is attempt ${attempt} of ${maxAttempts}.`;
+If work an agent could do genuinely cannot be finished in this session, leave the order in place with a dated "Runner status" paragraph directly under its title that says exactly what is done and what remains, so the next attempt starts there. This is attempt ${attempt} of ${maxAttempts}.${
+		resumed
+			? `
+
+An earlier session on this order ended without finishing (it was stopped or killed before it could report). Uncommitted edits in the paths this order names, and a "Runner status" paragraph if there is one, are most likely that session's work, not another session's: read them, keep what is sound, and continue from there instead of reporting blocked or starting over.`
+			: ''
+	}`;
+}
+
+/**
+ * The command line for one session. It carries no instruction text: the
+ * prompt goes in on stdin and the runner's instructions in a file. On
+ * 2026-12-08 an agent in another repo ran `pkill -f "vitest run"` and killed
+ * every running session at once, because the instructions in each session's
+ * argv mention `npx vitest run`. A pattern kill aimed at a test runner, a dev
+ * server or anything else the instructions name must never match a session.
+ */
+export function sessionArgs(file, { systemPromptFile, model = CONFIG.model, effort = CONFIG.effort } = {}) {
+	const args = [
+		'-p',
+		'--model', model,
+		'--permission-mode', 'bypassPermissions',
+		'--append-system-prompt-file', systemPromptFile,
+		'--add-dir', HELD_DIR,
+		'--output-format', 'stream-json',
+		'--verbose',
+		'--name', `order ${file.replace(/\.md$/, '').slice(0, 60)}`,
+		'--disallowedTools', ...DENY_RULES,
+	];
+	if (effort) args.push('--effort', effort);
+	return args;
+}
+
+/**
+ * How an ended session changes its order's attempt count. A session killed by
+ * a signal the runner did not send (another agent's pattern kill, an OOM kill)
+ * is not the order's fault, so it does not spend an attempt, up to `maxKills`
+ * of them; after that an order that dies every time parks like any other. A
+ * usage-limit stop and an order that left the queue change nothing.
+ */
+export function attemptAfter({ verdict, where, attempt, attempts = 0, kills = 0, signal = null, timedOut = false, maxKills = CONFIG.maxKills }) {
+	if (verdict.limited || where !== 'incomplete') return { attempts, kills, outcome: verdict.outcome };
+	if (verdict.outcome === 'crashed' && signal && !timedOut) {
+		if (kills + 1 < maxKills) return { attempts, kills: kills + 1, outcome: 'killed' };
+		return { attempts: attempt, kills: kills + 1, outcome: 'crashed' };
+	}
+	return { attempts: attempt, kills, outcome: verdict.outcome };
 }
 
 // ---------------------------------------------------------------- helpers
@@ -201,31 +249,24 @@ function killGroup(pid) {
 
 // ---------------------------------------------------------------- sessions
 
-function runSession(file, attempt) {
+function runSession(file, attempt, { resumed = false } = {}) {
 	mkdirSync(LOG_DIR, { recursive: true });
 	mkdirSync(HELD_DIR, { recursive: true });
+	mkdirSync(PROMPT_DIR, { recursive: true });
 	const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 	const logFile = path.join(LOG_DIR, `${stamp}-${file.slice(0, 3)}.jsonl`);
-	const args = [
-		'-p', sessionPrompt(file, attempt),
-		'--model', CONFIG.model,
-		'--permission-mode', 'bypassPermissions',
-		'--append-system-prompt', UNATTENDED(file),
-		'--add-dir', HELD_DIR,
-		'--output-format', 'stream-json',
-		'--verbose',
-		'--name', `order ${file.replace(/\.md$/, '').slice(0, 60)}`,
-		'--disallowedTools', ...DENY_RULES,
-	];
-	if (CONFIG.effort) args.push('--effort', CONFIG.effort);
+	const systemPromptFile = path.join(PROMPT_DIR, `${file.replace(/\.md$/, '')}.system.md`);
+	writeFileSync(systemPromptFile, UNATTENDED(file));
 
 	const fd = openSync(logFile, 'a');
-	const child = spawn('claude', args, {
+	const child = spawn('claude', sessionArgs(file, { systemPromptFile }), {
 		cwd: ROOT,
 		env: { ...process.env, ...PUSH_BLOCK_ENV, EVOLVE: '1', WORK_ORDER: file },
-		stdio: ['ignore', 'pipe', fd],
+		stdio: ['pipe', 'pipe', fd],
 		detached: true,
 	});
+	child.stdin.end(sessionPrompt(file, attempt, CONFIG.maxAttempts, { resumed }));
+	let timedOut = false;
 	const done = new Promise((resolve) => {
 		let buffer = '';
 		let result = null;
@@ -248,12 +289,15 @@ function runSession(file, attempt) {
 		});
 		const timer = setTimeout(() => {
 			log(`${file}: exceeded ${CONFIG.runTimeoutMin} min; stopping it`);
+			timedOut = true;
 			killGroup(child.pid);
 		}, CONFIG.runTimeoutMin * 60_000);
-		child.on('close', () => {
+		child.on('close', (code, signal) => {
 			clearTimeout(timer);
 			closeSync(fd);
-			resolve({ result, sessionId, logFile });
+			// A process that traps the signal and exits reports it as 128 plus its number.
+			const killedBy = signal || (code > 128 && code < 160 ? `signal ${code - 128}` : null);
+			resolve({ result, sessionId, logFile, signal: killedBy, timedOut });
 		});
 	});
 	return { pid: child.pid, done };
@@ -274,6 +318,7 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 		only,
 		skip,
 		attempts: prior.attempts || {},
+		kills: prior.kills || {},
 		running: {},
 	};
 	saveState(state);
@@ -287,25 +332,27 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 	let lastWant = concurrency;
 	let lastStart = 0;
 
-	const finish = (file, attempt, startedAt, before, { result, sessionId, logFile }) => {
+	const finish = (file, attempt, startedAt, before, { result, sessionId, logFile, signal, timedOut }) => {
 		const verdict = interpretResult(result);
 		const where = orderLocation(file);
 		const scratch = sessionScratch(ROOT, sessionId);
 		if (scratch) rmSync(scratch, { recursive: true, force: true });
 		running.delete(file);
 		delete state.running[file];
-		if (verdict.limited) {
-			limitedUntil = Date.now() + CONFIG.limitBackoffMin * 60_000;
-		} else if (where === 'incomplete') {
-			state.attempts[file] = attempt;
-		}
+		if (verdict.limited) limitedUntil = Date.now() + CONFIG.limitBackoffMin * 60_000;
+		const counted = attemptAfter({ verdict, where, attempt, attempts: state.attempts[file] || 0, kills: state.kills[file] || 0, signal, timedOut });
+		state.attempts[file] = counted.attempts;
+		state.kills[file] = counted.kills;
+		if (!state.attempts[file]) delete state.attempts[file];
+		if (!state.kills[file]) delete state.kills[file];
 		saveState(state);
 		const record = {
 			at: new Date().toISOString(),
 			order: file,
 			attempt,
-			outcome: verdict.outcome,
+			outcome: counted.outcome,
 			now: where,
+			signal: signal || undefined,
 			summary: verdict.summary,
 			minutes: Math.round((Date.now() - startedAt) / 60_000),
 			from: before,
@@ -314,7 +361,8 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 			log: logFile,
 		};
 		appendFileSync(RUNS_FILE, `${JSON.stringify(record)}\n`);
-		log(`${file}: ${verdict.outcome}, now in ${where}, ${record.minutes} min. ${verdict.summary}`);
+		const note = counted.outcome === 'killed' ? ` Killed from outside the runner (${signal}); the attempt is not counted.` : '';
+		log(`${file}: ${counted.outcome}, now in ${where}, ${record.minutes} min. ${verdict.summary}${note}`);
 	};
 
 	while (true) {
@@ -338,7 +386,7 @@ async function loop({ concurrency, first, last, only, skip, hours }) {
 			const attempt = (state.attempts[file] || 0) + 1;
 			const startedAt = Date.now();
 			const before = headCommit();
-			const session = runSession(file, attempt);
+			const session = runSession(file, attempt, { resumed: Boolean(state.attempts[file] || state.kills[file]) });
 			running.set(file, session.pid);
 			state.running[file] = { pid: session.pid, startedAt, attempt };
 			saveState(state);

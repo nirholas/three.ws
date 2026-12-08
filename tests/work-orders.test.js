@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { orderLocation, orderNumber, orderPort, parseArgs, pickOrders, sessionPrompt } from '../scripts/work-orders.mjs';
+import { attemptAfter, orderLocation, orderNumber, orderPort, parseArgs, pickOrders, sessionArgs, sessionPrompt } from '../scripts/work-orders.mjs';
 
 const FILES = [
 	'977-plan-longcat-gpu-host.md',
@@ -98,6 +98,77 @@ describe('sessionPrompt', () => {
 		expect(prompt).toContain('prompts/archive/');
 		expect(prompt).toContain('prompts/awaiting-owner/');
 		expect(prompt).toContain('Runner status');
+	});
+
+	it('tells a session that follows an unfinished one that the leftover edits are its own to continue', () => {
+		const fresh = sessionPrompt('110-forge-hardening-10-lane-failover-and-breakers.md', 1, 2);
+		const resumed = sessionPrompt('110-forge-hardening-10-lane-failover-and-breakers.md', 1, 2, { resumed: true });
+		expect(fresh).not.toMatch(/earlier session on this order/);
+		expect(resumed).toMatch(/earlier session on this order/);
+		expect(resumed).toMatch(/not another session's/);
+	});
+});
+
+describe('sessionArgs', () => {
+	const file = '110-forge-hardening-10-lane-failover-and-breakers.md';
+	const args = sessionArgs(file, { systemPromptFile: '/state/prompts/110.system.md', model: 'opus' });
+	const argv = args.join(' ');
+
+	// 2026-12-08: an unrelated agent ran `pkill -f "vitest run"` in another repo and
+	// killed every running session at once, because the instructions carried in each
+	// session's argv mention `npx vitest run` and `vite --port`. The argv must carry
+	// no instruction text, so a pattern kill aimed at a test runner can never match.
+	it('keeps every instruction out of the command line, where pkill -f would match it', () => {
+		for (const needle of ['vitest', 'vite', 'npx', 'npm test', 'Run the work order', 'EVOLVE_RESULT']) {
+			expect(argv).not.toContain(needle);
+		}
+	});
+
+	it('hands the runner instructions over as a file and reads the prompt from stdin', () => {
+		expect(args).toContain('-p');
+		expect(args[args.indexOf('--append-system-prompt-file') + 1]).toBe('/state/prompts/110.system.md');
+		expect(args).not.toContain('--append-system-prompt');
+		expect(args[args.indexOf('-p') + 1]).toMatch(/^--/);
+	});
+
+	it('keeps the deny rules and the session name', () => {
+		expect(args).toContain('--disallowedTools');
+		expect(args).toContain('Bash(git push:*)');
+		expect(argv).toContain('order 110-forge-hardening-10-lane-failover-and-breakers');
+	});
+});
+
+describe('attemptAfter', () => {
+	const crashed = { outcome: 'crashed', summary: 'no result event', limited: false };
+	const partial = { outcome: 'partial', summary: 'tests left', limited: false };
+
+	it('counts an attempt that ended with the order still open', () => {
+		expect(attemptAfter({ verdict: partial, where: 'incomplete', attempt: 1 })).toEqual({ attempts: 1, kills: 0, outcome: 'partial' });
+	});
+
+	it('does not count a usage-limit stop', () => {
+		const limited = { outcome: 'limited', summary: 'limit', limited: true };
+		expect(attemptAfter({ verdict: limited, where: 'incomplete', attempt: 2, attempts: 1 })).toEqual({ attempts: 1, kills: 0, outcome: 'limited' });
+	});
+
+	it('does not spend an attempt on a session something outside the runner killed', () => {
+		expect(attemptAfter({ verdict: crashed, where: 'incomplete', attempt: 1, signal: 'SIGTERM' })).toEqual({ attempts: 0, kills: 1, outcome: 'killed' });
+	});
+
+	it('stops forgiving outside kills after three, so a session that dies every time still parks', () => {
+		expect(attemptAfter({ verdict: crashed, where: 'incomplete', attempt: 1, signal: 'SIGKILL', kills: 2 })).toEqual({ attempts: 1, kills: 3, outcome: 'crashed' });
+	});
+
+	it('counts a session the runner itself stopped for running too long', () => {
+		expect(attemptAfter({ verdict: crashed, where: 'incomplete', attempt: 1, signal: 'SIGTERM', timedOut: true })).toEqual({ attempts: 1, kills: 0, outcome: 'crashed' });
+	});
+
+	it('counts a crash with no signal, which is the session failing on its own', () => {
+		expect(attemptAfter({ verdict: crashed, where: 'incomplete', attempt: 1, signal: null })).toEqual({ attempts: 1, kills: 0, outcome: 'crashed' });
+	});
+
+	it('leaves the count alone once the order has left the queue', () => {
+		expect(attemptAfter({ verdict: crashed, where: 'archive', attempt: 1, signal: 'SIGTERM' })).toEqual({ attempts: 0, kills: 0, outcome: 'crashed' });
 	});
 });
 
