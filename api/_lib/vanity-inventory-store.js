@@ -19,6 +19,7 @@
 // once, then this module never surfaces it again.
 
 import { sql, isDbUnavailableError } from './db.js';
+import { SCHEME_KMS_ENVELOPE, sellableKmsEnvelopePatterns } from './vanity-vault.js';
 
 // Columns that are safe to expose publicly (never includes secret_ciphertext).
 const PUBLIC_COLS = sql`
@@ -26,6 +27,20 @@ const PUBLIC_COLS = sql`
 	difficulty_attempts, rarity_bits, rarity_tier, rarity_score,
 	status, price_usd, created_at
 `;
+
+// A row is sellable only if this process can open its sealed key. Secret-box
+// rows always can; a vault KMS row only when its envelope names the key the
+// vault unwraps with (see sellableKmsEnvelopePatterns). Rows sealed under a key
+// that is gone stay in the table untouched, but they are never listed, reserved,
+// or counted as stock, so a buyer is never charged-and-failed on one and the
+// grinder grinds the pattern again.
+function sellable() {
+	let clause = sql`secret_scheme IS DISTINCT FROM ${SCHEME_KMS_ENVELOPE}`;
+	for (const pattern of sellableKmsEnvelopePatterns()) {
+		clause = sql`${clause} OR secret_ciphertext LIKE ${pattern}`;
+	}
+	return sql`(${clause})`;
+}
 
 function shapePublic(row) {
 	if (!row) return null;
@@ -112,7 +127,7 @@ export async function upsertInventoryItem(item) {
  * @returns {Promise<object[]>}
  */
 function availableWhere({ prefix, tier } = {}) {
-	let where = sql`status = 'available'`;
+	let where = sql`status = 'available' AND ${sellable()}`;
 	if (prefix) where = sql`${where} AND lower(prefix) LIKE ${String(prefix).toLowerCase() + '%'}`;
 	if (tier) where = sql`${where} AND rarity_tier = ${String(tier)}`;
 	return where;
@@ -155,28 +170,37 @@ export async function countAvailable(opts = {}) {
 	return Number(row?.n || 0);
 }
 
-/** Public detail for one address (metadata only, any status). */
+/**
+ * Public detail for one address (metadata only, any status). A row still marked
+ * available whose sealed key this process cannot open reads as `unavailable`,
+ * so the buy route turns it away before issuing a 402 instead of after payment.
+ */
 export async function getPublicItem(address) {
 	const [row] = await sql`
-		SELECT ${PUBLIC_COLS} FROM vanity_inventory WHERE address = ${address} LIMIT 1
+		SELECT ${PUBLIC_COLS}, ${sellable()} AS sellable FROM vanity_inventory WHERE address = ${address} LIMIT 1
 	`;
-	return shapePublic(row);
+	const item = shapePublic(row);
+	if (item && item.status === 'available' && !row.sellable) item.status = 'unavailable';
+	return item;
 }
 
 /** Aggregate counts + price range for the listing header / stats strip. */
 export async function inventoryStats() {
+	const onShelf = sql`status = 'available' AND ${sellable()}`;
 	const [row] = await sql`
 		SELECT
-			count(*) FILTER (WHERE status = 'available')                    AS available,
+			count(*) FILTER (WHERE ${onShelf})                                AS available,
+			count(*) FILTER (WHERE status = 'available' AND NOT ${sellable()}) AS unopenable,
 			count(*) FILTER (WHERE status IN ('revealed','sold','destroyed')) AS sold,
 			count(*)                                                        AS total,
-			coalesce(min(price_usd) FILTER (WHERE status = 'available'), 0) AS min_price,
-			coalesce(max(price_usd) FILTER (WHERE status = 'available'), 0) AS max_price,
-			count(DISTINCT rarity_tier) FILTER (WHERE status = 'available') AS tiers
+			coalesce(min(price_usd) FILTER (WHERE ${onShelf}), 0)            AS min_price,
+			coalesce(max(price_usd) FILTER (WHERE ${onShelf}), 0)            AS max_price,
+			count(DISTINCT rarity_tier) FILTER (WHERE ${onShelf})            AS tiers
 		FROM vanity_inventory
 	`;
 	return {
 		available: Number(row?.available || 0),
+		unopenable: Number(row?.unopenable || 0),
 		sold: Number(row?.sold || 0),
 		total: Number(row?.total || 0),
 		minPrice: Number(row?.min_price || 0),
@@ -202,7 +226,7 @@ export async function availableTargetPatterns() {
 	const rows = await sql`
 		SELECT prefix, suffix, ignore_case, count(*) AS n
 		FROM vanity_inventory
-		WHERE status = 'available'
+		WHERE status = 'available' AND ${sellable()}
 		GROUP BY prefix, suffix, ignore_case
 	`;
 	return rows.map((row) => ({
@@ -232,7 +256,7 @@ export async function reserveForPurchase(address, { paymentId, purchaser }) {
 		    purchaser = ${purchaser || null},
 		    reserved_at = now(),
 		    updated_at = now()
-		WHERE address = ${address} AND status = 'available'
+		WHERE address = ${address} AND status = 'available' AND ${sellable()}
 		RETURNING ${PUBLIC_COLS}
 	`;
 	if (row) return { ok: true, item: shapePublic(row) };
@@ -241,12 +265,13 @@ export async function reserveForPurchase(address, { paymentId, purchaser }) {
 	// already revealed/sold, or gone. Distinguish so the caller returns the right
 	// state instead of a blanket conflict.
 	const [existing] = await sql`
-		SELECT ${PUBLIC_COLS}, payment_id FROM vanity_inventory WHERE address = ${address} LIMIT 1
+		SELECT ${PUBLIC_COLS}, payment_id, ${sellable()} AS sellable FROM vanity_inventory WHERE address = ${address} LIMIT 1
 	`;
 	if (!existing) return { ok: false, reason: 'not_found' };
 	if (paymentId && existing.payment_id === paymentId && ['reserved', 'sold'].includes(existing.status)) {
 		return { ok: true, item: shapePublic(existing) };
 	}
+	if (existing.status === 'available' && !existing.sellable) return { ok: false, reason: 'unopenable', status: existing.status };
 	return { ok: false, reason: existing.status === 'available' ? 'race' : 'unavailable', status: existing.status };
 }
 
@@ -369,7 +394,7 @@ export async function claimMatchingPattern({
 	const sfx = String(suffix || '');
 	if (!pfx && !sfx) return { ok: false, reason: 'no_pattern' };
 
-	let where = sql`status = 'available' AND format = ${format}`;
+	let where = sql`status = 'available' AND format = ${format} AND ${sellable()}`;
 	if (pfx) {
 		where = ignoreCase
 			? sql`${where} AND lower(left(address, ${pfx.length})) = ${pfx.toLowerCase()}`
@@ -420,7 +445,7 @@ export async function hasAvailableMatch({ prefix = '', suffix = '', ignoreCase =
 	const sfx = String(suffix || '');
 	if (!pfx && !sfx) return false;
 
-	let where = sql`status = 'available' AND format = ${format}`;
+	let where = sql`status = 'available' AND format = ${format} AND ${sellable()}`;
 	if (pfx) {
 		where = ignoreCase
 			? sql`${where} AND lower(left(address, ${pfx.length})) = ${pfx.toLowerCase()}`

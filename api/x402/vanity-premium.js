@@ -58,6 +58,7 @@ import {
 	reserveForPurchase,
 	peekReservedSecret,
 	reserveAndReveal,
+	releaseReservation,
 	isDbUnavailableError,
 } from '../_lib/vanity-inventory-store.js';
 import { openSecret } from '../_lib/vanity-vault.js';
@@ -350,10 +351,16 @@ async function handlePurchase(req, res, address) {
 		}
 		bundle = JSON.parse(await openSecret(peek.ciphertext, peek.scheme));
 	} catch (err) {
-		// Decrypt/KMS failure BEFORE settle: don't charge. Reservation is left in
-		// place (buyer's payment can be retried against the same reserved row).
+		// Decrypt/KMS failure BEFORE settle: don't charge, and hand the row back.
+		// Nothing expires a vanity reservation, so leaving it reserved would pull
+		// the address off the shelf for good. A retry of the same payment simply
+		// reserves it again.
+		console.error('[vanity-premium] decrypt before settle failed', { address, error: err?.message });
+		await releaseReservation(address, { paymentId }).catch((releaseErr) =>
+			console.error('[vanity-premium] could not release reservation', { address, error: releaseErr?.message }),
+		);
 		if (ownsReservation) await releaseSlot({ route: ROUTE, paymentId });
-		return error(res, 502, 'decrypt_failed', 'could not decrypt the stored key — not charged, retry shortly');
+		return error(res, 502, 'decrypt_failed', 'could not decrypt the stored key. You were not charged; retry shortly or pick another address.');
 	}
 
 	// 4) settle the payment.

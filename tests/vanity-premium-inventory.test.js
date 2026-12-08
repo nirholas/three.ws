@@ -9,15 +9,33 @@
  *   5. (DB-gated) single-use reveal + delete-after-reveal: a key is delivered
  *      exactly once and its ciphertext is destroyed — a second reveal gets nothing.
  *
- * The store test only runs when DATABASE_URL points at a throwaway DB/branch;
- * it self-cleans and skips cleanly in CI without one.
+ * The store tests run against an in-process Postgres (PGlite) carrying the
+ * production vanity_inventory migrations. They used to run against whatever
+ * DATABASE_URL the shell held, and runs on 2026-09-03, 09-09 and 10-11 against
+ * production left test rows on the public shelf (sealed under this file's public
+ * ephemeral key) and test reservations holding real stock.
  */
 
 // secret-box reads these lazily at seal/open time; set before anything imports it.
 process.env.WALLET_ENCRYPTION_KEY ||= 'vitest-ephemeral-wallet-key-000000000000000000';
 process.env.JWT_SECRET ||= 'vitest-ephemeral-jwt-secret-00000000000000';
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+// The store builds a column-list fragment at load, so the adapter must exist
+// before any import below reaches api/_lib/db.js.
+const holder = await vi.hoisted(async () => {
+	const { createPgliteSql } = await import('./_helpers/pglite-sql.js');
+	return { db: createPgliteSql() };
+});
+vi.mock('../api/_lib/db.js', async (importActual) => ({ ...(await importActual()), sql: (...args) => holder.db.sql(...args) }));
+
+beforeAll(async () => {
+	for (const f of ['20260706120000_vanity_premium_inventory.sql', '20260725170000_vanity_difficulty_model.sql']) {
+		await holder.db.exec(readFileSync(new URL(`../api/_lib/migrations/${f}`, import.meta.url), 'utf8'));
+	}
+});
 import { Keypair } from '@solana/web3.js';
 import bs58 from 'bs58';
 
@@ -108,8 +126,7 @@ describe('batch grinder: produced addresses match the pattern', () => {
 });
 
 // ── DB-gated: single-use reveal + delete-after-reveal ────────────────────────
-const HAS_DB = Boolean(process.env.DATABASE_URL);
-describe.skipIf(!HAS_DB)('vanity-inventory-store: single-use delivery (needs DATABASE_URL)', () => {
+describe('vanity-inventory-store: single-use delivery', () => {
 	it('delivers a key exactly once and destroys the ciphertext', async () => {
 		const store = await import('../api/_lib/vanity-inventory-store.js');
 		const kp = Keypair.generate();
@@ -177,7 +194,7 @@ async function seedInventoryItem(store, { prefix, ignoreCase = true, priceUsd = 
 	return address;
 }
 
-describe.skipIf(!HAS_DB)('instant inventory: live-grind + pump-launch upsell (needs DATABASE_URL)', () => {
+describe('instant inventory: live-grind + pump-launch upsell', () => {
 	it('claimMatchingPattern: an instant hit is consumed — a second claim of the same pattern gets no_match', async () => {
 		const store = await import('../api/_lib/vanity-inventory-store.js');
 		const prefix = randPrefix(2);
@@ -360,8 +377,7 @@ describe('vanity.js: premium 4–5 char tiers (inventory-only, priced above the 
 		}
 	});
 
-	const HAS_DB2 = Boolean(process.env.DATABASE_URL);
-	describe.skipIf(!HAS_DB2)('hasAvailableMatch: the pre-402 stock gate (needs DATABASE_URL)', () => {
+	describe('hasAvailableMatch: the pre-402 stock gate', () => {
 		it('returns false for a 4-char pattern with no inventory match — the "not in stock" case', async () => {
 			const store = await import('../api/_lib/vanity-inventory-store.js');
 			const prefix = randPrefix(4);

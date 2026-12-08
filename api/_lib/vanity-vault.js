@@ -24,7 +24,7 @@
 // returning garbage plaintext. Nothing in this module logs secret material.
 
 import { encryptSecret, decryptSecret, allowedKmsKeys } from './secret-box.js';
-import { KMS_PREFIX, sealWithKms, openKmsEnvelope, kmsEnvelopeKeyName, isKmsKeyName } from './kms-envelope.js';
+import { KMS_PREFIX, sealWithKms, openKmsEnvelope, kmsEnvelopeKeyName, isKmsKeyName, kmsEnvelopeLikePrefix } from './kms-envelope.js';
 import { Keypair } from '@solana/web3.js';
 
 // Scheme tags — persisted in vanity_inventory.secret_scheme and self-described in
@@ -45,6 +45,18 @@ export function kmsKeyName() {
 /** True when the KMS envelope layer is configured (does not prove reachability). */
 export function kmsConfigured() {
 	return Boolean(kmsKeyName());
+}
+
+/**
+ * LIKE patterns for the vault KMS envelopes this process can open. openSecret
+ * unwraps every row tagged with the vault's KMS scheme under VANITY_KMS_KEY, so
+ * a row sealed under any other key (a retired project's, say) cannot be
+ * delivered and must not be listed, reserved, or counted as stock.
+ * @returns {string[]}
+ */
+export function sellableKmsEnvelopePatterns() {
+	const key = kmsKeyName();
+	return isKmsKeyName(key) ? [kmsEnvelopeLikePrefix(key)] : [];
 }
 
 /** The scheme sealSecret() will use given current configuration. */

@@ -47,6 +47,25 @@ export function isKmsKeyName(name) {
 	return typeof name === 'string' && KEY_NAME.test(name);
 }
 
+/**
+ * A Postgres LIKE pattern that matches exactly the envelopes sealWithKms wrote
+ * under `keyName`, read straight from the stored text with no decode. The
+ * envelope is base64 of JSON whose opening bytes are fixed by the key:
+ * `{"v":1,"k":"<keyName>","dek":"`. Base64 maps each 3 input bytes to 4 output
+ * characters independently, so the encoding of the first whole multiple of 3
+ * bytes is a prefix of every such envelope. The closing `","dek":"` fragment
+ * keeps a key whose name extends this one from matching, and base64 never
+ * contains the LIKE wildcards `%` or `_`.
+ * @param {string} keyName
+ * @returns {string}
+ */
+export function kmsEnvelopeLikePrefix(keyName) {
+	if (!isKmsKeyName(keyName)) throw new Error('kmsEnvelopeLikePrefix: not a KMS crypto-key name');
+	const head = Buffer.from(JSON.stringify({ v: 1, k: keyName, dek: '' }).slice(0, -2), 'utf8');
+	const whole = head.subarray(0, head.length - (head.length % 3));
+	return KMS_PREFIX + whole.toString('base64') + '%';
+}
+
 /** True when the ciphertext is a KMS envelope written by sealWithKms. */
 export function isKmsEnvelope(ciphertext) {
 	return typeof ciphertext === 'string' && ciphertext.startsWith(KMS_PREFIX);
