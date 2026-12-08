@@ -1,0 +1,25 @@
+{
+	"about": "The 20 fixed English lines the multilingual avatar is measured on (docs/multilingual-avatar.md). Lines an avatar plausibly speaks: greetings, guidance, a name and a number that must survive translation untouched, a question, a short line and a long one. Edit only together with a fresh measurement run (node scripts/measure-multilingual-avatar.mjs).",
+	"lines": [
+		"Hello, I am your guide. Welcome to three.ws.",
+		"My name is Maria Lopez and I will show you around today.",
+		"The order ships in 3 days and costs 49 dollars.",
+		"Click the blue button to start a new conversation.",
+		"Your avatar is ready. You can change its clothes at any time.",
+		"I did not understand that. Could you say it another way?",
+		"The museum opens at 9 in the morning and closes at 5 in the evening.",
+		"Thank you for waiting.",
+		"Please keep your password private and never share it with anyone.",
+		"There are 12 new messages in your inbox.",
+		"Would you like me to read the next chapter aloud?",
+		"The weather in Tokyo is sunny, with a high of 24 degrees.",
+		"David Chen finished the course in first place.",
+		"If the video does not load, refresh the page and try again.",
+		"I can speak several languages, so choose the one you prefer.",
+		"The meeting has moved from Tuesday to Thursday afternoon.",
+		"Good night, and see you tomorrow.",
+		"Upload a photo and I will turn it into a 3D model in about 2 minutes.",
+		"Your ticket number is 4521. Keep it until the end of the event.",
+		"Learning a new skill takes patience, practice and a little curiosity every day."
+	]
+}

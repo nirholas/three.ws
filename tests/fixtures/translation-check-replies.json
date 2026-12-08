@@ -1,0 +1,84 @@
+{
+	"about": "Real NVIDIA NIM replies recorded on 2026-12-08 by node scripts/measure-multilingual-avatar.mjs check --record, replayed by tests/translation-check.test.js. Each entry is one chat completion: the model, the language it was asked to translate into, the masked line it was sent, and the reply text exactly as the model returned it.",
+	"recordedAt": "2026-12-08",
+	"exchanges": [
+		{
+			"model": "nvidia/riva-translate-4b-instruct-v2",
+			"to": "Spanish (Español)",
+			"request": "My name is [[T0]] and I will show you around today.",
+			"content": "<s0>Me llamo [[T0]] y hoy te mostraré el lugar.</s0>"
+		},
+		{
+			"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+			"to": "English",
+			"request": "Me llamo [[T0]] y hoy te mostraré el lugar.",
+			"content": "{\"avatar.spoken_line\":\"My name is [[T0]] and I'll show you around.\"}"
+		},
+		{
+			"model": "nvidia/riva-translate-4b-instruct-v2",
+			"to": "Spanish (Español)",
+			"request": "The order ships in [[T0]] days and costs [[T1]] dollars.",
+			"content": "<s0>El pedido se envía en [[T0]] días y cuesta [[T1]] dólares.</s0>"
+		},
+		{
+			"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+			"to": "English",
+			"request": "El pedido se envía en [[T0]] días y cuesta [[T1]] dólares.",
+			"content": "{\"avatar.spoken_line\":\"The order ships in [[T0]] days and costs [[T1]] dollars.\"}"
+		},
+		{
+			"model": "nvidia/riva-translate-4b-instruct-v2",
+			"to": "Spanish (Español)",
+			"request": "I did not understand that. Could you say it another way?",
+			"content": "<s0>No entendí eso. ¿Podrías decirlo de otra manera?</s0>"
+		},
+		{
+			"model": "nvidia/nemotron-3-ultra-550b-a55b",
+			"to": "French (Français)",
+			"request": "My name is [[T0]] and I will show you around today.",
+			"content": "{\"avatar.spoken_line\":\"Je m'appelle [[T0]] et je vais vous faire visiter aujourd'hui.\"}"
+		},
+		{
+			"model": "nvidia/nemotron-3-ultra-550b-a55b",
+			"to": "French (Français)",
+			"request": "The order ships in [[T0]] days and costs [[T1]] dollars.",
+			"content": "{\"avatar.spoken_line\":\"La commande sera expédiée dans [[T0]] jours et coûtera [[T1]] dollars.\"}"
+		},
+		{
+			"model": "nvidia/nemotron-3-ultra-550b-a55b",
+			"to": "French (Français)",
+			"request": "I did not understand that. Could you say it another way?",
+			"content": "{\"avatar.spoken_line\":\"Je n'ai pas compris. Pourriez-vous reformuler ?\"}"
+		},
+		{
+			"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+			"to": "English",
+			"request": "Cliquez sur le bouton bleu pour démarrer une nouvelle conversation.",
+			"content": "{\"avatar.spoken_line\":\"Click the blue button to start a new conversation.\"}"
+		},
+		{
+			"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+			"to": "English",
+			"request": "Je n'ai pas compris. Pourriez-vous reformuler ?",
+			"content": "{\"avatar.spoken_line\":\"I didn't understand. Could you rephrase ?\"}"
+		},
+		{
+			"model": "nvidia/riva-translate-4b-instruct-v2",
+			"to": "French (Français)",
+			"request": "I did not understand that. Could you say it another way?",
+			"content": "<s0>Je n'ai pas compris. Pouvez-vous le dire d'une autre manière ?</s0>"
+		},
+		{
+			"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+			"to": "English",
+			"request": "Je n'ai pas compris. Pouvez-vous le dire d'une autre manière ?",
+			"content": "{\"avatar.spoken_line\":\"I didn't understand. Can you say it another way ?\"}"
+		},
+		{
+			"model": "nvidia/nemotron-3-ultra-550b-a55b",
+			"to": "French (Français)",
+			"request": "Click the blue button to start a new conversation.",
+			"content": "{\"avatar.spoken_line\":\"Cliquez sur le bouton bleu pour démarrer une nouvelle conversation.\"}"
+		}
+	]
+}

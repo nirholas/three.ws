@@ -2221,6 +2221,15 @@ export const limits = {
 		getLimiter('tts:speak:user', { limit: 40, window: '1 h', critical: true }).limit(userId),
 	ttsSpeakIp: (ip) =>
 		getLimiter('tts:speak:ip', { limit: 10, window: '1 h', critical: true }).limit(ip),
+	// Speak-in-language (api/tts/speak-in-language): each uncached line is a
+	// checked translation (two NIM chat calls) plus one Magpie synthesis. Sized
+	// so one visitor can walk a line through all nine languages and replay it;
+	// repeats come from the line cache but still count, which keeps the bucket
+	// simple and the cache unprobeable. Critical, as for /api/tts/speak.
+	speakLanguageUser: (userId) =>
+		getLimiter('tts:speak-language:user', { limit: 120, window: '1 h', critical: true }).limit(userId),
+	speakLanguageIp: (ip) =>
+		getLimiter('tts:speak-language:ip', { limit: 40, window: '1 h', critical: true }).limit(ip),
 	// Grok Voice realtime (api/voice/grok/session): each call mints an xAI client
 	// secret for a speech-to-speech session billed per minute against the server
 	// key. Signed-in users only; a session reconnecting inside its TTL reuses its
