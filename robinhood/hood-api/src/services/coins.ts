@@ -1,6 +1,7 @@
-import { getAddress, isAddress, type Address } from 'viem'
+import { erc20Abi, getAddress, isAddress, type Address } from 'viem'
 import { getRecentLaunches, type Launch } from 'hoodchain'
 import { cached, TTL } from '../lib/cache.js'
+import { GET_LOGS_MAX_BLOCK_RANGE } from '../lib/rpc-limits.js'
 import { ApiError } from '../lib/errors.js'
 import { pMap } from '../lib/pmap.js'
 import { SOURCE, withMeta } from '../lib/response.js'
@@ -25,7 +26,7 @@ export async function listCoins(opts: { limit?: number } = {}) {
     const latest = BigInt(chain.blockHeight)
     const msPerBlock = chain.avgBlockTimeMs ?? 100
 
-    const launches = await getRecentLaunches(client, { lookbackBlocks: COINS_LOOKBACK, chunkSize: 900_000n })
+    const launches = await getRecentLaunches(client, { lookbackBlocks: COINS_LOOKBACK, chunkSize: GET_LOGS_MAX_BLOCK_RANGE })
     // Newest first, unique by token, capped.
     const seen = new Set<string>()
     const unique: Launch[] = []
@@ -70,6 +71,37 @@ export async function listCoins(opts: { limit?: number } = {}) {
   })
 }
 
+interface TokenMeta {
+  name: string | null
+  symbol: string | null
+  decimals: string | null
+  total_supply: string | null
+}
+
+/**
+ * Reads the ERC-20 metadata straight from the chain. The Blockscout explorer
+ * sits behind a bot challenge that rejects some server networks, and name,
+ * symbol, decimals and supply do not need an indexer to answer.
+ */
+async function readTokenMetaOnChain(client: ReturnType<typeof mainnetClient>, address: Address): Promise<TokenMeta | null> {
+  const results = await client.public.multicall({
+    contracts: (['name', 'symbol', 'decimals', 'totalSupply'] as const).map((functionName) => ({
+      address,
+      abi: erc20Abi,
+      functionName,
+    })),
+    allowFailure: true,
+  })
+  const [name, symbol, decimals, totalSupply] = results
+  if (symbol?.status !== 'success' && name?.status !== 'success') return null
+  return {
+    name: name?.status === 'success' ? String(name.result) : null,
+    symbol: symbol?.status === 'success' ? String(symbol.result) : null,
+    decimals: decimals?.status === 'success' ? String(decimals.result) : null,
+    total_supply: totalSupply?.status === 'success' ? String(totalSupply.result) : null,
+  }
+}
+
 export async function getCoinDetail(addressRaw: string) {
   if (!isAddress(addressRaw)) {
     throw ApiError.badRequest(`"${addressRaw}" is not a valid contract address.`, 'invalid_address')
@@ -81,12 +113,14 @@ export async function getCoinDetail(addressRaw: string) {
     const latest = BigInt(chain.blockHeight)
     const msPerBlock = chain.avgBlockTimeMs ?? 100
 
-    const [token, counters, dex, launches] = await Promise.all([
+    const [indexedToken, counters, dex, launches] = await Promise.all([
       blockscout.getToken(address),
       blockscout.getTokenCounters(address).catch(() => null),
       getDexStats(client, address, eth).catch(() => null),
-      getRecentLaunches(client, { lookbackBlocks: 1_200_000n, chunkSize: 600_000n }).catch(() => [] as Launch[]),
+      getRecentLaunches(client, { lookbackBlocks: 1_200_000n, chunkSize: GET_LOGS_MAX_BLOCK_RANGE }).catch(() => [] as Launch[]),
     ])
+
+    const token: TokenMeta | null = indexedToken ?? (await readTokenMetaOnChain(client, address).catch(() => null))
 
     const launch = launches.find((l) => l.token.toLowerCase() === address.toLowerCase()) ?? null
     const graduated = Boolean(dex?.pool) || Boolean(launch?.pool)

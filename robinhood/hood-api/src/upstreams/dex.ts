@@ -13,6 +13,7 @@ import {
   quoteSwap,
   type HoodClient,
 } from 'hoodchain'
+import { GET_LOGS_MAX_BLOCK_RANGE } from '../lib/rpc-limits.js'
 
 /** `token0()` isn't in the SDK's minimal pool ABI (it only ships liquidity/slot0) — read it directly. */
 const poolToken0Abi = [
@@ -319,8 +320,7 @@ export async function getCandles(
 
   const latest = await client.public.getBlockNumber()
   const lookback = opts.lookbackBlocks ?? 900_000n // ~24h at 100ms blocks
-  // Public RPC's eth_getLogs range cap sits ~1.2M blocks (verified empirically); stay well under it.
-  const chunk = opts.chunkSize ?? 900_000n
+  const chunk = opts.chunkSize ?? GET_LOGS_MAX_BLOCK_RANGE
   const fromBlock = latest > lookback ? latest - lookback : 0n
 
   // Sample block timestamps at chunk boundaries and interpolate (avoids a

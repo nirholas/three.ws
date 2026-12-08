@@ -1,6 +1,7 @@
 import { type Address } from 'viem'
 import { getRecentLaunches, type Launch, type LaunchpadName } from 'hoodchain'
 import { cached, TTL } from '../lib/cache.js'
+import { GET_LOGS_MAX_BLOCK_RANGE } from '../lib/rpc-limits.js'
 import { SOURCE, withMeta } from '../lib/response.js'
 import { mainnetClient } from '../upstreams/rpc.js'
 import * as blockscout from '../upstreams/blockscout.js'
@@ -62,7 +63,7 @@ export async function getLaunches(opts: { lookbackBlocks?: bigint; launchpad?: L
     const launches = await getRecentLaunches(client, {
       lookbackBlocks: lookback,
       launchpad: opts.launchpad,
-      chunkSize: 900_000n, // public RPC's eth_getLogs range cap sits ~1.2M blocks; stay well under it
+      chunkSize: GET_LOGS_MAX_BLOCK_RANGE,
     })
     const sorted = launches.sort((a, b) => (a.blockNumber < b.blockNumber ? 1 : -1)).slice(0, limit)
     const rows = sorted.map((l) => enrich(l, latest, msPerBlock))
