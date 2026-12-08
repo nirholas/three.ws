@@ -40,6 +40,19 @@ import {
 	weldPrimitive,
 } from '@gltf-transform/functions';
 import { readFbxScene } from './fbx-header.js';
+import {
+	ENGINE_PRESETS,
+	ENGINE_IDS,
+	DEFAULT_ENGINE,
+	presetFor,
+	assetBaseName,
+	assetNames,
+	presetSummary,
+} from './gameready-presets.js';
+
+// The presets live in their own import-free module so the Forge page reads
+// the same data; re-exported here for every existing caller.
+export { ENGINE_PRESETS, ENGINE_IDS, DEFAULT_ENGINE, presetFor, assetBaseName, assetNames, presetSummary };
 
 const TRIANGLES = 4;
 
@@ -47,140 +60,6 @@ const TRIANGLES = 4;
 // hull from 120 directions keeps it at no more than 120 vertices, so at most
 // 2 * 120 - 4 = 236 triangles.
 const HULL_DIRECTIONS = 120;
-
-/**
- * The conventions each engine preset sets. Everything an engine reads
- * differently is here, and every field is checked by
- * tests/api/gameready-package.test.js.
- *
- * up / front are the axis system of the file the engine imports. units is how
- * that file maps to metres. lodRatios are the triangle ratios of each level of
- * detail relative to LOD0; lodLayout says how they are delivered. collision is
- * the convex hull convention. packing is the metal/roughness texture layout the
- * engine's standard material wants.
- */
-export const ENGINE_PRESETS = Object.freeze({
-	unity: Object.freeze({
-		id: 'unity',
-		label: 'Unity',
-		mainFormat: 'fbx',
-		fbxEngine: 'unity',
-		up: '+Y',
-		units: 'cm',
-		nameCase: 'pascal',
-		prefix: { static: '', rigged: '', material: '', texture: '' },
-		lodRatios: Object.freeze([1, 0.5, 0.25]),
-		lodLayout: 'lod-group',
-		collision: 'collider-node',
-		packing: 'metallic-smoothness',
-	}),
-	unreal: Object.freeze({
-		id: 'unreal',
-		label: 'Unreal Engine',
-		mainFormat: 'fbx',
-		fbxEngine: 'unreal',
-		up: '+Z',
-		units: 'cm',
-		nameCase: 'pascal',
-		prefix: { static: 'SM_', rigged: 'SK_', material: 'M_', texture: 'T_' },
-		lodRatios: Object.freeze([1]),
-		lodLayout: 'engine-generated',
-		collision: 'ucx',
-		packing: 'orm',
-	}),
-	godot: Object.freeze({
-		id: 'godot',
-		label: 'Godot',
-		mainFormat: 'glb',
-		fbxEngine: null,
-		up: '+Y',
-		units: 'm',
-		nameCase: 'snake',
-		prefix: { static: '', rigged: '', material: '', texture: '' },
-		lodRatios: Object.freeze([1]),
-		lodLayout: 'engine-generated',
-		collision: 'godot-convcolonly',
-		packing: 'gltf',
-	}),
-	gltf: Object.freeze({
-		id: 'gltf',
-		label: 'glTF (web, three.js, Babylon)',
-		mainFormat: 'glb',
-		fbxEngine: null,
-		up: '+Y',
-		units: 'm',
-		nameCase: 'snake',
-		prefix: { static: '', rigged: '', material: '', texture: '' },
-		lodRatios: Object.freeze([1, 0.5, 0.25]),
-		lodLayout: 'separate-files',
-		collision: 'none',
-		packing: 'gltf',
-	}),
-});
-
-export const ENGINE_IDS = Object.freeze(Object.keys(ENGINE_PRESETS));
-export const DEFAULT_ENGINE = 'unity';
-
-export function presetFor(engine) {
-	return ENGINE_PRESETS[engine] || null;
-}
-
-// ── Names ───────────────────────────────────────────────────────────────────
-
-function words(label) {
-	const ascii = String(label ?? '')
-		.normalize('NFKD')
-		.replace(/[^\x20-\x7e]/g, '');
-	return ascii.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 6);
-}
-
-/**
- * The asset's base name in the preset's case: PascalCase for Unity and Unreal
- * (the convention both engines' own sample content uses), snake_case for
- * Godot and the web. Always starts with a letter and stays short enough for
- * every engine's asset browser.
- */
-export function assetBaseName(label, engine) {
-	const preset = presetFor(engine) || ENGINE_PRESETS[DEFAULT_ENGINE];
-	let parts = words(label);
-	if (!parts.length) parts = ['model'];
-	let name = preset.nameCase === 'snake'
-		? parts.map((w) => w.toLowerCase()).join('_')
-		: parts.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('');
-	if (/^[0-9]/.test(name)) name = (preset.nameCase === 'snake' ? 'model_' : 'Model') + name;
-	return name.slice(0, 40);
-}
-
-/** Every name a package uses, derived from one base name and the preset. */
-export function assetNames(base, engine, { rigged = false } = {}) {
-	const preset = presetFor(engine) || ENGINE_PRESETS[DEFAULT_ENGINE];
-	const snake = preset.nameCase === 'snake';
-	const root = `${rigged ? preset.prefix.rigged : preset.prefix.static}${base}`;
-	const sep = '_';
-	const slot = (s) => (snake ? s.toLowerCase() : s);
-	return {
-		root,
-		lod: (i) => (preset.lodLayout === 'lod-group' && !rigged ? `${root}${sep}LOD${i}` : root),
-		lodFile: (i) => (i === 0 ? `${root}.glb` : `${root}${sep}${slot('LOD')}${i}.glb`),
-		material: (i, count) => {
-			const m = snake ? `${base}_mat` : `${preset.prefix.material}${base}${preset.prefix.material ? '' : '_Mat'}`;
-			return count > 1 && i > 0 ? `${m}${sep}${i + 1}` : m;
-		},
-		texture: (slotName, materialIndex = 0) => {
-			const owner = materialIndex > 0 ? `${base}${sep}${materialIndex + 1}` : base;
-			return `${preset.prefix.texture}${owner}${sep}${slot(slotName)}`;
-		},
-		collider: preset.collision === 'ucx'
-			? `UCX_${root}_00`
-			: preset.collision === 'godot-convcolonly'
-				? `${root}-convcolonly`
-				: preset.collision === 'collider-node'
-					? `${root}${sep}Collider`
-					: null,
-		mainFile: `${root}.${preset.mainFormat}`,
-		folder: `${base}_gameready_${preset.id}`,
-	};
-}
 
 // ── IO ──────────────────────────────────────────────────────────────────────
 
@@ -685,6 +564,9 @@ export function verifyFbx(bytes, engine, { expectedSize = null, rigged = false }
 	if (preset?.up && settings.upAxis !== preset.up) {
 		problems.push(`FBX declares up axis ${settings.upAxis}; the ${preset.label} preset writes ${preset.up}.`);
 	}
+	if (preset?.front && settings.frontAxis !== preset.front) {
+		problems.push(`FBX declares front axis ${settings.frontAxis}; the ${preset.label} preset writes ${preset.front}.`);
+	}
 	const upIndex = 'XYZ'.indexOf(settings.upAxis.slice(1));
 	const heightMetres = scene.sizeMetres && upIndex >= 0 ? scene.sizeMetres[upIndex] : null;
 	if (!scene.meshes.length) problems.push('The FBX holds no mesh geometry.');
@@ -913,8 +795,12 @@ const IMPORT_STEPS = {
 			? `${n.mainFile} imports at its real size: glTF is in metres, like Unity.`
 			: `Select ${n.mainFile}. In the Inspector, Model tab, leave Convert Units on: Unity reads the file's unit scale, so one metre in the file is one metre in the scene.`,
 		shaped.rigged
-			? 'Rig tab: choose Generic, or Humanoid if the skeleton is a humanoid one, then Apply. The Animation tab lists the clips.'
-			: `Drag ${n.mainFile} into the scene. Unity builds a LOD Group from the ${n.root}_LOD meshes on its own.`,
+			? (/\.glb$/i.test(n.mainFile)
+				? 'Drag it into the scene. glTFast keeps the skeleton and imports the clips as an Animation component on the root.'
+				: 'Rig tab: choose Generic, or Humanoid if the skeleton is a humanoid one, then Apply. The Animation tab lists the clips.')
+			: /\.glb$/i.test(n.mainFile)
+				? `Drag ${n.mainFile} into the scene. glTFast imports ${n.root}_LOD0 to ${n.root}_LOD${shaped.facts.lodTriangles.length - 1} as sibling objects and builds no LOD Group: add a LOD Group component to ${n.root} and drag each ${n.root}_LOD object into its level, or delete the levels you do not need.`
+				: `Drag ${n.mainFile} into the scene. Unity builds a LOD Group from the ${n.root}_LOD meshes on its own.`,
 		shaped.names.collider
 			? `${shaped.names.collider} is the convex collision hull. Select it, remove its Mesh Renderer, add a Mesh Collider, set its mesh to ${shaped.names.collider} and tick Convex.`
 			: shaped.rigged
@@ -927,7 +813,11 @@ const IMPORT_STEPS = {
 			: `Drag ${n.mainFile} into the Content Browser.`,
 		shaped.rigged
 			? 'In the import dialog, tick Skeletal Mesh and Import Animations, then Import.'
-			: `In the import dialog leave Generate Missing Collision off: ${shaped.names.collider ? `${shaped.names.collider} is imported as the custom convex collision.` : 'add a simple collision in the Static Mesh editor.'}`,
+			: /\.glb$/i.test(n.mainFile)
+				? (shaped.names.collider
+					? `${shaped.names.collider} is the convex collision hull, named in the UCX_ convention. If your import pipeline brings it in as a visible mesh, delete it and use the Static Mesh editor's Collision menu (Auto Convex Collision) instead.`
+					: 'Add a simple collision in the Static Mesh editor.')
+				: `In the import dialog leave Generate Missing Collision off: ${shaped.names.collider ? `${shaped.names.collider} is imported as the custom convex collision.` : 'add a simple collision in the Static Mesh editor.'}`,
 		shaped.rigged
 			? 'Unreal reads the file\'s unit scale, so the model arrives at its real size.'
 			: 'Levels of detail: open the Static Mesh editor, LOD Settings, and set Number of LODs (or enable Nanite). Unreal builds them from this mesh.',
@@ -973,7 +863,7 @@ export function buildReadme({ shaped, files, fbx = null, createdAt = new Date() 
 		if (fbx.sizeMetres) lines.push(`  FBX size: ${fbx.sizeMetres.map((v) => metres(v)).join(' x ')} along the file's X, Y and Z, measured from its geometry.`);
 		for (const problem of fbx.problems) lines.push(`  Note: ${problem}`);
 	}
-	if (preset.mainFormat === 'glb') lines.push('  GLB axes: up +Y, front +Z, metres (the glTF convention).');
+	if (/\.glb$/i.test(n.mainFile)) lines.push('  GLB axes: up +Y, front +Z, metres (the glTF convention).');
 	lines.push(`  Size: ${metres(f.size[0])} wide (X), ${metres(f.size[1])} tall (Y), ${metres(f.size[2])} deep (Z)${f.heightRequested ? `, scaled to the ${metres(f.heightRequested)} height you asked for` : ', as generated (no height was set)'}.`);
 	lines.push(`  Pivot: ${f.pivotAtBottomCentre ? 'bottom centre. The model rests on the ground plane, centred.' : 'not at the bottom centre (see the note below).'}`);
 	if (f.lodTriangles.length > 1) {
@@ -1033,7 +923,11 @@ function describeFile(path, shaped) {
 	if (/_lod\d\.glb$/i.test(path)) return 'Lighter level of detail';
 	if (/\.glb$/i.test(path)) {
 		if (shaped.rigged) return 'Skinned mesh, skeleton and animations, binary glTF';
-		return shaped.engine === 'godot' && shaped.names.collider ? 'Mesh and convex collision hull, binary glTF' : 'Mesh, binary glTF';
+		if (shaped.engine === 'gltf') return 'Mesh, binary glTF';
+		// The engine GLB (Godot, or the FBX presets' fallback) carries the
+		// in-file levels of detail and the hull, so say so.
+		const lods = f.lodTriangles.length > 1 && presetFor(shaped.engine).lodLayout === 'lod-group' ? ` with ${f.lodTriangles.length} levels of detail` : '';
+		return `${[`Mesh${lods}`, shaped.names.collider ? 'convex collision hull' : null].filter(Boolean).join(' and ')}, binary glTF`;
 	}
 	if (/MetallicSmoothness|_ORM\./.test(path)) return 'Packed metal/roughness map';
 	if (/\.(png|jpe?g)$/i.test(path)) return `Texture (also embedded in ${shaped.names.mainFile})`;
@@ -1058,14 +952,17 @@ export async function assemblePackage(shaped, { fbxBytes = null, fbxCheck = null
 		// No FBX came back. The engine GLB holds the same meshes, LODs, collider
 		// and names the FBX would have, and both Unity (with glTFast) and Unreal
 		// (Interchange, 5.1 and later) import it, so the package still holds a
-		// model, and the readme says why it is a GLB.
+		// model, and the readme says why it is a GLB and how this engine reads it.
 		mainFile = mainFile.replace(/\.fbx$/i, '.glb');
 		files.push({ path: mainFile, bytes: shaped.engineGlb });
 		const why = fbxError ? ` (${String(fbxError).replace(/[^\x20-\x7e]/g, ' ').slice(0, 200)})` : '';
+		const how = shaped.engine === 'unreal'
+			? 'Unreal 5.1 and later import it through Interchange.'
+			: 'Unity imports it with the glTFast package.';
 		packaged = {
 			...shaped,
 			names: { ...shaped.names, mainFile },
-			warnings: [...shaped.warnings, `The FBX could not be made${why}, so ${mainFile} is the model: the same meshes, levels of detail and collider in binary glTF. Unity imports it with the glTFast package; Unreal 5.1 and later import it directly.`],
+			warnings: [...shaped.warnings, `The FBX could not be made${why}, so ${mainFile} is the model: the same meshes, levels of detail and collider in binary glTF. ${how}`],
 		};
 	}
 	if (shaped.engine === 'godot') files.push({ path: mainFile, bytes: shaped.engineGlb });

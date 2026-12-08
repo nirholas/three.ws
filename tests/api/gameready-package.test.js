@@ -123,6 +123,7 @@ describe('engine presets', () => {
 		expect(p.mainFormat).toBe('fbx');
 		expect(p.fbxEngine).toBe('unity');
 		expect(p.up).toBe('+Y');
+		expect(p.front).toBe('+Z');
 		expect(p.units).toBe('cm');
 		expect(p.lodRatios).toEqual([1, 0.5, 0.25]);
 		expect(p.lodLayout).toBe('lod-group');
@@ -137,6 +138,7 @@ describe('engine presets', () => {
 		const p = ENGINE_PRESETS.unreal;
 		expect(p.fbxEngine).toBe('unreal');
 		expect(p.up).toBe('+Z');
+		expect(p.front).toBe('-Y');
 		expect(p.units).toBe('cm');
 		expect(p.lodRatios).toEqual([1]);
 		expect(p.collision).toBe('ucx');
@@ -152,7 +154,9 @@ describe('engine presets', () => {
 		expect(p.mainFormat).toBe('glb');
 		expect(p.fbxEngine).toBeNull();
 		expect(p.up).toBe('+Y');
+		expect(p.front).toBe('+Z');
 		expect(p.units).toBe('m');
+		expect(p.packing).toBe('gltf');
 		const n = assetNames('go_kart', 'godot');
 		expect([n.root, n.collider, n.material(0, 1), n.texture('BaseColor'), n.mainFile])
 			.toEqual(['go_kart', 'go_kart-convcolonly', 'go_kart_mat', 'go_kart_basecolor', 'go_kart.glb']);
@@ -160,10 +164,24 @@ describe('engine presets', () => {
 
 	it('glTF: metre GLB, LODs as separate files, no collision node', () => {
 		const p = ENGINE_PRESETS.gltf;
+		expect(p.mainFormat).toBe('glb');
+		expect(p.up).toBe('+Y');
+		expect(p.front).toBe('+Z');
+		expect(p.units).toBe('m');
+		expect(p.packing).toBe('gltf');
+		expect(p.lodRatios).toEqual([1, 0.5, 0.25]);
 		expect(p.lodLayout).toBe('separate-files');
 		expect(p.collision).toBe('none');
 		const n = assetNames('go_kart', 'gltf');
 		expect([n.lodFile(0), n.lodFile(1), n.lodFile(2), n.collider]).toEqual(['go_kart.glb', 'go_kart_lod1.glb', 'go_kart_lod2.glb', null]);
+	});
+
+	// The two FBX presets differ in both axes, not only in up: an engine that
+	// reads the right up axis but the wrong front turns the model 180 degrees.
+	it('the FBX presets differ in up and front axis, and the GLB presets keep the glTF axes', () => {
+		expect(ENGINE_PRESETS.unity.up).not.toBe(ENGINE_PRESETS.unreal.up);
+		expect(ENGINE_PRESETS.unity.front).not.toBe(ENGINE_PRESETS.unreal.front);
+		for (const id of ['godot', 'gltf']) expect([ENGINE_PRESETS[id].up, ENGINE_PRESETS[id].front, ENGINE_PRESETS[id].units]).toEqual(['+Y', '+Z', 'm']);
 	});
 
 	it('derives one safe base name per case from any label', () => {
@@ -390,6 +408,31 @@ describe('package', () => {
 		expect(pkg.readme).not.toContain('Convert Units');
 	});
 
+	// glTFast builds no LOD Group: the LOD meshes arrive as sibling objects. The
+	// readme of a Unity GLB fallback must say so, list what the GLB holds, and
+	// state its axes, instead of repeating the FBX-only promises.
+	it('Unity GLB fallback: no LOD Group promise, an honest file line, the GLB axes', async () => {
+		const shaped = await shapeGameReady(STATIC_PNG, { engine: 'unity', label: 'go kart' });
+		const pkg = await assemblePackage(shaped, { fbxError: 'no converter' });
+		expect(pkg.readme).not.toMatch(/builds a LOD Group from the .* on its own/);
+		expect(pkg.readme).toMatch(/LOD Group component/);
+		expect(pkg.readme).toMatch(/GoKart\.glb\s+Mesh with 3 levels of detail and convex collision hull, binary glTF/);
+		expect(pkg.readme).toContain('GLB axes: up +Y, front +Z, metres');
+		expect(pkg.warnings.join(' ')).toContain('glTFast');
+		expect(pkg.warnings.join(' ')).not.toContain('Unreal');
+	});
+
+	it('Unreal GLB fallback: names Interchange, not glTFast, and keeps the UCX_ hull line', async () => {
+		const shaped = await shapeGameReady(STATIC_PNG, { engine: 'unreal', label: 'go kart' });
+		const pkg = await assemblePackage(shaped, { fbxError: 'no converter' });
+		expect(pkg.mainFile).toBe('SM_GoKart.glb');
+		expect(pkg.readme).toMatch(/SM_GoKart\.glb\s+Mesh and convex collision hull, binary glTF/);
+		expect(pkg.readme).toContain('GLB axes: up +Y, front +Z, metres');
+		expect(pkg.readme).toContain('UCX_SM_GoKart_00');
+		expect(pkg.warnings.join(' ')).toContain('Interchange');
+		expect(pkg.warnings.join(' ')).not.toContain('glTFast');
+	});
+
 	it('states the rig in the readme of a rigged package', async () => {
 		const shaped = await shapeGameReady(RIGGED, { engine: 'unreal', label: 'robot' });
 		const pkg = await assemblePackage(shaped, { fbxBytes: Buffer.from('fbx') });
@@ -431,6 +474,29 @@ describe('verifyFbx', () => {
 		const r = verifyFbx(fbxFixture('tallbox-unity.fbx'), 'unreal', { expectedSize: tallBox });
 		expect(r.ok).toBe(false);
 		expect(r.problems.join(' ')).toMatch(/up axis \+Y/);
+	});
+
+	// Same up axis, opposite front: the model would face away from the camera
+	// in the engine. The check must see it, not only a wrong up axis.
+	it('flags a file whose front axis is not the preset\'s', () => {
+		const bytes = Buffer.from(fbxFixture('tallbox-unity.fbx'));
+		const name = bytes.indexOf('FrontAxisSign');
+		expect(name).toBeGreaterThan(0);
+		// P: "FrontAxisSign", "int", "Integer", "", <int32>: the value follows the
+		// empty string record ('S', length 0) and its 'I' type code.
+		const value = bytes.indexOf(Buffer.from([0x53, 0, 0, 0, 0, 0x49]), name) + 6;
+		expect(bytes.readInt32LE(value)).toBe(1);
+		bytes.writeInt32LE(-1, value);
+		const r = verifyFbx(bytes, 'unity', { expectedSize: tallBox });
+		expect(r.settings.upAxis).toBe('+Y');
+		expect(r.settings.frontAxis).toBe('-Z');
+		expect(r.ok).toBe(false);
+		expect(r.problems.join(' ')).toMatch(/front axis -Z; the Unity preset writes \+Z/);
+	});
+
+	it('reads the front axis each real export declares', () => {
+		expect(verifyFbx(fbxFixture('tallbox-unity.fbx'), 'unity').settings.frontAxis).toBe(ENGINE_PRESETS.unity.front);
+		expect(verifyFbx(fbxFixture('tallbox-unreal.fbx'), 'unreal').settings.frontAxis).toBe(ENGINE_PRESETS.unreal.front);
 	});
 
 	it('flags a size that does not match the shaped model', () => {
