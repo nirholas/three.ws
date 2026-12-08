@@ -56,6 +56,7 @@ import { attachViewerGuard, noteViewerModel } from '../forge-viewer/viewer-guard
 import { attachViewerControls, homePolarFor } from '../forge-viewer/viewer-controls.js';
 import { promptFromQuery } from '../forge-entry-handoff.js';
 import { PAGE_DEFAULT_ENGINE, PAGE_DEFAULT_TIER, PAGE_DEFAULT_ASPECT, controlStateFor, honoredRequest } from '../forge-control-state.js';
+import { directorEnabled } from '../forge-director-pref.js';
 ensureStateKitStyles();
 //
 // Drives /api/forge. Three paths share one polling loop:
@@ -1573,7 +1574,8 @@ function composeJobBody({ prompt, imageUrls, skipValidation, payment }) {
 	const body = honoredRequest(
 		Array.isArray(imageUrls) && imageUrls.length
 			? { image_urls: imageUrls, prompt: prompt || undefined, ...base }
-			: { prompt, aspect_ratio: aspectRatio, ...base },
+			: // The art-director switch beside Enhance (src/forge-director-pref.js).
+			  { prompt, aspect_ratio: aspectRatio, director: directorEnabled(), ...base },
 	);
 	// What this maker said they are building for, remembered from an earlier
 	// model. Absent until they answer once; the server ignores an unknown value.

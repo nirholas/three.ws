@@ -140,6 +140,11 @@ describe('the art-director switch', () => {
 		expect(src).toMatch(/director:\s*directorEnabled\(\)/);
 		expect(src).not.toMatch(/aspect_ratio: aspectRatio, director: true/);
 	});
+
+	it('Forge Studio, which loads the same switch, honors it too', () => {
+		const src = readFileSync(join(process.cwd(), 'src/forge-studio/forge.js'), 'utf8');
+		expect(src).toMatch(/director:\s*directorEnabled\(\)/);
+	});
 });
 
 describe('directorEnabled', () => {
