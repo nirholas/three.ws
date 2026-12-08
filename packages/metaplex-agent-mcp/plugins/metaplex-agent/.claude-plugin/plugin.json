@@ -1,6 +1,6 @@
 {
   "name": "metaplex-agent",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Mint and register AI agents in the Metaplex Agent Registry on Solana through an MCP server.",
   "author": {
     "name": "nirholas"

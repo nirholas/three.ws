@@ -15,7 +15,7 @@
   "type": "module",
   "bin": { "three-ws": "./bin/three-ws.js" },
   "files": ["bin", "README.md", "LICENSE"],
-  "dependencies": { "@three-ws/cli": "0.1.1" },
+  "dependencies": { "@three-ws/cli": "0.1.2" },
   "engines": { "node": ">=20.18" },
   "publishConfig": { "access": "public" }
 }

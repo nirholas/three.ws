@@ -1,6 +1,6 @@
 {
 	"name": "@three-ws/onchain-agent-wallets",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"mcpName": "io.github.nirholas/onchain-agent-wallets",
 	"description": "Give an AI agent a real Solana wallet without giving it your money. The agent gets a spending allowance the SPL Token program enforces on-chain, plus guardrails (per-tx cap, daily cap, recipient and host allowlists, expiry, kill switch), x402 payments, and a one-call on-chain deploy. Custody never leaves your wallet: you can revoke or withdraw at any moment, and the agent can never spend past the delegated ceiling.",
 	"type": "module",
@@ -63,7 +63,7 @@
 		"@solana/kit": "^8.6.0",
 		"@solana/spl-token": "^0.4.15",
 		"@solana/web3.js": "^1.98.4",
-		"@three-ws/metaplex-agent-mcp": "^0.1.2",
+		"@three-ws/metaplex-agent-mcp": "^0.2.1",
 		"@x402/core": "^2.14.0",
 		"@x402/fetch": "^2.14.0",
 		"@x402/svm": "^2.14.0",

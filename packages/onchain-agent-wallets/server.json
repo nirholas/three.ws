@@ -17,12 +17,12 @@
 		"url": "https://github.com/nirholas/onchain-agent-wallets",
 		"source": "github"
 	},
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"packages": [
 		{
 			"registryType": "npm",
 			"identifier": "@three-ws/onchain-agent-wallets",
-			"version": "0.1.1",
+			"version": "0.1.2",
 			"runtimeHint": "npx",
 			"transport": {
 				"type": "stdio"
