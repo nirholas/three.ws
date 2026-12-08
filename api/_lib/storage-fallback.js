@@ -73,9 +73,11 @@ function metadataFrom(headers) {
 	return out;
 }
 
-/** Store an object, overwriting any previous copy under the same key. */
-export async function fallbackPut({ key, body, contentType, metadata = {} }) {
+/** Store an object, overwriting any previous copy under the same key. A
+ * contentMd5 (base64) makes GCS verify the received bytes and refuse a mismatch. */
+export async function fallbackPut({ key, body, contentType, metadata = {}, contentMd5 = null }) {
 	const headers = { 'content-type': contentType || 'application/octet-stream' };
+	if (contentMd5) headers['content-md5'] = contentMd5;
 	for (const [k, v] of Object.entries(metadata || {})) {
 		if (v != null) headers[`x-goog-meta-${k.toLowerCase()}`] = String(v);
 	}

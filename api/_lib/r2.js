@@ -9,6 +9,7 @@ import {
 	CopyObjectCommand,
 	ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
+import { createHash } from 'node:crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from './env.js';
 import {
@@ -408,7 +409,14 @@ export async function deleteObject(key) {
 	}
 }
 
-export async function putObject({ key, body, contentType, metadata = {} }) {
+// verify: true sends the body's MD5 as Content-MD5. R2 and the GCS fallback
+// both recompute it on receipt and refuse a mismatched write (S3 BadDigest, GCS
+// 400), so a write that resolves is one whose bytes storage checked. Forge
+// asks for it on every finished model (forge-store.js copyToBucket): a job is
+// not done until its file is verifiably in our own storage. Needs the body in
+// memory (a Buffer, Uint8Array or string); a stream is sent unverified.
+export async function putObject({ key, body, contentType, metadata = {}, verify = false }) {
+	const contentMd5 = verify ? bodyMd5(body) : undefined;
 	try {
 		await r2.send(
 			new PutObjectCommand({
@@ -417,13 +425,19 @@ export async function putObject({ key, body, contentType, metadata = {} }) {
 				Body: body,
 				ContentType: contentType,
 				Metadata: metadata,
+				...(contentMd5 ? { ContentMD5: contentMd5 } : {}),
 			}),
 		);
 	} catch (err) {
 		if (!writeFallsBack(err)) throw err;
-		await fallbackPut({ key, body, contentType, metadata });
+		await fallbackPut({ key, body, contentType, metadata, contentMd5 });
 		noteFallback('put', key, err);
 	}
+}
+
+function bodyMd5(body) {
+	if (!(Buffer.isBuffer(body) || body instanceof Uint8Array || typeof body === 'string')) return undefined;
+	return createHash('md5').update(body).digest('base64');
 }
 
 // Server-side object copy (no download/re-upload). Used by avatar forks to
