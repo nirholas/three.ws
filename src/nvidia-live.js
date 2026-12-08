@@ -276,6 +276,7 @@ function renderMethodology(root, stats) {
 		['Cadence', m.cadence],
 		['Latency', m.latency],
 		['Jobs', m.jobs],
+		['Platform runs', m.job_counting?.background],
 		['GPU split', m.gpu_split],
 		['Empty windows', m.empty],
 		['End to end', m.end_to_end],
@@ -311,13 +312,21 @@ function probeRows(stats) {
 	});
 }
 
+// The platform's own showcase runs on the lane, kept out of the success rate
+// beside it (JOB_COUNTING.background in the methodology).
+function backgroundNote(bg) {
+	if (!bg || !(bg.done + bg.failed)) return null;
+	return el('span', { class: 'nvl-muted nvl-bg', text: `plus ${bg.done + bg.failed} platform runs, not counted` });
+}
+
 function jobRows(stats) {
 	return stats.lanes.filter((l) => l.jobs).map((l) => {
 		const cells = ['7d', '30d'].flatMap((w) => {
 			const j = l.jobs[w];
-			if (!j.done && !j.failed) return [el('td', { colspan: 3, class: 'nvl-muted', text: j.note })];
+			const bg = backgroundNote(j.background);
+			if (!j.done && !j.failed) return [el('td', { colspan: 3, class: 'nvl-muted' }, j.note, bg)];
 			return [
-				el('td', { text: `${j.done} done, ${j.failed} failed (${pct(j.success_pct)})` }),
+				el('td', {}, `${j.done} done, ${j.failed} failed (${pct(j.success_pct)})`, bg),
 				el('td', { text: `${formatMs(j.p50_ms)} / ${formatMs(j.p95_ms)}` }),
 				el('td', { text: j.gpu_measured ? `${formatMs(j.gpu_p50_ms)} / ${formatMs(j.gpu_p95_ms)} (${j.gpu_measured})` : '-' }),
 			];

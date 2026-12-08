@@ -81,3 +81,31 @@ Every failure message points back to this page and says the owner's yes is requi
 ```bash
 npx vitest run tests/api/forge-protected-lanes.test.js
 ```
+
+## Background jobs yield to people, 2026-12-08
+
+Background generation is work the platform starts for itself: the showcase seed cron ([api/cron/forge-seed-cron.js](../../api/cron/forge-seed-cron.js)) and its vision judge ([api/cron/forge-seed-vision-cron.js](../../api/cron/forge-seed-vision-cron.js)), plus two CPU-only crons (thumbnail backfill, web variants). The seed cron shares the reference-image rung and the single-L4 `trellis_selfhost` GPU with people. At one tick a minute it could attempt 60 jobs an hour, against a rung that paces about 80 images an hour (one every 45 seconds) and a GPU that finishes about 21 jobs an hour (p50 168 seconds, measured 2026-12-08).
+
+What holds it back, all in [api/_lib/forge-background-budget.js](../../api/_lib/forge-background-budget.js):
+
+- **People first.** A background job starts only when nobody is in the reference line, nobody was refused at the reference step or a lane submit in the newest three five-minute buckets, and no person's job is generating. An unreadable signal counts as busy.
+- **An hourly share.** `FORGE_BACKGROUND_SHARE` (default 0.2, at most 0.5) of each shared resource per clock hour: 16 reference images, 4 GPU jobs and 120 judge calls at the defaults. GPU and judge capacity come from `FORGE_GPU_JOBS_PER_HOUR` (21) and `FORGE_LLM_CALLS_PER_HOUR` (600); the reference capacity is read from the line's live pace. The reference share is zero while the image ladder has one healthy rung or none.
+- **Stated waits are honoured.** A 503 `forge_yielding` or a 429 with `retry_after` holds that resource for the stated time (capped at an hour). It ends the tick's batch and is not counted as a circuit failure, so nothing retries into a wait.
+- **One switch.** `FORGE_BACKGROUND=off` holds all four crons on their next tick, no redeploy needed (`gcloud run services update three-ws-api --region us-central1 --update-env-vars FORGE_BACKGROUND=off`). The seed cron keeps polling and rigging jobs it already started. The daily smoke run is not background work under this switch: it is the lanes' health check.
+- **Health says which.** `GET /api/forge?health=1` carries `background.state` (`on`, `off` or `yielding`), the reasons, and each resource's `used` and `limit` for the hour. It never moves the overall verdict.
+- **Kept out of the lane numbers.** `/api/nvidia/stats` (and so `npm run forge:lanes`) counts only people's jobs in `done`, `failed`, `success_pct` and the latency percentiles. Rows marked `internal` (seed token, no person behind them) show as `background.done` and `background.failed` per window ([forge-job-rates.js](../../api/_lib/forge-job-rates.js), `JOB_COUNTING.background`).
+- **A slower schedule.** Both seed crons run `*/5 * * * *` in `vercel.json` (from every minute), which takes effect at the next deploy.
+
+The size of the stats change on production was not measured on this date. Read it with this query, then re-run `npm run forge:lanes -- --check` after the deploy:
+
+```sql
+select backend, internal is true as background,
+  count(*) filter (where status = 'done') as done,
+  count(*) filter (where status = 'failed') as failed
+from forge_creations
+where created_at > now() - interval '7 days' and source is distinct from 'smoke'
+  and backend in ('trellis_selfhost', 'trellis_nvcf', 'triposg')
+group by 1, 2 order by 1, 2;
+```
+
+Tests: [tests/api/forge-background-budget.test.js](../../tests/api/forge-background-budget.test.js) (the budget, the stated wait, the switch on all four crons) and [tests/api/forge-smoke-tagging.test.js](../../tests/api/forge-smoke-tagging.test.js) (background rows counted apart in the lane stats).

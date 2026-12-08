@@ -320,6 +320,16 @@ with no redeploy):
 | `SEED_CRON_VISION` | off | Legacy: runs stage 2 inline in the seed cron. Ignored while `SEED_VISION_PHASE` is on |
 | `SEED_CRON_VISION_MS` | 20,000 | Budget for the legacy inline stage 2 |
 | `SEED_CRON_RIG` | **on** | Auto-rigs accepted avatars before publishing (`0` to publish static). Only shapes `riggableShape()` accepts are sent |
+| `FORGE_BACKGROUND` | on | `off` holds the seed and vision crons (and the thumbnail and web-variant crons) on their next tick; jobs already started are still polled and rigged |
+| `FORGE_BACKGROUND_SHARE` | 0.2 (max 0.5) | Share of each shared resource (reference images, GPU jobs, judge calls) background work may use per clock hour; the reference share is 0 on the last image rung |
+| `FORGE_GPU_JOBS_PER_HOUR` | 21 | Jobs the self-hosted 3D GPU finishes per hour, the base of the GPU share |
+| `FORGE_LLM_CALLS_PER_HOUR` | 600 | Judge calls per hour, the base of the vision cron's share (two calls per asset) |
+
+Both crons yield to people before any of this: a seed starts only when nobody is
+in the reference line, nobody was refused in the last few minutes and no
+person's job is generating, and a stated wait (`forge_yielding`, or a 429 with
+`retry_after`) is honoured, never retried into. Rules and the measured capacity:
+[ops/forge-protected-lanes.md](ops/forge-protected-lanes.md#background-jobs-yield-to-people-2026-12-08).
 
 ### The vision phase: stage 2 in a cron of its own
 
