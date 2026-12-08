@@ -1167,17 +1167,58 @@ async function probeFleet(opts) {
 	const r = await runCommand(['gcloud', 'run', 'services', 'list', `--project=${opts.project}`, '--region=us-central1', '--format=json'], { timeoutMs: 180000 });
 	if (r.code !== 0) return { status: 'error', note: tail(r.stderr, 3) };
 	const services = JSON.parse(r.stdout || '[]');
-	const notReady = [];
+	const findings = fleetFindings(services);
+	const notReady = findings.reduce((n, f) => n + f.count, 0);
+	if (!notReady) return { status: 'ok', note: `${services.length} services, all Ready` };
+	return { status: 'findings', note: `${notReady}/${services.length} not Ready`, findings };
+}
+
+const GPU_QUOTA_RE = /quota exceeded for total allowable count of gpus/i;
+
+/**
+ * Turn `gcloud run services list` into fleet findings. A service whose revision
+ * cannot start because the project's GPU quota is spoken for is not a crash:
+ * switched off (ingress internal, the essentials-only plan's off switch) it is
+ * an owner decision to bring back; still public it is a capacity action. Every
+ * other not-Ready service is a failing revision to investigate.
+ */
+export function fleetFindings(services) {
+	const parked = [];
+	const starved = [];
+	const failing = [];
 	for (const s of services) {
 		const name = s.metadata?.name || '?';
 		const ready = (s.status?.conditions || []).find((c) => c.type === 'Ready');
-		if (ready && ready.status !== 'True') notReady.push(`${name}: ${(ready.message || ready.reason || 'not ready').slice(0, 160)}`);
+		if (!ready || ready.status === 'True') continue;
+		const message = (ready.message || ready.reason || 'not ready').slice(0, 160);
+		const line = { name, text: `${name}: ${message}` };
+		if (!GPU_QUOTA_RE.test(message)) failing.push(line);
+		else if (s.metadata?.annotations?.['run.googleapis.com/ingress'] === 'internal') parked.push(line);
+		else starved.push(line);
 	}
-	if (!notReady.length) return { status: 'ok', note: `${services.length} services, all Ready` };
-	return { status: 'findings', note: `${notReady.length}/${services.length} not Ready`, findings: [deepFinding('fleet', 'investigate', `${notReady.length} Cloud Run service(s) not Ready`, {
-		count: notReady.length, services: notReady.map((l) => l.split(':')[0]), sample: notReady.join('\n'),
-		action: 'The latest revision is failing while an older one may still serve. gcloud run revisions list --service <name> --region us-central1, then npm run logs -- -s <name> --errors --since 6h for the crash reason. Rollback: docs/ops/gcp-production.md.',
-	})] };
+	const finding = (cls, title, lines, action, severity) => ({
+		...deepFinding('fleet', cls, title, {
+			count: lines.length,
+			services: lines.map((l) => l.name),
+			sample: lines.map((l) => l.text).join('\n'),
+			action,
+		}),
+		...(severity ? { severity } : {}),
+	});
+	const out = [];
+	if (failing.length) {
+		out.push(finding('investigate', `${failing.length} Cloud Run service(s) not Ready`, failing,
+			'The latest revision is failing while an older one may still serve. gcloud run revisions list --service <name> --region us-central1, then npm run logs -- -s <name> --errors --since 6h for the crash reason. Rollback: docs/ops/gcp-production.md.'));
+	}
+	if (starved.length) {
+		out.push(finding('env-action', `${starved.length} public GPU service(s) cannot start: GPU quota spoken for`, starved,
+			'These still take traffic but no revision can get a GPU in us-central1. npm run gpu shows which region has unpinned GPUs and the command to move or free one. Fleet map: docs/ops/gcp-credits-plan.md.'));
+	}
+	if (parked.length) {
+		out.push(finding('owner', `${parked.length} switched-off GPU service(s) waiting on GPU quota`, parked,
+			'Switched off on purpose (ingress internal under the essentials-only cost plan), so nothing is served through them; a revision cannot start until GPU quota frees. Bringing one back is an owner decision: npm run gpu for capacity, then restore its ingress.', 'WARNING'));
+	}
+	return out;
 }
 
 async function probePages() {

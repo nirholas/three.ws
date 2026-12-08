@@ -2,7 +2,7 @@
 // added to KNOWN_SIGNATURES should get a case here: the monitor learning a
 // benign pattern must never silently swallow a genuine fault that shares text.
 import { describe, expect, it } from 'vitest';
-import { buildFindings, classify, logCoverage, readLogs, summarizePageCheckFailure } from '../scripts/gcp-triage.mjs';
+import { buildFindings, classify, fleetFindings, logCoverage, readLogs, summarizePageCheckFailure } from '../scripts/gcp-triage.mjs';
 
 describe('gcp-triage classify', () => {
 	it('classifies the Colyseus stale-seat refusal as self-healing', () => {
@@ -480,3 +480,44 @@ describe('buildFindings groups a JSON payload regardless of key order', () => {
 		expect(findings[0].count).toBe(3);
 	});
 });
+
+// Every deep sweep on 2026-12-08 reported model-hunyuan3d, model-hunyuan3d-21,
+// model-text2motion and model-triposr as "latest revision is failing,
+// investigate". All four are switched off (ingress internal under the
+// essentials-only plan) and simply cannot start a GPU revision while the
+// project's GPU quota is spoken for. Reading the investigate class every sweep
+// trains the reader to skip the one fleet line that would name a real crash.
+describe('fleetFindings', () => {
+	const svc = (name, message, ingress = 'all') => ({
+		metadata: { name, annotations: { 'run.googleapis.com/ingress': ingress } },
+		status: { conditions: [{ type: 'Ready', status: message ? 'False' : 'True', message }] },
+	});
+	const GPU = 'Quota exceeded for total allowable count of GPUs per project per region.';
+
+	it('reports nothing when every service is Ready', () => {
+		expect(fleetFindings([svc('three-ws-api')])).toEqual([]);
+	});
+
+	it('does not ask anyone to investigate a switched-off service waiting on GPU quota', () => {
+		const out = fleetFindings([svc('model-triposr', GPU, 'internal'), svc('model-text2motion', GPU, 'internal')]);
+		expect(out).toHaveLength(1);
+		expect(out[0].class).toBe('owner');
+		expect(out[0].severity).toBe('WARNING');
+		expect(out[0].services).toEqual(['model-triposr', 'model-text2motion']);
+		expect(out[0].action).toMatch(/switched off/i);
+	});
+
+	it('treats a public service starved of GPU quota as a capacity action', () => {
+		const out = fleetFindings([svc('model-hunyuan3d', GPU, 'all')]);
+		expect(out[0].class).toBe('env-action');
+		expect(out[0].action).toMatch(/npm run gpu/);
+	});
+
+	it('still asks for investigation of any other failing revision', () => {
+		const out = fleetFindings([svc('model-triposr', GPU, 'internal'), svc('three-ws-api', 'Container failed to start.')]);
+		const inv = out.find((f) => f.class === 'investigate');
+		expect(inv.services).toEqual(['three-ws-api']);
+		expect(inv.sample).toContain('Container failed to start');
+	});
+});
+
