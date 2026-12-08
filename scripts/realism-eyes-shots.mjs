@@ -75,6 +75,10 @@ for (const variant of variants) {
 		const px = await page.evaluate(
 			async ([w, h, deg, blinkWeight]) => {
 				const viewer = window.VIEWER.app.viewer;
+				// A gesture or clip that started after the first freeze (the agent's
+				// load-start gesture lands seconds after load) would pose this angle
+				// differently from the same angle of the other variant.
+				window.__viewerBench.freeze();
 				let eyes = null;
 				viewer.content.traverse((o) => {
 					// Skinned bounding spheres come from the bind pose and cull the avatar
@@ -85,6 +89,10 @@ for (const variant of variants) {
 						eyes.push(o);
 					}
 					if (o.isMesh && o.morphTargetDictionary) {
+						// freeze() stops the motion but keeps the morph weights it caught:
+						// look-at gaze (eyeLook*), squint and idle expression differ from
+						// page to page, so every variant starts from the neutral face.
+						o.morphTargetInfluences.fill(0);
 						for (const k of ['eyeBlinkLeft', 'eyeBlinkRight']) {
 							const i = o.morphTargetDictionary[k];
 							if (i !== undefined) o.morphTargetInfluences[i] = blinkWeight;
@@ -115,17 +123,24 @@ for (const variant of variants) {
 				const bb = boxOf(eyes[0]);
 				let lo = Infinity;
 				let hi = -Infinity;
+				let yLo = Infinity;
+				let yHi = -Infinity;
 				for (const x of [bb.min.x, bb.max.x]) {
 					for (const y of [bb.min.y, bb.max.y]) {
 						for (const z of [bb.min.z, bb.max.z]) {
 							const w = tmp.set(x, y, z).applyMatrix4(eyes[0].matrixWorld);
 							lo = Math.min(lo, w.x);
 							hi = Math.max(hi, w.x);
+							yLo = Math.min(yLo, w.y);
+							yHi = Math.max(yHi, w.y);
 						}
 					}
 				}
 				const eyeWidth = hi - lo;
-				const span = eyes.length > 1 ? eyeWidth * 4.2 : eyeWidth * 2.2;
+				// The parametric and MHR templates keep both eyeballs in one mesh
+				// (wider than tall); frame that pair as tightly as two eye meshes.
+				const pairMesh = eyes.length === 1 && eyeWidth > 1.8 * (yHi - yLo);
+				const span = eyes.length > 1 ? eyeWidth * 4.2 : pairMesh ? eyeWidth * 1.6 : eyeWidth * 2.2;
 				const dist = (span / 2 / 1.6) / Math.tan((10 * Math.PI) / 180);
 				const cam = viewer.activeCamera;
 				const a = (deg * Math.PI) / 180;
