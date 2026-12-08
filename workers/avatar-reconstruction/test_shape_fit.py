@@ -315,9 +315,10 @@ def test_vertex_count_order_skin_weights_and_targets_survive(glb, template):
             glb_ops._read_accessor(glb, glb.binary_blob(), glb_ops._mesh_prim(glb, mesh).indices),
             glb_ops._read_accessor(template, template.binary_blob(), glb_ops._mesh_prim(template, mesh).indices))
     head_a, head_b = glb_ops._find_head_prim(glb), glb_ops._find_head_prim(template)
-    assert len(head_a.targets) == len(head_b.targets) == 69
+    assert len(head_a.targets) == len(head_b.targets)
     names = next(m for m in glb.meshes if m.name == "Head").extras["targetNames"]
     assert names == next(m for m in template.meshes if m.name == "Head").extras["targetNames"]
+    assert {"jawOpen", "eyeBlinkLeft", "viseme_aa", "viseme_sil"} <= set(names)
     a = glb_ops._read_accessor(glb, glb.binary_blob(), head_a.targets[0]["POSITION"])
     b = glb_ops._read_accessor(template, template.binary_blob(), head_b.targets[0]["POSITION"])
     np.testing.assert_array_equal(a, b)
@@ -578,5 +579,6 @@ def test_job_with_a_shape_fit_keeps_the_rig_and_the_vertex_contract(monkeypatch,
     assert head.shape == t_head.shape
     np.testing.assert_array_equal(faces, t_faces)
     names = next(m for m in glb.meshes if m.name == "Head").extras["targetNames"]
-    assert len(names) == len(glb_ops._find_head_prim(glb).targets) == 69
+    assert names == next(m for m in template.meshes if m.name == "Head").extras["targetNames"]
+    assert len(names) == len(glb_ops._find_head_prim(glb).targets)
     assert [glb.nodes[j].name for j in glb.skins[0].joints] == glb_ops.template_info(glb)["skinJoints"]
