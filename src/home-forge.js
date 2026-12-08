@@ -61,6 +61,14 @@ import {
 // only once a generation is running, fails over across CDNs, and registers the
 // meshopt decoder that every Forge GLB needs.
 import { ensureModelViewer } from './shared/model-viewer-loader.js';
+import {
+	HOME_INFLIGHT_KEY,
+	createInflightStore,
+	keepsInflight,
+	newIdempotencyKey,
+	postGenerationOnce,
+	stillBeingMadeError,
+} from './forge-inflight.js';
 
 const POLL_INTERVAL_MS = 2500;
 // Max-tier texture bakes legitimately run past 10 minutes at full quality; the
@@ -77,6 +85,15 @@ const HISTORY_MAX = 6;
 // Cumulative models forged on this device, driving the sparse milestone nudge
 // (src/forge-milestones.js). Distinct from HISTORY_KEY, which is capped at 6.
 const COUNT_KEY = 'forge:home:count';
+
+// The one run this chamber is waiting on, written before its POST and dropped
+// when it ends (src/forge-inflight.js). A reload, a closed tab or a dropped
+// connection picks the same job back up instead of losing it, and a Try again
+// joins the request already sent instead of starting a second generation.
+const NO_STORAGE = { getItem: () => null, setItem() {}, removeItem() {} };
+const inflightStore = createInflightStore({ storage: entryStorage() || NO_STORAGE, key: HOME_INFLIGHT_KEY });
+// The phrase the inflight copy uses for where to come back to.
+const COME_BACK = 'this page';
 
 // Increment and return the device's lifetime forge count. Fail-open: a blocked
 // or full localStorage just means no milestone this time, never a broken forge.
@@ -234,10 +251,12 @@ function setWarming(job) {
 	els.warming.hidden = false;
 }
 
-function startElapsed() {
-	const t0 = performance.now();
+// `sinceMs` is how long the run has already been going (a resumed run counts
+// from when it started, not from the reload).
+function startElapsed(sinceMs = 0) {
+	const t0 = performance.now() - Math.max(0, sinceMs);
 	stopElapsed();
-	els.elapsed.textContent = '0s';
+	els.elapsed.textContent = `${Math.round(Math.max(0, sinceMs) / 1000)}s`;
 	elapsedTimer = setInterval(() => {
 		els.elapsed.textContent = `${Math.round((performance.now() - t0) / 1000)}s`;
 	}, 1000);
@@ -558,7 +577,10 @@ function downscaleDataUrl(src, size) {
 // pay-per-use proof) is attached for a non-holder's High generation.
 const DEFAULT_CFG = { tier: 'standard', path: 'image', backend: null, aspect_ratio: '1:1' };
 
-async function startJob(prompt, { config = DEFAULT_CFG, headers, payment } = {}) {
+async function startJob(prompt, { config = DEFAULT_CFG, headers, payment, resume = null } = {}) {
+	// A resumed run resends its saved request under its saved key, so the server
+	// answers with the job the first POST started.
+	if (resume?.body && resume.key) return sendJob(prompt, resume.body, resume.key, headers);
 	const body = {
 		prompt,
 		aspect_ratio: config.aspect_ratio || '1:1',
@@ -578,13 +600,26 @@ async function startJob(prompt, { config = DEFAULT_CFG, headers, payment } = {})
 		body.payment_id = payment.payment_id;
 		body.ref_id = payment.ref_id;
 	}
-	const res = await fetch('/api/forge', {
-		method: 'POST',
+	// The same request already on record (a Try again after a lost connection)
+	// goes out under its first key and joins that job.
+	const key = inflightStore.matching(body)?.key || newIdempotencyKey();
+	inflightStore.beginSubmit({ key, body, label: prompt });
+	return sendJob(prompt, body, key, headers);
+}
+
+async function sendJob(prompt, body, key, headers) {
+	const { res, data } = await postGenerationOnce({
+		url: '/api/forge',
+		body,
+		key,
 		headers: headers || { 'content-type': 'application/json', ...CLIENT_HEADERS },
-		body: JSON.stringify(body),
+		page: COME_BACK,
+		isCancelled: () => pollAbort,
 	});
-	const data = await res.json().catch(() => ({}));
-	if (res.ok) return data;
+	if (res.ok) {
+		inflightStore.attachJob(data, { label: prompt });
+		return data;
+	}
 	// Every refusal gets the copy /forge shows for its code (throttle, daily
 	// limit, outage, the High $THREE gate), with the server's wait attached.
 	const err = forgeErrorFromResponse(res.status, data, {
@@ -629,9 +664,14 @@ async function pollUntilDone(jobId, seq) {
 				if (err?.kind !== 'transport') throw err;
 				if (!offlineSince) offlineSince = runNow();
 				if (runNow() - offlineSince > POLL_TRANSPORT_GRACE_MS) {
-					throw forgeCopyError(
-						'Lost the connection',
-						'Lost the connection to the generator. Your model is still being built and will keep going. Reload to pick it back up.',
+					// The record is kept (keepsInflight), so the reload this asks for
+					// really does pick the job back up.
+					throw Object.assign(
+						forgeCopyError(
+							'Lost the connection',
+							'Lost the connection to the generator. Your model is still being built and will keep going. Reload to pick it back up.',
+						),
+						{ kind: 'transport_lost' },
 					);
 				}
 				backoffMs = nextBackoff(backoffMs, POLL_MAX_BACKOFF_MS);
@@ -666,7 +706,9 @@ async function pollUntilDone(jobId, seq) {
 		setWarming(null);
 	}
 	if (pollAbort || seq !== runSeq) return null;
-	throw forgeCopyError('That took too long', 'Generation timed out. Try a simpler, single-subject prompt.');
+	// The page stopped waiting, the server did not: the job can still land, so
+	// this says so (as /forge does) and keeps the record for Try again or a reload.
+	throw stillBeingMadeError(COME_BACK);
 }
 
 function sceneLinkFor(glbUrl, prompt) {
@@ -814,7 +856,9 @@ function showResult(glbUrl, prompt, { fromHistory = false, creationId = '' } = {
 	}
 }
 
-async function run(prompt, { payment } = {}) {
+// `resume` is a saved inflight record (resumeInflight): the run picks that job
+// back up instead of starting a new one.
+async function run(prompt, { payment, resume = null } = {}) {
 	if (busy) return;
 	closeEmbed();
 	lastPrompt = prompt;
@@ -826,7 +870,9 @@ async function run(prompt, { payment } = {}) {
 	const account = await accountState();
 	if (busy) return;
 	if (account === 'out') {
-		showSignIn();
+		// A saved run stays on record for when the visitor signs back in; nothing
+		// is polled or resent signed out.
+		if (!resume) showSignIn();
 		return;
 	}
 
@@ -838,7 +884,9 @@ async function run(prompt, { payment } = {}) {
 	let config = DEFAULT_CFG;
 	let headers = { 'content-type': 'application/json', ...CLIENT_HEADERS };
 	if (controls) {
-		if (payment) {
+		// A settled proof, or a resumed run (its request already cleared the gate),
+		// only needs its headers.
+		if (payment || resume) {
 			headers = await controls.buildHeaders({ 'content-type': 'application/json' });
 		} else {
 			const gate = await controls.beforeSubmit({ 'content-type': 'application/json' });
@@ -855,14 +903,16 @@ async function run(prompt, { payment } = {}) {
 	setStep('finish', 'pending');
 	els.preview.classList.remove('is-on');
 	els.preview.innerHTML = '';
-	startElapsed();
+	startElapsed(resume ? Date.now() - resume.startedAt : 0);
 	showState('generating');
 	// Fetch the viewer in parallel with the job — a failure surfaces only if a
 	// model actually arrives.
 	const viewerLoad = ensureModelViewer().catch((err) => err);
 
 	try {
-		const job = await startJob(prompt, { config, headers, payment });
+		const job = resume?.jobId
+			? { job_id: resume.jobId, creation_id: resume.creationId, preview_image_url: resume.previewImageUrl }
+			: await startJob(prompt, { config, headers, payment, resume });
 		if (seq !== runSeq) return; // cancelled while the POST was in flight
 
 		if (job.preview_image_url) {
@@ -893,11 +943,15 @@ async function run(prompt, { payment } = {}) {
 				'Your model finished, but the 3D viewer could not load. Check your connection or ad blocker and try again.',
 			);
 		}
+		inflightStore.clear();
 		// The initial POST always carries the persisted creation id; the async
 		// poll result may not, so prefer the job's id and fall back to done's.
 		showResult(done.glb_url, prompt, { creationId: job.creation_id || done.creation_id || '' });
 		return 'delivered';
 	} catch (err) {
+		// A run that may still be alive on the server keeps its record; any other
+		// ending lets it go.
+		if (!pollAbort && seq === runSeq && !keepsInflight(err)) inflightStore.clear();
 		if (!pollAbort && seq === runSeq) {
 			// A refused reused proof is replaced by a fresh payment right away, so
 			// there is nothing to show; any other failure is explained.
@@ -911,8 +965,27 @@ async function run(prompt, { payment } = {}) {
 	}
 }
 
+// Pick up the run this chamber was waiting on before a reload, a closed tab or
+// a lost connection. Returns false when there is none.
+function resumeInflight() {
+	const rec = inflightStore.read();
+	if (!rec) return false;
+	const prompt = String(rec.label || rec.body?.prompt || '').trim();
+	if (prompt) {
+		els.prompt.value = prompt;
+		autoGrow();
+	}
+	els.chamber.querySelectorAll('.reveal').forEach((el) => el.classList.add('vis'));
+	els.chamber.classList.add('vis');
+	run(prompt, { resume: rec });
+	return true;
+}
+
+// Cancel, Make another, or Back to the prompt: stop watching and forget the run
+// (a job already started still finishes into My creations).
 function reset() {
 	pollAbort = true;
+	inflightStore.clear();
 	stopElapsed();
 	setBusy(false);
 	closeEmbed();
@@ -1262,6 +1335,9 @@ function boot() {
 	els.cancel.addEventListener('click', reset);
 	els.again.addEventListener('click', reset);
 	els.retry.addEventListener('click', () => {
+		// A run still on record (a lost connection, a long run) is picked back up,
+		// never sent as a second generation.
+		if (retryMode === 'run' && resumeInflight()) return;
 		if (retryMode === 'run' && lastPrompt) run(lastPrompt);
 		else reset();
 	});
@@ -1289,6 +1365,7 @@ function boot() {
 	// the site nav) parks the prompt and options; they come back on return.
 	installEntryDraftCapture('home', readComposerDraft, { storage: entryStorage() });
 	restoreSignInDraft();
+	resumeInflight();
 	renderHistory();
 	startTypewriter();
 	startParallax();
@@ -1350,7 +1427,8 @@ function wireHeroBar() {
 	const intent = parseForgeIntent(typeof location !== 'undefined' ? location.search : '');
 	if (intent.prompt) {
 		if (heroInput) heroInput.value = intent.prompt;
-		if (intent.auto && !document.hidden) {
+		// A run already in flight from this chamber wins over a link's auto-forge.
+		if (intent.auto && !document.hidden && !inflightStore.read()) {
 			forgeFromHero(intent.prompt);
 		} else if (heroInput) {
 			try { heroInput.focus({ preventScroll: true }); } catch { heroInput.focus(); }

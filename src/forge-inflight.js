@@ -33,6 +33,10 @@ export const INFLIGHT_KEY = 'forge:inflight';
 // viewer and a /forge job never lands in Studio's.
 export const STUDIO_INFLIGHT_KEY = 'forge-studio:inflight';
 
+// The homepage chamber (src/home-forge.js) keeps its own record for the same
+// reason: it resumes into its own chamber, from the request it built.
+export const HOME_INFLIGHT_KEY = 'forge-home:inflight';
+
 // The server fails a job that has not finished FORGE_JOB_HARD_TTL_MINUTES after
 // it was created (api/_lib/forge-job-deadline.js). The record outlives that by
 // a margin, so a page reopened late still collects the job's real ending (done,
