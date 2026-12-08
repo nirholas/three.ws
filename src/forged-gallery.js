@@ -206,8 +206,14 @@ function wire() {
 	els.sort?.addEventListener('change', (e) => { state.sort = e.target.value; applyView(); });
 	els.clearSearch?.addEventListener('click', () => { state.query = ''; state.category = ''; if (els.search) els.search.value = ''; renderChips(); applyView(); });
 	els.retry?.addEventListener('click', load);
+	// "/" jumps to the search box, but only from the page itself: in any text
+	// field (the footer's newsletter box) it is a character the person is typing.
 	document.addEventListener('keydown', (e) => {
-		if (e.key === '/' && document.activeElement !== els.search) { e.preventDefault(); els.search?.focus(); }
+		if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || !els.search) return;
+		const t = e.target;
+		if (typeof t?.closest === 'function' && t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+		e.preventDefault();
+		els.search.focus();
 	});
 }
 

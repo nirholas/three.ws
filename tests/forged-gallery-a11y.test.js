@@ -20,7 +20,7 @@ const PAGE = `<!doctype html><html><body><main>
 	<div data-role="empty-search" hidden><button data-role="clear-search">Clear</button></div>
 	<div data-role="error" hidden><p data-role="error-msg"></p><button data-role="retry">Retry</button></div>
 	<p data-role="count"></p><p data-role="hero-stats"></p>
-</main></body></html>`;
+</main><footer><input type="email" id="newsletter" aria-label="Email" /></footer></body></html>`;
 
 const FEED = {
 	props: [1, 2].map((n) => ({
@@ -77,5 +77,31 @@ describe('/forged cards', () => {
 		const card = doc.querySelector('.ch-card');
 		expect(card.querySelector('a.ch-card-thumb')).toBeNull();
 		expect(card.querySelector('model-viewer').hasAttribute('inert')).toBe(true);
+	});
+
+	// The page binds "/" to the search box. Measured on 2026-12-08: it fired in
+	// every field but the search box itself, so a "/" typed into the footer's
+	// newsletter field was swallowed and focus jumped to the search.
+	it('"/" jumps to search from the page, but types normally in any other field', async () => {
+		const doc = await load(FEED);
+		const search = doc.querySelector('[data-role="search"]');
+		const press = (target, init = {}) => {
+			const e = new dom.window.KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true, ...init });
+			target.dispatchEvent(e);
+			return e;
+		};
+
+		doc.body.focus();
+		expect(press(doc.body).defaultPrevented).toBe(true);
+		expect(doc.activeElement).toBe(search);
+
+		const email = doc.getElementById('newsletter');
+		email.focus();
+		expect(press(email).defaultPrevented).toBe(false);
+		expect(doc.activeElement).toBe(email);
+
+		doc.body.focus();
+		expect(press(doc.body, { ctrlKey: true }).defaultPrevented).toBe(false);
+		expect(doc.activeElement).not.toBe(search);
 	});
 });
