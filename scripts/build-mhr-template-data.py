@@ -33,10 +33,20 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
-import numpy as np
+# The outputs are committed and a clean-cache rebuild must reproduce them byte
+# for byte. Repeated runs in one environment already agree; across hosts the
+# BLAS and ATen kernels a library dispatches to (AVX2 or AVX-512, how many
+# threads split a reduction) move floats by up to 0.4 micrometre. Pin one
+# thread and the AVX2 code paths before numpy and torch load.
+for _key, _value in (("OMP_NUM_THREADS", "1"), ("OPENBLAS_NUM_THREADS", "1"), ("MKL_NUM_THREADS", "1"),
+                     ("OPENBLAS_CORETYPE", "Haswell"), ("MKL_CBWR", "AVX2"), ("ATEN_CPU_CAPABILITY", "avx2")):
+    os.environ.setdefault(_key, _value)
+
+import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "workers" / "avatar-reconstruction" / "templates"
@@ -519,6 +529,7 @@ def load_forward(assets: Path):
     import torch
     from mhr.mhr import MHR
 
+    torch.set_num_threads(1)
     model = MHR.from_files(folder=assets, device=torch.device("cpu"), lod=LOD, wants_pose_correctives=False)
     zero = torch.zeros(1, 204)
 
