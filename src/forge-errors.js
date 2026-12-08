@@ -817,6 +817,7 @@ export const FORGE_ERROR_COPY = Object.freeze({
 	invalid_creation: PAGE_OUT_OF_DATE,
 	invalid_visibility: PAGE_OUT_OF_DATE,
 	invalid_tags: badInput('Check the tags', 'One of the tags is too long or uses characters Forge does not allow.', 'Use short tags of letters, numbers and dashes.'),
+	invalid_title: badInput('Check the name', 'A model name can be at most 120 characters.', 'Shorten the name, or leave it empty to name the model after its prompt again.'),
 	invalid_category: PAGE_OUT_OF_DATE,
 	invalid_cursor: PAGE_OUT_OF_DATE,
 	invalid_sort: PAGE_OUT_OF_DATE,
