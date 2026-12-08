@@ -108,6 +108,26 @@ Details worth knowing:
   `?type=pump_alert`), not by category.
 - Mail the spam filter holds back never notifies at all.
 
+## Unsubscribing from an email
+
+Category emails that are on by default (finished and failed Forge generations,
+in the **Creations** category) carry a signed unsubscribe link at the foot of the
+message and the RFC 8058 `List-Unsubscribe` and `List-Unsubscribe-Post:
+List-Unsubscribe=One-Click` headers, so mail clients show their own Unsubscribe
+button. Neither needs a sign-in.
+
+- The link is `/api/notifications/unsubscribe?token=<token>`. The token is an
+  HMAC under `JWT_SECRET` over the account and one category
+  ([`api/_lib/email-unsubscribe.js`](../api/_lib/email-unsubscribe.js)); it cannot
+  be edited to another account or widened to another category, and it does not
+  expire.
+- **GET** shows what will be turned off and a confirm button. It changes
+  nothing, because mail scanners prefetch every link in an email.
+- **POST** (the confirm button, or the mail client's one-click request) turns
+  off the email channel of that category only, in one atomic upsert of
+  `notification_preferences`. The bell, push and every other category stay as
+  they were, and the switch can be turned back on at `/dashboard/settings`.
+
 ## The avatar channel: delivered in person
 
 A badge waits to be noticed. Some notifications should not have to. When one

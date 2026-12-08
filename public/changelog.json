@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:55:43.386Z",
+	"generated_at": "2026-12-08T10:12:45.673Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -249,6 +249,28 @@
 			"link": "/nvidia",
 			"tags": [
 				"infra",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge never deletes a model someone has a claim on, and every finished model keeps its own files",
+			"summary": "The only automatic cleanup in the Forge, discarding the losing attempt of a quality retry, now keeps any model that is public, has been opened or commented on, was paid for or kept, was remixed, became an avatar, was published or printed, or is more than six hours old. Deleting one model no longer removes a photo or reference image another model still uses. A finished model is only marked ready once our storage has confirmed the file arrived intact, and a provider's preview link that would expire within hours is no longer left on a finished model, so the gallery fills in a real thumbnail instead of a gray box. The thumbnail healer is also capped so it cannot crowd out live traffic.",
+			"link": "/forge",
+			"tags": [
+				"fix",
+				"infra"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Forge tells you once when a model is ready or fails, and the link always gets you there",
+			"summary": "When a 3D model finishes or fails while you are away, you now get one notice per channel, even when the background finisher reports the same result twice. A failed model now also emails you, with a Try again button that opens the Forge with your prompt and quality filled back in, and a model that actually finished is never reported as failed. The model's name in a notice is kept to one short line. Two models finishing a minute apart both stay on your phone instead of the second replacing the first. Every Forge email now has a one-click unsubscribe that turns off only those emails. A ready link opened on a device where you are not signed in now offers Sign in and brings you back to the model, instead of saying it does not exist. Webhook receivers get a stable event id, so a repeat of the same result is not delivered twice.",
+			"link": "/forge",
+			"tags": [
+				"fix",
 				"improvement"
 			]
 		},

@@ -199,6 +199,22 @@
 			<description>Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane &quot;Text to image, self-hosted engine&quot;.</description>
 		</item>
 		<item>
+			<title>Forge never deletes a model someone has a claim on, and every finished model keeps its own files</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge never deletes a model someone has a claim on, and every finished model keeps its own files</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The only automatic cleanup in the Forge, discarding the losing attempt of a quality retry, now keeps any model that is public, has been opened or commented on, was paid for or kept, was remixed, became an avatar, was published or printed, or is more than six hours old. Deleting one model no longer removes a photo or reference image another model still uses. A finished model is only marked ready once our storage has confirmed the file arrived intact, and a provider's preview link that would expire within hours is no longer left on a finished model, so the gallery fills in a real thumbnail instead of a gray box. The thumbnail healer is also capped so it cannot crowd out live traffic.</description>
+		</item>
+		<item>
+			<title>Forge tells you once when a model is ready or fails, and the link always gets you there</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Forge tells you once when a model is ready or fails, and the link always gets you there</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When a 3D model finishes or fails while you are away, you now get one notice per channel, even when the background finisher reports the same result twice. A failed model now also emails you, with a Try again button that opens the Forge with your prompt and quality filled back in, and a model that actually finished is never reported as failed. The model's name in a notice is kept to one short line. Two models finishing a minute apart both stay on your phone instead of the second replacing the first. Every Forge email now has a one-click unsubscribe that turns off only those emails. A ready link opened on a device where you are not signed in now offers Sign in and brings you back to the model, instead of saying it does not exist. Webhook receivers get a stable event id, so a repeat of the same result is not delivered twice.</description>
+		</item>
+		<item>
 			<title>Forge Workflows asks you to sign in instead of failing a save</title>
 			<link>https://three.ws/forge/workflows</link>
 			<guid isPermaLink="false">2026-12-08:Forge Workflows asks you to sign in instead of failing a save</guid>

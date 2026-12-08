@@ -315,6 +315,12 @@ flows through, which makes it exactly-once per job and independent of how the
 job finished: the free lane, a paid x402 call, or the unattended finalizer that
 picks up an abandoned job all deliver the same event.
 
+Both events use a deterministic event id, `evt_forge_completed_<creation id>`
+and `evt_forge_failed_<creation id>`, sent as the envelope `id` and the
+`webhook-id` header. If two writers race to report the same outcome, the
+delivery queue drops the second raise, so your endpoint sees the event once.
+Use the id as your idempotency key for retries too.
+
 ```json
 {
   "id": "3f2b9c40-1a77-4d2e-9c31-8a0e5b7d41aa",

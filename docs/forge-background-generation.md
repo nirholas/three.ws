@@ -23,9 +23,13 @@ the job, saves the model to your gallery, and tells you when it's ready.
 - **Get notified.** Signed-in creators receive a notification when a
   generation finishes unattended: the bell inbox and Web Push fire with a link
   straight to the model, and an email goes out with a preview image. Failures
-  notify too (bell and push only). Every channel has its own switch under the
-  **Creations** category in the notification preference center. Making a
-  model needs an account, so every generation has a signed-in owner to notify.
+  notify on the same channels, email included, with a **Try again** link that
+  opens the Forge with the prompt and tier filled back in. Each outcome is
+  announced once per channel, however many times the finalizer reports it.
+  Every channel has its own switch under the **Creations** category in the
+  notification preference center, and every email carries a one-click
+  unsubscribe for that category. Making a model needs an account, so every
+  generation has a signed-in owner to notify.
   The browser also resumes the job from local storage, and the finished model
   is waiting in the gallery.
 
@@ -136,12 +140,35 @@ Three cooperating pieces:
    the finalizer, and only the finalizer, notifies. `forge_complete` and
    `forge_failed` are standard notification types in the `creations`
    preference category (defaults: in-app, push, email and the on-page
-   companion avatar on; Telegram off; email only for completions). The
+   companion avatar on; Telegram off). The
    `avatar` channel is delivered client-side by the corner companion
    (`src/notification-herald.js`), which walks on and says it out loud while
    the user is on the site; it can be muted per browser from its bubble.
    Email delivery uses the platform Resend pipeline and skips undeliverable
    placeholder addresses.
+
+   - **Once per outcome.** Two cron ticks can overlap, and a row can be reaped
+     while a lane failure for it is being recorded, so the same outcome can be
+     reported twice. The first report claims `forge-notice:<complete|failed>:<id>`
+     (an atomic Redis `SET NX`, seven days) and every later one stands down. A
+     failure is also checked against the row first: a row that finished is
+     never announced as failed.
+   - **What it says.** The model is named by its prompt, cut to 80 characters
+     on one line with control and bidi characters removed (`modelLabel`); each
+     renderer escapes it for its own medium, and that short label (not the full
+     prompt) is what the notification row stores. A completion links to
+     `/forge?share=<id>`; a failure links to `forgeRetryLink()`:
+     `/forge?prompt=...&tier=...` for a text job, `/forge?mode=image` for a
+     photo job. Pushes are tagged per creation, so two models finishing a
+     minute apart both stay on the device.
+   - **Opened signed out.** A private model answers only its maker, so a
+     completion link opened on a device without a session shows **Sign in to
+     open this model** with a Sign in button that returns to the same link
+     (`src/forge-shared-miss.js`), instead of saying the model is gone.
+   - **Unsubscribe.** Both emails carry a signed one-click unsubscribe link and
+     the RFC 8058 `List-Unsubscribe` / `List-Unsubscribe-Post` headers, served by
+     [`api/notifications/unsubscribe.js`](../api/notifications/unsubscribe.js).
+     It turns off only the Creations email; the bell and push stay as set.
 
    **Developer webhooks are the one channel that ignores the attended /
    unattended split.** `forge.completed` fires from `materializeCreation`, the
@@ -150,7 +177,10 @@ Three cooperating pieces:
    `notifyForgeFailed` instead, because this is the only place that can tell a
    terminal failure from a failover that is still running: `markFailed` also runs
    on the redispatch path, and telling a subscriber the job died while it is
-   still running would be a lie. See [api-reference.md](api-reference.md).
+   still running would be a lie. Both events carry a deterministic event id
+   (`evt_forge_completed_<id>`, `evt_forge_failed_<id>`), so a second raise of
+   the same outcome is dropped by the delivery queue instead of reaching the
+   receiver twice. See [api-reference.md](api-reference.md).
 
 ## Self-host poll recovery (the "task not found" grace)
 
