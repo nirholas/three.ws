@@ -821,6 +821,17 @@ export const env = {
 		return opt('COSMOS_WORKER_KEY');
 	},
 
+	// Self-hosted Audio2Face-3D worker (workers/model-a2f, Cloud Run L4). The
+	// lane /api/a2f takes after NVIDIA's hosted function fails or its breaker
+	// is open. Both must be set or the lane does not exist; the key is the
+	// worker's bearer token (Secret Manager: a2f-worker-key).
+	get A2F_SELFHOST_URL() {
+		return opt('A2F_SELFHOST_URL');
+	},
+	get A2F_SELFHOST_KEY() {
+		return opt('A2F_SELFHOST_KEY');
+	},
+
 	// 360 footage to Gaussian splat worker (workers/model-pano2splat, Cloud Run
 	// L4), behind /api/pano-capture. Bearer is the shared GCP_RECONSTRUCTION_KEY.
 	// Unset means /api/pano-capture answers 503 unconfigured.

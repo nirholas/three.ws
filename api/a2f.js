@@ -55,6 +55,12 @@
 //   fallback: false (or ?fallback=0) to get the provider error instead.
 //   See api/_lib/a2f-fallback.js.
 //
+//   Our own Audio2Face-3D service (workers/model-a2f, NVIDIA's open SDK on a
+//   Cloud Run L4) sits between the two when A2F_SELFHOST_URL is set: taken
+//   after the hosted function fails, and at once while the hosted breaker is
+//   open. It answers the same track shape (animation.source = 'selfhost').
+//   Unset, that lane does not exist. See api/_lib/a2f-selfhost.js.
+//
 // A frame is { t, w }: t = time code in seconds from clip start, w = weights in
 // the order of blendShapeNames (ARKit naming). The browser plays the audio and
 // samples the track by the audio element's currentTime — see
@@ -84,6 +90,13 @@ import {
 import { synthesizeNvidiaTts, nvidiaTtsConfigured, warmTtsChannel } from './_lib/tts-nvidia.js';
 import { streamSpeechAnimation } from './_lib/digital-human-stream.js';
 import { resolveEmotionRequest } from './_lib/a2f-emotion-wire.js';
+import {
+	a2fSelfhostConfigured,
+	a2fSelfhostBreaker,
+	rescueWithSelfhost,
+	selfhostBudgetMs,
+	SELFHOST_MODEL,
+} from './_lib/a2f-selfhost.js';
 import { INTENT_LABELS } from '../src/voice/a2f-emotion-intent.js';
 import { isKioskRequest, kioskBucketKey } from './_lib/kiosk-auth.js';
 import { cacheSetIfAbsent } from './_lib/cache.js';
@@ -269,7 +282,7 @@ export default wrap(async function handler(req, res) {
 			res,
 			200,
 			{
-				configured: nvidiaA2fConfigured(),
+				configured: nvidiaA2fConfigured() || a2fSelfhostConfigured(),
 				canSynthesize: nvidiaTtsConfigured(),
 				model: 'audio2face-3d',
 				functionId: nvidiaA2fConfigured()
@@ -280,6 +293,17 @@ export default wrap(async function handler(req, res) {
 				// Per-instance health memory for the NVIDIA service, and the track
 				// the endpoint answers with when the service fails.
 				breaker: a2fBreaker.state(),
+				// Our own worker, present only when it is configured. Reading this
+				// never calls the worker: it scales to zero and is never kept warm.
+				...(a2fSelfhostConfigured()
+					? {
+							selfhost: {
+								configured: true,
+								model: SELFHOST_MODEL,
+								breaker: a2fSelfhostBreaker.state(),
+							},
+						}
+					: {}),
 				fallback: {
 					automatic: true,
 					model: FALLBACK_MODEL,
@@ -304,7 +328,7 @@ export default wrap(async function handler(req, res) {
 		);
 	}
 
-	if (!nvidiaA2fConfigured()) {
+	if (!nvidiaA2fConfigured() && !a2fSelfhostConfigured()) {
 		return error(
 			res,
 			503,
@@ -312,6 +336,7 @@ export default wrap(async function handler(req, res) {
 			'Audio2Face is not configured (set NVIDIA_API_KEY). The avatar still speaks and falls back to amplitude lipsync.',
 		);
 	}
+	const startedAt = Date.now();
 
 	const url = new URL(req.url, 'http://localhost');
 	const q = url.searchParams;
@@ -494,7 +519,7 @@ export default wrap(async function handler(req, res) {
 		return error(res, 400, 'bad_request', e?.message || 'audio could not be decoded');
 	}
 
-	const send = (animation, a2fMs) =>
+	const send = (animation, a2fMs, selfhostMs) =>
 		json(
 			res,
 			200,
@@ -507,29 +532,73 @@ export default wrap(async function handler(req, res) {
 			{
 				'cache-control': 'no-store',
 				'x-a2f-source': animation.source,
-				...(a2fMs != null ? { 'server-timing': `a2f;dur=${a2fMs}` } : {}),
+				...(a2fMs != null || selfhostMs != null
+					? {
+							'server-timing': [
+								a2fMs != null ? `a2f;dur=${a2fMs}` : null,
+								selfhostMs != null ? `a2f-selfhost;dur=${selfhostMs}` : null,
+							]
+								.filter(Boolean)
+								.join(', '),
+						}
+					: {}),
 			},
 		);
-	const sendFallback = (fallback, a2fMs) =>
-		send({ ...amplitudeTrack(mono16k, A2F_SAMPLE_RATE_HZ), fallback }, a2fMs);
+	const sendFallback = (fallback, a2fMs, selfhostMs) =>
+		send({ ...amplitudeTrack(mono16k, A2F_SAMPLE_RATE_HZ), fallback }, a2fMs, selfhostMs);
 
-	// ── Drive Audio2Face-3D ───────────────────────────────────────────────────
-	if (!a2fBreaker.allow()) {
-		const retryAfterSec = a2fBreaker.retryAfterSec();
-		if (!fallbackWanted) {
-			res.setHeader('retry-after', String(retryAfterSec));
-			return error(
-				res,
-				503,
-				'breaker_open',
-				'Audio2Face is paused after repeated failures; try again shortly',
-				{ stage: 'a2f', retryAfterSec },
+	// The hosted lane failed or was skipped: our own worker answers when it is
+	// configured, else (or when it fails too) the answer is exactly what it was
+	// before that lane existed: the amplitude track, or the provider error.
+	const withoutHosted = async ({ fallback, a2fMs, refuse }) => {
+		const rescue = await rescueWithSelfhost({
+			mono16k,
+			durationSec,
+			emotion: emotion?.a2f,
+			timeoutMs: selfhostBudgetMs(startedAt),
+		});
+		if (rescue?.ok) {
+			return send(
+				{
+					...rescue.animation,
+					source: 'selfhost',
+					rescuedFrom: { reason: fallback.reason, code: fallback.code },
+				},
+				a2fMs,
+				rescue.ms,
 			);
 		}
-		return sendFallback({
-			reason: 'breaker_open',
-			code: a2fBreaker.state().lastCode,
-			retryAfterSec,
+		if (!fallbackWanted) return refuse();
+		return sendFallback(
+			rescue ? { ...fallback, selfhost: { code: rescue.code } } : fallback,
+			a2fMs,
+			rescue ? rescue.ms : undefined,
+		);
+	};
+
+	// ── Drive Audio2Face-3D ───────────────────────────────────────────────────
+	if (!nvidiaA2fConfigured()) {
+		// Only reachable with our worker configured (the guard above).
+		return withoutHosted({
+			fallback: { reason: 'not_configured', code: 'not_configured' },
+			refuse: () =>
+				error(res, 503, 'not_configured', 'Audio2Face is not configured', { stage: 'a2f' }),
+		});
+	}
+	if (!a2fBreaker.allow()) {
+		const retryAfterSec = a2fBreaker.retryAfterSec();
+		return withoutHosted({
+			fallback: { reason: 'breaker_open', code: a2fBreaker.state().lastCode, retryAfterSec },
+			refuse: () => {
+				res.setHeader('retry-after', String(retryAfterSec));
+				return error(
+					res,
+					503,
+					'breaker_open',
+					'Audio2Face is paused after repeated failures; try again shortly',
+					{ stage: 'a2f', retryAfterSec },
+				);
+			},
 		});
 	}
 
@@ -561,19 +630,18 @@ export default wrap(async function handler(req, res) {
 		const check = validateA2fTrack(animation, durationSec);
 		if (!check.ok) {
 			a2fBreaker.failure('malformed_track');
-			if (!fallbackWanted) {
-				return error(
-					res,
-					502,
-					'malformed_track',
-					`Audio2Face answered an unusable track: ${check.reason}`,
-					{ stage: 'a2f' },
-				);
-			}
-			return sendFallback(
-				{ reason: 'malformed_track', code: 'malformed_track', message: check.reason },
+			return withoutHosted({
+				fallback: { reason: 'malformed_track', code: 'malformed_track', message: check.reason },
 				a2fMs,
-			);
+				refuse: () =>
+					error(
+						res,
+						502,
+						'malformed_track',
+						`Audio2Face answered an unusable track: ${check.reason}`,
+						{ stage: 'a2f' },
+					),
+			});
 		}
 		a2fBreaker.success();
 		return send({ ...animation, source: 'nvidia' }, a2fMs);
@@ -584,16 +652,18 @@ export default wrap(async function handler(req, res) {
 			return error(res, 400, 'bad_request', e?.message || 'audio was refused', { stage: 'a2f' });
 		}
 		if (isServiceFailure(code)) a2fBreaker.failure(code);
-		if (!fallbackWanted) {
-			return error(
-				res,
-				statusForCode(code),
-				code,
-				`Audio2Face failed: ${e?.message || 'unknown error'}`,
-				{ stage: 'a2f' },
-			);
-		}
-		return sendFallback({ reason: 'provider_failed', code }, a2fMs);
+		return withoutHosted({
+			fallback: { reason: 'provider_failed', code },
+			a2fMs,
+			refuse: () =>
+				error(
+					res,
+					statusForCode(code),
+					code,
+					`Audio2Face failed: ${e?.message || 'unknown error'}`,
+					{ stage: 'a2f' },
+				),
+		});
 	} finally {
 		clearTimeout(timer);
 	}
