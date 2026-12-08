@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The agent-forged gallery shows every prop, fast",
+			"summary": "/forged used to load the newest 100 props and stop, so most of the gallery could not be reached, and every card downloaded a full 3D model. It now pages through all of them as you scroll, with search, sort and category chips answered by the server and kept in the address bar so a filtered view can be shared. Cards show a small rendered image and only fall back to 3D when it is missing. The end of the list, a page that fails to load and a model that will not open each have their own message and a way forward. On a model's page you can now report a comment, and its author is told when reports have hidden it.",
+			"tags": ["improvement"],
+			"link": "/forged"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Remove Background in the Workbench never stops a run",
 			"summary": "When background removal is not available, cannot reach its service, finds no subject, keeps the whole picture, or is still working after 90 seconds, the Workbench now says why in amber and sends your original photo on to Generate instead of failing the run or waiting up to 12 minutes. The removal service itself now refuses to hand back an empty or untouched cutout as a success.",
 			"tags": ["fix"],

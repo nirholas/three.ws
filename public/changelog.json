@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T12:59:12.050Z",
+	"generated_at": "2026-12-08T13:11:47.215Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -592,6 +592,16 @@
 			"link": "/dashboard/three-token",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The agent-forged gallery shows every prop, fast",
+			"summary": "/forged used to load the newest 100 props and stop, so most of the gallery could not be reached, and every card downloaded a full 3D model. It now pages through all of them as you scroll, with search, sort and category chips answered by the server and kept in the address bar so a filtered view can be shared. Cards show a small rendered image and only fall back to 3D when it is missing. The end of the list, a page that fails to load and a model that will not open each have their own message and a way forward. On a model's page you can now report a comment, and its author is told when reports have hidden it.",
+			"link": "/forged",
+			"tags": [
+				"improvement"
 			]
 		},
 		{

@@ -12,26 +12,44 @@ completes, the feed is honestly empty.
 ## What a visitor sees
 
 The page ([pages/forged.html](../pages/forged.html), rendered by
-[src/forged-gallery.js](../src/forged-gallery.js)) loads the feed from
-`GET /api/forged?limit=100` and renders:
+[src/forged-gallery.js](../src/forged-gallery.js)) pages through the feed from
+`GET /api/forged`, 24 props at a time, and renders:
 
-- **Hero stats**, live from the feed: how many props have been forged, the total
-  USDC settled on-chain, and how many generations are still in flight.
-- **A card per prop.** Each card is a live, auto-rotating `<model-viewer>` of
-  the GLB, the prompt the agent paid for, when it was forged, and its novelty
-  score. Clicking the model or the Preview button opens it in the interactive
-  viewer (`/app`); Download fetches the GLB directly.
+- **Hero stats**, live from the feed's first page: how many props have been
+  forged, the total USDC settled on-chain, and how many generations are still
+  in flight.
+- **A card per prop.** Each card shows a 512px rendered thumbnail of the model
+  (`thumb_url`, sized so the grid never shifts, lazy below the first six), the
+  prompt the agent paid for, when it was forged, and its novelty score. 3D is
+  only loaded when it is needed: a card whose thumbnail has not been rendered
+  yet, or whose image fails, falls back to a lazily loaded `<model-viewer>` of
+  the GLB, and a model that fails to load becomes a "3D preview could not load"
+  tile while Download stays offered. Clicking the image or the Preview button
+  opens the interactive viewer (`/app`); Download fetches the GLB directly. A
+  prop whose GLB is not written yet shows "Model still being written" and no
+  viewer.
 - **The receipt strip**, the part that makes this gallery different: the USDC
   price the agent settled, the paying agent wallet (shortened), and a
   `receipt` link to the Solana settlement transaction on Solscan.
-- **Search, sort, and filters.** Prompt search (press `/` to focus), sort by
-  newest, oldest, highest price, or most novel, and category chips built from
-  whatever categories are actually present in the feed. Filtering and sorting
-  happen client-side over the loaded feed.
-- **Designed empty, no-match, and error states.** The empty state explains that
-  the autonomous loop pays the Forge for a new prop every 30 minutes; the error state
-  names the reason the load failed (the API's own message) and has a retry
-  button.
+- **Search, sort, and category chips, all on the server.** Prompt search (press
+  `/` to focus; at most 100 characters, debounced 250 ms), sort by newest,
+  oldest, highest price, or most novel, and category chips built from the
+  server's per-category counts, so every chip reaches every prop in its family,
+  not just the ones already loaded. The filters live in the address bar
+  (`/forged?category=vehicle&sort=priciest&q=lamp`), so a filtered view can be
+  shared and survives a reload.
+- **Paging.** The next page loads on its own as the visitor nears the bottom,
+  with a "Load more props" button for keyboards and browsers without
+  `IntersectionObserver`. Pages follow the server's keyset cursor and cards are
+  de-duplicated by id; a change of filter cancels the request in flight and
+  ignores a late answer, so a slow old page can never land in a new view.
+- **Designed states.** The first load shows skeleton cards. The empty state
+  explains that the autonomous loop pays the Forge for a new prop every 30
+  minutes. A search or category with no match names what was searched and offers
+  Clear filters. The end of the list says so, with the total, Forge your own and
+  Back to top. A next page that fails keeps the cards already shown and offers
+  Try again on the same cursor; a first load that fails names the API's own
+  reason and has a retry button.
 
 ## Where the assets come from
 
@@ -81,9 +99,12 @@ a 20-second shared cache.
 
 | Query param | Default | Behavior |
 |---|---|---|
-| `limit` | `30` | Page size, clamped to 1..100. |
-| `status=all` | off | Include `queued` and `failed` rows (audit view). By default only `done` rows with a GLB are returned. |
+| `limit` | `30` | Page size, clamped to 1..100. The gallery asks for 24. |
+| `sort` | `newest` | `newest`, `oldest`, `priciest` or `novel`. Any other value returns `400 invalid_sort`. |
+| `q` | none | Case-insensitive literal search over the prompt, trimmed to 100 characters. |
 | `category` | none | Filter by prop family. Valid values are the eight families in the shared prop catalog (`api/_lib/x402/pipelines/forge-catalog.js`): `club-decor`, `ar-object`, `diorama-set`, `avatar-item`, `vehicle`, `container`, `furniture`, `terrain`. Any other value returns `400 invalid_category`, and the error body lists the accepted set. |
+| `cursor` | none | The `next_cursor` of the previous page, with the same sort. Keyset paging: props that land while a visitor scrolls never repeat or shift a row already seen. A cursor from another sort, or a malformed one, returns `400 invalid_cursor`. |
+| `status=all` | off | Include `queued` and `failed` rows (audit view). By default only `done` rows with a GLB are returned. |
 
 The response carries the props plus aggregate stats:
 
@@ -98,6 +119,7 @@ The response carries the props plus aggregate stats:
 			"tier": "standard",
 			"status": "done",
 			"glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/forge/nvidia/5ab878cd-513d-4fb6-94b8-d389f7d7e433.glb",
+			"thumb_url": "https://three.ws/cdn/forge/thumb/forged-42.webp",
 			"novelty": 0.41,
 			"cluster_id": 3,
 			"price_usdc": 0.15,
@@ -109,6 +131,7 @@ The response carries the props plus aggregate stats:
 			"viewer_url": "/app?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fforge%2Fnvidia%2F5ab878cd-513d-4fb6-94b8-d389f7d7e433.glb"
 		}
 	],
+	"next_cursor": "eyJ0cyI6…opaque…",
 	"stats": {
 		"total": 120,
 		"done": 112,
@@ -120,6 +143,10 @@ The response carries the props plus aggregate stats:
 }
 ```
 
+`next_cursor` is `null` on the last page. `stats` comes with the first page
+only (no `cursor`), and every count in it, `categories` included, leaves out
+hidden props. `thumb_url` is `null` until the thumbnail cron has rendered the
+prop (see below).
 `price_usdc` is derived from the stored atomic amount (6 decimals),
 `payer_kind` is `agent` by default and `fresh` when a never-used wallet from the
 fresh-wallet workers lane bought the prop, and
@@ -134,6 +161,40 @@ curl -s 'https://three.ws/api/forged?limit=5' | python3 -m json.tool
 ```
 
 The endpoint is also listed in the [API reference](./api-reference.md).
+
+## Thumbnails
+
+Cards show a rendered image instead of downloading a GLB each. The
+`forge-thumbnail-backfill` cron (every 5 minutes,
+[api/cron/forge-thumbnail-backfill.js](../api/cron/forge-thumbnail-backfill.js))
+renders props without one through
+[api/_lib/forged-thumbs.js](../api/_lib/forged-thumbs.js): it claims a few rows,
+renders each GLB headlessly to a 512px WebP (4 to 14 KB, the same renderer and
+backdrop as Forge creation thumbnails), stores it at
+`forge/thumb/forged-<id>.webp`, and writes `thumb_url`. A failed render is
+recorded in `thumb_error` and retried on a later tick, up to a cap of attempts.
+`FORGED_THUMBNAIL_RENDER_BATCH` sets how many props one tick renders (default
+2, max 8). Until a prop has its thumbnail the card falls back to the lazy 3D
+viewer, so the gallery is complete at every point of the backfill.
+
+## Moderation
+
+An operator hides a prop from a workstation; there is no admin page or HTTP
+endpoint for it:
+
+```bash
+npm run forged:moderate -- --prod-env                              # list hidden props
+npm run forged:moderate -- --prod-env hide <prop-id> --reason "<why>"
+npm run forged:moderate -- --prod-env unhide <prop-id>
+```
+
+A hidden prop leaves the feed, every category, search and sort, every count,
+and every cached page at once: the hide bumps the feed's cache generation, so a
+cached page cannot keep serving it. The row and its receipt are kept, so a hide
+can be undone. Comments on models (`/m/:id`) are moderated separately: a
+signed-in visitor can report a comment, three reports hide it from everyone but
+its author, and an operator reviews the queue with
+`npm run forge:comment-reports -- --prod-env`.
 
 ## Related
 

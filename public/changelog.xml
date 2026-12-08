@@ -463,6 +463,14 @@
 			<description>The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.</description>
 		</item>
 		<item>
+			<title>The agent-forged gallery shows every prop, fast</title>
+			<link>https://three.ws/forged</link>
+			<guid isPermaLink="false">2026-12-08:The agent-forged gallery shows every prop, fast</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>/forged used to load the newest 100 props and stop, so most of the gallery could not be reached, and every card downloaded a full 3D model. It now pages through all of them as you scroll, with search, sort and category chips answered by the server and kept in the address bar so a filtered view can be shared. Cards show a small rendered image and only fall back to 3D when it is missing. The end of the list, a page that fails to load and a model that will not open each have their own message and a way forward. On a model's page you can now report a comment, and its author is told when reports have hidden it.</description>
+		</item>
+		<item>
 			<title>The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-12-08:The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules</guid>
