@@ -1,0 +1,15 @@
+    # >>> three.ws face overlay (integrations/nvidia/nemotron-voice-agent)
+    threews-face:
+      label: Generic Assistant with a three.ws face
+      services:
+        llm: [nemotron-lightning, nemotron-super, nemotron-bolt-74b, nemotron-bolt-4b, nemotron-lightning-dynamo]
+        asr: [nemotron-asr-streaming-english, parakeet-ctc, parakeet-rnnt, nemotron-transcribe]
+        tts: [magpie-multilingual-tts, chatterbox-multilingual-tts, magpie-zeroshot-tts]
+      activity_check:
+        first_warning_s: 480
+        second_warning_s: 30
+        warning_completion_timeout_s: 45
+      defaults:
+        prompt: [threews_face_assistant]
+      bot: nemotron_voice_agent.pipecat.examples.threews_face.pipeline:bot
+    # <<< three.ws face overlay
