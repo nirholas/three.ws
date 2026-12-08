@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T14:03:48.952Z",
+	"generated_at": "2026-12-08T14:05:14.201Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5062,
+	"total": 5063,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -762,6 +762,16 @@
 			"tags": [
 				"improvement",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "The free 3D studio MCP tells an agent exactly what went wrong, what a model is, and what a call costs",
+			"summary": "An agent calling the free 3D studio over MCP with nobody watching can now decide from the answer alone what to do next. Every failed call, from any studio tool, carries the same fields: a stable code, the plain message, whether calling again can work, how many seconds to wait first (throttles say their own window), and the page a person should open (the API key page for a missing account, the status page for a busy engine, the error reference otherwise). A finished model now says its file size and the engine that made it, beside the model, viewer and AR links, so an agent can report both without another request. Each generation tool's description now ends with what it costs (free with a free three.ws account, 4 generations a minute and 30 an hour), what it needs, and how long it takes: an answer within 40 seconds, then the model usually 1 to 3 minutes later. A hosted MCP server's sign-in answer now also names the exact page to make an API key on, for clients that cannot run the sign-in flow.",
+			"link": "/docs/mcp-studio",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1555,16 +1565,6 @@
 			"link": "/splat-avatar",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-04",
-			"type": "launch",
-			"title": "Desktop",
-			"summary": "The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, with a 3D campus to walk in as your avatar.",
-			"link": "/desktop",
-			"tags": [
-				"launch"
 			]
 		}
 	]

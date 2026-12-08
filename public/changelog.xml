@@ -591,6 +591,14 @@
 			<description>On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Opening someone else's model no longer pops up a &quot;Your first 3D creation&quot; card over it. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.</description>
 		</item>
 		<item>
+			<title>The free 3D studio MCP tells an agent exactly what went wrong, what a model is, and what a call costs</title>
+			<link>https://three.ws/docs/mcp-studio</link>
+			<guid isPermaLink="false">2026-12-08:The free 3D studio MCP tells an agent exactly what went wrong, what a model is, and what a call costs</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>An agent calling the free 3D studio over MCP with nobody watching can now decide from the answer alone what to do next. Every failed call, from any studio tool, carries the same fields: a stable code, the plain message, whether calling again can work, how many seconds to wait first (throttles say their own window), and the page a person should open (the API key page for a missing account, the status page for a busy engine, the error reference otherwise). A finished model now says its file size and the engine that made it, beside the model, viewer and AR links, so an agent can report both without another request. Each generation tool's description now ends with what it costs (free with a free three.ws account, 4 generations a minute and 30 an hour), what it needs, and how long it takes: an answer within 40 seconds, then the model usually 1 to 3 minutes later. A hosted MCP server's sign-in answer now also names the exact page to make an API key on, for clients that cannot run the sign-in flow.</description>
+		</item>
+		<item>
 			<title>The Home Assistant link refuses more admin services and shuts down cleanly</title>
 			<link>https://three.ws/docs/home-relay</link>
 			<guid isPermaLink="false">2026-12-08:The Home Assistant link refuses more admin services and shuts down cleanly</guid>
