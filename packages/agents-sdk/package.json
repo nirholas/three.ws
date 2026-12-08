@@ -23,7 +23,7 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit",
-    "test": "cd ../.. && vitest run packages/agents-sdk/tests",
+    "test": "vitest run tests",
     "examples": "node scripts/run-examples.mjs",
     "prepublishOnly": "npm run typecheck && npm run test && npm run build",
     "release": "npm publish --access public"
@@ -57,6 +57,7 @@
   },
   "devDependencies": {
     "tsup": "^9.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { ROUTES as REST_ROUTES } from '../../../api/v1/rest.js';
-import { tradingRoutes } from '../../../api/_lib/trading-tools/routes.js';
+import { ROUTES as REST_ROUTES } from '../api/v1/rest.js';
+import { tradingRoutes } from '../api/_lib/trading-tools/routes.js';
 
-const CLIENT = fileURLToPath(new URL('../src/client.ts', import.meta.url));
+const CLIENT = fileURLToPath(new URL('../packages/agents-sdk/src/client.ts', import.meta.url));
 
 /** Routes served by their own files under api/v1/ (see vercel.json). */
 const FILE_ROUTES = [

@@ -59,5 +59,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

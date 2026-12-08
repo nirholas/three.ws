@@ -14,7 +14,7 @@ import {
 	doorSlot,
 	METRICS,
 	WORLD_VERSION,
-} from '../packages/portal/src/layout.js';
+} from '../src/layout.js';
 
 const outline = (over = {}) => ({
 	version: 1,

@@ -7,9 +7,11 @@
 // mirror would make one of them silently overwrite the other on the next sync).
 
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve, join, dirname, relative } from 'node:path';
 import Ajv from 'ajv';
+import { findSpecifiers, vendorMonorepoImports } from '../scripts/lib/standalone-vendor.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const manifest = JSON.parse(readFileSync(resolve(ROOT, 'data/standalone-mirrors.json'), 'utf8'));
@@ -46,5 +48,83 @@ describe('data/standalone-mirrors.json', () => {
 		for (const m of manifest.mirrors) byPath.set(m.path, (byPath.get(m.path) || 0) + 1);
 		const unexpectedDupes = manifest.mirrors.filter((m) => byPath.get(m.path) > 1 && m.exporter !== 'skill-repos');
 		expect(unexpectedDupes.map((m) => m.path)).toEqual([]);
+	});
+});
+
+// Every "sync" mirror is published as its own repository, where `npm install &&
+// npm test` is the first thing a contributor (or a CI sweep) runs. A script that
+// reaches into the monorepo (`vitest run --root ../..`, `cd ../..`) or a runner
+// that is only installed at the monorepo root works here and dies with
+// "vitest: not found" in the mirror, so the standalone repo ships untestable.
+const syncMirrors = manifest.mirrors.filter(
+	(m) => m.exporter === 'sync' && m.direction === 'out' && m.repo && existsSync(resolve(ROOT, m.path, 'package.json')),
+);
+
+const RUNNERS = ['vitest', 'jest', 'mocha', 'tsx', 'tsup', 'tsc', 'esbuild', 'vite', 'c8', 'playwright'];
+
+function walkSources(dir) {
+	return readdirSync(dir).flatMap((f) => {
+		if (f === 'node_modules' || f === 'dist' || f.startsWith('.')) return [];
+		const p = join(dir, f);
+		if (statSync(p).isDirectory()) return walkSources(p);
+		return /\.(m?js|cjs|tsx?)$/.test(f) && !f.endsWith('.d.ts') ? [p] : [];
+	});
+}
+
+describe('outbound sync mirrors run standalone', () => {
+	it('no package script reaches outside its own directory', () => {
+		const offenders = [];
+		for (const m of syncMirrors) {
+			const pkg = JSON.parse(readFileSync(resolve(ROOT, m.path, 'package.json'), 'utf8'));
+			for (const [name, cmd] of Object.entries(pkg.scripts || {})) {
+				if (/(^|[\s='"])\.\.\//.test(cmd)) offenders.push(`${m.repo} scripts.${name}: ${cmd}`);
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	it('every runner a test or build script calls is a declared dependency', () => {
+		const offenders = [];
+		for (const m of syncMirrors) {
+			const pkg = JSON.parse(readFileSync(resolve(ROOT, m.path, 'package.json'), 'utf8'));
+			const deps = { ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies };
+			for (const name of ['test', 'build', 'typecheck']) {
+				const cmd = pkg.scripts?.[name];
+				if (!cmd) continue;
+				for (const bin of RUNNERS) {
+					const calls = new RegExp(`(^|[\\s;&|(])(npx\\s+)?${bin}(\\s|$)`).test(cmd);
+					const pkgName = bin === 'tsc' ? 'typescript' : bin === 'playwright' ? '@playwright/test' : bin;
+					if (calls && !deps[pkgName] && !(bin === 'playwright' && deps.playwright)) {
+						offenders.push(`${m.repo} scripts.${name} calls ${bin} without depending on ${pkgName}`);
+					}
+				}
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	it('a staged mirror imports and reads nothing outside itself once its monorepo files are vendored', () => {
+		const scratch = mkdtempSync(join(tmpdir(), 'mirror-vendor-'));
+		const offenders = [];
+		try {
+			for (const m of syncMirrors) {
+				const pkgAbs = resolve(ROOT, m.path);
+				const dest = join(scratch, m.repo);
+				cpSync(pkgAbs, dest, { recursive: true, filter: (src) => !/(^|\/)(node_modules|dist)(\/|$)/.test(src.slice(pkgAbs.length)) });
+				const { unresolvedDeps } = vendorMonorepoImports({ root: ROOT, pkgAbs, dest });
+				for (const dep of unresolvedDeps) offenders.push(`${m.repo} vendored code imports ${dep}, which nothing pins`);
+				for (const file of walkSources(dest)) {
+					for (const { spec, kind } of findSpecifiers(readFileSync(file, 'utf8'))) {
+						if (!spec.startsWith('.')) continue;
+						if (relative(dest, resolve(dirname(file), spec)).startsWith('..')) {
+							offenders.push(`${m.repo} ${relative(dest, file)} ${kind} -> ${spec}`);
+						}
+					}
+				}
+			}
+		} finally {
+			rmSync(scratch, { recursive: true, force: true });
+		}
+		expect(offenders).toEqual([]);
 	});
 });

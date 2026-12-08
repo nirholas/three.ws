@@ -103,7 +103,7 @@ Rules a consumer can rely on:
 
 ### Invariants
 
-Every one of these is covered by [`tests/portal-layout.test.js`](../tests/portal-layout.test.js):
+Every one of these is covered by [`packages/portal/tests/layout.test.js`](../packages/portal/tests/layout.test.js):
 
 1. **Deterministic.** `buildWorld(outline)` is pure. The seed is `FNV-1a(canonical || url)`, and all randomness runs through `seededRandom(seed)` (mulberry32).
 2. **Bounded.** Height, footprint and ground radius are clamped; the ground always contains every building.

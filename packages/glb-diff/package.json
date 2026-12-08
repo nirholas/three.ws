@@ -23,7 +23,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "vitest run --root ../.. packages/glb-diff"
+    "test": "vitest run tests"
   },
   "keywords": [
     "gltf",
@@ -65,5 +65,8 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

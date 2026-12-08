@@ -48,22 +48,25 @@ test('the description is JSON-escaped, so quotes cannot break the file', () => {
 	assert.doesNotThrow(() => new Function(tricky.replace(/^import .*$/gm, '').replace(/^export .*$/gm, '')));
 });
 
+// The scaffold writes into <workspace>/api/x402/, so '../_lib/x' is api/_lib/x.
+// Literal URLs (not a computed path) so the standalone mirror's sync vendors
+// these exact files and the check runs there too.
+const TEMPLATE_IMPORTS = {
+	'../_lib/x402-paid-endpoint.js': new URL('../../../api/_lib/x402-paid-endpoint.js', import.meta.url),
+	'../_lib/x402-spec.js': new URL('../../../api/_lib/x402-spec.js', import.meta.url),
+	'../_lib/x402/bazaar-helpers.js': new URL('../../../api/_lib/x402/bazaar-helpers.js', import.meta.url),
+};
+
 test('the imports it emits resolve against the real repo', async () => {
 	const imports = [...source.matchAll(/^import .* from '(.+)';$/gm)].map((m) => m[1]);
-	assert.deepEqual(imports, [
-		'../_lib/x402-paid-endpoint.js',
-		'../_lib/x402-spec.js',
-		'../_lib/x402/bazaar-helpers.js',
-	]);
-	// The scaffold writes into <workspace>/api/x402/, so '../_lib/x' is api/_lib/x.
-	for (const spec of imports) {
-		const path = fileURLToPath(new URL(`../../../api/${spec.replace('../', '')}`, import.meta.url));
-		await readFile(path); // throws if the module the template imports is gone
+	assert.deepEqual(imports, Object.keys(TEMPLATE_IMPORTS));
+	for (const url of Object.values(TEMPLATE_IMPORTS)) {
+		await readFile(fileURLToPath(url)); // throws if the module the template imports is gone
 	}
 });
 
 test('every option it passes is one paidEndpoint() actually destructures', async () => {
-	const impl = await readFile(fileURLToPath(new URL('../../../api/_lib/x402-paid-endpoint.js', import.meta.url)), 'utf8');
+	const impl = await readFile(fileURLToPath(TEMPLATE_IMPORTS['../_lib/x402-paid-endpoint.js']), 'utf8');
 	const spec = impl.slice(impl.indexOf('export function paidEndpoint(spec) {'));
 	const options = [...source.matchAll(/^\t(\w+):/gm)].map((m) => m[1]);
 	assert.ok(options.length >= 8, `expected the template to pass several options, saw ${options.length}`);

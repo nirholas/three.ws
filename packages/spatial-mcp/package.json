@@ -36,7 +36,7 @@
 		"LICENSE"
 	],
 	"scripts": {
-		"test": "vitest run --root ../.. packages/spatial-mcp/tests"
+		"test": "vitest run tests"
 	},
 	"engines": {
 		"node": ">=18"
@@ -46,5 +46,8 @@
 	},
 	"publishConfig": {
 		"access": "public"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
 	}
 }

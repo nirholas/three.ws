@@ -117,6 +117,6 @@ Portal is a crawler that runs on a visitor's request, and behaves like one. It i
 
 - [`tests/portal-robots.test.js`](../tests/portal-robots.test.js): the RFC 9309 rules, including group specificity, longest-match and the `Allow` tie-break.
 - [`tests/portal-outline.test.js`](../tests/portal-outline.test.js): section attribution, nested prose counted once, chrome dropped, determinism, and the caps that bound a hostile page.
-- [`tests/portal-layout.test.js`](../tests/portal-layout.test.js): determinism, log scaling, non-overlap, doors on walls rather than inside them, and a spawn that is never inside a solid.
+- [`packages/portal/tests/layout.test.js`](../packages/portal/tests/layout.test.js): determinism, log scaling, non-overlap, doors on walls rather than inside them, and a spawn that is never inside a solid.
 - [`tests/portal-endpoint.test.js`](../tests/portal-endpoint.test.js): the response contract, error mapping, both rate-limit buckets, the GLB export, and the CORS preflight.
 - [`tests/e2e/portal.spec.js`](../tests/e2e/portal.spec.js): a real browser builds a world from a real address and walks it, asserting the avatar actually moved.

@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "vitest run --root ../.. packages/shipfeed"
+    "test": "vitest run tests"
   },
   "keywords": [
     "changelog",
@@ -55,5 +55,8 @@
   "dependencies": {},
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }

@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "The standalone package repositories install, build and test on their own",
+			"summary": "Many three.ws packages are also published as their own GitHub repositories. A dozen of them could only run their tests from inside the main three.ws repository, and several (the retargeting, sign language, walking avatar and VS Code packages) imported shared files that the standalone copy did not include, so cloning one and running npm install and npm test failed straight away. Each standalone copy now carries the shared files it needs, declares its test runner and every package it uses, and keeps checks against the main platform in the main repository. The 3D VS Code extension also stops telling Copilot that generating a model needs no account.",
+			"tags": [
+				"fix",
+				"sdk"
+			],
+			"link": "/docs"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Coin pages check domain availability only when you scroll to the domains panel",
 			"summary": "Each coin page offers available domain names for the project, and every check spends a daily lookup allowance shared by all visitors. The panel used to run its check on every page view, including the many that never scroll that far, so the allowance ran out early in the day and the panel showed nothing useful. It now checks when the panel is about to come into view, and links straight to the full domain search before then.",
 			"tags": [

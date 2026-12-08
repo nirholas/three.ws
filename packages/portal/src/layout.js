@@ -282,7 +282,7 @@ export function doorSlot(building, index, count) {
 	// `along` is the wall's width across it. Faces 0 and 2 look down the
 	// building's x axis, so they use w; faces 1 and 3 look down z and use d.
 	// Swapping the two puts a door inside a non-square building, which is exactly
-	// what tests/portal-layout.test.js checks for.
+	// what packages/portal/tests/layout.test.js checks for.
 	const half = (face % 2 === 0 ? building.w : building.d) / 2;
 	const along = face % 2 === 0 ? building.d : building.w;
 	const offset = count <= 1 ? 0 : clamp(spread, -along * 0.35, along * 0.35);

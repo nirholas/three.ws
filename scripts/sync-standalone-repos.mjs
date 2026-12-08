@@ -26,6 +26,7 @@ import { resolve, dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { fixLicenseFooter } from './lib/standalone-kit.mjs';
+import { vendorMonorepoImports } from './lib/standalone-vendor.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STAGE_ROOT = join(root, 'dist', 'standalone-mirrors');
@@ -61,9 +62,10 @@ const entries = manifest.mirrors
 	.sort((a, b) => a.repo.localeCompare(b.repo));
 
 // Rewrite a mirror's own manifests so they point at THEMSELVES, not the
-// monorepo subfolder. This, and the license footer fix below, are the only
-// content changes staging makes: everything else in the snapshot is a
-// byte-for-byte copy of the source directory.
+// monorepo subfolder. This, the license footer fix and the vendoring of
+// monorepo files the package imports (scripts/lib/standalone-vendor.mjs) are
+// the only content changes staging makes: everything else in the snapshot is
+// a byte-for-byte copy of the source directory.
 function rewriteMirrorMetadata(workDir, slug) {
 	const url = `https://github.com/${slug}.git`;
 	const pkgPath = join(workDir, 'package.json');
@@ -131,6 +133,10 @@ function stage(entry, sourceSha, dest, monorepoLicense) {
 	});
 	const slug = `${owner}/${entry.repo}`;
 	rewriteMirrorMetadata(dest, slug);
+	const { unresolvedDeps } = vendorMonorepoImports({ root, pkgAbs: entry.abs, dest, sourceSha });
+	if (unresolvedDeps.length) {
+		throw new Error(`refusing to stage ${entry.repo}: vendored files import ${unresolvedDeps.join(', ')}, which no package.json in the monorepo pins`);
+	}
 	fixLicense(dest, monorepoLicense);
 	assertNoSecrets(dest);
 

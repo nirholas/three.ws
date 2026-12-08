@@ -40,7 +40,7 @@ Read this before building on the package.
 - **Every method hits a mounted route.** The `/api/v1` routes are served by
   `api/v1/rest.js` (agents, runs, automations, webhooks, skills, strategies,
   `me/*`, `intel/*` and the read side of the agent wallet) and the trading router
-  (`POST /trading/swap/quote`). `tests/route-parity.test.js` parses `src/client.ts`
+  (`POST /trading/swap/quote`). [`tests/agents-sdk-route-parity.test.js`](https://github.com/nirholas/three.ws/blob/main/tests/agents-sdk-route-parity.test.js) in the three.ws monorepo parses `src/client.ts`
   and fails when a method points at a path no router serves. Routes added in this
   release reach production with the next deploy; until then production answers
   them with `404 not_found`, which the client surfaces as `NotFoundError`.
@@ -155,7 +155,7 @@ for await (const agent of client.paginate((cursor) => client.listAgents({ cursor
 
 ## API reference
 
-Paths are relative to `baseUrl`. Every route is mounted in `api/v1/rest.js` or the trading router, and `tests/route-parity.test.js` fails if a method points at a path that is not. Live means production answered it on 2026-10-08.
+Paths are relative to `baseUrl`. Every route is mounted in `api/v1/rest.js` or the trading router, and [`tests/agents-sdk-route-parity.test.js`](https://github.com/nirholas/three.ws/blob/main/tests/agents-sdk-route-parity.test.js) in the three.ws monorepo fails if a method points at a path that is not. Live means production answered it on 2026-10-08.
 
 ### Agents
 

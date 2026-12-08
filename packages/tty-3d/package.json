@@ -30,7 +30,7 @@
 		"LICENSE"
 	],
 	"scripts": {
-		"test": "vitest run --root ../.. packages/tty-3d/tests"
+		"test": "vitest run tests"
 	},
 	"keywords": [
 		"3d",
@@ -68,5 +68,8 @@
 	},
 	"publishConfig": {
 		"access": "public"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
 	}
 }

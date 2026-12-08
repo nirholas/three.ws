@@ -53,6 +53,9 @@
 		"zod": "^4.6.7"
 	},
 	"scripts": {
-		"test": "vitest run --root ../.. tests/portal-layout.test.js"
+		"test": "vitest run tests"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
 	}
 }

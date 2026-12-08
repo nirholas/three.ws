@@ -45,7 +45,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "vitest run --root ../.. packages/agent-cli/tests"
+    "test": "vitest run tests"
   },
   "engines": {
     "node": ">=22.13"
@@ -54,7 +54,8 @@
     "access": "public"
   },
   "devDependencies": {
-    "ink-testing-library": "^4.0.0"
+    "ink-testing-library": "^4.0.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

@@ -246,8 +246,24 @@ Each staged mirror is a fresh one-commit git repo whose message records the
 source monorepo SHA (`Sync from three.ws@<sha>`), with `package.json`'s
 `repository` field rewritten to point at the standalone repo and any stale
 "All rights reserved" README footer or LICENSE replaced with the Apache-2.0
-text this repo ships today. Nothing else in the snapshot changes: the staged
-tree is otherwise byte-for-byte the source directory. `sync:repos` finishes by
+text this repo ships today. Files the package imports from outside its own
+directory (shared engine modules under `src/`, a sibling package's source, a
+test helper under `tests/`, a fixture read through
+`new URL('../../../public/...', import.meta.url)`) are copied with everything
+they import into `vendor/three.ws/` and the paths rewritten
+([`scripts/lib/standalone-vendor.mjs`](../scripts/lib/standalone-vendor.mjs)),
+and any npm package that vendored code needs is added to the mirror's
+`package.json` at the version the monorepo pins. Nothing else in the snapshot
+changes: the staged tree is otherwise byte-for-byte the source directory.
+
+Every mirror must pass `npm install && npm test` on its own, outside the
+monorepo. [`tests/standalone-mirrors.test.js`](../tests/standalone-mirrors.test.js)
+enforces the rules that make that true: no package script reaches outside its
+directory (`vitest run --root ../..`), every runner a `test`, `build` or
+`typecheck` script calls is a declared dependency, and a staged tree imports
+nothing outside itself. A test that checks the package against the rest of the
+monorepo (route tables in `api/`, a page under `pages/`) belongs in the root
+`tests/`, not in the package. `sync:repos` finishes by
 printing the exact `git push --force` command per mirror; publishing a mirror
 is the owner's call, not this script's.
 

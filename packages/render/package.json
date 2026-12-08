@@ -59,6 +59,9 @@
 		"sharp": "^0.35.3"
 	},
 	"scripts": {
-		"test": "vitest run --root ../.. packages/render/tests"
+		"test": "vitest run tests"
+	},
+	"devDependencies": {
+		"vitest": "^5.1.2"
 	}
 }
