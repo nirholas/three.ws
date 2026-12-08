@@ -1,38 +1,30 @@
 {
 	"$generated": "npm run docs:freshness (scripts/doc-freshness.mjs)",
 	"$doc": "/docs/freshness",
-	"generatedAt": "2026-12-05T03:21:43.436Z",
-	"commit": "a52e6297d4",
+	"generatedAt": "2026-12-08T07:52:01.470Z",
+	"commit": "f26fbd0db6",
 	"totals": {
-		"docs": 1247,
-		"stale": 218,
-		"watch": 527,
-		"fresh": 222,
-		"unverifiable": 165,
+		"docs": 1273,
+		"stale": 248,
+		"watch": 543,
+		"fresh": 201,
+		"unverifiable": 166,
 		"snapshot": 115,
 		"reviewed": 736,
-		"trackedFiles": 7077
+		"trackedFiles": 7313
 	},
 	"docs": {
-		"docs/ux-flows/02-forge-text-to-3d.md": {
-			"s": "stale",
-			"g": 20.651,
-			"d": "2026-11-20",
-			"f": 45,
-			"n": 80,
-			"v": "2026-11-04"
-		},
 		"docs/ux-flows/07-crypto-trading-analytics.md": {
 			"s": "stale",
-			"g": 19.742,
+			"g": 19.604,
 			"d": "2026-11-04",
-			"f": 38,
+			"f": 40,
 			"n": 119,
 			"v": "2026-11-06"
 		},
 		"docs/ux-flows/09-x402-agent-commerce.md": {
 			"s": "stale",
-			"g": 19.124,
+			"g": 19.125,
 			"d": "2026-11-04",
 			"f": 30,
 			"n": 81,
@@ -40,35 +32,27 @@
 		},
 		"docs/ux-flows/08-coin-launch-wallets.md": {
 			"s": "stale",
-			"g": 14.959,
+			"g": 15.321,
 			"d": "2026-11-06",
-			"f": 29,
+			"f": 31,
 			"n": 68,
 			"v": "2026-11-06"
 		},
 		"docs/ux-flows/01-onboarding-creation.md": {
 			"s": "stale",
-			"g": 14.134,
+			"g": 14.663,
 			"d": "2026-11-04",
-			"f": 30,
+			"f": 33,
 			"n": 78,
 			"v": "2026-11-06"
 		},
-		"docs/coin-pages.md": {
+		"docs/ux-flows/03-3d-editing-viewer.md": {
 			"s": "stale",
-			"g": 12.842,
-			"d": "2026-12-02",
-			"f": 22,
-			"n": 121,
+			"g": 12.294,
+			"d": "2026-11-06",
+			"f": 31,
+			"n": 68,
 			"v": "2026-11-04"
-		},
-		"docs/ux-flows/12-home-and-content.md": {
-			"s": "stale",
-			"g": 12.715,
-			"d": "2026-11-25",
-			"f": 25,
-			"n": 64,
-			"v": "2026-11-06"
 		},
 		"docs/ux-flows/13-additional-routes.md": {
 			"s": "stale",
@@ -78,85 +62,100 @@
 			"n": 78,
 			"v": "2026-11-06"
 		},
-		"docs/ux-flows/03-3d-editing-viewer.md": {
-			"s": "stale",
-			"g": 12.173,
-			"d": "2026-11-06",
-			"f": 29,
-			"n": 68,
-			"v": "2026-11-04"
-		},
 		"docs/ux-flows/05-discovery-social.md": {
 			"s": "stale",
-			"g": 11.415,
+			"g": 11.443,
 			"d": "2026-11-04",
-			"f": 25,
+			"f": 27,
 			"n": 63,
 			"v": "2026-11-06"
 		},
-		"docs/guards.md": {
+		"STRUCTURE.md": {
 			"s": "stale",
-			"g": 9.399,
-			"d": "2026-11-19",
-			"f": 37,
-			"n": 146,
-			"v": "2026-10-25"
+			"g": 8.812,
+			"d": "2026-12-08",
+			"f": 18,
+			"n": 3733,
+			"v": "2026-11-06"
 		},
 		"docs/ux-flows/04-embed-widget-studio.md": {
 			"s": "stale",
-			"g": 8.131,
+			"g": 8.659,
 			"d": "2026-11-06",
-			"f": 22,
+			"f": 24,
 			"n": 47,
 			"v": "2026-11-04"
 		},
 		"docs/security/audit-2026-10-25/FINDINGS-DETAIL.md": {
 			"s": "snapshot",
-			"g": 7.304,
+			"g": 7.721,
 			"d": "2026-10-25",
-			"f": 19,
-			"n": 35,
+			"f": 20,
+			"n": 36,
 			"v": "2026-10-25"
 		},
-		"docs/risk-acknowledgment.md": {
+		"docs/realism/mhr-template.md": {
 			"s": "stale",
-			"g": 7.041,
-			"d": "2026-11-20",
-			"f": 14,
-			"n": 37,
-			"v": "2026-11-04"
+			"g": 7.5,
+			"d": "2026-12-05",
+			"f": 9,
+			"n": 21
 		},
 		"docs/ux-flows/06-marketplace-skills.md": {
 			"s": "stale",
-			"g": 6.953,
+			"g": 6.982,
 			"d": "2026-11-06",
-			"f": 15,
+			"f": 16,
 			"n": 52,
 			"v": "2026-10-23"
 		},
 		"docs/ux-flows/10-chat-brain-labs.md": {
 			"s": "stale",
-			"g": 6.528,
+			"g": 6.681,
 			"d": "2026-11-06",
-			"f": 18,
+			"f": 20,
 			"n": 47,
 			"v": "2026-11-06"
 		},
+		"docs/ux-flows/02-forge-text-to-3d.md": {
+			"s": "stale",
+			"g": 6.549,
+			"d": "2026-12-07",
+			"f": 17,
+			"n": 80,
+			"v": "2026-11-04"
+		},
+		"docs/forge-pipeline.md": {
+			"s": "stale",
+			"g": 5.971,
+			"d": "2026-12-05",
+			"f": 23,
+			"n": 109,
+			"v": "2026-11-04"
+		},
+		"docs/ux-flows/11-account-dashboard.md": {
+			"s": "stale",
+			"g": 5.944,
+			"d": "2026-11-20",
+			"f": 18,
+			"n": 57,
+			"v": "2026-11-04"
+		},
 		"docs/x-mention-bot.md": {
 			"s": "stale",
-			"g": 5.739,
+			"g": 5.735,
 			"d": "2026-11-14",
 			"f": 12,
 			"n": 51,
 			"v": "2026-11-06"
 		},
-		"docs/ux-flows/11-account-dashboard.md": {
+		"docs/oracle-trading-mcp-plan.md": {
 			"s": "stale",
-			"g": 5.666,
-			"d": "2026-11-20",
-			"f": 16,
-			"n": 57,
-			"v": "2026-11-04"
+			"g": 5.673,
+			"d": "2026-11-06",
+			"f": 25,
+			"n": 49,
+			"v": "2026-11-06"
 		},
 		"docs/apps.md": {
 			"s": "stale",
@@ -166,21 +165,45 @@
 			"n": 8,
 			"v": "2026-10-23"
 		},
-		"docs/oracle-trading-mcp-plan.md": {
+		"docs/site-performance.md": {
 			"s": "stale",
-			"g": 5.173,
-			"d": "2026-11-06",
-			"f": 24,
-			"n": 49,
-			"v": "2026-11-06"
+			"g": 4.784,
+			"d": "2026-12-01",
+			"f": 18,
+			"n": 79,
+			"v": "2026-11-04"
 		},
 		"docs/ops/search-indexing.md": {
 			"s": "stale",
-			"g": 4.478,
+			"g": 4.561,
 			"d": "2026-11-06",
 			"f": 16,
 			"n": 23,
 			"v": "2026-11-06"
+		},
+		"docs/guards.md": {
+			"s": "stale",
+			"g": 4.56,
+			"d": "2026-12-05",
+			"f": 18,
+			"n": 149,
+			"v": "2026-10-25"
+		},
+		"docs/agent-abilities/ABILITIES.md": {
+			"s": "stale",
+			"g": 4.544,
+			"d": "2026-11-25",
+			"f": 30,
+			"n": 157,
+			"v": "2026-11-04"
+		},
+		"docs/agent-abilities/FULL-ARTICLE.md": {
+			"s": "stale",
+			"g": 4.544,
+			"d": "2026-11-25",
+			"f": 30,
+			"n": 159,
+			"v": "2026-11-04"
 		},
 		"docs/demo-routes.md": {
 			"s": "stale",
@@ -190,21 +213,29 @@
 			"n": 60,
 			"v": "2026-11-06"
 		},
-		"docs/agent-abilities/ABILITIES.md": {
+		"docs/internal/fable-playbook.md": {
 			"s": "stale",
-			"g": 4.217,
-			"d": "2026-11-25",
+			"g": 4.197,
+			"d": "2026-11-04",
 			"f": 26,
-			"n": 157,
-			"v": "2026-11-04"
+			"n": 41,
+			"v": "2026-11-06"
 		},
-		"docs/agent-abilities/FULL-ARTICLE.md": {
+		"docs/ibm-community-long-running-mcp-tools-post.md": {
 			"s": "stale",
-			"g": 4.217,
-			"d": "2026-11-25",
-			"f": 26,
-			"n": 159,
-			"v": "2026-11-04"
+			"g": 4.139,
+			"d": "2026-11-04",
+			"f": 13,
+			"n": 19,
+			"v": "2026-11-06"
+		},
+		"docs/x-posts/claims-ledger-thread.md": {
+			"s": "snapshot",
+			"g": 4.062,
+			"d": "2026-10-23",
+			"f": 11,
+			"n": 17,
+			"v": "2026-11-06"
 		},
 		"docs/microsoft-marketplace-saas.md": {
 			"s": "stale",
@@ -213,6 +244,13 @@
 			"f": 6,
 			"n": 20,
 			"v": "2026-11-06"
+		},
+		"docs/onedrive.md": {
+			"s": "stale",
+			"g": 4,
+			"d": "2026-11-16",
+			"f": 4,
+			"n": 9
 		},
 		"docs/open-source-credits.md": {
 			"s": "stale",
@@ -230,28 +268,28 @@
 			"n": 42,
 			"v": "2026-11-06"
 		},
-		"docs/x-posts/claims-ledger-thread.md": {
-			"s": "snapshot",
-			"g": 3.812,
-			"d": "2026-10-23",
-			"f": 10,
-			"n": 17,
+		"docs/contributing.md": {
+			"s": "stale",
+			"g": 3.833,
+			"d": "2026-12-08",
+			"f": 5,
+			"n": 14,
+			"v": "2026-11-06"
+		},
+		"docs/i18n.md": {
+			"s": "stale",
+			"g": 3.782,
+			"d": "2026-11-16",
+			"f": 9,
+			"n": 26,
 			"v": "2026-11-06"
 		},
 		"docs/partners/microsoft/sources.md": {
 			"s": "stale",
-			"g": 3.767,
+			"g": 3.755,
 			"d": "2026-11-12",
 			"f": 10,
 			"n": 27
-		},
-		"docs/ibm-community-long-running-mcp-tools-post.md": {
-			"s": "stale",
-			"g": 3.756,
-			"d": "2026-11-04",
-			"f": 10,
-			"n": 19,
-			"v": "2026-11-06"
 		},
 		"docs/ops/x-story-findings-2026-09-30.md": {
 			"s": "snapshot",
@@ -261,12 +299,12 @@
 			"n": 13,
 			"v": "2026-10-25"
 		},
-		"docs/internal/fable-playbook.md": {
+		"docs/ux-flows/12-home-and-content.md": {
 			"s": "stale",
-			"g": 3.538,
-			"d": "2026-11-04",
-			"f": 21,
-			"n": 41,
+			"g": 3.509,
+			"d": "2026-12-05",
+			"f": 10,
+			"n": 63,
 			"v": "2026-11-06"
 		},
 		"docs/mcp-integrations.md": {
@@ -293,6 +331,69 @@
 			"n": 11,
 			"v": "2026-09-17"
 		},
+		"docs/chatgpt-ar.md": {
+			"s": "stale",
+			"g": 3.329,
+			"d": "2026-11-20",
+			"f": 13,
+			"n": 26,
+			"v": "2026-11-06"
+		},
+		"docs/partners/ai-programs.md": {
+			"s": "stale",
+			"g": 3.311,
+			"d": "2026-11-06",
+			"f": 8,
+			"n": 13
+		},
+		"docs/ops/production-log-triage.md": {
+			"s": "stale",
+			"g": 3.278,
+			"d": "2026-12-08",
+			"f": 13,
+			"n": 118,
+			"v": "2026-11-06"
+		},
+		"docs/home-relay.md": {
+			"s": "stale",
+			"g": 3.259,
+			"d": "2026-11-04",
+			"f": 5,
+			"n": 17,
+			"v": "2026-11-06"
+		},
+		"docs/ops/wallet-key-migration.md": {
+			"s": "stale",
+			"g": 3.146,
+			"d": "2026-11-14",
+			"f": 12,
+			"n": 23,
+			"v": "2026-09-17"
+		},
+		"docs/modly.md": {
+			"s": "stale",
+			"g": 3.111,
+			"d": "2026-10-09",
+			"f": 8,
+			"n": 11,
+			"v": "2026-11-06"
+		},
+		"docs/ops/gcp-credits.md": {
+			"s": "snapshot",
+			"g": 3.059,
+			"d": "2026-11-27",
+			"f": 23,
+			"n": 73,
+			"v": "2026-11-06"
+		},
+		"docs/avatar-thumbnails.md": {
+			"s": "stale",
+			"g": 3.025,
+			"d": "2026-11-25",
+			"f": 10,
+			"n": 31,
+			"v": "2026-11-04"
+		},
 		"docs/capture.md": {
 			"s": "stale",
 			"g": 3,
@@ -300,12 +401,20 @@
 			"f": 7,
 			"n": 18
 		},
-		"docs/onedrive.md": {
+		"docs/minecraft-export.md": {
 			"s": "stale",
 			"g": 3,
-			"d": "2026-11-16",
-			"f": 3,
-			"n": 9
+			"d": "2026-11-11",
+			"f": 4,
+			"n": 10
+		},
+		"docs/avatar-reconstruction.md": {
+			"s": "stale",
+			"g": 2.978,
+			"d": "2026-11-15",
+			"f": 8,
+			"n": 8,
+			"v": "2026-11-06"
 		},
 		"docs/tutorials/mine-vanity-address.md": {
 			"s": "stale",
@@ -315,6 +424,22 @@
 			"n": 10,
 			"v": "2026-09-17"
 		},
+		"docs/forge-background-generation.md": {
+			"s": "stale",
+			"g": 2.943,
+			"d": "2026-11-27",
+			"f": 8,
+			"n": 19,
+			"v": "2026-11-06"
+		},
+		"docs/animation-seeding.md": {
+			"s": "stale",
+			"g": 2.922,
+			"d": "2026-11-27",
+			"f": 8,
+			"n": 22,
+			"v": "2026-11-06"
+		},
 		"docs/social-layer.md": {
 			"s": "stale",
 			"g": 2.904,
@@ -323,21 +448,12 @@
 			"n": 32,
 			"v": "2026-11-06"
 		},
-		"docs/avatar-thumbnails.md": {
+		"docs/nvidia/evals/vision-2026-11-16.md": {
 			"s": "stale",
-			"g": 2.9,
-			"d": "2026-11-25",
-			"f": 9,
-			"n": 31,
-			"v": "2026-11-04"
-		},
-		"docs/ops/wallet-key-migration.md": {
-			"s": "stale",
-			"g": 2.896,
-			"d": "2026-11-14",
-			"f": 11,
-			"n": 23,
-			"v": "2026-09-17"
+			"g": 2.888,
+			"d": "2026-11-16",
+			"f": 10,
+			"n": 21
 		},
 		"docs/agent-shell.md": {
 			"s": "stale",
@@ -355,19 +471,20 @@
 			"n": 28,
 			"v": "2026-09-17"
 		},
-		"docs/partners/ai-programs.md": {
+		"docs/forge-input-security.md": {
 			"s": "stale",
-			"g": 2.826,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 13
-		},
-		"docs/nvidia/evals/vision-2026-11-16.md": {
-			"s": "stale",
-			"g": 2.813,
-			"d": "2026-11-16",
+			"g": 2.828,
+			"d": "2026-11-27",
 			"f": 9,
-			"n": 21
+			"n": 14
+		},
+		"docs/page-performance.md": {
+			"s": "stale",
+			"g": 2.731,
+			"d": "2026-10-25",
+			"f": 8,
+			"n": 14,
+			"v": "2026-10-25"
 		},
 		"docs/creation-descriptions.md": {
 			"s": "stale",
@@ -384,13 +501,12 @@
 			"n": 59,
 			"v": "2026-09-17"
 		},
-		"docs/ops/production-log-triage.md": {
+		"docs/play-live-events.md": {
 			"s": "stale",
-			"g": 2.614,
-			"d": "2026-12-02",
-			"f": 14,
-			"n": 113,
-			"v": "2026-11-06"
+			"g": 2.701,
+			"d": "2026-11-06",
+			"f": 12,
+			"n": 34
 		},
 		"docs/trust.md": {
 			"s": "stale",
@@ -401,48 +517,48 @@
 		},
 		"docs/ops/forge-storage-failover.md": {
 			"s": "stale",
-			"g": 2.577,
+			"g": 2.578,
 			"d": "2026-11-06",
 			"f": 9,
 			"n": 10
 		},
-		"docs/oracle.md": {
-			"s": "stale",
-			"g": 2.452,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 38,
-			"v": "2026-10-25"
-		},
-		"docs/play-live-events.md": {
-			"s": "stale",
-			"g": 2.451,
-			"d": "2026-11-06",
-			"f": 11,
-			"n": 34
-		},
 		"docs/coinmarketcap-article-2026-10-x402-failure-paths.md": {
 			"s": "stale",
-			"g": 2.444,
+			"g": 2.569,
 			"d": "2026-11-06",
-			"f": 7,
+			"f": 8,
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/forge-workflows.md": {
+		"docs/ar-studio.md": {
 			"s": "stale",
-			"g": 2.402,
-			"d": "2026-11-27",
-			"f": 6,
-			"n": 22,
+			"g": 2.535,
+			"d": "2026-11-20",
+			"f": 10,
+			"n": 17,
 			"v": "2026-11-06"
 		},
-		"docs/i18n.md": {
+		"docs/notion.md": {
 			"s": "stale",
-			"g": 2.366,
-			"d": "2026-11-16",
-			"f": 7,
+			"g": 2.433,
+			"d": "2026-11-28",
+			"f": 5,
+			"n": 8
+		},
+		"docs/ibm-community-doc-freshness-post.md": {
+			"s": "snapshot",
+			"g": 2.37,
+			"d": "2026-10-25",
+			"f": 12,
 			"n": 26,
+			"v": "2026-11-06"
+		},
+		"README.md": {
+			"s": "stale",
+			"g": 2.358,
+			"d": "2026-12-07",
+			"f": 16,
+			"n": 250,
 			"v": "2026-11-06"
 		},
 		"docs/x-mention-avatar.md": {
@@ -454,18 +570,34 @@
 		},
 		"docs/ibm-next-event.md": {
 			"s": "stale",
-			"g": 2.307,
+			"g": 2.304,
 			"d": "2026-11-06",
 			"f": 12,
 			"n": 18,
 			"v": "2026-11-06"
 		},
-		"docs/animation-seeding.md": {
+		"docs/x402-distribution.md": {
 			"s": "stale",
-			"g": 2.263,
-			"d": "2026-11-27",
+			"g": 2.289,
+			"d": "2026-11-04",
+			"f": 9,
+			"n": 23,
+			"v": "2026-11-06"
+		},
+		"docs/ops/materialize-fulfillment.md": {
+			"s": "stale",
+			"g": 2.268,
+			"d": "2026-10-25",
 			"f": 6,
-			"n": 22,
+			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/ops/llm-lanes.md": {
+			"s": "stale",
+			"g": 2.262,
+			"d": "2026-11-27",
+			"f": 7,
+			"n": 38,
 			"v": "2026-11-06"
 		},
 		"docs/ops/backlinks.md": {
@@ -475,6 +607,13 @@
 			"f": 4,
 			"n": 7
 		},
+		"docs/x402-paid-data-and-custody.md": {
+			"s": "stale",
+			"g": 2.25,
+			"d": "2026-12-03",
+			"f": 3,
+			"n": 8
+		},
 		"docs/ops/cron-auth.md": {
 			"s": "stale",
 			"g": 2.231,
@@ -483,12 +622,13 @@
 			"n": 14,
 			"v": "2026-11-06"
 		},
-		"docs/forge-input-security.md": {
+		"docs/seo.md": {
 			"s": "stale",
-			"g": 2.219,
-			"d": "2026-11-27",
-			"f": 6,
-			"n": 14
+			"g": 2.223,
+			"d": "2026-11-28",
+			"f": 8,
+			"n": 25,
+			"v": "2026-11-06"
 		},
 		"docs/ops/stranded-wallets.md": {
 			"s": "stale",
@@ -497,28 +637,12 @@
 			"f": 8,
 			"n": 10
 		},
-		"docs/x402-distribution.md": {
+		"docs/shipfeed.md": {
 			"s": "stale",
-			"g": 2.164,
-			"d": "2026-11-04",
-			"f": 8,
-			"n": 23,
-			"v": "2026-11-06"
-		},
-		"docs/ops/gcp-credits.md": {
-			"s": "snapshot",
-			"g": 2.159,
-			"d": "2026-11-27",
-			"f": 18,
-			"n": 73,
-			"v": "2026-11-06"
-		},
-		"docs/ibm-community-doc-freshness-post.md": {
-			"s": "snapshot",
-			"g": 2.128,
+			"g": 2.143,
 			"d": "2026-10-25",
-			"f": 10,
-			"n": 26,
+			"f": 5,
+			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/hq-agent-integration.md": {
@@ -528,13 +652,36 @@
 			"f": 5,
 			"n": 8
 		},
-		"docs/ar-studio.md": {
+		"docs/glasses/meta-ray-ban-display.md": {
 			"s": "stale",
-			"g": 2.09,
-			"d": "2026-11-20",
-			"f": 7,
-			"n": 17,
+			"g": 2.116,
+			"d": "2026-11-13",
+			"f": 11,
+			"n": 30,
 			"v": "2026-11-06"
+		},
+		"docs/ops/gcp-migration-manifest.md": {
+			"s": "stale",
+			"g": 2.114,
+			"d": "2026-12-06",
+			"f": 8,
+			"n": 12
+		},
+		"docs/ops/gcp-production.md": {
+			"s": "stale",
+			"g": 2.107,
+			"d": "2026-12-07",
+			"f": 15,
+			"n": 89,
+			"v": "2026-11-06"
+		},
+		"docs/agora/tasks/archive/05-commons-scaffold.md": {
+			"s": "snapshot",
+			"g": 2.089,
+			"d": "2026-11-06",
+			"f": 9,
+			"n": 16,
+			"v": "2026-09-17"
 		},
 		"docs/syndicates.md": {
 			"s": "stale",
@@ -544,20 +691,20 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/avatar-reconstruction.md": {
-			"s": "stale",
-			"g": 2.061,
-			"d": "2026-11-15",
-			"f": 7,
-			"n": 8,
+		"docs/aws-builder-center-claims-ledger.md": {
+			"s": "snapshot",
+			"g": 2.079,
+			"d": "2026-10-25",
+			"f": 9,
+			"n": 19,
 			"v": "2026-11-06"
 		},
-		"docs/agent-wallet-api.md": {
+		"docs/x-posts/ar-quick-look-fix-x-post.md": {
 			"s": "stale",
-			"g": 2.052,
-			"d": "2026-10-25",
-			"f": 8,
-			"n": 30,
+			"g": 2.066,
+			"d": "2026-11-06",
+			"f": 7,
+			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/ops/ISSUES.md": {
@@ -568,12 +715,20 @@
 			"n": 31,
 			"v": "2026-11-06"
 		},
-		"docs/forge-off.md": {
+		"docs/agent-wallet-api.md": {
 			"s": "stale",
-			"g": 2.014,
-			"d": "2026-11-20",
+			"g": 2.032,
+			"d": "2026-10-25",
 			"f": 8,
-			"n": 11,
+			"n": 30,
+			"v": "2026-11-06"
+		},
+		"docs/bnb-vault.md": {
+			"s": "stale",
+			"g": 2.021,
+			"d": "2026-10-25",
+			"f": 4,
+			"n": 20,
 			"v": "2026-11-06"
 		},
 		"docs/economy-solver.md": {
@@ -598,13 +753,12 @@
 			"f": 2,
 			"n": 25
 		},
-		"docs/configuration.md": {
+		"docs/ops/content-safety.md": {
 			"s": "stale",
-			"g": 1.993,
-			"d": "2026-12-02",
-			"f": 13,
-			"n": 32,
-			"v": "2026-09-17"
+			"g": 1.975,
+			"d": "2026-11-27",
+			"f": 5,
+			"n": 13
 		},
 		"docs/trenches.md": {
 			"s": "stale",
@@ -614,44 +768,35 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/forge-background-generation.md": {
+		"docs/configuration.md": {
 			"s": "stale",
-			"g": 1.943,
-			"d": "2026-11-27",
-			"f": 6,
-			"n": 19,
-			"v": "2026-11-06"
-		},
-		"docs/agora/tasks/archive/05-commons-scaffold.md": {
-			"s": "snapshot",
-			"g": 1.927,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 16,
+			"g": 1.969,
+			"d": "2026-12-02",
+			"f": 14,
+			"n": 32,
 			"v": "2026-09-17"
 		},
 		"docs/deployment.md": {
 			"s": "stale",
-			"g": 1.91,
+			"g": 1.921,
 			"d": "2026-11-06",
 			"f": 13,
 			"n": 30,
 			"v": "2026-11-06"
 		},
+		"docs/nvidia-reply-2026-11-jiyeon.md": {
+			"s": "stale",
+			"g": 1.917,
+			"d": "2026-11-27",
+			"f": 6,
+			"n": 10
+		},
 		"docs/copy-coach.md": {
 			"s": "stale",
-			"g": 1.901,
+			"g": 1.9,
 			"d": "2026-10-25",
 			"f": 6,
 			"n": 8
-		},
-		"docs/glasses/meta-ray-ban-display.md": {
-			"s": "stale",
-			"g": 1.898,
-			"d": "2026-11-13",
-			"f": 10,
-			"n": 30,
-			"v": "2026-11-06"
 		},
 		"docs/notifications.md": {
 			"s": "stale",
@@ -671,7 +816,7 @@
 		},
 		"docs/a2a-agent.md": {
 			"s": "stale",
-			"g": 1.889,
+			"g": 1.888,
 			"d": "2026-11-16",
 			"f": 6,
 			"n": 12,
@@ -701,14 +846,6 @@
 			"n": 28,
 			"v": "2026-11-06"
 		},
-		"docs/tutorials/self-host-agent-backend.md": {
-			"s": "stale",
-			"g": 1.853,
-			"d": "2026-11-06",
-			"f": 20,
-			"n": 28,
-			"v": "2026-09-17"
-		},
 		"docs/agent-abilities/chapters/04-the-mind.md": {
 			"s": "stale",
 			"g": 1.85,
@@ -716,6 +853,13 @@
 			"f": 7,
 			"n": 34,
 			"v": "2026-10-25"
+		},
+		"docs/security/crypto-inventory.md": {
+			"s": "stale",
+			"g": 1.85,
+			"d": "2026-12-07",
+			"f": 6,
+			"n": 30
 		},
 		"docs/fact-check.md": {
 			"s": "stale",
@@ -725,6 +869,14 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
+		"docs/tutorials/self-host-agent-backend.md": {
+			"s": "stale",
+			"g": 1.837,
+			"d": "2026-11-06",
+			"f": 20,
+			"n": 28,
+			"v": "2026-09-17"
+		},
 		"docs/trade-rooms.md": {
 			"s": "stale",
 			"g": 1.833,
@@ -733,28 +885,20 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/aws-builder-center-claims-ledger.md": {
-			"s": "snapshot",
-			"g": 1.829,
-			"d": "2026-10-25",
-			"f": 8,
-			"n": 19,
-			"v": "2026-11-06"
+		"docs/ops/solana-rpc-lanes.md": {
+			"s": "stale",
+			"g": 1.824,
+			"d": "2026-11-25",
+			"f": 10,
+			"n": 41,
+			"v": "2026-11-04"
 		},
 		"docs/ops/redis.md": {
 			"s": "stale",
-			"g": 1.8,
+			"g": 1.796,
 			"d": "2026-11-06",
 			"f": 7,
 			"n": 23
-		},
-		"docs/research/competitor-teardown-2026-09.md": {
-			"s": "snapshot",
-			"g": 1.798,
-			"d": "2026-09-30",
-			"f": 12,
-			"n": 17,
-			"v": "2026-10-23"
 		},
 		"docs/ops/ibm-hosted-page-audit.md": {
 			"s": "stale",
@@ -764,20 +908,20 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/ops/solana-rpc-lanes.md": {
-			"s": "stale",
-			"g": 1.791,
-			"d": "2026-11-25",
-			"f": 10,
-			"n": 41,
-			"v": "2026-11-04"
+		"docs/research/competitor-teardown-2026-09.md": {
+			"s": "snapshot",
+			"g": 1.784,
+			"d": "2026-09-30",
+			"f": 12,
+			"n": 17,
+			"v": "2026-10-23"
 		},
-		"docs/modly.md": {
+		"docs/agent-abilities/chapters/11-markets-intelligence.md": {
 			"s": "stale",
-			"g": 1.778,
-			"d": "2026-10-09",
-			"f": 5,
-			"n": 11,
+			"g": 1.783,
+			"d": "2026-11-25",
+			"f": 7,
+			"n": 29,
 			"v": "2026-11-06"
 		},
 		"docs/tutorials/write-a-guard.md": {
@@ -788,21 +932,20 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/page-performance.md": {
+		"docs/ops/payment-outcomes.md": {
 			"s": "stale",
-			"g": 1.765,
-			"d": "2026-10-25",
-			"f": 7,
-			"n": 14,
-			"v": "2026-10-25"
+			"g": 1.757,
+			"d": "2026-11-06",
+			"f": 10,
+			"n": 18,
+			"v": "2026-11-06"
 		},
-		"docs/site-performance.md": {
+		"docs/ops/bing-and-indexnow.md": {
 			"s": "stale",
-			"g": 1.753,
-			"d": "2026-12-01",
-			"f": 8,
-			"n": 79,
-			"v": "2026-11-04"
+			"g": 1.756,
+			"d": "2026-12-03",
+			"f": 6,
+			"n": 22
 		},
 		"docs/overlay-audit.md": {
 			"s": "stale",
@@ -812,6 +955,14 @@
 			"n": 7,
 			"v": "2026-09-17"
 		},
+		"docs/event-readiness/01-play-first-impression.md": {
+			"s": "stale",
+			"g": 1.743,
+			"d": "2026-11-06",
+			"f": 9,
+			"n": 17,
+			"v": "2026-11-06"
+		},
 		"docs/solana.md": {
 			"s": "stale",
 			"g": 1.726,
@@ -820,20 +971,20 @@
 			"n": 15,
 			"v": "2026-11-04"
 		},
-		"docs/ops/payment-outcomes.md": {
-			"s": "stale",
-			"g": 1.724,
-			"d": "2026-11-06",
-			"f": 10,
-			"n": 18,
-			"v": "2026-11-06"
-		},
 		"docs/ops/x402-loop-failure-baseline-2026-11-04.md": {
 			"s": "snapshot",
 			"g": 1.708,
 			"d": "2026-11-04",
 			"f": 5,
 			"n": 8,
+			"v": "2026-11-06"
+		},
+		"docs/ops/gcp-model-workers.md": {
+			"s": "stale",
+			"g": 1.7,
+			"d": "2026-11-26",
+			"f": 8,
+			"n": 21,
 			"v": "2026-11-06"
 		},
 		"docs/agent-manifest.md": {
@@ -852,19 +1003,13 @@
 			"n": 22,
 			"v": "2026-11-04"
 		},
-		"docs/ops/bing-and-indexnow.md": {
+		"docs/ops/x402-discovery-listings.md": {
 			"s": "stale",
-			"g": 1.663,
-			"d": "2026-12-03",
-			"f": 5,
-			"n": 22
-		},
-		"docs/x402-endpoints.md": {
-			"s": "stale",
-			"g": 1.65,
-			"d": "2026-12-02",
-			"f": 8,
-			"n": 140
+			"g": 1.652,
+			"d": "2026-11-06",
+			"f": 13,
+			"n": 24,
+			"v": "2026-11-06"
 		},
 		"docs/reputation.md": {
 			"s": "stale",
@@ -874,12 +1019,50 @@
 			"n": 12,
 			"v": "2026-11-06"
 		},
+		"docs/ops/forge-protected-lanes.md": {
+			"s": "stale",
+			"g": 1.638,
+			"d": "2026-12-07",
+			"f": 4,
+			"n": 7
+		},
+		"docs/selfie-to-avatar.md": {
+			"s": "stale",
+			"g": 1.627,
+			"d": "2026-10-25",
+			"f": 7,
+			"n": 17,
+			"v": "2026-11-06"
+		},
+		"docs/share-to-x.md": {
+			"s": "stale",
+			"g": 1.612,
+			"d": "2026-11-27",
+			"f": 8,
+			"n": 29
+		},
 		"docs/galaxy.md": {
 			"s": "stale",
 			"g": 1.611,
 			"d": "2026-10-25",
 			"f": 3,
 			"n": 9
+		},
+		"docs/blender-mcp.md": {
+			"s": "stale",
+			"g": 1.604,
+			"d": "2026-09-17",
+			"f": 4,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/ops/forge-error-triage.md": {
+			"s": "stale",
+			"g": 1.6,
+			"d": "2026-12-07",
+			"f": 5,
+			"n": 31,
+			"v": "2026-11-06"
 		},
 		"docs/teams-live-share.md": {
 			"s": "stale",
@@ -888,28 +1071,19 @@
 			"f": 3,
 			"n": 4
 		},
-		"docs/selfie-to-avatar.md": {
+		"docs/grok-ecosystem-opportunities.md": {
 			"s": "stale",
 			"g": 1.598,
-			"d": "2026-10-25",
-			"f": 6,
-			"n": 17,
-			"v": "2026-11-06"
+			"d": "2026-11-26",
+			"f": 7,
+			"n": 21
 		},
-		"docs/microsoft-teams-forge.md": {
+		"docs/ops/forge-walkthrough.md": {
 			"s": "stale",
-			"g": 1.585,
-			"d": "2026-11-16",
-			"f": 6,
-			"n": 37
-		},
-		"docs/agent-abilities/chapters/11-markets-intelligence.md": {
-			"s": "stale",
-			"g": 1.583,
-			"d": "2026-11-25",
-			"f": 6,
-			"n": 29,
-			"v": "2026-11-06"
+			"g": 1.584,
+			"d": "2026-11-26",
+			"f": 7,
+			"n": 8
 		},
 		"docs/ibm-event-offer-map.md": {
 			"s": "stale",
@@ -935,10 +1109,17 @@
 		},
 		"docs/ops/forge-caches.md": {
 			"s": "stale",
-			"g": 1.58,
+			"g": 1.579,
 			"d": "2026-11-27",
 			"f": 4,
 			"n": 16
+		},
+		"docs/forge.md": {
+			"s": "stale",
+			"g": 1.563,
+			"d": "2026-12-07",
+			"f": 5,
+			"n": 86
 		},
 		"docs/partners/x-player-card-submission.md": {
 			"s": "snapshot",
@@ -956,12 +1137,28 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/seasonal-drops.md": {
+		"docs/ops/forge-funnel.md": {
+			"s": "stale",
+			"g": 1.55,
+			"d": "2026-11-27",
+			"f": 6,
+			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/okx-marketplace.md": {
 			"s": "stale",
 			"g": 1.545,
-			"d": "2026-11-04",
-			"f": 5,
-			"n": 20,
+			"d": "2026-11-14",
+			"f": 4,
+			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/audit/console-sweep-2026-09-09.md": {
+			"s": "snapshot",
+			"g": 1.532,
+			"d": "2026-09-09",
+			"f": 4,
+			"n": 10,
 			"v": "2026-11-06"
 		},
 		"docs/engine-store-publishing.md": {
@@ -980,21 +1177,20 @@
 			"n": 16,
 			"v": "2026-11-06"
 		},
-		"docs/ops/forge-funnel.md": {
-			"s": "stale",
-			"g": 1.517,
-			"d": "2026-11-27",
-			"f": 6,
-			"n": 16,
-			"v": "2026-11-06"
-		},
-		"docs/okx-marketplace.md": {
+		"docs/forge-workflows.md": {
 			"s": "stale",
 			"g": 1.513,
-			"d": "2026-11-14",
+			"d": "2026-12-07",
 			"f": 3,
-			"n": 7,
+			"n": 32,
 			"v": "2026-11-06"
+		},
+		"docs/linear.md": {
+			"s": "stale",
+			"g": 1.509,
+			"d": "2026-11-28",
+			"f": 6,
+			"n": 15
 		},
 		"docs/btn-pill-migration.md": {
 			"s": "stale",
@@ -1003,14 +1199,6 @@
 			"f": 7,
 			"n": 10,
 			"v": "2026-10-25"
-		},
-		"docs/ops/gcp-model-workers.md": {
-			"s": "stale",
-			"g": 1.502,
-			"d": "2026-11-26",
-			"f": 7,
-			"n": 21,
-			"v": "2026-11-06"
 		},
 		"docs/agent-abilities/wallet/07-signals.md": {
 			"s": "stale",
@@ -1042,6 +1230,13 @@
 			"n": 12,
 			"v": "2026-11-04"
 		},
+		"docs/pump-claims-channel.md": {
+			"s": "stale",
+			"g": 1.5,
+			"d": "2026-11-13",
+			"f": 2,
+			"n": 10
+		},
 		"docs/swarms.md": {
 			"s": "stale",
 			"g": 1.5,
@@ -1057,29 +1252,44 @@
 			"n": 20,
 			"v": "2026-11-06"
 		},
-		"docs/ops/guard-wiring.md": {
+		"docs/3d-asset-pipeline.md": {
 			"s": "stale",
-			"g": 1.48,
-			"d": "2026-11-19",
-			"f": 16,
-			"n": 44,
-			"v": "2026-10-25"
+			"g": 1.494,
+			"d": "2026-11-06",
+			"f": 10,
+			"n": 28,
+			"v": "2026-11-06"
 		},
 		"docs/agora/tasks/archive/01-verify-foundation.md": {
 			"s": "snapshot",
-			"g": 1.476,
+			"g": 1.475,
 			"d": "2026-11-06",
 			"f": 6,
 			"n": 10,
 			"v": "2026-11-04"
 		},
-		"docs/x-posts/open-weight-3d-forge-thread.md": {
+		"docs/partners/prospects.md": {
+			"s": "snapshot",
+			"g": 1.468,
+			"d": "2026-11-28",
+			"f": 7,
+			"n": 32,
+			"v": "2026-11-04"
+		},
+		"docs/x402-ring-economy.md": {
 			"s": "stale",
-			"g": 1.449,
-			"d": "2026-11-06",
-			"f": 11,
-			"n": 16,
-			"v": "2026-11-06"
+			"g": 1.467,
+			"d": "2026-12-02",
+			"f": 6,
+			"n": 56,
+			"v": "2026-11-04"
+		},
+		"docs/nvidia/evals/guardrails-2026-11-16.md": {
+			"s": "stale",
+			"g": 1.445,
+			"d": "2026-11-16",
+			"f": 4,
+			"n": 8
 		},
 		"docs/talking-avatar-clips.md": {
 			"s": "stale",
@@ -1088,12 +1298,20 @@
 			"f": 5,
 			"n": 14
 		},
-		"docs/nvidia/evals/guardrails-2026-11-16.md": {
+		"docs/x-posts/open-weight-3d-forge-thread.md": {
 			"s": "stale",
 			"g": 1.444,
-			"d": "2026-11-16",
-			"f": 4,
-			"n": 8
+			"d": "2026-11-06",
+			"f": 11,
+			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/ops/trellis2-lane-decision.md": {
+			"s": "stale",
+			"g": 1.443,
+			"d": "2026-11-26",
+			"f": 5,
+			"n": 6
 		},
 		"docs/media-api.md": {
 			"s": "stale",
@@ -1102,21 +1320,12 @@
 			"f": 8,
 			"n": 17
 		},
-		"docs/ops/livepeer-federation.md": {
+		"docs/sharing.md": {
 			"s": "stale",
-			"g": 1.417,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 8,
-			"v": "2026-11-04"
-		},
-		"docs/seed-quality.md": {
-			"s": "stale",
-			"g": 1.417,
-			"d": "2026-11-15",
-			"f": 6,
-			"n": 14,
-			"v": "2026-09-17"
+			"g": 1.412,
+			"d": "2026-11-20",
+			"f": 7,
+			"n": 12
 		},
 		"docs/agent-economy-volume.md": {
 			"s": "stale",
@@ -1126,13 +1335,13 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/api-reference.md": {
+		"docs/announcements/forged.md": {
 			"s": "stale",
-			"g": 1.386,
-			"d": "2026-12-04",
-			"f": 3,
-			"n": 328,
-			"v": "2026-10-25"
+			"g": 1.385,
+			"d": "2026-11-06",
+			"f": 11,
+			"n": 12,
+			"v": "2026-11-06"
 		},
 		"docs/mcp-agent.md": {
 			"s": "stale",
@@ -1142,27 +1351,52 @@
 			"n": 16,
 			"v": "2026-11-06"
 		},
-		"docs/ops/x402-discovery-listings.md": {
+		"docs/ca2x402.md": {
 			"s": "stale",
-			"g": 1.384,
-			"d": "2026-11-06",
-			"f": 11,
-			"n": 24,
+			"g": 1.383,
+			"d": "2026-10-25",
+			"f": 5,
+			"n": 12,
 			"v": "2026-11-06"
 		},
-		"docs/linear.md": {
+		"docs/ops/livepeer-federation.md": {
+			"s": "stale",
+			"g": 1.375,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 8,
+			"v": "2026-11-04"
+		},
+		"docs/play-lite.md": {
+			"s": "stale",
+			"g": 1.37,
+			"d": "2026-11-06",
+			"f": 5,
+			"n": 10
+		},
+		"docs/coin-launches.md": {
 			"s": "stale",
 			"g": 1.367,
-			"d": "2026-11-28",
-			"f": 5,
-			"n": 15
+			"d": "2026-11-06",
+			"f": 4,
+			"n": 5,
+			"v": "2026-11-06"
 		},
-		"docs/ops/gcp-migration-manifest.md": {
+		"docs/seed-quality.md": {
 			"s": "stale",
-			"g": 1.342,
-			"d": "2026-12-04",
-			"f": 5,
-			"n": 12
+			"g": 1.367,
+			"d": "2026-11-15",
+			"f": 6,
+			"n": 14,
+			"v": "2026-09-17"
+		},
+		"docs/forged.md": {
+			"s": "stale",
+			"g": 1.354,
+			"d": "2026-11-06",
+			"f": 6,
+			"n": 7,
+			"v": "2026-11-06"
 		},
 		"docs/agora/tasks/archive/07-verify-and-passport.md": {
 			"s": "stale",
@@ -1195,19 +1429,12 @@
 			"f": 2,
 			"n": 5
 		},
-		"docs/x402-paid-data-and-custody.md": {
+		"docs/mcp-studio.md": {
 			"s": "stale",
-			"g": 1.333,
-			"d": "2026-12-03",
-			"f": 2,
-			"n": 8
-		},
-		"docs/chatgpt-ar.md": {
-			"s": "stale",
-			"g": 1.329,
-			"d": "2026-11-20",
-			"f": 7,
-			"n": 26,
+			"g": 1.328,
+			"d": "2026-11-28",
+			"f": 9,
+			"n": 33,
 			"v": "2026-11-06"
 		},
 		"docs/generation-watch.md": {
@@ -1218,40 +1445,33 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/sharing.md": {
+		"docs/event-readiness/07-platform-smoke-sweep.md": {
 			"s": "stale",
-			"g": 1.312,
-			"d": "2026-11-20",
+			"g": 1.321,
+			"d": "2026-11-04",
 			"f": 6,
-			"n": 12
-		},
-		"docs/onboarding-tier.md": {
-			"s": "stale",
-			"g": 1.311,
-			"d": "2026-10-25",
-			"f": 5,
-			"n": 6,
+			"n": 14,
 			"v": "2026-11-06"
 		},
-		"docs/x402-ring-economy.md": {
+		"docs/agora.md": {
 			"s": "stale",
-			"g": 1.301,
-			"d": "2026-12-02",
-			"f": 5,
-			"n": 56,
-			"v": "2026-11-04"
+			"g": 1.313,
+			"d": "2026-11-13",
+			"f": 7,
+			"n": 22,
+			"v": "2026-11-06"
 		},
-		"docs/character-studio.md": {
-			"s": "stale",
-			"g": 1.294,
-			"d": "2026-11-06",
-			"f": 9,
-			"n": 28,
+		"docs/coinmarketcap-article-2026-10-vanity-mints.md": {
+			"s": "snapshot",
+			"g": 1.312,
+			"d": "2026-10-08",
+			"f": 7,
+			"n": 15,
 			"v": "2026-11-06"
 		},
 		"docs/desktop-widgets.md": {
 			"s": "stale",
-			"g": 1.293,
+			"g": 1.294,
 			"d": "2026-11-04",
 			"f": 6,
 			"n": 9,
@@ -1264,6 +1484,14 @@
 			"f": 4,
 			"n": 26
 		},
+		"docs/character-studio.md": {
+			"s": "stale",
+			"g": 1.292,
+			"d": "2026-11-06",
+			"f": 9,
+			"n": 28,
+			"v": "2026-11-06"
+		},
 		"docs/creator-portfolio.md": {
 			"s": "stale",
 			"g": 1.283,
@@ -1272,14 +1500,6 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/agent-abilities/chapters/01-the-body.md": {
-			"s": "stale",
-			"g": 1.278,
-			"d": "2026-11-06",
-			"f": 12,
-			"n": 18,
-			"v": "2026-09-17"
-		},
 		"docs/agent-knowledge.md": {
 			"s": "stale",
 			"g": 1.278,
@@ -1287,20 +1507,20 @@
 			"f": 4,
 			"n": 21
 		},
-		"docs/ops/materialize-fulfillment.md": {
+		"docs/agent-abilities/chapters/01-the-body.md": {
 			"s": "stale",
-			"g": 1.268,
-			"d": "2026-10-25",
-			"f": 4,
-			"n": 16,
-			"v": "2026-11-06"
+			"g": 1.271,
+			"d": "2026-11-06",
+			"f": 12,
+			"n": 18,
+			"v": "2026-09-17"
 		},
-		"docs/ca2x402.md": {
-			"s": "stale",
-			"g": 1.261,
-			"d": "2026-10-25",
-			"f": 4,
-			"n": 12,
+		"docs/aws-builder-center-open-weight-3d-forge.md": {
+			"s": "snapshot",
+			"g": 1.271,
+			"d": "2026-11-26",
+			"f": 11,
+			"n": 19,
 			"v": "2026-11-06"
 		},
 		"docs/experiments-agent-launch-funnel.md": {
@@ -1309,6 +1529,21 @@
 			"d": "2026-11-04",
 			"f": 3,
 			"n": 4
+		},
+		"docs/grok.md": {
+			"s": "stale",
+			"g": 1.25,
+			"d": "2026-11-27",
+			"f": 4,
+			"n": 18,
+			"v": "2026-11-06"
+		},
+		"docs/home-configurator.md": {
+			"s": "stale",
+			"g": 1.25,
+			"d": "2026-12-02",
+			"f": 4,
+			"n": 18
 		},
 		"docs/home-households.md": {
 			"s": "stale",
@@ -1340,22 +1575,6 @@
 			"f": 2,
 			"n": 9
 		},
-		"docs/event-readiness/01-play-first-impression.md": {
-			"s": "stale",
-			"g": 1.243,
-			"d": "2026-11-06",
-			"f": 8,
-			"n": 17,
-			"v": "2026-11-06"
-		},
-		"docs/aws-builder-center-open-weight-3d-forge.md": {
-			"s": "snapshot",
-			"g": 1.235,
-			"d": "2026-11-26",
-			"f": 10,
-			"n": 19,
-			"v": "2026-11-06"
-		},
 		"docs/announcement-factory.md": {
 			"s": "stale",
 			"g": 1.233,
@@ -1371,12 +1590,12 @@
 			"f": 4,
 			"n": 9
 		},
-		"docs/event-readiness/07-platform-smoke-sweep.md": {
+		"docs/home-security.md": {
 			"s": "stale",
-			"g": 1.221,
-			"d": "2026-11-04",
-			"f": 5,
-			"n": 14,
+			"g": 1.22,
+			"d": "2026-11-06",
+			"f": 4,
+			"n": 18,
 			"v": "2026-11-06"
 		},
 		"docs/PROTOCOL-vanity.md": {
@@ -1387,14 +1606,6 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/agent-identities.md": {
-			"s": "stale",
-			"g": 1.213,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 9,
-			"v": "2026-11-06"
-		},
 		"docs/crews.md": {
 			"s": "stale",
 			"g": 1.208,
@@ -1403,35 +1614,19 @@
 			"n": 14,
 			"v": "2026-11-06"
 		},
+		"docs/ops/mcp-probe.md": {
+			"s": "stale",
+			"g": 1.206,
+			"d": "2026-11-20",
+			"f": 6,
+			"n": 17
+		},
 		"docs/ghost-copy.md": {
 			"s": "stale",
 			"g": 1.2,
 			"d": "2026-11-06",
 			"f": 3,
 			"n": 7,
-			"v": "2026-11-06"
-		},
-		"docs/ops/trellis2-lane-decision.md": {
-			"s": "stale",
-			"g": 1.192,
-			"d": "2026-11-26",
-			"f": 4,
-			"n": 6
-		},
-		"docs/seo.md": {
-			"s": "stale",
-			"g": 1.191,
-			"d": "2026-11-28",
-			"f": 6,
-			"n": 25,
-			"v": "2026-11-06"
-		},
-		"docs/agora.md": {
-			"s": "stale",
-			"g": 1.188,
-			"d": "2026-11-13",
-			"f": 6,
-			"n": 22,
 			"v": "2026-11-06"
 		},
 		"docs/agent-index.md": {
@@ -1442,20 +1637,44 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/coinmarketcap-article-2026-10-vanity-mints.md": {
-			"s": "snapshot",
-			"g": 1.169,
-			"d": "2026-10-08",
-			"f": 6,
+		"docs/monitor.md": {
+			"s": "stale",
+			"g": 1.183,
+			"d": "2026-11-06",
+			"f": 7,
+			"n": 12,
+			"v": "2026-11-06"
+		},
+		"docs/agent-identities.md": {
+			"s": "stale",
+			"g": 1.179,
+			"d": "2026-11-06",
+			"f": 3,
+			"n": 9,
+			"v": "2026-11-06"
+		},
+		"docs/workbench.md": {
+			"s": "stale",
+			"g": 1.179,
+			"d": "2026-12-07",
+			"f": 3,
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/coin-launches.md": {
-			"s": "stale",
-			"g": 1.167,
+		"docs/event-readiness/16-invite-flow.md": {
+			"s": "snapshot",
+			"g": 1.175,
 			"d": "2026-11-06",
-			"f": 3,
-			"n": 5,
+			"f": 8,
+			"n": 18,
+			"v": "2026-11-06"
+		},
+		"docs/event-readiness/19-forge-props-live.md": {
+			"s": "stale",
+			"g": 1.169,
+			"d": "2026-11-04",
+			"f": 10,
+			"n": 18,
 			"v": "2026-11-06"
 		},
 		"docs/robinhood-crypto.md": {
@@ -1465,13 +1684,12 @@
 			"f": 3,
 			"n": 10
 		},
-		"docs/monitor.md": {
+		"docs/nvidia-inception.md": {
 			"s": "stale",
-			"g": 1.161,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 12,
-			"v": "2026-11-06"
+			"g": 1.155,
+			"d": "2026-11-26",
+			"f": 4,
+			"n": 8
 		},
 		"docs/event-readiness/README.md": {
 			"s": "stale",
@@ -1483,22 +1701,15 @@
 		},
 		"docs/ops/home-operations.md": {
 			"s": "stale",
-			"g": 1.121,
+			"g": 1.132,
 			"d": "2026-11-03",
 			"f": 3,
 			"n": 26,
 			"v": "2026-11-06"
 		},
-		"docs/play-lite.md": {
-			"s": "stale",
-			"g": 1.12,
-			"d": "2026-11-06",
-			"f": 4,
-			"n": 10
-		},
 		"docs/partners/tripo.md": {
 			"s": "snapshot",
-			"g": 1.119,
+			"g": 1.12,
 			"d": "2026-11-14",
 			"f": 5,
 			"n": 8,
@@ -1520,12 +1731,12 @@
 			"n": 7,
 			"v": "2026-11-04"
 		},
-		"docs/blender-mcp.md": {
+		"docs/everything.md": {
 			"s": "stale",
-			"g": 1.104,
-			"d": "2026-09-17",
-			"f": 3,
-			"n": 4,
+			"g": 1.107,
+			"d": "2026-11-06",
+			"f": 6,
+			"n": 12,
 			"v": "2026-11-06"
 		},
 		"docs/ops/agent-index.md": {
@@ -1536,12 +1747,12 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/security/dependency-advisories-2026-11-25.md": {
+		"docs/audit/mobile-perf-2026-11-03.md": {
 			"s": "stale",
-			"g": 1.1,
-			"d": "2026-11-25",
+			"g": 1.091,
+			"d": "2026-11-15",
 			"f": 2,
-			"n": 3
+			"n": 12
 		},
 		"docs/pump-platform-fee.md": {
 			"s": "stale",
@@ -1551,9 +1762,16 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
+		"docs/security/dependency-advisories-2026-11-25.md": {
+			"s": "stale",
+			"g": 1.091,
+			"d": "2026-11-25",
+			"f": 2,
+			"n": 3
+		},
 		"docs/coinmarketcap-article-2026-10-copy-trading.md": {
 			"s": "stale",
-			"g": 1.088,
+			"g": 1.087,
 			"d": "2026-10-08",
 			"f": 7,
 			"n": 15,
@@ -1591,33 +1809,9 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/3d-api.md": {
-			"s": "stale",
-			"g": 1.082,
-			"d": "2026-11-20",
-			"f": 4,
-			"n": 15,
-			"v": "2026-11-06"
-		},
-		"docs/api/forge-x402.md": {
-			"s": "stale",
-			"g": 1.082,
-			"d": "2026-11-26",
-			"f": 4,
-			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/event-readiness/16-invite-flow.md": {
-			"s": "snapshot",
-			"g": 1.075,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 18,
-			"v": "2026-11-06"
-		},
 		"docs/trellis2-lab.md": {
 			"s": "stale",
-			"g": 1.066,
+			"g": 1.065,
 			"d": "2026-11-26",
 			"f": 6,
 			"n": 13
@@ -1640,17 +1834,10 @@
 		},
 		"docs/compliance/defender-cloud-apps.md": {
 			"s": "stale",
-			"g": 1.053,
+			"g": 1.05,
 			"d": "2026-11-16",
 			"f": 2,
 			"n": 4
-		},
-		"docs/share-to-x.md": {
-			"s": "stale",
-			"g": 1.05,
-			"d": "2026-11-27",
-			"f": 5,
-			"n": 29
 		},
 		"docs/play-gacha.md": {
 			"s": "stale",
@@ -1658,6 +1845,14 @@
 			"d": "2026-11-06",
 			"f": 3,
 			"n": 14,
+			"v": "2026-11-06"
+		},
+		"docs/x-posts/universal-retargeting-thread.md": {
+			"s": "stale",
+			"g": 1.047,
+			"d": "2026-11-06",
+			"f": 7,
+			"n": 18,
 			"v": "2026-11-06"
 		},
 		"docs/agent-commerce.md": {
@@ -1676,12 +1871,12 @@
 			"n": 16,
 			"v": "2026-11-06"
 		},
-		"docs/enterprise.md": {
+		"docs/scene-forge.md": {
 			"s": "stale",
 			"g": 1.03,
-			"d": "2026-11-16",
-			"f": 5,
-			"n": 15
+			"d": "2026-12-02",
+			"f": 3,
+			"n": 12
 		},
 		"docs/grok-showcase-and-tools.md": {
 			"s": "stale",
@@ -1698,13 +1893,12 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/ops/forge-desktop-release.md": {
+		"docs/splat-avatar-creator.md": {
 			"s": "stale",
-			"g": 1.022,
-			"d": "2026-10-09",
+			"g": 1.021,
+			"d": "2026-12-06",
 			"f": 3,
-			"n": 3,
-			"v": "2026-11-06"
+			"n": 15
 		},
 		"docs/assistant-widget.md": {
 			"s": "stale",
@@ -1714,12 +1908,20 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
-		"docs/ops/forge-walkthrough.md": {
+		"docs/ops/page-audit.md": {
 			"s": "stale",
-			"g": 1.013,
-			"d": "2026-11-26",
-			"f": 4,
-			"n": 8
+			"g": 1.02,
+			"d": "2026-12-07",
+			"f": 3,
+			"n": 15,
+			"v": "2026-11-06"
+		},
+		"docs/powerpoint.md": {
+			"s": "stale",
+			"g": 1.02,
+			"d": "2026-11-20",
+			"f": 5,
+			"n": 15
 		},
 		"docs/coinmarketcap-article-2026-10-solana-reputation.md": {
 			"s": "snapshot",
@@ -1729,12 +1931,26 @@
 			"n": 13,
 			"v": "2026-11-06"
 		},
-		"docs/ops/mcp-probe.md": {
+		"docs/strategy-battle.md": {
 			"s": "stale",
-			"g": 1.006,
-			"d": "2026-11-20",
+			"g": 1.009,
+			"d": "2026-12-05",
+			"f": 3,
+			"n": 15
+		},
+		"docs/carplay.md": {
+			"s": "stale",
+			"g": 1.007,
+			"d": "2026-11-04",
 			"f": 5,
-			"n": 17
+			"n": 11
+		},
+		"docs/agent-wallets.md": {
+			"s": "stale",
+			"g": 1,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 14
 		},
 		"docs/bounties-and-build.md": {
 			"s": "stale",
@@ -1750,6 +1966,13 @@
 			"f": 2,
 			"n": 5,
 			"v": "2026-11-06"
+		},
+		"docs/closed-products.md": {
+			"s": "stale",
+			"g": 1,
+			"d": "2026-12-02",
+			"f": 1,
+			"n": 8
 		},
 		"docs/coin-control.md": {
 			"s": "stale",
@@ -1767,20 +1990,12 @@
 			"n": 8,
 			"v": "2026-09-17"
 		},
-		"docs/grok.md": {
+		"docs/hero-clips.md": {
 			"s": "stale",
 			"g": 1,
-			"d": "2026-11-27",
-			"f": 3,
-			"n": 18,
-			"v": "2026-11-06"
-		},
-		"docs/kol-tracker.md": {
-			"s": "stale",
-			"g": 1,
-			"d": "2026-10-23",
-			"f": 2,
-			"n": 10
+			"d": "2026-11-21",
+			"f": 1,
+			"n": 16
 		},
 		"docs/lipsync.md": {
 			"s": "stale",
@@ -1789,6 +2004,13 @@
 			"f": 2,
 			"n": 4,
 			"v": "2026-10-23"
+		},
+		"docs/microsoft-admin-deployment.md": {
+			"s": "stale",
+			"g": 1,
+			"d": "2026-11-16",
+			"f": 2,
+			"n": 3
 		},
 		"docs/nvidia-inception-perk.md": {
 			"s": "stale",
@@ -1804,12 +2026,19 @@
 			"f": 1,
 			"n": 4
 		},
-		"docs/pump-claims-channel.md": {
+		"docs/openusd-export.md": {
 			"s": "stale",
 			"g": 1,
-			"d": "2026-11-13",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 10
+			"n": 12
+		},
+		"docs/realism/skin-sss.md": {
+			"s": "stale",
+			"g": 1,
+			"d": "2026-12-05",
+			"f": 3,
+			"n": 9
 		},
 		"docs/synthetic-recipes.md": {
 			"s": "stale",
@@ -1848,19 +2077,28 @@
 			"f": 1,
 			"n": 3
 		},
-		"docs/grok-ecosystem-opportunities.md": {
-			"s": "watch",
-			"g": 0.994,
+		"docs/x-video.md": {
+			"s": "stale",
+			"g": 1,
 			"d": "2026-11-26",
-			"f": 4,
-			"n": 21
+			"f": 1,
+			"n": 7
 		},
-		"docs/carplay.md": {
+		"docs/grok-bot.md": {
 			"s": "watch",
-			"g": 0.978,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 11
+			"g": 0.987,
+			"d": "2026-11-21",
+			"f": 5,
+			"n": 21,
+			"v": "2026-11-06"
+		},
+		"docs/announcements/walk.md": {
+			"s": "watch",
+			"g": 0.976,
+			"d": "2026-11-06",
+			"f": 10,
+			"n": 12,
+			"v": "2026-11-06"
 		},
 		"docs/financial-controls.md": {
 			"s": "watch",
@@ -1877,30 +2115,6 @@
 			"f": 6,
 			"n": 24
 		},
-		"docs/x-posts/universal-retargeting-thread.md": {
-			"s": "watch",
-			"g": 0.971,
-			"d": "2026-11-06",
-			"f": 6,
-			"n": 18,
-			"v": "2026-11-06"
-		},
-		"docs/event-readiness/19-forge-props-live.md": {
-			"s": "watch",
-			"g": 0.97,
-			"d": "2026-11-04",
-			"f": 9,
-			"n": 18,
-			"v": "2026-11-06"
-		},
-		"docs/big-tech-recognition-week.md": {
-			"s": "snapshot",
-			"g": 0.956,
-			"d": "2026-09-15",
-			"f": 5,
-			"n": 7,
-			"v": "2026-11-04"
-		},
 		"docs/home-voice.md": {
 			"s": "watch",
 			"g": 0.955,
@@ -1909,20 +2123,35 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/notion.md": {
+		"docs/enterprise.md": {
+			"s": "watch",
+			"g": 0.946,
+			"d": "2026-11-16",
+			"f": 5,
+			"n": 15
+		},
+		"docs/pocket.md": {
 			"s": "watch",
 			"g": 0.933,
-			"d": "2026-11-28",
-			"f": 3,
-			"n": 8
-		},
-		"docs/3d-asset-pipeline.md": {
-			"s": "watch",
-			"g": 0.926,
 			"d": "2026-11-06",
-			"f": 8,
-			"n": 28,
-			"v": "2026-11-06"
+			"f": 4,
+			"n": 5
+		},
+		"docs/big-tech-recognition-week.md": {
+			"s": "snapshot",
+			"g": 0.928,
+			"d": "2026-09-15",
+			"f": 5,
+			"n": 7,
+			"v": "2026-11-04"
+		},
+		"docs/webgpu-renderer.md": {
+			"s": "watch",
+			"g": 0.917,
+			"d": "2026-11-04",
+			"f": 3,
+			"n": 11,
+			"v": "2026-11-04"
 		},
 		"docs/partners/prospects-solana.md": {
 			"s": "snapshot",
@@ -1931,21 +2160,6 @@
 			"f": 5,
 			"n": 11,
 			"v": "2026-11-04"
-		},
-		"docs/pocket.md": {
-			"s": "watch",
-			"g": 0.905,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 5
-		},
-		"docs/announcements/walk.md": {
-			"s": "watch",
-			"g": 0.901,
-			"d": "2026-11-06",
-			"f": 9,
-			"n": 12,
-			"v": "2026-11-06"
 		},
 		"docs/atlas.md": {
 			"s": "watch",
@@ -1968,14 +2182,6 @@
 			"d": "2026-11-10",
 			"f": 4,
 			"n": 10,
-			"v": "2026-11-06"
-		},
-		"docs/contributing.md": {
-			"s": "watch",
-			"g": 0.868,
-			"d": "2026-11-06",
-			"f": 5,
-			"n": 12,
 			"v": "2026-11-06"
 		},
 		"docs/ops/microsoft-dashboard.md": {
@@ -2001,12 +2207,13 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/use-anywhere.md": {
+		"docs/vanity.md": {
 			"s": "watch",
-			"g": 0.842,
-			"d": "2026-12-01",
-			"f": 3,
-			"n": 9
+			"g": 0.843,
+			"d": "2026-08-15",
+			"f": 5,
+			"n": 9,
+			"v": "2026-11-06"
 		},
 		"docs/developer-plans.md": {
 			"s": "watch",
@@ -2038,6 +2245,13 @@
 			"f": 2,
 			"n": 11
 		},
+		"docs/voice-framework-integrations.md": {
+			"s": "watch",
+			"g": 0.833,
+			"d": "2026-11-03",
+			"f": 2,
+			"n": 2
+		},
 		"docs/x-account-appeal.md": {
 			"s": "watch",
 			"g": 0.833,
@@ -2054,20 +2268,19 @@
 			"n": 17,
 			"v": "2026-11-06"
 		},
+		"docs/research/openusd-twin-startups-2026-12.md": {
+			"s": "watch",
+			"g": 0.831,
+			"d": "2026-12-01",
+			"f": 6,
+			"n": 9
+		},
 		"docs/tutorials/claim-threews-name.md": {
 			"s": "watch",
 			"g": 0.825,
 			"d": "2026-11-06",
 			"f": 3,
 			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/home-plans.md": {
-			"s": "watch",
-			"g": 0.82,
-			"d": "2026-10-25",
-			"f": 4,
-			"n": 19,
 			"v": "2026-11-06"
 		},
 		"docs/openai-community-physical-world-post.md": {
@@ -2078,14 +2291,6 @@
 			"n": 18,
 			"v": "2026-11-06"
 		},
-		"docs/forged.md": {
-			"s": "watch",
-			"g": 0.819,
-			"d": "2026-11-06",
-			"f": 4,
-			"n": 7,
-			"v": "2026-11-06"
-		},
 		"docs/event-readiness/13-event-quests-leaderboard.md": {
 			"s": "watch",
 			"g": 0.813,
@@ -2094,27 +2299,51 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/research/openusd-twin-startups-2026-12.md": {
-			"s": "watch",
-			"g": 0.799,
-			"d": "2026-12-01",
-			"f": 5,
-			"n": 9
+		"docs/oss-adoption-2026-09.md": {
+			"s": "snapshot",
+			"g": 0.811,
+			"d": "2026-09-07",
+			"f": 7,
+			"n": 9,
+			"v": "2026-11-04"
 		},
-		"docs/announcements/forged.md": {
+		"docs/floor-plan-to-3d.md": {
 			"s": "watch",
-			"g": 0.773,
-			"d": "2026-11-06",
-			"f": 8,
-			"n": 12,
+			"g": 0.804,
+			"d": "2026-12-02",
+			"f": 5,
+			"n": 19
+		},
+		"docs/viewer.md": {
+			"s": "watch",
+			"g": 0.796,
+			"d": "2026-12-05",
+			"f": 4,
+			"n": 13,
 			"v": "2026-11-06"
 		},
-		"docs/ops/llm-lanes.md": {
+		"docs/smart-home.md": {
 			"s": "watch",
-			"g": 0.764,
-			"d": "2026-11-27",
+			"g": 0.784,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 32,
+			"v": "2026-11-06"
+		},
+		"docs/money-map.md": {
+			"s": "watch",
+			"g": 0.78,
+			"d": "2026-12-02",
+			"f": 6,
+			"n": 21,
+			"v": "2026-11-06"
+		},
+		"docs/timeline.md": {
+			"s": "watch",
+			"g": 0.767,
+			"d": "2026-09-17",
 			"f": 5,
-			"n": 38,
+			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/voice-lab.md": {
@@ -2125,13 +2354,6 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/nvidia-inception.md": {
-			"s": "watch",
-			"g": 0.75,
-			"d": "2026-11-26",
-			"f": 2,
-			"n": 8
-		},
 		"docs/ops/growth-satellite-export.md": {
 			"s": "watch",
 			"g": 0.75,
@@ -2139,6 +2361,13 @@
 			"f": 2,
 			"n": 2,
 			"v": "2026-11-06"
+		},
+		"docs/research/insta360-360-capture-2026-11.md": {
+			"s": "watch",
+			"g": 0.75,
+			"d": "2026-11-22",
+			"f": 2,
+			"n": 5
 		},
 		"docs/team-chat.md": {
 			"s": "watch",
@@ -2156,20 +2385,20 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/grok-bot.md": {
-			"s": "watch",
-			"g": 0.74,
-			"d": "2026-11-21",
-			"f": 4,
-			"n": 21,
-			"v": "2026-11-06"
-		},
 		"docs/ops/README.md": {
 			"s": "watch",
-			"g": 0.724,
+			"g": 0.745,
 			"d": "2026-12-04",
-			"f": 3,
+			"f": 4,
 			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/changelog.md": {
+			"s": "watch",
+			"g": 0.732,
+			"d": "2026-11-06",
+			"f": 9,
+			"n": 18,
 			"v": "2026-11-06"
 		},
 		"docs/event-readiness/18-coin-wars-portal.md": {
@@ -2178,6 +2407,22 @@
 			"d": "2026-11-06",
 			"f": 3,
 			"n": 14,
+			"v": "2026-11-06"
+		},
+		"docs/agora/tasks/00-INDEX.md": {
+			"s": "watch",
+			"g": 0.702,
+			"d": "2026-11-21",
+			"f": 9,
+			"n": 27,
+			"v": "2026-11-06"
+		},
+		"docs/account-deletion.md": {
+			"s": "watch",
+			"g": 0.7,
+			"d": "2026-11-28",
+			"f": 2,
+			"n": 21,
 			"v": "2026-11-06"
 		},
 		"docs/character-library.md": {
@@ -2196,22 +2441,6 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/timeline.md": {
-			"s": "watch",
-			"g": 0.7,
-			"d": "2026-09-17",
-			"f": 4,
-			"n": 8,
-			"v": "2026-11-06"
-		},
-		"docs/vanity.md": {
-			"s": "watch",
-			"g": 0.7,
-			"d": "2026-08-15",
-			"f": 4,
-			"n": 9,
-			"v": "2026-11-06"
-		},
 		"docs/ops/mcp-clients.md": {
 			"s": "watch",
 			"g": 0.699,
@@ -2220,35 +2449,42 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/powerpoint.md": {
+		"docs/x-content-pipeline.md": {
 			"s": "watch",
-			"g": 0.687,
-			"d": "2026-11-20",
+			"g": 0.688,
+			"d": "2026-11-16",
+			"f": 5,
+			"n": 44,
+			"v": "2026-11-06"
+		},
+		"docs/security/binance-post-quantum-questionnaire-2026-12.md": {
+			"s": "watch",
+			"g": 0.684,
+			"d": "2026-12-07",
 			"f": 4,
-			"n": 15
+			"n": 7
 		},
 		"docs/prompts/10-agent-marketplace-bids.md": {
 			"s": "snapshot",
-			"g": 0.682,
+			"g": 0.678,
 			"d": "2026-09-22",
 			"f": 7,
 			"n": 8,
 			"v": "2026-11-04"
 		},
-		"docs/news-rights.md": {
+		"docs/free-llm-providers.md": {
 			"s": "watch",
-			"g": 0.667,
-			"d": "2026-10-23",
-			"f": 2,
-			"n": 14,
-			"v": "2026-09-17"
+			"g": 0.676,
+			"d": "2026-12-03",
+			"f": 3,
+			"n": 7
 		},
-		"docs/ops/avatar-asset-orphans.md": {
+		"docs/desktop.md": {
 			"s": "watch",
-			"g": 0.667,
-			"d": "2026-08-11",
-			"f": 2,
-			"n": 3,
+			"g": 0.67,
+			"d": "2026-12-05",
+			"f": 4,
+			"n": 50,
 			"v": "2026-11-06"
 		},
 		"docs/ops/insta360-ship.md": {
@@ -2257,14 +2493,6 @@
 			"d": "2026-11-21",
 			"f": 2,
 			"n": 5
-		},
-		"docs/x-posts/ar-quick-look-fix-x-post.md": {
-			"s": "watch",
-			"g": 0.667,
-			"d": "2026-11-06",
-			"f": 2,
-			"n": 8,
-			"v": "2026-11-06"
 		},
 		"docs/x402-preflight.md": {
 			"s": "watch",
@@ -2281,6 +2509,14 @@
 			"n": 19,
 			"v": "2026-11-06"
 		},
+		"docs/choreography.md": {
+			"s": "watch",
+			"g": 0.656,
+			"d": "2026-08-17",
+			"f": 4,
+			"n": 10,
+			"v": "2026-11-06"
+		},
 		"docs/smart-money.md": {
 			"s": "watch",
 			"g": 0.643,
@@ -2289,37 +2525,68 @@
 			"n": 5,
 			"v": "2026-11-06"
 		},
+		"docs/x-posts/2026-12-03-yimily-pqc-correction-reply.md": {
+			"s": "watch",
+			"g": 0.643,
+			"d": "2026-12-03",
+			"f": 2,
+			"n": 2
+		},
+		"docs/agent-system.md": {
+			"s": "watch",
+			"g": 0.642,
+			"d": "2026-11-06",
+			"f": 6,
+			"n": 23,
+			"v": "2026-11-06"
+		},
+		"docs/sdk.md": {
+			"s": "watch",
+			"g": 0.642,
+			"d": "2026-11-06",
+			"f": 5,
+			"n": 12,
+			"v": "2026-11-06"
+		},
 		"docs/coinmarketcap-article-2026-10-sniper-oracle.md": {
 			"s": "watch",
-			"g": 0.639,
+			"g": 0.638,
 			"d": "2026-11-04",
 			"f": 4,
 			"n": 15,
 			"v": "2026-11-06"
 		},
+		"docs/security/audit-2026-10-25/NEEDS-VALIDATION.md": {
+			"s": "snapshot",
+			"g": 0.637,
+			"d": "2026-10-25",
+			"f": 4,
+			"n": 6,
+			"v": "2026-11-06"
+		},
 		"docs/partner-benefits.md": {
 			"s": "watch",
-			"g": 0.632,
+			"g": 0.631,
 			"d": "2026-11-20",
 			"f": 4,
 			"n": 4,
 			"v": "2026-11-06"
 		},
+		"docs/forge-off.md": {
+			"s": "watch",
+			"g": 0.628,
+			"d": "2026-12-07",
+			"f": 4,
+			"n": 10,
+			"v": "2026-11-06"
+		},
 		"docs/draft-agent-mint.md": {
 			"s": "watch",
-			"g": 0.629,
+			"g": 0.625,
 			"d": "2026-11-06",
 			"f": 4,
 			"n": 7,
 			"v": "2026-11-06"
-		},
-		"docs/oss-adoption-2026-09.md": {
-			"s": "snapshot",
-			"g": 0.621,
-			"d": "2026-09-07",
-			"f": 6,
-			"n": 9,
-			"v": "2026-11-04"
 		},
 		"docs/agora/tasks/04-professions.md": {
 			"s": "watch",
@@ -2328,9 +2595,17 @@
 			"f": 3,
 			"n": 3
 		},
+		"docs/research/3d-landscape-2026-10.md": {
+			"s": "snapshot",
+			"g": 0.62,
+			"d": "2026-10-09",
+			"f": 5,
+			"n": 11,
+			"v": "2026-10-23"
+		},
 		"docs/daily-match.md": {
 			"s": "watch",
-			"g": 0.619,
+			"g": 0.617,
 			"d": "2026-09-04",
 			"f": 3,
 			"n": 6,
@@ -2344,12 +2619,12 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/everything.md": {
+		"docs/animations.md": {
 			"s": "watch",
-			"g": 0.607,
-			"d": "2026-11-06",
-			"f": 5,
-			"n": 12,
+			"g": 0.606,
+			"d": "2026-11-27",
+			"f": 6,
+			"n": 36,
 			"v": "2026-11-06"
 		},
 		"docs/live-steps.md": {
@@ -2360,12 +2635,13 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/nvidia-reply-2026-11-jiyeon.md": {
+		"docs/daily-forge.md": {
 			"s": "watch",
-			"g": 0.596,
-			"d": "2026-11-27",
-			"f": 3,
-			"n": 10
+			"g": 0.598,
+			"d": "2026-11-20",
+			"f": 4,
+			"n": 8,
+			"v": "2026-11-06"
 		},
 		"docs/product-demo.md": {
 			"s": "watch",
@@ -2375,28 +2651,12 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/huggingface.md": {
+		"docs/compliance/backup-and-recovery-policy.md": {
 			"s": "watch",
-			"g": 0.588,
-			"d": "2026-11-04",
-			"f": 6,
-			"n": 7,
-			"v": "2026-11-06"
-		},
-		"docs/ops/db-retention.md": {
-			"s": "watch",
-			"g": 0.588,
-			"d": "2026-11-25",
-			"f": 3,
-			"n": 17
-		},
-		"docs/choreography.md": {
-			"s": "watch",
-			"g": 0.584,
-			"d": "2026-08-17",
-			"f": 3,
-			"n": 10,
-			"v": "2026-11-06"
+			"g": 0.589,
+			"d": "2026-11-28",
+			"f": 4,
+			"n": 5
 		},
 		"docs/compliance/data-retention-and-deletion-policy.md": {
 			"s": "watch",
@@ -2405,65 +2665,49 @@
 			"f": 2,
 			"n": 6
 		},
-		"docs/ops/security-exceptions.md": {
+		"docs/ops/avatar-asset-orphans.md": {
 			"s": "watch",
 			"g": 0.583,
+			"d": "2026-08-11",
+			"f": 2,
+			"n": 3,
+			"v": "2026-11-06"
+		},
+		"docs/x-posts/README.md": {
+			"s": "watch",
+			"g": 0.578,
+			"d": "2026-12-08",
+			"f": 3,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/huggingface.md": {
+			"s": "watch",
+			"g": 0.577,
+			"d": "2026-11-04",
+			"f": 6,
+			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/ops/security-exceptions.md": {
+			"s": "watch",
+			"g": 0.577,
 			"d": "2026-11-06",
 			"f": 2,
 			"n": 11,
 			"v": "2026-11-04"
 		},
-		"docs/money-map.md": {
-			"s": "watch",
-			"g": 0.58,
-			"d": "2026-12-02",
-			"f": 4,
-			"n": 21,
-			"v": "2026-11-06"
-		},
-		"docs/nvidia-models.md": {
-			"s": "watch",
-			"g": 0.574,
-			"d": "2026-11-27",
-			"f": 7,
-			"n": 48,
-			"v": "2026-11-06"
-		},
 		"docs/solana-pumpfun.md": {
 			"s": "watch",
-			"g": 0.571,
+			"g": 0.568,
 			"d": "2026-11-04",
 			"f": 3,
 			"n": 14,
 			"v": "2026-11-06"
 		},
-		"docs/agent-system.md": {
-			"s": "watch",
-			"g": 0.57,
-			"d": "2026-11-06",
-			"f": 5,
-			"n": 23,
-			"v": "2026-11-06"
-		},
-		"docs/workbench.md": {
-			"s": "watch",
-			"g": 0.569,
-			"d": "2026-11-27",
-			"f": 3,
-			"n": 15,
-			"v": "2026-11-06"
-		},
-		"docs/daily-forge.md": {
-			"s": "watch",
-			"g": 0.566,
-			"d": "2026-11-20",
-			"f": 3,
-			"n": 8,
-			"v": "2026-11-06"
-		},
 		"docs/orphaned-avatar-campaign.md": {
 			"s": "watch",
-			"g": 0.566,
+			"g": 0.565,
 			"d": "2026-11-06",
 			"f": 4,
 			"n": 8,
@@ -2495,7 +2739,7 @@
 		},
 		"docs/ibm-community-governed-agents-post.md": {
 			"s": "snapshot",
-			"g": 0.555,
+			"g": 0.556,
 			"d": "2026-10-08",
 			"f": 4,
 			"n": 15,
@@ -2509,13 +2753,6 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/compliance/m365-certification/controls.md": {
-			"s": "watch",
-			"g": 0.539,
-			"d": "2026-11-16",
-			"f": 4,
-			"n": 6
-		},
 		"docs/agent-sandbox.md": {
 			"s": "watch",
 			"g": 0.538,
@@ -2523,20 +2760,12 @@
 			"f": 2,
 			"n": 6
 		},
-		"docs/smart-home.md": {
+		"docs/agora/tasks/11-production-hardening.md": {
 			"s": "watch",
-			"g": 0.534,
-			"d": "2026-11-04",
-			"f": 3,
-			"n": 32,
-			"v": "2026-11-06"
-		},
-		"docs/aws-builder-center.md": {
-			"s": "watch",
-			"g": 0.533,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 7,
+			"g": 0.537,
+			"d": "2026-11-21",
+			"f": 7,
+			"n": 13,
 			"v": "2026-11-06"
 		},
 		"docs/x-posts/2026-11-25-grok-for-startups-announcement.md": {
@@ -2546,12 +2775,34 @@
 			"f": 2,
 			"n": 12
 		},
-		"docs/audit/console-sweep-2026-09-09.md": {
-			"s": "snapshot",
+		"docs/chatgpt-3d-studio-gpt.md": {
+			"s": "watch",
 			"g": 0.532,
-			"d": "2026-09-09",
-			"f": 3,
-			"n": 10,
+			"d": "2026-08-06",
+			"f": 2,
+			"n": 2,
+			"v": "2026-11-06"
+		},
+		"docs/avatar-studio.md": {
+			"s": "watch",
+			"g": 0.529,
+			"d": "2026-11-04",
+			"f": 2,
+			"n": 5
+		},
+		"docs/compliance/m365-certification/controls.md": {
+			"s": "watch",
+			"g": 0.529,
+			"d": "2026-11-16",
+			"f": 4,
+			"n": 6
+		},
+		"docs/talking-avatar-video.md": {
+			"s": "watch",
+			"g": 0.529,
+			"d": "2026-11-06",
+			"f": 2,
+			"n": 9,
 			"v": "2026-11-06"
 		},
 		"docs/nvidia-forum-model-retirement-post.md": {
@@ -2562,20 +2813,28 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/bnb-vault.md": {
+		"docs/aws-builder-center.md": {
 			"s": "watch",
-			"g": 0.521,
-			"d": "2026-10-25",
-			"f": 2,
-			"n": 20,
+			"g": 0.524,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/floor-plan-to-3d.md": {
+		"docs/hub.md": {
 			"s": "watch",
-			"g": 0.521,
-			"d": "2026-12-02",
-			"f": 3,
-			"n": 19
+			"g": 0.524,
+			"d": "2026-12-05",
+			"f": 2,
+			"n": 13
+		},
+		"docs/ops/forge-desktop-release.md": {
+			"s": "watch",
+			"g": 0.522,
+			"d": "2026-12-05",
+			"f": 2,
+			"n": 3,
+			"v": "2026-11-06"
 		},
 		"docs/engine-qa.md": {
 			"s": "watch",
@@ -2601,12 +2860,27 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
+		"docs/use-anywhere.md": {
+			"s": "watch",
+			"g": 0.509,
+			"d": "2026-12-07",
+			"f": 2,
+			"n": 9
+		},
 		"docs/memory.md": {
 			"s": "watch",
 			"g": 0.508,
 			"d": "2026-11-06",
 			"f": 2,
 			"n": 6,
+			"v": "2026-11-06"
+		},
+		"docs/aws-builder-center-universal-retargeting.md": {
+			"s": "watch",
+			"g": 0.505,
+			"d": "2026-11-06",
+			"f": 5,
+			"n": 11,
 			"v": "2026-11-06"
 		},
 		"docs/internal/MAINNET-TEST-2026-07-03.md": {
@@ -2633,13 +2907,6 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/agent-wallets.md": {
-			"s": "watch",
-			"g": 0.5,
-			"d": "2026-12-02",
-			"f": 1,
-			"n": 14
-		},
 		"docs/agora/tasks/03-task-supply.md": {
 			"s": "watch",
 			"g": 0.5,
@@ -2656,20 +2923,12 @@
 			"n": 7,
 			"v": "2026-11-04"
 		},
-		"docs/avatar-studio.md": {
+		"docs/avatar-creation.md": {
 			"s": "watch",
 			"g": 0.5,
-			"d": "2026-11-04",
+			"d": "2026-11-20",
 			"f": 1,
-			"n": 5
-		},
-		"docs/chatgpt-3d-studio-gpt.md": {
-			"s": "watch",
-			"g": 0.5,
-			"d": "2026-08-06",
-			"f": 1,
-			"n": 2,
-			"v": "2026-11-06"
+			"n": 8
 		},
 		"docs/chatgpt-app-announcement.md": {
 			"s": "watch",
@@ -2702,19 +2961,19 @@
 			"n": 16,
 			"v": "2026-10-25"
 		},
+		"docs/factory-twin-from-files.md": {
+			"s": "watch",
+			"g": 0.5,
+			"d": "2026-12-02",
+			"f": 1,
+			"n": 22
+		},
 		"docs/gateways.md": {
 			"s": "watch",
 			"g": 0.5,
 			"d": "2026-11-28",
 			"f": 1,
 			"n": 10
-		},
-		"docs/home-configurator.md": {
-			"s": "watch",
-			"g": 0.5,
-			"d": "2026-12-02",
-			"f": 2,
-			"n": 18
 		},
 		"docs/human-tasks.md": {
 			"s": "watch",
@@ -2729,13 +2988,6 @@
 			"d": "2026-11-05",
 			"f": 1,
 			"n": 5
-		},
-		"docs/nvidia/builds/872-kimodo-motion-engine.md": {
-			"s": "watch",
-			"g": 0.5,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 6
 		},
 		"docs/object-library.md": {
 			"s": "watch",
@@ -2758,6 +3010,14 @@
 			"d": "2026-11-04",
 			"f": 1,
 			"n": 11
+		},
+		"docs/play-activity-ticker.md": {
+			"s": "watch",
+			"g": 0.5,
+			"d": "2026-11-06",
+			"f": 1,
+			"n": 9,
+			"v": "2026-11-06"
 		},
 		"docs/play-ufo.md": {
 			"s": "watch",
@@ -2783,12 +3043,27 @@
 			"n": 5,
 			"v": "2026-11-04"
 		},
-		"docs/research/insta360-360-capture-2026-11.md": {
+		"docs/realism/README.md": {
 			"s": "watch",
 			"g": 0.5,
-			"d": "2026-11-22",
+			"d": "2026-12-05",
+			"f": 1,
+			"n": 6
+		},
+		"docs/reality-capture-twin.md": {
+			"s": "watch",
+			"g": 0.5,
+			"d": "2026-12-02",
 			"f": 1,
 			"n": 5
+		},
+		"docs/resilience.md": {
+			"s": "watch",
+			"g": 0.5,
+			"d": "2026-11-06",
+			"f": 1,
+			"n": 2,
+			"v": "2026-11-06"
 		},
 		"docs/revenue-ledger.md": {
 			"s": "watch",
@@ -2796,14 +3071,6 @@
 			"d": "2026-12-02",
 			"f": 1,
 			"n": 15
-		},
-		"docs/shipfeed.md": {
-			"s": "watch",
-			"g": 0.5,
-			"d": "2026-10-25",
-			"f": 1,
-			"n": 8,
-			"v": "2026-11-06"
 		},
 		"docs/signals.md": {
 			"s": "watch",
@@ -2827,20 +3094,19 @@
 			"f": 1,
 			"n": 3
 		},
-		"docs/talking-avatar-video.md": {
+		"docs/x-archive/trythreews-brand-moments.md": {
 			"s": "watch",
 			"g": 0.5,
-			"d": "2026-11-06",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 9,
-			"v": "2026-11-06"
+			"n": 7
 		},
-		"docs/x-posts/2026-12-03-yimily-pqc-correction-reply.md": {
+		"docs/x-archive/trythreews-volume-impact.md": {
 			"s": "watch",
 			"g": 0.5,
-			"d": "2026-12-03",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 2
+			"n": 7
 		},
 		"docs/x-posts/oracle-trading-mcp-x-post.md": {
 			"s": "watch",
@@ -2866,20 +3132,13 @@
 			"n": 12,
 			"v": "2026-10-25"
 		},
-		"docs/build.md": {
+		"docs/run-receipts.md": {
 			"s": "watch",
-			"g": 0.477,
+			"g": 0.486,
 			"d": "2026-12-03",
-			"f": 7,
-			"n": 17,
+			"f": 3,
+			"n": 13,
 			"v": "2026-11-06"
-		},
-		"docs/sanctions-screening.md": {
-			"s": "watch",
-			"g": 0.476,
-			"d": "2026-12-02",
-			"f": 2,
-			"n": 13
 		},
 		"docs/event-readiness/17-plaza-live-show.md": {
 			"s": "snapshot",
@@ -2905,21 +3164,6 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/ops/forge-error-triage.md": {
-			"s": "watch",
-			"g": 0.467,
-			"d": "2026-11-27",
-			"f": 6,
-			"n": 30,
-			"v": "2026-11-06"
-		},
-		"docs/partners/crypto-programs.md": {
-			"s": "watch",
-			"g": 0.466,
-			"d": "2026-11-06",
-			"f": 4,
-			"n": 11
-		},
 		"docs/event-readiness/12-photo-mode-share.md": {
 			"s": "watch",
 			"g": 0.462,
@@ -2936,18 +3180,32 @@
 			"n": 5,
 			"v": "2026-11-06"
 		},
-		"docs/research/3d-landscape-2026-10.md": {
-			"s": "snapshot",
+		"docs/sanctions-screening.md": {
+			"s": "watch",
+			"g": 0.458,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 13
+		},
+		"docs/build.md": {
+			"s": "watch",
 			"g": 0.455,
-			"d": "2026-10-09",
-			"f": 4,
-			"n": 11,
-			"v": "2026-10-23"
+			"d": "2026-12-07",
+			"f": 7,
+			"n": 17,
+			"v": "2026-11-06"
 		},
 		"docs/agent-guardrails.md": {
 			"s": "watch",
 			"g": 0.452,
 			"d": "2026-11-16",
+			"f": 4,
+			"n": 11
+		},
+		"docs/partners/crypto-programs.md": {
+			"s": "watch",
+			"g": 0.452,
+			"d": "2026-11-06",
 			"f": 4,
 			"n": 11
 		},
@@ -2958,13 +3216,12 @@
 			"f": 3,
 			"n": 8
 		},
-		"README.md": {
+		"docs/x-posts/2026-11-27-grok-for-startups-repost.md": {
 			"s": "watch",
-			"g": 0.451,
+			"g": 0.452,
 			"d": "2026-12-04",
-			"f": 6,
-			"n": 250,
-			"v": "2026-11-06"
+			"f": 3,
+			"n": 21
 		},
 		"docs/agent-tasks/fix-x402-caller-mismatches.md": {
 			"s": "snapshot",
@@ -2991,26 +3248,26 @@
 		},
 		"docs/tutorials/deploy-to-vercel-custom-domain.md": {
 			"s": "watch",
-			"g": 0.443,
+			"g": 0.442,
 			"d": "2026-11-06",
 			"f": 9,
 			"n": 12,
 			"v": "2026-11-06"
 		},
-		"docs/x-content-pipeline.md": {
+		"docs/partner-shoutout-playbook.md": {
 			"s": "watch",
-			"g": 0.438,
-			"d": "2026-11-16",
-			"f": 4,
-			"n": 44,
+			"g": 0.433,
+			"d": "2026-11-06",
+			"f": 2,
+			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/aws-builder-center-universal-retargeting.md": {
+		"docs/avatar-artifact.md": {
 			"s": "watch",
-			"g": 0.43,
+			"g": 0.432,
 			"d": "2026-11-06",
-			"f": 4,
-			"n": 11,
+			"f": 3,
+			"n": 5,
 			"v": "2026-11-06"
 		},
 		"docs/analytics-retention.md": {
@@ -3021,35 +3278,20 @@
 			"n": 12,
 			"v": "2026-11-06"
 		},
+		"docs/tutorials/character-library-to-embed.md": {
+			"s": "watch",
+			"g": 0.429,
+			"d": "2026-10-01",
+			"f": 3,
+			"n": 8,
+			"v": "2026-11-06"
+		},
 		"docs/compliance/logging-and-monitoring-policy.md": {
 			"s": "watch",
 			"g": 0.426,
 			"d": "2026-11-16",
 			"f": 3,
 			"n": 5
-		},
-		"docs/nvidia-gtc-2027-poster.md": {
-			"s": "watch",
-			"g": 0.421,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 10,
-			"v": "2026-11-04"
-		},
-		"docs/nvidia-gtc-2027/README.md": {
-			"s": "watch",
-			"g": 0.421,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 9
-		},
-		"docs/agora/tasks/00-INDEX.md": {
-			"s": "watch",
-			"g": 0.418,
-			"d": "2026-11-21",
-			"f": 6,
-			"n": 27,
-			"v": "2026-11-06"
 		},
 		"docs/nvidia-nemotron-spotlight.md": {
 			"s": "snapshot",
@@ -3067,6 +3309,13 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
+		"docs/nvidia/builds/873-scene-kit.md": {
+			"s": "watch",
+			"g": 0.413,
+			"d": "2026-12-04",
+			"f": 4,
+			"n": 4
+		},
 		"docs/x-article-author-brief.md": {
 			"s": "watch",
 			"g": 0.412,
@@ -3083,36 +3332,65 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
-		"docs/prompts/01-cli-setup-login.md": {
+		"docs/ibm-meetup-3/README.md": {
 			"s": "snapshot",
-			"g": 0.411,
-			"d": "2026-09-22",
-			"f": 8,
-			"n": 11,
+			"g": 0.41,
+			"d": "2026-11-07",
+			"f": 2,
+			"n": 5,
 			"v": "2026-11-06"
+		},
+		"docs/x402-server-facilitator-release.md": {
+			"s": "watch",
+			"g": 0.41,
+			"d": "2026-11-04",
+			"f": 2,
+			"n": 4
 		},
 		"docs/sentiment-scout.md": {
 			"s": "watch",
-			"g": 0.403,
+			"g": 0.402,
 			"d": "2026-10-11",
 			"f": 5,
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/tutorials/character-library-to-embed.md": {
+		"docs/announcements/product-demo.md": {
 			"s": "watch",
-			"g": 0.4,
-			"d": "2026-10-01",
-			"f": 2,
-			"n": 8,
+			"g": 0.401,
+			"d": "2026-11-06",
+			"f": 4,
+			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/agora/tasks/11-production-hardening.md": {
+		"docs/nvidia/builds/875-physics-checked-simready.md": {
 			"s": "watch",
-			"g": 0.394,
-			"d": "2026-11-21",
-			"f": 6,
-			"n": 13,
+			"g": 0.4,
+			"d": "2026-12-04",
+			"f": 2,
+			"n": 3
+		},
+		"docs/cad-forge.md": {
+			"s": "watch",
+			"g": 0.395,
+			"d": "2026-10-25",
+			"f": 3,
+			"n": 4,
+			"v": "2026-11-06"
+		},
+		"docs/grok-roadmap.md": {
+			"s": "watch",
+			"g": 0.395,
+			"d": "2026-11-26",
+			"f": 4,
+			"n": 16
+		},
+		"docs/prompts/01-cli-setup-login.md": {
+			"s": "snapshot",
+			"g": 0.393,
+			"d": "2026-09-22",
+			"f": 8,
+			"n": 11,
 			"v": "2026-11-06"
 		},
 		"docs/3d-pipeline.md": {
@@ -3123,52 +3401,91 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/security/audit-2026-10-25/NEEDS-VALIDATION.md": {
-			"s": "snapshot",
-			"g": 0.387,
-			"d": "2026-10-25",
+		"docs/image-to-3d.md": {
+			"s": "watch",
+			"g": 0.383,
+			"d": "2026-11-26",
+			"f": 5,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/ops/guard-wiring.md": {
+			"s": "watch",
+			"g": 0.382,
+			"d": "2026-12-08",
+			"f": 5,
+			"n": 47,
+			"v": "2026-10-25"
+		},
+		"docs/nvidia-gtc-2027-poster.md": {
+			"s": "watch",
+			"g": 0.381,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 10,
+			"v": "2026-11-04"
+		},
+		"docs/nvidia-gtc-2027/README.md": {
+			"s": "watch",
+			"g": 0.381,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 9
+		},
+		"docs/nvidia-visibility-map.md": {
+			"s": "watch",
+			"g": 0.38,
+			"d": "2026-11-27",
+			"f": 4,
+			"n": 10
+		},
+		"docs/ibm-community-any-skeleton-animation-post.md": {
+			"s": "watch",
+			"g": 0.377,
+			"d": "2026-11-06",
+			"f": 6,
+			"n": 12,
+			"v": "2026-11-06"
+		},
+		"docs/genesis.md": {
+			"s": "watch",
+			"g": 0.374,
+			"d": "2026-11-06",
 			"f": 3,
 			"n": 6,
 			"v": "2026-11-06"
 		},
 		"docs/agent-abilities/chapters/08-screens.md": {
 			"s": "watch",
-			"g": 0.383,
+			"g": 0.371,
 			"d": "2026-11-06",
 			"f": 4,
 			"n": 12,
 			"v": "2026-11-06"
 		},
-		"docs/image-to-3d.md": {
-			"s": "watch",
-			"g": 0.382,
-			"d": "2026-11-26",
-			"f": 5,
-			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/genesis.md": {
-			"s": "watch",
-			"g": 0.375,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 6,
-			"v": "2026-11-06"
-		},
 		"docs/ops/examples-repo-export.md": {
 			"s": "watch",
-			"g": 0.371,
+			"g": 0.37,
 			"d": "2026-11-21",
 			"f": 5,
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/compliance/information-security-policy.md": {
+		"docs/agent-abilities/chapters/05-the-voice.md": {
 			"s": "watch",
-			"g": 0.367,
-			"d": "2026-11-16",
+			"g": 0.369,
+			"d": "2026-08-07",
 			"f": 3,
-			"n": 5
+			"n": 4,
+			"v": "2026-11-06"
+		},
+		"docs/huggingface-3d-ai-agent-platform.md": {
+			"s": "watch",
+			"g": 0.368,
+			"d": "2026-11-06",
+			"f": 8,
+			"n": 14,
+			"v": "2026-11-06"
 		},
 		"docs/deployments.md": {
 			"s": "watch",
@@ -3177,13 +3494,12 @@
 			"f": 2,
 			"n": 6
 		},
-		"docs/cad-forge.md": {
+		"docs/evals/grok-4-7-on-three-ws.md": {
 			"s": "watch",
-			"g": 0.363,
-			"d": "2026-10-25",
+			"g": 0.367,
+			"d": "2026-11-27",
 			"f": 2,
-			"n": 4,
-			"v": "2026-11-06"
+			"n": 10
 		},
 		"docs/partners/proof-brief-2026-10.md": {
 			"s": "snapshot",
@@ -3201,17 +3517,16 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/avatar-wardrobe.md": {
+		"docs/compliance/information-security-policy.md": {
 			"s": "watch",
 			"g": 0.358,
-			"d": "2026-11-06",
-			"f": 2,
-			"n": 16,
-			"v": "2026-11-04"
+			"d": "2026-11-16",
+			"f": 3,
+			"n": 5
 		},
 		"docs/research/oss-landscape-2026-10-notes/agent-frameworks.md": {
 			"s": "snapshot",
-			"g": 0.356,
+			"g": 0.355,
 			"d": "2026-10-09",
 			"f": 2,
 			"n": 5,
@@ -3219,19 +3534,18 @@
 		},
 		"docs/standalone-repos.md": {
 			"s": "watch",
-			"g": 0.356,
+			"g": 0.355,
 			"d": "2026-10-10",
 			"f": 2,
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/ops/page-audit.md": {
+		"docs/front-page.md": {
 			"s": "watch",
 			"g": 0.354,
-			"d": "2026-11-26",
+			"d": "2026-12-05",
 			"f": 3,
-			"n": 14,
-			"v": "2026-11-06"
+			"n": 8
 		},
 		"docs/announce-voice.md": {
 			"s": "watch",
@@ -3241,27 +3555,12 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/muse-connector.md": {
-			"s": "watch",
-			"g": 0.351,
-			"d": "2026-11-28",
-			"f": 3,
-			"n": 10
-		},
 		"docs/nvidia/evals/pipeline/nvidia_nemotron-3.5-bolt-e4b.md": {
 			"s": "watch",
 			"g": 0.351,
 			"d": "2026-11-16",
 			"f": 3,
 			"n": 7
-		},
-		"docs/prompts/07-perps.md": {
-			"s": "snapshot",
-			"g": 0.348,
-			"d": "2026-09-22",
-			"f": 5,
-			"n": 9,
-			"v": "2026-11-04"
 		},
 		"docs/event-markets.md": {
 			"s": "watch",
@@ -3271,43 +3570,18 @@
 			"n": 50,
 			"v": "2026-11-06"
 		},
-		"docs/ar.md": {
+		"docs/x-posts/2026-12-03-ibm-post-quantum-reply.md": {
 			"s": "watch",
-			"g": 0.346,
-			"d": "2026-11-20",
+			"g": 0.343,
+			"d": "2026-12-03",
 			"f": 2,
-			"n": 13,
-			"v": "2026-11-06"
-		},
-		"docs/huggingface-3d-ai-agent-platform.md": {
-			"s": "watch",
-			"g": 0.345,
-			"d": "2026-11-06",
-			"f": 7,
-			"n": 14,
-			"v": "2026-11-06"
+			"n": 4
 		},
 		"docs/autonomous-economy.md": {
 			"s": "watch",
 			"g": 0.342,
 			"d": "2026-11-06",
 			"f": 3,
-			"n": 4,
-			"v": "2026-11-06"
-		},
-		"docs/creator-payouts.md": {
-			"s": "watch",
-			"g": 0.342,
-			"d": "2026-11-14",
-			"f": 4,
-			"n": 16,
-			"v": "2026-11-06"
-		},
-		"docs/agent-abilities/chapters/05-the-voice.md": {
-			"s": "watch",
-			"g": 0.341,
-			"d": "2026-08-07",
-			"f": 2,
 			"n": 4,
 			"v": "2026-11-06"
 		},
@@ -3319,20 +3593,28 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/avatar-artifact.md": {
-			"s": "watch",
-			"g": 0.341,
-			"d": "2026-11-06",
-			"f": 2,
-			"n": 5,
-			"v": "2026-11-06"
-		},
 		"docs/avatar-inspector.md": {
 			"s": "watch",
 			"g": 0.341,
 			"d": "2026-09-01",
 			"f": 2,
 			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/creator-payouts.md": {
+			"s": "watch",
+			"g": 0.341,
+			"d": "2026-11-14",
+			"f": 4,
+			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/ops/evolve.md": {
+			"s": "watch",
+			"g": 0.341,
+			"d": "2026-12-04",
+			"f": 2,
+			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/ops/hosting-and-credentials.md": {
@@ -3345,19 +3627,11 @@
 		},
 		"docs/pumpfun-program/UPSTREAM-pumpswap-virtual-quote-reserves.md": {
 			"s": "snapshot",
-			"g": 0.335,
+			"g": 0.334,
 			"d": "2026-10-25",
 			"f": 3,
 			"n": 13,
 			"v": "2026-11-06"
-		},
-		"docs/agent-mail.md": {
-			"s": "watch",
-			"g": 0.333,
-			"d": "2026-12-03",
-			"f": 1,
-			"n": 17,
-			"v": "2026-11-04"
 		},
 		"docs/anatomy/rocket-engines-review.md": {
 			"s": "watch",
@@ -3414,14 +3688,6 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/ibm-meetup-3/README.md": {
-			"s": "snapshot",
-			"g": 0.333,
-			"d": "2026-11-07",
-			"f": 1,
-			"n": 5,
-			"v": "2026-11-06"
-		},
 		"docs/model-diff.md": {
 			"s": "watch",
 			"g": 0.333,
@@ -3436,20 +3702,12 @@
 			"f": 1,
 			"n": 1
 		},
-		"docs/ops/wallet-kms.md": {
+		"docs/nvidia/builds/871-self-hosted-audio2face.md": {
 			"s": "watch",
 			"g": 0.333,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 29
-		},
-		"docs/partner-shoutout-playbook.md": {
-			"s": "watch",
-			"g": 0.333,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 2,
-			"v": "2026-11-06"
+			"n": 10
 		},
 		"docs/perps.md": {
 			"s": "watch",
@@ -3472,13 +3730,6 @@
 			"d": "2026-08-13",
 			"f": 1,
 			"n": 4
-		},
-		"docs/security/crypto-inventory.md": {
-			"s": "watch",
-			"g": 0.333,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 22
 		},
 		"docs/stage.md": {
 			"s": "watch",
@@ -3503,14 +3754,6 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/tutorials/nvidia-nim-self-host.md": {
-			"s": "watch",
-			"g": 0.333,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 1,
-			"v": "2026-11-06"
-		},
 		"docs/tutorials/share-your-agent.md": {
 			"s": "watch",
 			"g": 0.333,
@@ -3525,13 +3768,6 @@
 			"f": 1,
 			"n": 12,
 			"v": "2026-11-06"
-		},
-		"docs/voice-framework-integrations.md": {
-			"s": "watch",
-			"g": 0.333,
-			"d": "2026-11-03",
-			"f": 1,
-			"n": 2
 		},
 		"docs/voice-grok.md": {
 			"s": "watch",
@@ -3556,13 +3792,36 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/announcements/product-demo.md": {
+		"docs/prompts/07-perps.md": {
+			"s": "snapshot",
+			"g": 0.33,
+			"d": "2026-09-22",
+			"f": 5,
+			"n": 9,
+			"v": "2026-11-04"
+		},
+		"docs/mcp.md": {
 			"s": "watch",
-			"g": 0.324,
-			"d": "2026-11-06",
+			"g": 0.326,
+			"d": "2026-12-08",
 			"f": 3,
-			"n": 7,
+			"n": 56,
 			"v": "2026-11-06"
+		},
+		"CLAUDE.md": {
+			"s": "watch",
+			"g": 0.322,
+			"d": "2026-12-07",
+			"f": 8,
+			"n": 22,
+			"v": "2026-11-06"
+		},
+		"docs/muse-connector.md": {
+			"s": "watch",
+			"g": 0.319,
+			"d": "2026-11-28",
+			"f": 3,
+			"n": 10
 		},
 		"docs/agent-runtime.md": {
 			"s": "watch",
@@ -3588,9 +3847,17 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/github-memory-seeding.md": {
+		"docs/announcements/README.md": {
 			"s": "watch",
 			"g": 0.31,
+			"d": "2026-11-06",
+			"f": 5,
+			"n": 10,
+			"v": "2026-11-06"
+		},
+		"docs/github-memory-seeding.md": {
+			"s": "watch",
+			"g": 0.308,
 			"d": "2026-10-09",
 			"f": 3,
 			"n": 10,
@@ -3628,20 +3895,28 @@
 			"n": 16,
 			"v": "2026-11-06"
 		},
-		"docs/aws-builder-center-immutable-embed-releases.md": {
-			"s": "watch",
-			"g": 0.296,
-			"d": "2026-11-06",
-			"f": 6,
-			"n": 17,
+		"docs/prompts/13-chat-gateways.md": {
+			"s": "snapshot",
+			"g": 0.297,
+			"d": "2026-09-22",
+			"f": 3,
+			"n": 5,
 			"v": "2026-11-06"
 		},
-		"docs/fee-bridge.md": {
+		"docs/shared-utilities.md": {
+			"s": "watch",
+			"g": 0.296,
+			"d": "2026-12-04",
+			"f": 4,
+			"n": 30,
+			"v": "2026-11-06"
+		},
+		"docs/event-readiness/08-api-production-health.md": {
 			"s": "watch",
 			"g": 0.295,
-			"d": "2026-12-02",
-			"f": 5,
-			"n": 7,
+			"d": "2026-08-07",
+			"f": 3,
+			"n": 10,
 			"v": "2026-11-06"
 		},
 		"docs/brain.md": {
@@ -3660,6 +3935,22 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
+		"docs/announcements/genesis.md": {
+			"s": "watch",
+			"g": 0.29,
+			"d": "2026-11-06",
+			"f": 4,
+			"n": 8,
+			"v": "2026-11-06"
+		},
+		"docs/irl/street-demo.md": {
+			"s": "watch",
+			"g": 0.29,
+			"d": "2026-09-07",
+			"f": 3,
+			"n": 3,
+			"v": "2026-11-06"
+		},
 		"docs/trading-tools.md": {
 			"s": "watch",
 			"g": 0.288,
@@ -3668,43 +3959,67 @@
 			"n": 5,
 			"v": "2026-11-06"
 		},
+		"docs/glasses/research.md": {
+			"s": "watch",
+			"g": 0.282,
+			"d": "2026-11-14",
+			"f": 2,
+			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/irl.md": {
+			"s": "watch",
+			"g": 0.282,
+			"d": "2026-09-05",
+			"f": 2,
+			"n": 6,
+			"v": "2026-11-06"
+		},
 		"docs/research/forge-3d-adoption-2026-10-30.md": {
 			"s": "snapshot",
-			"g": 0.286,
+			"g": 0.281,
 			"d": "2026-11-12",
 			"f": 3,
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/shared-utilities.md": {
+		"docs/tutorials/voice-and-lipsync.md": {
 			"s": "watch",
-			"g": 0.283,
-			"d": "2026-12-04",
-			"f": 3,
-			"n": 30,
+			"g": 0.281,
+			"d": "2026-12-02",
+			"f": 4,
+			"n": 11,
 			"v": "2026-11-06"
 		},
 		"docs/accessibility/acr.md": {
 			"s": "watch",
-			"g": 0.277,
+			"g": 0.276,
 			"d": "2026-11-11",
 			"f": 4,
 			"n": 12
 		},
 		"docs/ops/forge-multiview-migration-handoff.md": {
 			"s": "snapshot",
-			"g": 0.277,
+			"g": 0.276,
 			"d": "2026-07-10",
 			"f": 4,
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/x-posts/immutable-embed-releases-thread.md": {
+		"docs/aws-builder-center-immutable-embed-releases.md": {
 			"s": "watch",
 			"g": 0.272,
-			"d": "2026-10-08",
+			"d": "2026-11-06",
+			"f": 6,
+			"n": 17,
+			"v": "2026-11-06"
+		},
+		"docs/fee-bridge.md": {
+			"s": "watch",
+			"g": 0.271,
+			"d": "2026-12-02",
 			"f": 5,
-			"n": 13,
+			"n": 7,
 			"v": "2026-11-06"
 		},
 		"docs/ios-app.md": {
@@ -3715,13 +4030,6 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/aibase-mcp-listing.md": {
-			"s": "watch",
-			"g": 0.268,
-			"d": "2026-11-28",
-			"f": 2,
-			"n": 7
-		},
 		"docs/home-privacy.md": {
 			"s": "watch",
 			"g": 0.268,
@@ -3730,19 +4038,13 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/microsoft.md": {
+		"docs/x402-settlement-pending.md": {
 			"s": "watch",
 			"g": 0.268,
-			"d": "2026-11-26",
+			"d": "2026-11-06",
 			"f": 2,
-			"n": 20
-		},
-		"docs/partners/motion-programs.md": {
-			"s": "watch",
-			"g": 0.263,
-			"d": "2026-11-26",
-			"f": 2,
-			"n": 9
+			"n": 7,
+			"v": "2026-11-06"
 		},
 		"docs/remix.md": {
 			"s": "watch",
@@ -3768,12 +4070,27 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/irl/street-demo.md": {
+		"docs/security.md": {
+			"s": "watch",
+			"g": 0.26,
+			"d": "2026-12-03",
+			"f": 3,
+			"n": 10,
+			"v": "2026-11-06"
+		},
+		"docs/openusd-in-the-browser.md": {
+			"s": "watch",
+			"g": 0.259,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 11
+		},
+		"docs/embedding.md": {
 			"s": "watch",
 			"g": 0.258,
-			"d": "2026-09-07",
+			"d": "2026-11-20",
 			"f": 2,
-			"n": 3,
+			"n": 6,
 			"v": "2026-11-06"
 		},
 		"docs/pons-launch.md": {
@@ -3792,6 +4109,13 @@
 			"n": 13,
 			"v": "2026-11-06"
 		},
+		"docs/partners/motion-programs.md": {
+			"s": "watch",
+			"g": 0.256,
+			"d": "2026-11-26",
+			"f": 2,
+			"n": 9
+		},
 		"docs/radar.md": {
 			"s": "watch",
 			"g": 0.254,
@@ -3806,6 +4130,14 @@
 			"d": "2026-11-11",
 			"f": 1,
 			"n": 10
+		},
+		"docs/agent-mail.md": {
+			"s": "watch",
+			"g": 0.25,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 17,
+			"v": "2026-11-04"
 		},
 		"docs/agent-memory.md": {
 			"s": "watch",
@@ -3842,14 +4174,6 @@
 			"d": "2026-12-02",
 			"f": 1,
 			"n": 13
-		},
-		"docs/irl.md": {
-			"s": "watch",
-			"g": 0.25,
-			"d": "2026-09-05",
-			"f": 1,
-			"n": 6,
-			"v": "2026-11-06"
 		},
 		"docs/ops/repo-audit-2026-07.md": {
 			"s": "snapshot",
@@ -3896,6 +4220,13 @@
 			"f": 1,
 			"n": 7
 		},
+		"docs/security/review-2026-12-03-part-2.md": {
+			"s": "watch",
+			"g": 0.25,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 28
+		},
 		"docs/specs/agent-trading.md": {
 			"s": "watch",
 			"g": 0.25,
@@ -3904,12 +4235,20 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"CLAUDE.md": {
+		"docs/x-posts/news-archive-x-post.md": {
 			"s": "watch",
-			"g": 0.245,
-			"d": "2026-12-04",
-			"f": 4,
-			"n": 22,
+			"g": 0.25,
+			"d": "2026-08-20",
+			"f": 1,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/x-posts/immutable-embed-releases-thread.md": {
+			"s": "watch",
+			"g": 0.248,
+			"d": "2026-10-08",
+			"f": 5,
+			"n": 13,
 			"v": "2026-11-06"
 		},
 		"docs/ops/production-sweep-2026-09-15.md": {
@@ -3928,6 +4267,14 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
+		"docs/troubleshooting.md": {
+			"s": "watch",
+			"g": 0.242,
+			"d": "2026-11-06",
+			"f": 7,
+			"n": 13,
+			"v": "2026-11-06"
+		},
 		"docs/tutorials/mcp-server-for-your-agent.md": {
 			"s": "watch",
 			"g": 0.239,
@@ -3935,6 +4282,20 @@
 			"f": 5,
 			"n": 5,
 			"v": "2026-11-06"
+		},
+		"docs/aibase-mcp-listing.md": {
+			"s": "watch",
+			"g": 0.236,
+			"d": "2026-11-28",
+			"f": 2,
+			"n": 7
+		},
+		"docs/microsoft.md": {
+			"s": "watch",
+			"g": 0.236,
+			"d": "2026-11-26",
+			"f": 2,
+			"n": 20
 		},
 		"docs/nvidia/evals/embeddings/nvidia_nemotron-3.5-embed-1b.md": {
 			"s": "watch",
@@ -3952,26 +4313,10 @@
 		},
 		"docs/agent-vitals.md": {
 			"s": "watch",
-			"g": 0.234,
+			"g": 0.233,
 			"d": "2026-08-28",
 			"f": 2,
 			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/announcements/README.md": {
-			"s": "watch",
-			"g": 0.233,
-			"d": "2026-11-06",
-			"f": 4,
-			"n": 10,
-			"v": "2026-11-06"
-		},
-		"docs/changelog.md": {
-			"s": "watch",
-			"g": 0.233,
-			"d": "2026-11-06",
-			"f": 8,
-			"n": 18,
 			"v": "2026-11-06"
 		},
 		"docs/incident-response.md": {
@@ -3981,45 +4326,6 @@
 			"f": 2,
 			"n": 8
 		},
-		"docs/a2a-payments.md": {
-			"s": "watch",
-			"g": 0.222,
-			"d": "2026-11-04",
-			"f": 3,
-			"n": 12,
-			"v": "2026-11-06"
-		},
-		"docs/splat.md": {
-			"s": "watch",
-			"g": 0.222,
-			"d": "2026-11-21",
-			"f": 2,
-			"n": 5
-		},
-		"docs/agent-skills.md": {
-			"s": "watch",
-			"g": 0.221,
-			"d": "2026-11-20",
-			"f": 3,
-			"n": 19,
-			"v": "2026-11-06"
-		},
-		"docs/first-contribution.md": {
-			"s": "watch",
-			"g": 0.221,
-			"d": "2026-11-04",
-			"f": 4,
-			"n": 9,
-			"v": "2026-11-06"
-		},
-		"docs/home-security.md": {
-			"s": "watch",
-			"g": 0.221,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 18,
-			"v": "2026-11-06"
-		},
 		"docs/openai-listing-channels.md": {
 			"s": "watch",
 			"g": 0.221,
@@ -4028,12 +4334,21 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/ops/forge-protected-lanes.md": {
+		"docs/agent-skills.md": {
 			"s": "watch",
-			"g": 0.216,
-			"d": "2026-11-27",
+			"g": 0.22,
+			"d": "2026-11-20",
 			"f": 3,
-			"n": 6
+			"n": 19,
+			"v": "2026-11-06"
+		},
+		"docs/announcements/three-token-mcp.md": {
+			"s": "watch",
+			"g": 0.218,
+			"d": "2026-11-06",
+			"f": 4,
+			"n": 6,
+			"v": "2026-11-06"
 		},
 		"docs/event-readiness/20-world-chat-scrollback.md": {
 			"s": "watch",
@@ -4051,20 +4366,20 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/announcements/genesis.md": {
-			"s": "watch",
-			"g": 0.213,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 8,
-			"v": "2026-11-06"
-		},
 		"docs/event-readiness/03-play-performance.md": {
 			"s": "watch",
-			"g": 0.213,
+			"g": 0.212,
 			"d": "2026-11-06",
 			"f": 4,
 			"n": 19,
+			"v": "2026-11-06"
+		},
+		"docs/first-contribution.md": {
+			"s": "watch",
+			"g": 0.211,
+			"d": "2026-11-04",
+			"f": 4,
+			"n": 9,
 			"v": "2026-11-06"
 		},
 		"docs/prompts/12-agent-cards.md": {
@@ -4082,14 +4397,6 @@
 			"f": 2,
 			"n": 14,
 			"v": "2026-11-04"
-		},
-		"docs/animations.md": {
-			"s": "watch",
-			"g": 0.208,
-			"d": "2026-11-27",
-			"f": 2,
-			"n": 36,
-			"v": "2026-11-06"
 		},
 		"docs/onchain-agents.md": {
 			"s": "watch",
@@ -4123,11 +4430,11 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/ibm-community-any-skeleton-animation-post.md": {
+		"docs/a2a-payments.md": {
 			"s": "watch",
-			"g": 0.202,
-			"d": "2026-11-06",
-			"f": 4,
+			"g": 0.204,
+			"d": "2026-11-04",
+			"f": 3,
 			"n": 12,
 			"v": "2026-11-06"
 		},
@@ -4147,13 +4454,13 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/issue-resolution-2026-09-15.md": {
-			"s": "snapshot",
-			"g": 0.201,
-			"d": "2026-09-15",
-			"f": 3,
-			"n": 7,
-			"v": "2026-11-06"
+		"docs/autonomous-x402.md": {
+			"s": "watch",
+			"g": 0.2,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 13,
+			"v": "2026-11-04"
 		},
 		"docs/coinmarketcap-article-play.md": {
 			"s": "watch",
@@ -4192,6 +4499,20 @@
 			"f": 1,
 			"n": 2,
 			"v": "2026-11-06"
+		},
+		"docs/ops/wallet-kms.md": {
+			"s": "watch",
+			"g": 0.2,
+			"d": "2026-12-08",
+			"f": 1,
+			"n": 29
+		},
+		"docs/post-quantum.md": {
+			"s": "watch",
+			"g": 0.2,
+			"d": "2026-12-08",
+			"f": 1,
+			"n": 9
 		},
 		"docs/prompts/19-self-custody-and-signers.md": {
 			"s": "snapshot",
@@ -4246,12 +4567,28 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/x402-upto.md": {
+		"docs/tutorials/sign-with-your-avatar.md": {
 			"s": "watch",
 			"g": 0.2,
-			"d": "2026-10-24",
+			"d": "2026-07-30",
 			"f": 1,
-			"n": 5,
+			"n": 1,
+			"v": "2026-11-06"
+		},
+		"docs/x402-fresh-workers.md": {
+			"s": "watch",
+			"g": 0.2,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 10,
+			"v": "2026-11-06"
+		},
+		"docs/3d-vision.md": {
+			"s": "watch",
+			"g": 0.199,
+			"d": "2026-08-28",
+			"f": 2,
+			"n": 4,
 			"v": "2026-11-06"
 		},
 		"docs/phi-brain-lane.md": {
@@ -4261,19 +4598,13 @@
 			"f": 3,
 			"n": 10
 		},
-		"docs/nvidia-visibility-map.md": {
+		"docs/event-readiness/24-dance-off.md": {
 			"s": "watch",
-			"g": 0.194,
-			"d": "2026-11-27",
+			"g": 0.196,
+			"d": "2026-11-20",
 			"f": 2,
-			"n": 10
-		},
-		"docs/x-posts/nvidia-forum-audio2face-x-post.md": {
-			"s": "watch",
-			"g": 0.194,
-			"d": "2026-09-22",
-			"f": 2,
-			"n": 2
+			"n": 6,
+			"v": "2026-11-06"
 		},
 		"docs/internal/README.md": {
 			"s": "watch",
@@ -4299,6 +4630,30 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
+		"docs/issue-resolution-2026-09-15.md": {
+			"s": "snapshot",
+			"g": 0.188,
+			"d": "2026-09-15",
+			"f": 3,
+			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/openai-community-3d-studio-post.md": {
+			"s": "watch",
+			"g": 0.185,
+			"d": "2026-11-06",
+			"f": 5,
+			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/dance-off.md": {
+			"s": "watch",
+			"g": 0.181,
+			"d": "2026-10-31",
+			"f": 2,
+			"n": 5,
+			"v": "2026-11-06"
+		},
 		"docs/devto-mcp-fleet-post.md": {
 			"s": "watch",
 			"g": 0.18,
@@ -4307,44 +4662,50 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
-		"docs/prompts/event-markets/README.md": {
+		"docs/nvidia-apps-catalog-request.md": {
+			"s": "watch",
+			"g": 0.179,
+			"d": "2026-12-08",
+			"f": 2,
+			"n": 10
+		},
+		"docs/nvidia/builds/879-simready-prop-pack.md": {
+			"s": "watch",
+			"g": 0.179,
+			"d": "2026-12-04",
+			"f": 2,
+			"n": 3
+		},
+		"docs/how-it-works.md": {
 			"s": "watch",
 			"g": 0.178,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/copy-trading.md": {
-			"s": "watch",
-			"g": 0.176,
-			"d": "2026-12-02",
-			"f": 2,
-			"n": 24,
+			"d": "2026-08-13",
+			"f": 5,
+			"n": 6,
 			"v": "2026-11-06"
 		},
 		"docs/uniswap-v4-hooks.md": {
 			"s": "watch",
-			"g": 0.173,
+			"g": 0.172,
 			"d": "2026-10-23",
 			"f": 2,
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/troubleshooting.md": {
-			"s": "watch",
-			"g": 0.17,
-			"d": "2026-11-06",
-			"f": 6,
-			"n": 13,
+		"docs/nvidia-forum-browser-digital-human.md": {
+			"s": "snapshot",
+			"g": 0.171,
+			"d": "2026-11-16",
+			"f": 2,
+			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/3d-vision.md": {
+		"docs/prompts/event-markets/README.md": {
 			"s": "watch",
-			"g": 0.167,
-			"d": "2026-08-28",
-			"f": 1,
-			"n": 4,
+			"g": 0.169,
+			"d": "2026-11-06",
+			"f": 3,
+			"n": 5,
 			"v": "2026-11-06"
 		},
 		"docs/anatomy/rocket-engines-sources.md": {
@@ -4369,6 +4730,14 @@
 			"f": 1,
 			"n": 17,
 			"v": "2026-11-04"
+		},
+		"docs/cli.md": {
+			"s": "watch",
+			"g": 0.167,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 12,
+			"v": "2026-11-06"
 		},
 		"docs/coinmarketcap-article-2026-09-agent-economy.md": {
 			"s": "watch",
@@ -4399,20 +4768,6 @@
 			"f": 1,
 			"n": 3
 		},
-		"docs/huggingface-audio2face-any-rig.md": {
-			"s": "watch",
-			"g": 0.167,
-			"d": "2026-11-04",
-			"f": 2,
-			"n": 4
-		},
-		"docs/materialize.md": {
-			"s": "watch",
-			"g": 0.167,
-			"d": "2026-10-13",
-			"f": 1,
-			"n": 9
-		},
 		"docs/mobile-launch/README.md": {
 			"s": "watch",
 			"g": 0.167,
@@ -4421,20 +4776,6 @@
 			"n": 1,
 			"v": "2026-11-06"
 		},
-		"docs/nvidia-apps-catalog-request.md": {
-			"s": "watch",
-			"g": 0.167,
-			"d": "2026-12-02",
-			"f": 1,
-			"n": 10
-		},
-		"docs/ops/gcp-credits-plan.md": {
-			"s": "watch",
-			"g": 0.167,
-			"d": "2026-11-15",
-			"f": 3,
-			"n": 9
-		},
 		"docs/partners/microsoft/reactor-session.md": {
 			"s": "watch",
 			"g": 0.167,
@@ -4442,13 +4783,19 @@
 			"f": 1,
 			"n": 3
 		},
-		"docs/prompts/README.md": {
+		"docs/realism/eyes.md": {
 			"s": "watch",
 			"g": 0.167,
-			"d": "2026-10-10",
-			"f": 2,
-			"n": 3,
-			"v": "2026-11-06"
+			"d": "2026-12-05",
+			"f": 1,
+			"n": 5
+		},
+		"docs/realism/hair.md": {
+			"s": "watch",
+			"g": 0.167,
+			"d": "2026-12-05",
+			"f": 1,
+			"n": 4
 		},
 		"docs/reasoning-ledger.md": {
 			"s": "watch",
@@ -4473,20 +4820,19 @@
 			"n": 4,
 			"v": "2026-11-04"
 		},
-		"docs/three-thesis.md": {
-			"s": "watch",
-			"g": 0.167,
-			"d": "2026-12-02",
-			"f": 1,
-			"n": 3,
-			"v": "2026-11-06"
-		},
 		"docs/x-content-relaunch-checklist.md": {
 			"s": "watch",
 			"g": 0.167,
 			"d": "2026-11-16",
 			"f": 1,
 			"n": 11
+		},
+		"docs/x-posts/nvidia-forum-audio2face-x-post.md": {
+			"s": "watch",
+			"g": 0.167,
+			"d": "2026-09-22",
+			"f": 2,
+			"n": 2
 		},
 		"docs/ops/cloudflare-staging-setup.md": {
 			"s": "watch",
@@ -4503,20 +4849,27 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
+		"docs/ops/gcp-credits-plan.md": {
+			"s": "watch",
+			"g": 0.16,
+			"d": "2026-11-15",
+			"f": 3,
+			"n": 9
+		},
+		"docs/prompts/README.md": {
+			"s": "watch",
+			"g": 0.158,
+			"d": "2026-10-10",
+			"f": 2,
+			"n": 3,
+			"v": "2026-11-06"
+		},
 		"docs/layers.md": {
 			"s": "watch",
 			"g": 0.157,
 			"d": "2026-11-06",
 			"f": 6,
 			"n": 10,
-			"v": "2026-11-06"
-		},
-		"docs/prompts/13-chat-gateways.md": {
-			"s": "snapshot",
-			"g": 0.154,
-			"d": "2026-09-22",
-			"f": 2,
-			"n": 5,
 			"v": "2026-11-06"
 		},
 		"docs/prompts/28-public-economics-dashboard.md": {
@@ -4527,44 +4880,41 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/openai-community-3d-studio-post.md": {
-			"s": "watch",
-			"g": 0.153,
-			"d": "2026-11-06",
-			"f": 4,
-			"n": 7,
-			"v": "2026-11-06"
-		},
-		"docs/event-readiness/08-api-production-health.md": {
+		"docs/basecamp.md": {
 			"s": "watch",
 			"g": 0.152,
-			"d": "2026-08-07",
+			"d": "2026-11-28",
 			"f": 2,
-			"n": 10,
+			"n": 10
+		},
+		"docs/copy-trading.md": {
+			"s": "watch",
+			"g": 0.152,
+			"d": "2026-12-02",
+			"f": 2,
+			"n": 24,
 			"v": "2026-11-06"
+		},
+		"docs/microsoft-teams-forge.md": {
+			"s": "watch",
+			"g": 0.152,
+			"d": "2026-12-07",
+			"f": 2,
+			"n": 39
 		},
 		"docs/ops/xai-credits.md": {
 			"s": "watch",
-			"g": 0.152,
+			"g": 0.151,
 			"d": "2026-11-25",
 			"f": 4,
 			"n": 16
 		},
-		"docs/vscode.md": {
+		"docs/nvidia/builds/878-multilingual-avatar.md": {
 			"s": "watch",
-			"g": 0.151,
-			"d": "2026-11-11",
-			"f": 4,
-			"n": 8,
-			"v": "2026-11-06"
-		},
-		"docs/how-it-works.md": {
-			"s": "watch",
-			"g": 0.149,
-			"d": "2026-08-13",
-			"f": 4,
-			"n": 6,
-			"v": "2026-11-06"
+			"g": 0.148,
+			"d": "2026-12-04",
+			"f": 2,
+			"n": 8
 		},
 		"docs/x-posts/2026-11-21-catch-up-plan.md": {
 			"s": "watch",
@@ -4573,20 +4923,12 @@
 			"f": 2,
 			"n": 6
 		},
-		"docs/grok-roadmap.md": {
+		"docs/aeo/findings.md": {
 			"s": "watch",
-			"g": 0.146,
-			"d": "2026-11-26",
-			"f": 3,
-			"n": 16
-		},
-		"docs/awesome-solana-ai-submission.md": {
-			"s": "snapshot",
 			"g": 0.143,
-			"d": "2026-11-20",
+			"d": "2026-12-06",
 			"f": 1,
-			"n": 3,
-			"v": "2026-11-06"
+			"n": 8
 		},
 		"docs/chart-companion.md": {
 			"s": "watch",
@@ -4596,17 +4938,18 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/listings-registry.md": {
-			"s": "watch",
-			"g": 0.143,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 6
-		},
 		"docs/mint-mark.md": {
 			"s": "watch",
 			"g": 0.143,
 			"d": "2026-10-08",
+			"f": 1,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/onboarding-tier.md": {
+			"s": "watch",
+			"g": 0.143,
+			"d": "2026-12-05",
 			"f": 1,
 			"n": 5,
 			"v": "2026-11-06"
@@ -4619,27 +4962,20 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/x402-settlement-pending.md": {
+		"docs/three-thesis.md": {
 			"s": "watch",
 			"g": 0.143,
-			"d": "2026-11-06",
+			"d": "2026-12-02",
 			"f": 1,
-			"n": 7,
+			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/ops/content-safety.md": {
+		"docs/vscode.md": {
 			"s": "watch",
-			"g": 0.142,
-			"d": "2026-11-27",
-			"f": 2,
-			"n": 13
-		},
-		"docs/sdk.md": {
-			"s": "watch",
-			"g": 0.142,
-			"d": "2026-11-06",
+			"g": 0.143,
+			"d": "2026-11-11",
 			"f": 4,
-			"n": 12,
+			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/announcements/activity-mcp.md": {
@@ -4706,12 +5042,12 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/announcements/three-token-mcp.md": {
-			"s": "watch",
-			"g": 0.141,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 6,
+		"docs/announcements/aws-builder-center-authorization-spine.md": {
+			"s": "snapshot",
+			"g": 0.139,
+			"d": "2026-09-18",
+			"f": 2,
+			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/mcp-safety.md": {
@@ -4730,17 +5066,16 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/ops/worker-and-avatar-rules.md": {
+		"docs/huggingface-audio2face-any-rig.md": {
 			"s": "watch",
 			"g": 0.138,
-			"d": "2026-11-06",
-			"f": 3,
-			"n": 5,
-			"v": "2026-11-06"
+			"d": "2026-11-04",
+			"f": 2,
+			"n": 4
 		},
 		"docs/tutorials/build-a-site-concierge.md": {
 			"s": "watch",
-			"g": 0.136,
+			"g": 0.134,
 			"d": "2026-11-06",
 			"f": 3,
 			"n": 5,
@@ -4754,20 +5089,51 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/coinmarketcap-article-2026-10-radar-strategy-lab.md": {
+		"docs/cookbook/text-to-3d-cli.md": {
 			"s": "watch",
 			"g": 0.132,
+			"d": "2026-11-20",
+			"f": 2,
+			"n": 2,
+			"v": "2026-11-06"
+		},
+		"docs/ibm-community.md": {
+			"s": "watch",
+			"g": 0.132,
+			"d": "2026-11-07",
+			"f": 2,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/coinmarketcap-article-2026-10-radar-strategy-lab.md": {
+			"s": "watch",
+			"g": 0.131,
 			"d": "2026-11-04",
 			"f": 3,
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/mcp-studio.md": {
+		"docs/ops/worker-and-avatar-rules.md": {
 			"s": "watch",
-			"g": 0.132,
-			"d": "2026-11-28",
+			"g": 0.13,
+			"d": "2026-11-06",
 			"f": 3,
-			"n": 33,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/editor.md": {
+			"s": "watch",
+			"g": 0.129,
+			"d": "2026-11-20",
+			"f": 2,
+			"n": 3
+		},
+		"docs/awesome-solana-ai-submission.md": {
+			"s": "snapshot",
+			"g": 0.125,
+			"d": "2026-11-20",
+			"f": 1,
+			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/nvidia/evals/vision/nvidia_nemotron-3.5-super-vl-120b-a12b.md": {
@@ -4776,6 +5142,14 @@
 			"d": "2026-11-16",
 			"f": 1,
 			"n": 4
+		},
+		"docs/tutorials/animate-your-avatar.md": {
+			"s": "watch",
+			"g": 0.125,
+			"d": "2026-11-06",
+			"f": 3,
+			"n": 6,
+			"v": "2026-11-06"
 		},
 		"docs/x402-studio.md": {
 			"s": "watch",
@@ -4808,44 +5182,20 @@
 			"n": 5,
 			"v": "2026-11-06"
 		},
-		"docs/compliance/change-management-policy.md": {
-			"s": "watch",
-			"g": 0.121,
-			"d": "2026-11-16",
-			"f": 2,
-			"n": 5
-		},
-		"docs/examples.md": {
-			"s": "watch",
-			"g": 0.12,
-			"d": "2026-11-27",
-			"f": 3,
-			"n": 25,
-			"v": "2026-11-06"
-		},
-		"docs/github-trending-patterns.md": {
-			"s": "snapshot",
-			"g": 0.12,
-			"d": "2026-11-03",
-			"f": 2,
-			"n": 5,
-			"v": "2026-11-06"
-		},
 		"docs/irl/THREAT-MODEL.md": {
 			"s": "watch",
-			"g": 0.119,
+			"g": 0.117,
 			"d": "2026-10-25",
 			"f": 2,
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/security.md": {
+		"docs/announcements/nvidia-inception-runback.md": {
 			"s": "watch",
-			"g": 0.119,
-			"d": "2026-12-03",
+			"g": 0.114,
+			"d": "2026-11-25",
 			"f": 2,
-			"n": 10,
-			"v": "2026-11-06"
+			"n": 3
 		},
 		"docs/discord-activity.md": {
 			"s": "watch",
@@ -4863,34 +5213,26 @@
 			"n": 21,
 			"v": "2026-11-06"
 		},
+		"docs/compliance/change-management-policy.md": {
+			"s": "watch",
+			"g": 0.112,
+			"d": "2026-11-16",
+			"f": 2,
+			"n": 5
+		},
+		"docs/launch-directories-kit.md": {
+			"s": "watch",
+			"g": 0.111,
+			"d": "2026-12-05",
+			"f": 1,
+			"n": 4
+		},
 		"docs/liquid-glass.md": {
 			"s": "watch",
 			"g": 0.111,
 			"d": "2026-11-06",
 			"f": 1,
 			"n": 1,
-			"v": "2026-11-06"
-		},
-		"docs/microsoft-co-marketing.md": {
-			"s": "watch",
-			"g": 0.111,
-			"d": "2026-11-21",
-			"f": 1,
-			"n": 5
-		},
-		"docs/nvidia-apps-catalog-listing.md": {
-			"s": "watch",
-			"g": 0.111,
-			"d": "2026-11-27",
-			"f": 1,
-			"n": 5
-		},
-		"docs/nvidia-forum-browser-digital-human.md": {
-			"s": "snapshot",
-			"g": 0.111,
-			"d": "2026-11-16",
-			"f": 1,
-			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/ops/avatar-reconstruction-capacity.md": {
@@ -4901,12 +5243,13 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/partners/microsoft/programs/isv-success.md": {
+		"docs/ops/seo-keyword-plan.md": {
 			"s": "watch",
 			"g": 0.111,
-			"d": "2026-11-12",
-			"f": 1,
-			"n": 1
+			"d": "2026-11-06",
+			"f": 2,
+			"n": 2,
+			"v": "2026-11-06"
 		},
 		"docs/partners/xai-grok-startups-plan.md": {
 			"s": "watch",
@@ -4946,13 +5289,6 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/x-posts/2026-11-27-grok-for-startups-repost.md": {
-			"s": "watch",
-			"g": 0.111,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 21
-		},
 		"docs/x-timeline-ideas.md": {
 			"s": "watch",
 			"g": 0.111,
@@ -4960,20 +5296,13 @@
 			"f": 1,
 			"n": 6
 		},
-		"STRUCTURE.md": {
-			"s": "watch",
-			"g": 0.111,
-			"d": "2026-12-05",
-			"f": 1,
-			"n": 3611,
-			"v": "2026-11-06"
-		},
-		"docs/ops/essentials-only.md": {
-			"s": "watch",
+		"docs/github-trending-patterns.md": {
+			"s": "snapshot",
 			"g": 0.109,
-			"d": "2026-12-04",
+			"d": "2026-11-03",
 			"f": 2,
-			"n": 10
+			"n": 5,
+			"v": "2026-11-06"
 		},
 		"docs/x402-dev-tools.md": {
 			"s": "watch",
@@ -4983,6 +5312,14 @@
 			"n": 14,
 			"v": "2026-11-06"
 		},
+		"docs/tutorials/grok-bot-recipes.md": {
+			"s": "watch",
+			"g": 0.108,
+			"d": "2026-11-04",
+			"f": 3,
+			"n": 5,
+			"v": "2026-11-06"
+		},
 		"docs/agent-abilities/chapters/07-skills.md": {
 			"s": "watch",
 			"g": 0.104,
@@ -4990,6 +5327,14 @@
 			"f": 3,
 			"n": 28,
 			"v": "2026-11-06"
+		},
+		"docs/event-readiness/LIVE-OPS.md": {
+			"s": "snapshot",
+			"g": 0.104,
+			"d": "2026-12-07",
+			"f": 2,
+			"n": 31,
+			"v": "2026-10-25"
 		},
 		"docs/ops/gcp-logs.md": {
 			"s": "watch",
@@ -5039,44 +5384,19 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/editor.md": {
-			"s": "watch",
-			"g": 0.1,
-			"d": "2026-11-20",
-			"f": 1,
-			"n": 3
-		},
-		"docs/event-readiness/LIVE-OPS.md": {
-			"s": "snapshot",
-			"g": 0.1,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 31,
-			"v": "2026-10-25"
-		},
-		"docs/google-cloud-community-post.md": {
-			"s": "watch",
-			"g": 0.1,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 3,
-			"v": "2026-11-06"
-		},
-		"docs/ibm-community.md": {
-			"s": "watch",
-			"g": 0.1,
-			"d": "2026-11-07",
-			"f": 1,
-			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/viewer.md": {
+		"docs/microsoft-co-marketing.md": {
 			"s": "watch",
 			"g": 0.1,
 			"d": "2026-11-21",
 			"f": 1,
-			"n": 13,
-			"v": "2026-11-06"
+			"n": 5
+		},
+		"docs/partners/microsoft/programs/isv-success.md": {
+			"s": "watch",
+			"g": 0.1,
+			"d": "2026-11-12",
+			"f": 1,
+			"n": 1
 		},
 		"docs/agent-abilities/wallet/15-pay.md": {
 			"s": "watch",
@@ -5084,6 +5404,14 @@
 			"d": "2026-07-18",
 			"f": 2,
 			"n": 3,
+			"v": "2026-11-06"
+		},
+		"docs/agent-abilities/chapters/13-agents-everywhere.md": {
+			"s": "watch",
+			"g": 0.097,
+			"d": "2026-11-20",
+			"f": 4,
+			"n": 7,
 			"v": "2026-11-06"
 		},
 		"docs/skills.md": {
@@ -5102,6 +5430,30 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
+		"docs/procedural-animation.md": {
+			"s": "watch",
+			"g": 0.095,
+			"d": "2026-11-06",
+			"f": 2,
+			"n": 8,
+			"v": "2026-11-06"
+		},
+		"docs/compose.md": {
+			"s": "watch",
+			"g": 0.094,
+			"d": "2026-08-17",
+			"f": 3,
+			"n": 4,
+			"v": "2026-11-06"
+		},
+		"docs/ibm.md": {
+			"s": "watch",
+			"g": 0.092,
+			"d": "2026-11-13",
+			"f": 4,
+			"n": 22,
+			"v": "2026-11-06"
+		},
 		"docs/agent-abilities/wallet/20-proof-of-custody.md": {
 			"s": "watch",
 			"g": 0.091,
@@ -5109,13 +5461,6 @@
 			"f": 2,
 			"n": 6,
 			"v": "2026-11-04"
-		},
-		"docs/audit/mobile-perf-2026-11-03.md": {
-			"s": "watch",
-			"g": 0.091,
-			"d": "2026-11-15",
-			"f": 1,
-			"n": 12
 		},
 		"docs/event-readiness/22-venue-projector-mode.md": {
 			"s": "watch",
@@ -5125,35 +5470,20 @@
 			"n": 9,
 			"v": "2026-11-06"
 		},
-		"docs/ibm.md": {
+		"docs/google-cloud-community-post.md": {
 			"s": "watch",
 			"g": 0.091,
-			"d": "2026-11-13",
-			"f": 4,
-			"n": 22,
+			"d": "2026-11-06",
+			"f": 1,
+			"n": 3,
 			"v": "2026-11-06"
-		},
-		"docs/compliance/backup-and-recovery-policy.md": {
-			"s": "watch",
-			"g": 0.089,
-			"d": "2026-11-28",
-			"f": 3,
-			"n": 5
 		},
 		"docs/announcements/open-source-friday.md": {
 			"s": "snapshot",
-			"g": 0.087,
+			"g": 0.086,
 			"d": "2026-09-17",
 			"f": 2,
 			"n": 4,
-			"v": "2026-11-06"
-		},
-		"docs/tutorials/voice-and-lipsync.md": {
-			"s": "watch",
-			"g": 0.084,
-			"d": "2026-12-02",
-			"f": 2,
-			"n": 11,
 			"v": "2026-11-06"
 		},
 		"docs/custody.md": {
@@ -5196,13 +5526,6 @@
 			"n": 8,
 			"v": "2026-11-06"
 		},
-		"docs/x402-server-facilitator-release.md": {
-			"s": "watch",
-			"g": 0.083,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 4
-		},
 		"docs/prompts/04-community-skills-registry.md": {
 			"s": "snapshot",
 			"g": 0.082,
@@ -5210,14 +5533,6 @@
 			"f": 3,
 			"n": 7,
 			"v": "2026-11-04"
-		},
-		"docs/tutorials/grok-bot-recipes.md": {
-			"s": "watch",
-			"g": 0.08,
-			"d": "2026-11-04",
-			"f": 2,
-			"n": 5,
-			"v": "2026-11-06"
 		},
 		"docs/x-story-authoring.md": {
 			"s": "watch",
@@ -5227,13 +5542,48 @@
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/x-posts/README.md": {
+		"docs/agent-studio.md": {
 			"s": "watch",
 			"g": 0.078,
-			"d": "2026-11-06",
-			"f": 2,
-			"n": 3,
+			"d": "2026-09-01",
+			"f": 3,
+			"n": 7,
 			"v": "2026-11-06"
+		},
+		"docs/announcements/openai-partner-benefits.md": {
+			"s": "watch",
+			"g": 0.077,
+			"d": "2026-10-11",
+			"f": 1,
+			"n": 1
+		},
+		"docs/ibm-meetup-3/event-thread.md": {
+			"s": "watch",
+			"g": 0.077,
+			"d": "2026-11-06",
+			"f": 1,
+			"n": 1
+		},
+		"docs/ibm-meetup-3/x-posts.md": {
+			"s": "watch",
+			"g": 0.077,
+			"d": "2026-10-30",
+			"f": 1,
+			"n": 2
+		},
+		"docs/nvidia/builds/876-voice-agent-face.md": {
+			"s": "watch",
+			"g": 0.077,
+			"d": "2026-12-04",
+			"f": 1,
+			"n": 3
+		},
+		"docs/partners/openai-partner-benefits-2026.md": {
+			"s": "watch",
+			"g": 0.077,
+			"d": "2026-11-11",
+			"f": 1,
+			"n": 1
 		},
 		"docs/experiments.md": {
 			"s": "watch",
@@ -5248,14 +5598,6 @@
 			"g": 0.074,
 			"d": "2026-10-10",
 			"f": 2,
-			"n": 6,
-			"v": "2026-11-06"
-		},
-		"docs/event-readiness/24-dance-off.md": {
-			"s": "watch",
-			"g": 0.071,
-			"d": "2026-11-20",
-			"f": 1,
 			"n": 6,
 			"v": "2026-11-06"
 		},
@@ -5290,6 +5632,13 @@
 			"f": 1,
 			"n": 3,
 			"v": "2026-11-06"
+		},
+		"docs/security/review-2026-12-03.md": {
+			"s": "watch",
+			"g": 0.067,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 24
 		},
 		"docs/triage.md": {
 			"s": "watch",
@@ -5331,44 +5680,12 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/compose.md": {
-			"s": "watch",
-			"g": 0.066,
-			"d": "2026-08-17",
-			"f": 2,
-			"n": 4,
-			"v": "2026-11-06"
-		},
 		"docs/destination-whitelist.md": {
 			"s": "watch",
 			"g": 0.066,
 			"d": "2026-10-10",
 			"f": 2,
 			"n": 6,
-			"v": "2026-11-06"
-		},
-		"docs/agent-abilities/chapters/13-agents-everywhere.md": {
-			"s": "watch",
-			"g": 0.065,
-			"d": "2026-11-20",
-			"f": 3,
-			"n": 7,
-			"v": "2026-11-06"
-		},
-		"docs/animation-studio.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-08-13",
-			"f": 1,
-			"n": 3,
-			"v": "2026-11-06"
-		},
-		"docs/announcements/aws-builder-center-authorization-spine.md": {
-			"s": "snapshot",
-			"g": 0.063,
-			"d": "2026-09-18",
-			"f": 1,
-			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/coinmarketcap-live-article.md": {
@@ -5387,62 +5704,6 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/readme/README.es.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.hi.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.ja.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.ko.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.pt-BR.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.ru.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/readme/README.zh-CN.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
-		},
-		"docs/skill-royalties.md": {
-			"s": "watch",
-			"g": 0.063,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 7
-		},
 		"docs/prompts/event-markets/08-live-odds-feed.md": {
 			"s": "snapshot",
 			"g": 0.059,
@@ -5451,12 +5712,68 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
-		"docs/dance-off.md": {
+		"docs/readme/README.es.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.hi.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.ja.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.ko.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.pt-BR.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.ru.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/readme/README.zh-CN.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
+		"docs/skill-royalties.md": {
+			"s": "watch",
+			"g": 0.059,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 7
+		},
+		"docs/animation-studio.md": {
 			"s": "watch",
 			"g": 0.056,
-			"d": "2026-10-31",
+			"d": "2026-08-13",
 			"f": 1,
-			"n": 5,
+			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/event-souvenirs.md": {
@@ -5467,13 +5784,6 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/forge-photo-prep.md": {
-			"s": "watch",
-			"g": 0.056,
-			"d": "2026-11-27",
-			"f": 1,
-			"n": 8
-		},
 		"docs/play-director-mode.md": {
 			"s": "watch",
 			"g": 0.056,
@@ -5483,31 +5793,15 @@
 		},
 		"docs/pill-mascot.md": {
 			"s": "watch",
-			"g": 0.055,
+			"g": 0.053,
 			"d": "2026-11-06",
 			"f": 2,
 			"n": 5,
 			"v": "2026-11-06"
 		},
-		"docs/research/oss-landscape-2026-10-notes/3d-generation.md": {
-			"s": "snapshot",
-			"g": 0.055,
-			"d": "2026-10-09",
-			"f": 2,
-			"n": 2,
-			"v": "2026-11-06"
-		},
-		"docs/tutorials/animate-your-avatar.md": {
-			"s": "watch",
-			"g": 0.055,
-			"d": "2026-11-06",
-			"f": 2,
-			"n": 6,
-			"v": "2026-11-06"
-		},
 		"docs/tutorials/upload-custom-glb.md": {
 			"s": "watch",
-			"g": 0.055,
+			"g": 0.053,
 			"d": "2026-11-06",
 			"f": 2,
 			"n": 4,
@@ -5515,33 +5809,25 @@
 		},
 		"docs/microsoft-copilot-agent.md": {
 			"s": "watch",
-			"g": 0.053,
+			"g": 0.05,
 			"d": "2026-11-20",
 			"f": 1,
 			"n": 7
 		},
-		"docs/prompts/29-free-tier-and-hosting-plan.md": {
-			"s": "watch",
-			"g": 0.053,
-			"d": "2026-09-22",
-			"f": 1,
-			"n": 3,
-			"v": "2026-11-06"
-		},
-		"docs/agent-studio.md": {
-			"s": "watch",
-			"g": 0.049,
-			"d": "2026-09-01",
-			"f": 2,
-			"n": 7,
-			"v": "2026-11-06"
-		},
 		"docs/ops/image-selfie-3d-review-2026-10-09.md": {
 			"s": "snapshot",
-			"g": 0.049,
+			"g": 0.05,
 			"d": "2026-11-04",
 			"f": 2,
 			"n": 8,
+			"v": "2026-11-06"
+		},
+		"docs/prompts/29-free-tier-and-hosting-plan.md": {
+			"s": "watch",
+			"g": 0.05,
+			"d": "2026-09-22",
+			"f": 1,
+			"n": 3,
 			"v": "2026-11-06"
 		},
 		"docs/play-boot-performance.md": {
@@ -5560,12 +5846,36 @@
 			"n": 12,
 			"v": "2026-11-06"
 		},
+		"docs/3d-api.md": {
+			"s": "watch",
+			"g": 0.046,
+			"d": "2026-12-07",
+			"f": 2,
+			"n": 15,
+			"v": "2026-11-06"
+		},
+		"docs/mcp-3d-studio.md": {
+			"s": "watch",
+			"g": 0.046,
+			"d": "2026-12-07",
+			"f": 2,
+			"n": 14,
+			"v": "2026-11-06"
+		},
 		"docs/web-component.md": {
 			"s": "watch",
-			"g": 0.047,
-			"d": "2026-11-21",
+			"g": 0.046,
+			"d": "2026-12-05",
 			"f": 2,
 			"n": 9,
+			"v": "2026-11-06"
+		},
+		"docs/seasonal-drops.md": {
+			"s": "watch",
+			"g": 0.045,
+			"d": "2026-12-05",
+			"f": 3,
+			"n": 20,
 			"v": "2026-11-06"
 		},
 		"docs/partners/ibm-partner-plus.md": {
@@ -5584,6 +5894,13 @@
 			"n": 6,
 			"v": "2026-11-04"
 		},
+		"docs/make.md": {
+			"s": "watch",
+			"g": 0.041,
+			"d": "2026-11-28",
+			"f": 2,
+			"n": 4
+		},
 		"docs/agent-lending.md": {
 			"s": "watch",
 			"g": 0.038,
@@ -5599,21 +5916,6 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/rig-doctor.md": {
-			"s": "watch",
-			"g": 0.038,
-			"d": "2026-11-04",
-			"f": 2,
-			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/announcements/nvidia-inception-runback.md": {
-			"s": "watch",
-			"g": 0.037,
-			"d": "2026-11-25",
-			"f": 1,
-			"n": 3
-		},
 		"docs/partners/xai-comarketing-kit.md": {
 			"s": "watch",
 			"g": 0.037,
@@ -5621,19 +5923,20 @@
 			"f": 1,
 			"n": 14
 		},
-		"docs/forge.md": {
+		"docs/rig-doctor.md": {
 			"s": "watch",
 			"g": 0.036,
-			"d": "2026-12-02",
-			"f": 1,
-			"n": 57
-		},
-		"docs/developer-platform.md": {
-			"s": "watch",
-			"g": 0.035,
-			"d": "2026-11-28",
+			"d": "2026-11-04",
 			"f": 2,
-			"n": 16,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/tty-avatar.md": {
+			"s": "watch",
+			"g": 0.036,
+			"d": "2026-08-28",
+			"f": 2,
+			"n": 2,
 			"v": "2026-11-06"
 		},
 		"docs/agent-tasks/fix-x402-502-bursts.md": {
@@ -5644,19 +5947,41 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/ops/sniper-fleet-review-2026-10-01.md": {
+		"docs/developer-platform.md": {
 			"s": "watch",
 			"g": 0.034,
+			"d": "2026-11-28",
+			"f": 2,
+			"n": 16,
+			"v": "2026-11-06"
+		},
+		"docs/free-llm-apis.md": {
+			"s": "watch",
+			"g": 0.033,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 2
+		},
+		"docs/mcp-tools.md": {
+			"s": "watch",
+			"g": 0.033,
+			"d": "2026-12-05",
+			"f": 1,
+			"n": 25
+		},
+		"docs/nvidia/builds/877-opportunity-watch.md": {
+			"s": "watch",
+			"g": 0.033,
+			"d": "2026-12-04",
+			"f": 1,
+			"n": 4
+		},
+		"docs/ops/sniper-fleet-review-2026-10-01.md": {
+			"s": "watch",
+			"g": 0.033,
 			"d": "2026-11-10",
 			"f": 1,
 			"n": 9
-		},
-		"docs/research/memory-bench-results.md": {
-			"s": "watch",
-			"g": 0.034,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 2
 		},
 		"docs/payment-sessions.md": {
 			"s": "watch",
@@ -5666,6 +5991,13 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
+		"docs/research/memory-bench-results.md": {
+			"s": "watch",
+			"g": 0.033,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 2
+		},
 		"docs/tutorials/agent-spending-envelope.md": {
 			"s": "watch",
 			"g": 0.033,
@@ -5673,6 +6005,14 @@
 			"f": 1,
 			"n": 8,
 			"v": "2026-11-04"
+		},
+		"docs/agent-abilities/chapters/15-appendix.md": {
+			"s": "watch",
+			"g": 0.032,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 1,
+			"v": "2026-11-06"
 		},
 		"docs/audit/README.md": {
 			"s": "watch",
@@ -5682,20 +6022,43 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
+		"docs/tutorials/build-a-3d-asset-pipeline.md": {
+			"s": "watch",
+			"g": 0.032,
+			"d": "2026-11-20",
+			"f": 1,
+			"n": 1,
+			"v": "2026-11-06"
+		},
+		"docs/tutorials/view-in-ar.md": {
+			"s": "watch",
+			"g": 0.032,
+			"d": "2026-09-08",
+			"f": 1,
+			"n": 2,
+			"v": "2026-11-06"
+		},
+		"docs/companion.md": {
+			"s": "watch",
+			"g": 0.029,
+			"d": "2026-10-11",
+			"f": 1,
+			"n": 10
+		},
 		"docs/ibm-community-doc-freshness-thread.md": {
 			"s": "watch",
-			"g": 0.03,
+			"g": 0.029,
 			"d": "2026-11-06",
 			"f": 1,
 			"n": 3,
 			"v": "2026-11-06"
 		},
-		"docs/scene-forge.md": {
+		"docs/tutorials/walk-companion.md": {
 			"s": "watch",
-			"g": 0.03,
-			"d": "2026-12-02",
-			"f": 2,
-			"n": 12
+			"g": 0.029,
+			"d": "2026-11-04",
+			"f": 1,
+			"n": 3
 		},
 		"docs/announcement-coverage.md": {
 			"s": "snapshot",
@@ -5703,29 +6066,6 @@
 			"d": "2026-11-20",
 			"f": 2,
 			"n": 5,
-			"v": "2026-11-06"
-		},
-		"docs/desktop.md": {
-			"s": "watch",
-			"g": 0.024,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 50,
-			"v": "2026-11-06"
-		},
-		"docs/hub.md": {
-			"s": "watch",
-			"g": 0.024,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 13
-		},
-		"docs/procedural-animation.md": {
-			"s": "watch",
-			"g": 0.024,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 8,
 			"v": "2026-11-06"
 		},
 		"docs/README.md": {
@@ -5758,14 +6098,6 @@
 			"d": "2026-11-06",
 			"f": 1,
 			"n": 1,
-			"v": "2026-11-06"
-		},
-		"docs/mcp.md": {
-			"s": "watch",
-			"g": 0.022,
-			"d": "2026-12-04",
-			"f": 1,
-			"n": 56,
 			"v": "2026-11-06"
 		},
 		"docs/open-source-friday-plan.md": {
@@ -5854,6 +6186,13 @@
 			"f": 1,
 			"n": 8
 		},
+		"docs/ops/db-retention.md": {
+			"s": "watch",
+			"g": 0.021,
+			"d": "2026-12-08",
+			"f": 1,
+			"n": 17
+		},
 		"docs/scene-studio-co-editing.md": {
 			"s": "watch",
 			"g": 0.021,
@@ -5914,14 +6253,6 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/home-relay-threat-model.md": {
-			"s": "watch",
-			"g": 0.014,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 9,
-			"v": "2026-11-06"
-		},
 		"docs/introduction.md": {
 			"s": "watch",
 			"g": 0.014,
@@ -5977,6 +6308,22 @@
 			"n": 4,
 			"v": "2026-11-06"
 		},
+		"docs/api/forge-x402.md": {
+			"s": "watch",
+			"g": 0.013,
+			"d": "2026-12-07",
+			"f": 1,
+			"n": 5,
+			"v": "2026-11-06"
+		},
+		"docs/ar.md": {
+			"s": "watch",
+			"g": 0.013,
+			"d": "2026-12-07",
+			"f": 1,
+			"n": 16,
+			"v": "2026-11-06"
+		},
 		"docs/engine-bridges.md": {
 			"s": "watch",
 			"g": 0.013,
@@ -5992,12 +6339,12 @@
 			"f": 1,
 			"n": 5
 		},
-		"docs/make.md": {
+		"docs/listings-registry.md": {
 			"s": "watch",
 			"g": 0.013,
-			"d": "2026-11-28",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 4
+			"n": 7
 		},
 		"docs/omniverse-extension.md": {
 			"s": "watch",
@@ -6006,20 +6353,19 @@
 			"f": 1,
 			"n": 1
 		},
-		"docs/partners/prospects.md": {
-			"s": "snapshot",
-			"g": 0.013,
-			"d": "2026-11-28",
-			"f": 1,
-			"n": 32,
-			"v": "2026-11-04"
-		},
 		"docs/supabase.md": {
 			"s": "watch",
 			"g": 0.013,
 			"d": "2026-11-28",
 			"f": 1,
 			"n": 1
+		},
+		"docs/synthetic-data.md": {
+			"s": "watch",
+			"g": 0.013,
+			"d": "2026-12-03",
+			"f": 1,
+			"n": 8
 		},
 		"docs/tutorials/nvidia-3d-free.md": {
 			"s": "watch",
@@ -6028,6 +6374,13 @@
 			"f": 1,
 			"n": 1,
 			"v": "2026-11-06"
+		},
+		"docs/x402-endpoints.md": {
+			"s": "watch",
+			"g": 0.013,
+			"d": "2026-12-08",
+			"f": 1,
+			"n": 142
 		},
 		"docs/audit/console-sweep-2026-09-04.md": {
 			"s": "snapshot",
@@ -6056,7 +6409,7 @@
 		"docs/nvidia/builds/README.md": {
 			"s": "watch",
 			"g": 0.011,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 1,
 			"n": 3
 		},
@@ -6066,14 +6419,6 @@
 			"d": "2026-09-17",
 			"f": 1,
 			"n": 3,
-			"v": "2026-11-06"
-		},
-		"docs/ops/seo-keyword-plan.md": {
-			"s": "watch",
-			"g": 0.011,
-			"d": "2026-11-06",
-			"f": 1,
-			"n": 2,
 			"v": "2026-11-06"
 		},
 		"docs/prompts.md": {
@@ -6164,12 +6509,13 @@
 			"n": 10,
 			"v": "2026-11-06"
 		},
-		"docs/basecamp.md": {
+		"docs/coin-pages.md": {
 			"s": "watch",
 			"g": 0.009,
-			"d": "2026-11-28",
+			"d": "2026-12-08",
 			"f": 1,
-			"n": 10
+			"n": 121,
+			"v": "2026-11-04"
 		},
 		"docs/doc-freshness.md": {
 			"s": "watch",
@@ -6187,14 +6533,6 @@
 			"n": 7,
 			"v": "2026-11-06"
 		},
-		"docs/home-relay.md": {
-			"s": "watch",
-			"g": 0.009,
-			"d": "2026-11-04",
-			"f": 1,
-			"n": 17,
-			"v": "2026-11-06"
-		},
 		"docs/market-anomalies.md": {
 			"s": "watch",
 			"g": 0.009,
@@ -6210,13 +6548,6 @@
 			"f": 1,
 			"n": 6,
 			"v": "2026-11-06"
-		},
-		"docs/openusd-in-the-browser.md": {
-			"s": "watch",
-			"g": 0.009,
-			"d": "2026-12-02",
-			"f": 1,
-			"n": 11
 		},
 		"docs/prompts/event-markets/01-core-markets-and-picks.md": {
 			"s": "snapshot",
@@ -6265,6 +6596,13 @@
 			"f": 1,
 			"n": 3,
 			"v": "2026-11-06"
+		},
+		"docs/x402-batch-settlement.md": {
+			"s": "watch",
+			"g": 0.009,
+			"d": "2026-12-08",
+			"f": 1,
+			"n": 10
 		},
 		"docs/agent-abilities/wallet/01-balance.md": {
 			"s": "watch",
@@ -6458,14 +6796,6 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/embedding.md": {
-			"s": "watch",
-			"g": 0.008,
-			"d": "2026-11-20",
-			"f": 1,
-			"n": 6,
-			"v": "2026-11-06"
-		},
 		"docs/farcaster-memory-seeding.md": {
 			"s": "watch",
 			"g": 0.008,
@@ -6537,14 +6867,6 @@
 			"n": 14,
 			"v": "2026-11-06"
 		},
-		"docs/tty-avatar.md": {
-			"s": "watch",
-			"g": 0.008,
-			"d": "2026-08-28",
-			"f": 1,
-			"n": 2,
-			"v": "2026-11-06"
-		},
 		"docs/tutorials/agent-reputation.md": {
 			"s": "watch",
 			"g": 0.008,
@@ -6599,20 +6921,54 @@
 			"f": 0,
 			"n": 1
 		},
-		"docs/account-deletion.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-28",
-			"f": 0,
-			"n": 21,
-			"v": "2026-11-06"
-		},
 		"docs/account-linking.md": {
 			"s": "fresh",
 			"g": 0,
 			"d": "2026-10-10",
 			"f": 0,
 			"n": 4
+		},
+		"docs/aeo/actions.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-06",
+			"f": 0,
+			"n": 5
+		},
+		"docs/aeo/manual.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-05",
+			"f": 0,
+			"n": 1
+		},
+		"docs/aeo/outreach.md": {
+			"s": "unverifiable",
+			"g": 0,
+			"d": "2026-12-06",
+			"f": 0,
+			"n": 0
+		},
+		"docs/aeo/README.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-05",
+			"f": 0,
+			"n": 3
+		},
+		"docs/aeo/runs/2026-12-05-default-tools/report.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-06",
+			"f": 0,
+			"n": 2
+		},
+		"docs/aeo/runs/2026-12-05/report.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-06",
+			"f": 0,
+			"n": 2
 		},
 		"docs/ag-ui.md": {
 			"s": "fresh",
@@ -6655,14 +7011,6 @@
 			"d": "2026-07-18",
 			"f": 0,
 			"n": 0
-		},
-		"docs/agent-abilities/chapters/15-appendix.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-04",
-			"f": 0,
-			"n": 1,
-			"v": "2026-11-06"
 		},
 		"docs/agent-abilities/PRODUCTION-NOTES.md": {
 			"s": "unverifiable",
@@ -6803,19 +7151,20 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/announcements/openai-partner-benefits.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-10-11",
-			"f": 0,
-			"n": 1
-		},
 		"docs/announcements/text-to-3d.md": {
 			"s": "fresh",
 			"g": 0,
 			"d": "2026-09-18",
 			"f": 0,
 			"n": 1
+		},
+		"docs/api-reference.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 332,
+			"v": "2026-10-25"
 		},
 		"docs/api/readme-3d.md": {
 			"s": "fresh",
@@ -6831,14 +7180,6 @@
 			"f": 0,
 			"n": 2
 		},
-		"docs/autonomous-x402.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-02",
-			"f": 0,
-			"n": 13,
-			"v": "2026-11-04"
-		},
 		"docs/autopilot.md": {
 			"s": "fresh",
 			"g": 0,
@@ -6847,17 +7188,10 @@
 			"n": 1,
 			"v": "2026-11-06"
 		},
-		"docs/avatar-creation.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-20",
-			"f": 0,
-			"n": 8
-		},
 		"docs/avatar-engines.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-26",
+			"d": "2026-12-05",
 			"f": 0,
 			"n": 2,
 			"v": "2026-09-17"
@@ -6868,6 +7202,14 @@
 			"d": "2026-11-15",
 			"f": 0,
 			"n": 2
+		},
+		"docs/avatar-wardrobe.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-07",
+			"f": 0,
+			"n": 17,
+			"v": "2026-11-04"
 		},
 		"docs/aws-builder-center-agent-payment-sessions.md": {
 			"s": "fresh",
@@ -6953,14 +7295,6 @@
 			"n": 4,
 			"v": "2026-10-23"
 		},
-		"docs/cli.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
-			"f": 0,
-			"n": 12,
-			"v": "2026-11-06"
-		},
 		"docs/clip-director.md": {
 			"s": "fresh",
 			"g": 0,
@@ -6968,13 +7302,6 @@
 			"f": 0,
 			"n": 4,
 			"v": "2026-11-06"
-		},
-		"docs/closed-products.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-02",
-			"f": 0,
-			"n": 8
 		},
 		"docs/coin3d-embed.md": {
 			"s": "fresh",
@@ -6996,13 +7323,6 @@
 			"d": "2026-08-27",
 			"f": 0,
 			"n": 0
-		},
-		"docs/companion.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-10-11",
-			"f": 0,
-			"n": 10
 		},
 		"docs/competitions.md": {
 			"s": "fresh",
@@ -7087,17 +7407,9 @@
 		"docs/cookbook/parallel-asset-pack.md": {
 			"s": "unverifiable",
 			"g": 0,
-			"d": "2026-11-20",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 0
-		},
-		"docs/cookbook/text-to-3d-cli.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-20",
-			"f": 0,
-			"n": 2,
-			"v": "2026-11-06"
 		},
 		"docs/cosmos.md": {
 			"s": "fresh",
@@ -7156,13 +7468,6 @@
 			"n": 15,
 			"v": "2026-11-06"
 		},
-		"docs/evals/grok-4-7-on-three-ws.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-27",
-			"f": 0,
-			"n": 10
-		},
 		"docs/event-readiness/02-play-mobile.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7177,6 +7482,14 @@
 			"d": "2026-11-03",
 			"f": 0,
 			"n": 7,
+			"v": "2026-11-06"
+		},
+		"docs/examples.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-05",
+			"f": 0,
+			"n": 25,
 			"v": "2026-11-06"
 		},
 		"docs/exit-lab.md": {
@@ -7194,17 +7507,10 @@
 			"f": 0,
 			"n": 4
 		},
-		"docs/factory-twin-from-files.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-02",
-			"f": 0,
-			"n": 22
-		},
 		"docs/field.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-05",
 			"f": 0,
 			"n": 5,
 			"v": "2026-11-06"
@@ -7212,9 +7518,16 @@
 		"docs/forge-desktop.md": {
 			"s": "unverifiable",
 			"g": 0,
-			"d": "2026-10-09",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 0
+		},
+		"docs/forge-photo-prep.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-07",
+			"f": 0,
+			"n": 8
 		},
 		"docs/forge-photo-prep/photos/SOURCES.md": {
 			"s": "unverifiable",
@@ -7223,14 +7536,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/forge-pipeline.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-05",
-			"f": 0,
-			"n": 101,
-			"v": "2026-11-04"
-		},
 		"docs/fork-trade.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7238,27 +7543,6 @@
 			"f": 0,
 			"n": 2,
 			"v": "2026-11-06"
-		},
-		"docs/free-llm-apis.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
-			"f": 0,
-			"n": 2
-		},
-		"docs/free-llm-providers.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
-			"f": 0,
-			"n": 7
-		},
-		"docs/front-page.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 6
 		},
 		"docs/fundraising/nvidia-inception-capital-connect.md": {
 			"s": "fresh",
@@ -7294,14 +7578,6 @@
 			"d": "2026-11-10",
 			"f": 0,
 			"n": 0
-		},
-		"docs/glasses/research.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-14",
-			"f": 0,
-			"n": 7,
-			"v": "2026-11-06"
 		},
 		"docs/google-x-accounts.md": {
 			"s": "unverifiable",
@@ -7340,19 +7616,28 @@
 			"n": 11,
 			"v": "2026-11-06"
 		},
-		"docs/hero-clips.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-21",
-			"f": 0,
-			"n": 16
-		},
 		"docs/home-assistant-community-post.md": {
 			"s": "unverifiable",
 			"g": 0,
 			"d": "2026-10-08",
 			"f": 0,
 			"n": 0
+		},
+		"docs/home-plans.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 21,
+			"v": "2026-11-06"
+		},
+		"docs/home-relay-threat-model.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 9,
+			"v": "2026-11-06"
 		},
 		"docs/home-satellite.md": {
 			"s": "unverifiable",
@@ -7470,13 +7755,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/ibm-meetup-3/event-thread.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-06",
-			"f": 0,
-			"n": 1
-		},
 		"docs/ibm-meetup-3/jessica-article.md": {
 			"s": "unverifiable",
 			"g": 0,
@@ -7512,13 +7790,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/ibm-meetup-3/x-posts.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-10-30",
-			"f": 0,
-			"n": 2
-		},
 		"docs/ibm-visibility-map.md": {
 			"s": "snapshot",
 			"g": 0,
@@ -7541,6 +7812,13 @@
 			"f": 0,
 			"n": 9
 		},
+		"docs/kol-tracker.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 11
+		},
 		"docs/launch-intents.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7559,7 +7837,7 @@
 		"docs/listings.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-28",
+			"d": "2026-12-05",
 			"f": 0,
 			"n": 8
 		},
@@ -7598,13 +7876,12 @@
 			"f": 0,
 			"n": 11
 		},
-		"docs/mcp-3d-studio.md": {
+		"docs/materialize.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-07",
 			"f": 0,
-			"n": 14,
-			"v": "2026-11-06"
+			"n": 9
 		},
 		"docs/mcp-solana-memo-media.md": {
 			"s": "unverifiable",
@@ -7612,13 +7889,6 @@
 			"d": "2026-11-12",
 			"f": 0,
 			"n": 0
-		},
-		"docs/mcp-tools.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 25
 		},
 		"docs/memetic-launcher.md": {
 			"s": "fresh",
@@ -7656,13 +7926,6 @@
 			"f": 0,
 			"n": 4
 		},
-		"docs/microsoft-admin-deployment.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-16",
-			"f": 0,
-			"n": 3
-		},
 		"docs/microsoft-agent-stack.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7683,13 +7946,6 @@
 			"d": "2026-11-16",
 			"f": 0,
 			"n": 0
-		},
-		"docs/minecraft-export.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-11",
-			"f": 0,
-			"n": 10
 		},
 		"docs/minted.md": {
 			"s": "fresh",
@@ -7756,6 +8012,21 @@
 			"f": 0,
 			"n": 0
 		},
+		"docs/news-rights.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 15,
+			"v": "2026-09-17"
+		},
+		"docs/nvidia-apps-catalog-listing.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 6
+		},
 		"docs/nvidia-apps-catalog/README.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7770,26 +8041,27 @@
 			"f": 0,
 			"n": 3
 		},
+		"docs/nvidia-models.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 59,
+			"v": "2026-11-06"
+		},
 		"docs/nvidia-showcase-research.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 1
 		},
-		"docs/nvidia/builds/871-self-hosted-audio2face.md": {
+		"docs/nvidia/builds/872-kimodo-motion-engine.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 9
-		},
-		"docs/nvidia/builds/873-scene-kit.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 4
+			"n": 8
 		},
 		"docs/nvidia/builds/874-nemoclaw-openshell.md": {
 			"s": "unverifiable",
@@ -7798,40 +8070,12 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/nvidia/builds/875-physics-checked-simready.md": {
+		"docs/nvidia/evals/audio2face-selfhost-2026-12-08.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 3
-		},
-		"docs/nvidia/builds/876-voice-agent-face.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 3
-		},
-		"docs/nvidia/builds/877-opportunity-watch.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 4
-		},
-		"docs/nvidia/builds/878-multilingual-avatar.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 8
-		},
-		"docs/nvidia/builds/879-simready-prop-pack.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 3
+			"n": 12
 		},
 		"docs/nvidia/evals/cosmos-2026-11-16.md": {
 			"s": "fresh",
@@ -7847,6 +8091,20 @@
 			"f": 0,
 			"n": 10
 		},
+		"docs/nvidia/evals/image-engine-2026-12-08.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 10
+		},
+		"docs/nvidia/evals/kimodo-motion-2026-12-08.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 12
+		},
 		"docs/nvidia/evals/translation-2026-11-16.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7860,13 +8118,6 @@
 			"d": "2026-09-02",
 			"f": 0,
 			"n": 2
-		},
-		"docs/openusd-export.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-02",
-			"f": 0,
-			"n": 9
 		},
 		"docs/ops/credibility-submissions.md": {
 			"s": "fresh",
@@ -7882,14 +8133,6 @@
 			"f": 0,
 			"n": 8
 		},
-		"docs/ops/evolve.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 3,
-			"v": "2026-11-06"
-		},
 		"docs/ops/fleet-evolve.md": {
 			"s": "fresh",
 			"g": 0,
@@ -7897,20 +8140,12 @@
 			"f": 0,
 			"n": 1
 		},
-		"docs/ops/gcp-production.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-05",
-			"f": 0,
-			"n": 89,
-			"v": "2026-11-06"
-		},
 		"docs/ops/gcp-project-migration.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 9
+			"n": 11
 		},
 		"docs/ops/microsoft-marketplace-leads.md": {
 			"s": "fresh",
@@ -7944,7 +8179,7 @@
 		"docs/ops/work-orders.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 2
 		},
@@ -7962,6 +8197,14 @@
 			"f": 0,
 			"n": 5,
 			"v": "2026-11-06"
+		},
+		"docs/oracle.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 39,
+			"v": "2026-10-25"
 		},
 		"docs/partners/big-tech-programs.md": {
 			"s": "fresh",
@@ -8041,13 +8284,6 @@
 			"n": 2,
 			"v": "2026-11-06"
 		},
-		"docs/partners/openai-partner-benefits-2026.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-11",
-			"f": 0,
-			"n": 1
-		},
 		"docs/partners/outreach-plan.md": {
 			"s": "unverifiable",
 			"g": 0,
@@ -8092,14 +8328,6 @@
 			"f": 0,
 			"n": 3
 		},
-		"docs/play-activity-ticker.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-06",
-			"f": 0,
-			"n": 9,
-			"v": "2026-11-06"
-		},
 		"docs/play-parties.md": {
 			"s": "fresh",
 			"g": 0,
@@ -8125,17 +8353,10 @@
 		"docs/portal.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-04",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 11,
 			"v": "2026-11-04"
-		},
-		"docs/post-quantum.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-04",
-			"f": 0,
-			"n": 9
 		},
 		"docs/predictions.md": {
 			"s": "fresh",
@@ -8465,10 +8686,17 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/reality-capture-twin.md": {
+		"docs/realism/licences.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-02",
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 6
+		},
+		"docs/realism/skin-detail.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 5
 		},
@@ -8513,6 +8741,14 @@
 			"d": "2026-09-30",
 			"f": 0,
 			"n": 1,
+			"v": "2026-11-06"
+		},
+		"docs/research/oss-landscape-2026-10-notes/3d-generation.md": {
+			"s": "snapshot",
+			"g": 0,
+			"d": "2026-12-05",
+			"f": 0,
+			"n": 2,
 			"v": "2026-11-06"
 		},
 		"docs/research/oss-landscape-2026-10-notes/agent-commerce.md": {
@@ -8565,13 +8801,13 @@
 			"n": 6,
 			"v": "2026-11-06"
 		},
-		"docs/resilience.md": {
+		"docs/risk-acknowledgment.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-06",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 2,
-			"v": "2026-11-06"
+			"n": 40,
+			"v": "2026-11-04"
 		},
 		"docs/rivalries.md": {
 			"s": "fresh",
@@ -8588,13 +8824,12 @@
 			"f": 0,
 			"n": 7
 		},
-		"docs/run-receipts.md": {
+		"docs/scene-kit.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-03",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 13,
-			"v": "2026-11-06"
+			"n": 12
 		},
 		"docs/scene-studio.md": {
 			"s": "unverifiable",
@@ -8611,26 +8846,19 @@
 			"n": 64,
 			"v": "2026-11-06"
 		},
+		"docs/security/binance-post-quantum-request-2026-12.md": {
+			"s": "unverifiable",
+			"g": 0,
+			"d": "2026-12-07",
+			"f": 0,
+			"n": 0
+		},
 		"docs/security/nsa-pqc-advisory-2026-12.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-04",
+			"d": "2026-12-05",
 			"f": 0,
-			"n": 3
-		},
-		"docs/security/review-2026-12-03-part-2.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
-			"f": 0,
-			"n": 28
-		},
-		"docs/security/review-2026-12-03.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
-			"f": 0,
-			"n": 24
+			"n": 4
 		},
 		"docs/security/SECURITY_REMEDIATION.md": {
 			"s": "fresh",
@@ -8681,9 +8909,9 @@
 		"docs/sign-language.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-12",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 20
+			"n": 21
 		},
 		"docs/signature-wall.md": {
 			"s": "fresh",
@@ -8703,10 +8931,17 @@
 		"docs/simready-assets.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-04",
+			"d": "2026-12-08",
 			"f": 0,
 			"n": 7,
 			"v": "2026-11-04"
+		},
+		"docs/simready-prop-pack.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": null,
+			"f": 0,
+			"n": 13
 		},
 		"docs/skill-directory-listings.md": {
 			"s": "unverifiable",
@@ -8762,12 +8997,19 @@
 			"n": 5,
 			"v": "2026-09-17"
 		},
-		"docs/synthetic-data.md": {
+		"docs/splat-avatars.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-12-03",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 8
+			"n": 16
+		},
+		"docs/splat.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 7
 		},
 		"docs/threejs-forum-post.md": {
 			"s": "fresh",
@@ -8878,14 +9120,6 @@
 			"d": "2026-11-06",
 			"f": 0,
 			"n": 2,
-			"v": "2026-11-06"
-		},
-		"docs/tutorials/build-a-3d-asset-pipeline.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-20",
-			"f": 0,
-			"n": 1,
 			"v": "2026-11-06"
 		},
 		"docs/tutorials/connect-your-home.md": {
@@ -9018,6 +9252,14 @@
 			"f": 0,
 			"n": 0
 		},
+		"docs/tutorials/nvidia-nim-self-host.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-07",
+			"f": 0,
+			"n": 1,
+			"v": "2026-11-06"
+		},
 		"docs/tutorials/place-agent-irl.md": {
 			"s": "fresh",
 			"g": 0,
@@ -9078,14 +9320,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/tutorials/sign-with-your-avatar.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-07-30",
-			"f": 0,
-			"n": 1,
-			"v": "2026-11-06"
-		},
 		"docs/tutorials/sperax-tour.md": {
 			"s": "unverifiable",
 			"g": 0,
@@ -9106,21 +9340,6 @@
 			"d": "2026-08-15",
 			"f": 0,
 			"n": 0
-		},
-		"docs/tutorials/view-in-ar.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-09-08",
-			"f": 0,
-			"n": 2,
-			"v": "2026-11-06"
-		},
-		"docs/tutorials/walk-companion.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-04",
-			"f": 0,
-			"n": 3
 		},
 		"docs/tutorials/wallet-sign-in.md": {
 			"s": "unverifiable",
@@ -9150,14 +9369,6 @@
 			"f": 0,
 			"n": 6
 		},
-		"docs/webgpu-renderer.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-04",
-			"f": 0,
-			"n": 11,
-			"v": "2026-11-04"
-		},
 		"docs/widget-studio.md": {
 			"s": "unverifiable",
 			"g": 0,
@@ -9183,9 +9394,9 @@
 		"docs/x-archive.md": {
 			"s": "fresh",
 			"g": 0,
-			"d": "2026-11-06",
+			"d": "2026-12-08",
 			"f": 0,
-			"n": 10,
+			"n": 13,
 			"v": "2026-11-06"
 		},
 		"docs/x-archive/trythreews-articles-readers.md": {
@@ -9213,20 +9424,6 @@
 			"s": "fresh",
 			"g": 0,
 			"d": "2026-11-27",
-			"f": 0,
-			"n": 4
-		},
-		"docs/x-posts/2026-11-28-grok-startups-no-vc-x-post.md": {
-			"s": "unverifiable",
-			"g": 0,
-			"d": null,
-			"f": 0,
-			"n": 0
-		},
-		"docs/x-posts/2026-12-03-ibm-post-quantum-reply.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-03",
 			"f": 0,
 			"n": 4
 		},
@@ -9322,14 +9519,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/x-posts/news-archive-x-post.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-08-20",
-			"f": 0,
-			"n": 5,
-			"v": "2026-11-06"
-		},
 		"docs/x-posts/onchain-agent-wallets-x-post.md": {
 			"s": "unverifiable",
 			"g": 0,
@@ -9400,13 +9589,6 @@
 			"f": 0,
 			"n": 0
 		},
-		"docs/x-video.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-11-26",
-			"f": 0,
-			"n": 7
-		},
 		"docs/x402-buyer.md": {
 			"s": "fresh",
 			"g": 0,
@@ -9415,20 +9597,20 @@
 			"n": 4,
 			"v": "2026-11-04"
 		},
-		"docs/x402-fresh-workers.md": {
-			"s": "fresh",
-			"g": 0,
-			"d": "2026-12-02",
-			"f": 0,
-			"n": 10,
-			"v": "2026-11-06"
-		},
 		"docs/x402-solana-july-roundup-response.md": {
 			"s": "unverifiable",
 			"g": 0,
 			"d": "2026-08-20",
 			"f": 0,
 			"n": 0
+		},
+		"docs/x402-upto.md": {
+			"s": "fresh",
+			"g": 0,
+			"d": "2026-12-08",
+			"f": 0,
+			"n": 6,
+			"v": "2026-11-06"
 		},
 		"docs/x402-vscode.md": {
 			"s": "unverifiable",
