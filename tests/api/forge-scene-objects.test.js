@@ -431,3 +431,66 @@ describe('GET /api/forge-scene-objects?status', () => {
 		expect(body.reason).toBe('unavailable_in_region');
 	});
 });
+
+describe('POST /api/forge-scene-objects: a start that fails', () => {
+	// A response that announces it finished, so the refund wired to 'finish'
+	// (refundUnlessServed) runs the way it does on a real server.
+	function finishingRes() {
+		const res = makeRes();
+		const listeners = [];
+		res.once = (event, fn) => { if (event === 'finish') listeners.push(fn); };
+		const end = res.end.bind(res);
+		res.end = (b) => { end(b); for (const fn of listeners.splice(0)) fn(); };
+		return res;
+	}
+	const flush = () => new Promise((r) => setTimeout(r, 0));
+	const BOXES = { image_url: PHOTO, boxes: [[0.1, 0.1, 0.4, 0.5]] };
+
+	it.each([
+		[
+			'a worker that never answered while it started',
+			Object.assign(new Error('gcp sam3d service unreachable: The operation was aborted due to timeout'), { code: 'provider_unreachable', status: 502 }),
+			'worker_cold', /starting|waking/i,
+		],
+		[
+			'a worker whose model ran out of GPU memory as it loaded',
+			Object.assign(new Error('pipeline unavailable: RuntimeError: CUDA out of memory. Tried to allocate 2.00 GiB'), { code: 'provider_error', status: 502, providerStatus: 503 }),
+			'out_of_memory', /memory/i,
+		],
+		[
+			'a worker Google\'s front end will not route to',
+			Object.assign(new Error('gcp sam3d service refused the request at Google\'s front end (not reachable from this service)'), { code: 'provider_error', status: 502, providerStatus: 404, frontEndRefusal: true }),
+			'worker_unavailable', /could not reach|try again/i,
+		],
+		[
+			'a worker that answered with an unexplained error',
+			Object.assign(new Error('gcp service returned 500'), { code: 'provider_error', status: 502, providerStatus: 500 }),
+			'worker_error', /try again/i,
+		],
+	])('turns %s into a code, a plain sentence and a retry, and gives the allowance back', async (_label, err, code, sentence) => {
+		submit.mockRejectedValueOnce(err);
+		const res = finishingRes();
+		await handler(makeReq({ body: BOXES }), res);
+		await flush();
+		expect(res.statusCode).toBe(502);
+		const body = JSON.parse(res.body);
+		expect(body).toMatchObject({ error: 'sam3d_failed', error_code: code, retryable: true });
+		expect(body.message).toMatch(sentence);
+		expect(body.message).not.toMatch(/gcp|aborted|CUDA|GiB|front end/i);
+		expect(limits.mcp3dGenerateRefund).toHaveBeenCalledTimes(1);
+	});
+
+	it('says a vision outage plainly, offers a retry, and gives the allowance back', async () => {
+		detect.mockRejectedValue(new Error('every configured LLM provider failed (openrouter: 402 Payment Required; openai: 429 Too Many Requests)'));
+		const res = finishingRes();
+		await handler(makeReq({ body: { image_url: PHOTO } }), res);
+		await flush();
+		expect(res.statusCode).toBe(502);
+		const body = JSON.parse(res.body);
+		expect(body).toMatchObject({ error: 'detect_failed', error_code: 'detect_failed', retryable: true });
+		expect(body.message).not.toMatch(/openrouter|openai|402|429|LLM/i);
+		expect(body.message).toMatch(/try again/i);
+		expect(submit).not.toHaveBeenCalled();
+		expect(limits.mcp3dGenerateRefund).toHaveBeenCalledTimes(1);
+	});
+});

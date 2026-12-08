@@ -105,6 +105,17 @@ describe('startPhotoScene', () => {
 		expect(err.code).toBe('no_objects_found');
 		expect(err.message).toMatch(/No separate objects/);
 	});
+	it.each([
+		[{ error: 'sam3d_failed', error_code: 'worker_cold', retryable: true, message: 'The 3D model is still starting up on its GPU and did not answer in time. Try again in a minute or two.' }, 'worker_cold', true],
+		[{ error: 'sam3d_failed', error_code: 'bad_photo', retryable: false, message: 'The 3D model could not read that photo.' }, 'bad_photo', false],
+		[{ error: 'detect_failed', error_code: 'detect_failed', retryable: true, message: 'Could not pick out the objects in this photo just now. Try again in a minute.' }, 'detect_failed', true],
+	])('carries a failed start\'s code and whether a retry can help (%j)', async (body, code, retryable) => {
+		const err = await startPhotoScene('https://cdn/x.jpg', { fetchImpl: async () => json(502, body) }).catch((e) => e);
+		expect(err).toBeInstanceOf(PhotoSceneError);
+		expect(err.code).toBe(code);
+		expect(err.retryable).toBe(retryable);
+		expect(err.message).toBe(body.message);
+	});
 	it('hands back a photo with nothing to lift out as an empty result, not an error', async () => {
 		const out = await startPhotoScene('https://cdn/x.jpg', {
 			fetchImpl: async () => json(200, {

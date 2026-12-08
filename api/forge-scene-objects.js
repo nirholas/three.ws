@@ -12,6 +12,10 @@
  *     → 202 { job_id, status, eta_seconds, source: 'boxes'|'masks'|'detected', objects: [{ label, box }] }
  *     → 200 { status: 'empty', job_id: null, error_code: 'nothing_found', message }
  *       when automatic detection finds nothing to lift out; the allowance is given back.
+ *     → 502 { error: 'detect_failed'|'sam3d_failed', error_code, retryable, message }
+ *       when finding the objects or queueing the job failed (error_code worker_cold,
+ *       out_of_memory, worker_unavailable, worker_error, detect_failed, ...); the
+ *       allowance is given back and the provider's wording stays in the log.
  *
  *   GET  /api/forge-scene-objects?job=<id>
  *     → { job_id, status: 'queued'|'running'|'done'|'empty'|'failed', result_url, objects,
@@ -55,8 +59,10 @@ import {
 	DEFAULT_SCENE_OBJECTS,
 	MAX_SCENE_OBJECTS,
 	NOTHING_FOUND_MESSAGE,
+	DETECT_FAILED_MESSAGE,
 	checkSceneResult,
 	classifySceneFailure,
+	classifySceneStartFailure,
 	detectObjectBoxes,
 	isSanctionedTerritory,
 	parseUserBoxes,
@@ -205,9 +211,12 @@ async function startJob(req, res) {
 		try {
 			boxes = await detectObjectBoxes(imageUrl, params.maxObjects);
 		} catch (err) {
+			// The vision chain's error names its providers and their billing
+			// state: that goes to the log, a plain sentence goes to the page.
+			// The 502 hands the allowance back (refundUnlessServed above).
+			console.warn('[forge-scene-objects] object detection failed:', err?.message || err);
 			return json(res, 502, {
-				error: 'detect_failed',
-				message: `Could not find objects in the photo automatically (${err?.message || 'vision unavailable'}). Send boxes or mask_urls to choose them yourself.`,
+				error: 'detect_failed', error_code: 'detect_failed', retryable: true, message: DETECT_FAILED_MESSAGE,
 			});
 		}
 		if (!boxes.length) {
@@ -229,7 +238,14 @@ async function startJob(req, res) {
 		await recordChargeForJob(res, `tool:${job.extJobId}`);
 		return json(res, 202, { job_id: job.extJobId, status: 'queued', eta_seconds: job.eta, source, objects });
 	} catch (err) {
-		return json(res, 502, { error: 'sam3d_failed', message: err?.message || 'Scene reconstruction could not start.' });
+		// Classified like a failed job, so a cold, out-of-memory or unreachable
+		// worker reads as what it is and the page can offer a retry. The 502
+		// hands the allowance back (refundUnlessServed above).
+		console.warn('[forge-scene-objects] submit failed:', err?.message || err);
+		const failure = classifySceneStartFailure(err);
+		return json(res, 502, {
+			error: 'sam3d_failed', error_code: failure.code, retryable: failure.retryable, message: failure.message,
+		});
 	}
 }
 

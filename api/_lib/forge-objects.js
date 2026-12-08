@@ -201,6 +201,49 @@ export function classifySceneFailure(error, code = null) {
 	};
 }
 
+/**
+ * Turn a failed submit (api/_providers/gcp.js `submit`, which carries `code`,
+ * `providerStatus` and `frontEndRefusal`) into the same `{ code, message,
+ * retryable }` a failed job gets. The provider's wording names the transport,
+ * the worker URL and the worker's own load error, so it never reaches the page.
+ *
+ * A scale-to-zero GPU worker that does not answer the submit in time is still
+ * starting (the provider's 60 s budget is shorter than a cold model load), so an
+ * unreachable worker reads as waking up. Google's front end refusing the call
+ * means the service will not take requests from here at all. A worker that did
+ * answer is classified on its own words, like a failed job.
+ *
+ * @returns {{ code: string, message: string, retryable: boolean }}
+ */
+export function classifySceneStartFailure(err) {
+	if (err?.code === 'provider_unreachable') {
+		return {
+			code: 'worker_cold',
+			message: 'The 3D model is still starting up on its GPU and did not answer in time. Try again in a minute or two: once it is awake it answers straight away.',
+			retryable: true,
+		};
+	}
+	if (err?.frontEndRefusal) {
+		return {
+			code: 'worker_unavailable',
+			message: 'Scene from a photo could not reach its GPU just now. Try again in a few minutes.',
+			retryable: true,
+		};
+	}
+	const failure = classifySceneFailure(err?.message);
+	if (failure.code === 'nothing_found' || failure.code === 'job_lost') {
+		return { code: 'worker_error', message: 'The 3D model hit an error while starting the scene. Try again.', retryable: true };
+	}
+	if (failure.code === 'worker_error') {
+		return { ...failure, message: failure.message.replace('while rebuilding the objects', 'while starting the scene') };
+	}
+	return failure;
+}
+
+/** A vision outage while finding the objects: plain words, a retry, no provider names. */
+export const DETECT_FAILED_MESSAGE =
+	'Could not pick out the objects in this photo just now. Try again in a minute; your allowance was not used.';
+
 const OBJECT_NAME = /^object_\d{2,3}$/;
 const isVec3 = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 

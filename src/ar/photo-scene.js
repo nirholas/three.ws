@@ -235,7 +235,13 @@ export async function startPhotoScene(imageUrl, { clientId, maxObjects, fetchImp
 	if (res.ok && body.status === 'empty') return { status: 'empty', message: body.message || null, objects: [] };
 	const known = START_ERRORS[res.status];
 	if (known) throw new PhotoSceneError(body.message || known[0], known[1]);
-	throw new PhotoSceneError(body.message || `The scene could not start (${res.status}). Try again.`, body.error || 'start_failed');
+	// A failed start carries the server's classification (worker_cold,
+	// out_of_memory, detect_failed, ...) and whether trying again can help.
+	throw new PhotoSceneError(
+		body.message || `The scene could not start (${res.status}). Try again.`,
+		body.error_code || body.error || 'start_failed',
+		{ retryable: body.retryable !== false },
+	);
 }
 
 /**
