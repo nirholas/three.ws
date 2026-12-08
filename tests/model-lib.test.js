@@ -169,6 +169,13 @@ describe('creationName / creationPipelineDescription', () => {
 		expect(creationName({ ...rig, id: 'f30e0716-0dfc-409f-a917-c5f20e6df47e' })).not.toBe(creationName(rig));
 	});
 
+	it("uses the owner's rename over the prompt, the caption and the pipeline label", () => {
+		expect(creationName({ id: rig.id, prompt: 'a brass astrolabe', title: 'Grandad\'s astrolabe' })).toBe("Grandad's astrolabe");
+		expect(creationName({ ...img, title: '  Chair v2 ', described: { caption: 'a red armchair.' } })).toBe('Chair v2');
+		expect(creationName({ id: rig.id, prompt: 'a brass astrolabe', title: '   ' })).toBe('A brass astrolabe');
+		expect(creationName({ id: rig.id, prompt: 'a brass astrolabe', title: null })).toBe('A brass astrolabe');
+	});
+
 	it('names a described pipeline creation by what its poster shows', () => {
 		expect(creationName({ ...img, described: { caption: 'a red armchair.' } })).toBe('A red armchair');
 	});

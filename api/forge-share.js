@@ -66,7 +66,7 @@ export default wrap(async (req, res) => {
 		// Private creations stay private: the same visibility rule as the
 		// public read (getPublicCreation in api/_lib/forge-store.js).
 		[row] = await sql`
-			SELECT fc.id, fc.prompt, fc.preview_image_url, fc.status,
+			SELECT fc.id, fc.prompt, fc.title, fc.preview_image_url, fc.status,
 			       fc.glb_url, fc.web_glb_url, fc.web_size_bytes, fc.size_bytes,
 			       fc.model_category, fc.created_at,
 			       u.username AS creator_username, u.display_name AS creator_display_name
@@ -86,7 +86,9 @@ export default wrap(async (req, res) => {
 	if (!finished && !pending) return sendMissing(res, origin);
 
 	const prompt = stripLoneSurrogates(String(row.prompt || '').trim());
-	const title = prompt ? clip(prompt, 80) : 'Forged creation';
+	// The owner's rename names the page; otherwise the prompt does.
+	const renamed = stripLoneSurrogates(String(row.title || '').trim());
+	const title = renamed ? clip(renamed, 80) : prompt ? clip(prompt, 80) : 'Forged creation';
 	const desc = `3D model forged on three.ws: "${title}"`;
 	const pageUrl = `${origin}/forge/share/${id}`;
 	const forgeUrl = `${origin}/forge?share=${id}`;
@@ -382,7 +384,7 @@ h1{margin:0;font-size:clamp(18px,2.6vw,24px);font-weight:600;line-height:1.35;le
 			<div class="meta-text">
 				<h1>${t}</h1>
 				${creatorLine}
-				${p.prompt.length > p.title.length ? `<p class="prompt">${esc(p.prompt)}</p>` : ''}
+				${p.prompt && p.prompt !== p.title ? `<p class="prompt">${esc(p.prompt)}</p>` : ''}
 			</div>
 			<div class="actions">
 				<a class="btn primary" href="${esc(p.remixUrl)}">Make your own</a>

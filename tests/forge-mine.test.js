@@ -55,6 +55,12 @@ describe('toMineModel', () => {
 		expect(toMineModel(ROWS[1], 'https://three.ws')).toMatchObject({ title: 'Rigged 3D character', visibility: 'unlisted', exportable: true });
 		expect(toMineModel(ROWS[2], 'https://three.ws')).toMatchObject({ visibility: 'private', exportable: false });
 	});
+
+	it("names a renamed model by the owner's name and keeps the prompt alongside", () => {
+		expect(toMineModel({ ...ROWS[0], title: '  Hall lamp ' }, 'https://three.ws')).toMatchObject({ title: 'Hall lamp', renamed: true, prompt: ROWS[0].prompt });
+		expect(toMineModel({ ...ROWS[0], title: '   ' }, 'https://three.ws')).toMatchObject({ title: 'A low poly brass lantern', renamed: false });
+		expect(toMineModel({ ...ROWS[0], title: null }, 'https://three.ws')).toMatchObject({ renamed: false });
+	});
 });
 
 describe('unfinished generations', () => {

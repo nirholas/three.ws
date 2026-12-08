@@ -40,9 +40,12 @@ export function retryPromptFor(prompt) {
 /** One stored row as the add-in and the /mine library read it. */
 export function toMineModel(row, origin) {
 	const visibility = row.visibility === 'unlisted' || row.visibility === 'private' ? row.visibility : 'public';
+	const renamed = typeof row.title === 'string' && row.title.trim() ? row.title.trim() : null;
 	return {
 		id: row.id,
-		title: slideTitle(row.prompt),
+		// The owner's rename wins; otherwise the name the prompt gives it.
+		title: renamed || slideTitle(row.prompt),
+		renamed: Boolean(renamed),
 		prompt: row.prompt || '',
 		previewImageUrl: row.preview_image_url || null,
 		glbUrl: row.glb_url || null,

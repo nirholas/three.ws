@@ -38,10 +38,13 @@ function pipelineLabel(creation) {
 	return PIPELINE_LABEL[String(creation?.prompt || '').trim().toLowerCase()] || null;
 }
 
-// The creation's display name: the prompt when someone typed one; for a
-// pipeline creation, what its poster shows when it was described, else the
-// pipeline and the first block of its id, which tells two of them apart.
+// The creation's display name: the name its owner gave it, when they renamed
+// it; else the prompt when someone typed one; for a pipeline creation, what its
+// poster shows when it was described, else the pipeline and the first block of
+// its id, which tells two of them apart.
 export function creationName(creation) {
+	const renamed = String(creation?.title || '').trim();
+	if (renamed) return renamed;
 	const label = pipelineLabel(creation);
 	if (!label) return titleFromPrompt(creation?.prompt);
 	const caption = String(creation?.described?.caption || '').trim().replace(/[.\s]+$/, '');
