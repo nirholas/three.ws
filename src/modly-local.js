@@ -332,22 +332,53 @@ async function pingHealth(origin, { signal, timeoutMs }) {
 	return true;
 }
 
+// The first loopback origin where a server answered but would not let this
+// page read the answer, or null. three.ws Forge for desktop runs its engine on
+// Modly's port and refuses every web page (per-launch token, origin check), so
+// the CORS probe fails exactly as if nothing were listening. A no-cors GET
+// resolves, opaquely, whenever any server answered, and rejects when nothing
+// is there. It carries no Origin and no credentials, reads nothing, and
+// /health changes nothing, so it cannot drive whatever holds the port.
+async function refusingOrigin(origins, { signal, timeoutMs }) {
+	for (const origin of origins) {
+		if (signal?.aborted) return null;
+		if (!isLoopbackOrigin(origin)) continue;
+		const link = linkSignal(signal, timeoutMs);
+		try {
+			await fetch(`${origin}/health`, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: link.signal });
+			return origin;
+		} catch {
+			// Nothing answered here; try the next origin.
+		} finally {
+			link.dispose();
+		}
+	}
+	return null;
+}
+
 /**
  * Probe every origin in MODLY_ORIGINS (or `origins`) for a running Modly and
  * explain the outcome. Never throws.
  *
  * @returns {Promise<{status:'connected'|'not-running'|'blocked', origin:string|null,
- *   models:Array, reason:string, error?:ModlyError}>}
- *   `reason` is 'lna-denied' or 'mixed-content' when blocked.
+ *   models:Array, reason:string, refusedBy?:string, error?:ModlyError}>}
+ *   `reason` is 'lna-denied' or 'mixed-content' when blocked, and 'refused'
+ *   when not-running because a local app holds the port (`refusedBy`) but
+ *   does not admit web pages.
  */
 export async function probeModly({ signal, timeoutMs = DEFAULT_PROBE_TIMEOUT_MS, origins = MODLY_ORIGINS } = {}) {
 	let lastError = null;
+	// Stays true while every origin failed at the network level, with no
+	// readable answer (a server that answered /health but is not Modly, or an
+	// HTTP error a page may read) and no timeout.
+	let unreachable = true;
 	for (const origin of origins) {
 		if (signal?.aborted) break;
 		try {
 			await pingHealth(origin, { signal, timeoutMs });
 		} catch (err) {
 			lastError = err;
+			if (!(err?.code === 'NOT_RUNNING' && err.cause !== undefined)) unreachable = false;
 			continue;
 		}
 		try {
@@ -361,6 +392,8 @@ export async function probeModly({ signal, timeoutMs = DEFAULT_PROBE_TIMEOUT_MS,
 	}
 	const reason = await blockReason();
 	if (reason) return { status: 'blocked', origin: null, models: [], reason, error: lastError || undefined };
+	const refusedBy = unreachable && lastError && !signal?.aborted ? await refusingOrigin(origins, { signal, timeoutMs }) : null;
+	if (refusedBy) return { status: 'not-running', origin: null, models: [], reason: 'refused', refusedBy, error: lastError };
 	return { status: 'not-running', origin: null, models: [], reason: '', error: lastError || undefined };
 }
 

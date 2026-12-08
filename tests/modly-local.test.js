@@ -259,6 +259,48 @@ describe('detection', () => {
 		vi.stubGlobal('location', { protocol: 'https:' });
 		const probe = await probeModly({ timeoutMs: 200 });
 		expect(probe.status).toBe('not-running');
+		expect(probe.reason).toBe('');
+	});
+
+	// three.ws Forge for desktop runs its engine on Modly's port and refuses
+	// every web page (token + origin checks), so the CORS probe fails exactly
+	// as if nothing were there. A no-cors request still resolves when a server
+	// answered, which is how the page tells "occupied and refusing" from "empty".
+	it('reports a local app that holds the port but refuses this page, without connecting to it', async () => {
+		const calls = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url, init) => {
+				calls.push({ url: String(url), mode: init?.mode });
+				if (init?.mode === 'no-cors') {
+					if (String(url).startsWith('http://127.0.0.1:8765')) return { type: 'opaque', ok: false, status: 0 };
+					throw new TypeError('Failed to fetch');
+				}
+				throw new TypeError('Failed to fetch');
+			}),
+		);
+		vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/140.0' });
+		vi.stubGlobal('location', { protocol: 'https:' });
+		const probe = await probeModly({ timeoutMs: 200 });
+		expect(probe).toMatchObject({ status: 'not-running', reason: 'refused', refusedBy: 'http://127.0.0.1:8765', origin: null });
+		const opaque = calls.filter((c) => c.mode === 'no-cors');
+		expect(opaque.map((c) => c.url)).toEqual(['http://127.0.0.1:8765/health']);
+	});
+
+	it('never sends the no-cors check off this computer', async () => {
+		const seen = [];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url, init) => {
+				seen.push(String(url));
+				if (init?.mode === 'no-cors') return { type: 'opaque', ok: false, status: 0 };
+				throw new TypeError('Failed to fetch');
+			}),
+		);
+		vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 Firefox/140.0' });
+		const probe = await probeModly({ timeoutMs: 200, origins: ['https://evil.example', 'http://192.168.1.5:8765'] });
+		expect(probe.reason).toBe('');
+		expect(seen).toEqual([]);
 	});
 });
 

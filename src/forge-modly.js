@@ -43,7 +43,9 @@ export function readyModlyModels(models) {
  * every state transition so the engine picker can add or drop Modly engines.
  *
  * state: { status: 'idle'|'probing'|'connected'|'not-running'|'blocked',
- *          origin, models, reason, error }
+ *          origin, models, reason, refusedBy, error }
+ * reason 'refused' with not-running: a local app at `refusedBy` holds the
+ * port and refuses web pages (three.ws Forge for desktop does).
  */
 export function createModlyPanel({ root, onChange = () => {} }) {
 	if (!root) return null;
@@ -56,7 +58,7 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 	const originSave = $('modly-origin-save');
 	const originMsg = $('modly-origin-msg');
 
-	let state = { status: 'idle', origin: null, models: [], reason: '', error: null };
+	let state = { status: 'idle', origin: null, models: [], reason: '', refusedBy: '', error: null };
 	// One-off outcome line ("Cancelled…") shown above the status until the
 	// next connect or disconnect.
 	let note = '';
@@ -95,6 +97,11 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 			case 'probing':
 				return '<span class="modly-spinner" aria-hidden="true"></span>Looking for Modly on this computer…';
 			case 'not-running': {
+				if (state.reason === 'refused') {
+					// Usually three.ws Forge for desktop: its engine shares Modly's
+					// port and answers only the app, never a web page.
+					return `<strong>Another app is using Modly's port.</strong> Something at <code>${esc(state.refusedBy)}</code> answered but does not accept web pages. If it is <a href="/forge-desktop">three.ws Forge for desktop</a>, generate in the app itself: its engine only answers the app, so no website can drive it. To generate from this page instead, quit that app, start Modly, then press Retry.`;
+				}
 				const tried = MODLY_ORIGINS.map((o) => `<code>${esc(o)}</code>`).join(', ');
 				return `<strong>Modly isn't running.</strong> Install it from ${install}, start it, then press Retry. Checked ${tried}.`;
 			}
@@ -138,6 +145,7 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 			origin: result.origin,
 			models: result.models || [],
 			reason: result.reason || '',
+			refusedBy: result.refusedBy || '',
 			error: result.status === 'connected' ? result.error || null : null,
 		});
 		return state;
@@ -147,7 +155,7 @@ export function createModlyPanel({ root, onChange = () => {} }) {
 		probe?.abort();
 		probe = null;
 		note = '';
-		setState({ status: 'idle', origin: null, models: [], reason: '', error: null });
+		setState({ status: 'idle', origin: null, models: [], reason: '', refusedBy: '', error: null });
 		connectBtn.focus();
 	}
 
