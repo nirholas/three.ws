@@ -226,6 +226,107 @@ describe('history and downloads', () => {
 	});
 });
 
+// Bug reproduced 2026-12-08 on the dev server with a community creation: a
+// re-opened Forge creation shows its phone-sized delivery copy (`.web.glb`:
+// quantized positions, meshopt, a WebP base color) while the page Download hands
+// out the full `.glb`. Every look was built from the copy on screen, so the look
+// download was the lossy delivery file (a 3.1 MB PNG base color re-encoded as a
+// 307 KB WebP), while Back to original handed out the full file.
+describe('a creation shown from its delivery copy', () => {
+	const WEB = 'https://three.ws/cdn/forge/nvidia/36643bd7-cc78-45ea-a0c1-f7da283d8f63.web.glb';
+	const FULL = SRC;
+	const BENCH = new Uint8Array(readFileSync(resolve('public/objects/kenney-graveyard/glb/bench.glb')));
+
+	function mountSplit({ fullFails = false } = {}) {
+		mount(WEB);
+		$('#download').setAttribute('href', FULL);
+		globalThis.fetch = vi.fn(async (url) => {
+			if (String(url).includes('/api/material-studio')) return restyleReply();
+			if (url === WEB) return new Response(BENCH.slice().buffer, { status: 200 });
+			if (url === FULL && fullFails) return new Response('gone', { status: 404 });
+			return new Response(CANDLE.slice().buffer, { status: 200 });
+		});
+	}
+
+	const binOf = async (url) => Buffer.from(readGlb(await readBlob(blobs.get(url))).rest);
+
+	it('the viewer shows the look on the delivery copy, and both downloads hand out the look on the full file', async () => {
+		mountSplit();
+		await load();
+		const shown = await pickLook('gold');
+		expect((await binOf(shown)).equals(Buffer.from(readGlb(BENCH).rest))).toBe(true);
+
+		await vi.waitFor(() => expect($('#download').getAttribute('href')).not.toBe(shown));
+		const dl = $('#download').getAttribute('href');
+		expect($('#materials-download').getAttribute('href')).toBe(dl);
+		expect((await binOf(dl)).equals(Buffer.from(readGlb(CANDLE).rest))).toBe(true);
+		const mats = readGlb(await readBlob(blobs.get(dl))).json.materials;
+		for (const m of mats) expect(m.pbrMetallicRoughness.metallicFactor).toBe(1);
+
+		steps()[0].click();
+		expect(viewerSrc()).toBe(WEB);
+		expect($('#download').getAttribute('href')).toBe(FULL);
+		steps()[1].click();
+		expect(viewerSrc()).toBe(shown);
+		expect($('#download').getAttribute('href')).toBe(dl);
+	});
+
+	it('a Download click before the full-file look is ready waits for it instead of handing out the delivery copy', async () => {
+		mountSplit();
+		let release;
+		const gate = new Promise((r) => (release = r));
+		const inner = globalThis.fetch;
+		globalThis.fetch = vi.fn(async (url, init) => {
+			if (url === FULL) await gate;
+			return inner(url, init);
+		});
+		await load();
+		const shown = await pickLook('chrome');
+		const clicked = [];
+		$('#download').addEventListener('click', (e) => {
+			clicked.push(e.currentTarget.getAttribute('href'));
+			e.preventDefault();
+		});
+		$('#download').click();
+		expect(clicked).toEqual([]);
+		release();
+		await vi.waitFor(() => expect(clicked).toHaveLength(1));
+		expect(clicked[0]).not.toBe(shown);
+		expect((await binOf(clicked[0])).equals(Buffer.from(readGlb(CANDLE).rest))).toBe(true);
+	});
+
+	it('a full file that will not load falls back to the look on screen, so the download still works', async () => {
+		mountSplit({ fullFails: true });
+		await load();
+		const shown = await pickLook('clay');
+		await vi.waitFor(() => expect(globalThis.fetch.mock.calls.some(([url]) => url === FULL)).toBe(true));
+		await new Promise((r) => setTimeout(r, 0));
+		expect($('#download').getAttribute('href')).toBe(shown);
+		expect($('#materials-download').getAttribute('href')).toBe(shown);
+	});
+
+	it('AI restyle works from the full file, not the delivery copy', async () => {
+		mountSplit();
+		await load();
+		submitInstruction('polished white marble');
+		await vi.waitFor(() => expect(viewerSrc()).toBe(AI_RESULT));
+		expect(JSON.parse(restyleCalls()[0][1].body).glb_url).toBe(FULL);
+	});
+
+	it('a new model frees the full-file look downloads with the looks', async () => {
+		mountSplit();
+		await load();
+		const shown = await pickLook('gold');
+		await vi.waitFor(() => expect($('#download').getAttribute('href')).not.toBe(shown));
+		const dl = $('#download').getAttribute('href');
+		document.dispatchEvent(
+			new CustomEvent('forge:model-ready', { detail: { glbUrl: 'https://three.ws/cdn/forge/nvidia/next.glb', label: 'Next' } }),
+		);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(shown);
+		expect(URL.revokeObjectURL).toHaveBeenCalledWith(dl);
+	});
+});
+
 describe('AI restyle (free text)', () => {
 	it('a down provider gives an honest message that offers the presets, and a preset still works right after', async () => {
 		mount();

@@ -193,7 +193,7 @@ if (actions && resultBar && viewer) {
 	let originalDownload = null; // the page's main Download as forge.js left it
 
 	const isBlob = (url) => typeof url === 'string' && url.startsWith('blob:');
-	const isOurs = (url) => entries.some((e) => e.url === url);
+	const isOurs = (url) => entries.some((e) => e.url === url || e.dlUrl === url);
 	const baseOf = (entry) => (entry.kind === 'look' ? entry.base : entry);
 
 	function setStatus(text, kind = '', link = null) {
@@ -237,12 +237,64 @@ if (actions && resultBar && viewer) {
 		originalDownload = null;
 	}
 
+	// A re-opened creation shows its delivery copy (`.web.glb`: quantized,
+	// meshopt, WebP) while forge.js points Download at the full `.glb`. A look on
+	// such a model is built twice: once from the copy on screen so it appears at
+	// once, and once from the full file in the background for the download, so
+	// the file handed out is never the lossy delivery copy.
+	const downloadOf = (entry) => entry.dlUrl || entry.url;
+
+	function buildFullDownload(entry, look) {
+		entry.dlPending = loadBytes(entry.base.downloadUrl)
+			.then((buffer) => {
+				let out = restyleGlb(buffer, look).buffer;
+				try {
+					out = stampGlbAttribution(out, { prompt: sourceLabel || undefined });
+				} catch {
+					// Attribution is a courtesy; the look itself is what matters.
+				}
+				const url = URL.createObjectURL(new Blob([out], { type: 'model/gltf-binary' }));
+				if (!entries.includes(entry)) {
+					URL.revokeObjectURL(url);
+					return;
+				}
+				entry.dlUrl = url;
+			})
+			.catch(() => {
+				// The full file would not load or parse: the look on screen is
+				// still a valid .glb, so the download falls back to it.
+			})
+			.finally(() => {
+				entry.dlPending = null;
+				if (active === entry) syncDownloads();
+			});
+	}
+
+	// A click that lands while the full-file look is still building waits for it,
+	// then clicks again, so it never hands out the delivery copy by accident.
+	function guardDownload(anchor) {
+		anchor?.addEventListener(
+			'click',
+			(e) => {
+				const pending = active?.dlPending;
+				if (!pending || !isOurs(anchor.getAttribute('href'))) return;
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				const entry = active;
+				pending.then(() => {
+					if (active === entry) anchor.click();
+				});
+			},
+			true,
+		);
+	}
+
 	function syncDownloads() {
 		const onOriginal = !active || active.kind === 'original';
 		panelDownload.hidden = onOriginal;
 		revertBtn.hidden = onOriginal;
 		if (!onOriginal) {
-			panelDownload.href = active.url;
+			panelDownload.href = downloadOf(active);
 			panelDownload.setAttribute('download', fileNameFor(active));
 		}
 		const remote = active && /^https:\/\//i.test(active.url) ? active.url : '';
@@ -260,7 +312,7 @@ if (actions && resultBar && viewer) {
 				text: mainDownload.textContent,
 			};
 		}
-		mainDownload.setAttribute('href', active.url);
+		mainDownload.setAttribute('href', downloadOf(active));
 		mainDownload.setAttribute('download', fileNameFor(active));
 	}
 
@@ -311,6 +363,7 @@ if (actions && resultBar && viewer) {
 			if (!drop) break;
 			entries = entries.filter((e) => e !== drop);
 			if (isBlob(drop.url)) URL.revokeObjectURL(drop.url);
+			if (drop.dlUrl) URL.revokeObjectURL(drop.dlUrl);
 		}
 		show(entry);
 	}
@@ -355,7 +408,9 @@ if (actions && resultBar && viewer) {
 			// Attribution is a courtesy; an unstampable file still gets its look.
 		}
 		const url = URL.createObjectURL(new Blob([out], { type: 'model/gltf-binary' }));
-		pushEntry({ kind: 'look', lookId: look.id, label: look.label, url, base });
+		const entry = { kind: 'look', lookId: look.id, label: look.label, url, base };
+		if (base.downloadUrl) buildFullDownload(entry, look);
+		pushEntry(entry);
 		const n = result.materialsEdited + result.materialsCreated;
 		setStatus(`${look.label} applied to ${n} material${n === 1 ? '' : 's'} on this device. Step back any time above.`, 'done');
 	}
@@ -422,7 +477,7 @@ if (actions && resultBar && viewer) {
 		setAiBusy(true);
 		setStatus('');
 		try {
-			const out = await requestServerRestyle({ glbUrl: base.url, instruction: checked.text, headers: CLIENT_HEADERS, signal: ctrl.signal });
+			const out = await requestServerRestyle({ glbUrl: base.downloadUrl || base.url, instruction: checked.text, headers: CLIENT_HEADERS, signal: ctrl.signal });
 			if (aiCtrl !== ctrl) return;
 			aiCtrl = null;
 			setAiBusy(false);
@@ -509,6 +564,8 @@ if (actions && resultBar && viewer) {
 		hidePointer();
 		setStatus(opened ? `Opened ${label}. The materials stay as they are.` : `${label} is not on this page. Open the model in Forge to use it.`);
 	});
+	guardDownload(panelDownload);
+	guardDownload(mainDownload);
 	revertBtn.addEventListener('click', () => {
 		if (!entries.length) return;
 		show(entries[0]);
@@ -542,7 +599,11 @@ if (actions && resultBar && viewer) {
 		if (fresh) originalDownload = null;
 		else if (mainIsOurs) restoreMainDownload();
 		else originalDownload = null;
-		for (const e of entries) if (isBlob(e.url) && e.kind !== 'original') retired.add(e.url);
+		for (const e of entries) {
+			if (e.kind === 'original') continue;
+			if (isBlob(e.url)) retired.add(e.url);
+			if (e.dlUrl) retired.add(e.dlUrl);
+		}
 		if (fresh) {
 			for (const u of retired) URL.revokeObjectURL(u);
 			retired.clear();
@@ -550,6 +611,10 @@ if (actions && resultBar && viewer) {
 		}
 		sourceLabel = label || '';
 		const original = { kind: 'original', label: 'Original', url };
+		// forge.js has already pointed Download at the full-resolution file when
+		// the viewer shows a delivery copy; looks build their download from it.
+		const fullUrl = fresh ? mainDownload?.getAttribute('href') : '';
+		if (fullUrl && fullUrl !== url && /^https?:\/\//i.test(fullUrl)) original.downloadUrl = fullUrl;
 		entries = [original];
 		active = original;
 		// A fresh model announced without a viewer swap (a local model promoted to
