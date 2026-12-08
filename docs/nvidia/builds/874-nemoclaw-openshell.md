@@ -1,6 +1,56 @@
 # Design: three.ws tools for NemoClaw agents under an OpenShell policy
 
-**Status:** planned, not built. Work order: [874](../../../prompts/incomplete/874-nvidia-24-nemoclaw-openshell-integration.md). Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+**Status:** built and tested on 2026-12-08, commits 7d4f23f64c, e682f208cc and 9212c7dcb6. Pushing and opening the community pull request are owner steps. Written 2026-11-26. Part of the [NVIDIA build plan](README.md).
+
+## Result, 2026-12-08
+
+What shipped: [`integrations/nvidia/nemoclaw/`](../../../integrations/nvidia/nemoclaw/README.md)
+(config, policy, Hermes variant, verify script, worked example, host setup, run
+records), the guide [docs/nemoclaw.md](../../nemoclaw.md), the community entry,
+and the pull request text in
+[docs/nvidia-nemoclaw-community-pr.md](../../nvidia-nemoclaw-community-pr.md).
+No three.ws server code changed.
+
+| Measure | Number |
+|---|---|
+| Versions | NemoClaw v0.1.0, OpenShell 0.1.10, OpenTofu v1.13.10, OpenClaw 2026.11.13, Hermes Agent v0.22.7 |
+| `verify.sh --live` | 15 of 15 in OpenClaw, 15 of 15 in Hermes |
+| Worked example, complete runs | 2: 452 s (6,102,172 bytes, 39,646 triangles) and 269 s (5,421,884 bytes, 32,892 triangles), each matched by `glbcheck.py` |
+| Generations used | 5 of 5 (two partial runs found config problems, two complete runs, one run lost to a turn that ended while a job waited) |
+| Refusals recorded | Denied tools (`search_docs`, `list_my_agents`, and `search_catalog` from the Hermes agent), an unlisted MCP method (`ping`), off-path `GET /api/gpt-forge` and `GET /api/catalog`, a foreign host (`example.com`) at DNS, writes outside `/sandbox` and `/tmp`, each with its OpenShell log line |
+| Test host | One e2-standard-4 VM for 1 h 39 min, deleted at the end |
+
+## What the design got wrong
+
+- **"Generate, rig and fetch."** Least privilege means only the tools the job
+  needs. The policy allows three tools (`forge_free`, `get_job`, `check_job`)
+  and denies the other 18 by name, so rigging and catalog search are refused
+  in this example. Moving a tool between the lists turns it on.
+- **"Reach three.ws and nothing else."** The harness also needs the model
+  endpoint. NemoClaw writes that rule itself, beside a REST rule for the
+  integration. That generated `/api/mcp-studio/**` rule outranked our MCP rule,
+  so the MCP inspection never ran until the path was written
+  `/api/mcp-studi[o]`.
+- **"One workspace directory" for writes.** OpenClaw does not start without a
+  writable home, so writes are allowed in `/sandbox` and `/tmp`, and refused
+  everywhere else.
+- **A thin adapter if NemoClaw does not speak MCP.** It speaks MCP over
+  streamable HTTP and holds the key in its gateway, so the integration is
+  configuration only.
+- **"Run three times."** Every invoke continues the runtime's one
+  conversation, so an independent run needs a destroy and a fresh apply. The
+  first runs found three config problems (OpenShell matches the resolved
+  `python3.14`, not `python3`; a turn that ends while a job waits loses the
+  session; the MCP path ranking above). Fixing them used the budget, which left
+  two complete runs, not three.
+- **"Low-poly."** The free lane makes 33,000 to 40,000 triangles whatever the
+  prompt says. The guide says to decimate after download.
+- **"Our existing skills work inside the Hermes blueprint."** They load and the
+  allowed tools work, but under this policy only `generate-3d-model` can run.
+  The other three skills are refused by design. Hermes also sends `ping`,
+  which the allowlist refuses, and it reconnects without failing a turn.
+- **"The VM deletes itself."** It had a 4-hour limit. It was deleted by hand
+  after 1 h 39 min, when the work was done.
 
 ## What it is
 
@@ -103,8 +153,10 @@ is needed to install NemoClaw, it deletes itself.
 
 ## Owner steps
 
-Push. Open the pull request on `NVIDIA/nemoclaw-community` with the prepared
-text. That is an external post, so it is always the owner's step.
+Push. Open the maintainer discussion on `NVIDIA/nemoclaw-community` about the
+location, name and provenance, then the pull request, with the prepared text.
+Those are external posts, so they are always the owner's steps. The work order
+is in [awaiting-owner](../../../prompts/awaiting-owner/874-nvidia-24-nemoclaw-openshell-integration.md).
 
 ## What we can say, and when
 

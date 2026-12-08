@@ -38,6 +38,8 @@ Order 873 (one scene idea becomes a matched kit of 3D objects, `/forge/kit`) mov
 
 Order 897 (skinned splat avatars on Spark) moved in on 2026-12-08 from [../incomplete/](../incomplete/). Its real-GPU frame time (Tesla T4), the `<agent-3d clip>` screenshots and clip description, and a test-first fix for avatars freezing on `clip="walk"` are committed. What remains is the production deploy only, item 1 of [realism-OWNER-ACTIONS.md](../finish/_context/realism-OWNER-ACTIONS.md).
 
+Order 874 (a NemoClaw agent makes 3D models with three.ws inside an OpenShell policy) moved in on 2026-12-08 from [../incomplete/](../incomplete/). The tested example in `integrations/nvidia/nemoclaw/`, its test, the community copy, the guide, the PR text and the changelog entry are committed. `verify.sh --live` passed 15 of 15 in both harnesses, and two complete worked-example runs were recorded. What remains: the push, then the maintainer discussion and pull request on `NVIDIA/nemoclaw-community` from `docs/nvidia-nemoclaw-community-pr.md` ([OWNER-ACTIONS row 79](../finish/_context/production-100-OWNER-ACTIONS.md)).
+
 ## What each order still needs
 
 The audit's **CODE-DONE/OWNER** section lists every order here with its exact remaining step,
