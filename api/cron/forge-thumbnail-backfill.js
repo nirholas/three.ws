@@ -39,6 +39,7 @@ import { logger } from '../_lib/usage.js';
 import { forgeStoreEnabled } from '../_lib/forge-store.js';
 import { renderBatch, coverage, upgradeLegacyBatch } from '../_lib/forge-thumbs.js';
 import { requireCron } from '../_lib/cron-auth.js';
+import { backgroundOff } from '../_lib/forge-background-budget.js';
 
 export const maxDuration = 120;
 
@@ -82,6 +83,13 @@ export default wrapCron(async (req, res) => {
 
 	const url = new URL(req.url || '/', 'https://three.ws');
 	const dryRun = url.searchParams.get('dry_run') === '1';
+
+	// FORGE_BACKGROUND=off stops every background render. Renders share the
+	// container's CPU with people's requests (no image rung, GPU or model call),
+	// so the switch is the only lever they need; previewless rows wait.
+	if (!dryRun && backgroundOff()) {
+		return json(res, 200, { ok: true, background: 'off', rendered: 0, note: 'FORGE_BACKGROUND is off: background renders are switched off' });
+	}
 
 	const cov = await coverage();
 	if (dryRun) {

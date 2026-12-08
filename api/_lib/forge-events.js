@@ -339,6 +339,30 @@ export function summarizeSubmitOutcomes(buckets = []) {
 	};
 }
 
+// How many people's requests ended before a job, by stage, over the newest
+// `buckets` five-minute buckets (3 = the last 10 to 15 minutes). Background
+// jobs read this to yield to people: a person refused at the reference step a
+// few minutes ago is still waiting to try again, even when the line has since
+// emptied. Seed submits never count here (recordSubmitOutcome drops internal
+// rows), so background work can never make itself yield. Null without Redis,
+// or when every read failed: unknown, not "nobody was refused".
+export async function readRecentPressure({ buckets = 3 } = {}) {
+	if (!redis) return null;
+	const n = Math.min(Math.max(Math.floor(Number(buckets)) || 3, 1), LAST_HOUR_BUCKETS);
+	const nowMin = minuteBucket();
+	const keys = Array.from({ length: n }, (_, i) => `${MINUTE_PREFIX}${nowMin - i}`);
+	const FAILED = Symbol('read failed');
+	let rows;
+	try {
+		rows = await Promise.all(keys.map((k) => redis.hgetall(k).catch(() => FAILED)));
+	} catch {
+		return null;
+	}
+	if (rows.every((b) => b === FAILED)) return null;
+	const summary = summarizeSubmitOutcomes(rows.map((b) => (b === FAILED ? null : b)));
+	return { window_minutes: (n - 1) * 5 + Math.floor((Date.now() % MINUTE_BUCKET_MS) / 60_000) + 1, by_stage: summary.by_stage || {} };
+}
+
 // The last hour (twelve five-minute buckets, the current one partial) and the
 // last 24 hours (the hourly buckets) of submit outcomes. Null without Redis, so
 // a deployment with no store shows no block rather than zeros that read as "no

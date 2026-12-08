@@ -54,6 +54,7 @@ import { requireCron } from '../_lib/cron-auth.js';
 import { sql, isDbUnavailableError } from '../_lib/db.js';
 import { getPublicObjectBuffer, objectStorageConfigured, keyFromPublicUrl, isStorageInfrastructureError } from '../_lib/r2.js';
 import { forgeStoreEnabled, writeWebVariant } from '../_lib/forge-store.js';
+import { backgroundOff } from '../_lib/forge-background-budget.js';
 
 export const maxDuration = 120;
 
@@ -173,6 +174,12 @@ export default wrapCron(async (req, res) => {
 	if (!requireCron(req, res)) return;
 	if (!forgeStoreEnabled()) return json(res, 200, { ok: false, reason: 'forge_store_disabled' });
 	if (!objectStorageConfigured()) return json(res, 200, { ok: false, reason: 'object_storage_unconfigured' });
+	// FORGE_BACKGROUND=off stops every background pass. This one compresses on
+	// the container's CPU (no image rung, GPU or model call), so the switch is
+	// the only lever it needs; rows keep serving their original GLB meanwhile.
+	if (backgroundOff()) {
+		return json(res, 200, { ok: true, background: 'off', processed: 0, note: 'FORGE_BACKGROUND is off: background passes are switched off' });
+	}
 
 	let rows;
 	try {

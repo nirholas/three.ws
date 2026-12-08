@@ -39,6 +39,18 @@
 // silently spend on a paid third-party lane (see assertFreeBackend).
 // maxPending() caps in-flight jobs so a slow lane never builds debt.
 //
+// People first (api/_lib/forge-background-budget.js). Every submit asks the
+// shared background budget before a seed account is minted: it starts nothing
+// while someone holds a place in the reference line, was refused there in the
+// last minutes, or is generating; nothing past the background share of the
+// hour's reference images and GPU jobs; no reference image at all while the
+// ladder is down to its last rung; and nothing at all with FORGE_BACKGROUND=off,
+// which also holds the gate and vision-sweep phases (so no new rig starts) while
+// in-flight jobs are still polled to the end. A refusal that states a wait (the
+// 503 forge_yielding, a 429 with retry_after) is recorded and honoured: no seed
+// submit until it passes, and it is not a lane failure, so it never trips the
+// circuit breaker. Any refused or failed submit ends the tick's batch.
+//
 // ── Env knobs (every one defaults to the historical behaviour) ───────────────
 //   SEED_CRON_BATCH        jobs to start per tick (default 1). Paced two at a
 //                          time: submitting a whole batch at once is how the
@@ -95,6 +107,8 @@ import {
 } from '../_lib/seed-publish.js';
 import { isFreeBackend } from '../_lib/forge-tiers.js';
 import { circuitState, circuitRecordFailure, circuitRecordSuccess } from '../_lib/forge-scale.js';
+import { admitBackgroundJob, backgroundOff, noteBackgroundWait, releaseBackgroundUse } from '../_lib/forge-background-budget.js';
+import { needsReferenceRung } from '../_lib/forge-line.js';
 import { randomUUID } from 'node:crypto';
 import { requireCron } from '../_lib/cron-auth.js';
 
@@ -490,9 +504,10 @@ async function startBatch(origin) {
 		while (!stop && results.length < size) {
 			const outcome = await startNextJob(origin, claimed);
 			results.push(outcome);
-			// A ceiling or an open circuit applies to the whole tick, not just this
-			// submit: keep going and every sibling submit hits the same wall.
-			if (outcome?.skipped) stop = true;
+			// A ceiling, an open circuit, a stated wait or a failed submit applies
+			// to the whole tick, not just this submit: keep going and every sibling
+			// submit hits the same wall, which is a retry loop by another name.
+			if (outcome?.skipped || outcome?.ok === false) stop = true;
 		}
 	};
 	await Promise.all(
@@ -518,6 +533,19 @@ async function startNextJob(origin, claimed = new Set()) {
 		};
 	}
 
+	// People first: one reference image and one GPU job, reserved from the
+	// background share before anything is spent (a seed account included).
+	const admission = await admitBackgroundJob({ job: 'forge-seed', uses: ['reference', 'gpu'] });
+	if (!admission.ok) {
+		return {
+			skipped: true,
+			background: admission.state,
+			reason: admission.reason,
+			...(admission.retryAt ? { retry_at: admission.retryAt } : {}),
+		};
+	}
+	const ticket = admission.ticket;
+
 	// Pick next prompt — avoid recently used ones so the full library cycles
 	// before any prompt repeats.
 	const recent = await sql`
@@ -534,6 +562,7 @@ async function startNextJob(origin, claimed = new Set()) {
 	const baseWord = OG_USERNAMES[Math.floor(Math.random() * OG_USERNAMES.length)];
 	const claim = await claimSeedUser(baseWord);
 	if (!claim) {
+		await releaseBackgroundUse(ticket);
 		return { skipped: true, reason: `could not mint a seed account for "${baseWord}"; will retry next tick` };
 	}
 	const { user, username } = claim;
@@ -573,8 +602,27 @@ async function startNextJob(origin, claimed = new Set()) {
 	}
 
 	if (submit.status !== 200) {
-		await noteCircuitFailure();
 		await sql`delete from users where id = ${user.id}`.catch(() => {});
+		const refusal = statedWaitOf(submit);
+		if (refusal) {
+			// Told to wait: nothing was spent, nothing failed. Hand the units back,
+			// hold every seed submit until the wait passes, and end the tick.
+			await releaseBackgroundUse(ticket);
+			await Promise.all(refusal.resources.map((res) => noteBackgroundWait(res, refusal.seconds)));
+			return {
+				skipped: true,
+				background: 'yielding',
+				reason: `forge submit ${submit.status} ${submit.body?.error || ''}: told to wait ${refusal.seconds}s, no seed submit until then`.replace(/\s+:/, ':'),
+				retry_after: refusal.seconds,
+			};
+		}
+		await noteCircuitFailure();
+		// The lane never took the job. The reference image may already have been
+		// painted, so only the GPU unit goes back. A stated wait on a real failure
+		// (an all-lanes-down 503) is honoured too.
+		await releaseBackgroundUse(ticket, ['gpu']);
+		const wait = Number(submit.body?.retry_after);
+		if (Number.isFinite(wait) && wait > 0) await noteBackgroundWait('gpu', wait);
 		return {
 			ok: false,
 			reason: `forge submit ${submit.status}: ${submit.body?.error_description || submit.body?.error || 'no body'}`,
@@ -584,6 +632,10 @@ async function startNextJob(origin, claimed = new Set()) {
 	const creationId = submit.body?.creation_id ?? null;
 
 	const backend = submit.body?.backend || null;
+	// A lane that paints its own view (the NIM draft lane) never used the rung.
+	if (backend && !needsReferenceRung({ isImageMode: false, path: 'image', backendId: backend })) {
+		await releaseBackgroundUse(ticket, ['reference']);
+	}
 
 	// Some lanes finish inline (the self-host TRELLIS worker when warm, the free
 	// NVIDIA draft lane) and return the finished model in the submit response with
@@ -634,6 +686,7 @@ async function startNextJob(origin, claimed = new Set()) {
 
 	// Neither a finished model nor a poll token — a genuine failure.
 	await noteCircuitFailure();
+	await releaseBackgroundUse(ticket, ['gpu']);
 	await sql`delete from users where id = ${user.id}`.catch(() => {});
 	return {
 		ok: false,
@@ -707,6 +760,24 @@ async function claimSeedUser(word) {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+/**
+ * A refusal that is a wait, not a failure, and which shared resources it holds.
+ * The 503 forge_yielding means people are in the reference line. A 429 with a
+ * stated wait is a provider pacing us (the reference rung, or a 3D lane: the
+ * body does not say which), so it holds both. Null for anything else.
+ * @param {{ status: number, body: any }} submit
+ * @returns {{ seconds: number, resources: string[] } | null}
+ */
+export function statedWaitOf(submit) {
+	const seconds = Number(submit?.body?.retry_after);
+	const stated = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null;
+	if (submit?.status === 503 && submit.body?.error === 'forge_yielding') {
+		return { seconds: stated ?? 30, resources: ['reference'] };
+	}
+	if (submit?.status === 429 && stated) return { seconds: stated, resources: ['reference', 'gpu'] };
+	return null;
+}
+
 // A uniformly random uint32, the range every provider RNG accepts
 // (api/_lib/forge-options.js SEED_MAX).
 function freshSeed() {
@@ -720,6 +791,11 @@ export default wrapCron(async (req, res) => {
 	if (!requireCron(req, res)) return;
 
 	const origin = ORIGIN();
+	// FORGE_BACKGROUND=off holds everything that starts work (a submit, a gate
+	// that may start a rig, the sweep that publishes and may rig); polling jobs
+	// already running carries on so nothing in flight is lost.
+	const off = backgroundOff();
+	const held = (phase) => async () => [{ phase, status: 'held', background: 'off', skipped: true, reason: 'FORGE_BACKGROUND is off: background generation is switched off' }];
 	// Every phase advances a different set of rows, so they are safe to run
 	// together and the tick costs one phase's wall-clock, not five in series.
 	//
@@ -733,10 +809,10 @@ export default wrapCron(async (req, res) => {
 	const [polled, gated, swept, rigged, started] = await Promise.all(
 		[
 			['poll', () => pollPending(origin)],
-			['gate', () => advanceGates(origin)],
-			['vision_sweep', () => sweepStaleMeshPassed(origin)],
+			['gate', off ? held('gate') : () => advanceGates(origin)],
+			['vision_sweep', off ? held('vision_sweep') : () => sweepStaleMeshPassed(origin)],
 			['rig', () => advanceRigs(origin)],
-			['start', () => startBatch(origin)],
+			['start', off ? held('start') : () => startBatch(origin)],
 		].map(([name, run]) =>
 			run().catch((err) => {
 				const detail = String(err?.message || err);
@@ -757,6 +833,7 @@ export default wrapCron(async (req, res) => {
 
 	return json(res, 200, {
 		ok: phaseErrors.length === 0,
+		background: off ? 'off' : 'on',
 		polled: polled.length,
 		published,
 		rejected,

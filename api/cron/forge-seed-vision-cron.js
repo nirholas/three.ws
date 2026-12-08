@@ -32,6 +32,13 @@
 // The judge being down never buries a mesh and is never counted as a quality
 // reject: fail closed on mesh, fail soft on vision (docs/seed-quality.md).
 //
+// Background work yields to people (api/_lib/forge-background-budget.js): each
+// tick reserves its judge calls (two per row) from the background share of the
+// hour's LLM calls before it claims anything, hands back what it did not use,
+// and claims nothing at all with FORGE_BACKGROUND=off. A row held back that way
+// waits in mesh_passed; past the 30 minute bound the seed cron's sweep
+// publishes it on its mesh verdict, as it does when the judge is down.
+//
 // This cron drains `mesh_passed` whether or not SEED_VISION_PHASE is on, so
 // switching the flag off mid-flight never strands rows that were already parked.
 //
@@ -55,6 +62,7 @@ import { sql } from '../_lib/db.js';
 import { requireCron } from '../_lib/cron-auth.js';
 import { env } from '../_lib/env.js';
 import { evaluateSeedAsset, inProcessTransport } from '../_lib/seed-quality.js';
+import { admitBackgroundJob, releaseBackgroundUse } from '../_lib/forge-background-budget.js';
 import {
 	GATE_MAX_ATTEMPTS,
 	MESH_PASSED_MAX_WAIT_MS,
@@ -82,6 +90,9 @@ const LEASE_SECONDS = 120;
 // read and the publish tail need room after the judge's own budget.
 const MIN_ROW_MS = 8_000;
 const ROW_TAIL_MS = 4_000;
+// The judge's model calls per asset (seed-quality.js: the verdict, plus the one
+// retry a prose answer gets).
+const JUDGE_CALLS_PER_ROW = 2;
 
 /**
  * Lease up to `limit` mesh_passed rows nobody else holds, oldest first.
@@ -178,7 +189,21 @@ async function judgeRow({ origin, job, transport, budgetMs }) {
  */
 export async function advanceVision({ origin = ORIGIN(), transport = null, budgetMs = tickBudgetMs() } = {}) {
 	const deadline = Date.now() + budgetMs;
-	const rows = await claimRows(visionBatchSize());
+	const batch = visionBatchSize();
+	const admission = await admitBackgroundJob({ job: 'forge-seed-vision', uses: { llm: batch * JUDGE_CALLS_PER_ROW } });
+	if (!admission.ok) {
+		return [{ status: 'held', background: admission.state, reason: admission.reason, ...(admission.retryAt ? { retry_at: admission.retryAt } : {}) }];
+	}
+	const ticket = admission.ticket;
+	let rows;
+	try {
+		rows = await claimRows(batch);
+	} catch (err) {
+		await releaseBackgroundUse(ticket);
+		throw err;
+	}
+	// Calls reserved for rows that were not there go straight back.
+	await releaseBackgroundUse(ticket, { llm: (batch - rows.length) * JUDGE_CALLS_PER_ROW });
 	if (!rows.length) return [];
 
 	const judge = transport || inProcessTransport();
@@ -205,6 +230,7 @@ export async function advanceVision({ origin = ORIGIN(), transport = null, budge
 	}
 
 	if (deferred.length) {
+		await releaseBackgroundUse(ticket, { llm: deferred.length * JUDGE_CALLS_PER_ROW });
 		const ids = deferred.map((j) => j.id);
 		await sql`
 			update forge_seed_jobs
@@ -224,10 +250,13 @@ export default wrapCron(async (req, res) => {
 	const startedAt = Date.now();
 	const results = await advanceVision();
 	const count = (status) => results.filter((r) => r.status === status).length;
+	const held = results.find((r) => r.status === 'held');
 
 	return json(res, 200, {
 		ok: true,
-		claimed: results.length,
+		background: held ? held.background : 'on',
+		...(held ? { held: held.reason } : {}),
+		claimed: results.length - count('held'),
 		published: count('published'),
 		rigging: count('rigging'),
 		rejected: count('rejected'),
