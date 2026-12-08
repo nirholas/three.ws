@@ -31,6 +31,13 @@ import shards  # noqa: E402
 BAR = 0.80
 
 
+def training_signers(splits: dict) -> set[str]:
+    """Every signer the model saw while training or selecting a checkpoint.
+    train_islr.py keys splits.json by the split names it used (train/val, or
+    test/val for a smoke run), next to non-split entries such as the overlap list."""
+    return {s for v in splits.values() if isinstance(v, dict) for s in v.get("signers", [])}
+
+
 def run(model_path: str, clips: list[np.ndarray]) -> np.ndarray:
     from ai_edge_litert.interpreter import Interpreter
 
@@ -109,7 +116,7 @@ def main() -> None:
     overlap: list[str] = []
     if args.train_signers:
         seen = json.loads(Path(args.train_signers).read_text())
-        trained = set(seen["train"]["signers"]) | set(seen.get("val", {}).get("signers", []))
+        trained = training_signers(seen)
         overlap = sorted(trained & set(data.signers))
         if overlap:
             raise SystemExit(f"{args.split} shares signers with training: {overlap}")
