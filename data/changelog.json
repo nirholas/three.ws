@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "Every page lives at three.ws only",
+			"summary": "Pages opened on the platform's internal Cloud Run address now forward permanently to the same page on three.ws. Link previews and search results point at the real site, pages load through the content cache, and coin pages there stop re-reading launch data from Solana on every crawler visit. The API keeps answering at both addresses.",
+			"tags": ["fix"],
+			"link": "/launches"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Splat downloads save in their real format, and photo to splat says when it is paused",
 			"summary": "In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.",
 			"tags": ["fix"],

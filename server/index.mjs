@@ -466,6 +466,26 @@ app.use((req, res, next) => {
 	res.redirect(safeMethod ? 301 : 308, `${CANONICAL_ORIGIN}${target.pathname}${target.search}`);
 });
 
+// Cloud Run's service URL (*.run.app) is the origin behind the load balancer,
+// not a second public site. Left open, it served every page to whoever found
+// it: on 2026-12-08 all 3,000 page requests there in six hours came from Meta's
+// crawlers, which rendered the site in full with no Cloud CDN in front and
+// indexed a duplicate of every canonical page, each /launches/<mint> render
+// rebuilding the launch receipt from chain. Only page navigations (GET or HEAD
+// asking for HTML, outside /api/) move to the apex. The API, asset and media
+// reads, writes, and tagged revision URLs (`tag---service-...run.app`, used to
+// check a revision before it takes traffic) still answer on the service URL.
+app.use((req, res, next) => {
+	const host = String(req.headers.host || '').toLowerCase().split(':')[0];
+	if (!host.endsWith('.run.app') || host.includes('---')) return next();
+	if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+	res.vary('Accept');
+	if (!String(req.headers.accept || '').includes('text/html')) return next();
+	const target = new URL(req.url, CANONICAL_ORIGIN);
+	if (target.pathname === '/api' || target.pathname.startsWith('/api/')) return next();
+	res.redirect(301, `${CANONICAL_ORIGIN}${target.pathname}${target.search}`);
+});
+
 // Custom domains. A host a user registered and connected here
 // (api/_lib/domain-connect.js, table web_domain_hosts) serves that agent's
 // public page at its root. Everything else on the host (assets, /api, the

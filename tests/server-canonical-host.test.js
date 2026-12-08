@@ -30,10 +30,10 @@ afterAll(() => {
 });
 
 /** Raw request with an explicit Host header, which fetch() refuses to set. */
-function withHost(host, pathname, method = 'GET') {
+function withHost(host, pathname, method = 'GET', headers = {}) {
 	return new Promise((resolve, reject) => {
 		const req = request(
-			{ host: '127.0.0.1', port: PORT, path: pathname, method, headers: { host } },
+			{ host: '127.0.0.1', port: PORT, path: pathname, method, headers: { host, ...headers } },
 			(res) => {
 				res.resume();
 				resolve({ status: res.statusCode, location: res.headers.location });
@@ -88,5 +88,45 @@ describe('canonical host redirect', () => {
 			const res = await withHost(host, '/api/healthz');
 			expect(res.status, host).toBe(200);
 		}
+	});
+});
+
+// Cloud Run's own URL served the whole site to anyone who found it. On
+// 2026-12-08 every page request on three-ws-api-lp642k3kpa-uc.a.run.app in six
+// hours (3,000 of 3,000) came from Meta's crawlers, rendering pages there in
+// full: no Cloud CDN in front, a duplicate of every canonical page in their
+// index, and each /launches/<mint> render rebuilding the launch receipt from
+// chain (33.5% of the platform's Solana RPC calls that day). A page navigation
+// on the service URL now goes to the apex; the API, static assets, writes and
+// tagged revision URLs still answer there.
+describe('Cloud Run service URL', () => {
+	const RUN_HOST = 'three-ws-api-abc123-uc.a.run.app';
+	const HTML = { accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
+
+	it('sends a page navigation to the apex, permanently', async () => {
+		const res = await withHost(RUN_HOST, '/launches/THREEsynthetic1111?tab=receipt', 'GET', HTML);
+		expect(res.status).toBe(301);
+		expect(res.location).toBe('https://three.ws/launches/THREEsynthetic1111?tab=receipt');
+	});
+
+	it('still answers the API there', async () => {
+		const res = await withHost(RUN_HOST, '/api/healthz', 'GET', HTML);
+		expect(res.status).toBe(200);
+	});
+
+	it('leaves non-HTML reads alone, so internal asset fetches keep working', async () => {
+		const res = await withHost(RUN_HOST, '/launches/THREEsynthetic1111', 'GET', { accept: '*/*' });
+		expect(res.status).not.toBe(301);
+	});
+
+	it('leaves writes alone', async () => {
+		const res = await withHost(RUN_HOST, '/launches/THREEsynthetic1111', 'POST', HTML);
+		expect(res.status).not.toBe(301);
+		expect(res.status).not.toBe(308);
+	});
+
+	it('leaves tagged revision URLs alone, so a revision can be checked before it takes traffic', async () => {
+		const res = await withHost(`canary---${RUN_HOST}`, '/launches/THREEsynthetic1111', 'GET', HTML);
+		expect(res.status).not.toBe(301);
 	});
 });
