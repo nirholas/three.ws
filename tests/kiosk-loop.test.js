@@ -2,35 +2,50 @@
 // quiet, and a reset that clears the last visitor's conversation. The 2026-12-08
 // soak found the reset never fired: every attract line ended in the page's
 // settle step, which counted as booth activity, so with a line every 45 s the
-// quiet never reached 75 s.
+// quiet never reached 75 s. The re-run found it again for replayed attract
+// lines: the speech player's last "not speaking" report lands after the page
+// clears its attract flag.
 import { describe, it, expect } from 'vitest';
 import { createKioskLoop, KIOSK_TIMING } from '../src/voice/kiosk-loop.js';
 
 const ATTRACT_LINE_MS = 5_000;
 
-// Drive the loop a second at a time the way the page does: an attract line
-// speaks for a few seconds and then ends in the page's settle step, which
-// reports activity tagged as the attract loop's own.
+// Drive the loop a second at a time the way the page does. The speech player
+// reports "speaking" when an attract line starts, "not speaking" when its audio
+// ends (the attract flag still set), and "not speaking" once more a frame later
+// when the mouth rests, by which time the page has cleared the attract flag.
 function simulate({ seconds, turnEndsAt = 10_000 }) {
 	const loop = createKioskLoop();
 	loop.start(0);
 	let hasConversation = false;
+	let attracting = false;
 	let speakingUntil = 0;
+	let restAt = 0;
 	const events = [];
 	for (let now = 1000; now <= seconds * 1000; now += 1000) {
 		if (now === turnEndsAt) {
 			hasConversation = true;
 			loop.activity(now);
 		}
-		const speaking = now < speakingUntil;
 		if (speakingUntil && now === speakingUntil) {
-			loop.activity(now, { source: 'attract' });
+			loop.speech(now, { speaking: false, attracting });
+			attracting = false;
 			speakingUntil = 0;
+			restAt = now + 1000;
 		}
-		for (const a of loop.tick(now, { busy: speaking, attracting: speaking, hasConversation })) {
+		if (restAt && now === restAt) {
+			loop.speech(now, { speaking: false, attracting });
+			restAt = 0;
+		}
+		const speaking = now < speakingUntil;
+		for (const a of loop.tick(now, { busy: speaking, attracting, hasConversation })) {
 			events.push([a, now]);
 			if (a === 'reset') hasConversation = false;
-			if (a === 'attract') speakingUntil = now + ATTRACT_LINE_MS;
+			if (a === 'attract') {
+				attracting = true;
+				loop.speech(now, { speaking: true, attracting });
+				speakingUntil = now + ATTRACT_LINE_MS;
+			}
 		}
 	}
 	return events;
@@ -65,6 +80,17 @@ describe('kiosk loop', () => {
 		expect(loop.tick(99_000, { hasConversation: true })).toEqual([]);
 		expect(loop.tick(101_000, { hasConversation: true })).toEqual(['attract']);
 		expect(loop.tick(147_000, { hasConversation: true })).toEqual(['reset', 'attract']);
+	});
+
+	it('the end of a visitor reply restarts the quiet clock; repeated silent reports do not', () => {
+		const loop = createKioskLoop();
+		loop.start(0);
+		expect(loop.speech(5_000, { speaking: true })).toBe(false);
+		expect(loop.speech(20_000, { speaking: false })).toBe(true);
+		expect(loop.speech(40_000, { speaking: false })).toBe(false);
+		expect(loop.tick(50_000, { hasConversation: true })).toEqual([]);
+		expect(loop.tick(51_000, { hasConversation: true })).toEqual(['attract']);
+		expect(loop.tick(97_000, { hasConversation: true })).toEqual(['reset', 'attract']);
 	});
 
 	it('does nothing while a turn runs or the avatar speaks', () => {

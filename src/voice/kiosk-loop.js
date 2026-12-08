@@ -15,7 +15,9 @@ export const KIOSK_TIMING = Object.freeze({
 export function createKioskLoop(timing = KIOSK_TIMING) {
 	let lastActive = 0;
 	let lastAttract = -Infinity;
-	return {
+	let speaking = false;
+	let speechSource = 'visitor';
+	const loop = {
 		/** The booth was started (the tap-to-start gesture). */
 		start(now) {
 			lastActive = now;
@@ -30,6 +32,23 @@ export function createKioskLoop(timing = KIOSK_TIMING) {
 		activity(now, { source = 'visitor' } = {}) {
 			if (source === 'attract') return;
 			lastActive = now;
+		},
+		/**
+		 * The avatar's speech state, as the speech player reports it. The
+		 * player reports on every mouth-source change too, so a silent avatar
+		 * reports "not speaking" many times; only the moment speech ends is
+		 * activity, and it is the attract loop's own when the line began as an
+		 * attract line. (Tagging by the flag at the moment of each report broke
+		 * the reset again: the mouth-rest report lands after the attract line's
+		 * flag is cleared, so every replayed attract line read as a visitor.)
+		 * @returns {boolean} true when this report is speech ending
+		 */
+		speech(now, { speaking: isSpeaking, attracting = false }) {
+			if (isSpeaking && !speaking) speechSource = attracting ? 'attract' : 'visitor';
+			const ended = speaking && !isSpeaking;
+			speaking = isSpeaking;
+			if (ended) loop.activity(now, { source: speechSource });
+			return ended;
 		},
 		/**
 		 * One tick. `busy` is a turn running, the button held or the avatar
@@ -49,4 +68,5 @@ export function createKioskLoop(timing = KIOSK_TIMING) {
 			return actions;
 		},
 	};
+	return loop;
 }

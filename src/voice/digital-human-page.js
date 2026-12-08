@@ -279,7 +279,10 @@ function audio() {
 function onSpeechState({ speaking, mouth }) {
 	document.body.dataset.speaking = speaking ? '1' : '';
 	setLane('face', mouthLane(mouth));
-	if (!speaking && !turnRunning) settleIdle();
+	// Only the moment speech ends settles the page; the player also reports on
+	// every mouth-source change, and those are not the avatar going quiet.
+	const ended = kiosk.speech(performance.now(), { speaking, attracting });
+	if (ended && !turnRunning) settleIdle({ fromSpeech: true });
 }
 
 const MOUTH_LANES = {
@@ -655,7 +658,7 @@ function stopSpeaking(reason) {
 	if (reason === 'stopped') setStatus('Stopped.');
 }
 
-function settleIdle() {
+function settleIdle({ fromSpeech = false } = {}) {
 	stopBtn.disabled = true;
 	sayBtn.disabled = false;
 	if (!statusEl.dataset.keep)
@@ -664,8 +667,9 @@ function settleIdle() {
 				? 'Hold the button and ask me anything.'
 				: 'Ready. Hold to talk, or type a question.',
 		);
-	// An attract line ending is the kiosk talking to itself, not a visitor.
-	kiosk.activity(performance.now(), { source: attracting ? 'attract' : 'visitor' });
+	// Speech ending was already counted by the kiosk clock (kiosk.speech), as
+	// the attract loop's own when the line was an attract line.
+	if (!fromSpeech) kiosk.activity(performance.now());
 }
 
 function makeSink(bubble) {
