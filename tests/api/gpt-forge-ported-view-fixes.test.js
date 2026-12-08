@@ -13,6 +13,11 @@
 //      (88f60e7d82, narrowToSingleView with view_labels). The clone passed no
 //      labels, so a labeled set whose front photo was not first sent the wrong
 //      photo while the note said "only your front view was used".
+//   3. Forge High paid with prepaid credits accepts a three.ws API key as well
+//      as the browser session (eb1320a9bf, api/_lib/forge-credit-payer.js).
+//      The clone read only the session cookie, so a key holder always heard
+//      "Sign in to pay with credits." and a key without generation rights was
+//      never told which scope it lacked.
 //
 // Drives the real clone handler and stubs only the boundaries: the GPU worker
 // and Replicate calls, the reference painter, the creation store and the
@@ -23,12 +28,15 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vites
 vi.mock('node:dns', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsModule(await orig()));
 vi.mock('node:dns/promises', async (orig) => (await import('../_helpers/reserved-dns.js')).dnsPromisesModule(await orig()));
 
+const state = vi.hoisted(() => ({ reference: null, bearer: null }));
+
 vi.mock('../../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),
 	getRequestUser: async () => ({ id: 'gpt-forge-parity-user' }),
+	// No browser session on these requests; a machine caller presents a key.
+	getSessionUser: async () => null,
+	authenticateBearer: async () => state.bearer,
 }));
-
-const state = vi.hoisted(() => ({ reference: null }));
 
 // The reference painter: what image-persist hands back when object storage is
 // refusing writes is an inline data URI instead of a parked https URL.
@@ -170,6 +178,7 @@ beforeEach(() => {
 	createCreation.mockClear();
 	synthesizeTurnaroundViews.mockClear();
 	state.reference = { imageUrl: INLINE_REF, model: 'pollinations/flux' };
+	state.bearer = null;
 });
 
 describe('ChatGPT clone: a reference view parked inline during a storage outage', () => {
@@ -278,5 +287,25 @@ describe('ChatGPT clone: what the assistant hears about a storage refusal', () =
 		expect(res.statusCode).toBe(503);
 		expect(res.body.retry_after).toBeGreaterThan(0);
 		expect(String(res.headers['retry-after'])).toBe(String(res.body.retry_after));
+	});
+});
+
+describe('ChatGPT clone: Forge High paid with credits by an API key', () => {
+	it('tells a key without generation rights which scope it lacks, as /api/forge does', async () => {
+		state.bearer = { userId: 'u-key', scope: 'avatars:read', source: 'apikey' };
+		const res = await submit({ prompt: 'a carved oak owl figurine', tier: 'high', pay_with: 'credits' });
+		expect(res.statusCode).toBe(403);
+		expect(res.body.error).toBe('insufficient_scope');
+		expect(res.body.message).toMatch(/avatars:write/);
+		expect(res.body.top_up_url).toBe('/credits');
+		expect(gcpSubmit).not.toHaveBeenCalled();
+	});
+
+	it('names a revoked key as invalid instead of asking a machine client to sign in', async () => {
+		state.bearer = null;
+		const res = await submit({ prompt: 'a carved oak owl figurine', tier: 'high', pay_with: 'credits' });
+		expect(res.statusCode).toBe(401);
+		expect(res.body.error).toBe('invalid_api_key');
+		expect(gcpSubmit).not.toHaveBeenCalled();
 	});
 });

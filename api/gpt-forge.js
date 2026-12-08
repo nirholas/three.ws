@@ -142,7 +142,7 @@ import {
 	ownerClientKey,
 } from './_lib/forge-store.js';
 import { isStorageInfrastructureError } from './_lib/r2.js';
-import { getSessionUser } from './_lib/auth.js';
+import { resolveForgeCreditPayer } from './_lib/forge-credit-payer.js';
 import { requireCreator, resolveCreator } from './_lib/creator-account.js';
 import { forgeCaller, withForgeIdempotency } from './_lib/forge-idempotency.js';
 import { constantTimeEquals } from './_lib/crypto.js';
@@ -1322,16 +1322,18 @@ async function startJobUnguarded(req, res, line) {
 			// Prepaid-credit lane: a signed-in user spends their balance instead of
 			// holding $THREE or paying per-call. Affordability is checked here; the
 			// single-use debit happens just before dispatch and is refunded if the
-			// job fails (see creditsCharge in the try/finally below).
-			const creditUser = await getSessionUser(req).catch(() => null);
-			if (!creditUser) {
-				return json(res, 401, {
-					error: 'unauthorized',
+			// job fails (see creditsCharge in the try/finally below). A machine
+			// client pays with an API key carrying avatars:write (forge-credit-payer.js).
+			const payer = await resolveForgeCreditPayer(req);
+			if (!payer.ok) {
+				return json(res, payer.status, {
+					error: payer.error,
 					feature: 'forge.high',
 					top_up_url: '/credits',
-					message: 'Sign in to pay with credits.',
+					message: payer.message,
 				});
 			}
+			const creditUser = payer.user;
 			let priceUsd;
 			try {
 				priceUsd = (await quoteCreditsForAction({ user: creditUser, action: 'forge.high' })).usd;
