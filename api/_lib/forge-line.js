@@ -274,14 +274,18 @@ function median(values) {
 // The interval between serves the line is moving at, in ms. The median gap
 // between recent serves when at least two are on record; otherwise the wait the
 // provider last stated; otherwise the keyless rung's published interval.
-export function lineServiceIntervalMs({ served = [], statedWaitMs = null, now = Date.now(), limits = LINE_LIMITS }) {
+function measuredGapMs(served, now, limits) {
 	const recent = served.filter((t) => now - t <= limits.servedWindowMs).sort((a, b) => b - a);
 	const gaps = [];
 	for (let i = 0; i + 1 < recent.length; i++) {
 		const gap = recent[i] - recent[i + 1];
 		if (gap >= 1000 && gap <= 15 * 60_000) gaps.push(gap);
 	}
-	const measured = median(gaps);
+	return median(gaps);
+}
+
+export function lineServiceIntervalMs({ served = [], statedWaitMs = null, now = Date.now(), limits = LINE_LIMITS }) {
+	const measured = measuredGapMs(served, now, limits);
 	if (measured != null) return Math.max(measured, statedWaitMs || 0);
 	if (statedWaitMs && statedWaitMs > 0) return statedWaitMs;
 	return limits.fallbackIntervalMs;
@@ -330,6 +334,28 @@ export async function lineSnapshot(name, { now = Date.now() } = {}) {
 		await s.prune(name, now);
 		const [depth, until] = await Promise.all([s.depth(name), s.getUntil(name)]);
 		return { depth, saturatedUntil: until, active: depth > 0 || until > now };
+	});
+}
+
+// The pace the line is moving at right now, read without joining it: the
+// snapshot plus the interval between serves and where that interval came from
+// ('measured' from recent serves, 'stated' by the provider's last wait, or the
+// keyless rung's 'published' interval when nothing has been measured). A
+// planner (the scene kit's time estimate) reads this; nothing here changes the
+// line.
+export async function lineRate(name, { now = Date.now(), limits = LINE_LIMITS } = {}) {
+	return withStore(async (s) => {
+		await s.prune(name, now);
+		const [depth, until, served, statedWaitMs] = await Promise.all([
+			s.depth(name),
+			s.getUntil(name),
+			s.served(name),
+			s.getStatedWait(name, now),
+		]);
+		const intervalMs = lineServiceIntervalMs({ served, statedWaitMs, now, limits });
+		const basis = measuredGapMs(served, now, limits) != null ? 'measured' : statedWaitMs && statedWaitMs > 0 ? 'stated' : 'published';
+		const waitAheadMs = Math.max(0, until - now) + depth * intervalMs;
+		return { depth, saturatedUntil: until, active: depth > 0 || until > now, intervalMs, basis, waitAheadMs };
 	});
 }
 
@@ -610,4 +636,17 @@ export async function releaseLinePlace(line) {
 		line.inLine = false;
 		await lineLeave(REFERENCE_LINE, line.identity);
 	}
+}
+
+// A background request (a showcase seed or a scene kit object, which never holds
+// a place) was refused by the reference rung with a stated wait. Nobody is in
+// line for it, but the wait is real: record it so the next visitor gets an
+// honest place behind it instead of a fresh attempt that the keyless rung would
+// refuse and restart its window on.
+export async function backgroundThrottled(retryAfterSeconds, { now = Date.now() } = {}) {
+	const waitMs = Math.max(1, Number(retryAfterSeconds) || 0) * 1000;
+	return withStore(async (s) => {
+		await s.raiseUntil(REFERENCE_LINE, now + waitMs);
+		await s.setStatedWait(REFERENCE_LINE, waitMs, now);
+	});
 }

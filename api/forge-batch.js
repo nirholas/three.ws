@@ -17,6 +17,21 @@
  * failed (error, message, retryable), cancelled. Batch status: queued,
  * running, waiting, done, partial (some made, some not), failed, cancelled.
  *
+ * Scene kits (/forge/kit, docs/scene-kit.md) ride the same queue as a batch of
+ * kind 'kit': POST { kit: { idea, style, objects: [{ name, size_m }] }, items }
+ * with one object per item, up to MAX_KIT_ITEMS. A kit is background work, so
+ * it yields the reference-image rung to every visitor:
+ *
+ *   - Before each kit item is submitted the runner reads the reference line
+ *     (api/_lib/forge-line.js). While anyone is waiting, or a provider's stated
+ *     wait has not passed, the item stays `waiting` and nothing is submitted.
+ *   - The item is sent with `x-forge-background: kit`, so /api/forge applies the
+ *     same rule at its own gate (a racing visitor wins) and the kit never takes
+ *     a place in the line.
+ *   - A yield is not a refusal: it never counts toward MAX_REFUSALS, so a kit
+ *     on a busy day waits instead of failing. The person can cancel it.
+ *   - GET ?latest=1&kind=kit resumes the person's latest kit after a reload.
+ *
  * Each item is a full, independent /api/forge submission (api/forge.js),
  * called over HTTP against this deployment's own origin with the caller's own
  * credential, so every gate, lane rule, allowance charge and cache that
@@ -56,6 +71,7 @@ import { TIERS, verifyTierPass } from './_lib/three-tier.js';
 import { resolveCompAccess, COMP_TIER } from './_lib/comp-access.js';
 import { requireCreator, resolveCreator, forwardCreatorAuth } from './_lib/creator-account.js';
 import { screenText } from './_lib/content-safety.js';
+import { REFERENCE_LINE, lineSnapshot } from './_lib/forge-line.js';
 
 const PREFIX = 'fr:batch:';
 const BATCH_TTL_S = 24 * 3600;
@@ -63,6 +79,12 @@ const LOCK_TTL_S = 120;
 const LOCK_WAIT_MS = 3000;
 const LOCK_STEP_MS = 200;
 export const MAX_ITEMS = 8;
+// Objects in one scene kit. A kit is one scene, so it may hold more than a
+// batch; it still runs one object at a time and yields to every visitor.
+export const MAX_KIT_ITEMS = 12;
+const KIT_IDEA_MAX = 300;
+const KIT_STYLE_MAX = 240;
+const KIT_NAME_MAX = 60;
 // Items of one batch on the GPU at the same time. One, whatever the tier: the
 // main lane is a single GPU shared with everyone else.
 export const MAX_ACTIVE = 1;
@@ -90,6 +112,7 @@ const keyBatch = (id) => `${PREFIX}${id}`;
 const keyLock = (id) => `${PREFIX}lock:${id}`;
 const keyOpen = (owner) => `${PREFIX}${owner}:open`;
 const keyLatest = (owner) => `${PREFIX}${owner}:latest`;
+const keyLatestKit = (owner) => `${PREFIX}${owner}:latest-kit`;
 
 // ── caller ───────────────────────────────────────────────────
 
@@ -118,10 +141,12 @@ async function rateMultiplier(req, body) {
 // The caller's credential, network and client id ride on every self-call so
 // /api/forge gates, charges and attributes each item to the same person. Built
 // per request and never stored. Never the internal seed header: a batch is
-// never platform-funded.
-function forwardHeaders(req) {
+// never platform-funded. A kit item also says it is background work, which can
+// only make it wait longer (api/forge.js isBackgroundRequest).
+function forwardHeaders(req, record = null) {
 	return {
 		'content-type': 'application/json',
+		...(record?.kind === 'kit' ? { 'x-forge-background': 'kit' } : {}),
 		'x-forwarded-for': clientIp(req),
 		...forwardCreatorAuth(req),
 		...(req.headers['x-three-tier-pass'] ? { 'x-three-tier-pass': req.headers['x-three-tier-pass'] } : {}),
@@ -179,6 +204,31 @@ export function localIssues(rawItems) {
 		}
 		return { index, label: itemLabel(item), issues };
 	});
+}
+
+const cleanLine = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+// A kit's own fields: the idea, the shared style line and one { name, size_m }
+// per item. Returns { kit } or { error } (a message for the person).
+export function readKit(raw, itemCount) {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'kit must be an object with idea, style and objects.' };
+	const idea = cleanLine(raw.idea, KIT_IDEA_MAX);
+	const style = cleanLine(raw.style, KIT_STYLE_MAX);
+	if (idea.length < 3) return { error: 'Describe the scene idea in at least 3 characters.' };
+	if (!Array.isArray(raw.objects) || raw.objects.length !== itemCount) {
+		return { error: 'kit.objects must hold one { name, size_m } per item.' };
+	}
+	const objects = [];
+	for (const [i, o] of raw.objects.entries()) {
+		const name = cleanLine(o?.name, KIT_NAME_MAX);
+		const size = Number(o?.size_m);
+		if (name.length < 2) return { error: `Object ${i + 1} needs a name.` };
+		if (!Number.isFinite(size) || size < 0.02 || size > 30) {
+			return { error: `Object ${i + 1} needs a size between 0.02 and 30 meters.` };
+		}
+		objects.push({ name, size_m: Math.round(size * 1000) / 1000 });
+	}
+	return { kit: { idea, style, objects } };
 }
 
 // The text screen (NemoGuard, the same check publishing uses) over every prompt
@@ -275,16 +325,19 @@ function waitSeconds(data, res) {
 }
 
 // What one /api/forge submit answer means for the batch.
-export function classifySubmit(status, data) {
+export function classifySubmit(status, data, { background = false } = {}) {
 	if (status >= 200 && status < 300) return 'accepted';
 	const error = data?.error || '';
+	// Background work told to wait: the reference line is busy (forge_yielding),
+	// or the image provider stated a wait for this very request.
+	if (background && (error === 'forge_yielding' || (status === 429 && data?.limit === 'provider_busy'))) return 'yield';
 	if (ALLOWANCE_ERRORS.has(error) || ALLOWANCE_LIMITS.has(data?.limit) || status === 402) return 'allowance';
 	if (status === 429) return data?.queued ? 'line' : 'refused';
 	if (status === 503 && (data?.retry_after != null || error === 'forge_full')) return data?.queued ? 'line' : 'refused';
 	return 'failed';
 }
 
-async function submitItem(base, headers, item, now) {
+async function submitItem(base, headers, item, now, { background = false } = {}) {
 	item.attempts = (item.attempts || 0) + 1;
 	item.started_at = now;
 	let res;
@@ -307,7 +360,13 @@ async function submitItem(base, headers, item, now) {
 		return 'failed';
 	}
 	const data = await res.json().catch(() => ({}));
-	const kind = classifySubmit(res.status, data);
+	const kind = classifySubmit(res.status, data, { background });
+
+	if (kind === 'yield') {
+		item.attempts -= 1;
+		yieldItem(item, now, waitSeconds(data, res), data.message);
+		return 'waiting';
+	}
 
 	if (kind === 'accepted') {
 		const status = data.status === 'done' || (!data.job_id && data.glb_url) ? 'done' : 'queued';
@@ -373,6 +432,32 @@ async function submitItem(base, headers, item, now) {
 	return 'failed';
 }
 
+const YIELD_MESSAGE = 'Visitors are waiting for the image step, so this kit is paused to let them go first.';
+
+// A kit item steps aside for visitors. Not a refusal: no counter moves.
+function yieldItem(item, now, seconds, message) {
+	item.yields = (item.yields || 0) + 1;
+	const wait = Math.min(MAX_WAIT_S, Math.max(15, Math.ceil(seconds)));
+	Object.assign(item, {
+		status: 'waiting',
+		yielding: true,
+		retry_at: new Date(now + wait * 1000).toISOString(),
+		message: message || YIELD_MESSAGE,
+	});
+	delete item.line;
+}
+
+// The kit's own gate, read before anything is submitted: is anyone in line for
+// the reference rung, or has a provider's stated wait not passed?
+async function kitMustYield(item, now, snapshot = lineSnapshot) {
+	const snap = await snapshot(REFERENCE_LINE, { now }).catch(() => null);
+	if (!snap?.active) return false;
+	const seconds = Math.max(15, Math.ceil(Math.max(0, snap.saturatedUntil - now) / 1000));
+	const ahead = snap.depth > 0 ? ` ${snap.depth} ${snap.depth === 1 ? 'person is' : 'people are'} in line now.` : '';
+	yieldItem(item, now, seconds, `${YIELD_MESSAGE}${ahead}`);
+	return true;
+}
+
 function allowanceMessage(data) {
 	const when = data?.reset_at
 		? ` It resets at ${new Date(data.reset_at).toUTCString()}.`
@@ -429,7 +514,10 @@ async function advance(base, headers, record) {
 	const next = record.items.find((i) => i.status === 'pending' || i.status === 'waiting');
 	if (!next) return;
 	if (next.status === 'waiting' && Date.parse(next.retry_at) > now) return;
-	const outcome = await submitItem(base, headers, next, now);
+	const background = record.kind === 'kit';
+	if (background && (await kitMustYield(next, now))) return;
+	if (next.yielding) delete next.yielding;
+	const outcome = await submitItem(base, headers, next, now, { background });
 	if (outcome === 'allowance') {
 		for (const rest of record.items) {
 			if (rest.status === 'pending' || rest.status === 'waiting') {
@@ -467,7 +555,7 @@ export function batchStatus(items) {
 }
 
 // The forwarded request body and the throttle bookkeeping stay server-side.
-const INTERNAL_ITEM_FIELDS = new Set(['body', 'refusals', 'line_waits']);
+const INTERNAL_ITEM_FIELDS = new Set(['body', 'refusals', 'line_waits', 'yields']);
 function publicItem(item) {
 	return Object.fromEntries(Object.entries(item).filter(([k]) => !INTERNAL_ITEM_FIELDS.has(k)));
 }
@@ -476,6 +564,8 @@ function view(record) {
 	const items = record.items.map(publicItem);
 	return {
 		batch_id: record.batch_id,
+		kind: record.kind || 'batch',
+		...(record.kit ? { kit: { idea: record.kit.idea, style: record.kit.style } } : {}),
 		created_at: new Date(record.created_at).toISOString(),
 		status: batchStatus(record.items),
 		max_active: MAX_ACTIVE,
@@ -504,13 +594,19 @@ async function startBatch(req, res, who) {
 			message: `Pass items: an array of 1..${MAX_ITEMS} /api/forge request bodies.`,
 		});
 	}
-	if (rawItems.length > MAX_ITEMS) {
+	const isKit = body?.kit != null;
+	const maxItems = isKit ? MAX_KIT_ITEMS : MAX_ITEMS;
+	if (rawItems.length > maxItems) {
 		return json(res, 400, {
 			error: 'too_many_items',
-			message: `A batch holds at most ${MAX_ITEMS} items; split it into more than one batch.`,
-			max_items: MAX_ITEMS,
+			message: isKit
+				? `A scene kit holds at most ${MAX_KIT_ITEMS} objects. Remove some, or make a second kit when this one is done.`
+				: `A batch holds at most ${MAX_ITEMS} items; split it into more than one batch.`,
+			max_items: maxItems,
 		});
 	}
+	const kitRead = isKit ? readKit(body.kit, rawItems.length) : null;
+	if (kitRead?.error) return json(res, 400, { error: 'invalid_kit', message: kitRead.error });
 
 	const checked = localIssues(rawItems);
 	const multiplier = await rateMultiplier(req, body);
@@ -538,17 +634,22 @@ async function startBatch(req, res, who) {
 			return json(res, 409, {
 				error: 'batch_in_progress',
 				batch_id: slot.batchId,
-				message: 'You already have a batch running. Let it finish or cancel what has not started, then start another.',
+				message: isKit
+					? 'You already have a kit or batch running. Let it finish or cancel it, then start this kit.'
+					: 'You already have a batch running. Let it finish or cancel what has not started, then start another.',
 			});
 		}
+		const kit = kitRead?.kit || null;
 		const record = {
 			batch_id: batchId,
 			owner,
 			created_at: Date.now(),
+			...(kit ? { kind: 'kit', kit: { idea: kit.idea, style: kit.style } } : {}),
 			items: rawItems.map((item, index) => ({
 				index,
 				prompt: itemPrompt(item) || null,
-				label: checked[index].label,
+				label: kit ? kit.objects[index].name : checked[index].label,
+				...(kit ? { name: kit.objects[index].name, size_m: kit.objects[index].size_m } : {}),
 				status: 'pending',
 				body: item,
 			})),
@@ -556,8 +657,8 @@ async function startBatch(req, res, who) {
 		lockToken = randomUUID();
 		await takeLock(r, keyLock(batchId), lockToken, 0);
 		await saveBatch(r, record);
-		await r.set(keyLatest(owner), batchId, { ex: BATCH_TTL_S });
-		await advance(selfOrigin(req), forwardHeaders(req), record);
+		await r.set(kit ? keyLatestKit(owner) : keyLatest(owner), batchId, { ex: BATCH_TTL_S });
+		await advance(selfOrigin(req), forwardHeaders(req, record), record);
 		await saveBatch(r, record);
 		if (batchFinished(record.items)) await freeOpenSlot(r, owner, batchId);
 		return json(res, 200, view(record));
@@ -620,24 +721,38 @@ async function pollBatch(req, res, who, batchId) {
 		who,
 		batchId,
 		async (record) => {
-			if (!batchFinished(record.items)) await advance(selfOrigin(req), forwardHeaders(req), record);
+			if (!batchFinished(record.items)) await advance(selfOrigin(req), forwardHeaders(req, record), record);
 		},
 		{ waitMs: 0, readOnlyWhenBusy: true },
 	);
 }
 
+// The scene kit's delivery (api/scene-kit.js) reads a kit the caller owns,
+// in the same public shape a poll returns. Null when it is not theirs or gone.
+export async function loadOwnedBatch(req, who, batchId) {
+	const r = getRedis();
+	if (!r) return { queue: false, batch: null };
+	const record = await loadBatch(r, batchId);
+	if (!record || record.owner !== ownerKey(who, req)) return { queue: true, batch: null };
+	return { queue: true, batch: view(record) };
+}
+
 // The page asks this on every load, signed in or not, so "nothing to resume"
 // is a plain answer rather than a 404 or 401 the browser reports as an error.
 const NOTHING_TO_RESUME = 'No batch in the last 24 hours.';
+const NO_KIT_TO_RESUME = 'No scene kit in the last 24 hours.';
 
-async function latestBatch(req, res) {
+async function latestBatch(req, res, kind) {
+	const kitOnly = kind === 'kit';
+	const nothing = kitOnly ? NO_KIT_TO_RESUME : NOTHING_TO_RESUME;
 	const found = await resolveCreator(req, res);
 	const who = found.user || found.platform ? found : null;
-	if (!who) return json(res, 200, { batch_id: null, signed_in: false, message: NOTHING_TO_RESUME });
+	if (!who) return json(res, 200, { batch_id: null, signed_in: false, message: nothing });
 	const r = getRedis();
 	if (!r) return noQueue(res);
-	const batchId = await r.get(keyLatest(ownerKey(who, req))).catch(() => null);
-	if (!batchId) return json(res, 200, { batch_id: null, signed_in: true, message: NOTHING_TO_RESUME });
+	const owner = ownerKey(who, req);
+	const batchId = await r.get(kitOnly ? keyLatestKit(owner) : keyLatest(owner)).catch(() => null);
+	if (!batchId) return json(res, 200, { batch_id: null, signed_in: true, message: nothing });
 	return pollBatch(req, res, who, batchId);
 }
 
@@ -660,6 +775,7 @@ async function cancelItems(req, res, who, batchId, url) {
 		const cancel = (i) => {
 			Object.assign(i, { status: 'cancelled', finished_at: now });
 			delete i.retry_at;
+			delete i.yielding;
 			delete i.line;
 			delete i.message;
 		};
@@ -708,7 +824,7 @@ async function retryItem(req, res, who, batchId, url) {
 			delete item[k];
 		}
 		Object.assign(item, { status: 'pending', ok: true });
-		await advance(selfOrigin(req), forwardHeaders(req), record);
+		await advance(selfOrigin(req), forwardHeaders(req, record), record);
 		return null;
 	});
 }
@@ -718,7 +834,7 @@ export default wrap(async (req, res) => {
 	if (!method(req, res, ['GET', 'POST'])) return;
 
 	const url = new URL(req.url, 'http://localhost');
-	if (req.method === 'GET' && url.searchParams.get('latest')) return latestBatch(req, res);
+	if (req.method === 'GET' && url.searchParams.get('latest')) return latestBatch(req, res, url.searchParams.get('kind'));
 
 	const who = await requireCreator(req, res, { action: 'make 3D models' });
 	if (!who) return;

@@ -168,6 +168,7 @@ import {
 } from './_lib/forge-scale.js';
 import {
 	REFERENCE_LINE,
+	backgroundThrottled,
 	coalesceOwnerFor,
 	gateReferenceRung,
 	lineIdentityFor,
@@ -334,6 +335,15 @@ function isInternalSeedRequest(req) {
 // showcase seed and is born unlisted rather than public.
 function isShowcaseSeedRequest(req) {
 	return isInternalSeedRequest(req) && !req.headers['x-forge-on-behalf'];
+}
+
+// A background job of the person's own (a scene kit object, sent by
+// api/forge-batch.js with `x-forge-background: kit`) yields the reference rung
+// to anyone waiting and never takes a place in the line. It is charged and gated
+// like any request of that person; the header can only make the sender wait
+// longer, so it needs no token.
+function isBackgroundRequest(req) {
+	return isShowcaseSeedRequest(req) || req.headers['x-forge-background'] === 'kit';
 }
 
 // The free NVIDIA NIM (TRELLIS) provider is loaded lazily and dynamically: it
@@ -1414,7 +1424,7 @@ async function startJobWithBody(req, res, body, line) {
 		ipHash: hashIp(ip),
 	});
 	if (needsReferenceRung({ isImageMode, path, backendId, byok: Boolean(BYOK_PROVIDER_FACTORIES[BACKENDS[backendId]?.byok]) })) {
-		const gate = await gateReferenceRung(line.identity, { platformJob: isShowcaseSeedRequest(req) });
+		const gate = await gateReferenceRung(line.identity, { platformJob: isBackgroundRequest(req) });
 		if (gate.answer) return json(res, gate.answer.status, gate.answer.body, gate.answer.headers);
 		line.inLine = gate.inLine;
 	}
@@ -3130,9 +3140,14 @@ async function startJobWithBody(req, res, body, line) {
 			// The reference rung refused with a stated wait: the person gets a real
 			// place in the waiting line (kept across attempts), not a race.
 			const byok = Boolean(BYOK_PROVIDER_FACTORIES[BACKENDS[backendId]?.byok]);
-			if (line.identity && !line.served && !isShowcaseSeedRequest(req) && needsReferenceRung({ isImageMode, path, backendId, byok })) {
+			if (line.identity && !line.served && !isBackgroundRequest(req) && needsReferenceRung({ isImageMode, path, backendId, byok })) {
 				const answer = await referenceThrottled(line, retryAfter).catch(() => null);
 				if (answer) return json(res, answer.status, answer.body, answer.headers);
+			}
+			// A background request holds no place, but the wait it was told is real:
+			// the next visitor queues behind it instead of racing the rung.
+			if (!line.served && isBackgroundRequest(req) && needsReferenceRung({ isImageMode, path, backendId, byok })) {
+				await backgroundThrottled(retryAfter).catch(() => null);
 			}
 			// A `queued` throttle is our own rate gate pacing the request to the
 			// upstream limit (not an upstream rejection): tell the user it's in line so

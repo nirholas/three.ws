@@ -1247,6 +1247,13 @@ export const limits = {
 	// distributed Redis command per poll buys no real protection here.
 	forgeBatchStatus: (key) =>
 		getLimiter('forge:batch:status', { limit: 120, window: '1 m', local: true }).limit(key),
+	// Scene kit brainstorm (POST /api/scene-kit?action=propose): one LLM chain
+	// call, led by Nemotron on NVIDIA NIM. Generous enough to reword an idea a
+	// few times a minute, tight enough that the free chain is not a public API.
+	sceneKitPropose: (key) => getLimiter('scene-kit:propose', { limit: 30, window: '1 h' }).limit(key),
+	// Scene kit delivery (GET /api/scene-kit?batch=&deliver=): the zip streams
+	// every GLB, and the OpenUSD delivery polls one export per object.
+	sceneKitDeliver: (key) => getLimiter('scene-kit:deliver', { limit: 60, window: '1 m', local: true }).limit(key),
 	// Material Studio (api/material-studio.js): non-destructive material edits,
 	// AI restyle (one watsonx call + one gltf-transform mutation pass — cheap,
 	// no GPU job), and seeded variant fan-out. Free, hosted, and non-critical
