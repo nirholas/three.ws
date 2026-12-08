@@ -813,7 +813,14 @@ function entryMessage(entry) {
 	if (entry.textPayload != null) return entry.textPayload;
 	if (entry.jsonPayload != null) {
 		const p = entry.jsonPayload;
-		return typeof p.message === 'string' ? p.message : JSON.stringify(p);
+		if (typeof p.message === 'string') return p.message;
+		// Sorted keys at every level: a logger that builds the same error object in a
+		// different key order each time must still land in one group.
+		return JSON.stringify(p, (_k, v) =>
+			v && typeof v === 'object' && !Array.isArray(v)
+				? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]]))
+				: v,
+		);
 	}
 	if (entry.protoPayload != null) {
 		return `${entry.protoPayload.methodName || 'audit'} ${entry.protoPayload.status?.message || ''}`.trim();

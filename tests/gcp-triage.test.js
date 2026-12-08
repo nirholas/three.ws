@@ -457,3 +457,26 @@ describe('gcp-triage readLogs', () => {
 		expect(res.finding?.action).toMatch(/gcloud auth login/);
 	});
 });
+
+// Structured JSON log lines serialize their keys in whatever order the logger
+// built the object. The sperax facilitator logged one settle failure
+// (permit2_deadline_expired) with its keys in six different orders on
+// 2026-12-08, and each order became its own `investigate` group, so one fault
+// read as six. The payload is serialized with sorted keys before grouping.
+describe('buildFindings groups a JSON payload regardless of key order', () => {
+	const entry = (payload) => ({
+		resource: { labels: { service_name: 'sperax-x402-facilitator' } },
+		timestamp: '2026-12-08T04:51:26Z',
+		severity: 'ERROR',
+		jsonPayload: payload,
+	});
+	it('folds reordered keys into one finding', () => {
+		const findings = buildFindings([
+			entry({ msg: 'settle', success: false, errorReason: 'permit2_deadline_expired', payer: '0xabcdef1234', amount: '10' }),
+			entry({ payer: '0xabcdef9999', amount: '25', errorReason: 'permit2_deadline_expired', success: false, msg: 'settle' }),
+			entry({ errorReason: 'permit2_deadline_expired', amount: '7', msg: 'settle', payer: '0x1234abcdef', success: false }),
+		]);
+		expect(findings).toHaveLength(1);
+		expect(findings[0].count).toBe(3);
+	});
+});
