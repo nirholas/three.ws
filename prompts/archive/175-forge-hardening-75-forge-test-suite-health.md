@@ -1,6 +1,6 @@
 # Forge hardening 75: Make the Forge tests trustworthy: all green, none flaky, none testing nothing
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/175-forge-hardening-75-forge-test-suite-health.md`.
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/archive/175-forge-hardening-75-forge-test-suite-health.md`.
 
 **Priority:** P1. **Area:** quality: the Forge test suite itself. **Dev port:** 4175. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 
