@@ -31,25 +31,26 @@ Leave the `_acme-challenge` CNAMEs in place; they are harmless.
 Nothing serves from it, but its Cloud KMS keys still wrap data in Neon, measured
 2026-12-07:
 
-- `x402_ring_pool.backup_secret` (2,000+ rows) and `x402_fresh_wallets.backup_secret`
-  (5,000+ rows) were rotated to `projects/three-ws/.../wallet-backup`. These are
-  backup copies; every row's primary copy opens with the env key, so the wallets
-  keep working. Only the second copy is unreachable.
+- Recovered 2026-12-08: `x402_ring_pool.backup_secret` (2,000 rows) and
+  `x402_fresh_wallets.backup_secret` (12,208 rows) had been rotated to
+  `projects/three-ws/.../wallet-backup`. Every row's primary copy opens with the
+  env key, so `--rotate-backup` rebuilt all 14,208 second copies under the
+  `x402-wallet-custody/wallet-backup` key in this project from their verified
+  primaries (0 failed); the unreachable copies are archived in
+  `x402_wallet_key_history`.
 - `vanity_inventory.secret_ciphertext`: 407 unsold keys (404 available, 3
   reserved) sealed under the `three-ws` vanity key. The sale flow proves it can
   decrypt before it settles payment ([api/x402/vanity-premium.js](../../api/x402/vanity-premium.js)),
   so no buyer is charged for one, but none of them can sell.
 - No custodial secret-box record is sealed under a `three-ws` key.
 
-KMS keys cannot be exported. To get these back, link project `three-ws` to the
+KMS keys cannot be exported. To get the vanity inventory back, link project `three-ws` to the
 credits billing account (an owner of `three-ws` runs
 `gcloud billing projects link three-ws --billing-account 01B467-A61905-9A97D2`
 after a billing admin of that account grants them Billing Account User), keep
-its Cloud Run, LB and VM stopped so only KMS bills, then re-seal both sets under
-a key in this project: `X402_WALLET_BACKUP_KMS_KEY` back to the
-`x402-wallet-custody/wallet-backup` key here and
-`npm run x402:wallet-custody -- --prod-env --rotate-backup` (dry run, then
-`--apply`), as in [wallet-kms.md](wallet-kms.md). Google deletes the resources
+its Cloud Run, LB and VM stopped so only KMS bills, then re-seal the vanity
+inventory under the vanity key in this project with `npm run vanity:kms-rotate`,
+as in [wallet-kms.md](wallet-kms.md). The x402 backups no longer need it. Google deletes the resources
 of a project whose billing stays disabled, so this has a deadline.
 
 ## The 2026-11-25 move (historical)
