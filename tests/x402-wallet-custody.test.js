@@ -315,6 +315,50 @@ describe('rotateBackupKey', () => {
 		expect(row.backup_secret).toBe(old);
 	});
 
+	// 2026-12-08: every backup (2,000 pool, 12,208 fresh wallets) was sealed under
+	// the key in project three-ws, which became unreachable when that project lost
+	// billing. The rotation opened the old copy first, so it could move none of
+	// them, and the wallets were down to one openable copy. When the old key
+	// cannot be reached, the new copy is rebuilt from the primary instead, proven
+	// against the wallet's pubkey both ways, and the stranded copy is archived.
+	const unreachableOld = async (b64, name) => {
+		if (name === OLD) throw new Error('KMS: project three-ws billing is disabled');
+		return kunwrap(b64, name);
+	};
+
+	it('rebuilds a backup from the primary when the old backup key is unreachable', async () => {
+		const a = Keypair.generate();
+		const old = await sealedUnder(a, OLD);
+		await insertFresh(a, { backup: old });
+		const d = keyed({ openBackup: (c) => openKmsEnvelope(c, { unwrap: unreachableOld }) });
+
+		const dry = await custody.rotateBackupKey({ sql, deps: d });
+		expect(dry).toMatchObject({ would_rotate: 1, from_primary: 1, failed: [] });
+
+		const r = await custody.rotateBackupKey({ sql, deps: d, apply: true });
+		expect(r.rotated).toEqual([{ table: 'x402_fresh_wallets', pubkey: a.publicKey.toBase58(), source: 'primary' }]);
+		const [row] = await sql`SELECT backup_secret FROM x402_fresh_wallets`;
+		expect(kmsEnvelopeKeyName(row.backup_secret)).toBe(NEW);
+		const kp = await custody.recoverWalletKeypair({ pubkey: a.publicKey.toBase58(), encrypted_secret: 'garbage', backup_secret: row.backup_secret }, d);
+		expect(kp.publicKey.equals(a.publicKey)).toBe(true);
+		const hist = await sql`SELECT old_ciphertext FROM x402_wallet_key_history WHERE pubkey = ${a.publicKey.toBase58()}`;
+		expect(hist.map((h) => h.old_ciphertext)).toEqual([old]);
+	});
+
+	it('never rebuilds from a primary that does not open to the wallet', async () => {
+		const a = Keypair.generate();
+		const other = Keypair.generate();
+		const old = await sealedUnder(a, OLD);
+		const wrongPrimary = await encryptSecret(Buffer.from(other.secretKey).toString('base64'));
+		await insertFresh(a, { backup: old, encrypted: wrongPrimary });
+		const d = keyed({ openBackup: (c) => openKmsEnvelope(c, { unwrap: unreachableOld }) });
+		const r = await custody.rotateBackupKey({ sql, deps: d, apply: true });
+		expect(r.rotated).toEqual([]);
+		expect(r.failed).toHaveLength(1);
+		const [row] = await sql`SELECT backup_secret FROM x402_fresh_wallets`;
+		expect(row.backup_secret).toBe(old);
+	});
+
 	it('refuses to run with no backup key configured', async () => {
 		await expect(custody.rotateBackupKey({ sql, deps: keyed({ backupKeyName: null }) })).rejects.toThrow(/no backup key/);
 	});

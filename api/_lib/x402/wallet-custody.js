@@ -257,6 +257,8 @@ export async function resealPrimaryFromBackup({ sql = defaultSql, tables = CUSTO
  * seal it under the new key, open that new copy and prove it again, then swap
  * it in with a compare-and-swap on the old value. The guard trigger archives
  * the replaced copy in x402_wallet_key_history, so a rotation loses nothing.
+ * When the old copy's key cannot be reached at all, the new copy is sealed from
+ * the primary instead (counted in `from_primary`), proven the same way.
  * Rows that fail any check are reported and left untouched. Rerunnable: rows
  * already on the configured key are counted as current and skipped.
  *
@@ -268,12 +270,15 @@ export async function rotateBackupKey({
 } = {}) {
 	const target = deps.backupKeyName;
 	if (!target) throw new Error('wallet custody: no backup key configured to rotate onto (set X402_WALLET_BACKUP_KMS_KEY)');
-	const out = { target, checked: 0, current: 0, would_rotate: 0, rotated: [], failed: [], from: {} };
+	const out = { target, checked: 0, current: 0, would_rotate: 0, from_primary: 0, rotated: [], failed: [], from: {} };
+	// A key that refused once is not asked again this run: thousands of rows under
+	// a dead project would otherwise each pay a doomed KMS round trip.
+	const unreachable = new Map();
 	for (const table of tables) {
 		if (!CUSTODY_TABLES.includes(table)) throw new Error(`wallet custody: unknown table ${table}`);
 		const rows = table === 'x402_ring_pool'
-			? await sql`SELECT pubkey, backup_secret FROM x402_ring_pool WHERE backup_secret IS NOT NULL ORDER BY pubkey LIMIT ${limit}`
-			: await sql`SELECT pubkey, backup_secret FROM x402_fresh_wallets WHERE backup_secret IS NOT NULL ORDER BY id LIMIT ${limit}`;
+			? await sql`SELECT pubkey, encrypted_secret, backup_secret FROM x402_ring_pool WHERE backup_secret IS NOT NULL ORDER BY pubkey LIMIT ${limit}`
+			: await sql`SELECT pubkey, encrypted_secret, backup_secret FROM x402_fresh_wallets WHERE backup_secret IS NOT NULL ORDER BY id LIMIT ${limit}`;
 		const rotateRow = async (row) => {
 			out.checked += 1;
 			const fail = (error) => out.failed.push({ table, pubkey: row.pubkey, error });
@@ -282,8 +287,29 @@ export async function rotateBackupKey({
 			if (from === target) { out.current += 1; return; }
 			out.from[from] = (out.from[from] || 0) + 1;
 			try {
-				const secretB64 = await deps.openBackup(row.backup_secret);
-				if (pubkeyOfSecretB64(secretB64) !== row.pubkey) return fail('old backup does not open to this wallet');
+				// The old copy first. When its key cannot be reached at all (a project
+				// that lost billing, a destroyed key), rebuild from the primary copy:
+				// the result is proven against the pubkey exactly the same way.
+				let secretB64;
+				let source = 'backup';
+				try {
+					if (unreachable.has(from)) throw unreachable.get(from);
+					secretB64 = await deps.openBackup(row.backup_secret);
+				} catch (openErr) {
+					// Only a refusal from KMS itself (kms-envelope's `KMS <op> ...`) marks
+					// the key; a corrupt envelope is that row's problem alone.
+					if (/^KMS\b/.test(String(openErr?.message))) unreachable.set(from, openErr);
+					try {
+						secretB64 = await deps.decrypt(row.encrypted_secret);
+					} catch {
+						return fail(`old backup does not open (${String(openErr?.message || openErr).slice(0, 120)}) and neither does the primary`);
+					}
+					source = 'primary';
+				}
+				if (pubkeyOfSecretB64(secretB64) !== row.pubkey) {
+					return fail(source === 'primary' ? 'old backup unreachable and the primary does not open to this wallet' : 'old backup does not open to this wallet');
+				}
+				if (source === 'primary') out.from_primary += 1;
 				if (!apply) { out.would_rotate += 1; return; }
 				const sealed = await deps.sealBackup(secretB64, target);
 				if (kmsEnvelopeKeyName(sealed) !== target) return fail('new backup names the wrong key');
@@ -294,7 +320,7 @@ export async function rotateBackupKey({
 					: await sql`UPDATE x402_fresh_wallets SET backup_secret = ${sealed}
 					             WHERE pubkey = ${row.pubkey} AND backup_secret = ${row.backup_secret} RETURNING pubkey`;
 				if (!updated.length) return fail('row changed during the rotation; run again');
-				out.rotated.push({ table, pubkey: row.pubkey });
+				out.rotated.push({ table, pubkey: row.pubkey, source });
 			} catch (err) {
 				fail(String(err?.message || err).slice(0, 200));
 			}

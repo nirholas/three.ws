@@ -90,6 +90,7 @@ if (flag('--rotate-backup')) {
 	else {
 		console.log(`target key: ${r.target}`);
 		for (const [from, n] of Object.entries(r.from)) console.log(`  under ${from}: ${n}`);
+		if (r.from_primary) console.log(`  ${r.from_primary} rebuilt from the primary copy (old backup key unreachable; old copies archived in x402_wallet_key_history)`);
 		console.log(`checked ${r.checked}  already on target ${r.current}  ${flag('--apply') ? `rotated ${r.rotated.length}` : `would rotate ${r.would_rotate}`}  failed ${r.failed.length}`);
 		for (const f of r.failed) console.log(`  FAILED ${f.table}  ${f.pubkey}  ${f.error}`);
 		if (!flag('--apply') && r.would_rotate) console.log('\nDry run. Run again with --apply to rotate.');
