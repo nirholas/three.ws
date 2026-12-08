@@ -9,6 +9,10 @@
 //   - Kiosk (?kiosk=1): tap-to-start fullscreen, a big push-to-talk button, an
 //     attract loop when nobody is talking, and an automatic reset after idle.
 //   - Latency HUD (L key, the HUD button, or ?hud=1): live per-stage ms.
+//   - Drills (?drill=asr,model,llm,stream,clip,a2f): force a stage to fail
+//     the way a real outage does, to rehearse each fallback before a show.
+//   - Kiosk asset cache: public/digital-human-sw.js keeps the avatars and
+//     decoders on the device, so a reload on booth Wi-Fi still boots.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -19,6 +23,8 @@ import { AvatarMouthTarget } from './avatar-morph-target.js';
 import { MicCapture, PcmDownsampler } from './mic-capture.js';
 import {
 	createDigitalHumanClient,
+	withDrill,
+	parseDrill,
 	runTurn,
 	LaneHealth,
 	STAGES,
@@ -36,6 +42,15 @@ import { isSafeQueryModelUrl } from '../shared/safe-model-url.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const KIOSK = params.get('kiosk') === '1';
+const DRILL = parseDrill(params.get('drill'));
+// The reply model: Nemotron 3.5 Lightning on NVIDIA NIM answered first tokens
+// in 339 to 1640 ms on 2026-12-08, against 1.3 to 2.8 s for the default chain.
+// If it fails before a token, the default chain answers (runTurn). ?llm=default
+// turns the pin off.
+const DEMO_LLM =
+	params.get('llm') === 'default'
+		? null
+		: { provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning' };
 
 const PERSONA =
 	'You are the three.ws digital human: a friendly 3D avatar whose voice is NVIDIA Magpie TTS and whose face is animated live by NVIDIA Audio2Face-3D. ' +
@@ -71,10 +86,13 @@ try {
 // Facial emotion: mounted once the A2F player exists (below); every spoken
 // line carries the current choice.
 let emotionPanel = null;
-const client = createDigitalHumanClient({
-	headers: KIOSK && kioskKey ? { 'x-kiosk-key': kioskKey } : {},
-	emotion: () => emotionPanel?.requestFields() ?? null,
-});
+const client = withDrill(
+	createDigitalHumanClient({
+		headers: KIOSK && kioskKey ? { 'x-kiosk-key': kioskKey } : {},
+		emotion: () => emotionPanel?.requestFields() ?? null,
+	}),
+	DRILL,
+);
 const health = new LaneHealth();
 
 if (KIOSK) document.body.classList.add('kiosk');
@@ -98,6 +116,12 @@ const hudEl = $('hud');
 const hudBtn = $('hud-toggle');
 const lanesEl = $('lanes');
 const pathEl = $('pathline');
+const drillEl = $('drill-banner');
+if (DRILL.size) {
+	drillEl.hidden = false;
+	drillEl.textContent = `Rehearsal: ${[...DRILL].join(', ')} failing on purpose`;
+	drillEl.title = 'Remove ?drill= from the address to end the rehearsal';
+}
 
 // ── Live blendshape meters ─────────────────────────────────────────────────
 const METERS = [
@@ -417,7 +441,9 @@ function paintHud(live = null) {
 	const healing = capability?.healing?.healedId
 		? ` (healed from ${String(capability.healing.from).slice(0, 8)})`
 		: '';
-	foot.textContent = `turns ${sessionRuns.length} · lanes ${lanes} · mouth ${speech?.mouthSource || 'rest'} · A2F fn ${fn}${healing}`;
+	const model = DEMO_LLM ? DEMO_LLM.label : 'default chain';
+	const drill = DRILL.size ? ` · drill ${[...DRILL].join(',')}` : '';
+	foot.textContent = `turns ${sessionRuns.length} · lanes ${lanes} · mouth ${speech?.mouthSource || 'rest'} · LLM ${model} · A2F fn ${fn}${healing}${drill}`;
 	hudEl.replaceChildren(table, foot);
 }
 function cell(tag, text, cls = '') {
@@ -658,6 +684,8 @@ function makeSink(bubble) {
 			captionEl.textContent = text;
 		},
 		segment: () => setStatus('Speaking…', true),
+		llmFallback: (code) =>
+			setLane('brain', ['fallback', `${DEMO_LLM?.label || 'pinned model'} down (${code}), default model`]),
 		line: (i, type, data) => {
 			if (type === 'intent') emotionPanel.noteIntent(data.emotion);
 			if (type === 'header') {
@@ -742,6 +770,7 @@ async function converse({
 			history: conversation.slice(-12),
 			systemPrompt: PERSONA,
 			voice: $('voice').value,
+			llm: DEMO_LLM,
 			health,
 			sink,
 			signal,
@@ -796,13 +825,16 @@ async function converse({
 	} else if (viaFallbackEars) {
 		setLane('ears', ['fallback', 'browser speech recognition']);
 	}
+	const pinnedFailed = result.errors.some((e) => e.stage === 'llm' && e.lane === 'pinned');
 	setLane(
 		'brain',
 		result.degraded === 'llm'
 			? ['down', 'LLM unavailable']
 			: say
 				? ['ok', 'idle']
-				: ['ok', 'replied'],
+				: pinnedFailed
+					? ['fallback', `${DEMO_LLM.label} down, default model replied`]
+					: ['ok', DEMO_LLM ? DEMO_LLM.label : 'replied'],
 	);
 	if (!bubble.avatar.textContent) bubble.avatar.textContent = result.reply || '';
 	if (!say && result.transcript && result.reply && result.degraded !== 'llm') {
@@ -995,7 +1027,44 @@ function kioskTick() {
 		attract();
 }
 
+// Booth Wi-Fi drops; a kiosk that reloads must still show the avatar. The
+// worker caches only the avatars, the decoders and this page's document (never
+// /api, never build chunks: the HTTP cache already holds those).
+let assetCacheState = 'off';
+async function cacheKioskAssets() {
+	if (!('serviceWorker' in navigator)) {
+		assetCacheState = 'unsupported';
+		return;
+	}
+	try {
+		const reg = await navigator.serviceWorker.register('/digital-human-sw.js', {
+			scope: location.pathname,
+		});
+		assetCacheState = 'registered';
+		const worker = reg.active || reg.waiting || reg.installing;
+		const avatars = [...$('avatar').options].map((o) => o.value).filter((v) => v.startsWith('/'));
+		const send = (w) => w.postMessage({ type: 'warm', urls: [location.pathname, ...avatars] });
+		if (worker?.state === 'activated') send(worker);
+		else
+			worker?.addEventListener('statechange', function onState() {
+				if (this.state !== 'activated') return;
+				this.removeEventListener('statechange', onState);
+				send(this);
+			});
+		navigator.serviceWorker.addEventListener('message', (e) => {
+			if (e.data?.type === 'warmed') {
+				assetCacheState = `cached ${e.data.cached}/${e.data.total}`;
+				console.info('[kiosk] asset cache', assetCacheState);
+			}
+		});
+	} catch (err) {
+		assetCacheState = `failed: ${err.message}`;
+		console.info('[kiosk] asset cache unavailable:', err.message);
+	}
+}
+
 function startKiosk() {
+	cacheKioskAssets();
 	const gate = $('kiosk-start');
 	gate.hidden = false;
 	const go = async () => {
@@ -1078,5 +1147,8 @@ window.__digitalHuman = {
 		lastTurn,
 		sessionRuns: sessionRuns.length,
 		health: health.snapshot(),
+		drill: [...DRILL],
+		llm: DEMO_LLM?.model || 'default',
+		assetCache: assetCacheState,
 	}),
 };

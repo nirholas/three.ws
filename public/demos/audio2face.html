@@ -137,6 +137,8 @@
 			.hud tr:first-child th { color: #6a6d75; font-weight: 500; border-bottom: 1px solid #1c241d; }
 			.hud td.na { color: #4a4d55; }
 			.hud-foot { margin-top: 6px; color: #8a8d98; max-width: 300px; }
+			.drill-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 200px); background: rgba(60, 40, 0, 0.88); color: #ffd27a; border: 1px solid #7a5a14; border-radius: 999px; padding: 4px 12px; font: 600 11.5px ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+			.drill-banner[hidden] { display: none; }
 			.kiosk-start { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px; background: radial-gradient(circle at 50% 40%, #0f2017 0%, #030403 70%); color: #eee; border: 0; font: inherit; cursor: pointer; width: 100%; }
 			.kiosk-start[hidden] { display: none; }
 			.kiosk-start strong { font-size: clamp(28px, 5vw, 56px); font-weight: 650; letter-spacing: -0.02em; }
@@ -189,6 +191,7 @@
 					<div class="viewer-label" data-i18n="demos_audio2face.live_riva_magpie_audio2face">live · Riva → LLM → Magpie → Audio2Face</div>
 					<button type="button" class="hud-toggle" id="hud-toggle" aria-pressed="false" aria-controls="hud" title="Latency HUD (L)" data-i18n="demos_audio2face.hud_ms">HUD · ms</button>
 					<div class="hud" id="hud" hidden aria-live="off"></div>
+					<div class="drill-banner" id="drill-banner" role="note" hidden></div>
 					<div class="caption" id="caption" aria-hidden="true"></div>
 					<div class="viewer-badge" id="viewer-badge">Detecting rig…</div>
 					<div class="viewer-loading" id="viewer-loading">
