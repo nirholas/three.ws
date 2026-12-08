@@ -118,6 +118,19 @@ def make_augment(perm: np.ndarray):
 # --- input pipeline ---------------------------------------------------------
 
 
+def smoothed_sparse_ce(classes: int, smoothing: float):
+    """Cross-entropy on integer labels with label smoothing. Keras 3's
+    SparseCategoricalCrossentropy has no label_smoothing argument, so the
+    labels are one-hot encoded here and handed to the categorical form."""
+
+    def loss(y_true, logits):
+        y = tf.one_hot(tf.reshape(tf.cast(y_true, tf.int32), [-1]), classes)
+        return keras.losses.categorical_crossentropy(y, logits, from_logits=True, label_smoothing=smoothing)
+
+    loss.__name__ = "smoothed_sparse_ce"
+    return loss
+
+
 def to_xy(clip: np.ndarray) -> np.ndarray:
     """(T, 390) raw columns -> (T, 130, 2) float16 x/y for compact storage."""
     return np.stack([clip[:, : M.N_LM], clip[:, M.N_LM : 2 * M.N_LM]], axis=-1).astype(np.float16)
@@ -213,7 +226,7 @@ def main() -> None:
     model = M.build(len(label_map), dim=args.dim, drop=args.drop)
     model.compile(
         optimizer=keras.optimizers.AdamW(sched, weight_decay=args.weight_decay, clipnorm=1.0, use_ema=True, ema_momentum=0.999),
-        loss=keras.losses.SparseCategoricalCrossentropy(from_logits=True, label_smoothing=0.1),
+        loss=smoothed_sparse_ce(len(label_map), 0.1),
         metrics=["accuracy", keras.metrics.SparseTopKCategoricalAccuracy(5, name="top5")],
     )
     model.summary(print_fn=lambda s, **_: print(s, flush=True))
