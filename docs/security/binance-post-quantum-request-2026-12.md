@@ -180,6 +180,13 @@ Binance, 2026-12-05,
 ## What this means for us
 
 - **Deadline:** submit the form by 2026-12-11 and tag Binance on X once done.
+- **Filling in the form:** the "At a glance" table in the answer has one
+  paste-ready answer per area; longer fields can take the matching section.
+  Link the full answer where the form allows a URL.
+- **Authenticity:** the invitation arrived as a Google Form created inside
+  Binance's own Google Workspace, and the announcement it cites is on the
+  official @binance account. The form asks for no keys, funds or credentials,
+  which matches Binance's own warning below.
 - **Scope we answer against:** the seven areas named in the invitation, which
   are the seven sections of our answer.
 - **Binance's own wallet move** (consolidating into addresses whose public keys
