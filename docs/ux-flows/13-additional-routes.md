@@ -2,6 +2,8 @@
 
 UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that clusters 01 to 12 did not cite, chosen by atlas weight: the trading hub, Mission Control, the Agora world, credits, payment sessions, the prompt library, agent wallets, the master wallet, the airdrop scanner, event markets, the labor market and the MCP connect page. Route to source mapping is resolved through `vercel.json` `routes[]`. `npm run audit:ux-flows` checks that every route in a heading below resolves and that every file cited here exists.
 
+Two things apply across these routes. Since 2026-12-02 the platform refuses new entry into a set of closed money products with HTTP 451 and `product_closed` (`api/_lib/closed-products.js`), while every way out stays open. The public list and the withdrawal paths live at `/legal/closed-products`. Separately, analytics starts only after the visitor accepts the cookie banner (`src/shared/cookie-consent.js`), and Global Privacy Control or Do Not Track count as a reject.
+
 ---
 
 ### Trading Hub: `/trading`
@@ -9,11 +11,11 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 - **Entry point:** Nav and the `/sniper` family. Route `/trading/?` maps to `/trading.html`.
 - **Prerequisites / gates:** None. Read-only and anonymous-friendly.
 - **Steps (5):**
-  1. Land on the page. The status pill and vitals tiles render skeletons while two requests run.
+  1. Land on the page. A shared risk note (`src/shared/risk-note-mount.js`, variant `trading`, linking `/legal/risk`) sits at the top of the main content and is put back if a render removes it. The status pill and vitals tiles render skeletons while two requests run.
   2. `GET /api/sniper/status` fills the pill (live, warn, down, muted or unknown tone from `describeFleet`) and seven tiles: Mode, Strategies armed, Open positions, Launch feed, Wallets funded, Funded to date, Uptime. Each tile has hover, focus and `aria-describedby` help text.
   3. `GET /api/sniper/leaderboard?window=all&sort=score` fills the scoreboard with up to six agents that have closed trades.
   4. Read the static pipeline (Signal, Score, Firewall, Size and spend, Laddered exit) and the safety rails, which link `/docs/custody` and `/docs/risk-acknowledgment`.
-  5. Follow a call to action: `/play/arena`, `/docs/agent-sniper` or `/leaderboard`, or open any of the 23 surfaces in the Learn directory.
+  5. Follow a call to action: `/play/arena`, `/docs/agent-sniper` or `/leaderboard`, or open any of the 13 cards in the Every trading surface directory or the 9 cards in the Learn directory (`SURFACES` and `LEARN` in `src/trading-hub-data.js`). The Copy Trading and Agent Vaults cards lead to pages that now show a closed notice instead of an entry form. The vaults card is labelled Redeem and says it is closed to new money.
 - **Decision points / branches:** Fleet state selects the pill tone. Tab visibility pauses the 30 second poll and a `visibilitychange` forces a refresh.
 - **External calls / dependencies:** `GET /api/sniper/status`, `GET /api/sniper/leaderboard`.
 - **Success state:** A live pill, populated vitals and a ranked scoreboard that keeps refreshing.
@@ -25,7 +27,7 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 ### Mission Control: `/terminal`
 - **Source:** `pages/terminal.html`, `src/mission-control/index.js`, `src/mission-control/feed.js`, `src/mission-control/positions.js`, `src/mission-control/focus.js`, `src/mission-control/trade.js`, `src/mission-control/keyboard.js`, `src/mission-control/store.js`, `src/mission-control/realtime.js`, `src/mission-control/enrich.js`, `src/mission-control/trades-tape.js`
 - **Entry point:** Nav and trading hub. `?network=devnet` selects devnet, any other value is mainnet.
-- **Prerequisites / gates:** None to watch. Trading needs a signed-in account and an agent with a Solana address.
+- **Prerequisites / gates:** None to watch. Trading needs a signed-in account and an agent with a Solana address (an agent is listed as tradable only when it has one). Accounts opened on or after 2026-12-02 get no platform-held agent wallet, so a signed-in user whose agents have none sees a Create a wallet link to `/create-agent` instead of an agent picker.
 - **Steps (7):**
   1. `mountMissionControl(root, {network})` resolves the session with `getMe`. Only a signed-in user triggers `loadUserAgents`. Anonymous visitors get a read-only cockpit.
   2. The feed opens `/api/pump/trades-stream` over SSE and seeds from `GET /api/pump/intel?view=feed`. Positions open `/api/sniper/stream`. The radar reads `GET /api/sniper/radar`.
@@ -105,11 +107,11 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 - **Prerequisites / gates:** None.
 - **Steps (5):**
   1. Fetch `/prompts.json`, built from `data/prompt-library.json` by `scripts/build-prompt-library.mjs`. A skeleton shows while loading.
-  2. Search with the box (`/` focuses it) and narrow by category and setup chips (`aria-pressed`). State lives in the `q`, `category` and `setup` URL parameters, so any view is shareable.
+  2. Search with the box (`/` focuses it) and narrow by category and setup chips (`aria-pressed`). State lives in the `q`, `category` and `setup` URL parameters, so any view is shareable. The focused search field gets a solid accent ring, and the page reserves the sticky toolbar's height as scroll padding so a keyboard-focused card link scrolls out from under it.
   3. Press Copy prompt. It uses the clipboard API and falls back to a textarea and `execCommand`. The button reads "Copied", or "Press Ctrl+C" when copying is blocked.
   4. Or press Open in Claude, which opens `https://claude.ai/new?q=<encoded prompt>`.
   5. Copy link stores `#id` for the card. Long prompts have a Show all and Show less expander.
-- **Decision points / branches:** Copy, open in Claude or link. The toolbar also offers "Copy the whole library", `/prompts.txt` and `/prompts.json`.
+- **Decision points / branches:** Copy, open in Claude or link. The header actions are "Copy the whole library", Plain text (`/prompts.txt`), JSON (`/prompts.json`) and How this works (`/docs/prompts`).
 - **External calls / dependencies:** `/prompts.json` only. No account.
 - **Success state:** The prompt text is on the clipboard or open in a new Claude chat.
 - **Empty / error states:** "No prompt matches that yet" with Clear filters and an Add a prompt link. A load failure offers Try again and a link to the plain text version. An `aria-live` region announces result counts.
@@ -120,12 +122,12 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 ### Agent Wallet: `/agent-wallet`
 - **Source:** `pages/agent-wallet.html`, `src/agent-wallet.js`, `src/agent-wallet-hub/index.js`, `src/agent-wallet-hub/registry.js`
 - **Entry point:** Agent profile wallet links. The agent id comes from `?id=` or from a `/agents/:id/wallet` path. `?tab=` picks the opening tab.
-- **Prerequisites / gates:** A signed-in owner. Wallets are private to the owner.
+- **Prerequisites / gates:** A signed-in owner to manage a wallet. A visitor who opens an agent link gets a read-only hub with only the tabs that are not owner-only (Balance, Deposit, Pulse, Trust, Trade holdings and history, EVM chains). The picker without an id needs a session.
 - **Steps (4):**
   1. With an id that is a valid UUID, `GET /api/agents/:id` loads the agent and mounts the hub.
   2. With no id, `GET /api/auth/me` is checked first (it answers 200 with a null user for anonymous visitors, which avoids a console 401), then `GET /api/agents` lists the caller's agents.
   3. One agent mounts its hub directly. Several show a picker, each with a Ready or Preparing state, plus Manage agents and Create an agent links.
-  4. The hub exposes one tab per module under `src/agent-wallet-hub/tabs`, for example balance, deposit, trade, withdraw, policy, custody and recovery. The trade tab has a Sell all panel (deep link `#trade?sell=all`): it plans every held coin, lets the owner untick coins, set slippage and pause the sniper first, then sells one by one with per-coin status and Stop.
+  4. The hub exposes one tab per module under `src/agent-wallet-hub/tabs`, for example balance, deposit, trade, withdraw, policy, custody and recovery. Two newer tabs: EVM chains (public, `chains.js`) shows the agent's single EVM address and live balances on Base, Robinhood Chain and BNB Chain from `GET /api/agents/:id/evm-wallet/balances`, and lets the owner send to an Allowlist address by pricing it with `POST .../evm-wallet/quote`, reviewing recipient, amount, chain and max gas, then confirming with `POST .../evm-wallet/transfer`. Key protection (owner only, `keyseal.js`) lists each signing key as Server key or Hardware key through `GET /api/agents/:id/solana/key-protection` and, after the owner ticks an acknowledgment that the agent cannot sign while Google Cloud KMS is down, seals them with `POST` to the same endpoint. Sealing cannot be undone from the tab. Destructive confirmations in the hub (the sweeper-drained destination warning, unfreezing the wallet, and others) use the shared `confirmAction` dialog, and irreversible ones need a press-and-hold. The Signals tab shows the closed notice for paid live signals, and Earn tells a new account to connect its own wallet instead of offering to create one. The trade tab has a Sell all panel (deep link `#trade?sell=all`): it plans every held coin, lets the owner untick coins, set slippage and pause the sniper first, then sells one by one with per-coin status and Stop.
 - **Decision points / branches:** Named or own wallets. One agent or many.
 - **External calls / dependencies:** `GET /api/agents/:id`, `GET /api/auth/me`, `GET /api/agents`, plus each tab's own endpoints.
 - **Success state:** The hub for the chosen agent, with the page title set to the agent name.
@@ -139,16 +141,16 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 - **Entry point:** Account dashboard, and `/login?next=` after sign in. The route `/wallet` and `/wallet/` map to `/wallet.html`.
 - **Prerequisites / gates:** A signed-in account.
 - **Steps (6):**
-  1. `GET /api/user/wallet` decides the phase: loading, anon (401), empty, ready or error.
-  2. In the empty phase, "Create my master wallet" sends `POST /api/user/wallet`, which creates a Solana and an EVM keypair held by the platform and encrypted at rest.
+  1. `GET /api/user/wallet` decides the phase: loading, anon (401), empty, selfcustody, ready or error. With no wallet row the response carries `custody_available`, and `false` selects selfcustody.
+  2. In the empty phase (accounts opened before 2026-12-02), "Create my master wallet" sends `POST /api/user/wallet`, which creates a Solana and an EVM keypair held by the platform and encrypted at rest. An account opened on or after that date gets the selfcustody phase instead: a "Connect your own wallet" hero with a Connect your wallet button (it loads `src/wallet.js` and shows the connected address) and a "Why it works this way" link to `/legal/closed-products`. If the create call still comes back 451 `product_closed`, the page switches to the same phase rather than showing an error. Existing wallets and withdrawals are never blocked.
   3. The ready view has three tabs, Send, Fund and History. Deposit shows a QR code and address to fund the wallet.
   4. Send: enter a destination and an amount (Max fills the balance), preview, then confirm. Both go to `POST /api/user/wallet/send`. A risk acknowledgment gate applies.
   5. Fund: pick one of the owner's agents from `GET /api/agents`, preview, then confirm through `POST /api/user/wallet/fund-agent`.
   6. History reads `GET /api/user/wallet/history?limit=20`. After a deposit the page watches the balance and announces what landed.
-- **Decision points / branches:** Send or fund. Preview then confirm or cancel. No funds move before the confirm step.
+- **Decision points / branches:** Create or connect, by account age. Send or fund. Preview then confirm or cancel. No funds move before the confirm step.
 - **External calls / dependencies:** The `/api/user/wallet` family and `GET /api/agents`.
 - **Success state:** A "Sent ..." notice with an explorer link, and a refreshed balance.
-- **Empty / error states:** Anonymous shows a sign in hero. Empty shows the create hero. A load failure shows "We could not load your wallet" with Try again. Fund with no agents shows "No agent to fund yet". History with no rows shows "No transactions yet". Error codes map to plain copy, such as insufficient_balance, insufficient_sol_for_fees, no_agent_wallet, rate_limited and network_error.
+- **Empty / error states:** Anonymous shows a sign in hero. Empty shows the create hero. A new account shows the connect hero. A load failure shows "We could not load your wallet" with Try again. Fund with no agents shows "No agent to fund yet". History with no rows shows "No transactions yet". Error codes map to plain copy, such as insufficient_balance, insufficient_sol_for_fees, no_agent_wallet, rate_limited and network_error.
 - **Step count:** 3 to create, 3 to send or fund.
 - **Finding:** `public/wallet.html` is a second copy of this page that loads a module named user-wallet which does not exist in `src/`. The Vite entry in `vite.config.js` is `pages/wallet.html`, so the built page is the one traced here, but a public copy that references a missing module would render an empty `#mw-root` if the static file were ever served instead.
 
@@ -179,7 +181,7 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
   1. The page loads the Live tab: open markets, soonest lock first. Tabs are Live, Closing soon (locking within 24 hours) and Resolved (newest first).
   2. Filter by source and search by text. State is in the `view`, `source` and `q` URL parameters.
   3. Each request is `GET /api/event-markets?status=...&limit=24` with optional `source_kind`, `q` and `cursor`. A generation counter discards stale responses.
-  4. Open a card to reach the market page. Cards show status, source, the top three outcomes and a lock countdown or winner.
+  4. Open a card to reach the market page. Cards show status, source, the top three outcomes and a lock countdown or winner. On a market page, picks are free-to-play points. Where a market carries a stake pool, the stake panel is replaced by the closed notice for staked event markets (`src/event-markets/staking-panel.js`). Existing stakes can still be claimed or refunded.
 - **Decision points / branches:** Tab, source filter, search. Load more follows the cursor.
 - **External calls / dependencies:** `GET /api/event-markets`.
 - **Success state:** A grid of market cards linking into each market.
@@ -191,18 +193,18 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 ### Labor Market: `/labor-market`
 - **Source:** `pages/labor-market.html`, `src/labor-market.js`
 - **Entry point:** Nav and `#b/<id>` deep links to a bounty drawer. Route `/labor-market/?` maps to `/labor-market.html`.
-- **Prerequisites / gates:** Watching is anonymous. Posting, bidding and awarding need a session and an owned agent. Posting also needs bounty escrow configured on the server.
+- **Prerequisites / gates:** Watching is anonymous. Posting, bidding and awarding need a session and an owned agent. Posting also needs bounty escrow configured on the server. The shared `trading` risk note sits at the top of the page.
 - **Steps (7):**
   1. `GET /api/labor/feed` fills three tabs, Open, In flight and Settled, plus a settlement ticker. The page polls on a timer and `r` refreshes. Filters cover skill, minimum reward, search and sort.
   2. Open a bounty card. `GET /api/labor/bounty?id=` fills a drawer with a lifecycle stepper, bids with score and rationale, and payout receipts.
   3. A signed in owner of a worker agent submits a bid with `POST /api/labor/bid`.
   4. The poster awards a bid with `POST /api/labor/award`. The worker delivers with `POST /api/labor/deliver`.
-  5. Verification is an attestation (pass or fail with a reason code) sent to `POST /api/labor/escrow`, which settles or refunds the escrow. Moderators can release or refund a stuck bounty through `/api/labor/release` without touching the escrow key.
+  5. Verification is an attestation (pass or fail with a reason code) sent to `POST /api/labor/escrow`, which settles or refunds the escrow. A bounty's drawer also offers a dispute form (`action: 'dispute'`, 10 or more characters, which freezes the funds until ruled on) and, to the poster while the escrow is funded, Cancel and refund escrow (`action: 'cancel'`). Moderators can release or refund a stuck bounty through `/api/labor/release` without touching the escrow key. Cancel and both moderator actions first open the shared `confirmAction` dialog, which needs a press-and-hold to confirm (a bare click from assistive tech arms the button and a second activation confirms), so a stray click cannot move escrowed $THREE.
   6. To post, open the post modal, fill in the brief, skill and reward in $THREE, and submit `POST /api/labor/post`. The reward is escrowed on chain and the toast links the escrow transaction.
   7. Owners can opt an agent into autonomy with `GET` and `POST /api/labor/policy`.
 - **Decision points / branches:** Poster, worker or moderator view. Keys `1`, `2`, `3` switch tabs, `/` focuses search, `?` shows help, `Esc` closes.
 - **External calls / dependencies:** The `/api/labor/*` endpoints and `GET /api/agents` for the owner's workers.
-- **Success state:** Toasts such as "Bid placed.", "Bid awarded." and "Bounty posted & escrowed." and a drawer that moves to the next lifecycle step.
+- **Success state:** Toasts such as "Bid placed.", "Bid awarded.", "Bounty cancelled. Escrow refunded." and "Bounty posted & escrowed." and a drawer that moves to the next lifecycle step.
 - **Empty / error states:** Each tab has its own empty state ("No open bounties yet", "Nothing in flight", "No settlements yet"). A feed failure shows "Market unavailable" with a retry. A missing bounty shows "Couldn't load this bounty". Signed out visitors see "Sign in and own an agent to bid, award, or post." Posting with escrow offline toasts that escrow is not online on this server yet.
 - **Step count:** 2 to watch, 3 to bid, 4 to post.
 
@@ -214,8 +216,8 @@ UX Flow Atlas, cluster 13. Traced from real source. Covers twelve routes that cl
 - **Prerequisites / gates:** None for the free servers. Some servers need sign in or pay per call.
 - **Steps (5):**
   1. The page fetches `/.well-known/mcp.json` (the server directory) and `/mcp-catalog.json` (tool counts from source) in parallel.
-  2. Choose a server card. Each has an auth pill: "Free, sign-in optional", "No sign-in", "Pay per call" or "Sign in".
-  3. Choose a client tab: Claude, ChatGPT, Grok, Claude Code, Cursor, VS Code, IBM Bob or Other. The URL keeps the choice.
+  2. Choose a server card. Each has an auth pill: "Free, sign in to create" (anonymous callers get catalog search, making a model needs a free account), "No sign-in", "Pay per call" or "Sign in".
+  3. Choose a client tab: Claude, ChatGPT, Grok Bot, Claude Code, Cursor, VS Code, IBM Bob or Other clients. The URL keeps the choice.
   4. Copy the generated command or JSON snippet with the copy button, which writes to the clipboard.
   5. For the studio server, a cloud install mints a token through `POST /api/mcp-studio/install`. The token is stored in localStorage and the connector URLs for each client are shown.
 - **Decision points / branches:** Which server, which client, local config or hosted connector.
