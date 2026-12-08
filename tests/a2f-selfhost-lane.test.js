@@ -35,12 +35,31 @@ vi.mock('../api/_lib/cache.js', async (orig) => ({
 	...(await orig()),
 	cacheSetIfAbsent: async () => true,
 }));
-const hosted = vi.hoisted(() => ({ impl: null, calls: [] }));
+const hosted = vi.hoisted(() => ({ impl: null, calls: [], sessions: 0 }));
 vi.mock('../api/_lib/a2f-nvidia.js', async (orig) => ({
 	...(await orig()),
 	animateNvidiaA2F: (args) => {
 		hosted.calls.push(args);
 		return hosted.impl(args);
+	},
+	// The streamed path's hosted session: the function is down.
+	openA2fSession: async () => {
+		hosted.sessions++;
+		throw Object.assign(new Error('14 UNAVAILABLE: no healthy upstream'), { code: 'provider_unreachable' });
+	},
+}));
+// Magpie streaming synthesis: one second of speech at 22.05 kHz in 10 chunks.
+vi.mock('../api/_lib/tts-nvidia.js', async (orig) => ({
+	...(await orig()),
+	nvidiaTtsConfigured: () => true,
+	synthesizeNvidiaTtsStream: async ({ onChunk }) => {
+		for (let i = 0; i < 10; i++) {
+			const b = Buffer.alloc(2205 * 2);
+			for (let j = 0; j < 2205; j++) b.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * 180 * (i * 2205 + j)) / 22050)), j * 2);
+			onChunk(b);
+			await new Promise((r) => setImmediate(r));
+		}
+		return { voiceName: 'Magpie-Multilingual.EN-US.Aria', sampleRateHz: 22050 };
 	},
 }));
 
@@ -154,6 +173,7 @@ beforeEach(() => {
 	a2fBreaker.reset();
 	a2fSelfhostBreaker.reset();
 	hosted.calls.length = 0;
+	hosted.sessions = 0;
 	hosted.impl = hostedDown;
 	worker.status = 200;
 	worker.body = null;
@@ -354,5 +374,88 @@ describe('capability probe with the worker configured', () => {
 		expect(data.selfhost.breaker.state).toBe('closed');
 		// The probe never wakes the GPU worker (min instances 0, no keep-warm).
 		expect(globalThis.fetch).not.toHaveBeenCalled();
+	});
+});
+
+// Server-sent events from the streamed path, parsed back into { type, data }.
+async function stream(body) {
+	const chunks = [];
+	const res = {
+		statusCode: 200,
+		headers: {},
+		writableEnded: false,
+		headersSent: false,
+		setHeader(n, v) {
+			this.headers[String(n).toLowerCase()] = v;
+		},
+		getHeader(n) {
+			return this.headers[String(n).toLowerCase()];
+		},
+		writeHead(status, headers) {
+			this.statusCode = status;
+			Object.assign(this.headers, headers);
+			this.headersSent = true;
+		},
+		flushHeaders() {},
+		on() {},
+		write(c) {
+			chunks.push(String(c));
+		},
+		end(c) {
+			if (c) chunks.push(String(c));
+			this.writableEnded = true;
+		},
+	};
+	await handler(makeReq({ url: '/api/a2f', body: Buffer.from(JSON.stringify(body)), type: 'application/json' }), res);
+	return chunks
+		.join('')
+		.split('\n\n')
+		.filter(Boolean)
+		.map((block) => {
+			const type = /^event: (.+)$/m.exec(block)?.[1];
+			const data = /^data: (.+)$/m.exec(block)?.[1];
+			return { type, data: data ? JSON.parse(data) : null };
+		});
+}
+
+describe('the streamed digital-human line', () => {
+	it('animates from our worker when the hosted session fails, and still records the hosted failure', async () => {
+		const events = await stream({ text: 'Hello there.', stream: true });
+		const types = events.map((e) => e.type);
+		expect(hosted.sessions).toBe(1);
+		expect(types).not.toContain('degraded');
+		expect(events.find((e) => e.type === 'header').data).toMatchObject({ source: 'selfhost', fps: 30 });
+		expect(events.find((e) => e.type === 'header').data.blendShapeNames).toEqual(HOSTED_A2F_NAMES);
+		const done = events.find((e) => e.type === 'done').data;
+		expect(done).toMatchObject({ lane: 'selfhost', hostedFailed: 'provider_unreachable', degraded: null });
+		// A rescued line is not a healthy hosted line.
+		expect(a2fBreaker.state().failures).toBe(1);
+		expect(worker.calls).toHaveLength(1);
+	});
+
+	it('skips the hosted session entirely while its breaker is open', async () => {
+		for (let i = 0; i < 3; i++) a2fBreaker.failure('provider_unreachable');
+		const events = await stream({ text: 'Hello there.', stream: true });
+		expect(hosted.sessions).toBe(0);
+		expect(events.map((e) => e.type)).not.toContain('degraded');
+		expect(events.find((e) => e.type === 'done').data).toMatchObject({ lane: 'selfhost', hostedFailed: 'skipped' });
+	});
+
+	it('degrades exactly as before when the variable is unset', async () => {
+		delete process.env.A2F_SELFHOST_URL;
+		const events = await stream({ text: 'Hello there.', stream: true });
+		const degraded = events.filter((e) => e.type === 'degraded');
+		expect(degraded).toHaveLength(1);
+		expect(degraded[0].data).toEqual({ stage: 'a2f', code: 'provider_unreachable', message: '14 UNAVAILABLE: no healthy upstream' });
+		const done = events.find((e) => e.type === 'done').data;
+		expect(done).not.toHaveProperty('lane');
+		expect(done.degraded).toBe('provider_unreachable');
+		expect(globalThis.fetch).not.toHaveBeenCalled();
+	});
+
+	it('does not call our worker for a line the caller asked not to animate', async () => {
+		const events = await stream({ text: 'Hello there.', stream: true, animate: false });
+		expect(worker.calls).toHaveLength(0);
+		expect(events.find((e) => e.type === 'degraded').data.code).toBe('skipped');
 	});
 });

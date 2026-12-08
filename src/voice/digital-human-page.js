@@ -258,10 +258,15 @@ function onSpeechState({ speaking, mouth }) {
 
 const MOUTH_LANES = {
 	a2f: ['ok', 'Audio2Face-3D'],
+	selfhost: ['ok', 'Audio2Face-3D (self-hosted)'],
 	amplitude: ['fallback', 'amplitude lipsync'],
 	visemes: ['fallback', 'text visemes'],
 };
+// Which Audio2Face-3D service animated the latest line: NVIDIA's hosted
+// function, or our own worker after the hosted one failed (header.source).
+let faceSource = 'a2f';
 function mouthLane(mouth) {
+	if (mouth === 'a2f') return MOUTH_LANES[faceSource];
 	return MOUTH_LANES[mouth] || null;
 }
 
@@ -655,6 +660,10 @@ function makeSink(bubble) {
 		segment: () => setStatus('Speaking…', true),
 		line: (i, type, data) => {
 			if (type === 'intent') emotionPanel.noteIntent(data.emotion);
+			if (type === 'header') {
+				faceSource = data.source === 'selfhost' ? 'selfhost' : 'a2f';
+				setLane('face', MOUTH_LANES[faceSource]);
+			}
 			if (type === 'degraded') {
 				setLane('face', [
 					'fallback',

@@ -23,6 +23,13 @@
 //   done     { timings, functionId, healedFrom, audioBytes, frameCount, degraded,
 //              emotion: { input, a2e, mean, peak, dominant, frameCount } | null }
 // Throws (with .stage = 'tts') only when no audio could be produced at all.
+//
+// With `rescue` (our own Audio2Face-3D worker, api/_lib/a2f-selfhost.js) a
+// hosted failure does not degrade at once: the line's 16 kHz audio is kept,
+// and after synthesis the whole clip goes to our worker, whose track arrives
+// as `header` { ..., source: 'selfhost' } and `frames`. `degraded` is emitted
+// only if ours fails too (with `selfhost: <code>`). `done` then also carries
+// lane ('hosted' | 'selfhost' | null), hostedFailed and timings.selfhostMs.
 
 import { synthesizeNvidiaTtsStream, STREAM_SAMPLE_RATE_HZ } from './tts-nvidia.js';
 import { openA2fSession, StreamingResampler, A2F_SAMPLE_RATE_HZ } from './a2f-nvidia.js';
@@ -43,6 +50,9 @@ const A2F_FPS = 30;
  * @param {AbortSignal} [opts.signal]     client went away: stop both upstreams
  * @param {number} [opts.ttsTimeoutMs]
  * @param {number} [opts.a2fTimeoutMs]
+ * @param {(args: { mono16k: Int16Array, durationSec: number, emotion?: object, signal?: AbortSignal }) =>
+ *   Promise<{ ok: boolean, animation?: object, code?: string, ms?: number } | null>} [opts.rescue]
+ *   our own Audio2Face-3D lane, taken when the hosted session fails or is skipped
  * @param {object} [deps] { synthesize, openSession, now } for tests
  */
 export async function streamSpeechAnimation(
@@ -56,6 +66,7 @@ export async function streamSpeechAnimation(
 		signal,
 		ttsTimeoutMs = 20_000,
 		a2fTimeoutMs = 30_000,
+		rescue = null,
 	},
 	deps = {},
 ) {
@@ -73,18 +84,26 @@ export async function streamSpeechAnimation(
 
 	let session = null;
 	let degraded = null;
+	// The hosted lane's failure. Without a rescue it is the degrade itself; with
+	// one, the browser hears about it only if our worker fails as well.
+	let hostedDown = null;
 	let frameCount = 0;
 	const emotionOn = emotion?.enabled !== false;
 	const emotionTrack = new EmotionTrackBuilder();
 	let emotionError = null;
+	let rescuedEmotion = null;
+	const all16k = rescue ? [] : null; // the line's 16 kHz audio, for our worker
 	const degrade = (code, message) => {
-		if (degraded) return;
-		degraded = {
+		if (hostedDown) return;
+		hostedDown = {
 			stage: 'a2f',
 			code: code || 'provider_error',
 			message: message || 'Audio2Face unavailable',
 		};
-		emit('degraded', degraded);
+		if (!rescue) {
+			degraded = hostedDown;
+			emit('degraded', degraded);
+		}
 		try {
 			session?.cancel();
 		} catch {}
@@ -162,12 +181,14 @@ export async function streamSpeechAnimation(
 				}
 				audioBytes += raw.length;
 				emit('audio', { seq: seq++, pcm: raw.toString('base64') });
-				if (degraded) return;
+				if (hostedDown && !all16k) return;
 				const even = raw.length - (raw.length % 2);
 				const samples = new Int16Array(
 					raw.buffer.slice(raw.byteOffset, raw.byteOffset + even),
 				);
 				const down = resampler.push(samples);
+				if (all16k) all16k.push(Int16Array.from(down));
+				if (hostedDown) return;
 				if (session) session.write(down);
 				else pending16k.push(Int16Array.from(down));
 			},
@@ -189,7 +210,7 @@ export async function streamSpeechAnimation(
 	let functionId = null;
 	let healedFrom = null;
 	const s = await sessionReady;
-	if (s && !degraded) {
+	if (s && !hostedDown) {
 		for (const chunk of pending16k) s.write(chunk);
 		s.end();
 		try {
@@ -200,6 +221,44 @@ export async function streamSpeechAnimation(
 			degrade(e?.code, e?.message);
 		}
 		timings.a2fEndMs = now() - t0;
+	}
+
+	// The hosted lane failed or was skipped: our worker animates the whole line.
+	let lane = rescue && !hostedDown ? 'hosted' : null;
+	if (rescue && hostedDown && !signal?.aborted) {
+		const total = all16k.reduce((n, c) => n + c.length, 0);
+		const mono16k = new Int16Array(total);
+		let off = 0;
+		for (const c of all16k) {
+			mono16k.set(c, off);
+			off += c.length;
+		}
+		let r = null;
+		if (total) {
+			try {
+				r = await rescue({ mono16k, durationSec: total / A2F_SAMPLE_RATE_HZ, emotion, signal });
+			} catch (e) {
+				r = { ok: false, code: e?.code || 'provider_error', message: e?.message, ms: null };
+			}
+		}
+		timings.selfhostMs = r?.ms ?? null;
+		if (r?.ok) {
+			const a = r.animation;
+			emit('header', { blendShapeNames: a.blendShapeNames, fps: a.fps || A2F_FPS, source: 'selfhost' });
+			if (timings.a2fFirstMs === null) timings.a2fFirstMs = now() - t0;
+			frameCount += a.frames.length;
+			emit('frames', { frames: a.frames });
+			if (emotionOn && a.emotion) {
+				emit('emotion', { names: a.emotion.names, frames: a.emotion.frames });
+				const { frames: emotionFrames, ...rest } = a.emotion;
+				rescuedEmotion = { ...rest, frameCount: emotionFrames.length };
+			}
+			timings.a2fEndMs = now() - t0;
+			lane = 'selfhost';
+		} else {
+			degraded = { ...hostedDown, selfhost: r?.code || 'no_audio' };
+			emit('degraded', degraded);
+		}
 	}
 	timings.totalMs = now() - t0;
 
@@ -212,8 +271,9 @@ export async function streamSpeechAnimation(
 		audioSeconds: audioBytes / 2 / STREAM_SAMPLE_RATE_HZ,
 		frameCount,
 		degraded: degraded ? degraded.code : null,
-		emotion: emotionOn ? emotionTrack.summary() : null,
+		emotion: emotionOn ? (rescuedEmotion ?? emotionTrack.summary()) : null,
 		...(emotionError ? { emotionError } : {}),
+		...(rescue ? { lane, hostedFailed: hostedDown ? hostedDown.code : null } : {}),
 	};
 	emit('done', summary);
 	return summary;

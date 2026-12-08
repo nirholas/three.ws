@@ -203,6 +203,13 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 	// amplitude) instead of waiting on a service that keeps failing.
 	const useA2f = animate && a2fBreaker.allow();
 	const skippedByBreaker = animate && !useA2f;
+	// Our own worker animates the line when the hosted lane fails or is
+	// skipped; absent when A2F_SELFHOST_URL is unset.
+	const startedAt = Date.now();
+	const rescue =
+		animate && a2fSelfhostConfigured()
+			? (args) => rescueWithSelfhost({ ...args, timeoutMs: selfhostBudgetMs(startedAt) })
+			: null;
 	const send = (type, data) => {
 		if (type === 'degraded' && skippedByBreaker) {
 			return write('degraded', {
@@ -213,8 +220,10 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 			});
 		}
 		if (type === 'done' && useA2f) {
-			if (!data.degraded) a2fBreaker.success();
-			else if (isServiceFailure(data.degraded)) a2fBreaker.failure(data.degraded);
+			// The hosted lane's own outcome, even when our worker rescued the line.
+			const hostedCode = rescue ? data.hostedFailed : data.degraded;
+			if (!hostedCode) a2fBreaker.success();
+			else if (isServiceFailure(hostedCode)) a2fBreaker.failure(hostedCode);
 		}
 		return write(type, data);
 	};
@@ -230,6 +239,7 @@ async function streamLine(req, res, { text, voice, language, animate, emotion })
 			signal: abort.signal,
 			ttsTimeoutMs: TTS_TIMEOUT_MS,
 			a2fTimeoutMs: A2F_TIMEOUT_MS,
+			rescue,
 		});
 	} catch (e) {
 		if (!abort.signal.aborted) {
