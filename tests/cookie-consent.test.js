@@ -13,6 +13,7 @@ import {
 	applyToPosthog,
 	isFramed,
 	shouldAskUnprompted,
+	isKioskPage,
 	whenBodyReady,
 } from '../src/shared/cookie-consent.js';
 
@@ -164,6 +165,23 @@ describe('embedded pages never ask', () => {
 		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: false, framed: false })).toBe(false);
 		expect(shouldAskUnprompted({ status: 'granted', hasAnalytics: true, framed: false })).toBe(false);
 		expect(shouldAskUnprompted({ status: 'denied', hasAnalytics: true, framed: false })).toBe(false);
+	});
+
+	// The booth digital human (/audio2face?kiosk=1) opened the banner over its
+	// big talk button, so a visitor's press landed on the banner and the avatar
+	// never heard them (found by the 30-minute kiosk soak, 2026-12-08). A kiosk
+	// is an unattended shared screen: no passer-by can consent for the device.
+	it('detects a page running as an unattended kiosk', () => {
+		expect(isKioskPage({ search: '?kiosk=1' })).toBe(true);
+		expect(isKioskPage({ search: '?avatar=/a.glb&kiosk=1&key=abc' })).toBe(true);
+		expect(isKioskPage({ search: '?kiosk=0' })).toBe(false);
+		expect(isKioskPage({ search: '' })).toBe(false);
+		expect(isKioskPage(undefined)).toBe(false);
+	});
+
+	it('never asks unprompted on a kiosk, even on its first visit', () => {
+		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: true, framed: false, kiosk: true })).toBe(false);
+		expect(shouldAskUnprompted({ status: 'unset', hasAnalytics: true, framed: false, kiosk: false })).toBe(true);
 	});
 });
 

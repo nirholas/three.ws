@@ -94,14 +94,28 @@ export function isFramed(win) {
 }
 
 /**
+ * True when this page runs as an unattended kiosk (?kiosk=1, e.g. the booth
+ * digital human on /audio2face). Nobody standing at a shared screen can consent
+ * for the device, and a banner there covers the controls visitors walk up to.
+ */
+export function isKioskPage(loc) {
+	try {
+		return new URLSearchParams(loc?.search || '').get('kiosk') === '1';
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Whether to open the banner without being asked. Only a top-level page that
  * runs analytics asks, and only on a first visit. Embeds (/forge/embed, the
  * avatar and walk viewers) live inside other people's sites: a banner there
  * covers the customer's content, and consent given in a partitioned iframe is
  * not consent to three.ws, so they stay silent and analytics never starts.
+ * Kiosks stay silent for the same reason (see isKioskPage).
  */
-export function shouldAskUnprompted({ status, hasAnalytics, framed }) {
-	return status === 'unset' && Boolean(hasAnalytics) && !framed;
+export function shouldAskUnprompted({ status, hasAnalytics, framed, kiosk = false }) {
+	return status === 'unset' && Boolean(hasAnalytics) && !framed && !kiosk;
 }
 
 function isPosthogKey(name) {
@@ -303,7 +317,14 @@ function boot() {
 
 	// Only top-level pages that actually run analytics (the PostHog stub is
 	// present) ask unprompted. Other pages still get the footer "Cookie settings".
-	if (shouldAskUnprompted({ status: initial.status, hasAnalytics: Boolean(window.posthog), framed: isFramed(window) })) {
+	if (
+		shouldAskUnprompted({
+			status: initial.status,
+			hasAnalytics: Boolean(window.posthog),
+			framed: isFramed(window),
+			kiosk: isKioskPage(window.location),
+		})
+	) {
 		whenBodyReady(document, () => ensureBanner().open());
 	}
 }
