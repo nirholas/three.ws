@@ -25,6 +25,7 @@ import {
 	createDigitalHumanClient,
 	withDrill,
 	DIGITAL_HUMAN_LLM,
+	DIGITAL_HUMAN_PERSONA,
 	parseDrill,
 	runTurn,
 	LaneHealth,
@@ -50,11 +51,6 @@ const DRILL = parseDrill(params.get('drill'));
 // If it fails before a token, the default chain answers (runTurn). ?llm=default
 // turns the pin off.
 const DEMO_LLM = params.get('llm') === 'default' ? null : DIGITAL_HUMAN_LLM;
-
-const PERSONA =
-	'You are the three.ws digital human: a friendly 3D avatar whose voice is NVIDIA Magpie TTS and whose face is animated live by NVIDIA Audio2Face-3D. ' +
-	'You are talking out loud with a visitor, so answer in one to three short spoken sentences. No markdown, no lists, no emoji, no URLs. ' +
-	'If asked how you work: the visitor speech is transcribed by NVIDIA Riva ASR, a language model writes your reply, each sentence is voiced by Magpie while the next is still being written, and Audio2Face turns that audio into ARKit blendshapes on this avatar in real time.';
 
 // needsFace: only said while the face lane is on Audio2Face, so the kiosk never
 // claims an animation the visitor is not seeing.
@@ -775,7 +771,7 @@ async function converse({
 			text,
 			say,
 			history: conversation.slice(-12),
-			systemPrompt: PERSONA,
+			systemPrompt: DIGITAL_HUMAN_PERSONA,
 			voice: $('voice').value,
 			llm: DEMO_LLM,
 			health,

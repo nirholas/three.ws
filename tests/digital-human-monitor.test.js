@@ -10,7 +10,7 @@ import {
 	questionAudio,
 	MONITOR_THRESHOLDS,
 } from '../api/_lib/digital-human-monitor.js';
-import { DIGITAL_HUMAN_LLM } from '../src/voice/digital-human-pipeline.js';
+import { DIGITAL_HUMAN_LLM, DIGITAL_HUMAN_PERSONA } from '../src/voice/digital-human-pipeline.js';
 
 const healthyTurn = (over = {}) => ({
 	transcript: 'what can you do',
@@ -136,6 +136,26 @@ describe('runDigitalHumanCheck', () => {
 		expect(seen[0].headers).toMatchObject({ origin: 'https://three.ws', 'x-kiosk-key': 'booth-key' });
 		expect(out.failedStage).toBe('asr');
 		expect(classifyRun(out).failed).toBe('asr');
+	});
+
+	it("asks the model with the page's own persona, which knows how speech recognition spells Audio2Face", async () => {
+		// The monitor's bare prompt let the model hear "audio two face" (Riva's
+		// spelling of the product) as a music act on 2026-12-08; the page and
+		// the monitor now share one persona, so the hourly run hears what a
+		// visitor hears.
+		let chatBody = null;
+		const fetch = async (url, init) => {
+			if (url.includes('/api/asr'))
+				return new Response(JSON.stringify({ text: 'In one sentence, what does audio two face do?' }), { headers: { 'content-type': 'application/json' } });
+			if (url.includes('/api/chat')) {
+				chatBody = JSON.parse(init.body);
+				return new Response(JSON.stringify({ error: 'stop_here' }), { status: 503, headers: { 'content-type': 'application/json' } });
+			}
+			return new Response('{}', { status: 503, headers: { 'content-type': 'application/json' } });
+		};
+		await runDigitalHumanCheck({ origin: 'https://three.ws', fetch });
+		expect(chatBody.system_prompt).toBe(DIGITAL_HUMAN_PERSONA);
+		expect(DIGITAL_HUMAN_PERSONA).toMatch(/audio two face/i);
 	});
 
 	it('gives up on a hung turn at its timeout instead of hanging the cron', async () => {

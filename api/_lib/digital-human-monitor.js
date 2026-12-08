@@ -14,6 +14,7 @@ import {
 	createDigitalHumanClient,
 	runTurn,
 	DIGITAL_HUMAN_LLM,
+	DIGITAL_HUMAN_PERSONA,
 } from '../../src/voice/digital-human-pipeline.js';
 
 // The thresholds the monitor alerts on. Step 0 of order 866 measured first audio
@@ -40,9 +41,6 @@ const HISTORY = 24;
 // every 6 h until a run gets through, and warn only if it happens twice running.
 const RATE_CODES = new Set(['rate_limited', 'http_429', 'too_many_requests']);
 const BACKOFF_MAX_H = 6;
-
-export const MONITOR_SYSTEM_PROMPT =
-	'You are the three.ws digital human talking out loud with a visitor. Answer in one to three short spoken sentences. No markdown, no lists, no emoji, no URLs.';
 
 let fixture = null;
 /** The recorded question, 16 kHz mono WAV, shipped in the container under data/. */
@@ -75,7 +73,7 @@ export async function runDigitalHumanCheck({
 		return await runTurn({
 			client,
 			audio,
-			systemPrompt: MONITOR_SYSTEM_PROMPT,
+			systemPrompt: DIGITAL_HUMAN_PERSONA,
 			llm: DIGITAL_HUMAN_LLM,
 			sink: {},
 			signal: ctrl.signal,
