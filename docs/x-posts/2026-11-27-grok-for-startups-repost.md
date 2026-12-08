@@ -137,6 +137,61 @@ Post order on the day: delete the 2026-11-25 thread, publish the companion artic
 >
 > @grok, what should we build next?
 
+## The companion X Article (post 12 quotes it)
+
+Publish it from @trythreews before the thread, then paste its link over `ARTICLE_URL` in post 12. Cover: `article-starter.png`. Each section's image is named in brackets; upload it there and drop the bracket line. Every figure is in "Sources" below. It tags no one.
+
+**Title:** Everything else we built on Grok
+
+xAI approved three.ws for Grok for Startups. The thread covers the headline work. This is the rest: what you can build on it today, and how we know it works.
+
+**Grok and 3D in your own app** [image: `article-starter.png`]
+
+Fork the Grok 3D starter: chat on the left, a lit 3D stage on the right. It is one Node server, one page and one dependency, and your keys stay on the server. Bring your own xAI key and a free three.ws key.
+
+We ran it live on grok-4.7. Asked for "a white two-stage rocket standing upright on a launch pad", Grok searched the catalog, generated the model and polled the job, and the rocket was ready at 483 seconds. Then "make it stainless steel": Grok edited that same model instead of starting over, ready at 720 seconds.
+
+https://github.com/nirholas/three.ws/tree/main/satellites/grok-3d-starter
+
+**Four Grok Bot tasks, timed on production** [image: `article-templates.png`]
+
+Paste one into Grok Bot as it stands. `npx three-ws setup --client grok-bot` fills in the connector fields, copies the URL and runs a live check.
+
+- Home-office scene kit: catalog only, nothing generated. 3.0 seconds.
+- Game-jam prop pack, every Monday: three props from the catalog and one generated. 194.0 seconds.
+- Product photo to 3D: the model, two views and a shape check. 301.6 seconds.
+- A rigged mascot avatar: generation plus rigging, under eight minutes. 455.4 seconds.
+
+https://three.ws/grok?utm_source=x&utm_campaign=grok-startups&utm_content=article#build
+
+**three.ws can wake your Grok Bot** [image: `article-wake.png`]
+
+A Grok Bot routine can start from a webhook. Point a three.ws webhook at it and Grok Bot gets to work the moment something happens on your account: an agent run finishes, a model is forged, an approval is waiting. The event reaches the run as context, so an instruction like "If it is approval.needed, summarize what the agent wants to do and message me" just works.
+
+Deliveries follow Standard Webhooks with HMAC-SHA256 signatures, make up to eight attempts over about twelve hours, and every one shows up in your delivery log. The routine's key is stored encrypted and never shown again.
+
+**360 in, a 3D scene out** [image: `article-360.png`]
+
+Five tools on the Grok connector, free with an account. Give Grok a 360 video and it returns a Gaussian splat, a scene you can walk through. Give it one 360 photo and it returns a depth shell GLB in real metres with the camera at the centre, plus a point cloud. Three more tools follow each job and find past captures.
+
+**Your agents can think with Grok** [image: `article-brain.png`]
+
+Add your own xAI key once and every agent you own can answer on Grok 4.7: in 3D avatar chat, in the embeds on your own site, and in the brain playground. It is billed to your key, not ours. Follow-up turns reuse xAI's prompt cache, so the input tokens it already holds cost $0.50 per million instead of $2.00. When xAI retired Grok Build 0.1, agents set to it moved to Grok 4.7 on their own.
+
+**How Grok does on our real jobs** (no image)
+
+We graded Grok on 50 real inputs for each of five jobs three.ws runs on a model today: writing Forge prompts, calling agent tools, agent chat, replies on X and writing agent specs. Grok 4.7 passed 100% on four of them and 96% on X replies. Grok 4.3 with reasoning off passed between 96% and 100% and answered far faster. Pass rates with confidence intervals, latency and cost per 1,000 calls for every job:
+
+https://three.ws/docs/evals/grok-4-7-on-three-ws?utm_source=x&utm_campaign=grok-startups&utm_content=article
+
+**A connector whose uptime is public** [image: `article-uptime.png`]
+
+Every five minutes we connect to the Grok connector the way Grok does: initialize, list the tools, call one, and check sign-in. Over the last seven days 754 of 764 checks passed, with a median handshake of 154 ms and a median tool call of 42 ms. The live numbers are public.
+
+https://three.ws/status?utm_source=x&utm_campaign=grok-startups&utm_content=article
+
+Ask Grok for anything in 3D and see what comes back.
+
 ## Sources for the new work (thread posts 5, 7 and 9, and the article)
 
 - **Post 5 (launch stack):** [api/_lib/anatomy/featured/launch-stack.js](../../api/_lib/anatomy/featured/launch-stack.js): 29 parts, 10 tour steps, 33 booster engines, 6 upper-stage engines, hot staging, boostback, the tower catch, heat shield and two forward plus two aft flaps. Sources page and audit: [docs/anatomy/rocket-engines-sources.md](../anatomy/rocket-engines-sources.md); `tests/anatomy-featured.test.js` fails if a number is unsourced. Live id `d72da3e9-8aae-47cd-a96c-45ccd33bf1a0` (200 on 2026-12-08). The post names no vehicle or company, matching the cutaway, which carries no logos or trade dress.
@@ -146,6 +201,7 @@ Post order on the day: delete the 2026-11-25 thread, publish the companion artic
 - **Article, webhooks that wake Grok Bot:** [pages/grok.html](../../pages/grok.html) "Let three.ws wake your Grok Bot" and [api/_lib/webhook-dispatch.js](../../api/_lib/webhook-dispatch.js) (encrypted bearer token on each delivery, signature headers, retries, delivery log); changelog 2026-11-04.
 - **Article, 360 capture:** [api/_mcp-studio/pano-tools.js](../../api/_mcp-studio/pano-tools.js): `pano_capture_start` (360 footage to a Gaussian splat), `pano_scene_create` (one 360 photo to a metric depth shell GLB with the camera at the origin, plus a PLY point cloud), and the `pano_capture_status`, `pano_capture_list`, `pano_scene_status` tools, on `/api/mcp-studio` and `/api/mcp-grok` for signed-in accounts. Through the xAI API they need the schema fix `a99f32c10`, which is live: step 0.2 printed `rejected: []` on 2026-12-08.
 - **Article, agents on your own xAI key:** [api/_lib/agent-grok-key.js](../../api/_lib/agent-grok-key.js) (an owner's saved xAI key bills that owner's agents), the provider keys panel on `/dashboard/account`, and the 2026-11-21 changelog entries "Grok conversations reuse xAI's prompt cache" and "Agents set to Grok Build 0.1 now answer on Grok 4.7". The post promises nothing on our key: production carries no platform xAI key by owner decision.
+- **Article, Grok evals:** [docs/evals/grok-4-7-on-three-ws.md](../evals/grok-4-7-on-three-ws.md) (order 456, measured 2026-11-27): pass rates on 50 inputs per task, Grok 4.7 then Grok 4.3 with reasoning off: Forge director 100% and 100%, agent tools 100% and 96%, agent chat 100% and 98%, X replies 96% and 96%, agent spec 100% and 100%; Grok 4.3 director p95 2.4 s against 54.9 s. The pairwise judge has not run yet, so the article quotes graded pass rates only and recommends no route.
 - **Article, connector uptime:** `https://three.ws/api/status/mcp`, the Grok server's `windows.7d` (`passed`, `probes`, `handshakeP50Ms`); 754 of 764 and 154 ms on 2026-12-08, matching [src/live.json](../../public/x-media/grok-startups-repost/src/live.json) and `article-uptime.png`. Refresh both on posting day by re-running the card script. Probe: [api/_lib/mcp-probe.js](../../api/_lib/mcp-probe.js), every 5 minutes from `api/cron/mcp-probe.js`.
 - **Post 9 (Ask @grok):** the 2026-11-20 changelog entry "Ask @grok about any model, avatar or machine, straight from its page" ([src/model-page.js](../../src/model-page.js), [src/avatar-page.js](../../src/avatar-page.js), [src/forge.js](../../src/forge.js)).
 - **Models on cards 2, 3 and 9:** made through `/api/mcp-grok` exactly as Grok calls it (`forge_free`, `refine_model` "make it chrome", `forge_avatar` plus `rig_mesh`, `look_at_model`), recorded in [public/x-media/grok-startups-repost/src/models.json](../../public/x-media/grok-startups-repost/src/models.json) by `node scripts/grok-startups-post-models.mjs --set repost`. The prompts describe the objects generically (an electric sports car, an electric pickup, a humanoid robot) and name no company or product.
@@ -160,7 +216,7 @@ Post order on the day: delete the 2026-11-25 thread, publish the companion artic
 - **Posts 6 and 8:** order 451's schema fix `a99f32c10` is in production revision `0759dcbb3` (`/api/version`), and step 0.2 prints `rejected: []`. [grok-fix-PROGRESS.md](../../prompts/finish/_context/grok-fix-PROGRESS.md) records order 458: all six examples PASS live (Python, Node and curl also against production with no override), and Grok Build 1.0.92 ran a headless model turn with the plugin. No sentence in post 8 is contradicted; the cards were rendered with `--smoke-passed`.
 - **Post 7:** [integrations/grok/three-ws/](../../integrations/grok/three-ws/README.md) has the `make-3d`, `rig`, `embed` and `three-ws-init` commands and the `3d-art-director` agent; `integrations/cursor/three-ws/commands` has `make-3d`, `rig` and `embed`.
 - **Post 9:** the production `/forge` bundle imports the share module that carries the `Ask @grok` action, and the live model page `/m/0007decd-32cf-4a5e-b954-fe66fd18177d` carries `"@type":"3DModel"` JSON-LD, so the "structured data" clause stays.
-- **Links:** every URL in posts 4 to 9 returned 200.
+- **Links:** every URL in posts 4 to 9 returned 200, and so did the article's four links (the starter on GitHub, `/grok#build`, the eval page and `/status`).
 
 ## Held back until the production xAI key is on
 
