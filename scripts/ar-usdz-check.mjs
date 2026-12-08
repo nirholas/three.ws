@@ -60,12 +60,15 @@ if (!AVATARS.length) {
 }
 
 /** Read the blob behind an object URL back into the runner, base64 encoded. */
-const READ_BLOB = `async (src) => {
+// A real function, not a source string: Playwright treats a string as an
+// expression, so a function written as a string is returned (as undefined)
+// instead of being called with the blob URL.
+async function READ_BLOB(src) {
 	const buf = new Uint8Array(await (await fetch(src)).arrayBuffer());
 	let s = '';
 	for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
 	return btoa(s);
-}`;
+}
 
 async function runAvatar(browser, { glbUrl, slug }) {
 	const url = `${BASE}/ar/view?src=${encodeURIComponent(glbUrl)}`;
