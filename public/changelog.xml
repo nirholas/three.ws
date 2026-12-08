@@ -471,6 +471,14 @@
 			<description>/forged used to load the newest 100 props and stop, so most of the gallery could not be reached, and every card downloaded a full 3D model. It now pages through all of them as you scroll, with search, sort and category chips answered by the server and kept in the address bar so a filtered view can be shared. Cards show a small rendered image and only fall back to 3D when it is missing. The end of the list, a page that fails to load and a model that will not open each have their own message and a way forward. On a model's page you can now report a comment, and its author is told when reports have hidden it.</description>
 		</item>
 		<item>
+			<title>The Audio2Face digital human answers sooner, heals itself and runs a booth on its own</title>
+			<link>https://three.ws/audio2face</link>
+			<guid isPermaLink="false">2026-12-08:The Audio2Face digital human answers sooner, heals itself and runs a booth on its own</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>On /audio2face the avatar now starts speaking a median 2.4 seconds after you stop talking, down from 4.2, and the slowest turns fell from 13 seconds to 6 (20 live turns each). The demo now uses Nemotron 3.5 Lightning, the model that reaches its first word fastest, and starts each next sentence the moment the last one's audio is ready. Four lights (Ears, Brain, Voice, Face) show which service is answering; when one fails, the next one takes over in the same turn and the light says so, instead of the avatar going quiet. Open it with ?kiosk=1 for an unattended booth: tap once for fullscreen, a big hold-to-talk button, short invitations when nobody is talking, a fresh start after 75 seconds of quiet, and the avatar kept on the device so a dropped connection does not blank the screen. Press L for a live latency readout per stage.</description>
+		</item>
+		<item>
 			<title>The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules</title>
 			<link>https://three.ws/docs/mcp</link>
 			<guid isPermaLink="false">2026-12-08:The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules</guid>
