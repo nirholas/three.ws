@@ -15,6 +15,8 @@
 
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ml_dsa87 } from '@noble/post-quantum/ml-dsa.js';
 import { env } from './env.js';
 import {
@@ -28,7 +30,11 @@ import {
 	evaluatePqCosign,
 } from '../../src/shared/pq-cosign.js';
 
-const PUBLISHED = JSON.parse(readFileSync(new URL('../../data/pq-attest-keys.json', import.meta.url), 'utf8'));
+// A filesystem path, not a `new URL(...)`: under a jsdom test environment the
+// global URL is jsdom's, which readFileSync rejects as "not of scheme file".
+const PUBLISHED = JSON.parse(
+	readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../data/pq-attest-keys.json'), 'utf8'),
+);
 
 let cached; // undefined = not loaded; null = no key configured; object = signer
 let cachedSeedText;
