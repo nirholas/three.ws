@@ -26,6 +26,9 @@
  *   PATCH /api/forge-creation?id=<uuid>  { tags: string[] } → { tags, generatedTags }
  *   PATCH /api/forge-creation?id=<uuid>  { visibility } → { visibility }
  *     ('public' needs a signed-in account; 401 sign_in_required otherwise)
+ *   PATCH /api/forge-creation?id=<uuid>  { title } → { title }
+ *     (up to 120 characters; "" or null goes back to the prompt-derived name;
+ *     422 rejected when the name fails the slur filter or the text check)
  *
  * Owner credentials (any one is enough, issue #639):
  *   x-forge-client        the browser id the model was forged under
@@ -65,8 +68,12 @@ import {
 	forgeStoreEnabled,
 	isCreationOwner,
 	setCreationVisibility,
+	setCreationTitle,
 	CREATION_VISIBILITIES,
 } from './_lib/forge-store.js';
+import { MAX_CREATION_TITLE, normalizeCreationTitle } from './_lib/creation-title.js';
+import { containsHateSlur } from './_lib/display-name-safety.js';
+import { screenText } from './_lib/content-safety.js';
 import { setOwnerTags } from './_lib/creation-descriptions.js';
 import { MAX_TAGS } from './_lib/creation-tags.js';
 import { ownerCredentials } from './_lib/forge-owner-credentials.js';
@@ -128,6 +135,32 @@ export default wrap(async (req, res) => {
 				});
 			}
 			return json(res, 503, { error: 'update_failed', message: 'Could not change visibility right now. Nothing changed; try again shortly.' });
+		}
+		if (body && Object.prototype.hasOwnProperty.call(body, 'title')) {
+			const parsed = normalizeCreationTitle(body.title);
+			if (!parsed.ok) {
+				return json(res, 400, { error: 'invalid_title', message: `A name is text of at most ${MAX_CREATION_TITLE} characters. Send an empty name to go back to the prompt.` });
+			}
+			// Ownership first, with the same answer for "missing" and "not yours":
+			// a stranger learns nothing and never spends a text-check call.
+			if (!(await isCreationOwner({ id, ...creds }))) {
+				return json(res, 404, { error: 'not_found', message: 'Only the creator of this model can rename it.' });
+			}
+			if (parsed.title) {
+				// The name heads the public model page and its link preview, so it
+				// passes the same checks as a comment. A text classifier that is not
+				// configured or does not answer is not a verdict.
+				const screen = containsHateSlur(parsed.title) ? { flagged: true } : await screenText(parsed.title).catch(() => null);
+				if (screen?.flagged) {
+					return json(res, 422, { error: 'rejected', message: 'That name did not pass the content check. Choose a different name.' });
+				}
+			}
+			const out = await setCreationTitle({ id, ...creds, title: parsed.title });
+			if (out.outcome === 'updated') return json(res, 200, { title: out.title });
+			if (out.outcome === 'not_found') {
+				return json(res, 404, { error: 'not_found', message: 'Only the creator of this model can rename it.' });
+			}
+			return json(res, 503, { error: 'update_failed', message: 'Could not rename it right now. Nothing changed; try again shortly.' });
 		}
 		const owner = await isCreationOwner({ id, ...creds });
 		if (!owner) {
