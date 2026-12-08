@@ -715,6 +715,10 @@ if (wantReport) {
 	lines.push('');
 	lines.push(formatLoadNote(loadAtStart, coreCount));
 	lines.push('');
+	// Which server answered decides what a finding means (live site, or this
+	// working tree through a local Vite), so the report names it.
+	lines.push(`**Target:** \`${base}\`.`);
+	lines.push('');
 	lines.push(`**Result:** ${failing.length === 0 ? '✅ all routes clean' : `❌ ${failing.length} route(s) with errors`}. ${grandErrors} total error(s).`);
 	lines.push('');
 	// Say out loud how much of the result came from the serial re-run. A sweep
