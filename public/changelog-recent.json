@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T09:03:44.712Z",
+	"generated_at": "2026-12-08T09:06:34.729Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5024,
+	"total": 5025,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -97,6 +97,17 @@
 			"link": "/simready/props",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Avatar eyes hold up from every angle, and avatars with hundreds of expressions render on WebGPU",
+			"summary": "The eye shading that gives avatars a real iris under a clear cornea was checked on a real graphics card on both renderers, for the default, parametric and MHR avatars. Seen from the side, the white of the eye next to the iris no longer picks up a grey smear: it stays clean as the iris shifts. The shading costs nothing measurable, under 1% of frame time on WebGL2 and on WebGPU. Avatars with more than 256 facial expressions, such as the parametric template, used to fail to draw on the WebGPU renderer and now render normally.",
+			"link": "/docs/realism/eyes",
+			"tags": [
+				"fix",
+				"improvement"
 			]
 		},
 		{
@@ -1547,16 +1558,6 @@
 			"title": "Office Files to Factory Twin: Spreadsheet, Slides and PDF to 3D",
 			"summary": "Drop the hall plan as PowerPoint, PDF or an image and the machine list as Excel or CSV. Get a placed 3D factory twin, an optimized layout with a before and after travel metric, a simulated shift with bottleneck heat, and an OpenUSD or GLB export.",
 			"link": "/twin/new",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-02",
-			"type": "launch",
-			"title": "OpenUSD viewer",
-			"summary": "Open any OpenUSD stage in the browser with the real OpenUSD engine: layer stack, references, payloads, variant switching, measuring, USDZ and GLB export and usdchecker validation.",
-			"link": "/usd",
 			"tags": [
 				"launch"
 			]
