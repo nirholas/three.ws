@@ -48,7 +48,11 @@
 		"cloud",
 		"config",
 		"auth",
-		"command_line"
+		"command_line",
+		"recorder",
+		"logger",
+		"system_log",
+		"downloader"
 	],
 	"deniedServices": [
 		"homeassistant.restart",
@@ -56,7 +60,11 @@
 		"homeassistant.check_config",
 		"homeassistant.reload_all",
 		"homeassistant.reload_core_config",
-		"persistent_notification.create"
+		"homeassistant.reload_config_entry",
+		"homeassistant.reload_custom_templates",
+		"homeassistant.set_location",
+		"persistent_notification.create",
+		"notify.persistent_notification"
 	],
 	"limits": {
 		"maxFrameBytes": 4194304,

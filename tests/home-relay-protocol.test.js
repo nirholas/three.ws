@@ -126,6 +126,36 @@ describe('what the platform may send into a house', () => {
 		}
 	});
 
+	it('refuses the admin services that wipe history, rewrite logging, write host files or move the instance', () => {
+		// Each of these administers the install rather than a device, which is
+		// the line DENIED_SERVICE_DOMAINS draws: recorder.purge deletes the
+		// home's history, downloader.download_file writes any URL to the host's
+		// disk, and notify.persistent_notification is the same UI injection as
+		// the already-refused persistent_notification.create.
+		const adminCalls = [
+			['recorder', 'purge'],
+			['recorder', 'purge_entities'],
+			['recorder', 'disable'],
+			['logger', 'set_level'],
+			['logger', 'set_default_level'],
+			['system_log', 'clear'],
+			['system_log', 'write'],
+			['downloader', 'download_file'],
+			['homeassistant', 'set_location'],
+			['homeassistant', 'reload_config_entry'],
+			['homeassistant', 'reload_custom_templates'],
+			['notify', 'persistent_notification'],
+		];
+		for (const [domain, service] of adminCalls) {
+			const verdict = checkOutbound({ type: 'call_service', domain, service });
+			expect(verdict.allowed, `${domain}.${service} must be refused`).toBe(false);
+			expect(verdict.code).toBe(CODE.NOT_ALLOWED);
+		}
+		// The neighbours on the same domains stay usable.
+		expect(checkOutbound({ type: 'call_service', domain: 'homeassistant', service: 'turn_on' }).allowed).toBe(true);
+		expect(checkOutbound({ type: 'call_service', domain: 'notify', service: 'mobile_app_phone' }).allowed).toBe(true);
+	});
+
 	it('refuses a call_service that is missing its target verb', () => {
 		expect(checkOutbound({ type: 'call_service', domain: 'light' }).code).toBe(CODE.MALFORMED);
 		expect(checkOutbound({ type: 'call_service', service: 'turn_on' }).code).toBe(CODE.MALFORMED);

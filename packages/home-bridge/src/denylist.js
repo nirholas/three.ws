@@ -18,6 +18,13 @@ export const DENIED_SERVICE_DOMAINS = Object.freeze([
 	'config',
 	'auth',
 	'command_line',
+	// The recorder database is the home's history; purge and disable destroy it.
+	'recorder',
+	// Log levels and the system log are how an owner audits what happened.
+	'logger',
+	'system_log',
+	// download_file writes any URL to the host's disk.
+	'downloader',
 ]);
 
 /** Individual services on otherwise legitimate domains that restart, stop or reconfigure the instance. */
@@ -27,7 +34,12 @@ export const DENIED_SERVICES = Object.freeze([
 	'homeassistant.check_config',
 	'homeassistant.reload_all',
 	'homeassistant.reload_core_config',
+	'homeassistant.reload_config_entry',
+	'homeassistant.reload_custom_templates',
+	'homeassistant.set_location',
 	'persistent_notification.create',
+	// The notify-platform route to the same persistent notification.
+	'notify.persistent_notification',
 ]);
 
 const DENIED_DOMAIN_SET = new Set(DENIED_SERVICE_DOMAINS);

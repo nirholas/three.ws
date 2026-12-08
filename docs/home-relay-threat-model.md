@@ -83,10 +83,14 @@ platform caller can send only the enumerated outbound types, and:
   registry changed, and the full contents of all four registries are already readable through the
   `config/*_registry/list` calls on the same list.
 - `call_service` is refused outright for `shell_command`, `python_script`, `hassio`, `supervisor`,
-  `backup`, `update`, `cloud`, `config`, `auth` and `command_line`, plus the named services that
-  survive a permitted domain: `homeassistant.restart`, `homeassistant.stop`,
-  `homeassistant.check_config`, `homeassistant.reload_all`, `homeassistant.reload_core_config`,
-  `persistent_notification.create`.
+  `backup`, `update`, `cloud`, `config`, `auth`, `command_line`, `recorder` (purge and disable
+  destroy the home's history), `logger` and `system_log` (how an owner audits what happened) and
+  `downloader` (writes any URL to the host's disk), plus the named services that survive a
+  permitted domain: `homeassistant.restart`, `homeassistant.stop`, `homeassistant.check_config`,
+  `homeassistant.reload_all`, `homeassistant.reload_core_config`,
+  `homeassistant.reload_config_entry`, `homeassistant.reload_custom_templates`,
+  `homeassistant.set_location`, `persistent_notification.create`, and
+  `notify.persistent_notification` (the notify-platform route to the same notification).
 - Only `result`, `event` and `pong` come back out of a house.
 
 Rate limits are per install and cover both frame rate and actuation rate (40 outbound frames per
