@@ -18,7 +18,7 @@
  * Only the network boundary is stubbed: the outbound fetch, plus the modules
  * that wrap a cloud SDK call or a database write (auth, the creation store, the
  * Vertex client, the Livepeer client, image persistence, the shared rate and
- * cooldown stores).
+ * cooldown stores, and the SSRF guard's read of the DNS-less cdn.test host).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -85,6 +85,34 @@ vi.mock('../../api/_lib/image-persist.js', async (importOriginal) => {
 		return `https://cdn.test/protected-${persisted.calls}.png`;
 	};
 	return { ...real, persistImageBytes: next, persistImageBase64: next };
+});
+
+// Persisted images live on cdn.test, which has no DNS. The SSRF guard resolves
+// the host before it fetches, so the turnaround-view vetting step
+// (api/_lib/forge-views.js) reads them here instead: a real PNG of one subject
+// on a white backdrop, the same picture for the photo and both painted views,
+// so every view passes the subject check. Every other host goes to the real guard.
+vi.mock('../../api/_lib/ssrf-guard.js', async (importOriginal) => {
+	const real = await importOriginal();
+	let png;
+	const subjectPng = async () => {
+		if (png) return png;
+		const { default: sharp } = await import('sharp');
+		const side = 256;
+		const raw = Buffer.alloc(side * side * 3, 255);
+		for (let y = 64; y < 192; y++) {
+			for (let x = 64; x < 192; x++) raw.set([200, 40, 40], (y * side + x) * 3);
+		}
+		png = await sharp(raw, { raw: { width: side, height: side, channels: 3 } }).png().toBuffer();
+		return png;
+	};
+	return {
+		...real,
+		fetchSafePublicUrl: async (input, init, opts) => {
+			if (new URL(String(input)).hostname !== 'cdn.test') return real.fetchSafePublicUrl(input, init, opts);
+			return new Response(await subjectPng(), { status: 200, headers: { 'content-type': 'image/png' } });
+		},
+	};
 });
 
 // The Vertex image client wraps the Google Cloud SDK. Each call is recorded in
