@@ -522,10 +522,22 @@ not restart the five-ask thread. It keeps to the catalog, tells her the test log
 so she does not have to ask twice, and leaves the Showcase question out for the reason given
 under "Sent, 2026-11-27". The credentials are not in the email: send them only if she asks.
 
-Send as a reply-all from support@three.ws on Jiyeon's 2026-11-25 message:
+How to send it (checked against a PDF of the thread the owner exported on 2026-12-07):
+
+- **Reply to our own 2026-11-27 reply** in the support@three.ws Sent folder, not to Jiyeon's
+  2026-11-25 message. Jiyeon's message quotes only the older history (Sept 4, Sept 14,
+  Oct 25, Cassandra's Nov 24 forward), so a reply to it would leave our answer out of the
+  quoted text and make her look for it. Replying to ours quotes the full exchange.
+- **Recipients:** To `inceptionprogram@nvidia.com`, Cc
+  `AppPublishingRequests@exchange.nvidia.com`. Jiyeon writes from the shared Inception
+  mailbox, not from a personal address, so App Publishing only sees the message if it is on
+  cc. Address her by name anyway: the shared mailbox is signed by different people
+  (Cassandra, Jiyeon).
+- Before sending, confirm the 2026-11-27 reply is really in Sent. The exported PDF is a
+  print of Jiyeon's message, so it cannot show later mail.
 
 ```text
-Subject: Re: (keep the existing thread subject)
+Subject: Re: three.ws (Inception member): catalog listing, Showcase, and co-marketing
 
 Hi Jiyeon,
 
