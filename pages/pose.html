@@ -804,8 +804,31 @@
 				opacity: 0.6;
 				cursor: default;
 			}
-			.al-gen[data-busy='true'] .al-gen-input {
+			.al-gen[data-busy='true'] .al-gen-input,
+			.al-gen-input:disabled {
 				opacity: 0.6;
+			}
+			.al-gen-input:disabled {
+				cursor: not-allowed;
+			}
+			/* Says up front when the motion generator is off or offline. */
+			.al-gen-note {
+				margin: -3px 0 10px;
+				padding: 7px 10px;
+				border-radius: 8px;
+				font-size: 11.5px;
+				line-height: 1.45;
+				color: var(--text-2);
+				background: rgba(148, 163, 184, 0.08);
+				border: 1px solid rgba(148, 163, 184, 0.22);
+			}
+			.al-gen-note[data-tone='warn'] {
+				color: #fde68a;
+				background: rgba(245, 158, 11, 0.08);
+				border-color: rgba(245, 158, 11, 0.3);
+			}
+			.al-gen-note[hidden] {
+				display: none;
 			}
 			.al-gen-btn:active:not(:disabled) {
 				transform: translateY(1px);

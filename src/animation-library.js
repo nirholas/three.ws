@@ -62,6 +62,17 @@ const GEN_LOOP_BLEND_MS = 300;
 const GEN_RETRY_MAX_WAIT_S = 120;
 // Horizontal root travel below which a clip has no travel worth a toggle.
 const IN_PLACE_MIN_TRAVEL_M = 0.05;
+// The editing catalog names the motion generator's state (api/_lib/forge-health.js).
+const MOTION_SERVICE_URL = '/api/forge?health=1';
+// Shown, and the box turned off, when the catalog says no generator is set up:
+// a submit could only come back "unconfigured".
+const MOTION_OFF_MESSAGE =
+	'Text to motion is not switched on here yet. Play a preset below, or fingerspell a word.';
+// Shown under a box that stays usable when the catalog reads the generator down:
+// the server answers each submit honestly and hands the allowance back.
+const MOTION_DOWN_MESSAGE =
+	'The motion generator is offline right now, so a description may not go through. Nothing is used from your allowance if it fails.';
+let genNoteSeq = 0;
 
 /**
  * What the person reads while a motion generates: the honest elapsed time, and
@@ -170,6 +181,8 @@ export class AnimationLibrary {
 		this._genToken = 0;
 		this._genTimer = null;
 		this._lastPrompt = '';
+		// The generator's catalog status ('unconfigured' turns the box off).
+		this._motionStatus = null;
 
 		// Auto-rig offer for a model that loaded without a skeleton: the host
 		// calls offerRig() with its URL, and the no-rig state turns into "Rig it
@@ -188,6 +201,7 @@ export class AnimationLibrary {
 	async mount() {
 		this._renderShell();
 		this._setState('loading');
+		this.checkMotionService();
 		try {
 			const res = await fetch(MANIFEST_URL, { cache: 'no-cache' });
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -381,6 +395,8 @@ export class AnimationLibrary {
 		);
 		genRetry.addEventListener('click', () => this.generateFromText(this._lastPrompt));
 		const gen = el('div', { class: 'al-gen' }, [genInput, genBtn, genRetry]);
+		// Says up front when the catalog knows the generator cannot run.
+		const genNote = el('p', { class: 'al-gen-note', id: `al-gen-note-${++genNoteSeq}`, role: 'status', hidden: true });
 
 		// Fingerspell: spell any word in ASL on the avatar's right hand. Built
 		// locally and deterministically (src/fingerspelling.js) — no network,
@@ -430,11 +446,12 @@ export class AnimationLibrary {
 
 		// Shell refs first; _renderTransport() merges its own sub-refs (label,
 		// speed, export button) into this._refs, so it must run after this assign.
-		this._refs = { gen, genInput, genBtn, genRetry, spell, spellInput, spellBtn, search, chips, grid, empty };
+		this._refs = { gen, genInput, genBtn, genRetry, genNote, spell, spellInput, spellBtn, search, chips, grid, empty };
 		const transport = this._renderTransport();
 		this._refs.transport = transport;
 
 		this.host.appendChild(gen);
+		this.host.appendChild(genNote);
 		this.host.appendChild(spell);
 		this.host.appendChild(search);
 		// Now-playing transport sits directly under the search so it's visible the
@@ -447,9 +464,10 @@ export class AnimationLibrary {
 
 	_setState(state) {
 		this._state = state;
-		const { gen, spell, search, chips, grid, empty, transport } = this._refs;
+		const { gen, genNote, spell, search, chips, grid, empty, transport } = this._refs;
 		const ready = state === 'ready';
 		if (gen) gen.style.display = ready ? '' : 'none';
+		if (genNote) genNote.style.display = ready ? '' : 'none';
 		if (spell) spell.style.display = ready ? '' : 'none';
 		search.style.display = ready ? '' : 'none';
 		chips.style.display = ready ? '' : 'none';
@@ -835,6 +853,10 @@ export class AnimationLibrary {
 	 * preset. Token-based abort so a newer request supersedes an in-flight one.
 	 */
 	async generateFromText(prompt) {
+		if (this._motionStatus === 'unconfigured') {
+			this.setStatus(MOTION_OFF_MESSAGE, 'error');
+			return;
+		}
 		const checked = checkMotionPrompt(prompt);
 		if (!checked.ok) {
 			this.setStatus(checked.message, 'error');
@@ -900,7 +922,7 @@ export class AnimationLibrary {
 			this._stopGenTimer();
 			const msg =
 				err?.kind === 'unconfigured'
-					? 'Text-to-animation is not enabled on this deployment yet.'
+					? MOTION_OFF_MESSAGE
 					: err?.message || 'The motion could not be generated. Try again.';
 			this.setStatus(msg, 'error');
 			if (err?.retryable !== false && err?.kind !== 'unconfigured') this._showGenRetry(true);
@@ -1052,11 +1074,50 @@ export class AnimationLibrary {
 		}
 	}
 
+	/**
+	 * Read the motion generator's state from the editing catalog and say so
+	 * beside the box before anyone types. Not set up turns the box off; down
+	 * warns and leaves it usable. A catalog that cannot be read changes nothing,
+	 * because the server answers every submit honestly anyway.
+	 */
+	async checkMotionService() {
+		let data;
+		try {
+			const res = await fetch(MOTION_SERVICE_URL, { credentials: 'include' });
+			if (!res.ok) return;
+			data = await res.json();
+		} catch {
+			return;
+		}
+		this._motionStatus = data?.editing?.text2motion?.status || null;
+		this._applyMotionService();
+	}
+
+	_applyMotionService() {
+		const { genInput, genNote } = this._refs;
+		if (!genNote) return;
+		const message =
+			this._motionStatus === 'unconfigured'
+				? MOTION_OFF_MESSAGE
+				: this._motionStatus === 'down'
+					? MOTION_DOWN_MESSAGE
+					: '';
+		genNote.textContent = message;
+		genNote.hidden = !message;
+		genNote.dataset.tone = this._motionStatus === 'unconfigured' ? 'off' : 'warn';
+		if (genInput) {
+			if (message) genInput.setAttribute('aria-describedby', genNote.id);
+			else genInput.removeAttribute('aria-describedby');
+		}
+		this._setGenBusy(this._refs.gen?.dataset.busy === 'true');
+	}
+
 	_setGenBusy(busy) {
 		const { gen, genInput, genBtn } = this._refs;
-		if (genInput) genInput.disabled = busy;
+		const off = this._motionStatus === 'unconfigured';
+		if (genInput) genInput.disabled = busy || off;
 		if (genBtn) {
-			genBtn.disabled = busy;
+			genBtn.disabled = busy || off;
 			genBtn.textContent = busy ? '✨ Generating…' : '✨ Generate';
 		}
 		if (gen) gen.dataset.busy = busy ? 'true' : 'false';

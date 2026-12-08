@@ -336,3 +336,98 @@ describe('a clip that stops instead of looping', () => {
 		expect(lib._action.time).toBeLessThan(0.3);
 	});
 });
+
+// The editing catalog (GET /api/forge?health=1, `editing.text2motion`) already
+// knows when the motion generator cannot run. The box reads it as the panel
+// opens, so a person is told before they type and wait, not after a submit.
+describe('motion generator availability, before anyone types', () => {
+	const catalog = (status, message = `text2motion is ${status}`) =>
+		json(200, { editing: { text2motion: { id: 'text2motion', status, message } } });
+
+	it('turns the box off with a plain note when the generator is not set up, and sends nothing', async () => {
+		const { lib, host, last } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog('unconfigured', 'The Text to motion worker is not configured on this deployment.'));
+		await lib.checkMotionService();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[0][0]).toBe('/api/forge?health=1');
+		const input = host.querySelector('.al-gen-input');
+		const btn = host.querySelector('.al-gen-btn');
+		const note = host.querySelector('.al-gen-note');
+		expect(input.disabled).toBe(true);
+		expect(btn.disabled).toBe(true);
+		expect(note.hidden).toBe(false);
+		expect(note.textContent).toMatch(/not switched on/i);
+		expect(note.textContent).toMatch(/preset|fingerspell/i);
+		expect(note.textContent).not.toMatch(/GCP_|worker/);
+		expect(input.getAttribute('aria-describedby')).toBe(note.id);
+
+		await lib.generateFromText('a person waves hello');
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(last().kind).toBe('error');
+		expect(last().msg).toMatch(/not switched on/i);
+		expect(host.querySelector('.al-gen-retry').hidden).toBe(true);
+	});
+
+	it('stays off after a rig change or a finished job, while the generator is not set up', async () => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog('unconfigured'));
+		await lib.checkMotionService();
+		lib.onRigChanged();
+		lib._setGenBusy(false);
+		expect(host.querySelector('.al-gen-input').disabled).toBe(true);
+		expect(host.querySelector('.al-gen-btn').disabled).toBe(true);
+	});
+
+	it('warns when the generator is down but still lets a person try', async () => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog('down'));
+		await lib.checkMotionService();
+		const note = host.querySelector('.al-gen-note');
+		expect(host.querySelector('.al-gen-input').disabled).toBe(false);
+		expect(note.hidden).toBe(false);
+		expect(note.textContent).toMatch(/offline right now/i);
+		expect(note.textContent).toMatch(/nothing is used from your allowance/i);
+	});
+
+	it.each([['ok'], ['degraded']])('leaves the box as it is when the generator reads %s', async (status) => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog(status));
+		await lib.checkMotionService();
+		expect(host.querySelector('.al-gen-input').disabled).toBe(false);
+		expect(host.querySelector('.al-gen-note').hidden).toBe(true);
+	});
+
+	it('leaves the box usable when the catalog cannot be read, so the server stays the judge', async () => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+		await lib.checkMotionService();
+		expect(host.querySelector('.al-gen-input').disabled).toBe(false);
+		expect(host.querySelector('.al-gen-note').hidden).toBe(true);
+		fetchMock.mockResolvedValueOnce(json(500, { error: 'boom' }));
+		await lib.checkMotionService();
+		expect(host.querySelector('.al-gen-input').disabled).toBe(false);
+	});
+
+	it('hides the note with the box while no rigged avatar is loaded, and shows it again with the box', async () => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog('unconfigured'));
+		await lib.checkMotionService();
+		lib._setState('no-rig');
+		expect(host.querySelector('.al-gen').style.display).toBe('none');
+		expect(host.querySelector('.al-gen-note').style.display).toBe('none');
+		lib._setState('ready');
+		expect(host.querySelector('.al-gen-note').style.display).toBe('');
+		expect(host.querySelector('.al-gen-note').hidden).toBe(false);
+	});
+
+	it('turns the box back on when a later check finds the generator set up', async () => {
+		const { lib, host } = makeLibrary();
+		fetchMock.mockResolvedValueOnce(catalog('unconfigured'));
+		await lib.checkMotionService();
+		fetchMock.mockResolvedValueOnce(catalog('ok'));
+		await lib.checkMotionService();
+		expect(host.querySelector('.al-gen-input').disabled).toBe(false);
+		expect(host.querySelector('.al-gen-btn').disabled).toBe(false);
+		expect(host.querySelector('.al-gen-note').hidden).toBe(true);
+	});
+});
