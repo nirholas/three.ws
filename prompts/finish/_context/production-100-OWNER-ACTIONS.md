@@ -119,7 +119,7 @@ Each row is a pointer: what the owner does, and where the full record lives. The
 | 106 | **Turn on Save to OneDrive** 2026-12-08, order 140. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-106). | Entra app, config | OneDrive pick and save in Forge | [140](../../awaiting-owner/140-forge-hardening-40-office-and-engine-exports.md) |
 | 107 | **Bring Stylize back, ship full-quality look downloads** 2026-12-08, order 133. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-107). | config, push, deploy | Stylize runs again | [133](../../awaiting-owner/133-forge-hardening-33-stylize-and-materials-tool.md) |
 | 108 | **Ship Forge Studio parity** 2026-12-08, order 150. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-108). | push, deploy | Studio sign-in draft and reload resume | [150](../../awaiting-owner/150-forge-hardening-50-studio-page-parity.md) |
-| 109 | **Ship honest waiting-line counting in Forge health** 2026-12-08, order 178. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-109). | push, deploy | Health counts a place in line as a place, not a failure | [178](../../awaiting-owner/178-forge-hardening-78-concurrency-and-queue-honesty.md) |
+| 109 | **Ship honest waiting-line counting in Forge health** 2026-12-08, orders 178, 180. [record](production-100-OWNER-ACTIONS-HISTORY-5.md#row-109). | push, deploy | Health counts a place in line as a place, not a failure | [178](../../awaiting-owner/178-forge-hardening-78-concurrency-and-queue-honesty.md) |
 
 The notes that used to follow these rows (2026-09-01 and 2026-09-02) are in [production-100-OWNER-ACTIONS-HISTORY-1.md](production-100-OWNER-ACTIONS-HISTORY-1.md#sweep-notes).
 

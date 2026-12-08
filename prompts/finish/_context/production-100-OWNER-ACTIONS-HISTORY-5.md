@@ -189,3 +189,5 @@ Order 151 (2026-12-08, the homepage and other ways into Forge) rides the same pu
 
 1. `git push threews main`, then load the `deploy-runbook` skill and run `npm run deploy:gcp:full`.
 2. Then an agent verifies with no owner needed and no generation: `curl -s 'https://three.ws/api/forge?health=1' | jq '.pre_job.last_24h | {accepted, failed_before_job, queued_places, by_cause}'` shows `queued_places` and no `forge_queued` cause, and `curl -s https://three.ws/api/nvidia/stats | jq .end_to_end.queued_places` reads a number. Then order 178 moves to `prompts/archive/`.
+
+Order 180 (Forge-Off events) ships with the same push and deploy: 0c70c7bb76 puts a withdrawn winner's label and title on separate lines. Then an agent opens `https://three.ws/forge-off/ibm-forge-off-open`, sees "Winner withdrawn" under its label, and moves order 180 to `prompts/archive/`.

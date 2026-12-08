@@ -1,5 +1,7 @@
 # Forge hardening 80: Make Forge Off events run fairly from open to crowning
 
+**Status (2026-12-08):** every agent line of the definition of done is verified (work-order runner, attempt 1). The rules, deadlines, vote refusals and crowns were already live on production 0759dcbb3; this attempt fixed the withdrawn-winner banner layout (0c70c7bb76), rewrote `docs/forge-off.md` (8ecdd5b304) and logged the change (d8ce2fc1eb). What remains is the owner's: push and deploy, row 109 of [production-100-OWNER-ACTIONS.md](../finish/_context/production-100-OWNER-ACTIONS.md), then an agent's no-generation look at the banner.
+
 **How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/180-forge-hardening-80-forge-off-events.md`.
 
 **Priority:** P2. **Area:** Forge Off competitions. **Dev port:** 4180. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
