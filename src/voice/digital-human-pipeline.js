@@ -676,7 +676,10 @@ export async function runTurn({
 			errors.push({ stage: 'llm', code: e.code, message: e.message });
 			replaced =
 				"Sorry, my language model isn't answering right now. Please ask me again in a moment.";
-			degraded = degraded || 'llm';
+			// Every model failed. That outranks the pinned model's 'llm:model'
+			// (which means the default chain answered): the page and the
+			// monitor read 'llm' as "the visitor got the apology".
+			degraded = !degraded || degraded === 'llm:model' ? 'llm' : degraded;
 		}
 		at('llmDone');
 		if (replaced) {

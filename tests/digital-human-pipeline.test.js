@@ -15,6 +15,7 @@ import {
 	readSSE,
 	runTurn,
 } from '../src/voice/digital-human-pipeline.js';
+import { classifyRun } from '../api/_lib/digital-human-monitor.js';
 
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 
@@ -414,6 +415,23 @@ describe('runTurn pins a fast reply model and falls back to the default chain', 
 		expect(out.reply).toBe('Still here.');
 		expect(out.degraded).toBe('llm:model');
 		expect(out.errors[0]).toMatchObject({ stage: 'llm', lane: 'pinned', code: 'http_404' });
+	});
+
+	it('reports the LLM down, not a fallback, when the default chain fails too', async () => {
+		// The page paints the brain pill and the monitor pages from `degraded`;
+		// keeping the pinned model's 'llm:model' here told both that the default
+		// model had replied while the visitor heard the apology.
+		const client = {
+			...fakeClient([], { tokens: [] }),
+			async chat() {
+				throw Object.assign(new Error('down'), { stage: 'llm', code: 'upstream_error' });
+			},
+		};
+		const out = await runTurn({ client, text: 'hi', llm: { provider: 'nvidia', model: 'nim-fast' } });
+		expect(out.degraded).toBe('llm');
+		expect(out.reply).toMatch(/language model isn't answering/);
+		expect(out.errors.map((e) => e.lane || 'default')).toEqual(['pinned', 'default']);
+		expect(classifyRun(out).failed).toBe('llm');
 	});
 });
 

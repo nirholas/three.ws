@@ -84,6 +84,22 @@ function parseArgs(argv) {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const stamp = () => new Date().toISOString();
 
+// A screenshot is evidence, not a result. Software WebGL on a loaded host can
+// outlast Playwright's 30 s default for one frame (on 2026-12-08 that threw
+// away a finished 30-minute soak's summary), so give it longer, try twice, and
+// report a picture that would not come instead of failing the run.
+async function snap(page, dir, name, log = console.log) {
+	for (let attempt = 1; attempt <= 2; attempt++) {
+		try {
+			await page.screenshot({ path: join(dir, name), timeout: 90_000, animations: 'disabled' });
+			return name;
+		} catch (err) {
+			log(`screenshot ${name} attempt ${attempt} failed: ${String(err?.message || err).split('\n')[0]}`);
+		}
+	}
+	return null;
+}
+
 function launch() {
 	return chromium.launch({
 		args: [
@@ -100,6 +116,17 @@ function launch() {
 async function newContext(browser, opts, extra = {}) {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...extra });
 	await context.grantPermissions(['microphone'], { origin: opts.base });
+	// A scripted browser declines analytics up front, as a visitor would with
+	// Reject, so the cookie banner does not cover the drill screenshots
+	// (kiosk pages never show it; src/shared/cookie-consent.js).
+	await context.addInitScript(() => {
+		try {
+			if (!localStorage.getItem('threews:cookie-consent'))
+				localStorage.setItem('threews:cookie-consent', JSON.stringify({ analytics: 'denied', ts: new Date().toISOString(), v: 1 }));
+		} catch {
+			/* storage blocked: the banner shows, nothing else changes */
+		}
+	});
 	if (opts.login) {
 		const email = process.env.AUDIT_EMAIL;
 		const password = process.env.AUDIT_PASSWORD;
@@ -311,9 +338,9 @@ async function soak(opts) {
 	const controller = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL || null);
 	const cacheState = (await dhState(page)).assetCache;
 	log(`reload: controller ${controller}, avatar from worker ${fromWorker.length ? fromWorker.map((u) => new URL(u).pathname).join(',') : 'none'}, asset cache ${cacheState}`);
-	await page.screenshot({ path: join(opts.out, 'soak-end.png') });
+	const screenshot = await snap(page, opts.out, 'soak-end.png', log);
 	collect();
-	await browser.close();
+	await browser.close().catch(() => {});
 
 	const okTurns = turns.filter((t) => !t.failedStage && t.degraded !== 'llm' && t.timings?.ttsFirstAudio != null);
 	const summary = {
@@ -328,6 +355,7 @@ async function soak(opts) {
 		attractLines: attracts,
 		jsHeapMiB: { first: heap[0]?.mb ?? null, last: heap.at(-1)?.mb ?? null, max: Math.max(...heap.map((h) => h.mb || 0)) },
 		serviceWorker: { controller, avatarFromWorker: fromWorker.length > 0, assetCache: cacheState },
+		screenshot,
 		consoleErrors: problems.filter((p) => p.kind === 'console.error' || p.kind === 'pageerror').length,
 		consoleWarnings: problems.filter((p) => p.kind === 'console.warning').length,
 		failedRequests: problems.filter((p) => p.kind === 'requestfailed' || p.kind === 'http').length,
@@ -408,7 +436,13 @@ async function drills(opts) {
 		await openDemo(page, opts, { drill: d.drill, hud: '1' });
 		const banner = await page.textContent('#drill-banner');
 		if (d.spoken) await holdToTalk(page);
-		else await page.evaluate((q) => window.__digitalHuman.converse({ text: q, t0: performance.now() }), opts.question);
+		// Start the turn without returning its promise: converse() resolves only
+		// once the avatar has stopped speaking, so awaiting it here made the
+		// sampler below start after the speech it is meant to watch.
+		else
+			await page.evaluate((q) => {
+				window.__digitalHuman.converse({ text: q, t0: performance.now() });
+			}, opts.question);
 		// Sample the mouth source while the turn runs.
 		const mouths = new Set();
 		let spoke = false;
@@ -416,6 +450,10 @@ async function drills(opts) {
 		await wait(300);
 		while (Date.now() - t0 < 120_000) {
 			const s = await dhState(page);
+			if (!s) {
+				await wait(150);
+				continue;
+			}
 			if (s.speaking) {
 				spoke = true;
 				mouths.add(s.mouth);
@@ -424,7 +462,7 @@ async function drills(opts) {
 			await wait(150);
 		}
 		const st = await dhState(page);
-		await page.screenshot({ path: join(opts.out, `drill-${d.id}.png`) });
+		const screenshot = await snap(page, opts.out, `drill-${d.id}.png`, (l) => lines.push(`${stamp()} ${l}`));
 		const errorText = (await page.locator('#dh-error').textContent().catch(() => '')) || '';
 		const m = { spoke, mouths: [...mouths] };
 		const ok = d.expect(st, m) && !problems.some((p) => p.kind === 'pageerror' || p.kind === 'console.error');
@@ -432,6 +470,7 @@ async function drills(opts) {
 			id: d.id,
 			url: `/audio2face?drill=${d.drill}`,
 			ok,
+			screenshot,
 			shows: d.shows,
 			banner,
 			lanes: st.lanes,
