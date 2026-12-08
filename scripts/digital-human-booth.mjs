@@ -3,9 +3,9 @@
 // teaser clip and a fallback drill run, all in a real Chromium against a real
 // deployment (or the dev server, which proxies /api to production).
 //
-//   node scripts/digital-human-booth.mjs soak   --base http://localhost:4866 --minutes 30 --login
+//   node scripts/digital-human-booth.mjs soak   --base http://localhost:3000 --minutes 30 --login
 //   node scripts/digital-human-booth.mjs clip   --base https://three.ws --out docs/digital-human-booth/booth-15s.webm
-//   node scripts/digital-human-booth.mjs drills --base http://localhost:4866
+//   node scripts/digital-human-booth.mjs drills --base http://localhost:3000
 //
 // soak    opens /audio2face?kiosk=1 with a fake microphone that plays the
 //         recorded question (data/digital-human/question-16k.wav), presses the
@@ -21,7 +21,7 @@
 //         writing a screenshot and the page state for each.
 //
 // Options:
-//   --base <origin>          deployment (default http://localhost:4866)
+//   --base <origin>          deployment (default http://localhost:3000)
 //   --out <path>             soak/drills: a directory; clip: the .webm file
 //   --login                  sign in with AUDIT_EMAIL / AUDIT_PASSWORD from .env (per-account limits)
 //   --kiosk-key-file <f>     open the kiosk with this booth key (?key=)
@@ -54,7 +54,7 @@ function parseArgs(argv) {
 	if (!['soak', 'clip', 'drills'].includes(mode)) throw new Error('usage: digital-human-booth.mjs soak|clip|drills [options]');
 	const o = {
 		mode,
-		base: 'http://localhost:4866',
+		base: 'http://localhost:3000',
 		out: null,
 		login: false,
 		kioskKeyFile: null,

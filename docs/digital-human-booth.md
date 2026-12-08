@@ -142,8 +142,8 @@ curl -s -H "authorization: Bearer $CRON_SECRET" https://three.ws/api/cron/digita
 
 [scripts/digital-human-booth.mjs](../scripts/digital-human-booth.mjs) drives
 the real page in Chromium with a fake microphone that plays the recorded
-question. Start a dev server first (`npx vite --port 4866 --strictPort`), or
-pass `--base https://three.ws`.
+question. Point `--base` at production (`https://three.ws`, as below) or at a
+local dev server (`npm run dev`, then `--base http://localhost:3000`).
 
 ```
 # 15-second clip for posts: kiosk layout, 1280x720, the avatar answering out loud
