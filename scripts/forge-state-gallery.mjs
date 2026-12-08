@@ -539,11 +539,18 @@ function toolStates() {
 	const finishThen = async (page, act) => {
 		await typePromptAndGenerate(page);
 		await waitForFinished(page);
-		// The site-wide "What now?" card (public/feature-discovery.js) opens
-		// on a finished model and, on a phone, sits over the result's tools
-		// for its 22 s window. Close it as a visitor would before pressing one.
-		const card = page.locator('.tws-disc-x:visible');
-		if (await card.count()) await card.first().click();
+		// The site-wide "What now?" card (public/feature-discovery.js) and the
+		// first-creation card (public/forge-celebrate.js) open once the model
+		// is actually on screen (tws:feature-done waits for whenModelShown),
+		// and on a phone they sit over the result's tools. Wait for that event,
+		// then close both as a visitor would before pressing a tool.
+		await page.waitForFunction(() => window.__galleryFeatureDone === true, null, { timeout: 30_000 }).catch(() => {});
+		// The first-creation card follows the event after a 450 ms settle.
+		await page.locator('.twfc-close').first().waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {});
+		for (const sel of ['.tws-disc-x:visible', '.twfc-close:visible']) {
+			const close = page.locator(sel);
+			if (await close.count()) await close.first().click().catch(() => {});
+		}
 		await act(page);
 	};
 	const statusHas = (sel, kind) => async (page) =>
@@ -714,6 +721,18 @@ function toolStates() {
 // The result panel is up and the viewer has its model: the load skeleton is
 // shown only while the viewer shell carries .is-loading (display, not opacity).
 // Polled on a timer, since a software-rendered model can starve animation frames.
+// The catalog tool id behind each tool endpoint the states answer
+// (api/_lib/forge-tool-availability.js), plus Rig, which runs through
+// /api/forge itself.
+const TOOL_ID_FOR_PATH = { '/api/forge-stylize': 'stylize', '/api/forge-segment': 'segment', '/api/forge-remesh': 'remesh' };
+function toolIdsFor(state) {
+	const ids = Object.keys(state.tools || {})
+		.map((p) => TOOL_ID_FOR_PATH[p])
+		.filter(Boolean);
+	if (state.forge?.rig) ids.push('rig');
+	return ids;
+}
+
 async function waitForFinished(page) {
 	await page.waitForFunction(
 		() => {
@@ -799,6 +818,7 @@ const CONSOLE_SOURCE_INIT = `
 	// A promise rejected with a DOM Event (a script or image that failed to
 	// load) reaches Playwright's pageerror as the bare word "Event". Name the
 	// event and what fired it so the report says which file to fix.
+	document.addEventListener('tws:feature-done', () => (window.__galleryFeatureDone = true));
 	const rejected = (window.__galleryEventRejections = []);
 	window.addEventListener('unhandledrejection', (e) => {
 		const r = e.reason;
@@ -1059,6 +1079,20 @@ async function runState(browser, state, width, sessionJar) {
 			if (u.searchParams.get('line') === '1' && state.forge.line) {
 				if (req.method() === 'DELETE') return route.fulfill(json(200, { in_line: false, your_turn: false, depth: 0, active: false }));
 				return route.fulfill(state.forge.line(req));
+			}
+			// A tool state needs its tool offered. The catalog's `tools` map says
+			// which editing workers this deployment can run, and a dev server has
+			// none configured, so the page rightly hides them. Take the server's
+			// real catalog and mark only the tool under test available, the way
+			// production answers when its worker is deployed.
+			const offered = toolIdsFor(state);
+			if (req.method() === 'GET' && u.searchParams.has('catalog') && offered.length) {
+				const res = await route.fetch();
+				const body = await res.json().catch(() => null);
+				if (!body || typeof body !== 'object') return route.fulfill({ response: res });
+				body.tools = { ...(body.tools || {}) };
+				for (const id of offered) body.tools[id] = { ...(body.tools[id] || { label: id }), available: true };
+				return route.fulfill({ response: res, json: body });
 			}
 			return route.fallback();
 		});
