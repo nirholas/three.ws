@@ -16,6 +16,7 @@
 
 import { sql } from './db.js';
 import { deleteObject, listObjectsPage, isStorageInfrastructureError } from './r2.js';
+import { referencedObjectKeys, variantSourceKey } from './forge-retention.js';
 
 const BLOCK_CACHE_MS = 60_000;
 const BLOCK_CACHE_MAX = 20_000;
@@ -104,10 +105,17 @@ async function prefixKeys(prefix) {
 	return keys;
 }
 
+const KEPT_NOTE = 'kept: a live creation references this object';
+
 /**
  * Retry pending purges, oldest first. Stops at the first storage
  * infrastructure fault: storage is still down and every later entry would fail
- * the same way. Resolves { attempted, purged, pending, storageDown }.
+ * the same way. Resolves { attempted, purged, kept, pending, storageDown }.
+ *
+ * Never removes an object a live creation points at (forge-retention.js): such
+ * an entry is closed without deleting, so /cdn/ stops refusing the key, and a
+ * resized-variant prefix is skipped whole when its source image is still used.
+ * If the database cannot say what is referenced, nothing is deleted this run.
  */
 export async function drainStoragePurges({ limit = 200 } = {}) {
 	const rows = await sql`
@@ -116,15 +124,30 @@ export async function drainStoragePurges({ limit = 200 } = {}) {
 		order by created_at asc
 		limit ${Math.min(Math.max(Number(limit) || 200, 1), 1000)}
 	`;
+	// One reference check for every object and variant source in the batch.
+	const direct = rows.map((r) => (r.kind === 'prefix' ? variantSourceKey(r.target) : r.target)).filter(Boolean);
+	const live = await referencedObjectKeys(direct);
 	let purged = 0;
+	let kept = 0;
 	let attempted = 0;
 	let storageDown = false;
 	for (const row of rows) {
 		attempted++;
 		try {
-			const keys = row.kind === 'prefix' ? await prefixKeys(row.target) : [row.target];
+			const source = row.kind === 'prefix' ? variantSourceKey(row.target) : row.target;
+			let keys = [];
+			if (!(source && live.has(source))) {
+				keys = row.kind === 'prefix' ? await prefixKeys(row.target) : [row.target];
+				// A creation prefix lists keys this batch has not checked yet.
+				if (row.kind === 'prefix' && !source && keys.length) {
+					const used = await referencedObjectKeys(keys);
+					keys = keys.filter((k) => !used.has(k));
+				}
+			}
 			for (const k of keys) await deleteObject(k);
-			await sql`update forge_storage_purges set purged_at = now(), attempts = attempts + 1, last_attempt_at = now(), last_error = null where target = ${row.target}`;
+			const note = source && live.has(source) ? KEPT_NOTE : null;
+			if (note) kept++;
+			await sql`update forge_storage_purges set purged_at = now(), attempts = attempts + 1, last_attempt_at = now(), last_error = ${note} where target = ${row.target}`;
 			purged++;
 		} catch (err) {
 			await sql`
@@ -140,5 +163,5 @@ export async function drainStoragePurges({ limit = 200 } = {}) {
 	}
 	if (purged) blockCache.at = 0;
 	const [{ n }] = await sql`select count(*)::int as n from forge_storage_purges where purged_at is null`;
-	return { attempted, purged, pending: n, storageDown };
+	return { attempted, purged, kept, pending: n, storageDown };
 }

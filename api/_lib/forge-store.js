@@ -20,6 +20,7 @@ import { sql, isDbUnavailableError } from './db.js';
 import { databaseConfigured } from './env.js';
 import { putObject, cdnUrl, deleteObject, listObjectsPage, keyFromPublicUrl, normalizeStoredUrl, objectStorageConfigured, isStorageInfrastructureError } from './r2.js';
 import { queueStoragePurges } from './forge-storage-purges.js';
+import { retentionHolds, referencedObjectKeys } from './forge-retention.js';
 import { thumbKeysFor, gameReadyPrefixesFor } from './forge-derived-keys.js';
 import { VARIANT_WIDTHS } from '../../src/shared/cdn-variant.js';
 import { recordDailyActivity, maybeAwardFirstCreation } from './streaks.js';
@@ -647,7 +648,9 @@ async function copyToBucket({ sourceUrl, key, fallbackContentType, maxBytes, com
 		pbr = scored.pbr;
 		fit = scored.fit;
 	}
-	await putObject({ key, body: buf, contentType, metadata: { source: 'forge' } });
+	// verify: storage checks the MD5 of what it received, so the row this copy
+	// feeds is only marked done once the bytes are confirmed in our bucket.
+	await putObject({ key, body: buf, contentType, metadata: { source: 'forge' }, verify: true });
 	// `buffer` is the bytes actually stored, post-cleanup and post-compression, so
 	// a caller that hashes or grades them is describing the asset users receive
 	// rather than the provider's original, and does it without a second fetch.
@@ -956,6 +959,14 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 				preview = { key: `${keyPrefix}.${ext}`, url: copied.publicUrl };
 			} catch (imgErr) {
 				console.error('[forge-store] preview copy failed:', imgErr?.message);
+				// A done row never points at someone else's host: a provider's
+				// delivery link expires within hours and leaves a gray box. Keep
+				// the URL only when it is already ours (a /cdn/ upload or
+				// reference image) or inline; otherwise clear it so the poster
+				// step and the thumbnail backfill give the model a real image.
+				if (!keyFromPublicUrl(existing.preview_image_url) && !String(existing.preview_image_url).startsWith('data:image/')) {
+					preview = { key: null, url: null };
+				}
 			}
 		}
 
@@ -1297,8 +1308,18 @@ export async function deleteCreation({ id, clientKey = null, userId = null, mana
 		// Copies outside the creation's own prefix that the row never records: the
 		// display thumbnail and the game-ready exports of each form of its mesh URL.
 		for (const k of thumbKeysFor(row.id)) keys.add(k);
-		for (const prefix of gameReadyPrefixesFor(row)) {
-			for (const k of await listOrQueue(prefix)) if (k.startsWith('forge/')) keys.add(k);
+
+		// An object another live creation still points at stays, with its resized
+		// variants: a quality retry or a re-generation shares the uploaded photo or
+		// reference image, and a remix can start from this model's preview.
+		// forge-retention.js holds the rule; the bytes go with the last row.
+		const shared = await referencedObjectKeys([...keys], { excludeId: row.id });
+		for (const k of shared) keys.delete(k);
+		const meshShared = [row.glb_key, row.web_glb_key, row.lod_glb_key].some((k) => shared.has(k));
+		if (!meshShared) {
+			for (const prefix of gameReadyPrefixesFor(row)) {
+				for (const k of await listOrQueue(prefix)) if (k.startsWith('forge/')) keys.add(k);
+			}
 		}
 		const derived = new Set();
 		for (const prefix of variantPrefixes([...keys])) {
@@ -1344,8 +1365,16 @@ export async function deleteCreation({ id, clientKey = null, userId = null, mana
 // library, the public count or the bucket beside the model that was. Platform
 // initiated, so it acts with the moderator grant. Best-effort: false on any
 // failure, never throws, and the delivered model is unaffected either way.
+// Being automatic, it first asks forge-retention.js whether anyone has a claim
+// on the row (public, viewed, kept, paid, remixed, an avatar, an outside
+// listing, or simply older than an attempt can be) and keeps it if so.
 export async function retireAttempt({ id }) {
 	if (!id) return false;
+	const holds = await retentionHolds(id);
+	if (holds.length) {
+		console.warn(`[forge-store] retireAttempt ${id}: kept (${holds.join(', ')})`);
+		return false;
+	}
 	const outcome = await deleteCreation({ id, moderator: true });
 	return outcome === 'deleted';
 }
