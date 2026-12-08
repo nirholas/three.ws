@@ -252,6 +252,36 @@ export async function probeModel(url, { fetchImpl, bytes = PROBE_BYTES } = {}) {
 const notes = new WeakMap();
 const guards = new WeakMap();
 
+// Retrying a failed model. model-viewer caches a failed load as an empty model
+// under its URL, and its scene remembers that URL, so putting the same src back
+// never refetches: Retry looked busy and then stalled. The guard drops both
+// through model-viewer's own cache (the renderer's loader class has a static
+// delete(url)) so the src attribute every Forge panel watches stays the plain
+// URL. If a later model-viewer hides those internals, the retry goes out under
+// a fragment the guard owns instead: fetch never sends a fragment, so servers
+// and signed URLs see the same request, but the cache key is new.
+const RETRY_MARK = /[#&]viewer-retry=\d+$/;
+const withoutRetryMark = (src) => String(src || '').replace(RETRY_MARK, '');
+const withRetryMark = (src, n) => `${src}${src.includes('#') ? '&' : '#'}viewer-retry=${n}`;
+
+function modelViewerInternal(viewer, name) {
+	for (let o = viewer; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+		for (const sym of Object.getOwnPropertySymbols(o)) if (sym.description === name) return viewer[sym];
+	}
+	return undefined;
+}
+
+function forgetFailedLoad(viewer, src) {
+	const scene = modelViewerInternal(viewer, 'scene');
+	const cache = modelViewerInternal(viewer, 'renderer')?.loader?.constructor;
+	if (!scene || !('url' in scene) || typeof cache?.delete !== 'function') return false;
+	// The entry leaves the cache at once; disposing the empty model a failed
+	// load leaves behind then throws inside model-viewer, and that is harmless.
+	Promise.resolve(cache.delete(src)).catch(() => {});
+	scene.url = null;
+	return true;
+}
+
 /**
  * Tell the guard what the page is about to show, before it sets `src`.
  * @param {Element} viewer
@@ -317,6 +347,7 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 		restoreCleanup: null,
 		shown: false,
 		waiters: [],
+		retries: 0,
 	};
 
 	// whenModelShown() callers, each waiting on one model (its note's src).
@@ -347,8 +378,11 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 	}
 
 	const currentSrc = () => viewer.getAttribute('src') || '';
+	// The model a src shows: a retry under a fresh cache key is the same model.
+	const modelSrc = () => withoutRetryMark(state.src);
 
 	function entryFor(src) {
+		src = withoutRetryMark(src);
 		const note = notes.get(viewer);
 		if (note && (src === note.src || (note.downloadUrl && src === note.downloadUrl))) return note;
 		return { src, downloadUrl: isHttp(src) ? src : '', posterUrl: viewer.getAttribute('poster') || '' };
@@ -413,7 +447,7 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 			codec: ctx.codec,
 			status: ctx.status,
 			hasDownload: Boolean(downloadUrl),
-			downloadIsSameFile: downloadUrl === state.src,
+			downloadIsSameFile: downloadUrl === modelSrc(),
 		});
 		ui.title.textContent = copy.title;
 		ui.body.textContent = copy.body;
@@ -435,7 +469,7 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 	// is an optimisation. Swapping is silent: the skeleton stays up.
 	function tryOriginal() {
 		const entry = state.entry;
-		if (!entry?.downloadUrl || entry.downloadUrl === state.src || entry.src !== state.src) return false;
+		if (!entry?.downloadUrl || entry.downloadUrl === modelSrc() || entry.src !== modelSrc()) return false;
 		viewer.setAttribute('src', entry.downloadUrl);
 		sync();
 		return true;
@@ -512,14 +546,16 @@ export function attachViewerGuard({ viewer, shell, win, fetchImpl, webglAvailabl
 	}
 
 	function retry() {
-		const src = state.src || currentSrc();
+		const failed = state.src || currentSrc();
+		const src = withoutRetryMark(failed);
 		if (!src) return;
 		clearFailure();
 		shell.classList.add('is-loading');
 		viewer.setAttribute('src', '');
 		sync();
 		win.requestAnimationFrame(() => {
-			viewer.setAttribute('src', src);
+			state.retries += 1;
+			viewer.setAttribute('src', forgetFailedLoad(viewer, failed) ? src : withRetryMark(src, state.retries));
 			sync();
 		});
 	}

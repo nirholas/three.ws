@@ -323,13 +323,37 @@ describe('attachViewerGuard', () => {
 		expect(m.shell.classList.contains('has-load-error')).toBe(false);
 	});
 
-	it('retries in place: clears the panel and refetches the same file', async () => {
-		attach({ fetchImpl: rangeFetch(new Uint8Array(), { status: 503 }) });
-		noteViewerModel(m.viewer, { src: 'https://three.ws/cdn/a.glb', downloadUrl: 'https://three.ws/cdn/a.glb' });
-		m.viewer.setAttribute('src', 'https://three.ws/cdn/a.glb');
+	// model-viewer caches a failed load as an empty model under its URL, and its
+	// scene remembers that URL, so setting the same src again never refetches.
+	// These stand in for the two internals the guard reaches: the scene's url and
+	// the caching loader class behind the renderer (static delete(url)).
+	function fakeModelViewerInternals(url) {
+		const deleted = [];
+		class CachingLoader {
+			// Like the real one: async, and disposing the empty model a failed
+			// load left behind throws, so the promise rejects.
+			static async delete(u) {
+				deleted.push(u);
+				await null;
+				throw new TypeError("Cannot read properties of undefined (reading 'scenes')");
+			}
+		}
+		const scene = { url };
+		m.viewer[Symbol('scene')] = scene;
+		Object.defineProperty(Object.getPrototypeOf(m.viewer), Symbol('renderer'), {
+			configurable: true,
+			get: () => ({ loader: new CachingLoader() }),
+		});
+		return { scene, deleted };
+	}
+
+	async function failThenRetry(url, fetchImpl = rangeFetch(new Uint8Array(), { status: 503 }), kind = 'server') {
+		attach({ fetchImpl });
+		noteViewerModel(m.viewer, { src: url, downloadUrl: url, posterUrl: 'https://three.ws/cdn/a.png' });
+		m.viewer.setAttribute('src', url);
 		fire(m.viewer, 'error', { type: 'loadfailure', sourceError: new Error('x') });
 		await flush();
-		expect(m.shell.dataset.viewerFailure).toBe('server');
+		expect(m.shell.dataset.viewerFailure).toBe(kind);
 		const seen = [];
 		new m.win.MutationObserver((recs) => recs.forEach(() => seen.push(m.viewer.getAttribute('src')))).observe(m.viewer, { attributes: true, attributeFilter: ['src'] });
 		m.doc.getElementById('viewer-retry').click();
@@ -339,7 +363,42 @@ describe('attachViewerGuard', () => {
 		// about 60 Hz), so wait for a real frame rather than a fixed few ticks.
 		await new Promise((r) => m.win.requestAnimationFrame(r));
 		await flush();
-		expect(seen).toEqual(['', 'https://three.ws/cdn/a.glb']);
+		return seen;
+	}
+
+	it('retries in place: forgets the cached failure, then refetches the same file', async () => {
+		const url = 'https://three.ws/cdn/a.glb';
+		const mv = fakeModelViewerInternals(url);
+		const seen = await failThenRetry(url);
+		expect(mv.deleted).toEqual([url]);
+		expect(mv.scene.url).toBe(null);
+		expect(seen).toEqual(['', url]);
+	});
+
+	it('retries under a fresh cache key when model-viewer hides its cache, and keeps the same model', async () => {
+		const url = 'https://three.ws/cdn/a.glb';
+		const seen = await failThenRetry(url);
+		expect(seen).toEqual(['', `${url}#viewer-retry=1`]);
+		// Still the same model: a second failure keeps its poster and download.
+		fire(m.viewer, 'error', { type: 'loadfailure', sourceError: new Error('x') });
+		await flush();
+		expect(m.shell.dataset.viewerFailure).toBe('server');
+		expect(poster().getAttribute('src')).toBe('https://three.ws/cdn/a.png');
+		expect(m.doc.getElementById('viewer-retry').hidden).toBe(false);
+		// A second retry moves to a new key rather than stacking marks.
+		m.doc.getElementById('viewer-retry').click();
+		await new Promise((r) => m.win.requestAnimationFrame(r));
+		await flush();
+		expect(m.viewer.getAttribute('src')).toBe(`${url}#viewer-retry=2`);
+	});
+
+	it('settles whenModelShown for a model that loads after a retry', async () => {
+		const url = 'https://three.ws/cdn/a.glb';
+		await failThenRetry(url, rangeFetch(glbBytes()), 'corrupt');
+		const shown = whenModelShown(m.viewer);
+		fire(m.viewer, 'load', {});
+		await flush(12);
+		await expect(shown).resolves.toBe(true);
 	});
 
 	it('reports a network failure when the probe itself cannot reach the file', async () => {
