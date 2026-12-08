@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-08T11:16:06.990Z",
+	"generated_at": "2026-12-08T11:29:32.337Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5041,
+	"total": 5042,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -317,6 +317,17 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Garments you make on the Wardrobe are tried on before they are listed",
+			"summary": "A garment made on the Wardrobe used to go straight into the public catalog the moment it finished, whether or not it fitted. Now every finished piece is checked against its slot first: its weight has to sit on the bones that slot hangs from (a shoe on the feet, a hat on the head), and it has to stay within the slot's triangle and texture budget. A piece that fails is never saved anywhere public, and the job says which check it failed. A piece that passes waits for you: the Wardrobe puts it on an avatar so you can look at it from the front, back and both sides, standing or walking, then add it to the wardrobe or discard it, and you can remove it from its card later. Requests that can never become a garment are answered before anything starts or is charged: an unknown slot, an empty description, something that is not worn (a car as headwear), a garment filed under the wrong slot (with the right one suggested), and a description the Forge content check flags. Limits, busy periods and failed jobs each get a plain message with the next step, and when making new garments is unavailable the page says so instead of showing server settings.",
+			"link": "/wardrobe",
+			"tags": [
+				"feature",
+				"improvement"
 			]
 		},
 		{
@@ -1558,17 +1569,6 @@
 			"link": "/docs/post-quantum",
 			"tags": [
 				"security"
-			]
-		},
-		{
-			"date": "2026-12-03",
-			"type": "update",
-			"title": "three.ws now checks its own TLS and DNS security on every production sweep",
-			"summary": "Connections to three.ws already use post-quantum key exchange (the hybrid X25519MLKEM768 group), which protects recorded traffic from being decrypted by a future quantum computer. Two new checks now measure the live site rather than its configuration. The TLS check fails if the edge accepts TLS 1.0, TLS 1.1 or the older CBC ciphers, or stops landing on the post-quantum group. The DNS check fails on a broken DNSSEC chain, on a certificate rule that would block a renewal, and on mail records that receiving servers would reject. Both run on every production health sweep. The policy that turns off legacy TLS, and the DNS records that limit which certificate authorities can issue for three.ws and stop others sending mail as @three.ws, are ready to apply in stages.",
-			"link": "/trust",
-			"tags": [
-				"security",
-				"infra"
 			]
 		}
 	]

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T11:16:06.891Z",
+	"generated_at": "2026-12-08T11:29:31.716Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -314,6 +314,17 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Garments you make on the Wardrobe are tried on before they are listed",
+			"summary": "A garment made on the Wardrobe used to go straight into the public catalog the moment it finished, whether or not it fitted. Now every finished piece is checked against its slot first: its weight has to sit on the bones that slot hangs from (a shoe on the feet, a hat on the head), and it has to stay within the slot's triangle and texture budget. A piece that fails is never saved anywhere public, and the job says which check it failed. A piece that passes waits for you: the Wardrobe puts it on an avatar so you can look at it from the front, back and both sides, standing or walking, then add it to the wardrobe or discard it, and you can remove it from its card later. Requests that can never become a garment are answered before anything starts or is charged: an unknown slot, an empty description, something that is not worn (a car as headwear), a garment filed under the wrong slot (with the right one suggested), and a description the Forge content check flags. Limits, busy periods and failed jobs each get a plain message with the next step, and when making new garments is unavailable the page says so instead of showing server settings.",
+			"link": "/wardrobe",
+			"tags": [
+				"feature",
+				"improvement"
 			]
 		},
 		{
