@@ -16,7 +16,7 @@
 //       --record keeps every raw model exchange, the source of the recorded
 //       replies tests/translation-check.test.js replays.
 //
-//   node scripts/measure-multilingual-avatar.mjs browser --url http://localhost:4878/demos/multilingual-avatar [--out file.json]
+//   node scripts/measure-multilingual-avatar.mjs browser --url http://localhost:4878/demos/multilingual-avatar [--out file.json] [--langs en,ja]
 //       Opens the demo page in headless Chromium and, for every supported
 //       language, clicks its button and times the first audible sample, the
 //       first face frame (amplitude lipsync from the first sample) and, when it
@@ -181,9 +181,12 @@ async function runBrowser() {
 		if (code) checks.set(code, { score: body.check?.score ?? null, attempts: body.check?.attempts ?? null, translationModel: body.check?.translationModel || body.model || null });
 	});
 	await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 180_000 });
-	await page.waitForFunction(() => document.querySelector('agent-3d')?.hasAttribute('data-ready') || document.querySelector('agent-3d')?._viewer, null, { timeout: 180_000 });
+	// The demo marks the avatar ready on agent:ready. Starting earlier times the
+	// first language against the avatar's own download and shader compile.
+	await page.waitForFunction(() => document.querySelector('agent-3d')?.hasAttribute('data-ready'), null, { timeout: 180_000 });
 	await page.waitForSelector('[data-lang-button]', { timeout: 60_000 });
-	const codes = await page.$$eval('[data-lang-button]', (els) => els.map((e) => e.dataset.langButton));
+	const offered = await page.$$eval('[data-lang-button]', (els) => els.map((e) => e.dataset.langButton));
+	const codes = langFilter ? offered.filter((c) => langFilter.some((l) => l.code === c)) : offered;
 	const rows = [];
 	for (const [i, code] of codes.entries()) {
 		// A line no earlier run has spoken, so the measurement is a cold answer.
