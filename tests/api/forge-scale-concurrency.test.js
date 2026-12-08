@@ -172,14 +172,22 @@ function fakeRedis() {
 }
 
 // A client whose every command fails, like Upstash during the June 2026 quota
-// blowout or an auth-breaker trip.
+// blowout or an auth-breaker trip. Shaped like the wrapped client redis.js
+// hands out: pipeline() and multi() build synchronously and only exec()
+// fails, the way the real chain builders do.
 function brokenRedis() {
+	const fail = async () => {
+		throw new Error('ERR max requests limit exceeded');
+	};
+	const builder = () =>
+		new Proxy(
+			{},
+			{ get: (_t, prop) => (prop === 'then' ? undefined : prop === 'exec' ? fail : () => builder()) },
+		);
 	return new Proxy(
 		{},
 		{
-			get: () => async () => {
-				throw new Error('ERR max requests limit exceeded');
-			},
+			get: (_t, prop) => (prop === 'pipeline' || prop === 'multi' ? builder : fail),
 		},
 	);
 }
