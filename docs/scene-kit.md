@@ -144,6 +144,28 @@ behind other visitors and a 4-object kit takes minutes, not seconds. The
 blueprint brainstorms up to 20 objects; a kit is capped at 12. three.ws is not
 affiliated with or endorsed by NVIDIA for this feature.
 
+## Measured on the dev server (2026-12-08)
+
+One real 4-object kit, "A medieval blacksmith workshop", through `/forge/kit`
+on the dev server against the production APIs:
+
+| Step | Measured |
+|---|---|
+| Proposal | 4,259 ms from `nvidia/nemotron-3.5-lightning-30b-a3b` on NVIDIA NIM: an anvil block (0.8 m), tongs (0.5 m), bellows (1.1 m) and a horseshoe rack (0.6 m) |
+| Estimate shown before start | About 11 min (643 s: 161 s per object from the last 31 finished jobs, 45 s image spacing) |
+| Objects | 180 s, 157 s, 416 s and at most 433 s; 1 attempt each, 0 yields, 0 failures |
+| Whole kit | At most 1,186 s (19.8 min), about 1.8 times the estimate, because two objects ran far over the day's median job |
+| Resume | A reload mid-kit, and a second browser signed in fresh, both reopened the running kit |
+| Zip | 4 GLBs (5.6 to 10.4 MB), `manifest.json` with nothing missing, `import_kit.py`, README |
+| Blender 4.2 (headless) | `import_kit.py` imported 4 of 4 objects, from the zip and by URL; each object's longest side equals its size hint, it stands on the ground and sits at its manifest position |
+| OpenUSD stage | `scene.usda` opens (Z up, meters, default prim `/Kit`), 0 unresolved layers; OpenUSD's validators (30) report 0 errors; each object's own report: `usdchecker` 0 errors, 0 warnings, NVIDIA Asset Validator 0 errors with 1 to 2 warnings; the 4 exports took 26 to 131 s |
+| Phone (375 px) | No horizontal overflow |
+
+The estimate is a median, so a slow object makes it read low. While the kit
+runs, the time-left line counts each running object down from when it started
+(`remainingSeconds` in [src/scene-kit/kit-rules.js](../src/scene-kit/kit-rules.js))
+instead of holding still until the next object finishes.
+
 ## Tests
 
 - `tests/scene-kit.test.js`: proposal validation (strict schema, sizes,
