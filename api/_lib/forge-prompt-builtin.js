@@ -68,12 +68,15 @@ const USER_STYLE = /\b(?:cartoon|cartoony|anime|manga|toy|chibi|low[\s-]?poly|vo
 // Two things joined on purpose: do not claim "one single subject".
 const JOINED_SUBJECTS = /(?:\band\b|&|\bplus\b|\bbeside\b|\bnext to\b|\balongside\b|\btogether with\b|\bbetween\b|\bpair of\b|\bset of\b)/i;
 
+// Each cue names a finish the page's prompt coach counts as a material
+// (src/forge-prompt-studio.js MATERIAL_WORDS), and matte keeps baked
+// highlights out of the reconstructed texture.
 const MATERIAL_CUE = {
 	person: 'true-to-life skin with detailed fabric',
-	animal: 'true-to-life natural surface texture',
+	animal: 'true-to-life matte surface texture',
 	vehicle: 'painted metal body panels with rubber tires',
-	food: 'fresh edible texture with true-to-life color',
-	object: 'solid opaque material with visible surface detail',
+	food: 'fresh true-to-life color, natural matte surface',
+	object: 'solid opaque matte material with visible surface detail',
 };
 
 const STYLE_CUE = {
