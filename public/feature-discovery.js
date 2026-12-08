@@ -220,7 +220,9 @@
 			var pill = anchors[i].querySelector('.nav-pill-sm');
 			if (pill && /new/i.test(pill.textContent || '')) {
 				var r = normPath(anchors[i].getAttribute('href'));
-				if (r) set[r] = true;
+				// Keep the pill's own word and catalog key, so the in-page badge
+				// reads "New" in the reader's language, not in English.
+				if (r) set[r] = { text: (pill.textContent || '').trim(), key: pill.getAttribute('data-i18n') };
 			}
 		}
 		return set;
@@ -240,6 +242,20 @@
 		document.head.insertBefore(l, document.head.firstChild);
 	}
 
+	// A link that is itself annotated (data-i18n / data-i18n-html) must keep the
+	// exact text the i18n runtime first saw: the runtime reads any change to it
+	// as a page script owning the value and stops translating it. So the label
+	// moves, annotation and all, into its own span, and the badge sits beside it.
+	function keepLabelTranslatable(a) {
+		var attr = a.hasAttribute('data-i18n') ? 'data-i18n' : a.hasAttribute('data-i18n-html') ? 'data-i18n-html' : null;
+		if (!attr) return;
+		var label = document.createElement('span');
+		label.setAttribute(attr, a.getAttribute(attr));
+		while (a.firstChild) label.appendChild(a.firstChild);
+		a.removeAttribute(attr);
+		a.appendChild(label);
+	}
+
 	function decorateNewBadges(newSet) {
 		ensureStyles();
 		var visited = visitedSet();
@@ -253,9 +269,12 @@
 			if (!route || !newSet[route]) continue;                // only genuinely-new
 			if (route === CURRENT) continue;                       // don't badge self
 			if (visited[route]) continue;                          // auto-retire: seen
+			keepLabelTranslatable(a);
+			var pill = newSet[route];
 			var badge = document.createElement('span');
 			badge.className = 'tws-disc-new';
-			badge.textContent = 'New';
+			badge.textContent = (pill && pill.text) || 'New';
+			if (pill && pill.key) badge.setAttribute('data-i18n', pill.key);
 			a.appendChild(badge);
 		}
 	}
