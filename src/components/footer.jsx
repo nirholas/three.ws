@@ -130,7 +130,7 @@ export function Footer() {
 				type="button"
 				class="item"
 				style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"
-				onclick="window.threewsConsent && window.threewsConsent.open()"
+				data-cookie-settings
 			>
 				cookie settings
 			</button>

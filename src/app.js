@@ -2789,6 +2789,18 @@ class App {
 // embed iframe before kiosk JS hides it.
 if (!window.__WIDGET_SHELL) {
 	document.body.innerHTML += Footer();
+	// The footer arrives through innerHTML and the CSP blocks inline handlers,
+	// so its "cookie settings" button is bound here. Every page's <head> loads
+	// /cookie-consent.js; if that load was blocked, retry it on click.
+	document.querySelector('footer [data-cookie-settings]')?.addEventListener('click', () => {
+		if (window.threewsConsent) return window.threewsConsent.open();
+		const s = document.createElement('script');
+		s.type = 'module';
+		s.src = '/cookie-consent.js';
+		s.addEventListener('load', () => window.threewsConsent?.open(), { once: true });
+		s.addEventListener('error', () => s.remove(), { once: true });
+		document.head.appendChild(s);
+	});
 } else {
 	// Tell the shell that the bundle has started executing. The shell uses
 	// this to arm its 6s "still no first frame" fallback — without it, an
