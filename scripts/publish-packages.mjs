@@ -35,18 +35,15 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runStaleCli } from './lib/stale-packages.mjs';
+import { libraryKey, runStaleCli, topLevelPublishableDirs } from './lib/stale-packages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Library packages that live outside packages/. Keyed by dir, same shape as a
-// discovered entry.
-const EXTRA_DIRS = [
-	// Assistant widget SDK - the one-tag / npm loader for the 3D avatar
-	// assistant. Has a real build (build.mjs, run via prepublishOnly) that also
-	// mirrors the one-tag bundle to public/assistant/v1.js.
-	'assistant-sdk',
-];
+// Library packages that live outside packages/: every top-level SDK folder the
+// stale check also covers (walk-sdk, avatar-sdk, agent-payments-sdk, sdk, ...),
+// minus the MCP servers, which publish-mcp-servers.mjs owns. Each one's
+// prepublishOnly build/test gate runs at publish time.
+const EXTRA_DIRS = topLevelPublishableDirs(root).filter((dir) => !existsSync(resolve(root, dir, 'server.json')));
 
 // Publish order for the packages a first-time reader is most likely to install.
 // Everything discovered outside this list follows, alphabetically. Order only
@@ -92,7 +89,7 @@ function discoverPackages() {
 	for (const dir of EXTRA_DIRS) {
 		if (!existsSync(resolve(root, dir, 'package.json'))) continue;
 		if (readPkg(dir).private) continue;
-		found.push({ key: dir.replace(/-sdk$/, ''), dir });
+		found.push({ key: libraryKey(dir), dir });
 	}
 	const rank = (key) => {
 		const i = PRIORITY.indexOf(key);

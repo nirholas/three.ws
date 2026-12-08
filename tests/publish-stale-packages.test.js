@@ -1,14 +1,19 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import {
 	isIgnorableFile,
 	commitsSince,
 	classify,
 	latestPublishedVersion,
+	discoverPublishableDirs,
+	formatReport,
+	libraryKey,
 } from '../scripts/lib/stale-packages.mjs';
+
+const ROOT = resolve(import.meta.dirname, '..');
 
 // Recorded `npm view @three-ws/avatar-agent time --json`, measured 2026-10-08
 // (see prompts/finish/_context/integrate-00-CONTEXT.md). Real package, real
@@ -142,5 +147,47 @@ describe('commitsSince against a real temporary git repo', () => {
 		const future = new Date(Date.now() + 86400000).toISOString();
 		const commits = commitsSince('packages/widget', future, { cwd: repo });
 		expect(commits).toHaveLength(0);
+	});
+});
+
+// The most-installed packages (walk, avatar, agent-payments, solana-agent, sdk)
+// live in top-level folders, not packages/. A detector that only knows a
+// hand-kept list never reports them, so they drift for months unnoticed.
+describe('discoverPublishableDirs', () => {
+	it('covers every top-level SDK folder that publishes, not just packages/', () => {
+		const dirs = discoverPublishableDirs(ROOT);
+		for (const dir of [
+			'walk-sdk',
+			'avatar-sdk',
+			'agent-payments-sdk',
+			'solana-agent-sdk',
+			'sdk',
+			'x402-payment-modal',
+			'tour-sdk',
+			'page-agent-sdk',
+			'agent-ui-sdk',
+			'assistant-sdk',
+			'mcp-server',
+			'robinhood/hood-mcp',
+		]) {
+			expect(dirs).toContain(dir);
+		}
+	});
+
+	it('never lists a private manifest', () => {
+		const dirs = discoverPublishableDirs(ROOT);
+		expect(dirs.every((d) => !JSON.parse(readFileSync(join(ROOT, d, 'package.json'), 'utf8')).private)).toBe(true);
+	});
+});
+
+describe('formatReport publish commands', () => {
+	it('names the key the library lane accepts for a top-level SDK', () => {
+		const out = formatReport(
+			[{ name: '@three-ws/walk', dir: 'walk-sdk', localVersion: '0.3.1', status: 'stale', commits: 2, publishedAt: '2026-08-02T00:00:00.000Z', newestCommitSubject: 'fix(walk): x' }],
+			{ root: ROOT },
+		);
+		expect(out).toMatch(/publish: node scripts\/publish-packages\.mjs --only walk$/m);
+		expect(libraryKey('walk-sdk')).toBe('walk');
+		expect(libraryKey('packages/react')).toBe('react');
 	});
 });

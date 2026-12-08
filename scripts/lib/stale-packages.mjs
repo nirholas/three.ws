@@ -13,9 +13,29 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
-// Top-level directories (outside packages/) that publish to npm on their own,
-// pulled in by name rather than discovered, because they are the only ones.
-export const TOP_LEVEL_PUBLISHABLE_DIRS = ['assistant-sdk', 'mcp-server', 'mcp-bridge', 'robinhood/hood-mcp'];
+// Top-level directories (outside packages/) that publish to npm on their own.
+// Every top-level `*-sdk` folder is discovered; these are the publishable ones
+// whose names do not follow that pattern.
+export const TOP_LEVEL_NAMED_DIRS = ['sdk', 'x402-payment-modal', 'mcp-server', 'mcp-bridge', 'robinhood/hood-mcp'];
+
+/**
+ * Non-private top-level package directories, sorted. Both the stale check and
+ * the library publish lane read this, so a new top-level SDK is covered by
+ * both the moment its folder exists.
+ */
+export function topLevelPublishableDirs(root) {
+	const sdkDirs = readdirSync(root, { withFileTypes: true })
+		.filter((e) => e.isDirectory() && /-sdk$/.test(e.name))
+		.map((e) => e.name);
+	return [...new Set([...sdkDirs, ...TOP_LEVEL_NAMED_DIRS])]
+		.filter((dir) => existsSync(resolve(root, dir, 'package.json')) && !readPkg(resolve(root, dir)).private)
+		.sort();
+}
+
+/** The `--only` key scripts/publish-packages.mjs knows a library directory by. */
+export function libraryKey(dir) {
+	return dir.startsWith('packages/') ? basename(dir) : dir.replace(/-sdk$/, '');
+}
 
 export function isIgnorableFile(path) {
 	const base = basename(path);
@@ -153,11 +173,7 @@ export function discoverPublishableDirs(root) {
 			found.push(dir);
 		}
 	}
-	for (const dir of TOP_LEVEL_PUBLISHABLE_DIRS) {
-		if (!existsSync(resolve(root, dir, 'package.json'))) continue;
-		if (readPkg(resolve(root, dir)).private) continue;
-		found.push(dir);
-	}
+	found.push(...topLevelPublishableDirs(root));
 	return found.sort();
 }
 
@@ -229,10 +245,12 @@ export function formatReport(rows, { root } = {}) {
 			lines.push(`\n${r.name} (${r.dir})`);
 			lines.push(`  ${r.commits} commit(s) since ${r.publishedAt}, newest: "${r.newestCommitSubject}"`);
 			lines.push(`  bump:    npm version patch --no-git-tag-version --prefix ${r.dir}`);
-			const lane = root && existsSync(resolve(root, r.dir, 'server.json'))
-				? 'scripts/publish-mcp-servers.mjs'
-				: 'scripts/publish-packages.mjs';
-			lines.push(`  publish: node ${lane} --only ${basename(r.dir)}`);
+			const mcpLane = root && existsSync(resolve(root, r.dir, 'server.json'));
+			lines.push(
+				mcpLane
+					? `  publish: node scripts/publish-mcp-servers.mjs --only ${basename(r.dir)}`
+					: `  publish: node scripts/publish-packages.mjs --only ${libraryKey(r.dir)}`,
+			);
 		}
 	}
 	return lines.join('\n');
