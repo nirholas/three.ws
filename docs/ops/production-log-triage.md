@@ -56,7 +56,7 @@ var or add quota · 🟢 self-healing, no action needed.
 > (comma list; set 2026-12-08 to `granite_guardian,okx_chat_bot`, the services the
 > essentials-only cost plan turned off). A listed subsystem that reads healthy
 > keeps its real status. When a service comes back, drop its name:
-> `gcloud run services update three-ws-api --region us-central1 --update-env-vars HEALTH_SWITCHED_OFF=<remaining names>`.
+> `gcloud run services update three-ws-api --region us-central1 --update-env-vars '^|^HEALTH_SWITCHED_OFF=<remaining names>'` (the `^|^` prefix lets the value carry commas).
 
 ---
 
