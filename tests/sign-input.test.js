@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { buildColumnExtractors, extractRow, schemaUrl, requestBody, parseRecognition, MODES } from '../src/sign-input.js';
+import { buildColumnExtractors, extractRow, schemaUrl, requestBody, parseRecognition, MODES, SignInput, defaultMaxSeconds } from '../src/sign-input.js';
 
 describe('buildColumnExtractors', () => {
 	it('parses the worker column naming', () => {
@@ -65,5 +65,77 @@ describe('recognition modes', () => {
 		expect(parseRecognition({ text: 'hi', raw: 'h i', confidence: 0.7, cleaned: true }, 'fingerspelling')).toEqual({
 			mode: 'fingerspelling', text: 'hi', raw: 'h i', confidence: 0.7, cleaned: true, ms: undefined,
 		});
+	});
+});
+
+describe('SignInput mode option', () => {
+	it('defaults to fingerspelling with the long capture cap', () => {
+		const input = new SignInput();
+		expect(input.mode).toBe('fingerspelling');
+		expect(input.maxSeconds).toBe(20);
+	});
+	it('takes signs mode with a short cap, and ignores an unknown mode', () => {
+		expect(new SignInput({ mode: 'signs' }).maxSeconds).toBe(defaultMaxSeconds('signs'));
+		expect(new SignInput({ mode: 'gestures' }).mode).toBe('fingerspelling');
+	});
+	it('switches mode between captures and re-reads that mode\'s schema', () => {
+		const input = new SignInput();
+		input._extractors = buildColumnExtractors(['x_face_0']);
+		input.setMode('signs');
+		expect(input.mode).toBe('signs');
+		expect(input.maxSeconds).toBe(6);
+		expect(input._extractors).toBeNull();
+	});
+	it('keeps a caller-chosen cap across a mode switch', () => {
+		const input = new SignInput({ maxSeconds: 10 });
+		input.setMode('signs');
+		expect(input.maxSeconds).toBe(10);
+	});
+	it('refuses to switch mid-capture', () => {
+		const input = new SignInput();
+		input.capturing = true;
+		expect(() => input.setMode('signs')).toThrow(/stop the capture/i);
+	});
+});
+
+describe('SignInput stop after the capture cap', () => {
+	// The frame loop's rAF handle is cancelled on stop; node has no rAF.
+	globalThis.cancelAnimationFrame ??= () => {};
+	it('hands the auto-stopped recognition to the caller instead of dropping it', async () => {
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async () => ({
+			ok: true,
+			json: async () => ({ signs: [{ sign: 'hello', probability: 0.9 }], confidence: 0.9 }),
+		}));
+		try {
+			const input = new SignInput({ mode: 'signs' });
+			input._minFrames = 1;
+			input.capturing = true;
+			input._frames = [[0], [0], [0]];
+			const auto = input.stop(); // what the frame loop does at maxSeconds
+			const user = await input.stop(); // the user then presses stop
+			expect(user).toEqual(await auto);
+			expect(user.frames).toBe(3);
+			expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+		} finally {
+			globalThis.fetch = realFetch;
+		}
+	});
+	it('says which upstream error ended a recognition', async () => {
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = vi.fn(async () => ({
+			ok: false,
+			status: 503,
+			json: async () => ({ error: 'worker_unavailable', message: 'Sign recognition is briefly unavailable.' }),
+		}));
+		try {
+			const input = new SignInput({ mode: 'signs' });
+			input._minFrames = 1;
+			input.capturing = true;
+			input._frames = [[0]];
+			await expect(input.stop()).rejects.toMatchObject({ code: 'worker_unavailable', status: 503 });
+		} finally {
+			globalThis.fetch = realFetch;
+		}
 	});
 });

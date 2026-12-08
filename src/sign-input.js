@@ -36,6 +36,11 @@ const GROUP_FIELDS = {
 
 export const MODES = Object.freeze(['fingerspelling', 'signs']);
 
+/** Capture cap for a mode: a word sign lasts a second or two; spelling a name runs much longer. */
+export function defaultMaxSeconds(mode) {
+	return mode === 'signs' ? 6 : 20;
+}
+
 /** Schema URL for a mode; fingerspelling keeps the bare endpoint it always used. */
 export function schemaUrl(apiBase, mode) {
 	return mode === 'signs' ? `${apiBase}?mode=signs` : apiBase;
@@ -92,8 +97,8 @@ export class SignInput {
 		this.apiBase = opts.apiBase ?? '/api/asl-recognition';
 		this.onState = opts.onState ?? (() => {});
 		this.mode = MODES.includes(opts.mode) ? opts.mode : 'fingerspelling';
-		// A word sign lasts a second or two; spelling a name runs much longer.
-		this.maxSeconds = opts.maxSeconds ?? (this.mode === 'signs' ? 6 : 20);
+		this._maxSecondsFixed = opts.maxSeconds != null;
+		this.maxSeconds = opts.maxSeconds ?? defaultMaxSeconds(this.mode);
 		this.targetFps = opts.targetFps ?? 24;
 
 		this._landmarker = null;
@@ -113,12 +118,26 @@ export class SignInput {
 		return this._video;
 	}
 
+	/**
+	 * Switch between fingerspelling and word signs between captures. The
+	 * landmarker is kept; only the mode's schema is re-read on the next start.
+	 * @param {'fingerspelling'|'signs'} mode
+	 */
+	setMode(mode) {
+		if (this.capturing) throw new Error('Stop the capture before switching modes.');
+		const next = MODES.includes(mode) ? mode : 'fingerspelling';
+		if (next === this.mode) return;
+		this.mode = next;
+		this._extractors = null;
+		if (!this._maxSecondsFixed) this.maxSeconds = defaultMaxSeconds(next);
+	}
+
 	async _ensureReady() {
 		if (this._landmarker && this._extractors) return;
-		this.onState('loading');
+		this.onState('loading', { mode: this.mode });
 		const [schemaRes, fileset] = await Promise.all([
 			fetch(schemaUrl(this.apiBase, this.mode), { headers: { accept: 'application/json' } }),
-			visionWasmBase().then((base) => FilesetResolver.forVisionTasks(base)),
+			this._landmarker ? null : visionWasmBase().then((base) => FilesetResolver.forVisionTasks(base)),
 		]);
 		if (!schemaRes.ok) {
 			const body = await schemaRes.json().catch(() => ({}));
@@ -127,7 +146,7 @@ export class SignInput {
 		const schema = await schemaRes.json();
 		this._extractors = buildColumnExtractors(schema.columns);
 		this._minFrames = schema.min_frames ?? 8;
-		this._landmarker = await HolisticLandmarker.createFromOptions(fileset, {
+		this._landmarker ??= await HolisticLandmarker.createFromOptions(fileset, {
 			baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
 			runningMode: 'VIDEO',
 		});
@@ -165,16 +184,31 @@ export class SignInput {
 				this.onState('capturing', { frames: this._frames.length });
 			}
 			if (this._frames.length >= this.maxSeconds * this.targetFps) {
-				// Hard cap — auto-stop into transcription rather than dropping data.
+				// Hard cap: auto-stop into transcription. The caller's own stop()
+				// then receives this same recognition (see _pending).
 				this.stop().catch(() => {});
 			}
 		};
 		this._raf = requestAnimationFrame(step);
 	}
 
-	/** Stop the camera and transcribe what was captured. */
-	async stop() {
-		if (!this.capturing) return { text: '', frames: 0 };
+	/**
+	 * Stop the camera and transcribe what was captured. After the capture cap
+	 * stopped it already, this returns that in-flight recognition. A failure
+	 * carries the proxy's `code` (e.g. 'worker_unavailable') and HTTP `status`.
+	 */
+	stop() {
+		if (!this.capturing) return this._pending ?? Promise.resolve({ text: '', frames: 0 });
+		const p = this._finish();
+		this._pending = p;
+		const clear = () => {
+			if (this._pending === p) this._pending = null;
+		};
+		p.then(clear, clear);
+		return p;
+	}
+
+	async _finish() {
 		this.capturing = false;
 		cancelAnimationFrame(this._raf);
 		this._stream?.getTracks().forEach((tr) => tr.stop());
@@ -184,7 +218,9 @@ export class SignInput {
 		this._video = null;
 		if (frames.length < this._minFrames) {
 			this.onState('idle');
-			throw new Error('Not enough signing captured — hold the sign a moment longer.');
+			throw Object.assign(new Error('Not enough signing captured: hold the sign a moment longer.'), {
+				code: 'too_short',
+			});
 		}
 		this.onState('transcribing', { frames: frames.length });
 		try {
@@ -194,7 +230,12 @@ export class SignInput {
 				body: JSON.stringify(requestBody(frames, this.mode)),
 			});
 			const out = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(out.message || `transcription failed (${res.status})`);
+			if (!res.ok) {
+				throw Object.assign(new Error(out.message || `transcription failed (${res.status})`), {
+					code: out.error || 'transcription_failed',
+					status: res.status,
+				});
+			}
 			return { ...parseRecognition(out, this.mode), frames: frames.length };
 		} finally {
 			this.onState('idle');
