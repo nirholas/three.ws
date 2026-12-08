@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:discourse="http://www.discourse.org/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Announcements - NVIDIA Developer Forums</title>
+    <link>https://forums.developer.nvidia.com/c/robotics-edge-computing/announcements/56</link>
+    <description>Topics in the &#39;Announcements&#39; category </description>
+    
+    <atom:link href="https://forums.developer.nvidia.com/c/robotics-edge-computing/announcements/56.rss" rel="self" type="application/rss+xml" />
+    <atom:link href="https://forums.developer.nvidia.com/c/robotics-edge-computing/announcements/56.md" rel="alternate" type="text/markdown" />
+      <lastBuildDate>Tue, 01 Dec 2026 20:04:54 +0000</lastBuildDate>
+        <item>
+          <title>NVIDIA Video to Data (V2D) Challenge: Turn Videos into Robot Skills</title>
+          <dc:creator><![CDATA[amelian]]></dc:creator>
+          <category>Announcements</category>
+          <description><![CDATA[
+            <p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://global.discourse-cdn.com/nvidia/original/4X/1/4/c/14c9d9c3bf6fa51e6be45f28e018dea9f47a45fb.jpeg" data-download-href="/uploads/short-url/2XU0LJpkK21cg4N8MIJG0UeyY9d.jpeg?dl=1" title="NVIDIA Video to Data (V2D) Challenge: Turn Videos into Robot Skills"><img src="https://global.discourse-cdn.com/nvidia/optimized/4X/1/4/c/14c9d9c3bf6fa51e6be45f28e018dea9f47a45fb_2_690x388.jpeg" alt="NVIDIA Video to Data (V2D) Challenge: Turn Videos into Robot Skills" data-base62-sha1="2XU0LJpkK21cg4N8MIJG0UeyY9d" width="690" height="388" srcset="https://global.discourse-cdn.com/nvidia/optimized/4X/1/4/c/14c9d9c3bf6fa51e6be45f28e018dea9f47a45fb_2_690x388.jpeg, https://global.discourse-cdn.com/nvidia/optimized/4X/1/4/c/14c9d9c3bf6fa51e6be45f28e018dea9f47a45fb_2_1035x582.jpeg 1.5x, https://global.discourse-cdn.com/nvidia/optimized/4X/1/4/c/14c9d9c3bf6fa51e6be45f28e018dea9f47a45fb_2_1380x776.jpeg 2x" data-dominant-color="D2CFCC"></a></div><p></p>
+<p>What could robots learn from the videos we already have?</p>
+<p>Help answer that question in NVIDIA’s Video to Data (V2D) Challenge. Turn human demonstrations into robot skills across three tracks: 4D Reconstruction, Robotic Grounding, and Egocentric Video-to-Policy.</p>
+<p>Join the challenge for a chance to:</p>
+<ul>
+<li><strong>Earn recognition:</strong> compete for Track Winner, Runner-Up, and Industry Innovation awards.</li>
+<li><strong>Bring your research to CoRL 2026:</strong> top teams are invited to present at the tutorial, with remote participation available.</li>
+<li><strong>Give your solution lasting impact:</strong> top solutions receive evaluation at scale and invitations to integrate their code into a maintained repository.</li>
+<li><strong>Help author the technical report:</strong> every team with a valid final submission is invited to contribute as a co-author; awardees serve as core authors.</li>
+</ul>
+<p>Registration is open now. The challenge kicks off September 21, 2026:</p>
+<ul>
+<li>Learn more: <a href="https://lnkd.in/p/geAZRa6N" class="inline-onebox">#corl2026 | NVIDIA Robotics | 10 comments</a></li>
+<li>Get help and ask questions: visit the <a href="https://discord.com/invite/nvidiaomniverse">NVIDIA Omniverse Discord</a> <code>#v2d-challenge</code> channel for challenge support.</li>
+<li>Register for the challenge here: <a href="https://nvidia-isaac.github.io/video_to_data/v2d_challenge/">https://nvidia-isaac.github.io/video_to_data/v2d_challenge/</a></li>
+<li>Attend the CoRL workshop: <a href="https://nvidia-isaac.github.io/video_to_data/v2d_corl_tutorial/" class="inline-onebox">From Human Videos to Dexterous Robot Capability &#8212; CoRL 2026 Tutorial</a></li>
+</ul>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://forums.developer.nvidia.com/t/nvidia-video-to-data-v2d-challenge-turn-videos-into-robot-skills/384031">Read full topic</a></p>
+          ]]></description>
+          <link>https://forums.developer.nvidia.com/t/nvidia-video-to-data-v2d-challenge-turn-videos-into-robot-skills/384031</link>
+          <pubDate>Tue, 22 Sep 2026 23:41:21 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forums.developer.nvidia.com-topic-384031</guid>
+          <source url="https://forums.developer.nvidia.com/t/nvidia-video-to-data-v2d-challenge-turn-videos-into-robot-skills/384031.rss">NVIDIA Video to Data (V2D) Challenge: Turn Videos into Robot Skills</source>
+        </item>
+    <item>
+          <title>NVIDIA at Actuate 26 &#8212; Physical AI, Robotics, and Autonomous Systems</title>
+          <dc:creator><![CDATA[amelian]]></dc:creator>
+          <category>Announcements</category>
+          <description><![CDATA[
+            <p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://global.discourse-cdn.com/nvidia/original/4X/0/b/e/0be1eeaf54bedfb158e5d3c4bbf80a2bd84e274c.jpeg" data-download-href="/uploads/short-url/1H7jdKNyAQo6pQ8LibZIqWPVAW8.jpeg?dl=1" title="robotics-corp-blog-hero-image-actuate-event-1280x680-5494850 (1)"><img src="https://global.discourse-cdn.com/nvidia/optimized/4X/0/b/e/0be1eeaf54bedfb158e5d3c4bbf80a2bd84e274c_2_690x366.jpeg" alt="robotics-corp-blog-hero-image-actuate-event-1280x680-5494850 (1)" data-base62-sha1="1H7jdKNyAQo6pQ8LibZIqWPVAW8" width="690" height="366" srcset="https://global.discourse-cdn.com/nvidia/optimized/4X/0/b/e/0be1eeaf54bedfb158e5d3c4bbf80a2bd84e274c_2_690x366.jpeg, https://global.discourse-cdn.com/nvidia/optimized/4X/0/b/e/0be1eeaf54bedfb158e5d3c4bbf80a2bd84e274c_2_1035x549.jpeg 1.5x, https://global.discourse-cdn.com/nvidia/original/4X/0/b/e/0be1eeaf54bedfb158e5d3c4bbf80a2bd84e274c.jpeg 2x" data-dominant-color="626568"></a></div><p></p>
+<p>Join NVIDIA at <a href="https://www.nvidia.com/en-us/events/actuate/"><strong>Actuate 26 on August 18&#8211;19, 2026</strong></a>, at Fort Mason in San Francisco to explore the technologies driving the next generation of robotics, from world foundation models and digital twins to large-scale synthetic data generation.</p>
+<p><strong>Physical AI Sprint Hackathon:</strong><br>
+<strong>🗓️</strong> Monday - August 17:</p>
+<ul>
+<li>Features hands-on workshops, rapid experimentation, and physical AI prototype building</li>
+</ul>
+<p>Register for the Hackathon <a href="https://luma.com/nkknxvrz">here</a>.</p>
+<p><strong>NVIDIA Sessions:</strong><br>
+<strong>🗓️</strong> Tuesday - August 18:</p>
+<ul>
+<li>3:40 p.m. PT &#8212; Cosmos 3 for Robotics</li>
+</ul>
+<p>🗓️ Wednesday - August 19:</p>
+<ul>
+<li>11:40 a.m. PT &#8212; VLA vs WAM: Do Robots Need to Predict the World, or Just the Next Action?</li>
+<li>4:20 p.m. PT &#8212; Advancing Physical AI with World Models</li>
+</ul>
+<p>Explore the full NVIDIA presence at Actuate  👉  <a href="https://www.nvidia.com/en-us/events/actuate/">here</a>.</p>
+<p><em>Stay up to date on the latest <a href="https://www.nvidia.com/en-us/industries/robotics/">NVIDIA Robotics</a> announcements by following us on</em> <em><a href="https://www.linkedin.com/showcase/nvidiarobotics">LinkedIn</a>,</em> <em><a href="https://x.com/NVIDIARobotics">X</a>, <a href="https://www.instagram.com/nvidiarobotics/">Instagram</a>, <a href="https://www.facebook.com/NVIDIARobotics">Facebook</a></em>, and <em><a href="https://discord.com/invite/nvidiaomniverse">Discord</a></em>.</p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://forums.developer.nvidia.com/t/nvidia-at-actuate-26-physical-ai-robotics-and-autonomous-systems/379576">Read full topic</a></p>
+          ]]></description>
+          <link>https://forums.developer.nvidia.com/t/nvidia-at-actuate-26-physical-ai-robotics-and-autonomous-systems/379576</link>
+          <pubDate>Fri, 07 Aug 2026 23:17:41 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forums.developer.nvidia.com-topic-379576</guid>
+          <source url="https://forums.developer.nvidia.com/t/nvidia-at-actuate-26-physical-ai-robotics-and-autonomous-systems/379576.rss">NVIDIA at Actuate 26 &#8212; Physical AI, Robotics, and Autonomous Systems</source>
+        </item>
+    <item>
+          <title>[News] NVIDIA Cosmos Reaches 20 Million Downloads on Hugging Face</title>
+          <dc:creator><![CDATA[amelian]]></dc:creator>
+          <category>Announcements</category>
+          <description><![CDATA[
+            <p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://global.discourse-cdn.com/nvidia/original/4X/7/4/b/74b1276f6bc8054786c604f290cea835b3abaf94.jpeg" data-download-href="/uploads/short-url/gEiW7diiODQQicFnXLxUDvUsuDG.jpeg?dl=1" title="NVIDIA Cosmos Reaches 20 Million Downloads on Hugging Face"><img src="https://global.discourse-cdn.com/nvidia/optimized/4X/7/4/b/74b1276f6bc8054786c604f290cea835b3abaf94_2_690x366.jpeg" alt="NVIDIA Cosmos Reaches 20 Million Downloads on Hugging Face" data-base62-sha1="gEiW7diiODQQicFnXLxUDvUsuDG" width="690" height="366" srcset="https://global.discourse-cdn.com/nvidia/optimized/4X/7/4/b/74b1276f6bc8054786c604f290cea835b3abaf94_2_690x366.jpeg, https://global.discourse-cdn.com/nvidia/optimized/4X/7/4/b/74b1276f6bc8054786c604f290cea835b3abaf94_2_1035x549.jpeg 1.5x, https://global.discourse-cdn.com/nvidia/original/4X/7/4/b/74b1276f6bc8054786c604f290cea835b3abaf94.jpeg 2x" data-dominant-color="A3A19F"></a></div><p></p>
+<p><a href="http://huggingface.co/collections/nvidia/cosmos3"><strong>NVIDIA Cosmos</strong></a> models have reached 20 million downloads on Hugging Face. 🎉</p>
+<p>Thank you to everyone who downloaded a model, tested an idea, shared feedback or contributed to the community. This milestone belongs to the developers and researchers building with open world models for physical AI.</p>
+<p>Cosmos brings together open models and tools for understanding and simulating the physical world. Developers can use it to reason over video, generate synthetic data and simulated scenarios for training and evaluation, and post-train models for robotics, autonomous vehicles and vision AI applications.</p>
+<p><strong>What are you building with Cosmos?</strong></p>
+<p>Share a demo, project or repo in the replies. Tell us what problem you’re working on, how you used Cosmos and one thing you learned.</p>
+<p>Or if you’re getting started, explore the models on Hugging Face  → <a href="http://huggingface.co/collections/nvidia/cosmos3" class="inline-onebox">Cosmos3 - a nvidia Collection</a></p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://forums.developer.nvidia.com/t/news-nvidia-cosmos-reaches-20-million-downloads-on-hugging-face/389335">Read full topic</a></p>
+          ]]></description>
+          <link>https://forums.developer.nvidia.com/t/news-nvidia-cosmos-reaches-20-million-downloads-on-hugging-face/389335</link>
+          <pubDate>Mon, 16 Nov 2026 21:00:02 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">forums.developer.nvidia.com-topic-389335</guid>
+          <source url="https://forums.developer.nvidia.com/t/news-nvidia-cosmos-reaches-20-million-downloads-on-hugging-face/389335.rss">[News] NVIDIA Cosmos Reaches 20 Million Downloads on Hugging Face</source>
+        </item>
+  </channel>
+</rss>

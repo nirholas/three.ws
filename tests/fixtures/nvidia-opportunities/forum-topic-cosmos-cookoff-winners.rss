@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>The Results Are In &#8212; Meet the NVIDIA Cosmos Cookoff Winners &amp; See Them Live on April 16</title>
+    <link>https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130</link>
+    <description>![whats-new-with-cosmos-social-tech-blog-1200x627|690x360](upload://hEfAdC1Q86gQWSjMzPkO4rPsMuF.jpeg)
+
+After four weeks, over 1,600 participants, and an incredible range of submissions &#8212; from vision AI agents to autonomous systems &#8212; we’re thrilled to announce the three winning teams of the NVIDIA Cosmos Cookoff
+
+**The Winners**
+🥇 See How It Thinks: Mixed Palletizing with Explainable Visual Reasoning &#8212; Team Zenith: https://github.com/doosan-robotics/explainable-palletizer
+
+🥈 ResQ-AI: Autonomous Disaster Response Drone &#8212; Team JARVIS: https://github.com/AdityaP9116/ResQ-AI
+
+🥉 Voice Controlled AI Video Intelligence  &#8211; Team LiveKit: https://github.com/livekit-examples/robotics-cosmos-live
+
+A huge thank you to our sponsors Nebius and Milestone Systems, and to every participant and organizer who made this event possible.
+Want the deep dive on each winning project? We broke it all down here ➡️: https://www.linkedin.com/pulse/cosmos-cookoff-what-community-driven-physical-ai-looks-ming-yu-liu-z5j1c/
+
+Join us for our upcoming livestream where the winning teams will present their projects live, walk through their solutions, and answer questions. You’ll also learn about the latest Cosmos updates unveiled at NVIDIA GTC.
+
+📅 April 15, 2026 | 9:00 AM PDT
+📺 NVIDIA Cosmos Cookoff Winners &amp; Developer Project Showcase | Cosmos Labs
+🔗 https://www.addevent.com/event/wlj6ydk3xzbx
+
+Congratulations again to Team Zenith, Team JARVIS, and Team LiveKit &#8212; and thank you to everyone who competed. We can’t wait to see what you build next!</description>
+    
+    <lastBuildDate>Thu, 09 Apr 2026 16:17:13 +0000</lastBuildDate>
+    <category>Announcements</category>
+    <atom:link href="https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130.rss" rel="self" type="application/rss+xml" />
+    <atom:link href="https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130.md" rel="alternate" type="text/markdown" />
+      <item>
+        <title>The Results Are In &#8212; Meet the NVIDIA Cosmos Cookoff Winners &amp; See Them Live on April 16</title>
+        <dc:creator><![CDATA[emendizabal]]></dc:creator>
+        <description><![CDATA[
+            <p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://global.discourse-cdn.com/nvidia/original/4X/7/b/b/7bb1c34f642744135397b07ebc9ed2854a6d211d.jpeg" data-download-href="/uploads/short-url/hEfAdC1Q86gQWSjMzPkO4rPsMuF.jpeg?dl=1" title="whats-new-with-cosmos-social-tech-blog-1200x627"><img src="https://global.discourse-cdn.com/nvidia/optimized/4X/7/b/b/7bb1c34f642744135397b07ebc9ed2854a6d211d_2_690x360.jpeg" alt="whats-new-with-cosmos-social-tech-blog-1200x627" data-base62-sha1="hEfAdC1Q86gQWSjMzPkO4rPsMuF" width="690" height="360" srcset="https://global.discourse-cdn.com/nvidia/optimized/4X/7/b/b/7bb1c34f642744135397b07ebc9ed2854a6d211d_2_690x360.jpeg, https://global.discourse-cdn.com/nvidia/optimized/4X/7/b/b/7bb1c34f642744135397b07ebc9ed2854a6d211d_2_1035x540.jpeg 1.5x, https://global.discourse-cdn.com/nvidia/original/4X/7/b/b/7bb1c34f642744135397b07ebc9ed2854a6d211d.jpeg 2x" data-dominant-color="171716"></a></div><p></p>
+<p>After four weeks, over 1,600 participants, and an incredible range of submissions &#8212; from vision AI agents to autonomous systems &#8212; we’re thrilled to announce the three winning teams of the NVIDIA Cosmos Cookoff</p>
+<p><strong>The Winners</strong><br>
+🥇 See How It Thinks: Mixed Palletizing with Explainable Visual Reasoning &#8212; Team Zenith: <a href="https://github.com/doosan-robotics/explainable-palletizer" class="inline-onebox">GitHub - doosan-robotics/explainable-palletizer: Mixed Palletizing with Explainable Visual Reasoning · GitHub</a></p>
+<p>🥈 ResQ-AI: Autonomous Disaster Response Drone &#8212; Team JARVIS: <a href="https://github.com/AdityaP9116/ResQ-AI" class="inline-onebox">GitHub - AdityaP9116/ResQ-AI: ResQ-AI is an autonomous "Structural Scout" agent designed for Urban Search and Rescue (USAR). It utilizes a Sim-to-Real pipeline to reason about structural integrity in dangerous environments. · GitHub</a></p>
+<p>🥉 Voice Controlled AI Video Intelligence  &#8211; Team LiveKit: <a href="https://github.com/livekit-examples/robotics-cosmos-live" class="inline-onebox">GitHub - livekit-examples/robotics-cosmos-live: An intelligent video feed management system that orchestrates multiple live camera streams through a multiplexed architecture with 1-second heartbeat intervals, enabling both manual control and AI-driven automated feed selection. · GitHub</a></p>
+<p>A huge thank you to our sponsors Nebius and Milestone Systems, and to every participant and organizer who made this event possible.<br>
+Want the deep dive on each winning project? We broke it all down here ➡️: <a href="https://www.linkedin.com/pulse/cosmos-cookoff-what-community-driven-physical-ai-looks-ming-yu-liu-z5j1c/" class="inline-onebox">Cosmos Cookoff: This Is What Community-Driven Physical AI Looks Like</a></p>
+<p>Join us for our upcoming livestream where the winning teams will present their projects live, walk through their solutions, and answer questions. You’ll also learn about the latest Cosmos updates unveiled at NVIDIA GTC.</p>
+<p>📅 April 15, 2026 | 9:00 AM PDT<br>
+📺 NVIDIA Cosmos Cookoff Winners &amp; Developer Project Showcase | Cosmos Labs<br>
+🔗 <a href="https://www.addevent.com/event/wlj6ydk3xzbx" class="inline-onebox">NVIDIA Cosmos Cookoff Winners &amp; Developer Project Showcase | Cosmos Labs | AddEvent</a></p>
+<p>Congratulations again to Team Zenith, Team JARVIS, and Team LiveKit &#8212; and thank you to everyone who competed. We can’t wait to see what you build next!</p>
+          <p><a href="https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130/1">Read full topic</a></p>
+        ]]></description>
+        <link>https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130/1</link>
+        <pubDate>Thu, 09 Apr 2026 16:17:13 +0000</pubDate>
+        <guid isPermaLink="false">forums.developer.nvidia.com-post-366130-1</guid>
+        <source url="https://forums.developer.nvidia.com/t/the-results-are-in-meet-the-nvidia-cosmos-cookoff-winners-see-them-live-on-april-16/366130.rss">The Results Are In &#8212; Meet the NVIDIA Cosmos Cookoff Winners &amp; See Them Live on April 16</source>
+      </item>
+  </channel>
+</rss>

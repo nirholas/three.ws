@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:media="http://search.yahoo.com/mrss/">
+
+<channel>
+	<title>You searched for G-Assist hackathon | NVIDIA Blog</title>
+	<atom:link href="https://blogs.nvidia.com/feed/?s=G-Assist+hackathon" rel="self" type="application/rss+xml" />
+	<link>https://blogs.nvidia.com/</link>
+	<description></description>
+	<lastBuildDate>Tue, 23 Sep 2025 22:49:58 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+	<item>
+		<title>Plug and Play: Build a G-Assist Plug-In Today</title>
+		<link>https://blogs.nvidia.com/blog/rtx-ai-garage-g-assist-hackathon-plug-in/</link>
+		
+		<dc:creator><![CDATA[Gerardo Delgado]]></dc:creator>
+		<pubDate>Wed, 18 Jun 2025 13:00:39 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[GeForce]]></category>
+		<category><![CDATA[NVIDIA RTX]]></category>
+		<category><![CDATA[RTX AI Garage]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=82429</guid>
+
+					<description><![CDATA[Project G-Assist &#8212; available through the NVIDIA App &#8212; is an experimental AI assistant that helps tune, control and optimize NVIDIA GeForce RTX systems. NVIDIA’s Plug and Play: Project G-Assist Plug-In Hackathon &#8212; running virtually through Wednesday, July 16 &#8212; invites the community to explore AI and build custom G-Assist plug-ins for a chance to [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p><a target="_blank" href="https://www.nvidia.com/en-us/software/nvidia-app/g-assist/">Project G-Assist</a> &#8212; available through the <a target="_blank" href="https://www.nvidia.com/en-us/software/nvidia-app/">NVIDIA App</a> &#8212; is an experimental AI assistant that helps tune, control and optimize <a target="_blank" href="https://www.nvidia.com/en-us/geforce/rtx/">NVIDIA GeForce RTX</a> systems.</p>
+<p>NVIDIA’s <a target="_blank" href="https://developer.nvidia.com/g-assist-plug-in-hackathon">Plug and Play: Project G-Assist Plug-In Hackathon</a> &#8212; running virtually through Wednesday, July 16 &#8212; invites the community to explore AI and build custom G-Assist plug-ins for a chance to win prizes and be featured on NVIDIA social media channels.</p>
+<p><iframe loading="lazy" title="Project G-Assist | AI Assistant For Your GeForce RTX PC - Plugin Builder" width="1200" height="675" src="https://www.youtube.com/embed/pTAKDh1JPVU?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>G-Assist allows users to control their RTX GPU and other system settings using natural language, thanks to a small language model that runs on device. It can be used from the NVIDIA Overlay in the NVIDIA App without needing to tab out or switch programs. Users can expand its capabilities via plug-ins and even connect it to agentic frameworks such as <a target="_blank" href="https://www.langflow.org">Langflow</a>.</p>
+<p>Below, find popular G-Assist plug-ins, hackathon details and tips to get started.</p>
+<h2><b>Plug-In and Win</b></h2>
+<p>Join the hackathon by <a target="_blank" href="https://developer.nvidia.com/g-assist-hackathon/join">registering</a> and checking out the curated technical resources.</p>
+<p>G-Assist plug-ins can be built in several ways, including with Python for rapid development, with C++ for performance-critical apps and with custom system interactions for hardware and operating system automation.</p>
+<p>For those that prefer vibe coding, the G-Assist <a href="https://blogs.nvidia.com/blog/rtx-ai-garage-g-assist-plugin-builder/">Plug-In Builder</a> &#8212; a ChatGPT-based app that allows no-code or low-code development with natural language commands &#8212; makes it easy for enthusiasts to start creating plug-ins.</p>
+<p>To submit an entry, participants must provide a GitHub repository, including source code file (plugin.py), requirements.txt, manifest.json, config.json (if applicable), a plug-in executable file and READme code.</p>
+<p>Then, submit a video &#8212; between 30 seconds and two minutes &#8212; showcasing the plug-in in action.</p>
+<p>Finally, hackathoners must promote their plug-in using #AIonRTXHackathon on a social media channel: Instagram, TikTok or X. <a target="_blank" href="https://developer.nvidia.com/g-assist-hackathon/submit">Submit projects via this form</a> by Wednesday, July 16.</p>
+<p>Judges will assess plug-ins based on three main criteria: 1) innovation and creativity, 2) technical execution and integration, reviewing technical depth, G-Assist integration and scalability, and 3) usability and community impact, aka how easy it is to use the plug-in.</p>
+<p>Winners will be selected on Wednesday, Aug. 20. First place will receive a <a target="_blank" href="https://www.nvidia.com/en-us/geforce/laptops/50-series/">GeForce RTX 5090 laptop</a>, second place a <a target="_blank" href="https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/">GeForce RTX 5080 GPU</a> and third a <a target="_blank" href="https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/">GeForce RTX 5070 GPU</a>. These top three will also be featured on NVIDIA’s social media channels, get the opportunity to meet the NVIDIA G-Assist team and earn an <a target="_blank" href="https://learn.nvidia.com/en-us/training/self-paced-courses">NVIDIA Deep Learning Institute self-paced course credit</a>.</p>
+<p>Project G-Assist requires a GeForce RTX 50, 40 or 30 Series Desktop GPU with at least 12GB of VRAM, Windows 11 or 10 operating system, a compatible CPU (Intel Pentium G Series, Core i3, i5, i7 or higher; AMD FX, Ryzen 3, 5, 7, 9, Threadripper or higher), specific disk space requirements and a recent <a target="_blank" href="https://www.nvidia.com/en-us/geforce/game-ready-drivers/">GeForce Game Ready Driver</a> or <a target="_blank" href="https://www.nvidia.com/en-us/studio/">NVIDIA Studio Driver</a>.</p>
+<h2><b>Plug-In(spiration)</b></h2>
+<p>Explore open-source plug-in samples available on GitHub, which showcase the diverse ways on-device AI can enhance PC and gaming workflows.</p>
+<p><iframe loading="lazy" title="Project G-Assist | AI Assistant For Your RTX PC &#8211; New Plugins" width="1200" height="675" src="https://www.youtube.com/embed/oKMh3ft2TI0?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>Popular plug-ins include:</p>
+<ul>
+<li><a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/gemini"><b>Google Gemini</b></a><b>:</b> Enables search-based queries using Google Search integration and <a target="_blank" href="https://www.nvidia.com/en-us/glossary/large-language-models/">large language model</a>-based queries using Gemini capabilities in real time without needing to switch programs from the convenience of the NVIDIA App Overlay.</li>
+<li><a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/discord"><b>Discord</b></a><b>:</b> Enables users to easily share game highlights or messages directly to Discord servers without disrupting gameplay.</li>
+<li><a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/ifttt"><b>IFTTT</b></a><b>:</b> Lets users create automations across hundreds of compatible endpoints to trigger IoT routines &#8212; such as adjusting room lights and smart shades, or pushing the latest gaming news to a mobile device.</li>
+<li><a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/spotify"><b>Spotify</b></a>: Lets users control Spotify using simple voice commands or the G-Assist interface to play favorite tracks and manage playlists.</li>
+<li><a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/twitch"><b>Twitch</b></a>: Checks if any Twitch streamer is currently live and can access detailed stream information such as titles, games, view counts and more.</li>
+</ul>
+<h2><b>Get G-Assist(ance) </b></h2>
+<p>Join the <a target="_blank" href="https://discord.gg/C8FKNVMnhq">NVIDIA Developer Discord channel</a> to collaborate, share creations and gain support from fellow AI enthusiasts and NVIDIA staff.</p>
+<p>Save the date for NVIDIA’s <a target="_blank" href="https://info.nvidia.com/rtx-ai-workshop-create-g-assist-plugin.html">How to Build a G-Assist Plug-In webinar</a> on Wednesday, July 9, from 10-11 a.m. PT, to learn more about Project G-Assist capabilities, discover the fundamentals of building, testing and deploying Project G-Assist plug-ins, and participate in a live Q&amp;A session.</p>
+<p>Explore NVIDIA’s <a target="_blank" href="https://github.com/NVIDIA/g-assist">GitHub repository</a>, which provides everything needed to get started developing with G-Assist, including sample plug-ins, step-by-step instructions and documentation for building custom functionalities.</p>
+<p>Learn more about the <a target="_blank" href="https://chatgpt.com/g/g-67bcb083cc0c8191b7ca74993785baad-g-assist-plugin-builder">ChatGPT Plug-In Builder</a> to transform ideas into functional G-Assist plug-ins with minimal coding. The tool uses OpenAI’s custom GPT builder to generate plug-in code and streamline the development process.</p>
+<p>NVIDIA’s <a target="_blank" href="http://developer.nvidia.com/blog/building-g-assist-plugin-twitch-integration/">technical blog</a> walks through the architecture of a G-Assist plug-in, using a Twitch integration as an example. Discover how plug-ins work, how they communicate with G-Assist and how to build them from scratch.</p>
+<p><i>Each week, the </i><a href="https://blogs.nvidia.com/blog/tag/rtx-ai-garage/"><i>RTX AI Garage</i></a> <i>blog series features community-driven AI innovations and content for those looking to learn more about NVIDIA NIM microservices and AI Blueprints, as well as building </i><a target="_blank" href="https://www.nvidia.com/en-us/glossary/ai-agents/"><i>AI agents</i></a><i>, creative workflows, digital humans, productivity apps and more on AI PCs and workstations. </i></p>
+<p><i>Plug in to NVIDIA AI PC on </i><a target="_blank" href="https://www.facebook.com/NVIDIA.AI.PC/"><i>Facebook</i></a><i>, </i><a target="_blank" href="https://www.instagram.com/nvidia.ai.pc/"><i>Instagram</i></a><i>, </i><a target="_blank" href="https://www.tiktok.com/@nvidia_ai_pc"><i>TikTok</i></a><i> and </i><a target="_blank" href="https://x.com/NVIDIA_AI_PC"><i>X</i></a><i> &#8212; and stay informed by subscribing to the </i><a target="_blank" href="https://www.nvidia.com/en-us/ai-on-rtx/?modal=subscribe-ai"><i>RTX AI PC newsletter</i></a><i>.</i></p>
+<p><i>Follow NVIDIA Workstation on </i><a target="_blank" href="https://www.linkedin.com/showcase/3761136/"><i>LinkedIn</i></a><i> and </i><a target="_blank" href="https://x.com/NVIDIAworkstatn"><i>X</i></a><i>. </i></p>
+<p><i>See </i><a target="_blank" href="https://www.nvidia.com/en-eu/about-nvidia/terms-of-service/"><i>notice</i></a><i> regarding software product information.</i></p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2025/06/g-assist-hackathon-nv-blog-1280x680-1.jpg" type="image/jpeg" width="1280" height="680">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2025/06/g-assist-hackathon-nv-blog-1280x680-1-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[Plug and Play: Build a G-Assist Plug-In Today]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+    <item>
+		<title>Deadline Extended &#8212; Create a Project G-Assist Plug-In for a Chance to Win an NVIDIA GeForce RTX GPU and Laptop</title>
+		<link>https://blogs.nvidia.com/blog/rtx-ai-garage-g-assist-hackathon-plug-in-last-chance/</link>
+		
+		<dc:creator><![CDATA[Gerardo Delgado]]></dc:creator>
+		<pubDate>Tue, 15 Jul 2025 13:00:42 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[GeForce]]></category>
+		<category><![CDATA[NVIDIA RTX]]></category>
+		<category><![CDATA[RTX AI Garage]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=83081</guid>
+
+					<description><![CDATA[Submissions for NVIDIA’s Plug and Play: Project G-Assist Plug-In Hackathon are due Sunday, July 20, at 11:59pm PT. RTX AI Garage offers all the tools and resources to help. The hackathon invites the community to expand the capabilities of Project G-Assist, an experimental AI assistant available through the NVIDIA App that helps users control and [&#8230;]]]></description>
+										<content:encoded><![CDATA[<div id="bsf_rt_marker"></div><p>Submissions for NVIDIA’s <a target="_blank" href="https://developer.nvidia.com/g-assist-plug-in-hackathon">Plug and Play: Project G-Assist Plug-In Hackathon</a> are due Sunday, July 20, at 11:59pm PT. <a href="https://blogs.nvidia.com/blog/tag/rtx-ai-garage/">RTX AI Garage</a> offers all the tools and resources to help.</p>
+<p>The hackathon invites the community to expand the capabilities of <a target="_blank" href="https://www.nvidia.com/en-us/software/nvidia-app/g-assist/">Project G-Assist</a>, an experimental AI assistant available through the <a target="_blank" href="https://www.nvidia.com/en-us/software/nvidia-app/">NVIDIA App</a> that helps users control and optimize <a target="_blank" href="https://www.nvidia.com/en-us/geforce/rtx/">NVIDIA GeForce RTX</a> systems.</p>
+<p>Entrants gain the chance to win a GeForce RTX 5090 laptop, or a limited NVIDIA GeForce RTX 5080 or RTX 5070 Founders Edition graphics card, plus <a target="_blank" href="https://www.nvidia.com/en-us/training/">NVIDIA Deep Learning Institute</a> credits. Finalists may also be featured on NVIDIA’s social media channels.</p>
+<p><a target="_blank" href="https://developer.nvidia.com/g-assist-hackathon/join">Register for the hackathon</a> and check out the curated technical resources below to bring these submissions to life.</p>
+<h2><b>(G-)Assist With AI</b></h2>
+<p>When in the heat of a gaming moment or the flow of a creative project, interrupting one’s focus to navigate complex PC settings menus is a common frustration. For example, manually tweaking GPU performance or optimizing system parameters often requires leaving the user’s current application, which breaks concentration.</p>
+<p><iframe loading="lazy" title="Project G-Assist | AI Assistant For Your RTX PC &#8211; New Plugins" width="1200" height="675" src="https://www.youtube.com/embed/oKMh3ft2TI0?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>Enter Project G-Assist, which allows users to control their RTX GPU and other system settings using natural language. It’s powered by a small language model that runs on device and can be accessed directly from the NVIDIA overlay within the NVIDIA App &#8212; no need to tab out or switch programs.</p>
+<p>Users can also expand its capabilities via plug-ins and even connect it to agentic frameworks such as <a target="_blank" href="https://www.langflow.org">Langflow</a>. G-Assist plug-ins can be built in several ways, including with Python for rapid development, with C++ for performance-critical apps and with custom system interactions for hardware and operating system automation.</p>
+<p>Project G-Assist requires a GeForce RTX 50, 40 or 30 Series Desktop GPU with at least 12GB of VRAM, a Windows 11 or 10 operating system, a compatible CPU (Intel Pentium G Series, Core i3, i5, i7 or higher; AMD FX, Ryzen 3, 5, 7, 9, Threadripper or higher), specific disk space requirements and a recent <a target="_blank" href="https://www.nvidia.com/en-us/geforce/game-ready-drivers/">GeForce Game Ready Driver</a> or <a target="_blank" href="https://www.nvidia.com/en-us/studio/">NVIDIA Studio Driver</a>.</p>
+<h2><b>Cross the Finish Line</b></h2>
+<p>As the hackathon’s submission deadline approaches this weekend, RTX AI Garage is providing resources that can help:</p>
+<p>Sydney Altobell, a senior software engineer at NVIDIA, offers tips and tricks for working with G-Assist plug-ins in <a target="_blank" href="https://info.nvidia.com/rtx-ai-workshop-create-g-assist-plugin.html">this on-demand webinar</a>. The presentation and Q&amp;A are available on the <a target="_blank" href="https://www.youtube.com/@NVIDIADeveloper">NVIDIA Developer YouTube channel</a> and embedded below.</p>
+<p><iframe loading="lazy" title="RTX AI Workshop: How To Build A G-Assist Plug-In" width="1200" height="675" src="https://www.youtube.com/embed/oxx1bVvUdaM?start=5&#038;feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>Fellow community developers are collaborating and sharing notes in the <a target="_blank" href="https://discord.gg/C8FKNVMnhq">NVIDIA Developer Discord server</a>. Altobell and the G-Assist engineering team have already answered many questions about plug-in submissions &#8212; keep the questions coming.</p>
+<p>Plus, explore NVIDIA’s <a target="_blank" href="https://github.com/NVIDIA/g-assist">GitHub repository</a>, which provides everything needed to get started developing with G-Assist, including step-by-step instructions and documentation for building custom functionalities. Take inspiration from sample plug-ins, which include code for using G-Assist to integrate into <a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/discord">Discord</a>, <a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/ifttt">IFTTT</a>, <a target="_blank" href="https://github.com/NVIDIA/G-Assist/tree/main/plugins/examples/gemini">Google Gemini</a> and more.</p>
+<p>Learn more about the <a target="_blank" href="https://chatgpt.com/g/g-67bcb083cc0c8191b7ca74993785baad-g-assist-plugin-builder">ChatGPT Plug-In Builder</a> to transform ideas into functional G-Assist plug-ins with minimal coding. The tool uses OpenAI’s custom GPT builder to generate plug-in code and streamline the development process.</p>
+<p><iframe loading="lazy" title="Project G-Assist | AI Assistant For Your GeForce RTX PC - Plugin Builder" width="1200" height="675" src="https://www.youtube.com/embed/pTAKDh1JPVU?feature=oembed" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></p>
+<p>NVIDIA’s <a target="_blank" href="http://developer.nvidia.com/blog/building-g-assist-plugin-twitch-integration/">technical blog</a> walks through the architecture of a G-Assist plug-in, using a Twitch integration as an example. Discover how plug-ins work, how they communicate with G-Assist and how to build them from scratch.</p>
+<p>Find submission details and requirements on the Hackathon <a target="_blank" href="https://developer.nvidia.com/g-assist-hackathon/">entry page</a>.</p>
+<p><i>Each week, the </i><a href="https://blogs.nvidia.com/blog/tag/rtx-ai-garage/"><i>RTX AI Garage</i></a> <i>blog series features community-driven AI innovations and content for those looking to learn more about NVIDIA NIM microservices and AI Blueprints, as well as building </i><a target="_blank" href="https://www.nvidia.com/en-us/glossary/ai-agents/"><i>AI agents</i></a><i>, creative workflows, productivity apps and more on AI PCs and workstations. </i></p>
+<p><i>Plug in to NVIDIA AI PC on </i><a target="_blank" href="https://www.facebook.com/NVIDIA.AI.PC/"><i>Facebook</i></a><i>, </i><a target="_blank" href="https://www.instagram.com/nvidia.ai.pc/"><i>Instagram</i></a><i>, </i><a target="_blank" href="https://www.tiktok.com/@nvidia_ai_pc"><i>TikTok</i></a><i> and </i><a target="_blank" href="https://x.com/NVIDIA_AI_PC"><i>X</i></a><i> &#8212; and stay informed by subscribing to the </i><a target="_blank" href="https://www.nvidia.com/en-us/ai-on-rtx/?modal=subscribe-ai"><i>RTX AI PC newsletter</i></a><i>.</i></p>
+<p><i>Follow NVIDIA Workstation on </i><a target="_blank" href="https://www.linkedin.com/showcase/3761136/"><i>LinkedIn</i></a><i> and </i><a target="_blank" href="https://x.com/NVIDIAworkstatn"><i>X</i></a><i>. </i></p>
+<p><i>See </i><a target="_blank" href="https://www.nvidia.com/en-eu/about-nvidia/terms-of-service/"><i>notice</i></a><i> regarding software product information.</i></p>
+]]></content:encoded>
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2025/07/g-assist-hackathon-nv-blog-1280x680-1.jpg" type="image/jpeg" width="1280" height="680">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2025/07/g-assist-hackathon-nv-blog-1280x680-1-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[Deadline Extended &#8212; Create a Project G-Assist Plug-In for a Chance to Win an NVIDIA GeForce RTX GPU and Laptop]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+    <item>
+		<title>New Lightweight AI Model for Project G-Assist Brings Support for 6GB NVIDIA GeForce RTX and RTX PRO GPUs</title>
+		<link>https://blogs.nvidia.com/blog/rtx-ai-garage-gamescom-g-assist-rtx-remix/</link>
+		
+		<dc:creator><![CDATA[Gerardo Delgado]]></dc:creator>
+		<pubDate>Mon, 18 Aug 2025 19:30:40 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Conversational AI]]></category>
+		<category><![CDATA[GeForce]]></category>
+		<category><![CDATA[NVIDIA RTX]]></category>
+		<category><![CDATA[RTX AI Garage]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=83848</guid>
+
+					<description><![CDATA[At Gamescom, NVIDIA is releasing its first major update to Project G‑Assist &#8212; an experimental on-device AI assistant that allows users to tune their NVIDIA RTX systems with voice and text commands. The update brings a new AI model that uses 40% less VRAM, improves tool-calling intelligence and extends G-Assist support to all RTX GPUs [&#8230;]]]></description>
+										
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2025/08/gamescom-g-assist-nv-blog-1280x680-1.jpg" type="image/jpeg" width="1280" height="680">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2025/08/gamescom-g-assist-nv-blog-1280x680-1-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[New Lightweight AI Model for Project G-Assist Brings Support for 6GB NVIDIA GeForce RTX and RTX PRO GPUs]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+    <item>
+		<title>How to Run Coding Assistants for Free on RTX AI PCs and Workstations</title>
+		<link>https://blogs.nvidia.com/blog/rtx-ai-garage-coding-assistants/</link>
+		
+		<dc:creator><![CDATA[Annamalai Chockalingam]]></dc:creator>
+		<pubDate>Thu, 10 Jul 2025 13:00:02 +0000</pubDate>
+				<category><![CDATA[AI]]></category>
+		<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[GeForce]]></category>
+		<category><![CDATA[NVIDIA RTX]]></category>
+		<category><![CDATA[RTX AI Garage]]></category>
+		<guid isPermaLink="false">https://blogs.nvidia.com/?p=82993</guid>
+
+					<description><![CDATA[Coding assistants or copilots &#8212; AI-powered assistants that can suggest, explain and debug code &#8212; are fundamentally changing how software is developed for both experienced and novice developers. Experienced developers use these assistants to stay focused on complex coding tasks, reduce repetitive work and explore new ideas more quickly. Newer coders &#8212; like students and [&#8230;]]]></description>
+										
+					
+		
+		
+				<media:content url="https://blogs.nvidia.com/wp-content/uploads/2025/07/coding-copilots-nv-blog-1280x680-1.jpg" type="image/jpeg" width="1280" height="680">
+			<media:thumbnail url="https://blogs.nvidia.com/wp-content/uploads/2025/07/coding-copilots-nv-blog-1280x680-1-842x450.jpg" width="842" height="450" />
+			<media:title type="html"><![CDATA[How to Run Coding Assistants for Free on RTX AI PCs and Workstations]]></media:title>
+			<media:description type="html"></media:description>
+		</media:content>
+	</item>
+	</channel>
+</rss>

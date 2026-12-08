@@ -8402,6 +8402,10 @@
 			"schedule": "17 */6 * * *"
 		},
 		{
+			"path": "/api/cron/nvidia-opportunity-watch",
+			"schedule": "37 7,19 * * *"
+		},
+		{
 			"path": "/api/cron/nim-release-eval",
 			"schedule": "*/15 * * * *"
 		},

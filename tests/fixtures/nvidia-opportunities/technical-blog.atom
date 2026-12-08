@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><feed
+  xmlns="http://www.w3.org/2005/Atom"
+  xmlns:thr="http://purl.org/syndication/thread/1.0"
+  xml:lang=""
+  xml:base="https://developer.nvidia.com/blog/wp-atom.php"
+   >
+	<title type="text">NVIDIA Technical Blog</title>
+	<subtitle type="text">News and tutorials for developers, data scientists, and IT admins</subtitle>
+
+	<updated>2026-12-07T22:00:28Z</updated>
+
+	<link rel="alternate" type="text/html" href="https://developer.nvidia.com/blog" />
+	<id>https://developer.nvidia.com/blog/feed/</id>
+	<link rel="self" type="application/atom+xml" href="https://developer.nvidia.com/blog/feed/" />
+
+	
+		<entry>
+		<author>
+			<name>Rajath Narasimha</name>
+					</author>
+		<title type="html"><![CDATA[How NVIDIA NIM Tuning Delivers 2x Throughput for Open Models]]></title>
+		<link rel="alternate" type="text/html" href="https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-2x-throughput-for-open-models/" />
+		<id>https://developer.nvidia.com/blog/?p=125118</id>
+		<updated>2026-12-04T17:49:28Z</updated>
+		<published>2026-12-04T17:49:23Z</published>
+		<category scheme="https://developer.nvidia.com/blog" term="Agentic AI / Generative AI" /><category scheme="https://developer.nvidia.com/blog" term="AI Platforms/Deployment" /><category scheme="https://developer.nvidia.com/blog" term="Data Center / Cloud" /><category scheme="https://developer.nvidia.com/blog" term="Training AI Models" />		<summary type="html"><![CDATA[<img width="768" height="432" src="https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-768x432.jpg" class="webfeedsFeaturedVisual wp-post-image" alt="Green cube containing a neural network, surrounded by circular arrows and smaller cubes on a purple background." style="display: block; margin-bottom: 5px; clear:both;max-width: 100%;" link_thumbnail="" decoding="async" fetchpriority="high" srcset="https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-768x432.jpg 768w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-300x169.jpg 300w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-625x351.jpg 625w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-179x101.jpg 179w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-1536x864.jpg 1536w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-645x363.jpg 645w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-660x370.jpg 660w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-500x281.jpg 500w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-160x90.jpg 160w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-362x204.jpg 362w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-196x110.jpg 196w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-1024x576.jpg 1024w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured-960x540.jpg 960w, https://developer-blogs.nvidia.com/wp-content/uploads/2024/11/nim-microservices-fine-tuning-featured.jpg 1999w" sizes="(max-width: 768px) 100vw, 768px" title="nim-microservices-fine-tuning-featured" />When a new open model is released, inference teams need to get it into production quickly and efficiently. That means selecting a compatible checkpoint,...]]></summary>
+		<content type="html" xml:base="https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-2x-throughput-for-open-models/"><![CDATA[]]></content>
+		<link rel="replies" type="text/html" href="https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-2x-throughput-for-open-models/#comments" thr:count="0"/>
+		<link rel="replies" type="application/atom+xml" href="https://developer.nvidia.com/blog/how-nvidia-nim-tuning-delivers-2x-throughput-for-open-models/feed/" thr:count="0"/>
+		<thr:total>0</thr:total>
+	</entry>
+<entry>
+		<author>
+			<name>Connor Pedersen</name>
+					</author>
+		<title type="html"><![CDATA[Measure GPU Compute Efficiency at Scale with NVIDIA Tensor Flop Utilization]]></title>
+		<link rel="alternate" type="text/html" href="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/" />
+		<id>https://developer.nvidia.com/blog/?p=126127</id>
+		<updated>2026-12-04T15:50:52Z</updated>
+		<published>2026-12-04T16:00:00Z</published>
+		<category scheme="https://developer.nvidia.com/blog" term="Data Center / Cloud" /><category scheme="https://developer.nvidia.com/blog" term="Developer Tools &amp; Techniques" /><category scheme="https://developer.nvidia.com/blog" term="MLOps" /><category scheme="https://developer.nvidia.com/blog" term="AI Factory" /><category scheme="https://developer.nvidia.com/blog" term="Cloud Services" /><category scheme="https://developer.nvidia.com/blog" term="DSX" /><category scheme="https://developer.nvidia.com/blog" term="DSX AI Factory Platform" /><category scheme="https://developer.nvidia.com/blog" term="Open Source" /><category scheme="https://developer.nvidia.com/blog" term="Software-Defined Data Center" />		<summary type="html"><![CDATA[<img width="768" height="432" src="https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-768x432.jpeg" class="webfeedsFeaturedVisual wp-post-image" alt="" style="display: block; margin-bottom: 5px; clear:both;max-width: 100%;" link_thumbnail="" decoding="async" loading="lazy" srcset="https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-768x432.jpeg 768w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-179x101.jpeg 179w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-300x169.jpeg 300w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-625x352.jpeg 625w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-1536x864.jpeg 1536w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-645x363.jpeg 645w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-660x370.jpeg 660w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-500x281.jpeg 500w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-160x90.jpeg 160w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-362x204.jpeg 362w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-196x110.jpeg 196w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-1024x576.jpeg 1024w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212-960x540.jpeg 960w, https://developer-blogs.nvidia.com/wp-content/uploads/2026/12/hpc-for-dev-efficiency-tech-blog-sc26-social-1920x1080-5948212.webp 1920w" sizes="auto, (max-width: 768px) 100vw, 768px" title="HPC for Dev - Promo Pack - Energy Efficiency Tech Blog - SC26" />In LLM training, Model FLOPs Utilization (MFU) and Hardware FLOPs Utilization (HFU) are key measures of ML training efficiency. But how do we measure them at...]]></summary>
+		<content type="html" xml:base="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/"><![CDATA[]]></content>
+		<link rel="replies" type="text/html" href="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/#comments" thr:count="0"/>
+		<link rel="replies" type="application/atom+xml" href="https://developer.nvidia.com/blog/measure-gpu-compute-efficiency-at-scale-with-nvidia-tensor-flop-utilization/feed/" thr:count="0"/>
+		<thr:total>0</thr:total>
+	</entry>
+</feed>
