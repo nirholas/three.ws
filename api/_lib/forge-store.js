@@ -38,7 +38,7 @@ import { derivePbrChannels } from './glb-pbr-derive.js';
 import { fetchUpstream, fetchUpstreamPublic } from './upstream-fetch.js';
 import { gradeSimReadiness } from './sim-readiness.js';
 import { putGrade } from './sim-readiness-store.js';
-import { dispatchWebhooks } from './webhook-dispatch.js';
+import { dispatchWebhooks, outcomeEventId } from './webhook-dispatch.js';
 import { autoCredentialForBytes } from './auto-provenance.js';
 import { tripoModelVersion } from '../_providers/tripo.js';
 import { validForgeDestination } from '../../src/shared/forge-destinations.js';
@@ -1044,6 +1044,10 @@ export async function materializeCreation({ replicateJobId, clientKey, glbUrl, q
 			dispatchWebhooks({
 				userId: existing.user_id,
 				eventType: 'forge.completed',
+				// Two writers can pass the early return at once (an open tab's poll
+				// and the finalizer); one id per creation lets the queue drop the
+				// second raise.
+				eventId: outcomeEventId('forge.completed', existing.id),
 				data: {
 					id: existing.id,
 					status: 'done',

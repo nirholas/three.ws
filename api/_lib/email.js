@@ -21,7 +21,7 @@ const APP_URL = process.env.APP_ORIGIN    || 'https://three.ws';
 // Pure function — builds the exact object passed to Resend's emails.send.
 // Exported so tests can assert the payload without mocking the Resend SDK.
 
-export function buildPayload({ to, subject, html, text }) {
+export function buildPayload({ to, subject, html, text, headers = null }) {
 	return {
 		from: FROM,
 		...(REPLY ? { replyTo: REPLY } : {}),
@@ -29,6 +29,18 @@ export function buildPayload({ to, subject, html, text }) {
 		subject,
 		html,
 		text,
+		...(headers && Object.keys(headers).length ? { headers } : {}),
+	};
+}
+
+// The RFC 8058 one-click unsubscribe pair for an email that carries a signed
+// unsubscribe URL (api/_lib/email-unsubscribe.js). Mail clients show their own
+// "Unsubscribe" button from these and POST the URL directly.
+export function unsubscribeHeaders(unsubscribeUrl) {
+	if (!unsubscribeUrl) return null;
+	return {
+		'List-Unsubscribe': `<${unsubscribeUrl}>`,
+		'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
 	};
 }
 
@@ -37,11 +49,11 @@ export function buildPayload({ to, subject, html, text }) {
 // unset (dev / preview deploys). Returns the Resend SDK response on success.
 // Throws on transport failure — fire-and-forget callers must .catch().
 
-export async function sendEmail({ to, subject, html, text }) {
+export async function sendEmail({ to, subject, html, text, headers = null }) {
 	if (!process.env.RESEND_API_KEY) {
 		return { skipped: true, reason: 'missing_api_key' };
 	}
-	const payload = buildPayload({ to, subject, html, text });
+	const payload = buildPayload({ to, subject, html, text, headers });
 	try {
 		return await client().emails.send(payload);
 	} catch (err) {
@@ -210,32 +222,89 @@ export function sendHouseholdInviteEmail({ to, homeLabel, role, inviterName, inv
 	return sendEmail({ to, ...renderHouseholdInvite({ homeLabel, role, inviterName, inviteUrl, expiresAt }) });
 }
 
+// A model's name in a subject line: one line, no control or bidi-override
+// characters, at most 60 characters. The caller has already shortened it for
+// the notification; this is the last guard before a mail header.
+function subjectName(name) {
+	const clean = String(name || '')
+		// eslint-disable-next-line no-control-regex
+		.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+	const chars = [...clean];
+	return chars.length > 60 ? `${chars.slice(0, 57).join('').trimEnd()}…` : clean;
+}
+
+function forgeFooter(reason, unsubscribeUrl) {
+	const stop = unsubscribeUrl
+		? `<a href="${esc(unsubscribeUrl)}" style="color:#6a5cff">Unsubscribe from creation emails</a>, or choose exactly what you get in your <a href="${APP_URL}/dashboard/settings" style="color:#6a5cff">notification settings</a>.`
+		: `Turn these off any time in your <a href="${APP_URL}/dashboard/settings" style="color:#6a5cff">notification settings</a>.`;
+	return `<p class="muted">${reason} ${stop}</p>`;
+}
+
+function forgeFooterText(unsubscribeUrl) {
+	return unsubscribeUrl
+		? `Unsubscribe from creation emails: ${unsubscribeUrl}\nManage notifications: ${APP_URL}/dashboard/settings`
+		: `Manage notifications: ${APP_URL}/dashboard/settings`;
+}
+
 // Unattended forge completion: sent only by the server-side finalizer when a
 // generation finished after the creator left the page. `creationPath` is the
-// site-relative share path (/forge?share=<id>).
-export function renderForgeComplete({ prompt, creationPath, previewImageUrl }) {
+// site-relative share path (/forge?share=<id>); `unsubscribeUrl` is the signed
+// one-click link for the creations category.
+export function renderForgeComplete({ prompt, creationPath, previewImageUrl, unsubscribeUrl = null }) {
 	const url = `${APP_URL}${creationPath}`;
-	const subjectPrompt = prompt ? `"${prompt.length > 60 ? `${prompt.slice(0, 57)}…` : prompt}"` : 'your model';
+	const name = subjectName(prompt);
+	const quoted = name ? `"${name}"` : '';
 	const preview = previewImageUrl
 		? `<img src="${esc(previewImageUrl)}" alt="Model preview" style="width:100%;max-width:456px;border-radius:12px;border:1px solid #2a2a36;margin:0 0 16px" />`
 		: '';
 	return {
-		subject: `Your 3D model is ready: ${subjectPrompt}`,
+		subject: `Your 3D model is ready: ${quoted || 'your model'}`,
 		html: layout('Your 3D model is ready', `
     <p class="brand">three.ws</p>
     <h1>Your 3D model is ready</h1>
-    ${prompt ? `<p>Your generation ${esc(subjectPrompt)} finished while you were away. It's saved to your gallery and ready to view, share, or refine.</p>` : `<p>Your 3D generation finished while you were away. It's saved to your gallery and ready to view, share, or refine.</p>`}
+    ${quoted ? `<p>Your generation ${esc(quoted)} finished while you were away. It's saved to your gallery and ready to view, share, or refine.</p>` : `<p>Your 3D generation finished while you were away. It's saved to your gallery and ready to view, share, or refine.</p>`}
     ${preview}
     <a class="btn" href="${esc(url)}">View your model</a>
     <hr>
-    <p class="muted">You're getting this because a generation you started on three.ws finished after you left the page. Turn these off any time in your <a href="${APP_URL}/dashboard/" style="color:#6a5cff">notification preferences</a>.</p>
+    ${forgeFooter("You're getting this because a generation you started on three.ws finished after you left the page.", unsubscribeUrl)}
   `),
-		text: `Your 3D model is ready\n\n${prompt ? `Your generation ${subjectPrompt} finished while you were away.` : 'Your 3D generation finished while you were away.'} It's saved to your gallery.\n\nView it: ${url}\n\nManage notifications: ${APP_URL}/dashboard/`,
+		text: `Your 3D model is ready\n\n${quoted ? `Your generation ${quoted} finished while you were away.` : 'Your 3D generation finished while you were away.'} It's saved to your gallery.\n\nView it: ${url}\n\n${forgeFooterText(unsubscribeUrl)}`,
+		headers: unsubscribeHeaders(unsubscribeUrl),
 	};
 }
 
-export function sendForgeCompleteEmail({ to, prompt, creationPath, previewImageUrl }) {
-	return sendEmail({ to, ...renderForgeComplete({ prompt, creationPath, previewImageUrl }) });
+export function sendForgeCompleteEmail({ to, prompt, creationPath, previewImageUrl, unsubscribeUrl = null }) {
+	return sendEmail({ to, ...renderForgeComplete({ prompt, creationPath, previewImageUrl, unsubscribeUrl }) });
+}
+
+// Unattended forge failure: sent by the finalizer when a generation the creator
+// walked away from could not be made on any lane. A creator who left the page
+// asked to be told either way, so the answer is never silence. `retryPath` is
+// the site-relative Forge link with the prompt and tier filled back in.
+export function renderForgeFailed({ prompt, retryPath, unsubscribeUrl = null }) {
+	const url = `${APP_URL}${retryPath || '/forge'}`;
+	const name = subjectName(prompt);
+	const quoted = name ? `"${name}"` : '';
+	return {
+		subject: `Your 3D model could not be made: ${quoted || 'your generation'}`,
+		html: layout('Your 3D model could not be made', `
+    <p class="brand">three.ws</p>
+    <h1>Your 3D model could not be made</h1>
+    <p>${quoted ? `Your generation ${esc(quoted)}` : 'Your 3D generation'} did not finish. Every engine we tried for it failed, so nothing was saved to your gallery.</p>
+    <p>Trying again usually works: the link below opens the Forge with your prompt filled in.</p>
+    <a class="btn" href="${esc(url)}">Try again</a>
+    <hr>
+    ${forgeFooter("You're getting this because a generation you started on three.ws stopped after you left the page.", unsubscribeUrl)}
+  `),
+		text: `Your 3D model could not be made\n\n${quoted ? `Your generation ${quoted}` : 'Your 3D generation'} did not finish. Every engine we tried for it failed, so nothing was saved.\n\nTry again: ${url}\n\n${forgeFooterText(unsubscribeUrl)}`,
+		headers: unsubscribeHeaders(unsubscribeUrl),
+	};
+}
+
+export function sendForgeFailedEmail({ to, prompt, retryPath, unsubscribeUrl = null }) {
+	return sendEmail({ to, ...renderForgeFailed({ prompt, retryPath, unsubscribeUrl }) });
 }
 
 // Event Markets: sent once to an entrant (with a verified address and the email

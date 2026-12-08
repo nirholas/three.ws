@@ -164,6 +164,17 @@ export function newEventId() {
 	return `evt_${randomToken(16)}`;
 }
 
+/**
+ * The event ID for a one-time outcome of one record (a creation finishing, say).
+ * Deterministic, so a second raise of the same outcome hits the delivery queue's
+ * (webhook_id, event_id) unique index and is dropped instead of reaching the
+ * receiver twice. Null without a subject, which falls back to a fresh ID.
+ */
+export function outcomeEventId(eventType, subjectId) {
+	if (!subjectId) return null;
+	return `evt_${String(eventType).replace(/[^a-z0-9]+/gi, '_')}_${subjectId}`;
+}
+
 function envelope(eventId, eventType, data) {
 	return { id: eventId, type: eventType, created_at: new Date().toISOString(), data };
 }

@@ -423,6 +423,17 @@ const PUSH_COPY = {
 	whitelist_settings: (p) => ['Wallet allowlist', p.message || 'A wallet destination changed. Tap to review'],
 };
 
+// The tag a device collapses notifications on. Most types collapse by type (a
+// newer alert of the same kind replaces the older one), but each Forge model is
+// its own news: two models finishing a minute apart must both stay on screen,
+// while a repeat for the same model replaces itself.
+function pushTagFor(type, p) {
+	if ((type === 'forge_complete' || type === 'forge_failed') && p.creation_id) {
+		return `${type}:${p.creation_id}`;
+	}
+	return type;
+}
+
 export function pushPayloadFor(type, payload, notificationId) {
 	const p = payload || {};
 	const fn = PUSH_COPY[type];
@@ -432,7 +443,7 @@ export function pushPayloadFor(type, payload, notificationId) {
 		title,
 		body,
 		url,
-		tag: type,
+		tag: pushTagFor(type, p),
 		notificationId: notificationId || null,
 		// Used by the SW to attribute the 'returned' funnel event.
 		category: categoryForType(type),

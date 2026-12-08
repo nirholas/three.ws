@@ -54,8 +54,14 @@ const row = {
 	created_at: new Date(Date.now() - 5_000).toISOString(),
 };
 
-const sqlMock = vi.fn(async (strings) => {
+const sqlMock = vi.fn(async (strings, ...values) => {
 	const text = strings.join(' ');
+	// notifyForgeFailed re-reads the row it is about to report: any creation
+	// other than the one materialized here stands for a row the finalizer has
+	// already marked failed.
+	if (text.includes('select status, path from forge_creations')) {
+		return values[0] === row.id ? [row] : [{ status: 'failed', path: 'text' }];
+	}
 	if (text.includes('select')) return [row];
 	if (text.includes('update forge_creations') && text.includes("status = 'done'")) {
 		row.status = 'done';
@@ -105,6 +111,7 @@ vi.mock('../api/_lib/notify.js', () => ({
 
 vi.mock('../api/_lib/email.js', () => ({
 	sendForgeCompleteEmail: vi.fn(async () => {}),
+	sendForgeFailedEmail: vi.fn(async () => {}),
 }));
 
 const { materializeCreation } = await import('../api/_lib/forge-store.js');
@@ -149,8 +156,11 @@ describe('forge generation webhooks', () => {
 
 		const calls = dispatchWebhooks.mock.calls.filter((c) => c[0].eventType === 'forge.completed');
 		expect(calls).toHaveLength(1);
-		const { userId, data } = calls[0][0];
+		const { userId, data, eventId } = calls[0][0];
 		expect(userId).toBe('user-42');
+		// One id per creation, so a second writer racing past the early return
+		// is dropped by the delivery queue's (webhook_id, event_id) index.
+		expect(eventId).toBe(`evt_forge_completed_${row.id}`);
 		expect(data.id).toBe(row.id);
 		expect(data.status).toBe('done');
 		expect(data.glb_url).toBe(out.glbUrl);
