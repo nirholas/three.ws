@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:06:34.367Z",
+	"generated_at": "2026-12-08T15:01:35.667Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -9360,6 +9360,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/simready-prop-pack",
+					"title": "Docs: Open Simulation-Ready Prop Pack",
+					"description": "A free CC0 pack of everyday 3D props generated from text by three.ws Forge and exported as OpenUSD that a rigid-body simulator loads unedited: real-world scale, convex collision, mass and inertia, a physics material, semantic labels, and a validator report for every asset.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
 					"path": "/docs/minted",
 					"title": "Docs: Minted 3D Assets",
 					"description": "three.ws/minted is the live, public gallery of every generated or owned avatar that a creator chose to mint as a Metaplex Core NFT through three.ws. It is the NFT counterpart of the /launches coin directory: real on-chain property, listed the moment it mints.",
@@ -10852,6 +10864,18 @@
 					"title": "Docs · Simulation readiness",
 					"description": "A free physics grade for any 3D model: whether a rigid-body solver can use it as-is, whether its size is real meters or a generator's unit box, and its exact volume, centre of mass and inertia tensor.",
 					"added": "2026-09-03",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/forge-gameready",
+					"title": "Docs · Game-Ready export (Unity, Unreal, Godot, glTF)",
+					"description": "Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.",
+					"added": "2026-12-08",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

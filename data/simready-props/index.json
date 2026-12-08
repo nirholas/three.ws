@@ -1,0 +1,909 @@
+{
+	"schema": "three.ws/simready-props/index@1",
+	"license": "CC0-1.0",
+	"generated_at": "2026-12-08T10:52:41.739Z",
+	"stats": {
+		"objects": 319,
+		"included": 21,
+		"excluded": 6,
+		"held": 0,
+		"remaining": 292,
+		"attempts": 45,
+		"pass_rate": 0.778,
+		"by_class": {
+			"chair": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"sofa": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"table": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"cabinet": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"box": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"lamp": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"vase": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"cup": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bottle": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bowl": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"pot": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"barrel": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bag": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"headphones": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"phone": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"laptop": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"monitor": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"keyboard": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"camera": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"speaker": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"game controller": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"device": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"helmet": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"hat": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"garment": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"hammer": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"tool": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			}
+		},
+		"exclusion_reasons": {
+			"judge_failed": 6
+		},
+		"failed_attempts": {
+			"judge_failed": 17,
+			"license_excluded": 7
+		},
+		"median_generation_seconds": 146,
+		"median_asset_seconds": 302,
+		"median_gpu_usd_per_attempt": 0.05763,
+		"gpu_usd_total": 3.0001,
+		"gpu_usd_per_included_asset": 0.1429,
+		"attempts_per_object": 1.67,
+		"daily_cap": 150,
+		"finish_date_at_cap": "2026-12-12"
+	},
+	"assets": [
+		{
+			"id": "dining-chair",
+			"name": "dining chair",
+			"class": "chair",
+			"prompt": "a wooden dining chair with four straight legs and a slatted back",
+			"generation_prompt": "a wooden dining chair with four straight legs and a slatted back",
+			"size_m": [
+				0.6072,
+				0.6719,
+				0.9
+			],
+			"mass_kg": 7.5854,
+			"density_kg_m3": 500,
+			"material": "wood",
+			"triangles": 42706,
+			"collision_hulls": 14,
+			"seed": 2124459545,
+			"quality_score": 65,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/preview.png"
+			}
+		},
+		{
+			"id": "armchair",
+			"name": "armchair",
+			"class": "sofa",
+			"prompt": "a fabric armchair with thick cushions",
+			"generation_prompt": "a fabric armchair with thick cushions",
+			"size_m": [
+				0.95,
+				0.4791,
+				0.5287
+			],
+			"mass_kg": 5.383,
+			"density_kg_m3": 250,
+			"material": "upholstered wood",
+			"triangles": 82350,
+			"collision_hulls": 24,
+			"seed": 348854111,
+			"quality_score": 80,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/preview.png"
+			}
+		},
+		{
+			"id": "coffee-table",
+			"name": "coffee table",
+			"class": "table",
+			"prompt": "a rectangular wooden coffee table",
+			"generation_prompt": "a rectangular wooden coffee table",
+			"size_m": [
+				1.1,
+				1.0986,
+				0.3894
+			],
+			"mass_kg": 57.2735,
+			"density_kg_m3": 600,
+			"material": "wood",
+			"triangles": 40116,
+			"collision_hulls": 6,
+			"seed": 1897237776,
+			"quality_score": 80,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/preview.png"
+			}
+		},
+		{
+			"id": "nightstand",
+			"name": "nightstand",
+			"class": "cabinet",
+			"prompt": "a wooden nightstand with two drawers",
+			"generation_prompt": "a wooden nightstand with two drawers",
+			"size_m": [
+				0.6,
+				0.3805,
+				0.3903
+			],
+			"mass_kg": 28.2432,
+			"density_kg_m3": 400,
+			"material": "wood",
+			"triangles": 42028,
+			"collision_hulls": 10,
+			"seed": 296669904,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/preview.png"
+			}
+		},
+		{
+			"id": "desk-lamp",
+			"name": "desk lamp",
+			"class": "lamp",
+			"prompt": "an adjustable metal desk lamp",
+			"generation_prompt": "an adjustable metal desk lamp",
+			"size_m": [
+				0.1849,
+				0.343,
+				0.45
+			],
+			"mass_kg": 0.7822,
+			"density_kg_m3": 900,
+			"material": "metal and glass",
+			"triangles": 16484,
+			"collision_hulls": 10,
+			"seed": 2054098769,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/preview.png"
+			}
+		},
+		{
+			"id": "flower-vase",
+			"name": "flower vase",
+			"class": "vase",
+			"prompt": "a tall white ceramic flower vase",
+			"generation_prompt": "a tall white ceramic flower vase",
+			"size_m": [
+				0.2066,
+				0.2133,
+				0.3
+			],
+			"mass_kg": 2.4101,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"triangles": 85009,
+			"collision_hulls": 24,
+			"seed": 735503760,
+			"quality_score": 88,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/preview.png"
+			}
+		},
+		{
+			"id": "coffee-mug",
+			"name": "coffee mug",
+			"class": "cup",
+			"prompt": "a plain ceramic coffee mug",
+			"generation_prompt": "a plain ceramic coffee mug",
+			"size_m": [
+				0.12,
+				0.0752,
+				0.0777
+			],
+			"mass_kg": 0.0447,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"triangles": 63136,
+			"collision_hulls": 22,
+			"seed": 875610824,
+			"quality_score": 65,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/preview.png"
+			}
+		},
+		{
+			"id": "water-bottle",
+			"name": "water bottle",
+			"class": "bottle",
+			"prompt": "a stainless steel water bottle with a screw cap",
+			"generation_prompt": "a stainless steel water bottle with a screw cap",
+			"size_m": [
+				0.1454,
+				0.0765,
+				0.25
+			],
+			"mass_kg": 0.4671,
+			"density_kg_m3": 500,
+			"material": "glass",
+			"triangles": 15960,
+			"collision_hulls": 1,
+			"seed": 198564076,
+			"quality_score": 65,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/preview.png"
+			}
+		},
+		{
+			"id": "cereal-bowl",
+			"name": "cereal bowl",
+			"class": "bowl",
+			"prompt": "a plain ceramic cereal bowl",
+			"generation_prompt": "a plain ceramic cereal bowl",
+			"size_m": [
+				0.1441,
+				0.16,
+				0.0698
+			],
+			"mass_kg": 0.1009,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"triangles": 52884,
+			"collision_hulls": 24,
+			"seed": 1626138400,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/preview.png"
+			}
+		},
+		{
+			"id": "cooking-pot",
+			"name": "cooking pot",
+			"class": "pot",
+			"prompt": "a stainless steel cooking pot with a lid",
+			"generation_prompt": "a stainless steel cooking pot with a lid",
+			"size_m": [
+				0.35,
+				0.3496,
+				0.1759
+			],
+			"mass_kg": 10.146,
+			"density_kg_m3": 700,
+			"material": "metal",
+			"triangles": 44544,
+			"collision_hulls": 6,
+			"seed": 1699210550,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/preview.png"
+			}
+		},
+		{
+			"id": "wine-barrel",
+			"name": "wine barrel",
+			"class": "barrel",
+			"prompt": "an oak wine barrel with metal hoops",
+			"generation_prompt": "an oak wine barrel with metal hoops",
+			"size_m": [
+				0.95,
+				0.655,
+				0.7101
+			],
+			"mass_kg": 56.6628,
+			"density_kg_m3": 250,
+			"material": "wood",
+			"triangles": 37578,
+			"collision_hulls": 18,
+			"seed": 499190543,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/preview.png"
+			}
+		},
+		{
+			"id": "smartphone",
+			"name": "smartphone",
+			"class": "phone",
+			"prompt": "a plain black smartphone with a blank screen",
+			"generation_prompt": "a plain black smartphone with a blank screen",
+			"size_m": [
+				0.0766,
+				0.0066,
+				0.15
+			],
+			"mass_kg": 0.087,
+			"density_kg_m3": 1300,
+			"material": "glass and aluminium",
+			"triangles": 22764,
+			"collision_hulls": 1,
+			"seed": 697644196,
+			"quality_score": 80,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/preview.png"
+			}
+		},
+		{
+			"id": "laptop-computer",
+			"name": "laptop computer",
+			"class": "laptop",
+			"prompt": "an open plain silver laptop computer",
+			"generation_prompt": "an open plain silver laptop computer",
+			"size_m": [
+				0.34,
+				0.2852,
+				0.0287
+			],
+			"mass_kg": 0.5234,
+			"density_kg_m3": 1100,
+			"material": "aluminium",
+			"triangles": 31560,
+			"collision_hulls": 3,
+			"seed": 1335993973,
+			"quality_score": 65,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/preview.png"
+			}
+		},
+		{
+			"id": "computer-monitor",
+			"name": "computer monitor",
+			"class": "monitor",
+			"prompt": "a plain black flat computer monitor on a stand",
+			"generation_prompt": "a plain black flat computer monitor on a stand",
+			"size_m": [
+				0.6,
+				0.4136,
+				0.531
+			],
+			"mass_kg": 7.7215,
+			"density_kg_m3": 600,
+			"material": "plastic and glass",
+			"triangles": 38174,
+			"collision_hulls": 3,
+			"seed": 704352448,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/preview.png"
+			}
+		},
+		{
+			"id": "computer-keyboard",
+			"name": "computer keyboard",
+			"class": "keyboard",
+			"prompt": "a plain black computer keyboard",
+			"generation_prompt": "a plain black computer keyboard",
+			"size_m": [
+				0.44,
+				0.2197,
+				0.0935
+			],
+			"mass_kg": 0.5304,
+			"density_kg_m3": 700,
+			"material": "plastic",
+			"triangles": 28536,
+			"collision_hulls": 3,
+			"seed": 2018724818,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/preview.png"
+			}
+		},
+		{
+			"id": "digital-camera",
+			"name": "digital camera",
+			"class": "camera",
+			"prompt": "a plain black compact digital camera",
+			"generation_prompt": "a plain black compact digital camera",
+			"size_m": [
+				0.13,
+				0.0805,
+				0.0642
+			],
+			"mass_kg": 0.4658,
+			"density_kg_m3": 900,
+			"material": "metal and plastic",
+			"triangles": 39926,
+			"collision_hulls": 4,
+			"seed": 1488891606,
+			"quality_score": 80,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/preview.png"
+			}
+		},
+		{
+			"id": "bluetooth-speaker",
+			"name": "bluetooth speaker",
+			"class": "speaker",
+			"prompt": "a plain grey cylindrical portable speaker",
+			"generation_prompt": "a plain grey cylindrical portable speaker",
+			"size_m": [
+				0.1035,
+				0.085,
+				0.18
+			],
+			"mass_kg": 0.4871,
+			"density_kg_m3": 600,
+			"material": "plastic",
+			"triangles": 26858,
+			"collision_hulls": 8,
+			"seed": 709189460,
+			"quality_score": 65,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/preview.png"
+			}
+		},
+		{
+			"id": "gamepad",
+			"name": "gamepad",
+			"class": "game controller",
+			"prompt": "a plain black wireless gamepad",
+			"generation_prompt": "a plain black wireless gamepad",
+			"size_m": [
+				0.16,
+				0.0931,
+				0.0816
+			],
+			"mass_kg": 0.2498,
+			"density_kg_m3": 900,
+			"material": "plastic",
+			"triangles": 24726,
+			"collision_hulls": 10,
+			"seed": 657786714,
+			"quality_score": 80,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/preview.png"
+			}
+		},
+		{
+			"id": "bicycle-helmet",
+			"name": "bicycle helmet",
+			"class": "helmet",
+			"prompt": "a plain white bicycle helmet",
+			"generation_prompt": "a plain white bicycle helmet, shown alone as a standalone object",
+			"size_m": [
+				0.2194,
+				0.28,
+				0.2492
+			],
+			"mass_kg": 2.2311,
+			"density_kg_m3": 350,
+			"material": "plastic",
+			"triangles": 108368,
+			"collision_hulls": 24,
+			"seed": 1513537641,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/preview.png"
+			}
+		},
+		{
+			"id": "t-shirt",
+			"name": "t-shirt",
+			"class": "garment",
+			"prompt": "a plain white t-shirt laid flat",
+			"generation_prompt": "a plain white t-shirt laid flat, shown alone as a standalone object",
+			"size_m": [
+				0.6236,
+				0.1638,
+				0.72
+			],
+			"mass_kg": 5.6347,
+			"density_kg_m3": 150,
+			"material": "fabric",
+			"triangles": 29873,
+			"collision_hulls": 4,
+			"seed": 361557418,
+			"quality_score": 75,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/preview.png"
+			}
+		},
+		{
+			"id": "screwdriver",
+			"name": "screwdriver",
+			"class": "tool",
+			"prompt": "a flathead screwdriver with a plastic handle",
+			"generation_prompt": "a flathead screwdriver with a plastic handle",
+			"size_m": [
+				0.0606,
+				0.2,
+				0.2
+			],
+			"mass_kg": 2.0154,
+			"density_kg_m3": 4000,
+			"material": "steel",
+			"triangles": 26226,
+			"collision_hulls": 8,
+			"seed": 2131901568,
+			"quality_score": 68,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/preview.png"
+			}
+		}
+	]
+}

@@ -1,0 +1,4137 @@
+{
+	"schema": "three.ws/simready-props/manifest@1",
+	"account": "threews-simready-props",
+	"daily_cap": 150,
+	"updated_at": "2026-12-08T10:52:49.776Z",
+	"assets": {
+		"dining-chair": {
+			"id": "dining-chair",
+			"name": "dining chair",
+			"class": "chair",
+			"prompt": "a wooden dining chair with four straight legs and a slatted back",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 2124459545,
+					"started_at": "2026-12-08T06:02:49.298Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqTTJNRGszTm1FeExUY3daakF0TkdFMk5TMWhZMkkwTFdNM05UQTNORFV3Wm1ReU15SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTQ2NzV9.LtVciwDwqrHI5c14Zx74WNeRqPw0xzIAOlIhbuFWjHw",
+					"creation_id": "fa9cdd81-e4e0-405e-a861-a9359be509df",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:04:35.352Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/fa9cdd81-e4e0-405e-a861-a9359be509df.glb",
+					"generated_at": "2026-12-08T06:06:44.880Z",
+					"triangles_forge": 42706,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "d3310f0a49946523a93417081850a27f0e0311df",
+					"export_started_at": "2026-12-08T06:06:55.105Z",
+					"export_seconds": 29.62,
+					"export_usd": 0.00521,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 7.5854,
+						"fill_ratio": 0.0413,
+						"bulk_density_kg_m3": 20.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 55,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 65, no brand, logo or text",
+					"finished_at": "2026-12-08T06:07:51.794Z",
+					"total_seconds": 302,
+					"gen_seconds": 130,
+					"gpu_usd": 0.05131
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/dining-chair/preview.png"
+			},
+			"seed": 2124459545,
+			"creation_id": "fa9cdd81-e4e0-405e-a861-a9359be509df",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.6072,
+				0.6719,
+				0.9
+			],
+			"triangles": 42706,
+			"mass_kg": 7.5854,
+			"density_kg_m3": 500,
+			"material": "wood",
+			"collision_hulls": 14,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 65
+		},
+		"folding-chair": {
+			"id": "folding-chair",
+			"name": "folding chair",
+			"class": "chair",
+			"prompt": "a grey metal folding chair with a flat seat",
+			"status": "pending",
+			"attempts": []
+		},
+		"armchair": {
+			"id": "armchair",
+			"name": "armchair",
+			"class": "sofa",
+			"prompt": "a fabric armchair with thick cushions",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 348854111,
+					"started_at": "2026-12-08T06:08:49.277Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqUTRZamc0WVRjeUxUUXhNak10TkRrME5pMWlaak14TFRRMFpUSmlPVE14TWpkaE1pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTQ5MzV9.cYBFhKVZqKScehiwtlloNlw2nz2sfMN8v7jJZwRZ2Mw",
+					"creation_id": "fb8f13cf-435a-49f8-bc00-cc314cbe975c",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:08:55.974Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/fb8f13cf-435a-49f8-bc00-cc314cbe975c.glb",
+					"generated_at": "2026-12-08T06:11:22.011Z",
+					"triangles_forge": 82350,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "49685e8ba4ddb48efd19ecca2df9008b6d194c8c",
+					"export_started_at": "2026-12-08T06:11:22.443Z",
+					"export_seconds": 41.61,
+					"export_usd": 0.00732,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 5.383,
+						"fill_ratio": 0.0895,
+						"bulk_density_kg_m3": 22.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 80,
+						"realism": 70,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 80, no brand, logo or text",
+					"finished_at": "2026-12-08T06:12:32.500Z",
+					"total_seconds": 223,
+					"gen_seconds": 146,
+					"gpu_usd": 0.05763
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/armchair/preview.png"
+			},
+			"seed": 348854111,
+			"creation_id": "fb8f13cf-435a-49f8-bc00-cc314cbe975c",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.95,
+				0.4791,
+				0.5287
+			],
+			"triangles": 82350,
+			"mass_kg": 5.383,
+			"density_kg_m3": 250,
+			"material": "upholstered wood",
+			"collision_hulls": 24,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 80
+		},
+		"coffee-table": {
+			"id": "coffee-table",
+			"name": "coffee table",
+			"class": "table",
+			"prompt": "a rectangular wooden coffee table",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1897237776,
+					"started_at": "2026-12-08T06:12:36.993Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltTTFZVEppT1RBeExUVTNZVE10TkRRNU5DMDRabVZqTFRkbFpETmlNVEZtTTJWaFlpSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTUyNjB9.fdaiZ7hOHHlVo49_nXfdbAn0qwqqAP2HTCb5FT1uFNU",
+					"creation_id": "1074fc24-89ed-46af-92ea-ed46bfcbde12",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:14:20.623Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/1074fc24-89ed-46af-92ea-ed46bfcbde12.glb",
+					"generated_at": "2026-12-08T06:16:35.113Z",
+					"triangles_forge": 40116,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "48f88647dfe95741a1cc33a9a831533aa4a4514d",
+					"export_started_at": "2026-12-08T06:16:35.682Z",
+					"export_seconds": 13.96,
+					"export_usd": 0.00246,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 57.2735,
+						"fill_ratio": 0.2028,
+						"bulk_density_kg_m3": 121.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 80,
+						"realism": 70,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A simple wooden table with a light-colored top and four legs, shown against a plain white background."
+					},
+					"outcome": "included",
+					"reason": "quality 80, no brand, logo or text",
+					"finished_at": "2026-12-08T06:18:41.736Z",
+					"total_seconds": 365,
+					"gen_seconds": 134,
+					"gpu_usd": 0.05289
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-table/preview.png"
+			},
+			"seed": 1897237776,
+			"creation_id": "1074fc24-89ed-46af-92ea-ed46bfcbde12",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				1.1,
+				1.0986,
+				0.3894
+			],
+			"triangles": 40116,
+			"mass_kg": 57.2735,
+			"density_kg_m3": 600,
+			"material": "wood",
+			"collision_hulls": 6,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 80
+		},
+		"nightstand": {
+			"id": "nightstand",
+			"name": "nightstand",
+			"class": "cabinet",
+			"prompt": "a wooden nightstand with two drawers",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 296669904,
+					"started_at": "2026-12-08T06:18:45.248Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqQmpNVFk1TjJGaUxUYzVNbVV0TkRjMU5pMDRNakJrTFRZMk1XRXdOR1UyTVRSbU5TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTU2MTN9.KIwYsy2AgAAFXih3s4bvQ-ckXpFXhJxumSeDafCBcTg",
+					"creation_id": "53057240-e9b0-4847-8f60-529ac4967c74",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:20:13.881Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/53057240-e9b0-4847-8f60-529ac4967c74.glb",
+					"generated_at": "2026-12-08T06:22:47.033Z",
+					"triangles_forge": 42028,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "488ff562a393a1b2b9dacb458096174e85a31add",
+					"export_started_at": "2026-12-08T06:22:47.307Z",
+					"export_seconds": 19.59,
+					"export_usd": 0.00345,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 28.2432,
+						"fill_ratio": 0.7924,
+						"bulk_density_kg_m3": 317,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T06:23:38.997Z",
+					"total_seconds": 294,
+					"gen_seconds": 153,
+					"gpu_usd": 0.06039
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/nightstand/preview.png"
+			},
+			"seed": 296669904,
+			"creation_id": "53057240-e9b0-4847-8f60-529ac4967c74",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.6,
+				0.3805,
+				0.3903
+			],
+			"triangles": 42028,
+			"mass_kg": 28.2432,
+			"density_kg_m3": 400,
+			"material": "wood",
+			"collision_hulls": 10,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"storage-cube": {
+			"id": "storage-cube",
+			"name": "storage cube",
+			"class": "box",
+			"prompt": "a fabric storage cube with handles",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 769867460,
+					"started_at": "2026-12-08T06:23:43.409Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltVXhaVFZoWkdRekxURmlaRFl0TkdNMk5DMDVNRGsyTFRZNVlqWTFOVE5tTldRek5pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTU4Mjl9.edpk4usvQeSg8y6ctqaRoCPlrP6a0hcae5ouj-5cEmw",
+					"creation_id": "670e1835-e8ff-41e3-8421-27eb7c7bdc7f",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:23:49.611Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/670e1835-e8ff-41e3-8421-27eb7c7bdc7f.glb",
+					"generated_at": "2026-12-08T06:28:45.766Z",
+					"triangles_forge": 36300,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "af9aeaa16e35927ca394dc40d33d6dae3e8b858f",
+					"export_started_at": "2026-12-08T06:28:46.087Z",
+					"export_seconds": 24.93,
+					"export_usd": 0.00439,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.2215,
+						"fill_ratio": 0.603,
+						"bulk_density_kg_m3": 24.1,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 45,
+						"realism": 40,
+						"completeness": 100,
+						"defects": [
+							"plastic",
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The object is complete and correctly shaped, but the material rendering looks like low-quality plastic rather than real fabric.",
+					"finished_at": "2026-12-08T06:29:24.794Z",
+					"total_seconds": 341,
+					"gen_seconds": 296,
+					"gpu_usd": 0.11683
+				},
+				{
+					"n": 2,
+					"seed": 820200317,
+					"started_at": "2026-12-08T06:29:29.854Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRTFaalEzTldVM0xXTTVOamN0TkRobE5TMWhOVFl4TFRFMU16Z3lOelZrWTJVeVlpSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTYxOTJ9.YsNXTUXitpFeZzRKr_Fbou6qAkh8rASngAxdo4OKnOE",
+					"creation_id": "41232f3d-bbfd-4e24-912f-af2defcdf2f2",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:29:52.402Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/41232f3d-bbfd-4e24-912f-af2defcdf2f2.glb",
+					"generated_at": "2026-12-08T06:35:45.748Z",
+					"triangles_forge": null,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "c1f520fef1ba29ddeb445e927408da249ea636da",
+					"export_started_at": "2026-12-08T06:35:46.463Z",
+					"export_seconds": 15.22,
+					"export_usd": 0.00268,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.9703,
+						"fill_ratio": 0.9481,
+						"bulk_density_kg_m3": 37.9,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 45,
+						"realism": 30,
+						"completeness": 80,
+						"defects": [
+							"low_detail",
+							"plastic"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A plain, off-white rectangular block with a textured surface and no visible markings, logos, or text."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model is recognizable but lacks the required fabric texture and appears too low-detail.",
+					"finished_at": "2026-12-08T06:36:16.801Z",
+					"total_seconds": 407,
+					"gen_seconds": 353,
+					"gpu_usd": 0.13933
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The model is recognizable but lacks the required fabric texture and appears too low-detail."
+			}
+		},
+		"desk-lamp": {
+			"id": "desk-lamp",
+			"name": "desk lamp",
+			"class": "lamp",
+			"prompt": "an adjustable metal desk lamp",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 2054098769,
+					"started_at": "2026-12-08T06:31:05.250Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqazROVGM1TVdVNUxXUTFNbVF0TkdZNE5pMDRaR1ZrTFdRd01XSXhNVFkyWkRnNU9TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTYzOTN9.NJ1bvfBhbcL3BbuKoshQTjRXtWUhiwkvRvFYaispVwk",
+					"creation_id": "3ed894f2-bd04-487b-985f-a50fe32c0533",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:33:13.884Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/3ed894f2-bd04-487b-985f-a50fe32c0533.glb",
+					"generated_at": "2026-12-08T06:37:39.548Z",
+					"triangles_forge": 16484,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "cdc575aac83d1be4ba19f451c62eece2c12464b0",
+					"export_started_at": "2026-12-08T06:37:40.007Z",
+					"export_seconds": 18.16,
+					"export_usd": 0.0032,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.7822,
+						"fill_ratio": 0.0304,
+						"bulk_density_kg_m3": 27.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A black desk lamp with a dome shade, articulated arm, and round base."
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T06:38:54.142Z",
+					"total_seconds": 469,
+					"gen_seconds": 266,
+					"gpu_usd": 0.10499
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/desk-lamp/preview.png"
+			},
+			"seed": 2054098769,
+			"creation_id": "3ed894f2-bd04-487b-985f-a50fe32c0533",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.1849,
+				0.343,
+				0.45
+			],
+			"triangles": 16484,
+			"mass_kg": 0.7822,
+			"density_kg_m3": 900,
+			"material": "metal and glass",
+			"collision_hulls": 10,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 75
+		},
+		"flower-vase": {
+			"id": "flower-vase",
+			"name": "flower vase",
+			"class": "vase",
+			"prompt": "a tall white ceramic flower vase",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 735503760,
+					"started_at": "2026-12-08T06:39:07.190Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWTFPR1JqTldaaUxXVXdPRFF0TkdOaVppMDVOVGszTFRJd1pHRTNNRGM1Wm1Zek5TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTcwODd9.sjeyEH3LdzKLIuQvz8aslyzlDLrJbaqWiLm909siwj8",
+					"creation_id": "95be1244-0bbd-4c4a-b933-56497cc31f74",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:44:48.081Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/95be1244-0bbd-4c4a-b933-56497cc31f74.glb",
+					"generated_at": "2026-12-08T06:47:49.893Z",
+					"triangles_forge": 85009,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "26525bec258edcb226d417b67c2fe046dc57ab85",
+					"export_started_at": "2026-12-08T06:47:50.345Z",
+					"export_seconds": 59.08,
+					"export_usd": 0.0104,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 2.4101,
+						"fill_ratio": 0.2026,
+						"bulk_density_kg_m3": 182.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 88,
+						"realism": 75,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 88, no brand, logo or text",
+					"finished_at": "2026-12-08T06:50:26.325Z",
+					"total_seconds": 679,
+					"gen_seconds": 182,
+					"gpu_usd": 0.07184
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/flower-vase/preview.png"
+			},
+			"seed": 735503760,
+			"creation_id": "95be1244-0bbd-4c4a-b933-56497cc31f74",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.2066,
+				0.2133,
+				0.3
+			],
+			"triangles": 85009,
+			"mass_kg": 2.4101,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"collision_hulls": 24,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 88
+		},
+		"coffee-mug": {
+			"id": "coffee-mug",
+			"name": "coffee mug",
+			"class": "cup",
+			"prompt": "a plain ceramic coffee mug",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 875610824,
+					"started_at": "2026-12-08T06:50:34.438Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqVmlPREE0TVRRM0xURTVNREV0TkRBM015MWlOV0ZtTFdVME5UZ3dOR0l4T1RkaE1pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTc0NDF9.Wg7HymTEvJn2Vv50Zwu540ZNbKJIWlUR203AAaZlQmk",
+					"creation_id": "ba61837e-8377-49d6-8f86-07b97ad47c67",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:50:41.598Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/ba61837e-8377-49d6-8f86-07b97ad47c67.glb",
+					"generated_at": "2026-12-08T06:56:50.268Z",
+					"triangles_forge": 63136,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "f8be7325530306771db0d0528d66876f2865be4f",
+					"export_started_at": "2026-12-08T06:56:50.466Z",
+					"export_seconds": 46.89,
+					"export_usd": 0.00825,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.0447,
+						"fill_ratio": 0.0713,
+						"bulk_density_kg_m3": 63.8,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 40,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 65, no brand, logo or text",
+					"finished_at": "2026-12-08T06:58:39.053Z",
+					"total_seconds": 485,
+					"gen_seconds": 369,
+					"gpu_usd": 0.14564
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/coffee-mug/preview.png"
+			},
+			"seed": 875610824,
+			"creation_id": "ba61837e-8377-49d6-8f86-07b97ad47c67",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.12,
+				0.0752,
+				0.0777
+			],
+			"triangles": 63136,
+			"mass_kg": 0.0447,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"collision_hulls": 22,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 65
+		},
+		"water-bottle": {
+			"id": "water-bottle",
+			"name": "water bottle",
+			"class": "bottle",
+			"prompt": "a stainless steel water bottle with a screw cap",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 198564076,
+					"started_at": "2026-12-08T06:58:43.270Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqa3lNMlExTkRoaUxUVTVZamt0TkRGbE9DMWlaV0ZpTFRNeFpEVTVNV1l4WXpRNE5TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTc5Mjh9.y83Dep7lfTrSoj6ZDViMPyjs0N-7ci4y25rHPnKFq0U",
+					"creation_id": "ecd4cf8b-aa32-419c-863c-e0fdffcc01d2",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T06:58:49.114Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/ecd4cf8b-aa32-419c-863c-e0fdffcc01d2.glb",
+					"generated_at": "2026-12-08T07:00:48.897Z",
+					"triangles_forge": 15960,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "5fcbf3eed334d8959f116c3d0bcb1c26020470ee",
+					"export_started_at": "2026-12-08T07:00:49.326Z",
+					"export_seconds": 10.49,
+					"export_usd": 0.00185,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.4671,
+						"fill_ratio": 0.3359,
+						"bulk_density_kg_m3": 168,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 55,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A plain metallic water bottle with no visible branding, logos, or text."
+					},
+					"outcome": "included",
+					"reason": "quality 65, no brand, logo or text",
+					"finished_at": "2026-12-08T07:01:47.222Z",
+					"total_seconds": 184,
+					"gen_seconds": 120,
+					"gpu_usd": 0.04736
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/water-bottle/preview.png"
+			},
+			"seed": 198564076,
+			"creation_id": "ecd4cf8b-aa32-419c-863c-e0fdffcc01d2",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.1454,
+				0.0765,
+				0.25
+			],
+			"triangles": 15960,
+			"mass_kg": 0.4671,
+			"density_kg_m3": 500,
+			"material": "glass",
+			"collision_hulls": 1,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 65
+		},
+		"cereal-bowl": {
+			"id": "cereal-bowl",
+			"name": "cereal bowl",
+			"class": "bowl",
+			"prompt": "a plain ceramic cereal bowl",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1626138400,
+					"started_at": "2026-12-08T07:01:49.942Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqRmhZalUyWVRJNUxUSmpZbVV0TkRNMFppMWlPVEU0TFdaaU1EQTBaVFZtTXpVMU1pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTgxMzN9.-vO4Bw8aVFhTbYsfOV3w5zvAdK0MtGs7jfHdrs-NnfM",
+					"creation_id": "6e89829c-1d54-4825-bf60-896541944283",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:02:13.875Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/6e89829c-1d54-4825-bf60-896541944283.glb",
+					"generated_at": "2026-12-08T07:04:41.081Z",
+					"triangles_forge": 52884,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "f614c1e3af58944006446adece33e3195c6477c8",
+					"export_started_at": "2026-12-08T07:04:41.272Z",
+					"export_seconds": 52.62,
+					"export_usd": 0.00926,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.1009,
+						"fill_ratio": 0.0696,
+						"bulk_density_kg_m3": 62.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A plain white bowl with a slightly flared rim and a small footed base, shown against a black background."
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T07:06:16.065Z",
+					"total_seconds": 266,
+					"gen_seconds": 147,
+					"gpu_usd": 0.05802
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cereal-bowl/preview.png"
+			},
+			"seed": 1626138400,
+			"creation_id": "6e89829c-1d54-4825-bf60-896541944283",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.1441,
+				0.16,
+				0.0698
+			],
+			"triangles": 52884,
+			"mass_kg": 0.1009,
+			"density_kg_m3": 900,
+			"material": "ceramic",
+			"collision_hulls": 24,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"cooking-pot": {
+			"id": "cooking-pot",
+			"name": "cooking pot",
+			"class": "pot",
+			"prompt": "a stainless steel cooking pot with a lid",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1699210550,
+					"started_at": "2026-12-08T07:06:20.366Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqZzNZakkzTkdRNUxUVTRZekV0TkdJMk1pMDVOMlExTFRFMk9UVmlNREpoTnpBM055SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTg0OTF9.0hynNXoIFb3zhwQZB2BVAxeWgOQbSX7L2J5moV7CyPQ",
+					"creation_id": "ee0e02ab-621e-40b6-801b-cd93dec161ae",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:08:11.440Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/ee0e02ab-621e-40b6-801b-cd93dec161ae.glb",
+					"generated_at": "2026-12-08T07:10:45.935Z",
+					"triangles_forge": 44544,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "fc1e51c331354877324e167ba14b15340070b1e3",
+					"export_started_at": "2026-12-08T07:10:46.151Z",
+					"export_seconds": 27.35,
+					"export_usd": 0.00481,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 10.146,
+						"fill_ratio": 0.6734,
+						"bulk_density_kg_m3": 471.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 70,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A plain black cylindrical pot or container with no visible markings, logos, or text."
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T07:12:22.594Z",
+					"total_seconds": 362,
+					"gen_seconds": 154,
+					"gpu_usd": 0.06078
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/cooking-pot/preview.png"
+			},
+			"seed": 1699210550,
+			"creation_id": "ee0e02ab-621e-40b6-801b-cd93dec161ae",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.35,
+				0.3496,
+				0.1759
+			],
+			"triangles": 44544,
+			"mass_kg": 10.146,
+			"density_kg_m3": 700,
+			"material": "metal",
+			"collision_hulls": 6,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"wine-barrel": {
+			"id": "wine-barrel",
+			"name": "wine barrel",
+			"class": "barrel",
+			"prompt": "an oak wine barrel with metal hoops",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 482412924,
+					"started_at": "2026-12-08T07:12:26.300Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltVXdOamMyWlRkbExXRXdabVV0TkRGbVppMDVOek13TFRsbE9UbGhNVFZrT1Roak9DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTg4MDJ9.2e4JNVzQ5FU6mOhxyzBWO78YGcTzfT_-avgKPzZUeGc",
+					"creation_id": "d597bbbc-ba6c-4db3-968c-e3537e15697f",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:13:22.691Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/d597bbbc-ba6c-4db3-968c-e3537e15697f.glb",
+					"generated_at": "2026-12-08T07:17:00.371Z",
+					"triangles_forge": 11516,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "9e53e17cdc85eb7be0a094c91232f1014929ead4",
+					"export_started_at": "2026-12-08T07:17:00.560Z",
+					"export_seconds": 10.83,
+					"export_usd": 0.00191,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 108.7467,
+						"fill_ratio": 0.5229,
+						"bulk_density_kg_m3": 130.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 10,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A translucent orange sphere with a low-polygon, faceted surface, rendered against a black background."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model is a simple orange sphere, not an oak wine barrel with metal hoops.",
+					"finished_at": "2026-12-08T07:18:12.380Z",
+					"total_seconds": 346,
+					"gen_seconds": 218,
+					"gpu_usd": 0.08604
+				},
+				{
+					"n": 2,
+					"seed": 499190543,
+					"started_at": "2026-12-08T07:18:21.164Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqWTRabU0yTlRSbExXTmpZV1F0TkRnellTMWlOMkpqTFRKak1XRXlOalEyT0dRek1TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTkxMzJ9.cwzE-wOE-4UVcGWd73OocAw2vdHLCQu5ILyfgXbzZpQ",
+					"creation_id": "b9b309b6-eae4-46e1-9baa-76010ae8b000",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:18:52.199Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/b9b309b6-eae4-46e1-9baa-76010ae8b000.glb",
+					"generated_at": "2026-12-08T07:23:55.463Z",
+					"triangles_forge": 37578,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "942380861df7f229435abbdd9659892a5cb536c2",
+					"export_started_at": "2026-12-08T07:23:55.678Z",
+					"export_seconds": 38.27,
+					"export_usd": 0.00674,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 56.6628,
+						"fill_ratio": 0.5129,
+						"bulk_density_kg_m3": 128.2,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T07:25:38.732Z",
+					"total_seconds": 438,
+					"gen_seconds": 303,
+					"gpu_usd": 0.11959
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/wine-barrel/preview.png"
+			},
+			"seed": 499190543,
+			"creation_id": "b9b309b6-eae4-46e1-9baa-76010ae8b000",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.95,
+				0.655,
+				0.7101
+			],
+			"triangles": 37578,
+			"mass_kg": 56.6628,
+			"density_kg_m3": 250,
+			"material": "wood",
+			"collision_hulls": 18,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 75
+		},
+		"backpack": {
+			"id": "backpack",
+			"name": "backpack",
+			"class": "bag",
+			"prompt": "a plain navy blue backpack",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1873856555,
+					"started_at": "2026-12-08T07:25:47.510Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltUXlNR0UxTnpsaUxUSmlZalF0TkRGbE1pMDRNemN4TFRnNU5HSmpObU16TXpNNU1TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMTk1NTV9.LkV34GczQBai-_YGdPcDLFt6zIkKK5EwOAVXeWSkXcs",
+					"creation_id": "f9f7cbbf-6038-4f25-91b3-e3b5e045b9d1",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:25:55.123Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/f9f7cbbf-6038-4f25-91b3-e3b5e045b9d1.glb",
+					"generated_at": "2026-12-08T07:32:24.751Z",
+					"triangles_forge": 47549,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "987def5b70a13e158b11ae8113acfac6d9f0deab",
+					"export_started_at": "2026-12-08T07:32:24.944Z",
+					"export_seconds": 36.06,
+					"export_usd": 0.00635,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 3.9414,
+						"fill_ratio": 0.3098,
+						"bulk_density_kg_m3": 62,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 10,
+						"realism": 20,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions",
+							"incomplete"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A 3D model of a person with short dark hair, wearing a white zip-up top under a dark jacket with backpack straps visible. No brand names, logos, or legible text are present on the object."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model generated is a human portrait, not a navy blue backpack as requested.",
+					"finished_at": "2026-12-08T07:33:53.927Z",
+					"total_seconds": 486,
+					"gen_seconds": 390,
+					"gpu_usd": 0.15393
+				},
+				{
+					"n": 2,
+					"seed": 1890634174,
+					"started_at": "2026-12-08T07:34:01.903Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqVmlZbVV6WkdZNExXWXhOemN0TkdFNFl5MDROell3TFRVeFpqQmlPV1ptWW1GaU9DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjAwNjR9.zpq-PSJ9qMY5vLyI47349Gd0gFIirPNmYa6hsOEsFRE",
+					"creation_id": "2d0ce6e2-56d3-4fbf-b60a-bb289d21574e",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:34:24.272Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/2d0ce6e2-56d3-4fbf-b60a-bb289d21574e.glb",
+					"generated_at": "2026-12-08T07:36:33.037Z",
+					"triangles_forge": 37314,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "dc85c1afce389e42542f101c77da694525b3cd77",
+					"export_started_at": "2026-12-08T07:36:33.244Z",
+					"export_seconds": 28.81,
+					"export_usd": 0.00507,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 2.0531,
+						"fill_ratio": 0.3516,
+						"bulk_density_kg_m3": 70.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 10,
+						"realism": 20,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions",
+							"incomplete",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model generated is a female bust, not a plain navy blue backpack.",
+					"finished_at": "2026-12-08T07:37:42.855Z",
+					"total_seconds": 221,
+					"gen_seconds": 129,
+					"gpu_usd": 0.05092
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The model generated is a female bust, not a plain navy blue backpack."
+			}
+		},
+		"over-ear-headphones": {
+			"id": "over-ear-headphones",
+			"name": "over-ear headphones",
+			"class": "headphones",
+			"prompt": "plain black over-ear headphones",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 566232471,
+					"started_at": "2026-12-08T07:37:54.093Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqSTVNelV5WVRobUxUbGpaVE10TkRkbVl5MDRaRGN3TFdKak5XRmtNRE5qTURBeU5pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjAyODN9.Rsz2YkzDwpZEJtniJaPKLoGrmyryNZhjPKNQ-iz_OwE",
+					"creation_id": "a60a67b1-dc9d-47ac-9053-8bf388f1e243",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:38:04.114Z",
+					"glb_url": "https://storage.googleapis.com/three-ws-avatar-reconstructions/raw-meshes/trellis/29352a8f-9ce3-47fc-8d70-bc5ad03c0026.glb",
+					"generated_at": "2026-12-08T07:41:22.838Z",
+					"triangles_forge": null,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "37eb89fc6b72904eef87fa1cbe94fb6be1647877",
+					"export_started_at": "2026-12-08T07:41:23.057Z",
+					"export_seconds": 81.91,
+					"export_usd": 0.01442,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 8
+					},
+					"mass": {
+						"mass_kg": 0.7414,
+						"fill_ratio": 0.2603,
+						"bulk_density_kg_m3": 130.1,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 15,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions",
+							"incomplete"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model generated is a human bust, not the requested black over-ear headphones.",
+					"finished_at": "2026-12-08T07:42:56.533Z",
+					"total_seconds": 302,
+					"gen_seconds": 199,
+					"gpu_usd": 0.07855
+				},
+				{
+					"n": 2,
+					"seed": 549454852,
+					"started_at": "2026-12-08T07:43:06.178Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqWm1NMkV4TlRVekxUVTFObUl0TkRNNFlTMWhPRFpsTFRoaVpHVTJNR1ZsT1RGbVl5SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjA2MzV9.SETWga7BR4mzKNflcbUENvapgMgsKYVN7fLXcINbzTo",
+					"creation_id": "4c620cac-869f-4c6a-acc6-64d84e49b433",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:43:55.965Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/4c620cac-869f-4c6a-acc6-64d84e49b433.glb",
+					"generated_at": "2026-12-08T07:48:38.834Z",
+					"triangles_forge": 111772,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "2002c370f63831cf85d112c77d4dd53722d9cf68",
+					"export_started_at": "2026-12-08T07:48:39.049Z",
+					"export_seconds": 127.32,
+					"export_usd": 0.02241,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 1.1172,
+						"fill_ratio": 0.3526,
+						"bulk_density_kg_m3": 176.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 15,
+						"realism": 20,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions",
+							"incomplete",
+							"partial"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is a person wearing headphones, not a plain black over-ear headphone object.",
+					"finished_at": "2026-12-08T07:51:46.819Z",
+					"total_seconds": 521,
+					"gen_seconds": 283,
+					"gpu_usd": 0.1117
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The output is a person wearing headphones, not a plain black over-ear headphone object."
+			}
+		},
+		"smartphone": {
+			"id": "smartphone",
+			"name": "smartphone",
+			"class": "phone",
+			"prompt": "a plain black smartphone with a blank screen",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 714421815,
+					"generation_prompt": "a plain black smartphone with a blank screen",
+					"started_at": "2026-12-08T07:53:02.421Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltUXhZMlZoWVRBeExXUTJaamN0TkdObFlpMDRNVGc0TFdOaFpqUmlZbU14T1dZeU15SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjEyMDZ9.Ec0D5ZnIPxIeqlCwTm6dpKtCMYoJ3M2frTEFyAvuZvY",
+					"creation_id": "3e16abac-6f65-49f7-9d53-3f9ae7ae5ca7",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:53:29.892Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/3e16abac-6f65-49f7-9d53-3f9ae7ae5ca7.glb",
+					"generated_at": "2026-12-08T07:55:54.464Z",
+					"triangles_forge": 48530,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "d68fa2e54fab23306836405852cf5cbd91df3fc0",
+					"export_started_at": "2026-12-08T07:55:54.658Z",
+					"export_seconds": 22.95,
+					"export_usd": 0.00404,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.2027,
+						"fill_ratio": 0.1597,
+						"bulk_density_kg_m3": 207.5,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 20,
+						"realism": 10,
+						"completeness": 20,
+						"defects": [
+							"blob",
+							"melted",
+							"fused",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is a melted, abstract blob and does not resemble a smartphone.",
+					"finished_at": "2026-12-08T07:57:49.831Z",
+					"total_seconds": 287,
+					"gen_seconds": 145,
+					"gpu_usd": 0.05723
+				},
+				{
+					"n": 2,
+					"seed": 697644196,
+					"generation_prompt": "a plain black smartphone with a blank screen",
+					"started_at": "2026-12-08T07:57:58.375Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqTmtaamt6WWpoaUxUVXhPR1l0TkRZNFppMDVOV0V6TFdJNFpERmxOamRrWm1NMk1DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjE0ODN9.Gzig5xFq9AUT4kJ9cF4U7tk1DhxTUyhfSwARYgFCMX8",
+					"creation_id": "2b8b0624-470f-4088-b008-1aec78e1f2cc",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T07:58:04.101Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/2b8b0624-470f-4088-b008-1aec78e1f2cc.glb",
+					"generated_at": "2026-12-08T07:59:59.305Z",
+					"triangles_forge": 22764,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "f6ed41fbeaebbf9b35e888170f40e79fa4d71ea9",
+					"export_started_at": "2026-12-08T07:59:59.516Z",
+					"export_seconds": 10.39,
+					"export_usd": 0.00183,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.087,
+						"fill_ratio": 0.8835,
+						"bulk_density_kg_m3": 1147.2,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 80,
+						"realism": 70,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 80, no brand, logo or text",
+					"finished_at": "2026-12-08T08:03:50.083Z",
+					"total_seconds": 352,
+					"gen_seconds": 115,
+					"gpu_usd": 0.04539
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/smartphone/preview.png"
+			},
+			"seed": 697644196,
+			"generation_prompt": "a plain black smartphone with a blank screen",
+			"creation_id": "2b8b0624-470f-4088-b008-1aec78e1f2cc",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.0766,
+				0.0066,
+				0.15
+			],
+			"triangles": 22764,
+			"mass_kg": 0.087,
+			"density_kg_m3": 1300,
+			"material": "glass and aluminium",
+			"collision_hulls": 1,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 80
+		},
+		"laptop-computer": {
+			"id": "laptop-computer",
+			"name": "laptop computer",
+			"class": "laptop",
+			"prompt": "an open plain silver laptop computer",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1335993973,
+					"generation_prompt": "an open plain silver laptop computer",
+					"started_at": "2026-12-08T08:04:01.257Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqQXpOV1JrTnpoaUxXVm1OR010TkRFek5TMWhObVF6TFRJeVlUSTFZVFJoWkRGbU5DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjE4NTJ9.lg7ICMlQWzUYplOkRnB4DehDvJrFkh6_rjpo4rnuP50",
+					"creation_id": "cdb6e6ee-7df8-4fb4-8734-3bd5408d4baa",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:04:12.221Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/cdb6e6ee-7df8-4fb4-8734-3bd5408d4baa.glb",
+					"generated_at": "2026-12-08T08:06:33.800Z",
+					"triangles_forge": 31560,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "989a166cd1a5efc054b4c27bcd520435b7b540e7",
+					"export_started_at": "2026-12-08T08:06:34.043Z",
+					"export_seconds": 14.55,
+					"export_usd": 0.00256,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.5234,
+						"fill_ratio": 0.171,
+						"bulk_density_kg_m3": 188.1,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 50,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A white, elongated, somewhat irregularly shaped object with a dark rectangular feature on top, possibly a 3D model of a surfboard or similar item, with no visible branding or text."
+					},
+					"outcome": "included",
+					"reason": "quality 65, no brand, logo or text",
+					"finished_at": "2026-12-08T08:08:07.725Z",
+					"total_seconds": 246,
+					"gen_seconds": 142,
+					"gpu_usd": 0.05605
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/laptop-computer/preview.png"
+			},
+			"seed": 1335993973,
+			"generation_prompt": "an open plain silver laptop computer",
+			"creation_id": "cdb6e6ee-7df8-4fb4-8734-3bd5408d4baa",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.34,
+				0.2852,
+				0.0287
+			],
+			"triangles": 31560,
+			"mass_kg": 0.5234,
+			"density_kg_m3": 1100,
+			"material": "aluminium",
+			"collision_hulls": 3,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 65
+		},
+		"computer-monitor": {
+			"id": "computer-monitor",
+			"name": "computer monitor",
+			"class": "monitor",
+			"prompt": "a plain black flat computer monitor on a stand",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 704352448,
+					"generation_prompt": "a plain black flat computer monitor on a stand",
+					"started_at": "2026-12-08T08:08:19.968Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqY3lPR0k1WmpRMUxXVTNZelV0TkdFMk5TMWhOR1UyTFdVNU1tRXdaVGszT0RoaE5DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjIyMDh9.u-ARmPTf5jF-EP5gCOYY_7xr3WOwmM5e9leasa11pjY",
+					"creation_id": "5c542e2d-1987-499c-96f4-a43806487f74",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:10:08.755Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/5c542e2d-1987-499c-96f4-a43806487f74.glb",
+					"generated_at": "2026-12-08T08:12:20.917Z",
+					"triangles_forge": 38174,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "030c80eea8b70500c3adb76f59fdbe7466d809cd",
+					"export_started_at": "2026-12-08T08:12:21.168Z",
+					"export_seconds": 16.09,
+					"export_usd": 0.00283,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 0
+					},
+					"mass": {
+						"mass_kg": 7.7215,
+						"fill_ratio": 0.0977,
+						"bulk_density_kg_m3": 58.6,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T08:13:34.123Z",
+					"total_seconds": 314,
+					"gen_seconds": 132,
+					"gpu_usd": 0.0521
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-monitor/preview.png"
+			},
+			"seed": 704352448,
+			"generation_prompt": "a plain black flat computer monitor on a stand",
+			"creation_id": "5c542e2d-1987-499c-96f4-a43806487f74",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.6,
+				0.4136,
+				0.531
+			],
+			"triangles": 38174,
+			"mass_kg": 7.7215,
+			"density_kg_m3": 600,
+			"material": "plastic and glass",
+			"collision_hulls": 3,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 0,
+			"quality_score": 75
+		},
+		"computer-keyboard": {
+			"id": "computer-keyboard",
+			"name": "computer keyboard",
+			"class": "keyboard",
+			"prompt": "a plain black computer keyboard",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 2018724818,
+					"generation_prompt": "a plain black computer keyboard",
+					"started_at": "2026-12-08T08:13:43.915Z",
+					"forge_job": null,
+					"creation_id": "4892a289-4c00-4c67-a868-db5cc0a8bfb1",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T08:15:28.111Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/4892a289-4c00-4c67-a868-db5cc0a8bfb1.glb",
+					"generated_at": "2026-12-08T08:15:28.111Z",
+					"triangles_forge": 16944,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T08:15:28.130Z",
+					"total_seconds": 104,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 2,
+					"seed": 2001947199,
+					"generation_prompt": "a plain black computer keyboard",
+					"started_at": "2026-12-08T08:15:41.297Z",
+					"forge_job": null,
+					"creation_id": "93ddd37e-22c6-4d39-82ae-61cd9b081855",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T08:15:59.731Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/93ddd37e-22c6-4d39-82ae-61cd9b081855.glb",
+					"generated_at": "2026-12-08T08:15:59.731Z",
+					"triangles_forge": 26461,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T08:15:59.738Z",
+					"total_seconds": 18,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 3,
+					"seed": 2018724818,
+					"generation_prompt": "a plain black computer keyboard",
+					"started_at": "2026-12-08T08:20:16.096Z",
+					"forge_job": null,
+					"creation_id": null,
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T08:20:17.212Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/4892a289-4c00-4c67-a868-db5cc0a8bfb1.glb",
+					"generated_at": "2026-12-08T08:20:17.212Z",
+					"triangles_forge": 16944,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T08:20:17.225Z",
+					"total_seconds": 1,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 4,
+					"seed": 2018724818,
+					"generation_prompt": "a plain black computer keyboard",
+					"started_at": "2026-12-08T08:24:19.559Z",
+					"forge_job": null,
+					"creation_id": "c9964387-9b35-41e9-a162-7b0b20f56a8a",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T08:24:56.166Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/c9964387-9b35-41e9-a162-7b0b20f56a8a.glb",
+					"generated_at": "2026-12-08T08:24:56.167Z",
+					"triangles_forge": 16961,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T08:24:56.214Z",
+					"total_seconds": 37,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 5,
+					"seed": 2018724818,
+					"generation_prompt": "a plain black computer keyboard",
+					"started_at": "2026-12-08T08:30:30.727Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltTXlNakpqWVdGaUxUUmlOV1l0TkRCbU15MWhNRFZpTFdGallUUXpOV0kwTlRFME9TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjM2OTZ9.LWu9HfgES6iTqCeo7Ue_MDwQFYIo1EJT5YIC86hOBvM",
+					"creation_id": "b6c96f7d-5969-4a84-8124-2db66cf0e211",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:34:56.476Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/b6c96f7d-5969-4a84-8124-2db66cf0e211.glb",
+					"generated_at": "2026-12-08T08:37:11.320Z",
+					"triangles_forge": 28536,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "617f0b41516420b83ac50650dab42802ae34d532",
+					"export_started_at": "2026-12-08T08:37:22.549Z",
+					"export_seconds": 20.13,
+					"export_usd": 0.00354,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.5304,
+						"fill_ratio": 0.0839,
+						"bulk_density_kg_m3": 58.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A black computer keyboard wrapped in clear plastic packaging, photographed against a white background."
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T08:38:33.357Z",
+					"total_seconds": 483,
+					"gen_seconds": 135,
+					"gpu_usd": 0.05328
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/computer-keyboard/preview.png"
+			},
+			"seed": 2018724818,
+			"generation_prompt": "a plain black computer keyboard",
+			"creation_id": "b6c96f7d-5969-4a84-8124-2db66cf0e211",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.44,
+				0.2197,
+				0.0935
+			],
+			"triangles": 28536,
+			"mass_kg": 0.5304,
+			"density_kg_m3": 700,
+			"material": "plastic",
+			"collision_hulls": 3,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"digital-camera": {
+			"id": "digital-camera",
+			"name": "digital camera",
+			"class": "camera",
+			"prompt": "a plain black compact digital camera",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1488891606,
+					"generation_prompt": "a plain black compact digital camera",
+					"started_at": "2026-12-08T08:38:38.687Z",
+					"forge_job": null,
+					"creation_id": "d8de8310-daca-44d5-ac06-2e0c8d32757c",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T08:40:36.829Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/d8de8310-daca-44d5-ac06-2e0c8d32757c.glb",
+					"generated_at": "2026-12-08T08:40:36.829Z",
+					"triangles_forge": 18091,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T08:40:36.848Z",
+					"total_seconds": 118,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 2,
+					"seed": 1488891606,
+					"generation_prompt": "a plain black compact digital camera",
+					"started_at": "2026-12-08T09:20:13.012Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqWmhaVEZtT1RFMExXVTJNamd0TkRNMVl5MDRORE16TFRJNFptVTVaVE5oT0RnelpDSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjY0MjB9.q4GKMVtmEvawGd277V2g6pK789fxomgBH7EeIpgsICc",
+					"creation_id": "730dc702-52f1-4781-9c3a-82ec41160112",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:20:20.250Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/730dc702-52f1-4781-9c3a-82ec41160112.glb",
+					"generated_at": "2026-12-08T09:22:46.197Z",
+					"triangles_forge": 39926,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "229a1a32f7a158724c804e766c3f28750053fb90",
+					"export_started_at": "2026-12-08T09:22:46.530Z",
+					"export_seconds": 18.48,
+					"export_usd": 0.00325,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.4658,
+						"fill_ratio": 0.771,
+						"bulk_density_kg_m3": 693.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 80,
+						"realism": 75,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A black speaker with a circular driver and a small tweeter, no visible branding or text."
+					},
+					"outcome": "included",
+					"reason": "quality 80, no brand, logo or text",
+					"finished_at": "2026-12-08T09:24:01.722Z",
+					"total_seconds": 229,
+					"gen_seconds": 146,
+					"gpu_usd": 0.05763
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/digital-camera/preview.png"
+			},
+			"seed": 1488891606,
+			"generation_prompt": "a plain black compact digital camera",
+			"creation_id": "730dc702-52f1-4781-9c3a-82ec41160112",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.13,
+				0.0805,
+				0.0642
+			],
+			"triangles": 39926,
+			"mass_kg": 0.4658,
+			"density_kg_m3": 900,
+			"material": "metal and plastic",
+			"collision_hulls": 4,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 80
+		},
+		"bluetooth-speaker": {
+			"id": "bluetooth-speaker",
+			"name": "bluetooth speaker",
+			"class": "speaker",
+			"prompt": "a plain grey cylindrical portable speaker",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 759522317,
+					"generation_prompt": "a plain grey cylindrical portable speaker",
+					"started_at": "2026-12-08T08:40:46.755Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqTmpNemMxWldNNUxUWTVZVGd0TkRka055MDRPV1JoTFRVM01EVXlZbVE0TkdVd01DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjQyODB9.u2QtD-XN18tqXV_TUgOdeQXM6b-GT9p4VBRfnfXMxC8",
+					"creation_id": "945bc7d3-1fa4-4670-ad7f-0644017c5d57",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:44:40.341Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/945bc7d3-1fa4-4670-ad7f-0644017c5d57.glb",
+					"generated_at": "2026-12-08T08:47:40.176Z",
+					"triangles_forge": 51830,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "9315b670698197f03be9dc03fc7361d19dba932c",
+					"export_started_at": "2026-12-08T08:47:40.658Z",
+					"export_seconds": 27.63,
+					"export_usd": 0.00486,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 0
+					},
+					"mass": {
+						"mass_kg": 3.1272,
+						"fill_ratio": 0.9145,
+						"bulk_density_kg_m3": 548.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 35,
+						"realism": 20,
+						"completeness": 100,
+						"defects": [
+							"wrong_proportions",
+							"plastic",
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A dark blue, rounded rectangular object resembling a small cooler or insulated box with a textured surface and a recessed front panel."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model is a box, not a cylinder, and the material looks like low-quality plastic.",
+					"finished_at": "2026-12-08T08:48:21.019Z",
+					"total_seconds": 454,
+					"gen_seconds": 180,
+					"gpu_usd": 0.07105
+				},
+				{
+					"n": 2,
+					"seed": 709189460,
+					"generation_prompt": "a plain grey cylindrical portable speaker",
+					"started_at": "2026-12-08T08:48:27.129Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltSTJabUkzTlRka0xUQTBPRGN0TkRCbFpDMWhPVFJsTFdZek1EQmpNR0UyTW1Vd015SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjQ1NTB9.s0PDEimSdB46Gr4ocAgziEUlEbJVzqp9sxXoZ8pcp_s",
+					"creation_id": "5092f164-7b8e-49a9-bca6-c2eba8d2ea59",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:49:10.583Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/5092f164-7b8e-49a9-bca6-c2eba8d2ea59.glb",
+					"generated_at": "2026-12-08T08:53:04.518Z",
+					"triangles_forge": 26858,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "6d0ebe70ced49d6ddd0ffb6d94eb409811dff724",
+					"export_started_at": "2026-12-08T08:53:05.041Z",
+					"export_seconds": 16.11,
+					"export_usd": 0.00284,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.4871,
+						"fill_ratio": 0.5128,
+						"bulk_density_kg_m3": 307.6,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 55,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 65, no brand, logo or text",
+					"finished_at": "2026-12-08T08:53:58.492Z",
+					"total_seconds": 331,
+					"gen_seconds": 234,
+					"gpu_usd": 0.09236
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bluetooth-speaker/preview.png"
+			},
+			"seed": 709189460,
+			"generation_prompt": "a plain grey cylindrical portable speaker",
+			"creation_id": "5092f164-7b8e-49a9-bca6-c2eba8d2ea59",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.1035,
+				0.085,
+				0.18
+			],
+			"triangles": 26858,
+			"mass_kg": 0.4871,
+			"density_kg_m3": 600,
+			"material": "plastic",
+			"collision_hulls": 8,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 65
+		},
+		"gamepad": {
+			"id": "gamepad",
+			"name": "gamepad",
+			"class": "game controller",
+			"prompt": "a plain black wireless gamepad",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 607453857,
+					"generation_prompt": "a plain black wireless gamepad",
+					"started_at": "2026-12-08T08:54:03.588Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltTm1OamhrTWprekxUVTJaak10TkdNMlpDMDVOVEZsTFdZM01tVXdOR1U1WlRsaFppSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjQ4NTJ9.Z4XsT0RBWrBAH-9lw7HAK6DB8p4ER7k-jg-L0FDpzEY",
+					"creation_id": "3abad6b1-e026-4d4e-934e-9ea71655bc70",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:54:12.407Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/3abad6b1-e026-4d4e-934e-9ea71655bc70.glb",
+					"generated_at": "2026-12-08T08:58:23.965Z",
+					"triangles_forge": null,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "0aed61157bb65afc1f4b79edad8cd9c0fd7749f7",
+					"export_started_at": "2026-12-08T08:58:24.330Z",
+					"export_seconds": 16.71,
+					"export_usd": 0.00294,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 0.0598,
+						"fill_ratio": 0.1082,
+						"bulk_density_kg_m3": 98,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 20,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"blob",
+							"fused",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is an abstract, fused, and unrecognizable shape, not a gamepad.",
+					"finished_at": "2026-12-08T08:58:50.447Z",
+					"total_seconds": 287,
+					"gen_seconds": 252,
+					"gpu_usd": 0.09946
+				},
+				{
+					"n": 2,
+					"seed": 657786714,
+					"generation_prompt": "a plain black wireless gamepad",
+					"started_at": "2026-12-08T08:58:58.390Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltUmhNbUptWXpBd0xUWTBaR1F0TkRjNU55MDRaalJsTFRoaVkyWmtaakprTlRVd1lpSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjUxNjF9.xuKAKpWggxI-KKRbZPnJ3HzSU9lwTnEYnjODbJHqrJQ",
+					"creation_id": "55d08573-5439-4cbf-8a18-e2ef94dc6d46",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T08:59:21.340Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/55d08573-5439-4cbf-8a18-e2ef94dc6d46.glb",
+					"generated_at": "2026-12-08T09:01:39.915Z",
+					"triangles_forge": 24726,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "6c871d638a14af2cf2ada7c81a3cf734b3ed0b1f",
+					"export_started_at": "2026-12-08T09:01:40.144Z",
+					"export_seconds": 24.22,
+					"export_usd": 0.00426,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 0
+					},
+					"mass": {
+						"mass_kg": 0.2498,
+						"fill_ratio": 0.2287,
+						"bulk_density_kg_m3": 205.5,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 80,
+						"realism": 75,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 80, no brand, logo or text",
+					"finished_at": "2026-12-08T09:02:50.711Z",
+					"total_seconds": 232,
+					"gen_seconds": 139,
+					"gpu_usd": 0.05486
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/gamepad/preview.png"
+			},
+			"seed": 657786714,
+			"generation_prompt": "a plain black wireless gamepad",
+			"creation_id": "55d08573-5439-4cbf-8a18-e2ef94dc6d46",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.16,
+				0.0931,
+				0.0816
+			],
+			"triangles": 24726,
+			"mass_kg": 0.2498,
+			"density_kg_m3": 900,
+			"material": "plastic",
+			"collision_hulls": 10,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 0,
+			"quality_score": 80
+		},
+		"microwave-oven": {
+			"id": "microwave-oven",
+			"name": "microwave oven",
+			"class": "device",
+			"prompt": "a plain white microwave oven",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 353540876,
+					"generation_prompt": "a plain white microwave oven",
+					"started_at": "2026-12-08T09:02:59.235Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmlOMlJtWldJeExXRTBNRGd0TkRZeU9TMDVOVFptTFRRNU5qbGpaR013TkdVeFlTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjUzODV9.jCPCr5fbPZznpTY2DoxiRnXBjUjzCPbb4B1nIeSD7PI",
+					"creation_id": "1b402a26-7f28-4b9b-8dd2-855cc10c0680",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:03:05.509Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/1b402a26-7f28-4b9b-8dd2-855cc10c0680.glb",
+					"generated_at": "2026-12-08T09:05:25.676Z",
+					"triangles_forge": 64798,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "641f6acdd6764246638cd8c52ece58ae6502de79",
+					"export_started_at": "2026-12-08T09:05:26.051Z",
+					"export_seconds": 19.28,
+					"export_usd": 0.00339,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 19.3257,
+						"fill_ratio": 0.7262,
+						"bulk_density_kg_m3": 581,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 20,
+						"realism": 10,
+						"completeness": 30,
+						"defects": [
+							"blob",
+							"fused",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is a dark, amorphous blob with no recognizable microwave oven features or correct geometry.",
+					"finished_at": "2026-12-08T09:05:59.026Z",
+					"total_seconds": 180,
+					"gen_seconds": 140,
+					"gpu_usd": 0.05526
+				},
+				{
+					"n": 2,
+					"seed": 370318495,
+					"generation_prompt": "a plain white microwave oven",
+					"started_at": "2026-12-08T09:06:09.196Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltVXhZakZrTVdGaUxUZzNOamt0TkdJM01DMDRNMlV3TFRjMlpqWmhaR0k0TVRVMk5pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjU1NzV9.N-atGiKgLXpSnZsxW9YikOMH88pvIKVO6byWFH-SWes",
+					"creation_id": "70c44d24-8e55-4eab-9dd9-a6be7ab00868",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:06:15.950Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/70c44d24-8e55-4eab-9dd9-a6be7ab00868.glb",
+					"generated_at": "2026-12-08T09:08:30.718Z",
+					"triangles_forge": 23754,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "23563d35854471214b54cc0e3f7dac9dec37938b",
+					"export_started_at": "2026-12-08T09:08:31.247Z",
+					"export_seconds": 12.57,
+					"export_usd": 0.00221,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.7687,
+						"fill_ratio": 0.228,
+						"bulk_density_kg_m3": 182.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 10,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"blob",
+							"untextured"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is a blank, corrupted image artifact and does not resemble a microwave oven.",
+					"finished_at": "2026-12-08T09:08:58.389Z",
+					"total_seconds": 169,
+					"gen_seconds": 135,
+					"gpu_usd": 0.05328
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The output is a blank, corrupted image artifact and does not resemble a microwave oven."
+			}
+		},
+		"sneaker": {
+			"id": "sneaker",
+			"name": "sneaker",
+			"class": "shoe",
+			"prompt": "a plain white canvas sneaker",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 281006996,
+					"generation_prompt": "a plain white canvas sneaker, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:09:18.628Z",
+					"forge_job": null,
+					"creation_id": "063bb34c-f2ee-4a57-9b4a-70edf640b7f9",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:09:34.697Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/063bb34c-f2ee-4a57-9b4a-70edf640b7f9.glb",
+					"generated_at": "2026-12-08T09:09:34.697Z",
+					"triangles_forge": 17573,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:09:34.725Z",
+					"total_seconds": 16,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 2,
+					"seed": 281006996,
+					"generation_prompt": "a plain white canvas sneaker, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:24:10.000Z",
+					"forge_job": null,
+					"creation_id": "f2777d0a-1d56-440f-a014-eb6bafcba32a",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:24:31.315Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/f2777d0a-1d56-440f-a014-eb6bafcba32a.glb",
+					"generated_at": "2026-12-08T09:24:31.315Z",
+					"triangles_forge": 17736,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:24:31.336Z",
+					"total_seconds": 21,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				}
+			]
+		},
+		"bicycle-helmet": {
+			"id": "bicycle-helmet",
+			"name": "bicycle helmet",
+			"class": "helmet",
+			"prompt": "a plain white bicycle helmet",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1513537641,
+					"generation_prompt": "a plain white bicycle helmet, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:09:55.548Z",
+					"forge_job": null,
+					"creation_id": "4e0dfbbb-9ae9-450c-b8e7-e4d0494f9dcb",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:10:20.021Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/4e0dfbbb-9ae9-450c-b8e7-e4d0494f9dcb.glb",
+					"generated_at": "2026-12-08T09:10:20.021Z",
+					"triangles_forge": 33080,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:10:20.045Z",
+					"total_seconds": 24,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 2,
+					"seed": 1513537641,
+					"generation_prompt": "a plain white bicycle helmet, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:24:43.480Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltWmpNV0UyWkdOaUxUWXpOamt0TkdSaE5TMWlPVGt4TFdWak5HVmtNRFV3WW1VM05pSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjY3NDV9.NqWFB-mmCT2e_qTPmQ5r1R71i7k28xAYGAiuXq9UE-g",
+					"creation_id": "a42a69f1-3eac-4630-bc74-822ca1f91dcb",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:25:45.851Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/a42a69f1-3eac-4630-bc74-822ca1f91dcb.glb",
+					"generated_at": "2026-12-08T09:29:20.770Z",
+					"triangles_forge": 108368,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "a4147544ae2f9e747c6caa219ceb8e5ef0abec8c",
+					"export_started_at": "2026-12-08T09:29:21.133Z",
+					"export_seconds": 170.68,
+					"export_usd": 0.03004,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 2.2311,
+						"fill_ratio": 0.4164,
+						"bulk_density_kg_m3": 145.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A white helmet with a face shield and goggles, no visible branding or text."
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T09:33:01.392Z",
+					"total_seconds": 498,
+					"gen_seconds": 215,
+					"gpu_usd": 0.08486
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/bicycle-helmet/preview.png"
+			},
+			"seed": 1513537641,
+			"generation_prompt": "a plain white bicycle helmet, shown alone as a standalone object",
+			"creation_id": "a42a69f1-3eac-4630-bc74-822ca1f91dcb",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.2194,
+				0.28,
+				0.2492
+			],
+			"triangles": 108368,
+			"mass_kg": 2.2311,
+			"density_kg_m3": 350,
+			"material": "plastic",
+			"collision_hulls": 24,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"baseball-cap": {
+			"id": "baseball-cap",
+			"name": "baseball cap",
+			"class": "hat",
+			"prompt": "a plain navy baseball cap",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1310705169,
+					"generation_prompt": "a plain navy baseball cap, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:15:35.100Z",
+					"forge_job": null,
+					"creation_id": "41c568a8-606a-48b0-adc2-527be4434094",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:17:40.577Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/41c568a8-606a-48b0-adc2-527be4434094.glb",
+					"generated_at": "2026-12-08T09:17:40.577Z",
+					"triangles_forge": 14515,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:17:40.608Z",
+					"total_seconds": 126,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				},
+				{
+					"n": 2,
+					"seed": 1310705169,
+					"generation_prompt": "a plain navy baseball cap, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:33:11.928Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqWXpOV0UxWlRsaUxUSmtaVE10TkRRME1DMDVOak5qTFdabE5UZ3pNV05tWXpGaFlpSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjcyOTl9.aCgdy0lFtohQjAJqYRn3TIt3P3bVmGwx7uHndR80t18",
+					"creation_id": "fb86b6be-738f-499f-91d6-c77fc6d4d9cd",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:34:59.868Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/fb86b6be-738f-499f-91d6-c77fc6d4d9cd.glb",
+					"generated_at": "2026-12-08T09:37:27.699Z",
+					"triangles_forge": 58420,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "cdb30978feed34158de8456dcedaa03cd8b9c2e6",
+					"export_started_at": "2026-12-08T09:37:28.240Z",
+					"export_seconds": 47.53,
+					"export_usd": 0.00837,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 1.0936,
+						"fill_ratio": 0.2694,
+						"bulk_density_kg_m3": 67.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 20,
+						"realism": 30,
+						"completeness": 20,
+						"defects": [
+							"wrong_proportions",
+							"incomplete"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": true,
+						"readable_text": false,
+						"detail": "A white baseball cap with a blue rectangular logo on the front, worn by a person with brown hair and a white shirt with black sleeves."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model generated is a person, not a plain navy baseball cap as requested.",
+					"finished_at": "2026-12-08T09:38:29.494Z",
+					"total_seconds": 318,
+					"gen_seconds": 148,
+					"gpu_usd": 0.05842
+				},
+				{
+					"n": 3,
+					"seed": 1361038026,
+					"generation_prompt": "a plain navy baseball cap, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:38:37.193Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqVTVORE16WldFeUxUTmpOVE10TkdJM1l5MDRaVFExTFdRM09UWXhabVZrTTJJMk1DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjc1MzR9.BoaqvDu2niY3PU2p-WD9VgqooIMv_s3fb_E8gU1jlPs",
+					"creation_id": "12d8688c-cb7b-4f6a-bd25-537fb2649630",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:38:54.255Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/12d8688c-cb7b-4f6a-bd25-537fb2649630.glb",
+					"generated_at": "2026-12-08T09:41:54.996Z",
+					"triangles_forge": 111936,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "1154c4c92113d30a94019c25acd6f56250e36abf",
+					"export_started_at": "2026-12-08T09:41:55.465Z",
+					"export_seconds": 72.18,
+					"export_usd": 0.0127,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 0.8944,
+						"fill_ratio": 0.1931,
+						"bulk_density_kg_m3": 48.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 15,
+						"realism": 20,
+						"completeness": 30,
+						"defects": [
+							"wrong_proportions",
+							"incomplete",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": true,
+						"readable_text": false,
+						"detail": "A white logo or emblem is visible on the shoulder of the dark shirt."
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model generated is a human face, not a plain navy baseball cap as requested.",
+					"finished_at": "2026-12-08T09:43:20.327Z",
+					"total_seconds": 283,
+					"gen_seconds": 181,
+					"gpu_usd": 0.07144
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The model generated is a human face, not a plain navy baseball cap as requested."
+			}
+		},
+		"sunglasses": {
+			"id": "sunglasses",
+			"name": "sunglasses",
+			"class": "glasses",
+			"prompt": "a pair of black sunglasses",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 336966632,
+					"generation_prompt": "a pair of black sunglasses, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:43:27.062Z",
+					"forge_job": null,
+					"creation_id": "a34e28bd-0a2c-4d4f-81aa-7e3d7e92d7d0",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:45:13.799Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/a34e28bd-0a2c-4d4f-81aa-7e3d7e92d7d0.glb",
+					"generated_at": "2026-12-08T09:45:13.799Z",
+					"triangles_forge": 8596,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:45:13.822Z",
+					"total_seconds": 107,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				}
+			]
+		},
+		"wristwatch": {
+			"id": "wristwatch",
+			"name": "wristwatch",
+			"class": "jewelry",
+			"prompt": "a plain silver analog wristwatch with a leather strap",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1853481244,
+					"generation_prompt": "a plain silver analog wristwatch with a leather strap, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:45:20.367Z",
+					"forge_job": null,
+					"creation_id": "ef70a74e-9dc3-4601-b3e3-2887398d6a1e",
+					"backend": "nvidia",
+					"text_to_image_model": null,
+					"views_used": null,
+					"submitted_at": "2026-12-08T09:45:47.596Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/ef70a74e-9dc3-4601-b3e3-2887398d6a1e.glb",
+					"generated_at": "2026-12-08T09:45:47.596Z",
+					"triangles_forge": 16897,
+					"license": {
+						"allowed": false,
+						"reason": "reconstruction backend nvidia is not open-release",
+						"chain": {
+							"backend": "nvidia",
+							"text_to_image_model": null,
+							"views_used": null
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reconstruction backend nvidia is not open-release",
+					"finished_at": "2026-12-08T09:45:47.609Z",
+					"total_seconds": 27,
+					"gen_seconds": 0,
+					"gpu_usd": 0
+				}
+			]
+		},
+		"t-shirt": {
+			"id": "t-shirt",
+			"name": "t-shirt",
+			"class": "garment",
+			"prompt": "a plain white t-shirt laid flat",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 361557418,
+					"generation_prompt": "a plain white t-shirt laid flat, shown alone as a standalone object",
+					"started_at": "2026-12-08T09:50:56.357Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqTXhNR0kxTXpBd0xUWTBZVGt0TkdSaU55MWlPV0l3TFRNeE5EQTROak14TWpObU1TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjg0NDB9.RLtiYZIv7A8TGAedQ03ysNIM2sJPLjXml4EPVd8CALk",
+					"creation_id": "8a4d9031-cfd0-4e3d-868e-7157f763c451",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:54:00.460Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/8a4d9031-cfd0-4e3d-868e-7157f763c451.glb",
+					"generated_at": "2026-12-08T09:56:02.283Z",
+					"triangles_forge": 29873,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "7a0a58e9caa16ef63eca08f85e608cc28f3a308e",
+					"export_started_at": "2026-12-08T09:56:02.566Z",
+					"export_seconds": 13.34,
+					"export_usd": 0.00235,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 5.6347,
+						"fill_ratio": 0.5108,
+						"bulk_density_kg_m3": 76.6,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 75,
+						"realism": 60,
+						"completeness": 100,
+						"defects": [
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "included",
+					"reason": "quality 75, no brand, logo or text",
+					"finished_at": "2026-12-08T09:57:12.631Z",
+					"total_seconds": 376,
+					"gen_seconds": 122,
+					"gpu_usd": 0.04815
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/t-shirt/preview.png"
+			},
+			"seed": 361557418,
+			"generation_prompt": "a plain white t-shirt laid flat, shown alone as a standalone object",
+			"creation_id": "8a4d9031-cfd0-4e3d-868e-7157f763c451",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.6236,
+				0.1638,
+				0.72
+			],
+			"triangles": 29873,
+			"mass_kg": 5.6347,
+			"density_kg_m3": 150,
+			"material": "fabric",
+			"collision_hulls": 4,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 4,
+			"quality_score": 75
+		},
+		"claw-hammer": {
+			"id": "claw-hammer",
+			"name": "claw hammer",
+			"class": "hammer",
+			"prompt": "a claw hammer with a wooden handle",
+			"status": "excluded",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 637642319,
+					"generation_prompt": "a claw hammer with a wooden handle",
+					"started_at": "2026-12-08T09:57:27.352Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqRTBOelJqTlRrNExUVXpNemt0TkdZd05TMWlZalZoTFRZeE1tRXpObVF5TkRjNFlpSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjg2NjZ9.LiHvHoYLhpaU8YU95N7Mmvdb6QsNcg5ijeJ6taONX7A",
+					"creation_id": "69df4af7-2ce7-4215-b8bf-b75e92ad4d16",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T09:57:46.625Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/69df4af7-2ce7-4215-b8bf-b75e92ad4d16.glb",
+					"generated_at": "2026-12-08T09:59:39.026Z",
+					"triangles_forge": 19145,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "93d140afd32bfd9fca84dc88354ec3d793cec0a8",
+					"export_started_at": "2026-12-08T09:59:39.452Z",
+					"export_seconds": 21.01,
+					"export_usd": 0.0037,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 2.2578,
+						"fill_ratio": 0.0849,
+						"bulk_density_kg_m3": 212.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 10,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"wrong_proportions",
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model is not a claw hammer; it is an abstract, incorrect shape.",
+					"finished_at": "2026-12-08T10:00:12.747Z",
+					"total_seconds": 165,
+					"gen_seconds": 112,
+					"gpu_usd": 0.04421
+				},
+				{
+					"n": 2,
+					"seed": 654419938,
+					"generation_prompt": "a claw hammer with a wooden handle",
+					"started_at": "2026-12-08T10:00:23.681Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltSTRaR1kwWW1ZNExXUXdOR0V0TkRBeU1TMWhaamM1TFdVMFlURmtZamxpTURnek15SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjg4Mzd9.gBS58YOonSDsKs_Z2mPx4xFZpSTkuDGgZEFZt1FvmEg",
+					"creation_id": "d2abeda7-c532-46eb-ad14-e4ec4f9cf684",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:00:37.826Z",
+					"glb_url": "https://storage.googleapis.com/three-ws-avatar-reconstructions/raw-meshes/trellis/b8df4bf8-d04a-4021-af79-e4a1db9b0833.glb",
+					"generated_at": "2026-12-08T10:02:43.915Z",
+					"triangles_forge": null,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "87ecd4847724e5f5c4d9ad45b913b623b935cdbc",
+					"export_started_at": "2026-12-08T10:02:44.356Z",
+					"export_seconds": 7.35,
+					"export_usd": 0.00129,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 0
+					},
+					"mass": {
+						"mass_kg": 1.3585,
+						"fill_ratio": 0.0792,
+						"bulk_density_kg_m3": 198.3,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 15,
+						"realism": 10,
+						"completeness": 20,
+						"defects": [
+							"blob",
+							"fused",
+							"wrong_proportions",
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is not a claw hammer; it consists of two unrelated, abstract, and blobby shapes.",
+					"finished_at": "2026-12-08T10:03:03.409Z",
+					"total_seconds": 160,
+					"gen_seconds": 126,
+					"gpu_usd": 0.04973
+				}
+			],
+			"exclusion": {
+				"code": "judge_failed",
+				"reason": "quality judge: The output is not a claw hammer; it consists of two unrelated, abstract, and blobby shapes."
+			}
+		},
+		"screwdriver": {
+			"id": "screwdriver",
+			"name": "screwdriver",
+			"class": "tool",
+			"prompt": "a flathead screwdriver with a plastic handle",
+			"status": "included",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 34750778,
+					"generation_prompt": "a flathead screwdriver with a plastic handle",
+					"started_at": "2026-12-08T10:03:12.895Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltUXdPRGhqTldZd0xURmhOMkl0TkRGa09DMDVNVFZtTFdGbVpETTFPRFExWVdVMFpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjkyMDN9.W4-xOTSFeyFx-9B4mHuAjTcfl3UI5z0zfUVOnLUC6hU",
+					"creation_id": "7a470a21-46c2-404d-a407-7cab1e822dbc",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:06:43.667Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/7a470a21-46c2-404d-a407-7cab1e822dbc.glb",
+					"generated_at": "2026-12-08T10:14:37.500Z",
+					"triangles_forge": 32228,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "4baadb36dd423e9fbf60e7afd721c304e291def5",
+					"export_started_at": "2026-12-08T10:14:37.873Z",
+					"export_seconds": 26.41,
+					"export_usd": 0.00465,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 4
+					},
+					"mass": {
+						"mass_kg": 1.5285,
+						"fill_ratio": 0.1025,
+						"bulk_density_kg_m3": 410.2,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 35,
+						"realism": 20,
+						"completeness": 60,
+						"defects": [
+							"wrong_proportions",
+							"low_detail",
+							"plastic"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The model is incomplete and the geometry appears overly smooth and plastic, not metallic.",
+					"finished_at": "2026-12-08T10:15:21.727Z",
+					"total_seconds": 729,
+					"gen_seconds": 474,
+					"gpu_usd": 0.18709
+				},
+				{
+					"n": 2,
+					"seed": 2131901568,
+					"generation_prompt": "a flathead screwdriver with a plastic handle",
+					"started_at": "2026-12-08T10:15:30.135Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqRmxOalE0TWpnMExXRTJNREF0TkRVNE1DMDVZelkyTFRNMk5EVm1aRFF3WlRFMlpDSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMjk3NDd9.4MFPwLpY873keQ37Xd9k4AEAt00FXp2Y_mqNOb_GgOI",
+					"creation_id": "02e50b22-2108-4971-9bb8-a6fd1d168875",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:15:47.527Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/02e50b22-2108-4971-9bb8-a6fd1d168875.glb",
+					"generated_at": "2026-12-08T10:21:43.665Z",
+					"triangles_forge": 26226,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "2f33486f29e20aca1589e76ffb093189f9397466",
+					"export_started_at": "2026-12-08T10:21:44.065Z",
+					"export_seconds": 22.55,
+					"export_usd": 0.00397,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 2.0154,
+						"fill_ratio": 0.2079,
+						"bulk_density_kg_m3": 831.4,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 68,
+						"realism": 55,
+						"completeness": 100,
+						"defects": [
+							"low_detail"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A 3D model of a handheld tool, possibly a power drill or screwdriver, with a cylindrical body, a rounded head, and a protruding metal bit. No visible branding, logos, or legible text."
+					},
+					"outcome": "included",
+					"reason": "quality 68, no brand, logo or text",
+					"finished_at": "2026-12-08T10:22:55.475Z",
+					"total_seconds": 445,
+					"gen_seconds": 356,
+					"gpu_usd": 0.14051
+				}
+			],
+			"files": {
+				"glb": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/model.glb",
+				"usdz": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/asset.usdz",
+				"usd_zip": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/asset.zip",
+				"report": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/report.json",
+				"preview": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props/screwdriver/preview.png"
+			},
+			"seed": 2131901568,
+			"generation_prompt": "a flathead screwdriver with a plastic handle",
+			"creation_id": "02e50b22-2108-4971-9bb8-a6fd1d168875",
+			"license_chain": {
+				"backend": "trellis_selfhost",
+				"text_to_image_model": "pollinations/flux",
+				"views_used": 1
+			},
+			"size_m": [
+				0.0606,
+				0.2,
+				0.2
+			],
+			"triangles": 26226,
+			"mass_kg": 2.0154,
+			"density_kg_m3": 4000,
+			"material": "steel",
+			"collision_hulls": 8,
+			"validators": {
+				"openusd": "0.26.8",
+				"usdchecker_validators": 28,
+				"asset_validator": "1.18.0",
+				"asset_validator_rules": 40,
+				"exporter": "threews.usd.export.v1",
+				"coacd": "1.0.14"
+			},
+			"validator_warnings": 2,
+			"quality_score": 68
+		},
+		"acoustic-guitar": {
+			"id": "acoustic-guitar",
+			"name": "acoustic guitar",
+			"class": "musical instrument",
+			"prompt": "a natural wood acoustic guitar",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 875913208,
+					"generation_prompt": "a natural wood acoustic guitar",
+					"started_at": "2026-12-08T10:23:02.367Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqbGxOVFUwWVRVNUxUTTJNakV0TkdFeU55MWhOV1l3TFRobVl6UTVNR0UyWlRoaU5TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMzA0NDJ9.QGQCaDeHD7D97Mbjk5rv3heiahilywt8NjqJiMztD4Q",
+					"creation_id": "73218fb5-e775-4f3e-8ea1-a9a47d979935",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:27:22.568Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/73218fb5-e775-4f3e-8ea1-a9a47d979935.glb",
+					"generated_at": "2026-12-08T10:32:31.960Z",
+					"triangles_forge": 23330,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "3b8aa998ce6f7b15d60f572f33b1ab48ac336321",
+					"export_started_at": "2026-12-08T10:32:32.491Z",
+					"export_seconds": 10.11,
+					"export_usd": 0.00178,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 2
+					},
+					"mass": {
+						"mass_kg": 2.833,
+						"fill_ratio": 0.0504,
+						"bulk_density_kg_m3": 20.2,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": false,
+						"score": 20,
+						"realism": 10,
+						"completeness": 10,
+						"defects": [
+							"blob",
+							"melted",
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": ""
+					},
+					"outcome": "judge_failed",
+					"reason": "quality judge: The output is a melted, abstract shape and does not resemble an acoustic guitar.",
+					"finished_at": "2026-12-08T10:32:52.658Z",
+					"total_seconds": 590,
+					"gen_seconds": 309,
+					"gpu_usd": 0.12196
+				},
+				{
+					"n": 2,
+					"seed": 892690827,
+					"generation_prompt": "a natural wood acoustic guitar",
+					"started_at": "2026-12-08T10:33:02.908Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNklqWTJOV014T1dWbExXWmxPRGt0TkRrME1DMDVOMlE0TFRNMk1UUTJNR00wTjJVek9DSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMzA3ODh9.6Fslt8KwKz_1gNBjeo8GCct1RIDM6SwkMvCb45VxWsw",
+					"creation_id": "120e3d4d-d117-4a7a-ae5e-314b877bba72",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:33:08.809Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/120e3d4d-d117-4a7a-ae5e-314b877bba72.glb",
+					"generated_at": "2026-12-08T10:40:07.449Z",
+					"triangles_forge": 18516,
+					"license": {
+						"allowed": false,
+						"reason": "reference image model black-forest-labs/flux.2-klein-4b is not open-release",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+							"views_used": 1
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reference image model black-forest-labs/flux.2-klein-4b is not open-release",
+					"finished_at": "2026-12-08T10:40:07.464Z",
+					"total_seconds": 425,
+					"gen_seconds": 419,
+					"gpu_usd": 0.16538
+				}
+			]
+		},
+		"hardcover-book": {
+			"id": "hardcover-book",
+			"name": "hardcover book",
+			"class": "book",
+			"prompt": "a closed plain hardcover book",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 2057934451,
+					"generation_prompt": "a closed plain hardcover book",
+					"started_at": "2026-12-08T10:40:15.100Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltTTNOakJtTjJaakxUSXlNV010TkRaa1lpMDVNR1UwTFdZek9USmlOamN4TTJFd01TSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMzEyMjh9.Z5GdJCJlsuUGpzYN6pfEknfmuu7LBBw2w0zh0jrszm4",
+					"creation_id": "8b0d0e6c-a3df-4460-8e33-959df9b651a9",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:40:28.923Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/8b0d0e6c-a3df-4460-8e33-959df9b651a9.glb",
+					"generated_at": "2026-12-08T10:43:38.190Z",
+					"triangles_forge": 34000,
+					"license": {
+						"allowed": false,
+						"reason": "reference image model black-forest-labs/flux.2-klein-4b is not open-release",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+							"views_used": 1
+						}
+					},
+					"outcome": "license_excluded",
+					"reason": "reference image model black-forest-labs/flux.2-klein-4b is not open-release",
+					"finished_at": "2026-12-08T10:43:38.212Z",
+					"total_seconds": 203,
+					"gen_seconds": 189,
+					"gpu_usd": 0.0746
+				}
+			]
+		},
+		"basketball": {
+			"id": "basketball",
+			"name": "basketball",
+			"class": "ball",
+			"prompt": "an orange basketball",
+			"status": "pending",
+			"attempts": [
+				{
+					"n": 1,
+					"seed": 1622623034,
+					"generation_prompt": "an orange basketball",
+					"started_at": "2026-12-08T10:48:51.952Z",
+					"forge_job": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltUTVNMk13TlRRMUxXUTJaRGd0TkRNNVlpMDVNV1l3TFdFNFltRmlOV0psWkRJMk15SXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTczMzE3NTR9.VItz2raQNyR1EDXu0qLXW_uxJ9qSIYrlHwlWoDeajrQ",
+					"creation_id": "66d2b010-188a-451d-a844-c17c79aca496",
+					"backend": "trellis_selfhost",
+					"text_to_image_model": "pollinations/flux",
+					"views_used": 1,
+					"submitted_at": "2026-12-08T10:49:14.964Z",
+					"glb_url": "https://three.ws/cdn/forge/anon/66d2b010-188a-451d-a844-c17c79aca496.glb",
+					"generated_at": "2026-12-08T10:51:37.081Z",
+					"triangles_forge": 16078,
+					"license": {
+						"allowed": true,
+						"reason": "self-hosted TRELLIS from a Pollinations Classic (DreamShaper 8 LCM) reference",
+						"chain": {
+							"backend": "trellis_selfhost",
+							"text_to_image_model": "pollinations/flux",
+							"views_used": 1
+						}
+					},
+					"export_job": "1f5f42207993863538c97603d4fdc7171da947d9",
+					"export_started_at": "2026-12-08T10:51:48.022Z",
+					"export_seconds": 26.89,
+					"export_usd": 0.00473,
+					"validation": {
+						"passed": true,
+						"errors": [],
+						"warnings": 0
+					},
+					"mass": {
+						"mass_kg": 0.6133,
+						"fill_ratio": 0.5255,
+						"bulk_density_kg_m3": 44.7,
+						"plausible": true,
+						"reason": "mass consistent with size and class density"
+					},
+					"quality": {
+						"pass": true,
+						"score": 65,
+						"realism": 50,
+						"completeness": 100,
+						"defects": [
+							"wrong_proportions"
+						],
+						"model": "nvidia/nemotron-3.5-bolt-e4b",
+						"qa_available": true
+					},
+					"brand": {
+						"brand_or_logo": false,
+						"readable_text": false,
+						"detail": "A red sphere with a subtle textured surface and a gradient from bright orange-red at the top to dark red and blue at the bottom, set against a black background."
+					},
+					"outcome": "generation_failed",
+					"reason": "Command failed: gcloud storage cp /tmp/simready-basketball-zwsKef/model.glb /tmp/simready-basketball-zwsKef/preview.png gs://three-ws-avatar-reconstructions/simready-props/basketball/ --quiet\nERROR: (gcloud.storage.cp) There was a problem r",
+					"finished_at": "2026-12-08T10:52:41.712Z",
+					"total_seconds": 230,
+					"gen_seconds": 142,
+					"gpu_usd": 0.05605
+				},
+				{
+					"n": 2,
+					"seed": 1605845415,
+					"generation_prompt": "an orange basketball",
+					"started_at": "2026-12-08T10:52:49.776Z"
+				}
+			]
+		}
+	},
+	"stats": {
+		"objects": 319,
+		"included": 21,
+		"excluded": 6,
+		"held": 0,
+		"remaining": 292,
+		"attempts": 45,
+		"pass_rate": 0.778,
+		"by_class": {
+			"chair": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"sofa": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"table": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"cabinet": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"box": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"lamp": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"vase": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"cup": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bottle": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bowl": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"pot": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"barrel": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"bag": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"headphones": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"phone": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"laptop": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"monitor": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"keyboard": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"camera": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"speaker": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"game controller": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"device": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"helmet": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"hat": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"garment": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			},
+			"hammer": {
+				"included": 0,
+				"excluded": 1,
+				"held": 0,
+				"pass_rate": 0
+			},
+			"tool": {
+				"included": 1,
+				"excluded": 0,
+				"held": 0,
+				"pass_rate": 1
+			}
+		},
+		"exclusion_reasons": {
+			"judge_failed": 6
+		},
+		"failed_attempts": {
+			"judge_failed": 17,
+			"license_excluded": 7
+		},
+		"median_generation_seconds": 146,
+		"median_asset_seconds": 302,
+		"median_gpu_usd_per_attempt": 0.05763,
+		"gpu_usd_total": 3.0001,
+		"gpu_usd_per_included_asset": 0.1429,
+		"attempts_per_object": 1.67,
+		"daily_cap": 150,
+		"finish_date_at_cap": "2026-12-12"
+	},
+	"base_url": "https://storage.googleapis.com/three-ws-avatar-reconstructions/simready-props"
+}
