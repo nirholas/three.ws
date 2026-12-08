@@ -301,6 +301,7 @@ const UNPUBLISHED_DOCS = new Map([
 	['grok-showcase-and-tools', 'internal: second Grok research pass ranking demos and giveaway tools, not a reader-facing doc'],
 	['x-timeline-ideas', 'internal: third Grok research pass on X-native ideas, with unverified sources flagged, not a reader-facing doc'],
 	['x-demo-playbook', 'internal: study of how other accounts post demos, input to our own posting, not a reader-facing doc'],
+	['digital-human-booth', 'internal: booth staff and on-call runbook for the /audio2face kiosk (booth key setup, drills, the monitor called with the cron secret), not a reader-facing doc'],
 	['nvidia-showcase-research', 'internal: partner co-marketing research, companion to the unpublished NVIDIA visibility maps'],
 	['nvidia-ai-infra-benchmark-play', 'internal: owner-gated partner outreach plan (nothing in it is posted), like the other visibility maps'],
 	['x-content-relaunch-checklist', 'internal: owner-gated relaunch steps for @trythreews auto-publishing, not a reader-facing doc'],

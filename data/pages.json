@@ -6200,6 +6200,13 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/simready-prop-pack",
+					"title": "Docs: Open Simulation-Ready Prop Pack",
+					"description": "A free CC0 pack of everyday 3D props generated from text by three.ws Forge and exported as OpenUSD that a rigid-body simulator loads unedited: real-world scale, convex collision, mass and inertia, a physics material, semantic labels, and a validator report for every asset.",
+					"priority": 0.7,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/minted",
 					"title": "Docs: Minted 3D Assets",
 					"description": "three.ws/minted is the live, public gallery of every generated or owned avatar that a creator chose to mint as a Metaplex Core NFT through three.ws. It is the NFT counterpart of the /launches coin directory: real on-chain property, listed the moment it mints.",

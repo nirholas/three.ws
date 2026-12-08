@@ -4717,6 +4717,12 @@ URL: https://three.ws/docs/simready-assets
 
 NVIDIA SimReady assets are thousands of simulation-ready props published as OpenUSD under CC BY 4.0. three.ws converts every asset to a web GLB (meshopt-simplified, PBR textures baked) and serves them from the object library and the asset catalog, with the CC BY 4.0 attribution line attached to every entry.
 
+### Docs: Open Simulation-Ready Prop Pack
+
+URL: https://three.ws/docs/simready-prop-pack
+
+A free CC0 pack of everyday 3D props generated from text by three.ws Forge and exported as OpenUSD that a rigid-body simulator loads unedited: real-world scale, convex collision, mass and inertia, a physics material, semantic labels, and a validator report for every asset.
+
 ### Docs: Minted 3D Assets
 
 URL: https://three.ws/docs/minted
