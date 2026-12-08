@@ -103,6 +103,12 @@ beforeAll(() => {
 	process.env.REPLICATE_API_TOKEN = 'r8_controls_matrix_token';
 	delete process.env.HOLDER_PASS_SECRET;
 	delete process.env.FORGE_DIRECTOR;
+	// The vision quality gate scores a finished model after delivery, so it never
+	// changes what a lane is sent. Left on, every lane that finishes in-request
+	// (the Hugging Face Space) launched headless Chromium to render the stub GLB
+	// and resolved the Space's host over real DNS: about a minute of this file's
+	// run. It has its own suites (forge-quality-gate*.test.js).
+	process.env.FORGE_QUALITY_GATE = 'off';
 });
 
 const { default: forgeHandler } = await import('../api/forge.js');

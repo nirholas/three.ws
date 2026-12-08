@@ -177,7 +177,10 @@ beforeEach(async () => {
 		const body = typeof init.body === 'string' ? init.body : null;
 		sent.push({ url: u, body });
 		if (u.includes('ai.api.nvidia.com/v1/genai/microsoft/trellis')) return json(202, {}, { 'nvcf-reqid': 'req-1' });
-		if (u.includes('ai.api.nvidia.com')) return json(502, { error: 'gateway' });
+		// NIM FLUX refuses with a plain 500 so the ladder fails over at once. A
+		// 502-504 is retried after a real 1.2 s pause (text-to-image.js
+		// NIM_RETRY_DELAY_MS), which these seed checks do not need.
+		if (u.includes('ai.api.nvidia.com')) return json(500, { error: 'internal' });
 		if (u.includes('router.huggingface.co')) return json(503, {});
 		if (u.includes('image.pollinations.ai')) return bytes(PNG, 'image/png');
 		if (u.includes('livepeer.gateway.test')) return json(200, { images: [{ url: 'https://livepeer.gateway.test/out.png', seed: 1 }] });
