@@ -4,7 +4,7 @@
 
 ## What ships
 
-- `templates/mhr.glb` (about 5.8 MB, 22,574 vertices, 52 bones). Parts: `Body` (13,919 verts), `Head` (5,579 verts, 69 morph targets: 52 ARKit, 15 visemes, `bodyMasculine`, `bodyFeminine` on Body), `Eyes` (1,344), `Teeth` (896), `Tongue` (360), `Mouth` (476).
+- `templates/mhr.glb` (10.6 MB, 22,574 vertices, 52 bones). Parts: `Body` (13,919 verts, 26 morph targets: `bodyMasculine`, `bodyFeminine` and 24 pose correctives), `Head` (5,579 verts, 93 morph targets: 52 ARKit, 15 visemes, the two body-type morphs and the 24 pose correctives), `Eyes` (1,344), `Teeth` (896), `Tongue` (360), `Mouth` (476). The root node `ReconstructionTemplate` carries the pose-corrective network in `extras.poseCorrectives` (see below).
 - Materials: `MHR_Skin` (shared by Body and Head, neutral albedo for the worker to paint), `MHR_Eye`, `MHR_Teeth`, `MHR_Tongue`, `MHR_Mouth`. All five resolve to a realism class in `src/shared/avatar-material-realism.js` (skin, eye, teeth, teeth, teeth).
 - `templates/mhr_shape.npz` (2 MB): the 45 identity shape directions, so a worker applies a shape vector without the 696 MB `mhr_model.pt`. Loader: `workers/avatar-reconstruction/mhr_shape.py`.
 - `templates/mhr.NOTICE` and `templates/mhr.LICENSE.txt`: the Apache-2.0 attribution and the licence text from the release archive. The licence register is [licences.md](licences.md).
@@ -19,12 +19,12 @@
 ## Rebuild
 
 ```bash
-node scripts/fetch-mhr-assets.mjs
-MHR_CACHE=.cache/mhr .cache/mhr/venv/bin/python -s scripts/build-mhr-template-data.py --cache .cache/mhr
-node scripts/build-mhr-template.mjs
+node scripts/fetch-mhr-assets.mjs && node scripts/build-mhr-template.mjs
 ```
 
-The GLB build is deterministic: two builds from the same data hash identically (`test_build_is_deterministic` also checks that the committed GLB is not stale). The Python environment is CPU only (torch, pymomentum, `mhr`), pinned in `fetch-mhr-assets.mjs`.
+The fetch step downloads and verifies the archive and builds the CPU Python environment (torch, pymomentum, `mhr`, pinned in `fetch-mhr-assets.mjs`; with uv when `python3` has no ensurepip). The build runs the data step (`scripts/build-mhr-template-data.py`, which writes `templates/mhr_shape.npz` and the build directory) when the cache has no build yet, then writes the GLB. `--data` forces the data step.
+
+The build is deterministic. The data step pins its thread pools and kernels (one thread, no AVX2 dispatch in ATen), so float reductions run in one order. On 2026-12-08 a rebuild from an empty cache (`MHR_CACHE=~/.cache/mhr-clean893`, fresh download, fresh venv) gave the committed bytes: `mhr.glb` sha256 `71908a8750124346a2058428e4c2f7c341b4cf491172faadf6af8ecc41c5f457` and `mhr_shape.npz` sha256 `478d81dd737b48b7b61217e9d3c5cdcb2dc9c6859d078fcc9efb6d3d94b54309`. `test_build_is_deterministic` builds twice and checks that the committed GLB is not stale.
 
 ## Web LOD choice
 
@@ -39,7 +39,7 @@ MHR ships UVs on every LOD, so xatlas was not needed. The head gets the same UV 
 
 ## Skeleton
 
-MHR's 127 joints are folded onto the canonical 52 `mixamorig:` bones. Twist, metacarpal and helper joints merge into the canonical ancestor the clips drive, and the skin weights are folded with them. `scripts/measure-mhr-pose-correctives.py` measures the fold against MHR's full 127-joint skinning on nine poses. It is lossless where no folded joint moves (walk, sit, elbow, arm raises, hips: 0.0 mm). It is lossy only for twist joints: forearm roll 30 mm max (0.9 mm mean), spine bend 35 mm max (0.6 mm mean, flexible spine joints), wave 6.4 mm max.
+MHR's 127 joints are folded onto the canonical 52 `mixamorig:` bones. Twist, metacarpal and helper joints merge into the canonical ancestor the clips drive, and the skin weights are folded with them. The fold was measured against MHR's full 127-joint skinning on nine poses set in MHR's own parameters (walk, wave, sit, elbow, arm raise and forward, forearm roll, hip flex, spine bend; the measurement is the first version of `scripts/measure-mhr-pose-correctives.py`, in commit aab40ba8a4, which now measures the pose correctives on the clip library instead). It is lossless where no folded joint moves (walk, sit, elbow, arm raises, hips: 0.0 mm). It is lossy only for twist joints: forearm roll 30 mm max (0.9 mm mean), spine bend 35 mm max (0.6 mm mean, flexible spine joints), wave 6.4 mm max.
 
 The rest pose has joints placed by translation only (identity rotations), as `src/glb-canonicalize.js` and `glb_ops.bake_body_type` expect. No new bone names were needed.
 
@@ -61,37 +61,50 @@ MHR's identity model is linear (response error 0.002 mm), so `mhr_shape.npz` sto
 
 `male`, `female` and `neutral` are stored where `glb_ops.bake_body_type` reads them. PC0 is body mass and PC1 is the sex axis (negative masculine), read off renders at +-3 sigma. Male is PC1 = -1.2, PC0 = -0.3, 1.756 m. Female is PC1 = +1.2, PC0 = -0.6, 1.629 m. Both bake as the `bodyMasculine` and `bodyFeminine` morphs plus re-solved joints and a floor offset, so the feet stay on y = 0.
 
-## Pose correctives: measured, not shipped
+## Pose correctives: shipped as morph targets with a runtime driver
 
-MHR applies learned pose correctives on top of linear blend skinning. glTF has no pose-space deformers, so the question is whether the missing correctives are visible. `scripts/measure-mhr-pose-correctives.py` compares MHR with correctives on and off at nine poses (the table is millimetres, per vertex over LOD1):
+MHR applies learned pose correctives on top of linear blend skinning: a shoulder keeps its volume as the arm lifts, a knee folds instead of pinching. glTF has no pose-space deformers, so the template ships them as 24 morph targets (`corrective_00` to `corrective_23`, on `Body` and on the neck end of `Head`) plus the network that weighs them, and `src/pose-correctives.js` runs that network every frame.
 
-- walk-like: max 22.9, 99th percentile 15.5, mean 1.8
-- wave: max 29.5, p99 19.8, mean 1.0
-- sit: max 52.1, p99 35.2, mean 2.4
-- elbow 90: max 18.4, p99 11.1, mean 0.7
-- arm raise: max 27.0, p99 19.1, mean 1.2
-- arm forward: max 34.3, p99 16.4, mean 1.1
-- forearm roll: max 6.3, mean 0.2
-- hip flex: max 43.0, p99 27.0, mean 1.9
-- spine bend: max 17.9, mean 1.1
+**Why they ship.** `scripts/measure-mhr-pose-correctives.py` replays 16 clips of the animation library on the template (24 poses each, as `animation-manager.js` drives them, recorded by `scripts/capture-mhr-clip-poses.mjs` into `scripts/data/mhr-clip-poses.json`) and measures what MHR's correctives do. Largest single-vertex correction per clip, in mm: idle 18.7, walk 29.1, jog 35.3, wave 25.7, sitloop 50.2, av-stand-crouch-stand 86.2, farm-kneeling-idle 37.1, bow 24.4, digging 49.4, jump 41.5, av-celebrating 34.8, dance 61.9, av-boxer-dance 39.4, capoeira 55.3, pray 49.7, point 37.0. Centimetres in the knee, hip and shoulder creases are visible, so they ship.
 
-Verdict: locally visible in the joint creases (shoulder, hip, knee flexion) at the extremes, with a mean under 2.5 mm over the body. They are not shipped as morph targets with a runtime driver. The corrective model is driven by MHR's own 204 pose parameters; the canonical clips drive 52 retargeted bones, and there is no defined mapping from those rotations back to MHR's parameters, so a driver would be an invented approximation. The viewer proof below shows walk, wave and idle without visible candy-wrapper twisting or collapsing joints at web LOD. If a later order wants them, the measurement script is the baseline to beat.
+**The mapping.** MHR's corrective model reads 6D features of 125 joints' parameter rotations, through one sparse 750 to 3000 layer, a ReLU and 3000 blendshapes. On the template every MHR joint turns with the canonical bone its skin was folded onto, so a joint's parameter rotation is `Wb^T D_parent^T D_bone Wb` (its bind world rotation `Wb`, and `D`, the canonical bones' world rotation change from the translation-only bind pose). Only joints whose canonical owner differs from their parent's can turn: 51 of the 125, which keep 2,784 of the 3,000 hidden units live. `test_pose_correctives_match_mhr_itself` checks this mapping against MHR itself. Random poses and the clip reference poses go through MHR's own inverse kinematics (`skeleton_state_to_joint_parameters`) and its own feature function, and they agree with ours to under 1e-6 (the test allows 1e-5).
+
+**The basis.** 3,000 blendshapes are too many for a web morph stack, so the build stores the network up to the ReLU and a 24-target basis of what the blendshapes do on the clip poses: the leading components of the corrective motion over the 384 poses. The hidden-to-target map is the blendshapes projected onto that basis, so a pose outside the fitted set still gets the exact projection of its own correction. Basis error, in mm (over the 384 fitted poses: the largest residual, and the 99th percentile of each vertex's worst residual; then the worst clip when it is left out of the fit):
+
+| targets | fitted max | fitted p99 | held-out worst |
+|---|---|---|---|
+| 8 | 28.4 | 19.4 | 34.1 (dance) |
+| 16 | 18.3 | 11.7 | 32.0 (digging) |
+| 24 | 13.2 | 7.3 | 29.4 (pray) |
+| 32 | 12.0 | 5.9 | 24.2 (pray) |
+| 48 | 6.5 | 3.3 | 16.1 (av-stand-crouch-stand) |
+
+24 targets keeps the p99 residual at 7.3 mm (from up to 86 mm uncorrected) and grows the GLB from 5.8 MB to 10.6 MB. Displacements under 0.02 mm are dropped from the targets.
+
+**Runtime.** `AnimationManager` attaches the driver on `attach()` when the model carries `extras.poseCorrectives` (GLTFLoader puts it in the root node's `userData`). After the mixer and VRM update it reads the 52 local quaternions, runs the sparse layer and the ReLU, and writes the 24 weights: one sparse matrix-vector product, a ReLU and a 24 by 2,784 product per frame, with no allocation. A model without the data, or without a bone the data names, gets no driver, and `detach()` zeroes the weights. The rest pose gives exactly zero features, so exactly no correction. `tests/pose-correctives.test.js` pins the JS against the weights numpy computed for 16 reference poses, the rest pose, the morph writes on Body and Head (jawOpen untouched), the refusals, and the AnimationManager hook on a playing clip.
+
+The browser proof below holds the template on the av-stand-crouch-stand reference pose (that clip's frame of largest correction) and renders it twice, with the correctives zeroed and as the driver computes them: [img/mhr-correctives.png](img/mhr-correctives.png) (left off, right on). Uncorrected, the folded knee pinches and caves in; corrected, it keeps its volume.
 
 ## Viewer and animation proof
 
 `scripts/mhr-template-proof.mjs` loads the template in the real `/avatar-embed` page (dev port 4893), plays canonical clips through `animation-manager.js`, and reads the skeleton back from the live scene. Results, saved in [img/mhr-proof.json](img/mhr-proof.json), with the maximum rotation from bind pose in degrees:
 
-- idle: arms 25, legs 29, fingers 32
-- walk: arms 27, legs 54, fingers 50
-- wave: arms 57, legs 59, fingers 58
+- idle: spine 11, arms 27, legs 25, fingers 37
+- walk: spine 9, arms 34, legs 42, fingers 51
+- wave: spine 16, arms 57, legs 59, fingers 58
+- talk: the agent runtime's text lipsync (`src/runtime/lipsync.js` `startLipsync`, the viseme lane `src/runtime/speech.js` uses when a voice gives no timestamps) speaks "The quick brown fox jumps over a lazy dog. She checks the thin violin, and we all hum." while idle plays. Over 451 animation frames 13 of the 15 visemes pass 0.3 (`viseme_PP` 0.98, `viseme_aa` 0.89, `viseme_O` 0.88, `viseme_TH` 0.99; `viseme_sil` and `viseme_nn` stay at 0, as the text lane never emits them), and every viseme is back at 0 when the sentence ends.
 - visemes (largest single-vertex reach read from the loaded Head geometry): `viseme_aa` 40.1 mm, `viseme_O` 23.9 mm, `viseme_PP` 31.6 mm, `viseme_FF` 2.7 mm
+- pose correctives on the av-stand-crouch-stand reference pose: the driver, running on the loaded model, reproduces the weights the build computed to 1.7e-7, the largest weight is 1.0, the correction moves the skin up to 86 mm, and a hook on the Body records 0 corrective weight drawn in the "off" frame and 1.0 in the "on" frame
+- wardrobe: hair and top bind at coverage 1.00, and the top hides the torso and upper arms (see Wardrobe)
 - page console errors: 0
 
-Finger joints move in every clip, so the hands are driven. Screenshots: [idle](img/mhr-idle.png), [walk](img/mhr-walk.png), [wave](img/mhr-wave.png), [face neutral](img/mhr-face-neutral.png), [face viseme_aa](img/mhr-face-viseme-aa.png). The proof also reads each viseme target's vertex reach from the loaded geometry and exits nonzero when a clip leaves the body still or the page logs an error.
+Finger joints move in every clip, so the hands are driven. Screenshots: [idle](img/mhr-idle.png), [walk](img/mhr-walk.png), [wave](img/mhr-wave.png), [talk](img/mhr-talk.png), [face neutral](img/mhr-face-neutral.png), [face viseme_aa](img/mhr-face-viseme-aa.png), [pose correctives off and on](img/mhr-correctives.png), [wardrobe](img/mhr-wardrobe.png). The proof exits nonzero when a clip leaves the body still, fewer than eight visemes reach 0.3 or any stays up after the sentence, the corrective driver disagrees with the build or draws weight in its "off" frame, a garment binds under 0.9 or its regions stay visible, or the page logs an error. The run above took about 40 minutes on a shared host with a load average near 150 (software WebGL); `--only=talk`, `--only=correctives` and `--only=wardrobe` run one step.
 
 ## Wardrobe
 
-The proof script attaches the first catalog hair (`short-wavy-brown-hair-hairstyle-510390`) and the first outfit top (`a-white-oxford-cotton-dress-cf4ea6`) to the template through the real `attachGarment` path. Both bind with coverage 1.00 and no rejection reason ([render](img/mhr-wardrobe.png)). The audit `scripts/audit-garments.mjs --avatars <mhr.glb>,public/avatars/parametric-base.glb` runs the same bind for every catalog garment and compares gait against the parametric base; its first rows (dress, jeans, biker jacket) bind at 1.00 on both rigs with gait mean 3.4 to 4.2 cm. It measures gait against every non-garment skinned mesh, so head slots (hair, glasses) are checked against the Head mesh as well as the Body.
+The proof script dresses the template the way the closet does (`src/garment-closet.js`): the first catalog hair (`short-wavy-brown-hair-hairstyle-510390`) and the first outfit top (`a-white-oxford-cotton-dress-cf4ea6`) are bound by `attachGarment`, then `applySkinOcclusion` hides the skin under the top's clamped `occludes` regions (torso and upper arms; the template ships no region mask, so this is the bone-cull path). Both bind with coverage 1.00 and no rejection reason ([render](img/mhr-wardrobe.png)).
+
+Known fit gap, measured: catalog garments are cut on the parametric base body, and the MHR template's torso is broader. Bound without occlusion, the top stays entirely inside the MHR skin (an earlier version of this proof rendered it that way, which is why the step now runs the occlusion). With occlusion the top shows, but it is narrower than the torso it replaces, so the culled skin leaves dark gaps under the arms and at the sides. Garments follow a body's identity morphs (`conformGarments`), not a change of base body, so dressing MHR well needs the catalog refitted to it (or a cross-body garment transfer) before the template leaves staging. No work order covers that yet. The audit `scripts/audit-garments.mjs --avatars <mhr.glb>,public/avatars/parametric-base.glb` runs the same bind for every catalog garment and compares gait against the parametric base; its first rows (dress, jeans, biker jacket) bind at 1.00 on both rigs with gait mean 3.4 to 4.2 cm. It measures gait against every non-garment skinned mesh, so head slots (hair, glasses) are checked against the Head mesh as well as the Body.
 
 ## Parameter table
 
