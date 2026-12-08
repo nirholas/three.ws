@@ -114,7 +114,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [143](../../awaiting-owner/143-forge-hardening-43-share-embed-and-previews.md) | sharing, embeds, link previews | Make every shared Forge link look good and load fast, everywhere it is pasted | 0 |
 | [144](../../incomplete/144-forge-hardening-44-my-creations-management.md) | a user's own models: list, manage, delete | Make "My creations" a place people can rely on to find and manage their work | 0 |
 | [145](../../incomplete/145-forge-hardening-45-community-gallery.md) | the public gallery at /forged | Make the public gallery fast, safe and worth browsing | 0 |
-| [146](../../incomplete/146-forge-hardening-46-batch-generation.md) | batch generation | Make batch generation safe for one GPU and clear for the user | 2 |
+| [146](../../archive/146-forge-hardening-46-batch-generation.md) | batch generation | Make batch generation safe for one GPU and clear for the user | 2 |
 | [149](../../incomplete/149-forge-hardening-49-workflows-editor.md) | Forge workflows (node editor) | Make the workflow editor run a chain of steps reliably | 1 |
 | [150](../../incomplete/150-forge-hardening-50-studio-page-parity.md) | surfaces: Forge Studio | Bring Forge Studio level with the main Forge page, and stop the two from drifting | 1 |
 | [151](../../incomplete/151-forge-hardening-51-home-and-alternate-entry-points.md) | surfaces: homepage, /forge-max, /forge-spark, embed | Make every other way into Forge behave like the front door | 1 |
@@ -129,7 +129,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [164](../../incomplete/164-forge-hardening-64-viewer-correctness.md) | quality: the 3D viewer | Make the viewer show every model correctly and never leave a blank canvas | 0 |
 | [166](../../incomplete/166-forge-hardening-66-search-presence-and-product-name.md) | quality: search, link previews and naming | Make Forge findable and consistently named everywhere | 0 |
 | [170](../../incomplete/170-forge-hardening-70-stats-and-health-truth.md) | operations: the numbers Forge reports about itself | Make Forge's own health and stats pages tell the truth | 0 |
-| [171](../../incomplete/171-forge-hardening-71-daily-smoke-test-coverage.md) | operations: the daily end-to-end check | Make the daily smoke test catch the failures that actually happened | 0 |
+| [171](../../awaiting-owner/171-forge-hardening-71-daily-smoke-test-coverage.md) | operations: the daily end-to-end check | Make the daily smoke test catch the failures that actually happened | 0 |
 | [172](../../awaiting-owner/172-forge-hardening-72-storage-thumbnails-and-retention.md) | operations: files, thumbnails and cleanup | Make sure every finished model keeps its files and has a thumbnail, and that cleanup never eats live work | 0 |
 | [173](../../incomplete/173-forge-hardening-73-background-completion.md) | operations: finishing jobs when nobody is watching | Make sure a generation finishes and is saved even if the user closed the tab | 0 |
 | [175](../../incomplete/175-forge-hardening-75-forge-test-suite-health.md) | quality: the Forge test suite itself | Make the Forge tests trustworthy: all green, none flaky, none testing nothing | 0 |
