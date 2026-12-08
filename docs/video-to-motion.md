@@ -94,13 +94,18 @@ On `POST /api/motion-swap` (the job request) the pages add:
 - Pixel mapping: `yaw = (x / W - 0.5) * 360`, `pitch = (0.5 - y / H) * 180`.
   This is the same convention as ffmpeg's `v360` filter, so
   `v360=e:flat:yaw=<yaw>:pitch=<pitch>` centres the clicked person.
-- `t_s` is the clip time of the click, so a person picked at a scrubbed position
-  is found at that time. Workers that do not know it ignore it.
+- `t_s` is the clip time of the click, 0 to 90 seconds; the API refuses any
+  other value with `invalid_subject` and passes it through to the worker. The
+  current worker accepts it but starts tracking at the first frame from the
+  given direction, so pick the person where they appear at the start when you
+  can.
 - `subject` is omitted for **Pick for me**. A regular video sends neither field.
 
-The result may carry `reframe_url` and `subject_track`. A failure with
-`error_code` `subject_lost` or `subject_not_found` shows **We lost track of the
-person** with the worker's own message and a one-click way back to the picker.
+The result may carry `reframe_url` and `subject_track`. The status reply always
+carries `error_code`: null, or `subject_not_found` when the worker found no one
+on the sphere or never saw the person that was picked. That code shows **We
+lost track of the person** with the worker's own message and a one-click way
+back to the picker. Every other failure is an opaque `internal error (ref <id>)`.
 
 ### Limits
 

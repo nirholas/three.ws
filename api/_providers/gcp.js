@@ -1143,6 +1143,12 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 				if (data.error_kind === 'input' || data.error_kind === 'internal' || data.error_kind === 'quality') {
 					result.errorKind = data.error_kind;
 				}
+				// video2motion names the failures a person can fix (contract C3:
+				// subject_not_found when no person is found on the sphere). Only a
+				// short snake_case code is relayed, never free text.
+				if (mode === 'video2motion' && typeof data.error_code === 'string' && /^[a-z][a-z0-9_]{1,47}$/.test(data.error_code)) {
+					result.errorCode = data.error_code;
+				}
 			}
 
 			return result;

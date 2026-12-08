@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-08",
+			"title": "360 motion capture says when it could not find the person, and offers to pick again",
+			"summary": "When you capture motion from a 360 video and nobody can be found on the sphere, or the person you clicked never shows up, the job used to fail with a bare internal error reference. Now it says what happened and puts you straight back in the person picker. The API documentation for 360 uploads now also names the real pipeline stages, the 1,000-part upload limit and the reply a single raw .insp photo gets.",
+			"tags": ["fix"],
+			"link": "/motion-swap"
+		},
+		{
+			"date": "2026-12-08",
 			"title": "Garments you make on the Wardrobe are tried on before they are listed",
 			"summary": "A garment made on the Wardrobe used to go straight into the public catalog the moment it finished, whether or not it fitted. Now every finished piece is checked against its slot first: its weight has to sit on the bones that slot hangs from (a shoe on the feet, a hat on the head), and it has to stay within the slot's triangle and texture budget. A piece that fails is never saved anywhere public, and the job says which check it failed. A piece that passes waits for you: the Wardrobe puts it on an avatar so you can look at it from the front, back and both sides, standing or walking, then add it to the wardrobe or discard it, and you can remove it from its card later. Requests that can never become a garment are answered before anything starts or is charged: an unknown slot, an empty description, something that is not worn (a car as headwear), a garment filed under the wrong slot (with the right one suggested), and a description the Forge content check flags. Limits, busy periods and failed jobs each get a plain message with the next step, and when making new garments is unavailable the page says so instead of showing server settings.",
 			"tags": ["feature", "improvement"],

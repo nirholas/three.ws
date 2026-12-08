@@ -8,16 +8,17 @@
  *
  *   POST /api/motion-swap  { video_url: string, fps?: number, max_seconds?: number,
  *                            projection?: "perspective" | "equirect",
- *                            subject?: { yaw_deg: -180..180, pitch_deg: -90..90 } }
+ *                            subject?: { yaw_deg: -180..180, pitch_deg: -90..90, t_s?: 0..90 } }
  *     → 202 { job_id, status, eta_seconds }
  *       projection "equirect" sends a stitched 2:1 360 video: the worker follows
  *       the person across the sphere (subject, when given, is the initial look
  *       direction toward them; yaw 0 / pitch 0 is the centre pixel, yaw grows to
- *       the right, pitch grows upward) and renders a perspective reframe.
+ *       the right, pitch grows upward; t_s is the clip time it was picked at)
+ *       and renders a perspective reframe.
  *
  *   GET  /api/motion-swap?job=<id>
  *     → { job_id, status, clip_url?, meta_url?, video_url?, mask_url?,
- *         frames?, fps?, error?,
+ *         frames?, fps?, error?, error_code?,
  *         reframe_url?, subject_track?, track_stats? (equirect jobs only) }
  *
  * The worker (workers/model-video2motion) tracks the person with MediaPipe
@@ -63,16 +64,27 @@ function parseProjection(body) {
 	if (raw === undefined || raw === null) return { projection, subject: null };
 	const yaw = typeof raw?.yaw_deg === 'number' ? raw.yaw_deg : NaN;
 	const pitch = typeof raw?.pitch_deg === 'number' ? raw.pitch_deg : NaN;
-	if (!(yaw >= -180 && yaw <= 180) || !(pitch >= -90 && pitch <= 90)) {
+	// t_s is optional: the clip time the person was picked at, so the worker
+	// can look for them in that frame rather than the first one.
+	const hasTime = raw?.t_s !== undefined && raw?.t_s !== null;
+	const t = hasTime && typeof raw.t_s === 'number' ? raw.t_s : NaN;
+	if (
+		!(yaw >= -180 && yaw <= 180) ||
+		!(pitch >= -90 && pitch <= 90) ||
+		(hasTime && !(t >= 0 && t <= MAX_SECONDS))
+	) {
 		return {
 			error: {
 				error: 'invalid_subject',
 				message:
-					'subject must be { yaw_deg: -180..180, pitch_deg: -90..90 }, the direction toward the person.',
+					`subject must be { yaw_deg: -180..180, pitch_deg: -90..90, t_s?: 0..${MAX_SECONDS} }, ` +
+					'the direction toward the person and the clip time it was picked at.',
 			},
 		};
 	}
-	return { projection, subject: { yaw_deg: yaw, pitch_deg: pitch } };
+	const subject = { yaw_deg: yaw, pitch_deg: pitch };
+	if (hasTime) subject.t_s = t;
+	return { projection, subject };
 }
 
 const VIDEO_CONTENT_TYPE_EXT = Object.freeze({
@@ -246,6 +258,9 @@ async function pollJob(req, res, jobId) {
 		frames: typeof result.frames === 'number' ? result.frames : null,
 		fps: typeof result.fps === 'number' ? result.fps : null,
 		error: result.error || null,
+		// A machine-readable failure reason (e.g. subject_not_found) the page
+		// turns into the right retry; null when the worker sent none.
+		error_code: result.errorCode || null,
 	});
 }
 

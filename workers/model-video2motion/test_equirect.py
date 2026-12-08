@@ -241,8 +241,20 @@ def test_tracker_reacquires_after_a_long_loss():
 
 def test_tracker_without_anyone_raises_a_clear_error():
     frames = [np.full((768, 1536, 3), 90, dtype=np.uint8) for _ in range(20)]
-    with pytest.raises(RuntimeError, match="no person"):
+    with pytest.raises(equirect.SubjectNotFoundError, match="no person") as err:
         equirect.track_subject(lambda: iter(frames), _MarkerDetector(), 12.0)
+    # Contract C3: the page offers "pick the person again" on this code.
+    assert err.value.code == "subject_not_found"
+    assert isinstance(err.value, RuntimeError)
+
+
+def test_tracker_raises_subject_not_found_when_the_picked_person_is_never_seen():
+    """A pick that points at empty sphere would otherwise return a track made
+    of pure prediction, and the reframe would show nobody."""
+    frames = [np.full((768, 1536, 3), 90, dtype=np.uint8) for _ in range(20)]
+    with pytest.raises(equirect.SubjectNotFoundError) as err:
+        equirect.track_subject(lambda: iter(frames), _MarkerDetector(), 12.0, subject=(40.0, 0.0))
+    assert err.value.code == "subject_not_found"
 
 
 def test_pick_prominent_prefers_the_person_who_moves():

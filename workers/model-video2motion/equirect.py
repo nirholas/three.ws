@@ -406,6 +406,14 @@ class TrackResult:
 DETECT_W, DETECT_H = 960, 540
 
 
+class SubjectNotFoundError(RuntimeError):
+    """No person could be found to follow. The message is caller-facing copy
+    and ``code`` is the contract C3 failure code the /motion-swap page turns
+    into its "pick the person again" retry."""
+
+    code = "subject_not_found"
+
+
 def track_subject(
     open_frames: Callable[[], Iterable[np.ndarray]],
     detect: Detector,
@@ -438,7 +446,7 @@ def track_subject(
                 cands_by_sample[idx] = detect_on_cube_faces(frame, detect)
         populated = [i for i in sorted(cands_by_sample) if cands_by_sample[i]]
         if not populated:
-            raise RuntimeError("no person detected anywhere on the sphere")
+            raise SubjectNotFoundError("no person was found anywhere in the 360 video")
         first = cands_by_sample[populated[0]]
         later = cands_by_sample[populated[-1]] if populated[-1] != populated[0] else []
         chosen = pick_prominent(first, later)
@@ -504,6 +512,8 @@ def track_subject(
 
     if not fovs:
         raise RuntimeError("no frames to track")
+    if not any(measured):
+        raise SubjectNotFoundError("the person you picked was not found in the 360 video")
     yaw = np.array([wrap_deg(a) for a in fyaw.smooth()])
     pitch = np.clip(fpitch.smooth(), -PITCH_LIMIT_DEG, PITCH_LIMIT_DEG)
     fov = np.clip(smooth_scalar(np.array(fovs)), FOV_MIN_DEG, FOV_MAX_DEG)

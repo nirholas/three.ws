@@ -77,7 +77,9 @@ mode (`GCP_VIDEO2MOTION_URL`), exposed as `POST /api/motion-swap`
 
 `POST /infer` also takes `projection` (`"perspective"` default, unchanged
 behaviour, or `"equirect"`) and `subject` (`{yaw_deg: -180..180, pitch_deg:
--90..90}`, the direction toward the person; optional). With `equirect` the input
+-90..90, t_s?}`, the direction toward the person; optional). `t_s`, the clip time
+the person was picked at, is accepted and not used: tracking always starts at the
+first frame from the given direction. With `equirect` the input
 must be a stitched 2:1 equirectangular video (`yaw = (x/W - 0.5) * 360`, `pitch
 = (0.5 - y/H) * 180`, so yaw grows to the right and pitch grows up). The worker
 finds the person on the sphere, renders a 1080p perspective reframe that follows
@@ -89,6 +91,12 @@ artifacts plus:
 | `reframe_url` | `reframe.mp4`, the 1920x1080 perspective video the pose pass ran on (audio kept) |
 | `subject_track` | `[{t, yaw_deg, pitch_deg, fov_deg}]`, one entry per output frame: where the reframe camera looked |
 | `track_stats` | `source_width/height`, `frames`, `lost_frames`, `reacquisitions`, `acquisition` (method, yaw, pitch, body height in degrees), `track_seconds`, `reframe_seconds` |
+
+When no one can be found to follow (nobody on the sphere during acquisition,
+or a picked `subject` that no frame ever confirms) the task fails with
+`error_code: "subject_not_found"` and readable copy in `error`; the /motion-swap
+page turns that code into its "pick the person again" retry. Every other
+failure stays an opaque `internal error (ref <id>)` with no `error_code`.
 
 `meta.json` gains `"projection": "equirect"`. The solved root orientation is
 world-space: camera-space landmarks are rotated back into the 360 camera's frame

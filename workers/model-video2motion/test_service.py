@@ -463,3 +463,42 @@ def test_equirect_path_on_a_real_360_clip_returns_the_reframe_and_the_track(monk
     assert result["track_stats"]["source_width"] >= 2 * result["track_stats"]["source_height"] - 2
     meta = json.loads(bucket.objects["motion-swap/regress-0001/meta.json"])
     assert meta["projection"] == "equirect"
+
+
+def test_a_subject_not_found_failure_carries_its_code_and_readable_message(client, monkeypatch):
+    """Contract C3: the /motion-swap page turns error_code subject_not_found
+    into its "pick the person again" retry. Every other failure stays opaque."""
+    import equirect
+
+    main._sem = asyncio.Semaphore(1)
+    main._bucket = object()
+
+    def lost(*_args):
+        raise equirect.SubjectNotFoundError("no person was found anywhere in the 360 video")
+
+    monkeypatch.setattr(main, "_process", lost)
+    res = client.post(
+        "/infer",
+        json={"video_url": "https://example.com/a.mp4", "job_id": "lost-1", "projection": "equirect"},
+        headers=AUTH,
+    )
+    assert res.status_code == 202
+    task = client.get("/tasks/lost-1", headers=AUTH).json()
+    assert task["status"] == "failed"
+    assert task["error_code"] == "subject_not_found"
+    assert task["error"] == "no person was found anywhere in the 360 video"
+
+
+def test_other_failures_stay_opaque_and_carry_no_code(client, monkeypatch):
+    main._sem = asyncio.Semaphore(1)
+    main._bucket = object()
+
+    def broken(*_args):
+        raise RuntimeError("ffmpeg failed: /app/secret/path")
+
+    monkeypatch.setattr(main, "_process", broken)
+    client.post("/infer", json={"video_url": "https://example.com/a.mp4", "job_id": "broken-1"}, headers=AUTH)
+    task = client.get("/tasks/broken-1", headers=AUTH).json()
+    assert task["status"] == "failed"
+    assert task["error"].startswith("internal error (ref ")
+    assert "error_code" not in task

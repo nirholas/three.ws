@@ -29,8 +29,13 @@ API contract (identical shape to the other model-* workers):
                   projection?: "perspective"|"equirect", subject?: {yaw_deg, pitch_deg} }
                 → 202 { task_id, status: "queued" }
   GET  /tasks/:id → { task_id, status, result_url?, meta_url?, video_url?,
-                      mask_url?, frames?, fps?, error?,
+                      mask_url?, frames?, fps?, error?, error_code?,
                       reframe_url?, subject_track?, track_stats? (equirect only) }
+  error_code is set only for a failure the caller can fix: "subject_not_found"
+  (no person on the sphere, or the picked person never seen), with readable
+  copy in error. Every other failure is an opaque "internal error (ref <id>)".
+  subject.t_s (the clip time the pick was made at) is accepted and ignored:
+  tracking always starts at the first frame from the given direction.
 
 projection "equirect" (contract C3): the source is a stitched 2:1 360 video. The
 worker follows the person across the sphere, renders a 1080p perspective reframe
@@ -179,6 +184,11 @@ async def _run(
                 result.get("frames"),
                 result["elapsed_ms"],
             )
+        except equirect.SubjectNotFoundError as exc:
+            # A failure the person can fix by picking again: its message is
+            # caller-facing copy, so it is relayed with its code (contract C3).
+            _tasks[task_id].update({"status": "failed", "error": str(exc), "error_code": exc.code})
+            log.info("task %s failed: %s", task_id, exc.code)
         except Exception as exc:
             msg = safe_error(exc, context=f"video2motion task {task_id}")
             _tasks[task_id].update({"status": "failed", "error": msg})
