@@ -359,6 +359,14 @@
 			<description>A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.</description>
 		</item>
 		<item>
+			<title>Rig says plainly when auto-rig is switched off</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-08:Rig says plainly when auto-rig is switched off</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>When no rig worker is running, a rig request used to answer that text to 3D was not configured, which was not true, and the page offered a Retry that could never work. It now says auto-rig is switched off, that trying again will not help, that your model is unchanged and that the attempt did not count against your allowance. The ChatGPT Forge surface answers the same way.</description>
+		</item>
+		<item>
 			<title>Scene Forge share cards show at full width</title>
 			<link>https://three.ws/scene-forge/play</link>
 			<guid isPermaLink="false">2026-12-08:Scene Forge share cards show at full width</guid>

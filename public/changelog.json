@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T12:19:26.098Z",
+	"generated_at": "2026-12-08T12:24:43.374Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -456,6 +456,16 @@
 			"type": "update",
 			"title": "Pressing again, retrying or a dropped connection never makes a second model in Forge",
 			"summary": "A repeated request now returns the first job instead of starting and charging another, everywhere a model is made: generate and rig, the editing tools (remesh, stylize, split into parts, background removal, motion, part completion, Gaussian splats, scene objects, game-ready), Iterate, batch items, the ChatGPT app and the developer API. Iterate's Retry button resends the same change and collects it if it was already running, while a new change is always new work. A batch item whose submit timed out picks up the job it already started. Two identical requests at the same instant make one model and use your allowance once.",
+			"link": "/forge",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Rig says plainly when auto-rig is switched off",
+			"summary": "When no rig worker is running, a rig request used to answer that text to 3D was not configured, which was not true, and the page offered a Retry that could never work. It now says auto-rig is switched off, that trying again will not help, that your model is unchanged and that the attempt did not count against your allowance. The ChatGPT Forge surface answers the same way.",
 			"link": "/forge",
 			"tags": [
 				"fix"

@@ -68,7 +68,10 @@ them before any call. When Google's front end refuses this service (internal-onl
 ingress, or the service removed), the platform answers `503 rig_offline`
 instead of a retryable failure and pauses the `rig` lane for 30 minutes, the
 same pause the `GET /api/forge?health=1` probe sets, so later requests do not
-reach for the worker until it is reconfigured.
+reach for the worker until it is reconfigured. With no `GCP_UNIRIG_URL` set
+(and no Replicate rigger), the platform answers `501 rig_unconfigured` with
+`retryable: false` before it downloads anything, and the catalog marks
+`tools.rig.available: false` so the Forge page hides the Rig button.
 
 ## API
 
