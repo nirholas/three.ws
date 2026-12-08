@@ -28,9 +28,16 @@ import { loadEnvironment } from './shared/cinematic-render.js';
 	const w = parent?.clientWidth || 300;
 	const h = parent?.clientHeight || 400;
 
+	// three.js renders on WebGL2 only. Ask the canvas first and hand the context
+	// over: a browser with WebGL2 switched off answers null here quietly, where a
+	// bare canvas passed to WebGLRenderer logs three console errors before it
+	// throws.
+	const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+	if (!gl) return;
+
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+		renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
 	} catch {
 		// Context creation throws when the page already holds the browser's max
 		// number of live WebGL contexts, or the GPU is unavailable. Decorative —
