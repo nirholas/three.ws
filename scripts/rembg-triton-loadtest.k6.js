@@ -1,3 +1,4 @@
+/* global __ENV, __VU, __ITER -- k6 runtime globals */
 // k6 load test for rembg-service: the CPU lane vs the Triton GPU lane, measured
 // the way callers use it (POST /remove, then poll GET /tasks/:id until done).
 //

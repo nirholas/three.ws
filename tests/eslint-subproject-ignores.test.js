@@ -27,12 +27,33 @@ describe('root ESLint config', () => {
 		// Pinning the root config file turns off the per-directory lookup, so
 		// this asks only whether the root config ignores the directory, which
 		// is what stops `eslint .` from descending into it.
-		const eslint = new ESLint({ cwd: root, overrideConfigFile: join(root, 'eslint.config.js') });
+		const eslint = new ESLint({
+			cwd: root,
+			overrideConfigFile: join(root, 'eslint.config.js'),
+		});
 		const linted = [];
 		for (const config of nestedConfigs) {
 			const probe = join(dirname(config), 'probe.js');
 			if (!(await eslint.isPathIgnored(join(root, probe)))) linted.push(dirname(config));
 		}
 		expect(linted).toEqual([]);
+	});
+});
+
+describe('root ESLint config and local build output', () => {
+	// Both paths are gitignored and regenerated on every build: .cache holds
+	// the Python venvs the avatar pipelines install (torch ships .mjs files),
+	// and packages/vscode-3d/media/viewer.js is the extension's esbuild bundle.
+	// `eslint .` walks the disk, not the git index, so on any machine that has
+	// built either one the lint fails on code nobody here wrote.
+	it.each([
+		'.cache/mhr/venv/lib/site-packages/torch/utils/model_dump/preact.mjs',
+		'packages/vscode-3d/media/viewer.js',
+	])('ignores %s', async (path) => {
+		const eslint = new ESLint({
+			cwd: root,
+			overrideConfigFile: join(root, 'eslint.config.js'),
+		});
+		expect(await eslint.isPathIgnored(join(root, path))).toBe(true);
 	});
 });

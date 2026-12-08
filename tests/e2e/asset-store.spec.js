@@ -1,3 +1,4 @@
+/* global editor -- Scene Studio's page global, read inside page.evaluate() */
 // Team asset store in a real browser: the library page, then the Scene Studio
 // Assets tab offering and applying a new version of an asset a scene uses.
 //   npx playwright test --config=playwright.asset-store.config.js

@@ -1,3 +1,4 @@
+/* global Office -- office.js, loaded by the page before this module */
 // The PowerPoint add-in's OAuth redirect target (/office/powerpoint/auth).
 // Inside PowerPoint the sign-in runs in an Office dialog: post this URL (code
 // and state) back to the task pane, which checks the state and swaps the code.

@@ -1,3 +1,4 @@
+/* global editor -- Scene Studio's page global, read inside page.evaluate() */
 // Scene Studio co-editing with two (and three) real browser contexts talking to
 // the real websocket server through vite's /api proxy. Run with
 //   npx playwright test --config=playwright.scene-collab.config.js

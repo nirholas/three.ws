@@ -1,3 +1,4 @@
+/* global Readability -- vendor/readability.js, injected before this classic script */
 // content-narrator.js — page-section narrator for the Walk Avatar extension.
 //
 // Injected as a CLASSIC script before content.js. Exposes a constructor on

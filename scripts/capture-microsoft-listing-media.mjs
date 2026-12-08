@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global AdaptiveCards -- the Adaptive Cards SDK loaded into the capture page */
 /**
  * npm run media:microsoft
  *
@@ -30,9 +31,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

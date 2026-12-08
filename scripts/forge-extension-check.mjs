@@ -1,3 +1,4 @@
+/* global chrome -- the extension APIs inside the service-worker evaluate() callbacks */
 // scripts/forge-extension-check.mjs
 //
 // Live end-to-end check of the three.ws Forge browser extension

@@ -92,6 +92,11 @@ export default [
 			'public/paywall.js',
 			// onnxruntime-web's Emscripten-generated WASM glue, vendored as-is.
 			'public/models/voice/runtime/**',
+			// Gitignored local build output that `eslint .` still finds on disk:
+			// the avatar pipelines' Python venvs (torch ships .mjs files) and the
+			// VS Code extension's esbuild bundle.
+			'.cache/**',
+			'packages/vscode-3d/media/viewer.js',
 		],
 	},
 	js.configs.recommended,

@@ -1,3 +1,4 @@
+/* global Office, PowerPoint -- office.js, loaded by the page before this module */
 // The three.ws PowerPoint add-in task pane (pages/office-powerpoint.html,
 // served at /office/powerpoint). Signs in with the three.ws OAuth server
 // (PKCE, dynamic client registration), lists the user's own models
