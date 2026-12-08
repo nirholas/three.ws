@@ -377,6 +377,21 @@ describe('AI restyle (free text)', () => {
 		expect(steps().map((b) => b.textContent.trim())).toEqual(['Original', 'Polished marble', 'Glossy']);
 	});
 
+	// Seen live on 2026-12-08: the model's notes end in a full stop, and the
+	// status read "...verdigris finish.. Step back any time above."
+	it('notes that already end a sentence do not get a second full stop', async () => {
+		restyleReply = () =>
+			new Response(
+				JSON.stringify({ ok: true, glbUrl: AI_RESULT, factors: { name: 'Weathered bronze', notes: 'Matte green verdigris finish.' } }),
+				{ status: 200 },
+			);
+		mount();
+		await load();
+		submitInstruction('weathered bronze with green patina');
+		await vi.waitFor(() => expect(viewerSrc()).toBe(AI_RESULT));
+		expect($('#materials-status').textContent).toBe('Weathered bronze applied: Matte green verdigris finish. Step back any time above.');
+	});
+
 	it('an instruction over 300 characters is refused before any request, with the shared check', async () => {
 		mount();
 		await load();

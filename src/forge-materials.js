@@ -485,7 +485,8 @@ if (actions && resultBar && viewer) {
 			pushEntry({ kind: 'ai', label, url: out.glbUrl, title: `AI restyle: ${checked.text}` });
 			input.value = '';
 			syncCount();
-			setStatus(`${label} applied${out.notes ? `: ${out.notes}` : ''}. Step back any time above.`, 'done');
+			const notes = out.notes.trim().replace(/[.!?]+$/, '');
+			setStatus(`${label} applied${notes ? `: ${notes}` : ''}. Step back any time above.`, 'done');
 		} catch (err) {
 			if (aiCtrl !== ctrl) return;
 			aiCtrl = null;
