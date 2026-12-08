@@ -87,6 +87,14 @@
 			<description>The eye shading that gives avatars a real iris under a clear cornea was checked on a real graphics card on both renderers, for the default, parametric and MHR avatars. Seen from the side, the white of the eye next to the iris no longer picks up a grey smear: it stays clean as the iris shifts. The shading costs nothing measurable, under 1% of frame time on WebGL2 and on WebGPU. Avatars with more than 256 facial expressions, such as the parametric template, used to fail to draw on the WebGPU renderer and now render normally.</description>
 		</item>
 		<item>
+			<title>Avatar hair highlights cost half as much, and see-through hair cards stop flickering</title>
+			<link>https://three.ws/docs/realism/hair</link>
+			<guid isPermaLink="false">2026-12-08:Avatar hair highlights cost half as much, and see-through hair cards stop flickering</guid>
+			<pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The strand highlights that run along an avatar's hair were checked on a real graphics card on both renderers, for long, bob and short styles and with a wardrobe hair colour, and now cost about a fiftieth of a millisecond a frame, down from about twice that. Uploaded avatars whose hair is drawn as see-through cards no longer show strands popping in front of each other as the camera turns: on capable devices the cards are drawn with smooth, sort-free edges, and low power devices keep the hair exactly as before. The viewer also re-applies hair shading when the graphics pipeline changes after an avatar loads, so the highlights never fall back to the wrong edge quality.</description>
+		</item>
+		<item>
 			<title>Avatars keep walking after a thinking gesture</title>
 			<link>https://three.ws/docs/splat-avatars</link>
 			<guid isPermaLink="false">2026-12-08:Avatars keep walking after a thinking gesture</guid>

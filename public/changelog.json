@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T09:35:04.254Z",
+	"generated_at": "2026-12-08T09:36:27.893Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -105,6 +105,17 @@
 			"tags": [
 				"fix",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-08",
+			"type": "update",
+			"title": "Avatar hair highlights cost half as much, and see-through hair cards stop flickering",
+			"summary": "The strand highlights that run along an avatar's hair were checked on a real graphics card on both renderers, for long, bob and short styles and with a wardrobe hair colour, and now cost about a fiftieth of a millisecond a frame, down from about twice that. Uploaded avatars whose hair is drawn as see-through cards no longer show strands popping in front of each other as the camera turns: on capable devices the cards are drawn with smooth, sort-free edges, and low power devices keep the hair exactly as before. The viewer also re-applies hair shading when the graphics pipeline changes after an avatar loads, so the highlights never fall back to the wrong edge quality.",
+			"link": "/docs/realism/hair",
+			"tags": [
+				"improvement",
+				"fix"
 			]
 		},
 		{
