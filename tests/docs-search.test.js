@@ -7,7 +7,7 @@
 // is never an exception: it is a search that quietly stops finding things.
 
 import { describe, it, expect, beforeAll } from 'vitest';
-import { readFileSync, cpSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, cpSync, mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -180,6 +180,37 @@ describe('docs search: builder and runtime agree', () => {
 				.trim();
 		expect(body(RUNTIME_SOURCE)).toBe(body(BUILDER_SOURCE));
 		expect(body(DOCS_SHELL)).toBe(body(BUILDER_SOURCE));
+	});
+});
+
+describe('docs search: common terms', () => {
+	// The builder caps the postings kept per term. A cap that is small next to
+	// the number of sections a common term appears in makes every section outside
+	// the cap unreachable through that term: once "x402" and "payment" each sat in
+	// over 800 sections and only 20 were kept, "what is the x402 payment flow"
+	// could not return a section that was actually about it.
+	it('keeps a section reachable by terms that are common across the corpus', () => {
+		const root = mkdtempSync(join(tmpdir(), 'docs-search-common-'));
+		const filler = (word) => `${word} `.repeat(6).trim();
+		try {
+			for (let i = 0; i < 80; i++) {
+				const word = i % 2 ? 'alphaterm' : 'betaterm';
+				writeFileSync(
+					join(root, `filler-${i}.md`),
+					`# Filler ${i}\n\n## Notes ${i}\n\nThis section repeats ${filler(word)} again and again without the other word.\n`,
+				);
+			}
+			writeFileSync(
+				join(root, 'target.md'),
+				'# Target\n\n## The answer\n\nThis section mentions alphaterm once and betaterm once, which is what the reader asked about.\n',
+			);
+			const built = buildIndex(root);
+			engine.load(built);
+			const hits = engine.query('alphaterm betaterm', 3);
+			expect(hits[0]?.slug).toBe('target');
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
 	});
 });
 

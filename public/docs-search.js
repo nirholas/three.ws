@@ -10,7 +10,7 @@
 //   • docs/index.html  — the search field on the docs site itself
 //
 // Both call ready() (idempotent, fetches once) and then query(). The index is
-// ~1.4 MB, so it is fetched only when someone actually searches: nobody pays
+// ~2 MB gzipped, so it is fetched only when someone actually searches: nobody pays
 // for it by loading a page.
 //
 // The tokenizer here MUST agree with the builder's. A term the builder folded

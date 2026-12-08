@@ -20,10 +20,13 @@
  *     heading ids, so every emitted anchor resolves in the reader.
  *   • Code fences are skipped. They are a large share of the corpus and their
  *     tokens (variable names, JSON keys, hex) drown prose in the ranking.
- *   • Postings are capped per term (MAX_POSTINGS). The index size is dominated
- *     by a few hundred very common terms; capping those costs almost nothing in
- *     ranking quality, because a query's rare terms are what select the section
- *     and the common terms only nudge the score.
+ *   • Postings are capped per term (MAX_POSTINGS), but the cap sits above the
+ *     document frequency of every term a reader searches for. The index size is
+ *     dominated by a few dozen filler terms; capping only those costs almost
+ *     nothing. A tighter cap (20 until 2026-12) assumed a query's rare terms pick
+ *     the section, which fails for a question made of common words: "x402" and
+ *     "payment" each sit in 800+ sections, and with 20 kept a section that was
+ *     actually about the x402 payment flow could not be returned at all.
  *   • Output is deterministic — no timestamps — so `--check` can compare the
  *     committed artifact byte-for-byte and fail when docs changed without a
  *     rebuild. A stale index is worse than none: it answers confidently and
@@ -72,8 +75,10 @@ const MIN_SECTION_CHARS = 60;
 // result row a second line explaining what the page is.
 const SNIPPET_CHARS = 140;
 
-// Per-term posting cap, applied to the highest-tf sections. See the header note.
-const MAX_POSTINGS = 20;
+// Per-term posting cap, applied to the highest-tf sections. Keep it above the
+// df of the corpus's real topic words (x402 is the largest at ~1,300). See the
+// header note.
+const MAX_POSTINGS = 1500;
 
 // Term frequency is stored packed into the section-id delta (see packPosting).
 // Four bits is plenty: BM25 saturates on tf via k1 long before 15 occurrences
@@ -382,7 +387,7 @@ if (check) {
 		process.exit(1);
 	}
 	if (readFileSync(OUT_PATH, 'utf8') !== output) {
-		// The index is deliberately gitignored (it is ~2 MB and rewritten by every
+		// The index is deliberately gitignored (it is ~5 MB and rewritten by every
 		// docs edit), so there is nothing to commit: prebuild and postinstall are
 		// what keep the shipped copy current. This only reports the local one.
 		console.error('docs-search: the local index is stale against docs/. Run `npm run build:docs-search` to refresh it.');
