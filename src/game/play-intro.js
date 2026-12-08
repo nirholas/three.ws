@@ -57,6 +57,10 @@ function injectStyles() {
   opacity: 0; transition: opacity 0.24s ease;
 }
 #pi-overlay.pi-show { opacity: 1; }
+/* Shown before the world has loaded (showPlayIntroEarly): sit above the boot
+   loader (#kx-loading, z-index 80) so the card is read while the world
+   downloads, then drop back to the normal stacking once the loader is gone. */
+#pi-overlay.pi-early { z-index: 81; }
 
 .pi-card {
   position: relative; box-sizing: border-box; margin: auto; flex-shrink: 0;
@@ -194,13 +198,16 @@ function injectStyles() {
 }
 
 /**
- * Mount the cold-open card. Self-contained; returns nothing.
+ * Mount the cold-open card. Self-contained; returns `{ close }`, or null when
+ * the card was already seen or is already open.
  * @param {object} opts
  * @param {() => void} opts.onDropIn  Enter the $THREE home town with the default
  *   character — the zero-friction path. Called after the card closes.
  * @param {boolean} [opts.force]  Show even if already dismissed (re-open).
+ * @param {boolean} [opts.early]  Shown before the world loads, above the boot
+ *   loader (see showPlayIntroEarly).
  */
-export function showPlayIntro({ onDropIn, force = false } = {}) {
+export function showPlayIntro({ onDropIn, force = false, early = false } = {}) {
 	if (!force && lsGet(INTRO_KEY)) return null;
 	if (document.getElementById('pi-overlay')) return null;
 	injectStyles();
@@ -209,19 +216,35 @@ export function showPlayIntro({ onDropIn, force = false } = {}) {
 		id: 'pi-overlay', role: 'dialog', 'aria-modal': 'true',
 		'aria-label': 'Welcome to three.ws Play',
 	});
+	if (early) overlay.classList.add('pi-early');
 
 	let prevFocus = document.activeElement;
 	let keyFn = null;
 	let trapFn = null;
+	let loaderWatch = null;
 
-	const close = () => {
-		lsSet(INTRO_KEY, '1');
+	const teardown = () => {
 		overlay.classList.remove('pi-show');
 		if (keyFn) document.removeEventListener('keydown', keyFn);
 		if (trapFn) document.removeEventListener('keydown', trapFn);
+		window.removeEventListener('kx:boot-failed', onBootFailed);
+		loaderWatch?.disconnect();
+	};
+	const close = () => {
+		lsSet(INTRO_KEY, '1');
+		teardown();
 		setTimeout(() => overlay.remove(), 260);
 		try { prevFocus?.focus?.(); } catch { /* element gone */ }
 	};
+	// The world failed to boot (the inline watchdog in play.html or
+	// renderBootError in coincommunities.js): the error card under this one is
+	// what the player needs now. Not marked as seen, so the next visit that
+	// does load still gets the welcome.
+	function onBootFailed() {
+		teardown();
+		overlay.remove();
+	}
+	window.addEventListener('kx:boot-failed', onBootFailed);
 
 	const dropIn = () => { close(); try { onDropIn?.(); } catch { /* caller logs */ } };
 
@@ -274,22 +297,71 @@ export function showPlayIntro({ onDropIn, force = false } = {}) {
 	document.addEventListener('keydown', trapFn);
 
 	requestAnimationFrame(() => {
+		if (!overlay.isConnected) return;
 		overlay.classList.add('pi-show');
-		// Focus the primary action only once the boot loader is gone: the intro
-		// mounts underneath the still-opaque #kx-loading, and a focused button
-		// there turns a stray Enter during loading into an invisible "Drop in".
+		// A card shown after the world mounts sits underneath the still-opaque
+		// #kx-loading, so its primary action is focused only once the loader is
+		// gone: a focused button there turns a stray Enter during loading into an
+		// invisible "Drop in". An early card sits above the loader, is visible
+		// from its first frame, and takes focus at once.
 		const focusPrimary = () => card.querySelector('.pi-btn-primary')?.focus();
-		const loader = document.getElementById('kx-loading');
-		if (!loader || loader.classList.contains('kx-hidden')) { focusPrimary(); return; }
-		const watch = new MutationObserver(() => {
-			const gone = !document.getElementById('kx-loading')
-				|| document.getElementById('kx-loading').classList.contains('kx-hidden');
-			if (gone) { watch.disconnect(); focusPrimary(); }
+		const loaderGone = () => {
+			const l = document.getElementById('kx-loading');
+			return !l || l.classList.contains('kx-hidden');
+		};
+		if (early) focusPrimary();
+		if (loaderGone()) {
+			overlay.classList.remove('pi-early');
+			if (!early) focusPrimary();
+			return;
+		}
+		loaderWatch = new MutationObserver(() => {
+			if (!loaderGone()) return;
+			loaderWatch.disconnect();
+			overlay.classList.remove('pi-early');
+			if (!early) focusPrimary();
 		});
-		watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+		loaderWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 	});
 
 	return { close };
+}
+
+/**
+ * Show the cold-open card before the 3D world has loaded. Called by
+ * play-entry.js, the /play entry, which imports nothing heavier than this file:
+ * the card is up in the time it takes to fetch one small chunk, while the
+ * world (three.js, physics and the scene, about 700 KB gzip) downloads and
+ * builds behind it. Before this, the card mounted at the end of the world's
+ * constructor, so a newcomer on a phone read "Joining the community..." for
+ * most of a minute before learning what the page was.
+ *
+ * "Drop in now" pressed before the world is ready closes the card, which
+ * reveals the real boot loader, and enters the home town the moment
+ * coincommunities.js dispatches `cc:app-ready`.
+ *
+ * Same rules as the card the world shows itself: skipped on a shared world
+ * link (`?coin=`) and the projector view (`?director=1`), shown once per browser.
+ * @param {object} [opts]
+ * @param {string} [opts.search]  The query string to read (defaults to the page's).
+ * @returns {{ close: () => void } | null}
+ */
+export function showPlayIntroEarly({ search = location.search } = {}) {
+	const q = new URLSearchParams(search);
+	if (q.get('coin') || q.get('director') === '1') return null;
+	let world = null;
+	let queued = false;
+	const onReady = (e) => {
+		world = e.detail;
+		if (queued) { queued = false; world?.dropIn?.(); }
+	};
+	window.addEventListener('cc:app-ready', onReady, { once: true });
+	const handle = showPlayIntro({
+		early: true,
+		onDropIn: () => { if (world) world.dropIn?.(); else queued = true; },
+	});
+	if (!handle) window.removeEventListener('cc:app-ready', onReady);
+	return handle;
 }
 
 /**

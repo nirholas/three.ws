@@ -5762,6 +5762,8 @@ function renderBootError(err) {
 	}
 	overlay.classList.remove('kx-hidden');
 	overlay.replaceChildren();
+	// An early intro card sits above the loader; it steps aside for this one.
+	window.dispatchEvent(new Event('kx:boot-failed'));
 
 	// The boot avatar's render loop targets a canvas we're about to remove, stop
 	// it so it doesn't tick against a detached element.
@@ -5816,7 +5818,12 @@ const canvas = document.getElementById('kx-canvas') || document.getElementById('
 if (canvas) {
 	try {
 		const game = new CoinCommunities(canvas);
-		if (typeof window !== 'undefined') window.__CC__ = game;
+		if (typeof window !== 'undefined') {
+			window.__CC__ = game;
+			// The early intro card (play-intro.js showPlayIntroEarly) waits on this
+			// to run a "Drop in now" pressed while the world was still loading.
+			window.dispatchEvent(new CustomEvent('cc:app-ready', { detail: { dropIn: () => game._dropIn() } }));
+		}
 	} catch (err) {
 		renderBootError(err);
 	}
