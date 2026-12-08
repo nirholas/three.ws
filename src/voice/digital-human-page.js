@@ -24,6 +24,7 @@ import { MicCapture, PcmDownsampler } from './mic-capture.js';
 import {
 	createDigitalHumanClient,
 	withDrill,
+	DIGITAL_HUMAN_LLM,
 	parseDrill,
 	runTurn,
 	LaneHealth,
@@ -47,10 +48,7 @@ const DRILL = parseDrill(params.get('drill'));
 // in 339 to 1640 ms on 2026-12-08, against 1.3 to 2.8 s for the default chain.
 // If it fails before a token, the default chain answers (runTurn). ?llm=default
 // turns the pin off.
-const DEMO_LLM =
-	params.get('llm') === 'default'
-		? null
-		: { provider: 'nvidia', model: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning' };
+const DEMO_LLM = params.get('llm') === 'default' ? null : DIGITAL_HUMAN_LLM;
 
 const PERSONA =
 	'You are the three.ws digital human: a friendly 3D avatar whose voice is NVIDIA Magpie TTS and whose face is animated live by NVIDIA Audio2Face-3D. ' +

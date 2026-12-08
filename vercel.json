@@ -16,7 +16,7 @@
 		"api/cron/{economy-tick,copy-fanout,mirror-fanout,signal-fanout,three-holders-snapshot,x402-autonomous-loop,pulse-tick,coin-intel-observe,launcher-tick,reflect-sweep,solana-autodeploy,db-retention,purge-deleted-accounts,custody-attest,x402-wallet-custody-audit,sniper-optimize,sniper-evolve,oracle-realized-labels,oracle-calibrate,arena-tick,strategy-battle-tick}.js": {
 			"maxDuration": 120
 		},
-		"api/cron/{strategy-fanout,nvidia-lane-probes,nim-release-eval}.js": {
+		"api/cron/{strategy-fanout,nvidia-lane-probes,nim-release-eval,digital-human-monitor}.js": {
 			"maxDuration": 300
 		},
 		"api/cron/treasury-topup.js": {
@@ -8419,6 +8419,10 @@
 		{
 			"path": "/api/cron/nvidia-lane-probes",
 			"schedule": "23 * * * *"
+		},
+		{
+			"path": "/api/cron/digital-human-monitor",
+			"schedule": "41 * * * *"
 		},
 		{
 			"path": "/api/cron/economy-reconcile",

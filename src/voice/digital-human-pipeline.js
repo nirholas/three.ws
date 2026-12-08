@@ -158,6 +158,17 @@ export function summarizeTimings(runs, stages = STAGES) {
 	return out;
 }
 
+// The model the digital human asks for first. Nemotron 3.5 Lightning on NIM
+// gave its first token in 339-1640 ms in the 2026-12-08 probe, against 1.3-2.8 s
+// for the platform's default chain; runTurn falls back to that chain when the
+// pinned model fails before its first token. The page, the latency bench and
+// the production monitor all pass this, so they measure the same brain.
+export const DIGITAL_HUMAN_LLM = Object.freeze({
+	provider: 'nvidia',
+	model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+	label: 'Nemotron 3.5 Lightning',
+});
+
 // ── Lane health (circuit breakers) ──────────────────────────────────────────
 
 /**

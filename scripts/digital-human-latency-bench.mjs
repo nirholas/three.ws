@@ -21,6 +21,7 @@
 //   --audio <wav>          question fixture (default data/digital-human/question-16k.wav)
 //   --login                sign in with AUDIT_EMAIL / AUDIT_PASSWORD (per-account limits)
 //   --kiosk-key-file <f>   send the booth key from this file (x-kiosk-key)
+//   --llm <which>          pinned (the page's DIGITAL_HUMAN_LLM, default) | default (platform chain)
 //   --label <name>         store the summary under this name in --out
 //   --out <file>           JSON results file (default docs/digital-human-latency.json)
 
@@ -30,6 +31,7 @@ import path from 'node:path';
 import {
 	createDigitalHumanClient,
 	runTurn,
+	DIGITAL_HUMAN_LLM,
 	summarizeTimings,
 	STAGES,
 	STAGE_LABELS,
@@ -46,6 +48,7 @@ function parseArgs(argv) {
 		audio: path.join(ROOT, 'data/digital-human/question-16k.wav'),
 		login: false,
 		kioskKeyFile: null,
+		llm: 'pinned',
 		label: null,
 		out: path.join(ROOT, 'docs/digital-human-latency.json'),
 	};
@@ -59,11 +62,13 @@ function parseArgs(argv) {
 		else if (a === '--audio') o.audio = next();
 		else if (a === '--login') o.login = true;
 		else if (a === '--kiosk-key-file') o.kioskKeyFile = next();
+		else if (a === '--llm') o.llm = next();
 		else if (a === '--label') o.label = next();
 		else if (a === '--out') o.out = next();
 		else throw new Error(`unknown option ${a}`);
 	}
 	if (!['pipelined', 'serial'].includes(o.strategy)) throw new Error('--strategy is pipelined or serial');
+	if (!['pinned', 'default'].includes(o.llm)) throw new Error('--llm is pinned or default');
 	return o;
 }
 
@@ -102,6 +107,7 @@ export async function bench(opts) {
 				strategy: opts.strategy,
 				systemPrompt:
 					'You are a friendly 3D digital human talking out loud. Answer in one to three short spoken sentences, no markdown.',
+				llm: opts.llm === 'default' ? null : DIGITAL_HUMAN_LLM,
 				sink: {},
 				t0,
 				now: () => performance.now(),
@@ -121,6 +127,7 @@ export async function bench(opts) {
 	return {
 		base: opts.base,
 		strategy: opts.strategy,
+		llm: opts.llm === 'default' ? 'default chain' : DIGITAL_HUMAN_LLM.model,
 		at: new Date().toISOString(),
 		runs: runs.length,
 		succeeded: good.length,
