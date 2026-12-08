@@ -314,6 +314,20 @@ function positionEmpty(message, ctaLabel, href, external = false) {
 	</div>`;
 }
 
+// Spend-allowance choices: preset caps and how long a grant lasts.
+const PRESET_CAPS = [100, 1_000, 10_000];
+const EXPIRY_OPTIONS = [
+	{ label: '30 days', days: 30 },
+	{ label: '90 days', days: 90 },
+	{ label: 'No expiry', days: null },
+];
+
+// Reference unit prices (USD) from the pricing catalog, used only to translate a
+// $THREE cap into relatable "what this covers" estimates. Display-only.
+const FORGE_STD_USD = 0.1;
+const SKILL_TYPICAL_USD = 0.05;
+const LOW_BALANCE_USD = 1; // below this, nudge a top-up
+
 function expiryLabel(ts) {
 	if (!ts || ts <= 0) return 'No expiry';
 	const days = Math.round((ts - Date.now() / 1000) / 86_400);
