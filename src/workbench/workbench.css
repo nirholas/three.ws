@@ -682,7 +682,7 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 .wb-batch-count[data-over='true'] { color: var(--wb-err); }
 .wb-batch .wb-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .wb-batch-progress { height: 3px; margin: 10px 12px 0; border-radius: 3px; background: var(--wb-line-soft); overflow: hidden; }
-.wb-batch-progress span { display: block; height: 100%; width: 0; background: var(--wb-accent-hi); transition: width 0.4s var(--wb-ease); }
+.wb-batch-progress span { display: block; height: 100%; width: 0; background: var(--wb-accent-hi); transition: width var(--duration-slow) var(--wb-ease); }
 .wb-batch-summary { margin: 6px 12px 0; color: var(--wb-ink-dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .wb-batch-notice { display: grid; gap: 8px; margin: 8px 12px 0; padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--wb-warn) 40%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--wb-warn) 8%, transparent); }
 .wb-batch-notice p { margin: 0; font-size: 11px; line-height: 1.45; }

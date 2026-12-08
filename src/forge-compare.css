@@ -30,9 +30,9 @@
 	min-height: 32px;
 	cursor: pointer;
 	transition:
-		background-color 0.12s ease,
-		border-color 0.12s ease,
-		transform 0.06s ease;
+		background-color var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		transform var(--duration-instant) var(--ease-standard);
 }
 .compare-modal-tools .compare-reset:hover,
 .compare-retry:hover {
@@ -160,7 +160,7 @@
 	background: var(--accent);
 	transform: scaleX(0.04);
 	transform-origin: left center;
-	transition: transform 0.2s ease-out;
+	transition: transform var(--duration-base) var(--ease-out);
 }
 
 .compare-error {

@@ -123,7 +123,7 @@ button.lnx-btn {
 	font-size: 14px;
 	font-weight: 600;
 	text-decoration: none;
-	transition: background var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease, transform var(--dur-fast, 0.15s) ease;
+	transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 
 .lnx-btn:hover {
@@ -360,7 +360,7 @@ button.lnx-btn {
 	border-radius: 12px;
 	background: var(--surface-1);
 	outline: none;
-	animation: lnx-in var(--dur-med, 0.25s) ease both;
+	animation: lnx-in var(--dur-med) ease both;
 }
 
 .lnx-result[data-tone='ok'] {
@@ -457,7 +457,7 @@ button.lnx-btn {
 	border: 1px solid var(--stroke);
 	border-radius: 14px;
 	background: var(--surface-1);
-	transition: border-color var(--dur-fast, 0.15s) ease;
+	transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .lnx-step-card:hover {
@@ -546,7 +546,7 @@ button.lnx-btn {
 	border-radius: 12px;
 	padding: 0 16px;
 	background: var(--surface-1);
-	transition: border-color var(--dur-fast, 0.15s) ease;
+	transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .lnx-faq details:hover,
@@ -640,7 +640,7 @@ button.lnx-btn {
 	border: 1px solid var(--stroke);
 	border-radius: 12px;
 	background: var(--surface-1);
-	transition: border-color var(--dur-fast, 0.15s) ease;
+	transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .lnx-install:hover {

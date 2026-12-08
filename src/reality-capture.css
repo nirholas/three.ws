@@ -66,7 +66,7 @@
 	appearance: none; text-align: left; cursor: pointer; padding: 12px 14px; border-radius: 12px;
 	background: var(--surface-1, #141414); border: 1px solid var(--hairline, #1f1f1f); color: var(--text, #f6f6f6);
 	font: inherit; display: flex; flex-direction: column; gap: 4px;
-	transition: background var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s), transform var(--duration-instant, 0.06s);
+	transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant);
 }
 .rc-sample strong { font-size: 13.5px; }
 .rc-sample span { font-size: 12px; color: var(--text-3, #8a8a8a); line-height: 1.4; }
@@ -86,7 +86,7 @@
 .rc-btn {
 	appearance: none; cursor: pointer; padding: 7px 12px; border-radius: 8px; font: inherit; font-size: 12.5px;
 	background: var(--surface-1, #141414); border: 1px solid var(--hairline-2, #2c2c2c); color: var(--text, #f6f6f6);
-	transition: background var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s), transform var(--duration-instant, 0.06s);
+	transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant);
 }
 .rc-btn:hover:not([disabled]) { background: var(--surface-2, #1d1d1d); border-color: var(--text-3, #666); }
 .rc-btn:active:not([disabled]) { transform: translateY(1px); }
@@ -107,7 +107,7 @@
 @keyframes rc-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .rc-skeleton i { animation: none; } }
 .rc-bar { width: min(360px, 80%); height: 6px; border-radius: 3px; background: var(--surface-2, #1d1d1d); overflow: hidden; }
-.rc-bar > span { display: block; height: 100%; width: 0; background: var(--rc-accent); transition: width 0.2s; }
+.rc-bar > span { display: block; height: 100%; width: 0; background: var(--rc-accent); transition: width var(--duration-base); }
 .rc-bar[hidden] { display: none; }
 
 /* Side */
@@ -118,7 +118,7 @@
 .rc-seg-btn {
 	appearance: none; cursor: pointer; padding: 6px 4px; border-radius: 7px; font: inherit; font-size: 12px;
 	background: transparent; border: 1px solid var(--hairline-2, #2c2c2c); color: var(--text-2, #b4b4b4);
-	transition: background var(--duration-fast, 0.12s), color var(--duration-fast, 0.12s);
+	transition: background var(--duration-fast), color var(--duration-fast);
 }
 .rc-seg-btn:hover { background: var(--surface-1, #151515); color: var(--text, #f6f6f6); }
 .rc-seg-btn:active { transform: translateY(1px); }

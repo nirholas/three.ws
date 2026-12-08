@@ -14,7 +14,7 @@
 .tws-co-input:hover { border-color: rgba(255,255,255,0.32); }
 .tws-co-input:focus-visible { outline: 2px solid #4dabf7; outline-offset: 1px; }
 .tws-co-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-.tws-co-btn { appearance: none; cursor: pointer; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 6px 10px; background: rgba(34,34,40,0.9); color: #e8e8ec; font: 600 12px/1.2 system-ui, sans-serif; transition: background 0.14s, border-color 0.14s, transform 0.08s; }
+.tws-co-btn { appearance: none; cursor: pointer; border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; padding: 6px 10px; background: rgba(34,34,40,0.9); color: #e8e8ec; font: 600 12px/1.2 system-ui, sans-serif; transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant); }
 .tws-co-btn:hover:not(:disabled) { background: rgba(52,52,60,0.95); border-color: rgba(255,255,255,0.32); }
 .tws-co-btn:active:not(:disabled) { transform: translateY(1px); }
 .tws-co-btn:focus-visible { outline: 2px solid #4dabf7; outline-offset: 2px; }
@@ -56,7 +56,7 @@
 .tws-co-viewonly #viewport { cursor: default; }
 
 .tws-co-cursors, .tws-co-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
-.tws-co-cursor { position: absolute; left: 0; top: 0; will-change: transform; transition: transform 0.05s linear; }
+.tws-co-cursor { position: absolute; left: 0; top: 0; will-change: transform; transition: transform var(--duration-instant) var(--ease-linear); }
 .tws-co-cursor span { position: absolute; left: 12px; top: 14px; padding: 1px 6px; border-radius: 4px; color: #0a0a0f; font: 600 11px/1.4 system-ui, sans-serif; white-space: nowrap; }
 .tws-co-pin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -24px 0 0 -12px; border-radius: 50% 50% 50% 0; transform-origin: bottom left; pointer-events: auto; cursor: pointer; border: 2px solid #0a0a0f; color: #0a0a0f; font: 700 11px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
 .tws-co-pin:hover { filter: brightness(1.15); }

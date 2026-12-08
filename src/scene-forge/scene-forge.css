@@ -60,7 +60,7 @@
 	text-decoration: none;
 	cursor: pointer;
 	white-space: nowrap;
-	transition: background var(--duration-fast, 120ms) var(--ease-standard, ease), border-color var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-fast, 120ms) var(--ease-standard, ease), box-shadow var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .sf-btn:hover {
@@ -136,7 +136,7 @@
 	text-decoration-color: var(--stroke-strong, rgba(255, 255, 255, 0.18));
 	text-underline-offset: 3px;
 	cursor: pointer;
-	transition: color var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: color var(--duration-fast) var(--ease-standard);
 }
 
 .sf-link:hover {
@@ -159,7 +159,7 @@
 	padding: 7px 13px;
 	font: 13px var(--font-body, system-ui);
 	cursor: pointer;
-	transition: color var(--duration-fast, 120ms) var(--ease-standard, ease), border-color var(--duration-fast, 120ms) var(--ease-standard, ease), background var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 
 .sf-chip:hover {
@@ -225,7 +225,7 @@
 	background: var(--surface-1, rgba(255, 255, 255, 0.04));
 	border-radius: var(--radius-lg, 14px);
 	padding: var(--space-sm, 12px);
-	transition: border-color var(--duration-base, 200ms) var(--ease-standard, ease), box-shadow var(--duration-base, 200ms) var(--ease-standard, ease);
+	transition: border-color var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .sf-form:focus-within,
@@ -488,7 +488,7 @@
 	background: var(--surface-1, rgba(255, 255, 255, 0.04));
 	color: var(--ink, #e7e9ee);
 	font: 14px var(--font-body, system-ui);
-	transition: border-color var(--duration-fast, 120ms) var(--ease-standard, ease), box-shadow var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .sf-search:focus {
@@ -512,7 +512,7 @@
 	background: var(--surface-1, rgba(255, 255, 255, 0.04));
 	color: inherit;
 	text-decoration: none;
-	transition: transform var(--duration-base, 200ms) var(--ease-standard, ease), border-color var(--duration-base, 200ms) var(--ease-standard, ease), box-shadow var(--duration-base, 200ms) var(--ease-standard, ease);
+	transition: transform var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .sf-card:hover {
@@ -660,7 +660,7 @@
 	padding: 6px 12px;
 	font: 500 13px var(--font-body, system-ui);
 	cursor: pointer;
-	transition: background var(--duration-fast, 120ms) var(--ease-standard, ease), color var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .sf-seg button:hover {
@@ -902,7 +902,7 @@
 	border: 1px solid var(--stroke, rgba(255, 255, 255, 0.1));
 	color: inherit;
 	text-decoration: none;
-	transition: border-color var(--duration-fast, 120ms) var(--ease-standard, ease), background var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
 }
 
 .sf-download:hover {
@@ -971,7 +971,7 @@
 	background: var(--bg-0, #0b0d12);
 	color: var(--ink, #e7e9ee);
 	font: 14px var(--font-body, system-ui);
-	transition: border-color var(--duration-fast, 120ms) var(--ease-standard, ease), box-shadow var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .sf-row input:focus,
@@ -998,7 +998,7 @@
 	tab-size: 2;
 	white-space: pre;
 	overflow: auto;
-	transition: border-color var(--duration-fast, 120ms) var(--ease-standard, ease), box-shadow var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .sf-code-actions {
@@ -1202,7 +1202,7 @@
 	border-radius: 8px;
 	cursor: pointer;
 	font-size: 14px;
-	transition: background var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 
 .sf-pad button:hover {
@@ -1275,7 +1275,7 @@
 	font-size: 14px;
 	z-index: 50;
 	max-width: calc(100vw - 32px);
-	transition: opacity var(--duration-base, 200ms) var(--ease-standard, ease), transform var(--duration-base, 200ms) var(--ease-standard, ease);
+	transition: opacity var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
 }
 
 .sf-toast.is-on {
@@ -1364,7 +1364,7 @@
 	font-weight: 600;
 	font-size: 14px;
 	text-decoration: none;
-	transition: background var(--duration-fast, 120ms) var(--ease-standard, ease);
+	transition: background var(--duration-fast) var(--ease-standard);
 }
 
 .sf-play__brand:hover {
@@ -1402,7 +1402,7 @@
 	white-space: nowrap;
 	z-index: 4;
 	pointer-events: none;
-	transition: opacity 600ms var(--ease-standard, ease);
+	transition: opacity var(--duration-slow) var(--ease-standard);
 }
 
 .sf-play__hint.is-faded {

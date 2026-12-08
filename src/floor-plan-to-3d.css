@@ -42,7 +42,7 @@
 	appearance: none; display: inline-flex; align-items: center; gap: 6px;
 	border: 1px solid transparent; border-radius: 8px; background: transparent;
 	color: var(--text-2, #b4b4b4); padding: 6px 9px; font-size: 12.5px; cursor: pointer;
-	transition: background var(--duration-fast, 0.12s), color var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s), transform var(--duration-instant, 0.06s);
+	transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant);
 }
 .fp-tool svg, .fp-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .fp-tool kbd {
@@ -66,7 +66,7 @@
 .fp-calibrate input, .fp-calibrate select, .fp-field input, .fp-share input, .fp-rooms input {
 	background: var(--surface-1, #121212); color: var(--text, #f6f6f6);
 	border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; padding: 7px 9px; font-size: 13px;
-	font-family: inherit; transition: border-color var(--duration-fast, 0.12s);
+	font-family: inherit; transition: border-color var(--duration-fast);
 }
 .fp-calibrate input { width: 96px; }
 .fp-calibrate input:focus, .fp-calibrate select:focus, .fp-field input:focus, .fp-share input:focus, .fp-rooms input:focus {
@@ -160,7 +160,7 @@
 
 .fp-dropzone {
 	border: 1.5px dashed var(--hairline-2, #2c2c2c); border-radius: 12px;
-	padding: 42px 32px; cursor: pointer; transition: border-color var(--duration-fast, 0.12s), background var(--duration-fast, 0.12s);
+	padding: 42px 32px; cursor: pointer; transition: border-color var(--duration-fast), background var(--duration-fast);
 	display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(560px, 92%);
 }
 .fp-dropzone:hover, .fp-dropzone:focus-visible, .fp-dropzone.is-drag {
@@ -191,7 +191,7 @@
 }
 @keyframes fp-spin { to { transform: rotate(360deg); } }
 .fp-steps { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; text-align: left; font-size: 13.5px; }
-.fp-steps li { color: var(--text-3, #666); padding-left: 24px; position: relative; transition: color var(--duration-fast, 0.12s); }
+.fp-steps li { color: var(--text-3, #666); padding-left: 24px; position: relative; transition: color var(--duration-fast); }
 .fp-steps li::before {
 	content: ''; position: absolute; left: 4px; top: 4px; width: 9px; height: 9px; border-radius: 50%;
 	border: 1.5px solid currentColor;
@@ -230,7 +230,7 @@
 .fp-rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
 .fp-rooms li {
 	display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 9px; align-items: center;
-	padding: 4px 6px; border-radius: 8px; transition: background var(--duration-fast, 0.12s);
+	padding: 4px 6px; border-radius: 8px; transition: background var(--duration-fast);
 }
 .fp-rooms li:hover, .fp-rooms li.is-selected { background: var(--surface-1, #151515); }
 .fp-rooms input { width: 100%; padding: 5px 8px; font-size: 13px; background: transparent; border-color: transparent; }
@@ -248,13 +248,13 @@
 .fp-share input { flex: 1; min-width: 0; font-size: 12.5px; }
 .fp-usd { margin-top: 12px; }
 .fp-progress { height: 4px; border-radius: 2px; background: var(--surface-1, #161616); overflow: hidden; }
-.fp-progress > span { display: block; height: 100%; background: var(--fp-accent); width: 0%; transition: width var(--duration-base, 0.3s) var(--ease-standard, ease); }
+.fp-progress > span { display: block; height: 100%; background: var(--fp-accent); width: 0%; transition: width var(--duration-base) var(--ease-standard); }
 .fp-usd .fp-note { margin-top: 8px; }
 .fp-usd-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .fp-usd-files a {
 	display: inline-flex; padding: 5px 10px; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 7px;
 	color: var(--text, #f6f6f6); text-decoration: none; font-size: 12.5px; font-weight: 600;
-	transition: background var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s);
+	transition: background var(--duration-fast), border-color var(--duration-fast);
 }
 .fp-usd-files a:hover { background: var(--surface-2, #1d1d1d); border-color: var(--text-3, #555); }
 .fp-usd-files a:active { transform: translateY(1px); }
@@ -265,7 +265,7 @@
 	appearance: none; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px;
 	background: var(--surface-1, #151515); color: var(--text, #f6f6f6);
 	padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
-	transition: background var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s), transform var(--duration-instant, 0.06s);
+	transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant);
 }
 .fp-btn:hover:not([disabled]) { background: var(--surface-2, #1d1d1d); border-color: var(--text-3, #555); }
 .fp-btn:active:not([disabled]) { transform: translateY(1px); }
@@ -277,7 +277,7 @@
 .fp-related { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
 .fp-related a {
 	color: var(--text, #f6f6f6); border: 1px solid var(--hairline, #1f1f1f); border-radius: 8px; padding: 6px 12px;
-	text-decoration: none; transition: border-color var(--duration-fast, 0.12s);
+	text-decoration: none; transition: border-color var(--duration-fast);
 }
 .fp-related a:hover { border-color: var(--text-3, #555); }
 .fp-related a:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 1px; }

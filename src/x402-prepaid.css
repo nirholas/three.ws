@@ -120,7 +120,7 @@ body {
 	font-weight: 500;
 	cursor: pointer;
 	text-decoration: none;
-	transition: border-color 0.15s, background 0.15s, transform 0.08s, opacity 0.15s;
+	transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-instant), opacity var(--duration-fast);
 }
 .xp-btn:hover {
 	border-color: var(--ink-dim);
@@ -199,7 +199,7 @@ body {
 	color: var(--ink);
 	font-family: var(--font-mono);
 	font-size: var(--text-md);
-	transition: border-color 0.15s;
+	transition: border-color var(--duration-fast);
 }
 .xp-input:hover {
 	border-color: var(--ink-dim);

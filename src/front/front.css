@@ -462,7 +462,7 @@ a {
 
 .fr-card {
 	position: relative;
-	transition: opacity 360ms var(--fr-ease), transform 360ms var(--fr-ease);
+	transition: opacity var(--duration-slow) var(--fr-ease), transform var(--duration-slow) var(--fr-ease);
 }
 
 .fr-card.is-entering {
@@ -486,7 +486,7 @@ a {
 	height: 100%;
 	object-fit: cover;
 	display: block;
-	transition: transform 500ms var(--fr-ease);
+	transition: transform var(--duration-slow) var(--fr-ease);
 }
 
 .fr-edge {

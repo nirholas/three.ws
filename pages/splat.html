@@ -104,7 +104,7 @@
 			/* Byte progress while a remote scene streams in */
 			.sp-progress { width: min(280px, 70%); height: 4px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; }
 			.sp-progress[hidden] { display: none; }
-			.sp-progress-bar { height: 100%; width: 0; background: var(--accent-violet); border-radius: 4px; transition: width 0.15s linear; }
+			.sp-progress-bar { height: 100%; width: 0; background: var(--accent-violet); border-radius: 4px; transition: width var(--duration-fast) var(--ease-linear); }
 			.sp-progress.is-indeterminate .sp-progress-bar { width: 30%; animation: sp-indeterminate 1.2s ease-in-out infinite; }
 			@keyframes sp-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 			@media (prefers-reduced-motion: reduce) { .sp-progress.is-indeterminate .sp-progress-bar { animation: none; width: 100%; opacity: 0.5; } }

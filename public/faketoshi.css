@@ -45,7 +45,7 @@
 	text-decoration: underline;
 	text-decoration-color: var(--stroke-strong);
 	text-underline-offset: 3px;
-	transition: text-decoration-color 0.15s ease;
+	transition: text-decoration-color var(--duration-fast) var(--ease-standard);
 }
 
 .ft a:hover {
@@ -144,8 +144,8 @@
 	font-family: var(--font-mono);
 	font-size: var(--text-sm);
 	transition:
-		border-color 0.15s ease,
-		background 0.15s ease;
+		border-color var(--duration-fast) var(--ease-standard),
+		background var(--duration-fast) var(--ease-standard);
 }
 
 select.ft-input {
@@ -203,8 +203,8 @@ textarea.ft-input {
 	color: var(--ink-dim);
 	font-size: var(--text-sm);
 	transition:
-		background 0.15s ease,
-		color 0.15s ease;
+		background var(--duration-fast) var(--ease-standard),
+		color var(--duration-fast) var(--ease-standard);
 }
 
 .ft-seg label:first-of-type span {
@@ -241,9 +241,9 @@ textarea.ft-input {
 	font-weight: 600;
 	cursor: pointer;
 	transition:
-		background 0.15s ease,
-		border-color 0.15s ease,
-		transform 0.1s ease;
+		background var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		transform var(--duration-instant) var(--ease-standard);
 }
 
 .ft-btn:hover {
@@ -719,7 +719,7 @@ textarea.ft-input {
 	border-left: 3px solid var(--ft-c);
 	border-radius: var(--radius-md);
 	background: var(--surface-1);
-	transition: border-color 0.2s ease;
+	transition: border-color var(--duration-base) var(--ease-standard);
 }
 
 .ft-result[data-state='warn'] {

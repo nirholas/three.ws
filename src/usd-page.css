@@ -43,7 +43,7 @@
 	appearance: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
 	border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text-2, #b4b4b4);
 	padding: 6px 10px; font: inherit; font-size: 12.5px;
-	transition: background var(--duration-fast, 0.12s), color var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s), transform var(--duration-instant, 0.06s);
+	transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant);
 }
 .usd-btn { border-color: var(--hairline-2, #2c2c2c); color: var(--text, #f6f6f6); padding: 7px 12px; }
 .usd-btn--primary { background: var(--text, #f6f6f6); color: var(--bg, #060606); border-color: transparent; font-weight: 600; }
@@ -81,7 +81,7 @@
 .usd-tab {
 	appearance: none; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--text-3, #888);
 	padding: 8px 10px; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap;
-	transition: color var(--duration-fast, 0.12s), border-color var(--duration-fast, 0.12s);
+	transition: color var(--duration-fast), border-color var(--duration-fast);
 }
 .usd-tab:hover { color: var(--text, #f6f6f6); }
 .usd-tab:active { color: var(--usd-accent); }
@@ -109,7 +109,7 @@
 .usd-row {
 	display: flex; align-items: center; gap: 6px; width: 100%; padding: 3px 6px; border-radius: 6px; cursor: pointer;
 	background: transparent; border: 0; color: var(--text, #f6f6f6); font: inherit; font-size: 12.5px; text-align: left;
-	transition: background var(--duration-fast, 0.12s);
+	transition: background var(--duration-fast);
 }
 .usd-row:hover { background: var(--surface-1, #151515); }
 .usd-row:active { background: var(--surface-2, #1d1d1d); }
@@ -129,7 +129,7 @@
 .usd-vset select, .usd-url input {
 	width: 100%; background: var(--surface-1, #121212); color: var(--text, #f6f6f6);
 	border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px;
-	transition: border-color var(--duration-fast, 0.12s);
+	transition: border-color var(--duration-fast);
 }
 .usd-vset select:hover, .usd-url input:hover { border-color: var(--text-3, #777); }
 .usd-vset select:focus-visible, .usd-url input:focus-visible { outline: 2px solid var(--usd-accent); outline-offset: 1px; }
@@ -148,7 +148,7 @@
 .usd-dropzone {
 	display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(560px, 100%); padding: 32px 24px;
 	border: 1.5px dashed var(--hairline-2, #333); border-radius: 14px; cursor: pointer;
-	transition: border-color var(--duration-fast, 0.12s), background var(--duration-fast, 0.12s);
+	transition: border-color var(--duration-fast), background var(--duration-fast);
 }
 .usd-dropzone:hover, .usd-dropzone.is-over { border-color: var(--usd-accent); background: var(--surface-1, #111); }
 .usd-dropzone:active { background: var(--surface-2, #181818); }

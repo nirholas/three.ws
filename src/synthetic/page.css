@@ -15,14 +15,14 @@
 /* Stage */
 .sd-stage { padding: 16px 20px 32px; border-right: 1px solid var(--sd-line); min-width: 0; }
 .sd-passes { display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-1, #141414); border: 1px solid var(--sd-line); margin-bottom: 12px; flex-wrap: wrap; }
-.sd-pass { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 8px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background 0.12s, color 0.12s, transform 0.06s; }
+.sd-pass { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 8px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast), transform var(--duration-instant); }
 .sd-pass:hover { color: var(--text, #f6f6f6); background: var(--surface-2, #1b1b1b); }
 .sd-pass:active { transform: scale(0.97); }
 .sd-pass[aria-selected='true'] { background: var(--text, #f6f6f6); color: var(--bg, #060606); }
 .sd-frame { position: relative; width: 100%; background: var(--surface-0, #0b0b0b); border: 1px solid var(--sd-line); border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; max-height: calc(100vh - 260px); margin: 0 auto; }
 .sd-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #sd-boxes { pointer-events: none; }
-.sd-loading, .sd-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; text-align: center; padding: 24px; color: var(--text-2, #b4b4b4); font-size: 13px; background: var(--surface-0, #0b0b0b); transition: opacity 0.25s; }
+.sd-loading, .sd-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; text-align: center; padding: 24px; color: var(--text-2, #b4b4b4); font-size: 13px; background: var(--surface-0, #0b0b0b); transition: opacity var(--duration-base); }
 .sd-empty strong { color: var(--text, #f6f6f6); font-size: 15px; }
 .sd-loading.is-done { opacity: 0; pointer-events: none; }
 .sd-loading[hidden], .sd-empty[hidden] { display: none; }
@@ -43,7 +43,7 @@
 .sd-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: baseline; }
 
 /* Controls */
-.sd-btn, .sd-icon { appearance: none; border: 1px solid var(--sd-line); background: var(--surface-1, #141414); color: var(--text, #f6f6f6); padding: 9px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; transition: background 0.12s, border-color 0.12s, transform 0.06s; font-family: inherit; }
+.sd-btn, .sd-icon { appearance: none; border: 1px solid var(--sd-line); background: var(--surface-1, #141414); color: var(--text, #f6f6f6); padding: 9px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant); font-family: inherit; }
 .sd-icon { padding: 8px 12px; }
 .sd-btn:hover, .sd-icon:hover { background: var(--surface-2, #1b1b1b); border-color: var(--text-3, #555); }
 .sd-btn:active, .sd-icon:active { transform: scale(0.97); }
@@ -86,11 +86,11 @@
 .sd-classes .sd-name span { font-size: 11px; color: var(--text-3, #8a8a8a); }
 .sd-classes li.is-error { border-color: var(--sd-err); }
 .sd-classes li.is-error .sd-name span { color: var(--sd-err); }
-.sd-x { appearance: none; border: 0; background: transparent; color: var(--text-3, #8a8a8a); font-size: 18px; line-height: 1; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: background 0.12s, color 0.12s; }
+.sd-x { appearance: none; border: 0; background: transparent; color: var(--text-3, #8a8a8a); font-size: 18px; line-height: 1; padding: 6px 8px; border-radius: 8px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast); }
 .sd-x:hover { background: var(--surface-2, #1b1b1b); color: var(--text, #f6f6f6); }
 .sd-results { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .sd-results li { display: contents; }
-.sd-result { min-width: 0; overflow: hidden; appearance: none; border: 1px solid var(--sd-line); background: var(--surface-1, #141414); border-radius: 10px; padding: 6px; cursor: pointer; color: var(--text-2, #b4b4b4); font-size: 11px; text-align: center; transition: border-color 0.12s, background 0.12s, transform 0.06s; font-family: inherit; }
+.sd-result { min-width: 0; overflow: hidden; appearance: none; border: 1px solid var(--sd-line); background: var(--surface-1, #141414); border-radius: 10px; padding: 6px; cursor: pointer; color: var(--text-2, #b4b4b4); font-size: 11px; text-align: center; transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-instant); font-family: inherit; }
 .sd-result:hover { border-color: var(--sd-accent); background: var(--surface-2, #1b1b1b); color: var(--text, #f6f6f6); }
 .sd-result:active { transform: scale(0.97); }
 .sd-result img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 4px; background: var(--surface-2, #1b1b1b); }
@@ -108,7 +108,7 @@
 .sd-pay pre { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: var(--surface-0, #0b0b0b); overflow-x: auto; font-size: 11px; color: var(--text, #f6f6f6); }
 .sd-pay strong, .sd-job strong { color: var(--text, #f6f6f6); }
 .sd-bar { height: 6px; border-radius: 3px; background: var(--surface-2, #1b1b1b); overflow: hidden; margin: 8px 0; }
-.sd-bar span { display: block; height: 100%; background: var(--sd-accent); transition: width 0.4s; }
+.sd-bar span { display: block; height: 100%; background: var(--sd-accent); transition: width var(--duration-slow); }
 .sd-job img { width: 100%; border-radius: 8px; margin-top: 8px; display: block; }
 .sd-job a { color: var(--sd-accent); }
 .sd-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

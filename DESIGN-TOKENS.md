@@ -118,7 +118,8 @@ modal). Utility classes `.elev-1/2/3` apply them.
   controls) · `--duration-base` (220ms, panels) · `--duration-slow` (420ms,
   reveals).
 - **Easings:** `--ease-standard` (default UI) · `--ease-emphasized` (expressive
-  enter) · `--ease-out` (decelerate-only).
+  enter) · `--ease-out` (decelerate-only) · `--ease-linear` (constant velocity:
+  progress fills, live cursors).
 - Durations collapse to `0ms` under `prefers-reduced-motion: reduce` (handled in
   `tokens.css`).
 
@@ -150,6 +151,7 @@ response). Migrate to the nearest rung rather than adding a token for a value:
 | over 300ms | `var(--duration-slow)` |
 | `ease`, `ease-in-out` | `var(--ease-standard)` |
 | `ease-out` | `var(--ease-out)` |
+| `linear` | `var(--ease-linear)` |
 
 A bespoke `cubic-bezier()` stays: a deliberate curve is a choice, not drift.
 

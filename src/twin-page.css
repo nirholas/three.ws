@@ -11,7 +11,7 @@
 .tw-pill[data-state="down"] { border-color: #8a8f9c; color: #8a8f9c; }
 .tw-pill[data-level="amber"] { border-color: #ffb020; color: #ffb020; }
 .tw-pill[data-level="red"] { border-color: #ff4d4d; color: #ff4d4d; }
-.tw-btn { font: inherit; font-size: 13px; padding: 8px 14px; min-height: 36px; border-radius: 8px; border: 1px solid var(--border, #2d3242); background: transparent; color: inherit; cursor: pointer; transition: background .12s, border-color .12s; }
+.tw-btn { font: inherit; font-size: 13px; padding: 8px 14px; min-height: 36px; border-radius: 8px; border: 1px solid var(--border, #2d3242); background: transparent; color: inherit; cursor: pointer; transition: background var(--duration-fast), border-color var(--duration-fast); }
 .tw-btn:hover { background: rgba(255,255,255,.07); }
 .tw-btn:active { background: rgba(255,255,255,.14); }
 .tw-btn:focus-visible, .tw-tags button:focus-visible, .tw-pick button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #6aa7ff; outline-offset: 2px; }

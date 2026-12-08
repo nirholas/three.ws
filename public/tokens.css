@@ -300,6 +300,7 @@
 	--ease-standard:   cubic-bezier(0.2, 0.8, 0.2, 1);  /* default UI motion */
 	--ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);  /* expressive enter/reveal */
 	--ease-out:        cubic-bezier(0, 0, 0.2, 1);       /* decelerate-only */
+	--ease-linear:     linear;                          /* constant velocity: progress fills, live cursors */
 
 	/* Interactive states (B11) — shared focus-ring + disabled vocabulary.
 	   Every :focus-visible outline and disabled control on the platform

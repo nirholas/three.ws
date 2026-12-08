@@ -1064,7 +1064,7 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-	transition: transform var(--duration-slow, 400ms) var(--ease-standard);
+	transition: transform var(--duration-slow) var(--ease-standard);
 }
 .hub-tile:hover img,
 .hub-tile:focus-within img {
@@ -1525,14 +1525,14 @@
 		transform: translateY(105%);
 		transition:
 			transform var(--duration-base) var(--ease-standard),
-			visibility 0s var(--duration-base);
+			visibility var(--duration-instant) var(--duration-base);
 	}
 	.hub-app[data-sheet='on'] .hub-list {
 		visibility: visible;
 		transform: none;
 		transition:
 			transform var(--duration-base) var(--ease-standard),
-			visibility 0s;
+			visibility var(--duration-instant);
 	}
 	.hub-list-body {
 		padding: 14px 12px 24px;

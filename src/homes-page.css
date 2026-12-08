@@ -17,7 +17,7 @@
 .hm-view, .hm-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .hm-view canvas:focus-visible { outline: 2px solid var(--hm-accent); outline-offset: -2px; }
 .hm-modes { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--surface-1, #141414) 88%, transparent); border: 1px solid var(--hm-line); backdrop-filter: blur(8px); }
-.hm-mode { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 8px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background 0.12s, color 0.12s, transform 0.06s; }
+.hm-mode { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 8px 14px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast), transform var(--duration-instant); }
 .hm-mode:hover { color: var(--text, #f6f6f6); background: var(--surface-2, #1b1b1b); }
 .hm-mode:active { transform: scale(0.97); }
 .hm-mode[aria-pressed='true'] { background: var(--text, #f6f6f6); color: var(--bg, #060606); }
@@ -26,14 +26,14 @@
 .hm-hint:empty { display: none; }
 .hm-pad { position: absolute; right: 14px; bottom: 14px; display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 6px; }
 .hm-pad[hidden] { display: none; }
-.hm-pad button { appearance: none; border: 1px solid var(--hm-line); border-radius: 12px; background: color-mix(in srgb, var(--surface-1, #141414) 85%, transparent); color: var(--text, #f6f6f6); font-size: 16px; cursor: pointer; touch-action: none; user-select: none; transition: background 0.1s, transform 0.06s; }
+.hm-pad button { appearance: none; border: 1px solid var(--hm-line); border-radius: 12px; background: color-mix(in srgb, var(--surface-1, #141414) 85%, transparent); color: var(--text, #f6f6f6); font-size: 16px; cursor: pointer; touch-action: none; user-select: none; transition: background var(--duration-instant), transform var(--duration-instant); }
 .hm-pad button:hover { background: var(--surface-2, #1b1b1b); }
 .hm-pad button:active { transform: scale(0.94); background: var(--hm-accent); color: #04120a; }
 .hm-pad [data-move='f'] { grid-column: 2; grid-row: 1; }
 .hm-pad [data-move='l'] { grid-column: 1; grid-row: 2; }
 .hm-pad [data-move='b'] { grid-column: 2; grid-row: 2; }
 .hm-pad [data-move='r'] { grid-column: 3; grid-row: 2; }
-.hm-loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; color: var(--text-2, #b4b4b4); font-size: 13px; background: var(--surface-0, #0b0b0b); transition: opacity 0.25s; }
+.hm-loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; color: var(--text-2, #b4b4b4); font-size: 13px; background: var(--surface-0, #0b0b0b); transition: opacity var(--duration-base); }
 .hm-loading.is-done { opacity: 0; pointer-events: none; }
 .hm-skel { width: 220px; height: 120px; border-radius: 12px; background: linear-gradient(100deg, var(--surface-1, #141414) 30%, var(--surface-2, #1f1f1f) 50%, var(--surface-1, #141414) 70%); background-size: 200% 100%; animation: hm-shimmer 1.2s linear infinite; }
 @keyframes hm-shimmer { to { background-position: -200% 0; } }
@@ -59,7 +59,7 @@
 .hm-group h2 { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
 .hm-group h2 small { color: var(--text-3, #777); font-weight: 400; margin-left: 6px; }
 .hm-opts { display: grid; gap: 6px; }
-.hm-opt { appearance: none; text-align: left; display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hm-line); background: var(--surface-1, #141414); color: inherit; cursor: pointer; font: inherit; transition: border-color 0.12s, background 0.12s, transform 0.06s; }
+.hm-opt { appearance: none; text-align: left; display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--hm-line); background: var(--surface-1, #141414); color: inherit; cursor: pointer; font: inherit; transition: border-color var(--duration-fast), background var(--duration-fast), transform var(--duration-instant); }
 .hm-opt:hover:not([aria-disabled='true']) { border-color: var(--hairline-2, #3a3a3a); background: var(--surface-2, #1b1b1b); }
 .hm-opt:active:not([aria-disabled='true']) { transform: scale(0.99); }
 .hm-opt[aria-checked='true'] { border-color: var(--hm-accent); background: color-mix(in srgb, var(--hm-accent) 8%, var(--surface-1, #141414)); }
@@ -74,7 +74,7 @@
 .hm-price { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2, #b4b4b4); white-space: nowrap; }
 .hm-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 1px solid rgba(255, 255, 255, 0.3); vertical-align: -1px; }
 .hm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 22px; }
-.hm-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; padding: 11px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--hairline-2, #2c2c2c); background: var(--surface-1, #141414); color: var(--text, #f6f6f6); font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; transition: background 0.12s, border-color 0.12s, transform 0.06s; }
+.hm-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; padding: 11px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--hairline-2, #2c2c2c); background: var(--surface-1, #141414); color: var(--text, #f6f6f6); font: inherit; font-size: 14px; cursor: pointer; text-decoration: none; transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant); }
 .hm-btn:hover { background: var(--surface-2, #1b1b1b); border-color: var(--text-3, #777); }
 .hm-btn:active { transform: scale(0.98); }
 .hm-btn:disabled { opacity: 0.5; cursor: progress; }

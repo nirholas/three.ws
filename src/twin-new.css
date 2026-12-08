@@ -31,7 +31,7 @@
 .tw-file button:hover { background: var(--surface-2, #1d1d1d); color: var(--text, #f6f6f6); }
 .tw-file button:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); }
 
-.tw-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; background: var(--surface-1, #141414); color: var(--text, #f6f6f6); padding: 8px 12px; font-size: 13px; cursor: pointer; transition: background 0.12s, border-color 0.12s, transform 0.06s; }
+.tw-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; background: var(--surface-1, #141414); color: var(--text, #f6f6f6); padding: 8px 12px; font-size: 13px; cursor: pointer; transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant); }
 .tw-btn:hover:not([disabled]) { background: color-mix(in srgb, var(--text, #f6f6f6) 12%, var(--surface-1, #141414)); border-color: var(--text-3, #555); }
 .tw-btn:active:not([disabled]) { transform: translateY(1px); }
 .tw-btn:focus-visible { outline: 2px solid var(--tw-sel); outline-offset: 2px; }
@@ -69,7 +69,7 @@
 .tw-main { display: flex; flex-direction: column; min-width: 0; }
 .tw-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--hairline, #1f1f1f); }
 .tw-seg { display: inline-flex; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; overflow: hidden; }
-.tw-seg-btn { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 6px 11px; font-size: 12.5px; cursor: pointer; transition: background 0.12s, color 0.12s; }
+.tw-seg-btn { appearance: none; border: 0; background: transparent; color: var(--text-2, #b4b4b4); padding: 6px 11px; font-size: 12.5px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast); }
 .tw-seg-btn + .tw-seg-btn { border-left: 1px solid var(--hairline-2, #2c2c2c); }
 .tw-seg-btn:hover { background: var(--surface-1, #151515); color: var(--text, #f6f6f6); }
 .tw-seg-btn:active { background: var(--surface-2, #1d1d1d); }
@@ -118,7 +118,7 @@
 .tw-bar-row[data-bottleneck='true'] span:first-child { color: var(--tw-bad); font-weight: 600; }
 
 .tw-overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; padding: 24px; background: var(--surface-0, #0b0b0b); text-align: center; }
-.tw-drop { width: min(560px, 100%); padding: 36px 28px; border: 2px dashed var(--hairline-2, #2c2c2c); border-radius: 16px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.tw-drop { width: min(560px, 100%); padding: 36px 28px; border: 2px dashed var(--hairline-2, #2c2c2c); border-radius: 16px; cursor: pointer; transition: border-color var(--duration-fast), background var(--duration-fast); }
 .tw-drop:hover, .tw-drop.is-over { border-color: var(--tw-accent); background: color-mix(in srgb, var(--tw-accent) 6%, transparent); }
 .tw-drop:focus-visible { outline: 2px solid var(--tw-sel); outline-offset: 3px; }
 .tw-drop h3 { margin: 10px 0 6px; font-size: 20px; }

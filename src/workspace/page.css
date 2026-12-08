@@ -24,7 +24,7 @@
 .ws-page input, .ws-page select, .ws-page textarea {
 	background: var(--surface-1, #141414); color: var(--text, #f6f6f6); border: 1px solid var(--ws-line);
 	border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 13px; width: 100%; box-sizing: border-box;
-	transition: border-color 0.12s, background 0.12s;
+	transition: border-color var(--duration-fast), background var(--duration-fast);
 }
 .ws-page input:hover, .ws-page select:hover, .ws-page textarea:hover { border-color: var(--text-3, #5a5a5a); }
 .ws-page input:focus-visible, .ws-page select:focus-visible, .ws-page textarea:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 1px; }
@@ -32,7 +32,7 @@
 .ws-btn {
 	appearance: none; border: 1px solid var(--ws-line); background: var(--surface-1, #141414); color: var(--text, #f6f6f6);
 	padding: 9px 14px; border-radius: 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
-	transition: background 0.12s, border-color 0.12s, transform 0.06s, opacity 0.12s;
+	transition: background var(--duration-fast), border-color var(--duration-fast), transform var(--duration-instant), opacity var(--duration-fast);
 }
 .ws-btn:hover:not(:disabled) { background: var(--surface-2, #1f1f1f); border-color: var(--text-3, #5a5a5a); }
 .ws-btn:active:not(:disabled) { transform: scale(0.97); }
@@ -47,7 +47,7 @@
 .ws-list button {
 	width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;
 	appearance: none; border: 1px solid transparent; background: transparent; color: var(--text-2, #b4b4b4);
-	padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; transition: background 0.12s, color 0.12s, transform 0.06s;
+	padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 14px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast), transform var(--duration-instant);
 }
 .ws-list button:hover { background: var(--surface-1, #141414); color: var(--text, #f6f6f6); }
 .ws-list button:active { transform: scale(0.985); }
@@ -78,7 +78,7 @@
 .ws-card {
 	appearance: none; text-align: left; font: inherit; color: inherit; padding: 0; cursor: pointer; overflow: hidden;
 	background: var(--surface-1, #141414); border: 1px solid var(--ws-line); border-radius: 14px; display: flex; flex-direction: column;
-	transition: border-color 0.12s, transform 0.12s, background 0.12s;
+	transition: border-color var(--duration-fast), transform var(--duration-fast), background var(--duration-fast);
 }
 .ws-card:hover { border-color: var(--text-3, #6a6a6a); background: var(--surface-2, #1a1a1a); transform: translateY(-1px); }
 .ws-card:active { transform: scale(0.99); }

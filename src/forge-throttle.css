@@ -7,6 +7,10 @@
 }
 
 .forge-throttle {
+	/* One meter step per second: src/forge-throttle.js re-renders the fill on a
+	   1000ms setInterval, and a transition of the same length makes the drain
+	   continuous. Change the two together. */
+	--forge-throttle-tick: 1s;
 	max-width: 48ch;
 	margin: var(--space-sm, 12px) auto 0;
 }
@@ -34,7 +38,7 @@
 	transform-origin: left center;
 	transform: scaleX(0);
 	background: var(--accent, currentColor);
-	transition: transform 1s linear;
+	transition: transform var(--forge-throttle-tick) var(--ease-linear);
 	will-change: transform;
 }
 

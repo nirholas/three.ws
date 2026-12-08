@@ -116,7 +116,7 @@ html[data-theme='light'] .bcx-body {
 	font-size: 14px;
 	font-weight: 600;
 	text-decoration: none;
-	transition: background var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease, transform var(--dur-fast, 0.15s) ease;
+	transition: background var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 
 .bcx-btn:hover {
@@ -308,7 +308,7 @@ html[data-theme='light'] .bcx-body {
 	border: 1px solid var(--stroke);
 	border-radius: 14px;
 	background: var(--surface-1);
-	transition: border-color var(--dur-fast, 0.15s) ease;
+	transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .bcx-step:hover {
@@ -397,7 +397,7 @@ html[data-theme='light'] .bcx-body {
 	border-radius: 12px;
 	padding: 0 16px;
 	background: var(--surface-1);
-	transition: border-color var(--dur-fast, 0.15s) ease;
+	transition: border-color var(--dur-fast) var(--ease-standard);
 }
 
 .bcx-faq details:hover,
