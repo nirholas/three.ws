@@ -48,6 +48,10 @@ const DONE = {
 };
 
 async function installForge(page) {
+	// Making a model needs an account now: signed out, Generate shows "Sign in
+	// to make a 3D model" and never reaches the result bar this spec opens the
+	// panel from. A signed-in session is what every real embedder has.
+	await page.route((url) => url.pathname === '/api/auth/me', (r) => r.fulfill({ json: { user: { id: 'e2e-embed-user' } } }));
 	await page.route(
 		(url) => url.pathname === '/api/forge',
 		async (route) => {
