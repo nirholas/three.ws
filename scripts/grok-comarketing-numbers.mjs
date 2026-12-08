@@ -6,7 +6,8 @@
  * command and any number can be traced back to its source.
  *
  * Sources, all read-only:
- *   Neon (SELECT only)        usage_events (tool calls on /api/mcp-grok, and
+ *   Neon (SELECT only)        usage_events (tool calls on /api/mcp-grok, minus
+ *                             our own connector probe's, and
  *                             the distinct prompts behind its generation calls),
  *                             oauth_clients and oauth_refresh_tokens (Grok and
  *                             Cursor sign-ins), forge_creations (platform
@@ -31,6 +32,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { grokEndpoint, GENERATION_TOOLS, CATALOG_TOOLS } from './lib/grok-usage-numbers.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -67,11 +69,6 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(FROM_DAY) || !/^\d{4}-\d{2}-\d{2}$/.test(TO_DAY)
 const FROM = `${FROM_DAY}T00:00:00Z`;
 const TO_EXCLUSIVE = `${isoDay(new Date(Date.parse(`${TO_DAY}T00:00:00Z`) + DAY_MS))}T00:00:00Z`;
 
-// Tool groups as the kit reports them. A generation call returns a pending job
-// that get_job / check_job poll, so these count requests, not finished models.
-const GENERATION_TOOLS = ['forge_free', 'mesh_forge', 'forge_avatar', 'text_to_avatar', 'rig_mesh', 'refine_model'];
-const CATALOG_TOOLS = ['search_catalog', 'get_catalog_item', 'get_item_source'];
-
 // User agents of xAI's own clients on the Grok endpoint. Anything else (our
 // liveness probes, ambiguous shared-cloud agents) is left out of the census.
 const XAI_CLIENTS = [
@@ -89,41 +86,6 @@ const db = async () => {
 };
 
 const num = (v) => (v === null || v === undefined ? null : Number(v));
-
-async function grokEndpoint(sql) {
-	const where = `kind = 'tool_call' and meta->>'server' = 'mcp-grok' and created_at >= $1 and created_at < $2`;
-	const [totals] = await sql.query(
-		`select count(*) calls,
-		        count(*) filter (where status = 'error') errors,
-		        count(distinct date_trunc('day', created_at)) active_days
-		   from usage_events where ${where}`,
-		[FROM, TO_EXCLUSIVE],
-	);
-	const tools = await sql.query(`select tool, count(*) calls from usage_events where ${where} group by tool order by calls desc`, [FROM, TO_EXCLUSIVE]);
-	const [latency] = await sql.query(
-		`select percentile_cont(0.5) within group (order by latency_ms) p50,
-		        percentile_cont(0.95) within group (order by latency_ms) p95,
-		        count(*) n
-		   from usage_events where ${where} and tool = 'search_catalog' and status = 'ok'`,
-		[FROM, TO_EXCLUSIVE],
-	);
-	const weekly = await sql.query(
-		`select date_trunc('week', created_at)::date week, count(*) calls from usage_events where ${where} group by 1 order by 1`,
-		[FROM, TO_EXCLUSIVE],
-	);
-	const byTool = Object.fromEntries(tools.map((r) => [r.tool, Number(r.calls)]));
-	const sum = (names) => names.reduce((n, name) => n + (byTool[name] || 0), 0);
-	return {
-		calls: num(totals.calls),
-		errors: num(totals.errors),
-		activeDays: num(totals.active_days),
-		generationCalls: sum(GENERATION_TOOLS),
-		catalogCalls: sum(CATALOG_TOOLS),
-		byTool,
-		searchCatalogLatencyMs: { p50: Math.round(num(latency.p50) || 0), p95: Math.round(num(latency.p95) || 0), n: num(latency.n) },
-		weekly: weekly.map((r) => ({ week: isoDay(new Date(r.week)), calls: Number(r.calls) })),
-	};
-}
 
 // Every tracked text file our own tests, demos and docs could have sent a prompt
 // from. A prompt whose opening words appear here is ours, not a caller's.
@@ -278,7 +240,7 @@ function campaignClicks() {
 const sql = await db();
 const report = {
 	window: { from: FROM_DAY, to: TO_DAY },
-	grokEndpoint: await grokEndpoint(sql),
+	grokEndpoint: await grokEndpoint(sql, { from: FROM, toExclusive: TO_EXCLUSIVE }),
 	prompts: await generationPrompts(sql),
 	signIns: await signIns(sql),
 	platformForge: await platformForge(sql),
@@ -295,7 +257,7 @@ if (has('json')) {
 const g = report.grokEndpoint;
 const fmt = (n) => Number(n).toLocaleString('en-US');
 console.log(`Grok co-marketing numbers, ${FROM_DAY} to ${TO_DAY} (inclusive)\n`);
-console.log('Grok endpoint (/api/mcp-grok), usage_events tool calls');
+console.log(`Grok endpoint (/api/mcp-grok), usage_events tool calls (our connector probe's ${fmt(g.probeCallsExcluded)} calls left out)`);
 console.log(`  ${fmt(g.calls)} tool calls, ${fmt(g.errors)} errors, active on ${g.activeDays} days`);
 console.log(`  ${fmt(g.generationCalls)} generation calls (${GENERATION_TOOLS.map((t) => `${t} ${g.byTool[t] || 0}`).join(', ')})`);
 console.log(`  ${fmt(g.catalogCalls)} catalog calls (${CATALOG_TOOLS.map((t) => `${t} ${g.byTool[t] || 0}`).join(', ')})`);
