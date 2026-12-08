@@ -47,6 +47,23 @@ export default [
 			'chat/**',
 			'public/chat/**',
 			'agent-payments-sdk/**',
+			// Forge desktop (Electron + React + TS) lints from its own config
+			// with its own plugins (react-hooks, typescript-eslint), installed
+			// only inside apps/forge-desktop.
+			'apps/forge-desktop/**',
+			// More sub-projects that ship their own flat config and plugins
+			// (ESLint 10 would otherwise load each nested config and crash on
+			// plugins installed only there). Pinned by
+			// tests/eslint-subproject-ignores.test.js.
+			'integrations/microsoft/pnp-samples/sp-dev-fx-webparts/react-threews-3d-viewer/**',
+			'integrations/microsoft/pnp-samples/teams-dev-samples/msgext-threews-3d-models-ts/**',
+			'integrations/microsoft/power-bi-visual/**',
+			'integrations/microsoft/sharepoint-spfx/**',
+			'integrations/n8n/**',
+			'integrations/raycast/**',
+			'packages/ar-studio/**',
+			'satellites/agent-evals/**',
+			'satellites/vision-assistant/**',
 			// Generated output
 			'data/_generated/**',
 			// Saved Workflow-DSL scripts (top-level await/return + injected
