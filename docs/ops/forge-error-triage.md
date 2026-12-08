@@ -109,8 +109,8 @@ Where to look, in order:
 
 1. **Health payload.** `curl -s https://three.ws/api/forge?health=1 | jq .pre_job`
    gives `last_hour` and `last_24h`, each with `accepted`, `jobs_created`,
-   `failed_before_job`, `sign_in_refused`, `by_stage`, `by_cause` (sorted),
-   `by_provider`, `avg_stated_wait_s`, and the three rates. `metrics` beside it
+   `failed_before_job`, `sign_in_refused`, `queued_places`, `by_stage`,
+   `by_cause` (sorted), `by_provider`, `avg_stated_wait_s`, and the three rates. `metrics` beside it
    carries `success_rate_scope` (what the lane rate counts) and
    `end_to_end_success_rate`. The block is omitted when the deployment has no
    counter store, so its absence means "not measured", not "zero".
@@ -132,6 +132,19 @@ The stages, in the order a request meets them: `sign_in`, `input`, `access`
 `views` (the multi-view turnaround) and `submit` (a lane refusing the job). A
 provider's own 429 inside the work counts at the stage where it happened, not
 as `rate_limit`.
+
+A place in the image-step waiting line (a `429 forge_queued`, see
+[api/_lib/forge-line.js](../../api/_lib/forge-line.js)) is not an ending. It
+logs with `outcome: "queued"` and counts in `queued_places`, never in
+`accepted` or `failed_before_job`: the POST the page sends on the person's turn
+is the request that counts. A place that ends without a turn is counted once,
+where it ends, as a `reference` failure: `line_left` when the person pressed
+Cancel, `line_expired` when the page stopped checking in. Until 2026-12-08 each
+place was counted as a failure, so one person who waited and got a model read as
+two requests and one failure; buckets written before then are read back as
+places, not failures, by `summarizeSubmitOutcomes` in
+[api/_lib/forge-events.js](../../api/_lib/forge-events.js). A full line
+(`503 forge_full`) is a person turned away and still counts as a failure.
 
 The rates:
 

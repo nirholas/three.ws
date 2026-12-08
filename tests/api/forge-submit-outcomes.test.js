@@ -50,6 +50,41 @@ describe('submitOutcomeFields', () => {
 	});
 });
 
+describe('a place in the waiting line', () => {
+	it('is counted as a place given, never as an accepted request or a failure', () => {
+		expect(submitOutcomeFields({ outcome: 'queued' })).toEqual({ 'rq:queued': 1 });
+	});
+
+	it('leaves the end-to-end rate to the turn: one person who waited and got a model reads 100%', () => {
+		// Twice queued (a 429 on the first press and on a refused turn), then the
+		// turn becomes a job on a lane that finished it.
+		const q = submitOutcomeFields({ outcome: 'queued' });
+		const job = submitOutcomeFields({ outcome: 'job' });
+		const s = summarizeSubmitOutcomes([{ ...q }, { ...q }, { ...job, ok: 1 }]);
+		expect(s).toMatchObject({ accepted: 1, jobs_created: 1, failed_before_job: 0, queued_places: 2, end_to_end_success_rate: 1 });
+		expect(s.by_cause).toEqual([]);
+	});
+
+	it('reads a place counted as a failure before the fix as the place it was', () => {
+		// Buckets written before 2026-12-08 counted each forge_queued 429 as an
+		// accepted request that failed at its stage. They live 24 hours; until then
+		// they read as places given, so the rate is honest from the first deploy.
+		const legacy = { ok: 179, 'rq:accepted': 269, 'rq:job': 179, 'rq:failed': 82, 'pj:reference:forge_queued': 41, 'pj:reference:upstream_error': 41 };
+		const s = summarizeSubmitOutcomes([legacy]);
+		expect(s).toMatchObject({ accepted: 228, jobs_created: 179, failed_before_job: 41, queued_places: 41 });
+		expect(s.by_cause).toEqual([{ stage: 'reference', cause: 'upstream_error', count: 41 }]);
+		expect(s.by_stage).toEqual({ reference: 41 });
+		expect(s.end_to_end_success_rate).toBeCloseTo(179 / 228, 4);
+	});
+
+	it('counts a walk-away from the line as an ending before a job', () => {
+		const left = submitOutcomeFields({ outcome: 'failed', stage: 'reference', cause: 'line_expired' });
+		const s = summarizeSubmitOutcomes([{ ...submitOutcomeFields({ outcome: 'queued' }), ...left }]);
+		expect(s).toMatchObject({ accepted: 1, failed_before_job: 1, queued_places: 1, end_to_end_success_rate: 0 });
+		expect(s.by_cause).toEqual([{ stage: 'reference', cause: 'line_expired', count: 1 }]);
+	});
+});
+
 describe('summarizeSubmitOutcomes', () => {
 	it('reports a low end-to-end rate while the lane rate is high (the 2026-11-26 shape)', () => {
 		// 100 accepted: 40 jobs (lane 93%), 60 died at the reference image.
@@ -236,9 +271,18 @@ describe('/api/nvidia/stats end-to-end block', () => {
 			accepted: 20,
 			jobs_created: 10,
 			failed_before_job: 10,
+			queued_places: 0,
 			end_to_end_success_pct: 45,
 			job_success_pct: 90,
 		});
+	});
+
+	it('shows how many places in the waiting line were given, apart from the endings', async () => {
+		const { endToEndBlock } = await import('../../api/_lib/nvidia-lanes.js');
+		const block = endToEndBlock({
+			last_24h: summarizeSubmitOutcomes([{ ok: 10, 'rq:accepted': 10, 'rq:job': 10, 'rq:queued': 7 }]),
+		});
+		expect(block).toMatchObject({ accepted: 10, failed_before_job: 0, queued_places: 7, end_to_end_success_pct: 100 });
 	});
 
 	it('says so when the counters are unavailable', async () => {

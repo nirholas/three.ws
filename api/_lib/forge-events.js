@@ -184,7 +184,7 @@ export async function recordGenerationEvent({
 //   pjp:<provider>       the provider that refused, when one did
 //   pjw:sum / pjw:n      the waits the response stated (seconds)
 
-const SUBMIT_OUTCOMES = new Set(['job', 'delivered', 'failed', 'sign_in']);
+const SUBMIT_OUTCOMES = new Set(['job', 'delivered', 'failed', 'sign_in', 'queued']);
 
 function counterToken(value, fallback) {
 	const t = String(value ?? '')
@@ -198,6 +198,10 @@ export function submitOutcomeFields({ outcome, stage, cause, provider, retryAfte
 	if (!SUBMIT_OUTCOMES.has(outcome)) return null;
 	if (outcome === 'job') return { 'rq:accepted': 1, 'rq:job': 1 };
 	if (outcome === 'delivered') return { 'rq:accepted': 1, 'rq:delivered': 1 };
+	// A place in the waiting line: counted as given, never as accepted. The
+	// person's turn is the accepted request, and a walk-away is counted as a
+	// pre-job ending by the line itself (forge-line.js).
+	if (outcome === 'queued') return { 'rq:queued': 1 };
 	const fields =
 		outcome === 'sign_in' ? { 'rq:signin': 1 } : { 'rq:accepted': 1, 'rq:failed': 1 };
 	fields[`pj:${counterToken(stage, 'unknown')}:${counterToken(cause, 'unknown')}`] = 1;
@@ -278,10 +282,12 @@ export async function recordSubmitOutcome({
 // sign-in, what share became a model?". Jobs created in the window are credited
 // at the window's lane success rate (their own outcome lands later, and on a
 // different counter), cache hits count as delivered, and every pre-job ending
-// counts as a failure. lane_success_rate is the old headline number: it only
+// counts as a failure. A place in the waiting line is neither: queued_places
+// says how many were given, and only the turn (or a walk-away) is counted as an
+// accepted request. lane_success_rate is the old headline number: it only
 // sees jobs that reached a 3D lane.
 export function summarizeSubmitOutcomes(buckets = []) {
-	const c = { accepted: 0, job: 0, delivered: 0, failed: 0, signin: 0, ok: 0, fail: 0, wait_sum: 0, wait_n: 0 };
+	const c = { accepted: 0, job: 0, delivered: 0, failed: 0, signin: 0, queued: 0, legacyQueued: 0, ok: 0, fail: 0, wait_sum: 0, wait_n: 0 };
 	const byStage = {};
 	const byCause = {};
 	const byProvider = {};
@@ -296,6 +302,7 @@ export function summarizeSubmitOutcomes(buckets = []) {
 			else if (field === 'rq:delivered') c.delivered += v;
 			else if (field === 'rq:failed') c.failed += v;
 			else if (field === 'rq:signin') c.signin += v;
+			else if (field === 'rq:queued') c.queued += v;
 			else if (field === 'pjw:sum') c.wait_sum += v;
 			else if (field === 'pjw:n') c.wait_n += v;
 			else if (field.startsWith('pjp:')) {
@@ -304,12 +311,22 @@ export function summarizeSubmitOutcomes(buckets = []) {
 			} else if (field.startsWith('pj:')) {
 				const [, stage, cause] = field.split(':');
 				if (!stage || !cause) continue;
+				// Buckets written before 2026-12-08 counted a place in the waiting
+				// line (a forge_queued 429) as an accepted request that failed. Read
+				// it as the place it was: taken back out of accepted and failed.
+				if (cause === 'forge_queued') {
+					c.queued += v;
+					c.legacyQueued += v;
+					continue;
+				}
 				byStage[stage] = (byStage[stage] || 0) + v;
 				const k = `${stage}:${cause}`;
 				byCause[k] = (byCause[k] || 0) + v;
 			}
 		}
 	}
+	c.accepted = Math.max(0, c.accepted - c.legacyQueued);
+	c.failed = Math.max(0, c.failed - c.legacyQueued);
 	const terminal = c.ok + c.fail;
 	const laneRate = terminal > 0 ? c.ok / terminal : null;
 	let endToEnd = null;
@@ -324,6 +341,7 @@ export function summarizeSubmitOutcomes(buckets = []) {
 		delivered_in_response: c.delivered,
 		failed_before_job: c.failed,
 		sign_in_refused: c.signin,
+		queued_places: c.queued,
 		pre_job_failure_rate: c.accepted > 0 ? round(c.failed / c.accepted) : null,
 		lane_success_rate: round(laneRate),
 		end_to_end_success_rate: round(endToEnd),

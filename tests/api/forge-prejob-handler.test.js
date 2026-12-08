@@ -162,9 +162,11 @@ describe('POST /api/forge records pre-job endings', () => {
 	});
 
 	it('reference: the image ladder refused, before any job existed', async () => {
-		// Every upstream answers 429 with a stated wait, so painting the reference
-		// image for the text prompt fails on the free HF lane's path.
-		global.fetch = vi.fn(async () => new Response('slow down', { status: 429, headers: { 'retry-after': '45' } }));
+		// Every upstream fails outright (a server error, no stated wait), so
+		// painting the reference image for the text prompt fails on the free HF
+		// lane's path and nobody is given a place to wait in. (A 402 would not do:
+		// the keyless rung's 402 is its free-tier throttle, which earns a place.)
+		global.fetch = vi.fn(async () => new Response('internal error', { status: 500 }));
 		const res = mockRes();
 		await forge(
 			postReq(
@@ -174,10 +176,28 @@ describe('POST /api/forge records pre-job endings', () => {
 			res,
 		);
 		expect(res.statusCode).toBeGreaterThanOrEqual(400);
+		expect(res.json.error).not.toBe('forge_queued');
 		const events = submitEvents();
 		expect(events).toHaveLength(1);
 		expect(events[0]).toMatchObject({ outcome: 'failed', stage: 'reference', http_status: res.statusCode });
 		expect(events[0].cause).toBe(res.json.error);
+	}, 30_000);
+
+	it('reference: a throttled ladder gives a place in line, which is not a pre-job ending', async () => {
+		// Every upstream answers 429 with a stated wait. The person gets a place in
+		// the waiting line; the POST on their turn is the request that counts.
+		global.fetch = vi.fn(async () => new Response('slow down', { status: 429, headers: { 'retry-after': '45' } }));
+		const res = mockRes();
+		await forge(
+			postReq(
+				{ prompt: 'a red wooden chair', director: false, tier: 'standard', backend: 'huggingface' },
+				signedIn({ 'x-client-region': 'US' }),
+			),
+			res,
+		);
+		expect(res.statusCode).toBe(429);
+		expect(res.json).toMatchObject({ error: 'forge_queued', queued: true, position: 1 });
+		expect(submitEvents()).toEqual([expect.objectContaining({ outcome: 'queued', http_status: 429 })]);
 	}, 30_000);
 });
 

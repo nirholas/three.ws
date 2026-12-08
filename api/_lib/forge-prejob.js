@@ -123,15 +123,19 @@ function stageFor(status, code, trace) {
 
 /**
  * Pure: how one generation POST ended.
- * @returns {{ outcome: 'job'|'delivered'|'failed'|'sign_in'|'replay'|'duplicate',
+ * @returns {{ outcome: 'job'|'delivered'|'failed'|'sign_in'|'queued'|'replay'|'duplicate',
  *   stage?: string, cause?: string, provider?: string|null, retryAfterS?: number|null,
  *   upstreamStatus?: number|null }}
  *   replay and duplicate are not counted: the original request already was.
+ *   queued is a place in the waiting line (forge-line.js), not an ending: the
+ *   POST sent on the person's turn is the request that counts, and a place that
+ *   ends without a turn is counted by the line as it ends (a walk-away).
  */
 export function classifySubmitExit({ status, body = null, trace = null, replayed = false, retryAfterHeader = null }) {
 	if (replayed) return { outcome: 'replay' };
 	const code = typeof body?.error === 'string' ? body.error : null;
 	if (code === 'idempotency_in_progress') return { outcome: 'duplicate' };
+	if (code === 'forge_queued' && !trace?.jobCreated) return { outcome: 'queued' };
 
 	if (status >= 200 && status < 300) {
 		if (trace?.jobCreated || body?.job_id || body?.creation_id) return { outcome: 'job' };

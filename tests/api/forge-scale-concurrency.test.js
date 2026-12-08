@@ -408,6 +408,74 @@ describe.each(MODES)('waiting line %s', (_mode, make) => {
 	});
 });
 
+// ── Walk-aways from the line ─────────────────────────────────────────────────
+// A place is not counted when it is given (the person's turn is the request that
+// counts), so a place that ends without a turn has to be counted where it ends:
+// once, as an ending before a job, however many instances notice it at once.
+
+async function loadCounting(client) {
+	const recorded = [];
+	vi.resetModules();
+	vi.doMock('../../api/_lib/redis.js', () => ({ getRedis: () => client }));
+	vi.doMock('../../api/_lib/forge-events.js', () => ({
+		recordSubmitOutcome: async (o) => {
+			recorded.push(o);
+		},
+	}));
+	const line = await import('../../api/_lib/forge-line.js');
+	return { line, recorded };
+}
+
+describe.each(MODES)('walk-aways from the waiting line %s', (_mode, make) => {
+	afterEach(() => vi.doUnmock('../../api/_lib/forge-events.js'));
+
+	it('counts a place nobody checked in for once, even when three instances prune it together', async () => {
+		silenceWarn();
+		const { line, recorded } = await loadCounting(make());
+		await line.lineThrottled('w-stale', 'user:a', { retryAfterSeconds: 45, now: T0 });
+		await line.admitToLine('w-stale', 'user:gone', { now: T0 + 1 });
+		await line.admitToLine('w-stale', 'user:c', { now: T0 + 2 });
+		await Promise.all([
+			line.lineStatus('w-stale', 'user:a', { now: T0 + 30_000 }),
+			line.lineStatus('w-stale', 'user:c', { now: T0 + 30_000 }),
+		]);
+		await Promise.all([
+			line.lineStatus('w-stale', 'user:a', { now: T0 + 60_000 }),
+			line.lineStatus('w-stale', 'user:c', { now: T0 + 60_000 }),
+			line.lineSnapshot('w-stale', { now: T0 + 60_000 }),
+		]);
+		expect(recorded).toEqual([{ outcome: 'failed', stage: 'reference', cause: 'line_expired' }]);
+	});
+
+	it('counts a Cancel once, and a second Cancel not at all', async () => {
+		silenceWarn();
+		const { line, recorded } = await loadCounting(make());
+		await line.lineThrottled('w-left', 'user:a', { retryAfterSeconds: 45, now: T0 });
+		await line.admitToLine('w-left', 'user:b', { now: T0 + 1 });
+		await Promise.all([line.lineLeave('w-left', 'user:b'), line.lineLeave('w-left', 'user:b')]);
+		await line.lineLeave('w-left', 'user:never-joined');
+		expect(recorded).toEqual([{ outcome: 'failed', stage: 'reference', cause: 'line_left' }]);
+	});
+
+	it('never counts a place that ended in a turn, or a turn that ended another way', async () => {
+		silenceWarn();
+		const { line, recorded } = await loadCounting(make());
+		await line.lineThrottled('w-served', 'user:a', { retryAfterSeconds: 45, now: T0 });
+		// The page checks in while it waits, so the place is still held at its turn.
+		await line.lineStatus('w-served', 'user:a', { now: T0 + 30_000 });
+		expect((await line.admitToLine('w-served', 'user:a', { now: T0 + 46_000 })).action).toBe('proceed');
+		await line.lineServed('w-served', 'user:a', { now: T0 + 50_000 });
+		// The head of the real reference line takes its turn and its request fails
+		// before the rung: the submit observer counts that request, so releasing
+		// the place must not count it a second time.
+		await line.lineThrottled(line.REFERENCE_LINE, 'user:z', { retryAfterSeconds: 1, now: Date.now() - 5_000 });
+		const gate = await line.gateReferenceRung('user:z');
+		expect(gate).toMatchObject({ proceed: true, inLine: true });
+		await line.releaseLinePlace({ identity: 'user:z', inLine: true, served: false });
+		expect(recorded).toEqual([]);
+	});
+});
+
 describe('waiting line measurement and answers', () => {
 	it('measures the interval as the median gap between recent serves', async () => {
 		const { line } = await load(null);

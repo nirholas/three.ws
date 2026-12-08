@@ -724,7 +724,7 @@ export const METHODOLOGY = Object.freeze({
 	freshness: `last_probe.age_minutes is how old the newest probe is; last_probe.stale is true once it is older than ${STALE_AFTER_CADENCES} probe cadences, which means the probe cron stopped writing for that lane and its status is history, not the present. generated_at says when this payload was computed; cache says how long a CDN copy may be served.`,
 	other_lanes: 'other_lanes lists every Forge 3D lane outside the NVIDIA set that runs on the platform\'s own account (bring-your-own-key lanes are left out: they run on the user\'s key), with the same job windows. The selfie avatar reconstruction pipeline is not listed: it writes a forge_creations row only when a reconstruction succeeds (failures are kept in avatar_regen_jobs), so a rate over those rows would always read 100%.',
 	shadow: 'The self-hosted image engine is the last reference-image rung, so it rarely serves. To measure it anyway, a sampled share of the prompts another rung already served (IMAGE_ENGINE_SHADOW_RATE, 5% by default) is also generated on the engine, after the caller has its answer, and never served. shadow counts those runs: ok is a usable image, blank is an image the flat-frame check rejected, failed is no image (an error or a timeout); success_pct is ok over runs. p50_ms and p95_ms are the engine\'s own generation time over the ok runs, read from the worker, because the API instance is throttled once its response has gone. Its health probe reads /health only while an instance is running, so the probe never starts the engine.',
-	end_to_end: 'Job success counts only generations that became a job on a lane. The end-to-end rate beside it covers every Forge generation request accepted past sign-in over the last 24 hours, on every lane, including requests that ended before a job existed (a limiter, the reference image, a lane refusing the submit): jobs are credited at the window\'s job success rate and every pre-job ending counts as a failure.',
+	end_to_end: 'Job success counts only generations that became a job on a lane. The end-to-end rate beside it covers every Forge generation request accepted past sign-in over the last 24 hours, on every lane, including requests that ended before a job existed (a limiter, the reference image, a lane refusing the submit): jobs are credited at the window\'s job success rate and every pre-job ending counts as a failure. A place in the image-step waiting line is not an ending: queued_places counts the places given, the request sent on the person\'s turn is the one counted, and a place left without a turn (Cancel, or the page stopped checking in) counts as a failure at the reference step.',
 });
 
 // The platform-wide end-to-end Forge rate, shown beside the per-lane job rates
@@ -740,6 +740,7 @@ export function endToEndBlock(preJob) {
 		accepted: day.accepted,
 		jobs_created: day.jobs_created,
 		failed_before_job: day.failed_before_job,
+		queued_places: day.queued_places ?? 0,
 		end_to_end_success_pct: pct(day.end_to_end_success_rate),
 		job_success_pct: pct(day.lane_success_rate),
 	};

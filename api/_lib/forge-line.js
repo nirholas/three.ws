@@ -30,6 +30,7 @@
 // one attempt at a time per instance), never an unbounded free-for-all.
 
 import { getRedis } from './redis.js';
+import { recordSubmitOutcome } from './forge-events.js';
 
 const redis = getRedis();
 
@@ -87,13 +88,15 @@ function memoryStore() {
 		kind: 'memory',
 		async prune(name, now) {
 			const l = at(name);
+			let removed = 0;
 			for (const [id, exp] of l.exp) {
 				if (exp < now) {
 					l.exp.delete(id);
-					l.q.delete(id);
+					if (l.q.delete(id)) removed++;
 				}
 			}
 			if (l.lock && l.lock.until < now) l.lock = null;
+			return removed;
 		},
 		async place(name, id) {
 			const l = at(name);
@@ -114,8 +117,8 @@ function memoryStore() {
 		},
 		async remove(name, id) {
 			const l = at(name);
-			l.q.delete(id);
 			l.exp.delete(id);
+			return l.q.delete(id) ? 1 : 0;
 		},
 		async getUntil(name) {
 			return at(name).until;
@@ -164,12 +167,15 @@ function redisStore(r) {
 	const keep = (key) => r.expire(key, KEY_TTL_S);
 	return {
 		kind: 'redis',
+		// Returns how many places this call removed. ZREM counts only members it
+		// actually deleted, so when several instances prune the same stale place
+		// at once exactly one of them sees it go.
 		async prune(name, now) {
 			const stale = await r.zrange(k(name, 'exp'), 0, now - 1, { byScore: true });
-			if (Array.isArray(stale) && stale.length) {
-				await r.zrem(k(name, 'q'), ...stale);
-				await r.zrem(k(name, 'exp'), ...stale);
-			}
+			if (!Array.isArray(stale) || !stale.length) return 0;
+			const removed = Number(await r.zrem(k(name, 'q'), ...stale)) || 0;
+			await r.zrem(k(name, 'exp'), ...stale);
+			return removed;
 		},
 		async place(name, id) {
 			const rank = await r.zrank(k(name, 'q'), id);
@@ -190,8 +196,9 @@ function redisStore(r) {
 			await r.zadd(k(name, 'exp'), { score: expiresAt, member: id });
 		},
 		async remove(name, id) {
-			await r.zrem(k(name, 'q'), id);
+			const removed = Number(await r.zrem(k(name, 'q'), id)) || 0;
 			await r.zrem(k(name, 'exp'), id);
+			return removed;
 		},
 		async getUntil(name) {
 			return Number(await r.get(k(name, 'until'))) || 0;
@@ -260,6 +267,25 @@ async function withStore(fn) {
 // between cases so one case's stated wait never queues the next one's submit.
 export function resetMemoryLine() {
 	memory = memoryStore();
+}
+
+// ── Walk-aways ──────────────────────────────────────────────────────────────
+// A place is not counted when it is given (forge-prejob.js classifies the
+// queued 429 as 'queued'): the POST the person sends on their turn is the
+// request the end-to-end rate counts. A place that ends without a turn would
+// then be counted nowhere, so it is counted here, where it ends, as an ending
+// before a job at the reference step: 'line_expired' when its holder stopped
+// checking in, 'line_left' when they pressed Cancel. Only the call that
+// actually removed the place records it, so it is counted once fleet-wide.
+async function recordWalkAways(count, cause) {
+	for (let i = 0; i < count; i++) {
+		await recordSubmitOutcome({ outcome: 'failed', stage: 'reference', cause });
+	}
+}
+
+async function pruneLine(s, name, now) {
+	const removed = Number(await s.prune(name, now)) || 0;
+	if (removed > 0) await recordWalkAways(removed, 'line_expired');
 }
 
 // ── Measurement ─────────────────────────────────────────────────────────────
@@ -331,7 +357,7 @@ function fullDecision({ depth, intervalMs, until, now, limits }) {
 // Is anyone waiting, or has a provider stated a wait that has not passed?
 export async function lineSnapshot(name, { now = Date.now() } = {}) {
 	return withStore(async (s) => {
-		await s.prune(name, now);
+		await pruneLine(s, name, now);
 		const [depth, until] = await Promise.all([s.depth(name), s.getUntil(name)]);
 		return { depth, saturatedUntil: until, active: depth > 0 || until > now };
 	});
@@ -345,7 +371,7 @@ export async function lineSnapshot(name, { now = Date.now() } = {}) {
 // line.
 export async function lineRate(name, { now = Date.now(), limits = LINE_LIMITS } = {}) {
 	return withStore(async (s) => {
-		await s.prune(name, now);
+		await pruneLine(s, name, now);
 		const [depth, until, served, statedWaitMs] = await Promise.all([
 			s.depth(name),
 			s.getUntil(name),
@@ -368,7 +394,7 @@ export async function lineRate(name, { now = Date.now(), limits = LINE_LIMITS } 
 //   { action: 'full', retryAfterSeconds }
 export async function admitToLine(name, identity, { now = Date.now(), limits = LINE_LIMITS } = {}) {
 	return withStore(async (s) => {
-		await s.prune(name, now);
+		await pruneLine(s, name, now);
 		const [depth, until] = await Promise.all([s.depth(name), s.getUntil(name)]);
 		let place = await s.place(name, identity);
 		if (!place && depth === 0 && until <= now) return { action: 'proceed', inLine: false };
@@ -408,7 +434,7 @@ export async function lineThrottled(
 ) {
 	const waitMs = Math.max(1, Number(retryAfterSeconds) || 0) * 1000;
 	return withStore(async (s) => {
-		await s.prune(name, now);
+		await pruneLine(s, name, now);
 		await s.raiseUntil(name, now + waitMs);
 		await s.setStatedWait(name, waitMs, now);
 		await s.unlock(name, identity);
@@ -446,8 +472,22 @@ export async function lineServed(name, identity, { now = Date.now() } = {}) {
 	});
 }
 
-// `identity` gives up its place (left the page, or its request ended another way).
+// `identity` gives up its place by pressing Cancel (DELETE /api/forge?line=1).
+// A waiting place that ends this way is a walk-away and is counted once. The
+// head whose turn is running is not: its request is still in flight, and the
+// submit observer counts it when it ends.
 export async function lineLeave(name, identity) {
+	return withStore(async (s) => {
+		const turnRunning = (await s.lockHolder(name, Date.now())) === identity;
+		const removed = await s.remove(name, identity);
+		await s.unlock(name, identity);
+		if (removed && !turnRunning) await recordWalkAways(1, 'line_left');
+	});
+}
+
+// The place of a request that ended another way: its own response is counted by
+// the submit observer, so freeing the place records nothing.
+async function lineRelease(name, identity) {
 	return withStore(async (s) => {
 		await s.remove(name, identity);
 		await s.unlock(name, identity);
@@ -457,7 +497,7 @@ export async function lineLeave(name, identity) {
 // A check-in from someone waiting: refreshes their place and says where they are.
 export async function lineStatus(name, identity, { now = Date.now(), limits = LINE_LIMITS } = {}) {
 	return withStore(async (s) => {
-		await s.prune(name, now);
+		await pruneLine(s, name, now);
 		const place = await s.place(name, identity);
 		const until = await s.getUntil(name);
 		if (!place) {
@@ -634,7 +674,7 @@ export async function referenceThrottled(line, retryAfterSeconds) {
 export async function releaseLinePlace(line) {
 	if (line.inLine && !line.served) {
 		line.inLine = false;
-		await lineLeave(REFERENCE_LINE, line.identity);
+		await lineRelease(REFERENCE_LINE, line.identity);
 	}
 }
 

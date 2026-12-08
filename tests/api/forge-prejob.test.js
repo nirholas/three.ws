@@ -199,6 +199,26 @@ describe('classifySubmitExit: what is not a pre-job ending', () => {
 		).toEqual({ outcome: 'delivered' });
 	});
 
+	// Forge hardening 78. A place in the waiting line is not an ending: the
+	// person still holds a place, and the POST they send on their turn is the
+	// request that gets counted. Scoring the place as a pre-job failure counted
+	// one person who waited and got a model as two accepted requests and one
+	// failure, and on 2026-12-08 made forge_queued the top "failure" cause.
+	it('a place in the waiting line is queued, not a pre-job failure', () => {
+		const place = { error: 'forge_queued', queued: true, position: 3, retry_after: 15 };
+		expect(classifySubmitExit({ status: 429, body: place, trace: trace() })).toEqual({ outcome: 'queued' });
+		// The head's turn refused by the rung with a stated wait keeps the place.
+		expect(
+			classifySubmitExit({ status: 429, body: { ...place, position: 1 }, trace: trace({ stage: 'reference', error: { message: 'pollinations 429' } }) }),
+		).toEqual({ outcome: 'queued' });
+	});
+
+	it('a full line is still a person turned away', () => {
+		expect(
+			classifySubmitExit({ status: 503, body: { error: 'forge_full', queued: false, retry_after: 900 }, trace: trace() }),
+		).toMatchObject({ outcome: 'failed', cause: 'forge_full', retryAfterS: 900 });
+	});
+
 	it('an idempotent replay and an in-progress duplicate are not counted again', () => {
 		expect(classifySubmitExit({ status: 200, body: { job_id: 'j1' }, replayed: true })).toEqual({ outcome: 'replay' });
 		expect(classifySubmitExit({ status: 409, body: { error: 'idempotency_in_progress' } })).toEqual({ outcome: 'duplicate' });
