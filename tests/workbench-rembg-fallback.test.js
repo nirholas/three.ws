@@ -2,7 +2,9 @@
 // /api/forge-rembg) is an improvement to the photo, never a gate on the model.
 // When the removal service is unconfigured, down, refuses the photo's mask or
 // runs slow, the run carries on with the original photo, says so on the node,
-// and still reaches Generate within a bounded wait.
+// and still reaches Generate within a bounded wait. The step reports state
+// 'fallback' (not 'skipped', which the run log strikes through for nodes that
+// are switched off) so the reason stays readable.
 //
 // Only the network boundary (fetch) is stubbed; the runner and the API client
 // are the real modules.
@@ -83,7 +85,7 @@ describe('Workbench background removal never dead-ends a generation', () => {
 		const { out, rembgStep } = await run();
 		expect(generated).toHaveLength(1);
 		expect(generated[0].image_urls).toEqual([PHOTO]);
-		expect(rembgStep.state).toBe('skipped');
+		expect(rembgStep.state).toBe('fallback');
 		expect(rembgStep.text).toMatch(/original photo/i);
 		expect(out.glbUrl).toBe(GLB);
 	});
@@ -96,7 +98,7 @@ describe('Workbench background removal never dead-ends a generation', () => {
 		});
 		const { out, rembgStep } = await run();
 		expect(generated[0].image_urls).toEqual([PHOTO]);
-		expect(rembgStep.state).toBe('skipped');
+		expect(rembgStep.state).toBe('fallback');
 		expect(rembgStep.text).toMatch(/no subject/);
 		expect(out.glbUrl).toBe(GLB);
 	});
@@ -110,7 +112,7 @@ describe('Workbench background removal never dead-ends a generation', () => {
 		});
 		const { rembgStep } = await run();
 		expect(generated[0].image_urls).toEqual([PHOTO]);
-		expect(rembgStep.state).toBe('skipped');
+		expect(rembgStep.state).toBe('fallback');
 	});
 
 	it('stops waiting on a slow or cold removal within the bound, then generates from the original', async () => {
@@ -125,7 +127,7 @@ describe('Workbench background removal never dead-ends a generation', () => {
 		const { out, rembgStep } = await pending;
 		expect(performance.now() - started).toBeLessThanOrEqual(REMBG_MAX_WAIT_MS + 5_000);
 		expect(generated[0].image_urls).toEqual([PHOTO]);
-		expect(rembgStep.state).toBe('skipped');
+		expect(rembgStep.state).toBe('fallback');
 		expect(rembgStep.text).toMatch(/too long/i);
 		expect(out.glbUrl).toBe(GLB);
 	});

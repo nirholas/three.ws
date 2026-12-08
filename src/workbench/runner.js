@@ -52,7 +52,7 @@ function removalSkipReason(err) {
  * @param {object} ctx.viewport   mountViewport() handle
  * @param {{url?:string, prompt?:string}} ctx.source
  * @param {AbortSignal} ctx.signal
- * @param {(e:{nodeId:string,state:'active'|'done'|'error'|'skipped',text:string})=>void} ctx.onStep
+ * @param {(e:{nodeId:string,state:'active'|'done'|'error'|'skipped'|'fallback',text:string})=>void} ctx.onStep
  * @returns {Promise<{ glbUrl: string|null, backend: string|null, tier: string|null }>}
  */
 export async function runWorkflow(flow, { viewport, source, signal, onStep }) {
@@ -109,7 +109,7 @@ export async function runWorkflow(flow, { viewport, source, signal, onStep }) {
 					// Removal improves the photo; it never gates the model. The 3D lane
 					// separates the subject itself, so go on with the original.
 					if (err.kind === 'cancelled' || signal?.aborted) throw err;
-					step(node, 'skipped', `Remove Background: ${removalSkipReason(err)}, so the original photo goes to Generate`);
+					step(node, 'fallback', `Remove Background: ${removalSkipReason(err)}, so the original photo goes to Generate`);
 					continue;
 				}
 				image = { url: out.result_url };

@@ -631,7 +631,7 @@ async function generate() {
 					li.dataset.state = state;
 					li.textContent = label;
 				}
-				if (state === 'done' || state === 'skipped') {
+				if (state === 'done' || state === 'skipped' || state === 'fallback') {
 					finished += 1;
 					progress.style.width = `${Math.round((finished / total) * 100)}%`;
 				}

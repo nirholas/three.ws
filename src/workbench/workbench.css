@@ -995,6 +995,8 @@ textarea.wb-input { height: auto; min-height: 64px; padding: 7px 8px; resize: ve
 .wb-flow-warning p { margin: 0; color: var(--wb-ink-dim); line-height: 1.45; }
 .wb-run-log li[data-state='pending'] { opacity: 0.6; }
 .wb-run-log li[data-state='skipped'] { opacity: 0.45; text-decoration: line-through; }
+.wb-run-log li[data-state='fallback'] { color: var(--wb-warn); }
+.wb-run-log li[data-state='fallback']::before { background: var(--wb-warn); }
 .wb-toast[data-leaving='true'] { opacity: 0; transform: translateY(6px); transition: opacity var(--duration-base), transform var(--duration-base); }
 .wb-toast .wb-toast-x { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--wb-ink-faint); border-radius: 4px; }
 .wb-toast .wb-toast-x:hover { color: var(--wb-ink); background: var(--wb-line-soft); text-decoration: none; }
