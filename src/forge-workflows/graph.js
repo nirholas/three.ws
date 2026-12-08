@@ -387,7 +387,7 @@ export function preflight(workflow, types, ctx = {}) {
 			push({
 				key: `${n.id}:tool-unavailable`,
 				nodeId: n.id,
-				message: `${label(n)} cannot run on three.ws right now: the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
+				message: `${label(n)}: this step cannot run on three.ws right now, because the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
 			});
 		}
 		for (const message of def.validate ? def.validate(n, ctx) || [] : []) {

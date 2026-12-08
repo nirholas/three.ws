@@ -190,6 +190,9 @@ describe('preflight', () => {
 			expect(blocking.map((i) => i.nodeId), step).toEqual(['s']);
 			expect(blocking[0].message, step).toMatch(/cannot run on three\.ws right now/);
 			expect(blocking[0].message, step).toMatch(/Remove this step/);
+			// The node card drops the "Label: " prefix (editor.js paintIssues), so the
+			// part it keeps must still say the step cannot run.
+			expect(blocking[0].message.replace(/^[^:]+:\s*/, ''), step).toMatch(/^this step cannot run on three\.ws right now/);
 		}
 		// An available tool, an unknown tool and a catalog that did not load all stay runnable.
 		expect(blockingIssues(preflight(chain('rig'), T, { catalog: { backends: [], tools: { rig: { available: true } } } }))).toEqual([]);
