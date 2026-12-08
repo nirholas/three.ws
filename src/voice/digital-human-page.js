@@ -55,10 +55,12 @@ const PERSONA =
 	'You are talking out loud with a visitor, so answer in one to three short spoken sentences. No markdown, no lists, no emoji, no URLs. ' +
 	'If asked how you work: the visitor speech is transcribed by NVIDIA Riva ASR, a language model writes your reply, each sentence is voiced by Magpie while the next is still being written, and Audio2Face turns that audio into ARKit blendshapes on this avatar in real time.';
 
+// needsFace: only said while the face lane is on Audio2Face, so the kiosk never
+// claims an animation the visitor is not seeing.
 const ATTRACT_LINES = [
-	'Hi there! Hold the button and ask me anything.',
-	'My face is animated live by NVIDIA Audio2Face, straight from my voice. Come say hello.',
-	'Press and hold to talk. I will answer out loud, in real time.',
+	{ text: 'Hi there! Hold the button and ask me anything.' },
+	{ text: 'My face is animated live by NVIDIA Audio2Face, straight from my voice. Come say hello.', needsFace: true },
+	{ text: 'Press and hold to talk. I will answer out loud, in real time.' },
 ];
 const KIOSK_ATTRACT_AFTER_MS = 30_000;
 const KIOSK_ATTRACT_EVERY_MS = 45_000;
@@ -976,11 +978,14 @@ function markActive() {
 }
 
 async function attract() {
-	const line = ATTRACT_LINES[attractIndex++ % ATTRACT_LINES.length];
+	const faceLive = laneEls.face?.el.dataset.state === 'ok';
+	const lines = ATTRACT_LINES.filter((l) => faceLive || !l.needsFace);
+	const line = lines[attractIndex++ % lines.length].text;
 	attracting = true;
 	lastAttract = performance.now();
 	const player = audio();
 	captionEl.textContent = line;
+	console.info('[kiosk] attract:', line);
 	try {
 		const cached = attractCache.get(line);
 		if (cached) {
@@ -1127,9 +1132,39 @@ else {
 	settleIdle();
 }
 
-// The booth clip recorder and the kiosk soak drive the page through this.
+// A booth teaser: the avatar canvas and the voice it plays, nothing else on the
+// page (no panels, no cursor), as a WebM the recorder script saves to disk.
+async function recordClip({ seconds = 15, fps = 30, videoBitsPerSecond = 5_000_000 } = {}) {
+	const player = audio();
+	const tap = ctx.createMediaStreamDestination();
+	player.out.connect(tap);
+	const stream = new MediaStream([
+		...renderer.domElement.captureStream(fps).getVideoTracks(),
+		...tap.stream.getAudioTracks(),
+	]);
+	const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(
+		(t) => MediaRecorder.isTypeSupported(t),
+	);
+	const rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
+	const chunks = [];
+	rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+	const stopped = new Promise((resolve) => {
+		rec.onstop = resolve;
+	});
+	rec.start(1000);
+	await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+	rec.stop();
+	await stopped;
+	player.out.disconnect(tap);
+	for (const t of stream.getTracks()) t.stop();
+	return new Blob(chunks, { type: mimeType });
+}
+
+// The booth clip recorder and the kiosk soak (scripts/digital-human-booth.mjs)
+// drive the page through this.
 window.__digitalHuman = {
 	converse,
+	recordClip,
 	say: (line) => converse({ say: line, t0: performance.now() }),
 	state: () => ({
 		avatarReady,
