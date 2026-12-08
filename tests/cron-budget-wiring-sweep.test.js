@@ -28,7 +28,6 @@ const FILES = [
 	'api/cron/fact-check-benchmark.js',
 	'api/cron/avaturn-seed-cron.js',
 	'api/cron/strategy-fanout.js',
-	'api/cron/gmgn-seed.js',
 	'api/cron/recompute-reputation.js',
 	'api/cron/smart-money-graph.js',
 	'api/cron/sketchfab-showcase.js',

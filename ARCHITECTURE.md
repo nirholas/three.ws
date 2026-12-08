@@ -662,7 +662,6 @@ empty `200`, which would read as "no such service exists".
 | `strategy-fanout` | frequent | Strategy execution loop |
 | `reflect-sweep` | daily | LLM reflection synthesis for agents |
 | `intel-learn` | frequent | Coin intel classifier learning pass |
-| `gmgn-seed` | hourly | GMGN smart-money data seeding |
 | `radar-watchlist` | frequent | Pre-launch radar watchlist update |
 | `recompute-reputation` | daily | Wallet reputation recalculation (file is `recompute-reputation.js`, not `reputation-recompute`) |
 | `avaturn-seed-cron` | daily | Avaturn avatar seeding |
@@ -2902,7 +2901,7 @@ CREATE2-deterministic, so `IdentityRegistry` + `ReputationRegistry` share one ad
 
 | Domain | Crons (path → schedule) |
 |--------|--------------------------|
-| **Oracle / Intel** | `oracle-score` `*/2m` · `oracle-digest` `daily 08:00` · `intel-learn` `*/15m` · `reflect-sweep` `*/30m` · `pulse-tick` `*/2m` (circulation engine) · `coin-intel-observe` `*/2m` (PumpPortal firehose, write-preflight) · `gmgn-seed` `daily 03:00` · `pumpfun-signals` `*/15m` · `reconcile-decisions` `*/10m` |
+| **Oracle / Intel** | `oracle-score` `*/2m` · `oracle-digest` `daily 08:00` · `intel-learn` `*/15m` · `reflect-sweep` `*/30m` · `pulse-tick` `*/2m` (circulation engine) · `coin-intel-observe` `*/2m` (PumpPortal firehose, write-preflight) · `pumpfun-signals` `*/15m` · `reconcile-decisions` `*/10m` |
 | **x402 economy** | `x402-autonomous-loop` `*/5m` (autonomous-registry: volume engine, ring-rebalance, QA, health, oracle, daily revenue-reconciliation) · `x402-seed-cron` `*/1m` (60 real USDC micropayments/tick) · `payment-session-sweep` `*/5m` (expire + refund spend sessions) |
 | **Coin launcher** | `launcher-tick` `*/1m` (autonomous mint, SOL-capped, write-preflight) · `launcher-claimer` `*/5m` (creator-fee auto-claim) · `solana-autodeploy` `*/10m` (mint undeployed agents as Metaplex Core + Agent Registry) |
 | **Pump.fun** | `pumpfun-monitor` `*/3m` · `pumpfun-graduations-sync` `*/2m` · `pump-agent-stats` `*/10m` · `run-buyback` `hourly` · `run-distribute-payments` `:30 hourly` · `run-coin-cycle` / `run-coin-payouts` (closed, no-op) · `cosmetic-splits-sweep` `:15 hourly` |

@@ -68,7 +68,7 @@ const PROBES = [
 // Every cron's staleness window is DERIVED from the schedule it actually runs
 // on (vercel.json `crons`, the same array Cloud Scheduler is seeded from), never
 // hand-set. Hand-set windows drift the moment a schedule changes, and three of
-// them had: oracle-digest (daily 08:00) and gmgn-seed (daily 03:00) carried a
+// them had: oracle-digest (daily 08:00) and gmgn-seed (daily 03:00, since removed) carried a
 // 70-minute window and dead-man-switch (daily 05:00) a 15-minute one, so all
 // three read as failing for ~23 hours of every day and /api/ops/health could
 // never answer ok:true. A board that is always red is a board nobody reads.
@@ -141,7 +141,6 @@ export const CRONS = [
 	{ id: 'mirror-fanout', label: 'Mirror fanout' },
 	{ id: 'signal-fanout', label: 'Signal fanout' },
 	{ id: 'strategy-fanout', label: 'Strategy fanout' },
-	{ id: 'gmgn-seed', label: 'GMGN seed' },
 	{ id: 'intel-learn', label: 'Intel learn' },
 	{ id: 'wallet-intents', label: 'Wallet intents' },
 	{ id: 'auto-rig-sweep', label: 'Auto rig sweep' },
