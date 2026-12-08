@@ -1,6 +1,8 @@
 # Forge hardening 82: Stop our own scheduled jobs from using the capacity real users are waiting for
 
-**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/incomplete/182-forge-hardening-82-background-jobs-must-not-starve-users.md`.
+**Status (2026-12-08):** agent work done and committed; only owner steps remain. Background Forge jobs now ask one shared budget before they spend (`api/_lib/forge-background-budget.js`), yield to people, honor stated waits and the last image rung, switch off with `FORGE_BACKGROUND=off`, show as on, off or yielding in `/api/forge/health`, and no longer count in the protected-lane success numbers; the seed crons run every five minutes (d32ba3f90d, cb00268266, 8b1b9af73e, 336de8b123, 212035d676, b0d2f77db9). The owner pushes and deploys, then logs gcloud in so an agent can measure the stats effect: row 100 of `prompts/finish/_context/production-100-OWNER-ACTIONS.md`.
+
+**How to run:** paste this entire file into a fresh Claude Code chat opened in the three.ws repository and send it. Nothing else is needed. This order depends on no other order: every fact, command and rule it needs is in this file. It is safe to run on its own, in any order, and at the same time as every other `forge-hardening` order. Its path in the repo is `prompts/awaiting-owner/182-forge-hardening-82-background-jobs-must-not-starve-users.md`.
 
 **Priority:** P0. **Area:** operations: scheduled jobs that share Forge's capacity. **Dev port:** 4182. **Written:** 2026-11-26, from live production testing of Forge that day. Status claims rot, which is why Step 0 re-measures before you change anything.
 

@@ -24,7 +24,7 @@ A Forge lane that is measurably working is never switched, reordered, re-tuned, 
 - [101](../../archive/101-forge-hardening-01-reference-step-stated-wait.md): Stop asking the image provider twice when it has just said how long to wait.
 - [102](../102-forge-hardening-02-throttle-honesty-on-page.md): Tell the user the truth when a provider is busy, instead of "Generation limit reached".
 - [103](../103-forge-hardening-03-image-ladder-outage-contract.md): Make the text-to-image ladder fail fast, fall through correctly and recover on its own.
-- [182](../../incomplete/182-forge-hardening-82-background-jobs-must-not-starve-users.md): Stop our own scheduled jobs from using the capacity real users are waiting for.
+- [182](../../awaiting-owner/182-forge-hardening-82-background-jobs-must-not-starve-users.md): Stop our own scheduled jobs from using the capacity real users are waiting for.
 - [177](../../awaiting-owner/177-forge-hardening-77-nvidia-catalog-reply-readiness.md): Verify every claim behind the NVIDIA catalog listing, and draft the reply for the owner to send.
 - [105](../../awaiting-owner/105-forge-hardening-05-live-walkthrough-script.md): Build the one command that proves Forge works end to end, as a real user.
 - [106](../106-forge-hardening-06-protected-lane-contract-tests.md): Pin the working lane with tests so nobody can move it by accident.
@@ -75,7 +75,7 @@ Each agent stops at the CLAUDE.md gates and reports. These are yours:
 | [168](../168-forge-hardening-68-ownership-and-token-security.md) | security: who may do what | Make sure one user can never see, change or spend another user's Forge work | 0 |
 | [169](../../awaiting-owner/169-forge-hardening-69-content-safety-and-takedown.md) | safety: what Forge will make and how it is removed | Make sure Forge refuses what it must, and that removal requests actually remove | 0 |
 | [177](../../awaiting-owner/177-forge-hardening-77-nvidia-catalog-reply-readiness.md) | the reply to NVIDIA | Verify every claim behind the NVIDIA catalog listing, and draft the reply for the owner to send | 1 |
-| [182](../../incomplete/182-forge-hardening-82-background-jobs-must-not-starve-users.md) | operations: scheduled jobs that share Forge's capacity | Stop our own scheduled jobs from using the capacity real users are waiting for | 0 |
+| [182](../../awaiting-owner/182-forge-hardening-82-background-jobs-must-not-starve-users.md) | operations: scheduled jobs that share Forge's capacity | Stop our own scheduled jobs from using the capacity real users are waiting for | 0 |
 | [184](../../archive/184-forge-hardening-84-undeployed-fixes-and-deploy-readiness.md) | operations: what is fixed in code but not live | Find out exactly which Forge fixes are not live yet, and make the deploy a single safe command for the owner | 0 |
 
 ### P1: every feature works, with fallbacks and tests (56)
