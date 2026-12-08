@@ -34,9 +34,9 @@
 // trades look like a pump.fun outage.
 
 import { cacheGet, cacheSet } from './cache.js';
-import { pumpCoinSearchUrl, pickPumpCoin } from './pump-coin-search.js';
+import { pumpCoinSearchUrl, pickPumpCoin, pumpListingUrl, pumpLiveBoardUrl, pumpLaunchRows } from './pump-coin-search.js';
 
-export { pumpCoinSearchUrl, pickPumpCoin, pumpSearchUrl, solanaSearchRows, pumpCreatorCoinsUrl, collectCreatorCoins } from './pump-coin-search.js';
+export { pumpCoinSearchUrl, pickPumpCoin, pumpSearchUrl, solanaSearchRows, pumpCreatorCoinsUrl, collectCreatorCoins, pumpListingUrl, pumpLiveBoardUrl, pumpLaunchRows } from './pump-coin-search.js';
 
 export const PUMP_FRONTEND_BASE =
 	process.env.PUMP_FRONTEND_BASE || 'https://frontend-api-v3.pump.fun';
@@ -183,14 +183,17 @@ export async function fetchPumpTrades(mint, { limit = 100 } = {}) {
 	});
 }
 
-/** Pull the coin array out of either accepted frontend-api envelope. */
-function coinsFrom(body) {
-	const coins = Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : [];
-	return coins.filter((c) => c && typeof c.mint === 'string' && c.mint.length >= 32);
-}
+const marketCap = (c) => (Number.isFinite(c?.usd_market_cap) ? c.usd_market_cap : -1);
 
 /**
  * The pump.fun market-cap board, shared across callers for BOARD_TTL_S.
+ *
+ * pump.fun retired the board route (GET /coins?sort=market_cap answers 404
+ * "Cannot GET /coins" since 2026-12-08), so the board is assembled from the two
+ * listings that still answer: the live board (/coins/currently-live, a few
+ * dozen coins) and the recently traded pump.fun launches from the search route,
+ * deduplicated (the live row wins) and ranked by USD market cap. Either half
+ * alone still makes a board; only both failing is an outage.
  *
  * @param {{ limit?: number, timeoutMs?: number }} [opts]
  * @returns {Promise<{ rows: Array<object>, stale: boolean }|null>} raw coin rows,
@@ -204,14 +207,16 @@ export async function fetchPumpBoard({ limit = 20, timeoutMs } = {}) {
 		lkgKey: `pump:feed:board:lkg:${rows}`,
 		lkgTtlSeconds: BOARD_LKG_TTL_S,
 		fetchRows: async () => {
-			const url = new URL('/coins', PUMP_FRONTEND_BASE);
-			url.searchParams.set('offset', '0');
-			url.searchParams.set('limit', String(rows));
-			url.searchParams.set('sort', 'market_cap');
-			url.searchParams.set('order', 'DESC');
-			url.searchParams.set('includeNsfw', 'false');
-			const { ok, body } = await pumpFetchJson(url.toString(), { timeoutMs });
-			return ok ? coinsFrom(body) : null;
+			const [live, recent] = await Promise.all([
+				pumpFetchJson(pumpLiveBoardUrl(), { timeoutMs }),
+				pumpFetchJson(pumpListingUrl({ sort: 'last_trade_timestamp', limit: 100 }), { timeoutMs }),
+			]);
+			if (!live.ok && !recent.ok) return null;
+			const byMint = new Map();
+			for (const r of [live, recent]) {
+				for (const c of (r.ok && pumpLaunchRows(r.body)) || []) if (!byMint.has(c.mint)) byMint.set(c.mint, c);
+			}
+			return [...byMint.values()].sort((a, b) => marketCap(b) - marketCap(a)).slice(0, rows);
 		},
 	});
 }

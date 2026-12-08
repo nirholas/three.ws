@@ -26,6 +26,45 @@ export function pumpSearchUrl(term, limit = 30) {
 	return url.toString();
 }
 
+/**
+ * The listing pump.fun's search route serves with an empty term, in `sort`
+ * order (newest first). GET /coins, the old listing route, answers 404 "Cannot
+ * GET /coins" since 2026-12-08. With no term the route honours
+ * sort=created_timestamp (newest launches) and sort=last_trade_timestamp
+ * (recently traded) but not a market-cap sort, and it lists every chain, so
+ * callers keep solanaSearchRows() of it.
+ */
+export function pumpListingUrl({ sort, limit = 50 }) {
+	const url = new URL(pumpSearchUrl('', Math.min(100, limit)));
+	url.searchParams.set('sort', String(sort));
+	url.searchParams.set('order', 'DESC');
+	url.searchParams.set('includeNsfw', 'false');
+	return url.toString();
+}
+
+/**
+ * pump.fun's live board: the Solana coins being traded and streamed right now,
+ * with market cap, price and 24h volume. It holds a few dozen rows at most and
+ * ignores `sort`; callers rank it themselves.
+ */
+export function pumpLiveBoardUrl() {
+	const url = new URL('/coins/currently-live', PUMP_SEARCH_BASE);
+	url.searchParams.set('offset', '0');
+	url.searchParams.set('limit', '50');
+	url.searchParams.set('includeNsfw', 'false');
+	return url.toString();
+}
+
+/**
+ * The pump.fun launches among solanaSearchRows(): the search route indexes every
+ * Solana token (other launchpads, listed assets), and stamps a pump.fun launch
+ * `program: "pump"`. A row without the field is the legacy pump.fun-only shape
+ * and kept. Returns null when the body is not a coin list.
+ */
+export function pumpLaunchRows(body) {
+	return solanaSearchRows(body)?.filter((c) => c.program === undefined || c.program === 'pump') ?? null;
+}
+
 /** The search URL that returns the coin record for `mint`. */
 export function pumpCoinSearchUrl(mint) {
 	return pumpSearchUrl(mint, 5);

@@ -11,9 +11,9 @@
 
 import { normalizeGatewayURL, resolveURI } from '../../src/ipfs.js';
 import { sql } from './db.js';
+import { fetchPumpBoard, pumpFetchJson, pumpListingUrl, pumpLaunchRows } from './pump-feed-fetch.js';
 
 const BIRDEYE_API_KEY = process.env.BIRDEYE_API_KEY;
-const PUMP_FRONTEND_BASE = 'https://frontend-api-v3.pump.fun';
 
 // Process-local cache. Trending shifts slowly; many tabs polling on nav into the
 // dashboard would otherwise hammer the upstreams. Warm-starts share this map.
@@ -96,29 +96,27 @@ async function fetchBirdeye(limit) {
 }
 
 // Fallback: pump.fun's public frontend feed (no API key). Mapped into the exact
-// same shape so every consumer keeps working. pump.fun doesn't expose a clean
-// per-token USD price here, so price_usd is left null rather than fabricated.
+// same shape so every consumer keeps working. price_usd is pump.fun's own quote
+// when the row carries one, and null otherwise rather than fabricated.
 //
 // `sort` picks the feed: 'market_cap' is the trending list, 'created_timestamp'
 // the newest launches. Both come back in the same slim shape, plus the creator
 // wallet and creation time the frontend feed carries for free (null when a row
 // lacks them), which the strategy runtime's token-age metric reads.
+//
+// pump.fun retired the GET /coins listing both feeds used to read (404 since
+// 2026-12-08). The trending list is the shared board (fetchPumpBoard: the live
+// board plus recently traded coins, ranked by market cap, cached across
+// instances); the newest launches come from the search route's listing sorted
+// by creation time, pump.fun launches on Solana only.
 async function fetchPumpFun(limit, sort = 'market_cap') {
-	const url = new URL('/coins', PUMP_FRONTEND_BASE);
-	url.searchParams.set('offset', '0');
-	url.searchParams.set('limit', String(limit));
-	url.searchParams.set('sort', sort);
-	url.searchParams.set('order', 'DESC');
-	url.searchParams.set('includeNsfw', 'false');
-	let upstream;
-	try {
-		upstream = await fetch(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
-	} catch {
-		return null;
+	let coins;
+	if (sort === 'market_cap') {
+		coins = (await fetchPumpBoard({ limit, timeoutMs: UPSTREAM_TIMEOUT_MS }))?.rows;
+	} else {
+		const { ok, body } = await pumpFetchJson(pumpListingUrl({ sort, limit: limit * 2 }), { timeoutMs: UPSTREAM_TIMEOUT_MS });
+		coins = ok ? pumpLaunchRows(body)?.slice(0, limit) : null;
 	}
-	if (!upstream.ok) return null;
-	const body = await upstream.json().catch(() => null);
-	const coins = Array.isArray(body) ? body : Array.isArray(body?.coins) ? body.coins : null;
 	if (!Array.isArray(coins)) return null;
 	const data = coins
 		.map((c, i) => ({
@@ -126,7 +124,7 @@ async function fetchPumpFun(limit, sort = 'market_cap') {
 			symbol: c.symbol || '?',
 			name: c.name || c.symbol || '',
 			logo: normalizeGatewayURL(c.image_uri || c.image || '') || null,
-			price_usd: null,
+			price_usd: Number.isFinite(c.price_usd) ? c.price_usd : null,
 			usd_market_cap: typeof c.usd_market_cap === 'number' ? c.usd_market_cap : null,
 			creator: typeof c.creator === 'string' && c.creator.length >= 32 ? c.creator : null,
 			created_at: typeof c.created_timestamp === 'number' ? c.created_timestamp : null,
