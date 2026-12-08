@@ -54,6 +54,7 @@ import { forgetPaidProof } from './shared/forge-paid-proofs.js';
 import { renderQuote, ensureKept } from './forge-keep.js';
 import { startForgeWallet, getConnectedWalletAddress } from './forge-wallet-lazy.js';
 import { generateForgePrompt } from './forge-prompt-gen.js';
+import { directorEnabled } from './forge-director-pref.js';
 import { createForgeTimeline } from './forge-timeline.js';
 import { createLaneTimings, describeRange, describeWait, announceFor, formatClock } from './forge-eta.js';
 import { createWaitClock } from './forge-wait-clock.js';
@@ -2265,7 +2266,8 @@ function composeJobBody({ prompt, imageUrls, skipValidation, payment, seed, prog
 			// and photoreal cues before it drives the reference image. Text-to-3D
 			// only — the director rewrites a prompt, and an image submission has
 			// none to rewrite.
-			: { prompt, aspect_ratio: aspectRatio, director: true, ...base };
+			// The page's art-director switch (src/forge-director-pref.js) turns it off.
+			: { prompt, aspect_ratio: aspectRatio, director: directorEnabled(), ...base };
 	// Match my photo (Pixal3D): tag each uploaded view with the slot it actually
 	// sits in (Front/Back/Left/Right → front/back/left/right), so a user who
 	// drag-reordered or skipped a slot still gets the label they placed the

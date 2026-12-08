@@ -6,6 +6,15 @@
 // shaped for the FLUX → TRELLIS pipeline (material, lighting and background cues
 // the reconstructor reads cleanly). It runs on the site's free-first LLM chain
 // via POST /api/forge-enhance, so it costs the visitor nothing and needs no key.
+// When no model can help, the endpoint's built-in rules still tighten the
+// prompt, and the note says which helper wrote it.
+//
+// The rewrite lands in the box, so the user reads and edits it before Generate
+// uses it, and Undo returns their original words until they Enhance again or
+// clear the box, even after they edited the rewrite. Next to it sits the
+// art-director switch (src/forge-director-pref.js): on, the server rewrites the
+// prompt into a brief before painting the reference image and the page shows
+// that brief after the run; off, Generate sends the user's exact words.
 //
 // Self-contained on purpose: it injects its own button into the existing
 // #prompt-tools toolbar and owns its styles, so it composes with the rest of the
@@ -13,6 +22,7 @@
 // forge-stylize.js and forge-optimize.js.
 
 import { requestEnhance } from './forge-enhance-request.js';
+import { directorEnabled, setDirectorEnabled } from './forge-director-pref.js';
 
 const prompt = document.getElementById('prompt');
 const tools = document.getElementById('prompt-tools');
@@ -40,7 +50,36 @@ if (prompt && tools) {
 	undo.className = 'ptool ptool--undo is-hidden';
 	undo.id = 'enhance-undo';
 	undo.textContent = 'Undo';
-	undo.title = 'Restore the prompt you wrote';
+	undo.title = 'Restore the prompt you wrote before Enhance';
+	undo.setAttribute('aria-label', 'Undo: restore the prompt you wrote before Enhance');
+
+	// The art-director switch. A real toggle button (aria-pressed), so keyboard
+	// and screen-reader users get it for free.
+	const director = document.createElement('button');
+	director.type = 'button';
+	director.className = 'ptool ptool--switch';
+	director.id = 'director-toggle';
+	director.innerHTML = `<span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span class="switch-label">Art director</span>`;
+	function paintDirector() {
+		const on = directorEnabled();
+		director.setAttribute('aria-pressed', String(on));
+		director.title = on
+			? 'Art director on: before painting the reference image, an AI tightens your prompt into a single-subject brief. You see what it used after the run. Click to send your exact words instead.'
+			: 'Art director off: Generate sends your exact words. Click to let an AI tighten them into a brief first.';
+		director.setAttribute('aria-label', on ? 'Art director: on' : 'Art director: off, your exact words are sent');
+	}
+	paintDirector();
+	director.addEventListener('click', () => {
+		const on = !directorEnabled();
+		setDirectorEnabled(on);
+		paintDirector();
+		showNote(
+			on
+				? 'Art director on: your prompt is tightened into a brief before the image is painted.'
+				: 'Art director off: Generate sends your exact words.',
+			'tip',
+		);
+	});
 
 	const note = document.createElement('p');
 	note.className = 'enhance-note is-hidden';
@@ -48,20 +87,22 @@ if (prompt && tools) {
 	note.setAttribute('role', 'status');
 	note.setAttribute('aria-live', 'polite');
 
-	// The page ships a hidden stand-in of the same size so the toolbar does not
-	// re-wrap when this button lands.
+	// The page ships hidden stand-ins of the same size so the toolbar does not
+	// re-wrap when these buttons land.
 	document.getElementById('enhance-skel')?.remove();
+	document.getElementById('director-skel')?.remove();
 
-	// Order: Surprise me → Enhance → Undo, then the rest of the toolbar.
+	// Order: Surprise me → Enhance → Undo → Art director, then the rest of the toolbar.
 	if (anchor && anchor.parentNode === tools) {
-		anchor.after(btn, undo);
+		anchor.after(btn, undo, director);
 	} else {
+		tools.prepend(director);
 		tools.prepend(undo);
 		tools.prepend(btn);
 	}
 	tools.after(note);
 
-	let prevPrompt = null; // the user's words before the last enhance, for Undo
+	let prevPrompt = null; // the user's words before the first enhance, for Undo
 	let busy = false;
 	let selfEdit = false; // true while WE write to the textarea, so the input
 	// listener below doesn't mistake our programmatic write for the user editing
@@ -130,7 +171,9 @@ if (prompt && tools) {
 				showNote(out.message, out.kind === 'unchanged' ? 'tip' : 'error');
 				return;
 			}
-			prevPrompt = raw;
+			// Enhancing a rewrite again keeps the ORIGINAL words for Undo: the
+			// user's own prompt is what Undo promises to bring back.
+			if (prevPrompt == null) prevPrompt = raw;
 			setPrompt(out.prompt, { flash: true });
 			undo.classList.remove('is-hidden');
 			showNote(out.message, 'strong');
@@ -149,11 +192,13 @@ if (prompt && tools) {
 		hideNote();
 	});
 
-	// Once the user edits the prompt by hand, the previous-words snapshot is stale
-	// — retire Undo so it can never restore something they didn't mean.
+	// Undo outlives hand edits to the rewrite: tweaking one word must not cost
+	// the user their original prompt. It retires only when there is nothing to
+	// restore: the box is cleared, or it already holds their original words.
 	prompt.addEventListener('input', () => {
-		if (selfEdit) return;
-		if (prevPrompt != null) {
+		if (selfEdit || prevPrompt == null) return;
+		const now = prompt.value.trim();
+		if (!now || now === prevPrompt) {
 			prevPrompt = null;
 			undo.classList.add('is-hidden');
 		}
@@ -188,6 +233,24 @@ function injectStyles() {
 		.ptool--ai.is-working { cursor: progress; }
 		.ptool--ai.is-working .enhance-spark { animation: enhance-spin 0.9s linear infinite; transform-origin: 50% 50%; }
 		.ptool--undo { color: var(--ink-dim); }
+		.ptool--undo:active, .ptool--ai:active, .ptool--switch:active { transform: translateY(1px); }
+		.ptool--switch .switch-track {
+			position: relative;
+			width: 22px; height: 12px;
+			border-radius: 999px;
+			background: var(--stroke-strong);
+			transition: background var(--duration-fast);
+			flex: none;
+		}
+		.ptool--switch .switch-knob {
+			position: absolute; top: 2px; left: 2px;
+			width: 8px; height: 8px; border-radius: 50%;
+			background: var(--ink);
+			transition: transform var(--duration-fast);
+		}
+		.ptool--switch[aria-pressed='true'] { color: var(--ink); }
+		.ptool--switch[aria-pressed='true'] .switch-track { background: var(--accent); }
+		.ptool--switch[aria-pressed='true'] .switch-knob { transform: translateX(10px); }
 		.enhance-note {
 			margin: var(--space-xs) 0 0;
 			font-size: var(--text-xs);
@@ -229,6 +292,7 @@ function injectStyles() {
 		}
 		@media (prefers-reduced-motion: reduce) {
 			.ptool--ai.is-working .enhance-spark,
+			.ptool--switch .switch-knob,
 			#prompt.is-enhancing,
 			#prompt.enhance-flash { animation: none; }
 		}

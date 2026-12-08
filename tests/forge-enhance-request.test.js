@@ -29,9 +29,27 @@ describe('requestEnhance', () => {
 		expect(out.message).toMatch(/unavailable/i);
 	});
 
-	it('defaults to a bounded timeout', () => {
-		expect(ENHANCE_TIMEOUT_MS).toBeGreaterThan(10_000);
-		expect(ENHANCE_TIMEOUT_MS).toBeLessThanOrEqual(20_000);
+	it('defaults to a bounded timeout a little past the server 6 s budget', () => {
+		expect(ENHANCE_TIMEOUT_MS).toBeGreaterThan(6_000);
+		expect(ENHANCE_TIMEOUT_MS).toBeLessThanOrEqual(10_000);
+	});
+
+	it('a built-in rewrite (every model failed) is still a rewrite, and says which helper wrote it', async () => {
+		const next = 'a rocking chair, one single subject, centered and fully in frame, soft even studio lighting';
+		const fetchImpl = async () =>
+			json(200, { prompt: next, enhanced: true, builtin: true, provider: 'builtin', fallback_reason: 'llm_unavailable' });
+		const out = await requestEnhance('a rocking chair', { fetchImpl });
+		expect(out).toMatchObject({ kind: 'rewritten', prompt: next, builtin: true, provider: 'builtin' });
+		expect(out.message).toMatch(/built-in/i);
+		expect(out.message).toMatch(/undo/i);
+		expect(out.message).not.toMatch(/[\u2013\u2014]/);
+	});
+
+	it('an already detailed prompt (nothing to add) is reported as in good shape, not as a failure', async () => {
+		const fetchImpl = async () => json(200, { prompt: 'a rocking chair', enhanced: false, builtin: true, reason: 'already_detailed' });
+		const out = await requestEnhance('a rocking chair', { fetchImpl });
+		expect(out.kind).toBe('unchanged');
+		expect(out.message).toMatch(/good shape/i);
 	});
 
 	it('503 llm_unavailable says so in one sentence and keeps the prompt', async () => {

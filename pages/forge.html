@@ -4414,6 +4414,11 @@
 							<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 2.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9 1.9-5z" /></svg>
 							<span data-i18n="forge.ui.enhance">Enhance</span>
 						</button>
+						<!-- Hidden stand-in for the art-director switch forge-enhance.js injects next to Enhance (same reason as above). Its words are replaced by the real button, so they are not translated here. -->
+						<button type="button" class="ptool ptool--switch" id="director-skel" disabled tabindex="-1" aria-hidden="true" style="visibility: hidden" data-no-i18n>
+							<span style="display: inline-block; width: 22px; height: 12px" aria-hidden="true"></span>
+							<span>Art director</span>
+						</button>
 						<!-- Ships the exact message grade('') writes for an empty prompt, so
 						     .prompt-tools is its settled height in the first frame. It used
 						     to ship empty at min-height:1.2em and grow when updateCoach()
