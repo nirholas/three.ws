@@ -41,7 +41,7 @@ Batches need an account; signed out, the drawer says so with a sign-in link befo
 | Node | Takes | Gives | Runs on | What it does |
 |---|---|---|---|---|
 | Image | | image | Your browser | The photo, or a text prompt. Always first. |
-| Remove Background | image | image | GPU worker (`/api/forge-rembg`) | Cuts the subject out with BiRefNet, ISNet or U2-Net before reconstruction. Skipped automatically for a text prompt. |
+| Remove Background | image | image | GPU worker (`/api/forge-rembg`) | Cuts the subject out with BiRefNet, ISNet or U2-Net before reconstruction. Skipped automatically for a text prompt. Never stops a run: when the service is unconfigured, down, rate limited, finds no subject, keeps the whole frame, or has not finished within 90 s (`REMBG_MAX_WAIT_MS`), the node says why and the original photo goes on to Generate Mesh. |
 | Generate Mesh | image | mesh | Forge GPU lanes (`/api/forge`) | Reconstructs a textured GLB. Always present. |
 | Restyle Materials | mesh | mesh | `/api/material-studio` | Rewrites the PBR materials from a plain-language look such as "polished gold". The server refuses to save a restyle that changed topology, UVs, skeleton, skin or animation clips. |
 | Remesh | mesh | mesh | `/api/forge-remesh` | Server-side reduction to triangles (in-process for a GLB, keeping UVs, materials, textures and rig) or retopology to quads or low poly on the GPU worker, at a target face count. |

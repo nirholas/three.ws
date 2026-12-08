@@ -8,7 +8,7 @@
 
 import { NODE_TYPES, validate } from './workflows.js';
 import { decimateScene, smoothScene } from './mesh-tools.js';
-import { WorkbenchError, generateMesh, removeBackground, remesh, restyle, rig, uploadGlb } from './api.js';
+import { REMBG_MAX_WAIT_MS, WorkbenchError, generateMesh, removeBackground, remesh, restyle, rig, uploadGlb } from './api.js';
 
 const STATUS_TEXT = {
 	queued: 'In line for a GPU',
@@ -35,6 +35,15 @@ export function generateBody(params, source) {
 		body.bbox = [bx, by, bz];
 	}
 	return body;
+}
+
+/** Why the Remove Background step was passed over, in a few words for its node. */
+function removalSkipReason(err) {
+	if (err.kind === 'timeout') return `took too long (over ${Math.round(REMBG_MAX_WAIT_MS / 1000)} s)`;
+	if (err.kind === 'unconfigured') return 'not available on this deployment';
+	if (err.kind === 'rate_limited') return 'tool limit reached';
+	if (err.kind === 'network') return 'no connection to the removal service';
+	return (err.message || 'failed').replace(/^Background removal failed: /, '').replace(/[.;]\s*$/, '');
 }
 
 /**
@@ -93,7 +102,16 @@ export async function runWorkflow(flow, { viewport, source, signal, onStep }) {
 					step(node, 'skipped', 'Remove Background: skipped for a text prompt');
 					continue;
 				}
-				const out = await removeBackground(image.url, p.model, { signal, onStatus: progress(node) });
+				let out;
+				try {
+					out = await removeBackground(image.url, p.model, { signal, onStatus: progress(node) });
+				} catch (err) {
+					// Removal improves the photo; it never gates the model. The 3D lane
+					// separates the subject itself, so go on with the original.
+					if (err.kind === 'cancelled' || signal?.aborted) throw err;
+					step(node, 'skipped', `Remove Background: ${removalSkipReason(err)}, so the original photo goes to Generate`);
+					continue;
+				}
 				image = { url: out.result_url };
 				break;
 			}

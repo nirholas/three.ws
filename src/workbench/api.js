@@ -10,6 +10,14 @@
 
 const POLL_INTERVAL_MS = 2500;
 const MAX_POLL_MS = 12 * 60 * 1000;
+/**
+ * How long the Remove Background step waits before going on with the original
+ * photo. Removal improves the input; it is never worth holding a generation
+ * for: a warm worker answers in 1 to 6 s (workers/rembg/README.md), so past
+ * this the service is cold or stuck, and the 3D lane separates the subject
+ * itself.
+ */
+export const REMBG_MAX_WAIT_MS = 90 * 1000;
 
 export class WorkbenchError extends Error {
 	constructor(message, { kind = 'failed', retryAfter = null, retryBackends = null, status = null } = {}) {
@@ -191,7 +199,7 @@ async function pollForge(jobId, { signal, onStatus }) {
 }
 
 /** Submit-then-poll for the GCP tool lanes that share the { job_id } → ?job= contract. */
-async function runToolJob(path, body, { signal, onStatus, label }) {
+async function runToolJob(path, body, { signal, onStatus, label, maxWaitMs = MAX_POLL_MS }) {
 	const { res, data } = await request(path, {
 		method: 'POST',
 		signal,
@@ -200,7 +208,7 @@ async function runToolJob(path, body, { signal, onStatus, label }) {
 	});
 	if (!res.ok || !data.job_id) throw toError(res, data, `${label} could not start.`);
 	onStatus?.({ status: 'queued', eta: data.eta_seconds });
-	const deadline = performance.now() + MAX_POLL_MS;
+	const deadline = performance.now() + maxWaitMs;
 	while (performance.now() < deadline) {
 		await sleep(POLL_INTERVAL_MS, signal);
 		const poll = await request(`${path}?job=${encodeURIComponent(data.job_id)}`, { signal, headers: baseHeaders() });
@@ -214,7 +222,7 @@ async function runToolJob(path, body, { signal, onStatus, label }) {
 }
 
 export function removeBackground(imageUrl, model, opts) {
-	return runToolJob('/api/forge-rembg', { image_url: imageUrl, model }, { ...opts, label: 'Background removal' });
+	return runToolJob('/api/forge-rembg', { image_url: imageUrl, model }, { ...opts, label: 'Background removal', maxWaitMs: REMBG_MAX_WAIT_MS });
 }
 
 export function remesh(meshUrl, { mode, targetFaces }, opts) {
