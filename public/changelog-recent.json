@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T13:41:33.317Z",
+	"generated_at": "2026-12-08T13:42:13.904Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -449,7 +449,7 @@
 			"date": "2026-12-08",
 			"type": "update",
 			"title": "Market boards, the team library and a handful of dead links work again",
-			"summary": "pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. A full sweep of every page's console found these.",
+			"summary": "pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. The screenshots in the Forge photo-check guide (/docs/forge-photo-prep) show again; the site had been holding them back with the internal benchmark files. A full sweep of every page's console found these.",
 			"link": "/pump-dashboard",
 			"tags": [
 				"fix"
