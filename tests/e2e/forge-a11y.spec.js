@@ -422,6 +422,35 @@ test.describe('Forge, layout and motion', () => {
 		).toEqual([]);
 	});
 
+	test('the empty state on a narrow screen has no serious or critical axe findings, and Generate pins once composing starts', async ({
+		browser,
+	}) => {
+		// Measured on 2026-12-08 at 400x860 (scripts/audit-a11y.mjs mobile):
+		// Generate, pinned to the bottom of the screen on first paint, left a
+		// 16.5px sliver of each engine button above it (target-size, WCAG
+		// 2.5.8), where a tap meant for an engine could start a generation.
+		const ctx = await browser.newContext({ viewport: { width: 400, height: 860 } });
+		const page = await ctx.newPage();
+		await install(page);
+		await page.goto('/forge', { waitUntil: 'domcontentloaded' });
+		await page.locator('#engine button').first().waitFor({ timeout: 180_000 });
+		const results = await new AxeBuilder({ page })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+			.analyze();
+		const bad = results.violations.filter(
+			(v) => v.impact === 'serious' || v.impact === 'critical',
+		);
+		expect(
+			bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+		).toEqual([]);
+		const pinned = () =>
+			page.evaluate(() => getComputedStyle(document.getElementById('generate')).position);
+		await page.locator('#prompt').fill('a brass compass, weathered');
+		await page.locator('#prompt').blur();
+		expect(await pinned()).toBe('sticky');
+		await ctx.close();
+	});
+
 	test('320px wide and 200% zoom: no horizontal scroll in the empty or result state', async ({
 		browser,
 	}) => {
@@ -444,6 +473,44 @@ test.describe('Forge, layout and motion', () => {
 			expect(await overflow()).toBeLessThanOrEqual(0);
 			await page.close();
 		}
+	});
+
+	test('narrow screen: Tab never lands on a control hidden behind the pinned Generate button', async ({
+		browser,
+	}) => {
+		// At 720px and below (a phone, or a desktop window zoomed in) Generate is
+		// pinned to the bottom of the screen. Measured on 2026-12-08 at 400x860:
+		// Tab from the prompt focused five engine buttons that sat 62% to 78%
+		// under it, focus ring included, because a focused control already in
+		// the viewport is not scrolled, and the browser does not know about the
+		// pinned button.
+		const ctx = await browser.newContext({ viewport: { width: 400, height: 860 } });
+		const page = await ctx.newPage();
+		await install(page);
+		await page.goto('/forge', { waitUntil: 'domcontentloaded' });
+		await page.locator('#engine button').first().waitFor({ timeout: 180_000 });
+		await page.locator('#prompt').focus();
+		const covered = [];
+		for (let i = 0; i < 80; i++) {
+			await page.keyboard.press('Tab');
+			const hit = await page.evaluate(() => {
+				const a = document.activeElement;
+				const g = document.getElementById('generate');
+				if (a === g) return 'generate';
+				if (!a || a === document.body) return null;
+				const ar = a.getBoundingClientRect();
+				const gr = g.getBoundingClientRect();
+				const ox = Math.max(0, Math.min(ar.right, gr.right) - Math.max(ar.left, gr.left));
+				const oy = Math.max(0, Math.min(ar.bottom, gr.bottom) - Math.max(ar.top, gr.top));
+				if (!ox || !oy) return null;
+				return (a.getAttribute('aria-label') || a.textContent || a.tagName).trim().slice(0, 40);
+			});
+			if (hit === 'generate') break;
+			if (hit) covered.push(hit);
+		}
+		await expect(page.locator('#generate')).toBeFocused();
+		expect(covered).toEqual([]);
+		await ctx.close();
 	});
 
 	test('reduced motion: no turntable, and the pause control says so', async ({ browser }) => {

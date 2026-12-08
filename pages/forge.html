@@ -3926,12 +3926,25 @@
 				/* The stacked rail puts Generate several screens below the prompt
 				   box. Keep it pinned to the bottom of the screen while the
 				   composer is in view, above the on-screen keyboard
-				   (--forge-kb-inset, src/forge-mobile.js) and the home indicator. */
-				#generate {
+				   (--forge-kb-inset, src/forge-mobile.js) and the home indicator.
+				   It pins once composing starts (focus in the form, a prompt typed,
+				   or a photo or sketch tab chosen). Pinned on first paint, before
+				   there is anything to generate, it covered all but a 16px sliver
+				   of the engine buttons, where a tap could start a generation
+				   instead (WCAG 2.5.8). */
+				#composer:focus-within #generate,
+				#composer:has(#prompt:not(:placeholder-shown)) #generate,
+				#composer:has([role='tab'][data-mode]:not([data-mode='text'])[aria-selected='true']) #generate {
 					position: sticky;
 					bottom: calc(var(--forge-kb-inset, 0px) + env(safe-area-inset-bottom, 0px) + var(--space-sm));
 					z-index: 5;
 					box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.55);
+				}
+				/* The browser does not know Generate is pinned over the page, so a
+				   control focused by Tab could sit behind it (WCAG 2.4.11). Reserve
+				   its height plus a gap when focus scrolls a control into view. */
+				html {
+					scroll-padding-bottom: calc(var(--forge-kb-inset, 0px) + env(safe-area-inset-bottom, 0px) + 4.5rem);
 				}
 			}
 
