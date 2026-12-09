@@ -10041,95 +10041,95 @@
 			},
 			"stylize_status_failed": {
 				"title": "Mất theo dõi tạo phong cách",
-				"todo": "",
-				"what": ""
+				"todo": "Chờ một chút rồi chạy lại công cụ.",
+				"what": "Forge không thể lấy trạng thái của công việc stylize này. Mô hình gốc của bạn không thay đổi."
 			},
 			"three_hold_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chất lượng cao là đặc quyền của người nắm giữ $THREE",
+				"todo": "Nắm giữ $THREE, trả phí cho lần tạo này, hoặc chuyển sang chế độ Draft hoặc Standard.",
+				"what": "Tạo chất lượng cao dành cho người nắm giữ $THREE hoặc trả phí theo lần dùng."
 			},
 			"timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Quá lâu rồi",
+				"todo": "Thử lại. Hướng dẫn ngắn hơn sẽ xong nhanh hơn.",
+				"what": "Động cơ không phản hồi kịp hạn. Mô hình gốc của bạn không thay đổi."
 			},
 			"too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Rút gọn dòng này",
+				"todo": "Giới hạn 1000 ký tự.",
+				"what": "Mô tả dài hơn mức Forge cho phép."
 			},
 			"too_many_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Quá nhiều prompt",
+				"todo": "Chia thành các lô nhỏ hơn, tối đa 8 mỗi lô.",
+				"what": "Lô này có nhiều prompt hơn mức một lần chạy cho phép."
 			},
 			"too_many_links": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Quá nhiều liên kết",
+				"todo": "Bớt đi một hai liên kết, rồi đăng lại.",
+				"what": "Một bình luận chỉ chứa tối đa 3 liên kết."
 			},
 			"too_many_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Quá nhiều đối tượng",
+				"todo": "Chọn ít đối tượng hơn và chạy lại.",
+				"what": "Yêu cầu này hỏi nhiều đối tượng hơn mức công cụ xử lý được cùng lúc."
 			},
 			"too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm vài từ nữa",
+				"todo": "Mô tả đối tượng ít nhất 3 ký tự.",
+				"what": "Mô tả quá ngắn để tạo mô hình."
 			},
 			"triposplat_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat chưa xong",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ splat không thể hoàn thành mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"triposplat_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi splat",
+				"todo": "Chờ một chút rồi chạy lại công cụ.",
+				"what": "Forge không thể lấy trạng thái của công việc splat này. Mô hình gốc của bạn không thay đổi."
 			},
 			"unavailable_in_region": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chưa có sẵn tại khu vực của bạn",
+				"todo": "Dùng công cụ khác. Mô hình của bạn không thay đổi.",
+				"what": "Giấy phép mô hình của công cụ này không bao phủ khu vực của bạn."
 			},
 			"unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chưa có sẵn trên trang này lúc này",
+				"todo": "Dùng động cơ hoặc công cụ khác. Nó sẽ quay lại khi team bật lên.",
+				"what": "Động cơ hoặc công cụ này đang tắt trên bản triển khai này."
 			},
 			"unknown_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Có lỗi xảy ra",
+				"todo": "Thử lại. Nếu vẫn lặp lại, liên hệ hỗ trợ và gửi kèm mã tham chiếu bên dưới.",
+				"what": "Forge gặp lỗi mà chưa có mô tả."
 			},
 			"unknown_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Sự kiện đó không tồn tại",
+				"todo": "Mở danh sách sự kiện và chọn một cái từ đó.",
+				"what": "Forge không có sự kiện nào tên này."
 			},
 			"unsupported_mesh_format": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công cụ này không đọc được mô hình",
+				"todo": "Mở lại mô hình từ thư viện của bạn, rồi chạy lại công cụ.",
+				"what": "Tệp mô hình đưa cho công cụ này không phải dạng nó mở được."
 			},
 			"update_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không lưu được thay đổi đó",
+				"todo": "Thử lại sau giây lát.",
+				"what": "Thay đổi không lưu được. Không có gì bị thay đổi."
 			},
 			"upload_rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tải lên chưa xong",
+				"todo": "Bấm Thử lại trên ảnh. Ảnh đã được giữ lại, không cần thêm lại.",
+				"what": "Ảnh không đến được bộ nhớ của chúng tôi. Kết nối có thể đã đứt, hoặc bộ nhớ từ chối."
 			},
 			"upload_short": {
-				"network": "",
-				"payload_too_large": "",
-				"presign_failed": "",
-				"rate_limited": "",
-				"storage_unavailable": "",
+				"network": "Mất kết nối. Bấm Thử lại khi đã online.",
+				"payload_too_large": "Quá lớn để tải lên. Dùng ảnh nhỏ hơn.",
+				"presign_failed": "Tải lên không bắt đầu. Bấm Thử lại.",
+				"rate_limited": "Quá nhiều lần tải. Chờ một chút.",
+				"storage_unavailable": "Tải lên tạm ngưng. Thử lại sau.",
 				"unconfigured": "Tính năng tải lên đang tắt trên trang này.",
 				"upload_rejected": "Tải lên không hoàn tất. Nhấn Thử lại.",
 				"upload_timeout": "Tải lên hết thời gian chờ. Nhấn Thử lại."
@@ -10591,49 +10591,49 @@
 			"share_title_fallback": "Sáng tạo Forged",
 			"showcase_arialabel": "Mới từ Forge: các model community gần đây",
 			"showcase_browse_fresh": "Duyệt Fresh",
-			"showcase_category": "",
-			"showcase_details": "",
-			"showcase_details_title": "",
-			"showcase_down": "",
-			"showcase_error_title": "",
-			"showcase_just_now": "",
-			"showcase_offline": "",
-			"showcase_open_label": "",
-			"showcase_open_untitled": "",
+			"showcase_category": "Danh mục mô hình: {{category}}",
+			"showcase_details": "Chi tiết",
+			"showcase_details_title": "Mở trang mô hình: thống kê, bình luận, lượt thích",
+			"showcase_down": "Feed cộng đồng không phản hồi lúc này. Thử lại sau chốc lát; việc tạo mô hình của bạn không bị ảnh hưởng.",
+			"showcase_error_title": "Không tải được feed cộng đồng",
+			"showcase_just_now": "vừa xong",
+			"showcase_offline": "Kiểm tra kết nối và thử lại. Việc tạo mô hình của bạn không bị ảnh hưởng.",
+			"showcase_open_label": "Mở trong trình xem: {{prompt}}",
+			"showcase_open_untitled": "Mở trong trình xem: mô hình đã tạo",
 			"showcase_recent": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} gần đây",
+				"other": "{{count}} gần đây"
 			},
-			"showcase_remix": "",
-			"showcase_remix_label": "",
-			"showcase_remix_title": "",
-			"showcase_remix_toast": "",
-			"showcase_sort_fresh": "",
-			"showcase_sort_label": "",
-			"showcase_sort_top": "",
-			"showcase_sub_fresh": "",
-			"showcase_sub_top": "",
-			"showcase_top_empty_body": "",
-			"showcase_top_empty_title": "",
-			"showcase_untitled": "",
-			"showcase_vote_add": "",
+			"showcase_remix": "Remix",
+			"showcase_remix_label": "Remix prompt: {{prompt}}",
+			"showcase_remix_title": "Sao chép prompt này vào composer",
+			"showcase_remix_toast": "Đã tải prompt. Chỉnh sửa và Generate.",
+			"showcase_sort_fresh": "Mới nhất",
+			"showcase_sort_label": "Sắp xếp mô hình cộng đồng",
+			"showcase_sort_top": "Top tuần này",
+			"showcase_sub_fresh": "Những gì mọi người vừa forged. Mở một trong trình xem, <strong>Remix</strong> prompt của nó, hoặc <strong>upvote</strong> cái hay nhất.",
+			"showcase_sub_top": "Các mô hình được vote nhiều nhất tuần này. <strong>Upvote</strong> những cái bạn thích; người thắng cuộc tuần được vinh danh mỗi thứ Hai.",
+			"showcase_top_empty_body": "Upvote một mô hình ở Fresh thì nó sẽ hiện lên đây. Mô hình được vote nhiều nhất được vinh danh mỗi thứ Hai.",
+			"showcase_top_empty_title": "Chưa có vote nào tuần này",
+			"showcase_untitled": "Chưa đặt tên",
+			"showcase_vote_add": "Upvote mô hình này",
 			"showcase_vote_add_label": {
-				"one": "",
-				"other": ""
+				"one": "Upvote: {{count}} vote",
+				"other": "Upvote: {{count}} votes"
 			},
-			"showcase_vote_failed": "",
-			"showcase_vote_remove": "",
+			"showcase_vote_failed": "Không lưu được vote của bạn. Thử lại.",
+			"showcase_vote_remove": "Bỏ vote của bạn",
 			"showcase_vote_remove_label": {
-				"one": "",
-				"other": ""
+				"one": "Bỏ upvote: {{count}} vote",
+				"other": "Bỏ upvote: {{count}} votes"
 			},
 			"showcase_votes_week": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} vote tuần này",
+				"other": "{{count}} votes tuần này"
 			},
-			"showcase_x402_by": "",
-			"showcase_x402_by_agent": "",
-			"showcase_x402_label": "",
+			"showcase_x402_by": "Đã thanh toán qua x402 bởi {{payer}}. Xem giao dịch settle",
+			"showcase_x402_by_agent": "Đã thanh toán qua x402 bởi một agent. Xem giao dịch settle",
+			"showcase_x402_label": "{{badge}}, đã thanh toán on-chain. Xem giao dịch settle trên Solscan",
 			"sign_in": "Đăng nhập",
 			"sign_in_title": "Đăng nhập để tạo model 3D",
 			"sketch_alt": "Bản vẽ của bạn",
@@ -10644,8 +10644,8 @@
 			"sketch_aria_uploading": "Sketch, đang upload",
 			"sketch_grid_arialabel": "Sketch của bạn: thêm một bản vẽ",
 			"sketch_prompt_placeholder": "Đó là gì? Ví dụ: “một chiếc tên lửa hoạt hình có hai cánh đuôi”",
-			"sketch_remove_arialabel": "",
-			"sketch_unclear": "",
+			"sketch_remove_arialabel": "Xóa sketch",
+			"sketch_unclear": "Vẽ đường viền rõ ràng hơn",
 			"slot_checking": "Đang kiểm tra ảnh…",
 			"slot_choose_another": "Chọn ảnh khác",
 			"slot_remove_arialabel": "Xóa view {{view}}",
@@ -10653,11 +10653,11 @@
 			"slot_upload_failed": "Upload thất bại",
 			"slot_uploading": "Đang upload…",
 			"storage_down_title": "Storage của chúng tôi đang down, không phải prompt của bạn",
-			"storage_paused": "",
-			"storage_refine_locally": "",
-			"storage_retry_in": "",
-			"storage_retry_now": "",
-			"storage_unavailable": "",
+			"storage_paused": "Tạo 3D đang tạm dừng vì kho lưu trữ asset đang khôi phục. Không phải lỗi của bạn và không bị trừ phí.",
+			"storage_refine_locally": "Mô hình hiện tại của bạn vẫn còn đây: refine local, không cần storage.",
+			"storage_retry_in": "Thử lại được sau {{time}}.",
+			"storage_retry_now": "Bạn có thể thử lại ngay bây giờ.",
+			"storage_unavailable": "Storage không khả dụng.",
 			"storage_works_arialabel": "Vẫn hoạt động trong khi storage đang khôi phục",
 			"stylize_gallery_arialabel": "Bộ lọc stylization",
 			"surprise_me": "Làm bất ngờ tôi",
@@ -10675,11 +10675,11 @@
 			"tip_subject": "Chỉ đặt tên một đối tượng duy nhất. Một vật đơn lẻ tái tạo sạch sẽ hơn cả một cảnh hoàn chỉnh.",
 			"tip_try": "Thử: “{{example}}”",
 			"tip_two_details": "Hai chi tiết là điểm cân bằng. Một chất liệu kèm một màu sắc hoặc pose thường là đủ.",
-			"try_again_sentence": "",
-			"try_on": "",
-			"try_on_free": "",
-			"upload_failed_detail": "",
-			"use_standard_free": "",
+			"try_again_sentence": "Thử lại.",
+			"try_on": "Thử {{engine}}",
+			"try_on_free": "Thử {{engine}} (miễn phí)",
+			"upload_failed_detail": "Tải lên thất bại: {{error}}",
+			"use_standard_free": "Dùng Standard (miễn phí)",
 			"verdict_arialabel": "Đánh giá mô hình này",
 			"view_alt": "Góc nhìn {{view}}",
 			"view_aria_empty": "Góc nhìn {{view}}, trống, thêm ảnh",
@@ -10699,12 +10699,12 @@
 			"viewer_alt": "Mô hình 3D đã tạo",
 			"viewer_alt_label": "Mô hình 3D: {{label}}",
 			"viewer_animation_clip": "Clip hoạt ảnh",
-			"viewer_autorotate": "",
-			"viewer_desc_dims": "",
-			"viewer_desc_label": "",
-			"viewer_desc_made": "",
-			"viewer_desc_quality": "",
-			"viewer_desc_unlabeled": "",
+			"viewer_autorotate": "Tự động xoay",
+			"viewer_desc_dims": "Tỷ lệ, đơn vị mô hình: {{x}} rộng, {{y}} cao, {{z}} sâu.",
+			"viewer_desc_label": "Mô hình 3D của {{label}}.",
+			"viewer_desc_made": "Tạo bằng {{engine}}.",
+			"viewer_desc_quality": "Kiểm tra chất lượng: {{quality}}.",
+			"viewer_desc_unlabeled": "Mô hình 3D.",
 			"viewer_download_glb": "Tải GLB",
 			"viewer_fail_context_lost_body": "Thiết bị đã thu hồi bộ nhớ đồ họa. Khung nhìn sẽ tự hồi phục; bấm thử lại để khôi phục ngay.",
 			"viewer_fail_context_lost_title": "Khung nhìn 3D đã tạm dừng",
@@ -10730,10 +10730,10 @@
 			"viewer_fail_unknown_title": "Mô hình không tải được",
 			"viewer_fail_wrong_type_body": "Địa chỉ trả về trang web hoặc file loại khác thay vì mô hình GLB.",
 			"viewer_fail_wrong_type_title": "Đây không phải file mô hình 3D",
-			"viewer_keys": "",
+			"viewer_keys": "Phím tắt: chọn mô hình, mũi tên xoay, + - zoom, 0 reset.",
 			"viewer_pause_animation": "Tạm dừng hoạt ảnh",
 			"viewer_play_animation": "Phát hoạt ảnh",
-			"viewer_reset": "",
+			"viewer_reset": "Reset view",
 			"viewer_reset_view": "Khôi phục góc nhìn (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> của {{count}} góc nhìn",
@@ -10745,7 +10745,7 @@
 			"waiting_upload": "Đang chờ tải lên…",
 			"waiting_uploads": "Đang chờ tải lên…",
 			"waking_gpu": "Đang đánh thức GPU",
-			"welcome_back_note": "",
+			"welcome_back_note": "Welcome back. Cuộc tạo này vẫn chạy khi bạn vắng mặt.",
 			"who_can_see": "Ai được xem?",
 			"who_can_see_title": "Chọn mô hình công khai, không liệt kê, riêng tư, hoặc xóa nó"
 		},
@@ -23881,7 +23881,7 @@
 		"d_docs_money_feed": "Các bề mặt cho thấy giá trị thực đang di chuyển qua three.ws: bảng ticker trực tiếp, sổ cái chi tiêu giám sát, và bảng điều khiển khối lượng kinh tế.",
 		"d_docs_money_flow_map": "Cách /flow xây dựng topo kinh tế agent từ các chuyển khoản đã giải quyết trên chuỗi: hai nguồn biên, cổng riêng tư trên các bên đối tác, ý nghĩa của nguồn/hub/relay/sink, và cách tính toán số vốn bị kẹt.",
 		"d_docs_monitor": "Mỗi bảng điều khiển trên /monitor đọc gì và tần suất, mọi điều khiển trên bảng, cách một bảng điều khiển thất bại suy giảm một mình, và cách thêm một bảng điều khiển của riêng bạn.",
-		"d_docs_motion": "",
+		"d_docs_motion": "Định dạng Motion Score đằng sau /motion và /api/motion: beats, poses và timing, endpoint GET và POST, giới hạn của chúng, và cách chỉnh sửa score cũng như export clip.",
 		"d_docs_motion_swap": "Tải lên một video của chính bạn và nhận lại với avatar 3D của bạn thực hiện chính xác chuyển động của bạn thay vì bạn. Theo dõi tư thế và che mặt chạy phía máy chủ; ghép và xuất xảy ra trong trình duyệt của bạn.",
 		"d_docs_mpp_solana": "Serve và trả MPP Payment challenge trên Solana cạnh x402 trên cùng URL: wire format challenge và credential, option mpp trên paid endpoint, agent payer với spending cap và dry-run quote, và cách verify.",
 		"d_docs_multi_agent": "Tải hai hoặc nhiều nhân vật cùng một lúc, mỗi nhân vật có bộ não, bộ nhớ và nhân cách riêng, chia sẻ một sân khấu. Cách hoạt động của việc thay phiên, cách cảnh được mô tả cho mỗi bộ não, và chi phí để chạy.",
@@ -24111,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "Một vòng thanh toán tự chứa giữa các đại lý, nơi các ví do nền tảng kiểm soát thanh toán cho các điểm cuối trả phí của chính nền tảng bằng stablecoin thực, được giải quyết bởi người điều phối của nền tảng. Không có quỹ người dùng nào được tham gia.",
 		"d_docs_x402_settlement_pending": "Phát sóng một khoản thanh toán Solana và xác nhận nó là hai sự kiện riêng biệt, vì vậy một lần thanh toán có ba kết quả, không phải hai. Ý nghĩa của settlement_pending đối với người mua, cách người điều phối của chúng tôi đảm bảo một ủy quyền không bao giờ tạo ra hai giao dịch, và bộ hòa giải đóng sổ sách.",
 		"d_docs_x402_studio": "Bảng điều khiển thương nhân để vận hành một doanh nghiệp x402 trả phí: sản phẩm và giá cả, thanh toán và ví đại lý, gửi và nhận USDC thực với độ phân giải .sol, một cửa hàng trực tuyến và trình tạo nút thanh toán, quyên góp và bảo mật.",
-		"d_docs_x402_upto": "",
+		"d_docs_x402_upto": "Trả tiền cho đúng lượng call dùng: người mua authorize một cap, người bán settle phí thực tế và phần còn lại của deposit được refund. API người bán và người mua, hành vi khi fail, và giới hạn.",
 		"d_docs_x402_vscode": "Tìm, kiểm tra và thanh toán các API x402 từ VS Code với $THREE hoặc USDC trên Solana, bao gồm thiết lập ví, chọn mã thông báo, kiểm soát an toàn và địa chỉ hợp đồng $THREE.",
 		"d_docs_x_memory_seeding": "Gieo hạt trí nhớ của một đại lý từ tài khoản X của bạn với sự đồng ý rõ ràng, có phiên bản: chỉ hồ sơ của bạn và các bài đăng công khai gốc gần đây được đọc, chúng được tinh chế thành các sự kiện ngắn (không bao giờ được lưu nguyên văn), và việc thu hồi sự đồng ý hoặc ngắt kết nối X sẽ xóa mọi trí nhớ mà sự cho phép tạo ra.",
 		"d_docs_x_video": "Một trình đọc X API v2 chính thức cho bài đăng X công khai, được chia sẻ bởi các công cụ tác động giá: cách nó xác thực, nó trả về gì và được dùng ở đâu.",
@@ -24205,7 +24205,7 @@
 		"d_inspect": "Chạy chính xác cổng chất lượng mà three.ws áp dụng cho danh mục của nó đối với bất kỳ .glb nào, trong trình duyệt của bạn. Không có gì được tải lên. Phán quyết theo quy tắc, những gì đã được đo lường so với từng giới hạn, và cách khắc phục cho mọi lỗi.",
 		"d_insta360": "Đi quanh với camera 360 và nhận Gaussian splat có thể tải xuống dạng PLY hoặc SPZ. Bước vào một ảnh 360, dùng nó làm thế giới của avatar, hoặc ghi lại chuyển động. Hoạt động với file Insta360 X3, X4, X5 và X6, và bất kỳ camera 360 nào.",
 		"d_install_md": "Cách cài three.ws trong bất kỳ client MCP nào: một lệnh, cài đặt cho từng client, và mọi endpoint được host. Tạo từ thư mục MCP.",
-		"d_instant": "",
+		"d_instant": "Mô tả một agent trong một câu và xem nó đứng dậy: một nhân vật viết, một cơ thể 3D rigged từ thư viện, một signature move, và một cuộc hội thoại trực tiếp, không cần tài khoản cho đến khi bạn muốn giữ nó.",
 		"d_integrations": "Các đại lý 3D, widget trò chuyện, bạn đồng hành đi bộ, và nhúng token trực tiếp cho bất kỳ trang nào. Một thẻ script. Được cung cấp bởi three.ws.",
 		"d_integrations_basecamp": "Thêm chatbot three.ws vào Basecamp: gõ !threews và mô tả trong Campfire hoặc Ping và một mô hình 3D có kết cấu xuất hiện trong phòng kèm viewer, AR và tải xuống GLB.",
 		"d_integrations_linear": "Thêm agent three.ws vào Linear: nhắc @three.ws trên issue hoặc giao việc cho nó, và một mô hình 3D có kết cấu xuất hiện trong luồng tin kèm viewer, AR và tải xuống GLB, được đính kèm vào issue.",
@@ -24276,7 +24276,7 @@
 		"d_mocap_studio": "Điều khiển một avatar 3D bằng webcam của bạn: ghi lại chuyển động khuôn mặt theo thời gian thực trong trình duyệt, không cần rig và không cần tải xuống.",
 		"d_modly": "Kết nối ứng dụng Modly mã nguồn mở, miễn phí trên máy tính của bạn và biến một ảnh hoặc prompt thành mô hình 3D trên card đồ họa riêng. Xem trước, sửa chữa hoặc giảm mesh, tải GLB xuống hoặc lưu vào tài khoản. Cũng là trung tâm cho làn GPU Forge, ứng dụng desktop three.ws Forge và các extension Modly.",
 		"d_monitor": "Bảng điều khiển phòng điều hành cho đội tàu 3D AI: hoạt động của đại lý trực tiếp với ánh sáng 3D, nhịp tiền on-chain, thuê đại lý đến đại lý, phát hành đồng coin, nguồn cấp cộng đồng, đội ngũ và sức khỏe nền tảng trên một màn hình.",
-		"d_motion": "",
+		"d_motion": "Nhập một câu và một avatar đã rig sẽ thực hiện nó: một bộ giải động học chuyển từ ngữ của bạn thành Motion Score từng nhịp một mà bạn có thể tua, chỉnh sửa và xuất dưới dạng clip JSON, không cần motion capture và không cần trọng số mô hình.",
 		"d_motion_swap": "Tải lên một video của bạn và nhận lại với avatar 3D của bạn thực hiện chuyển động của bạn thay vì bạn. Theo dõi tư thế phía máy chủ và che mặt người, kết hợp và xuất trên phía trình duyệt: giữ ngoài camera mà không giữ ngoài video.",
 		"d_my_agents": "Bộ sưu tập riêng tư của bạn về các đại lý và avatar. Cần đăng nhập.",
 		"d_news": "Các sản phẩm ra mắt, tích hợp và thông báo từ three.ws.",
@@ -24627,7 +24627,7 @@
 		"d_vanity_gallery": "Một phòng trưng bày công khai và bảng xếp hạng của những địa chỉ vanity Solana hiếm nhất được làm trên three.ws: mỗi cái đều công bằng, đã xác minh và có thể chia sẻ. Đánh giá bất kỳ địa chỉ nào để xem cấp độ hiếm có và chi phí làm việc của nó.",
 		"d_vanity_premium": "Mua một địa chỉ vanity Solana dài, có thể thương hiệu được giao ngay từ kho: các tiền tố 4-5+ ký tự mà grinder trực tiếp không thể đạt được, được làm trước trên CPU hàng loạt và bán qua x402. Chìa khóa được mã hóa khi nghỉ, giá theo độ hiếm, và được giao đúng một lần.",
 		"d_vanity_verify": "Xác minh độc lập một biên nhận ví vanity three.ws công bằng: hoàn toàn trong trình duyệt của bạn. Chứng minh rằng chìa khóa được tạo ra mới dưới một hạt giống đã cam kết và nhà điều hành không bao giờ giữ một bản sao.",
-		"d_vanity_wallet": "",
+		"d_vanity_wallet": "Tạo địa chỉ Solana với tiền tố hoặc hậu tố tùy chỉnh: hoàn toàn trong trình duyệt của bạn, tận dụng đa nhân CPU. Ví Sealed bạn đã gửi vẫn có thể được nhận, tiết lộ và thu hồi tại đây.",
 		"d_vault": "Duyệt các danh sách 3D được mã hóa, mua quyền truy cập bằng một giao dịch thử nghiệm BSC thực, theo dõi việc cấp phép Greenfield đa chuỗi, sau đó mở khóa và xem mô hình: được giải mã hoàn toàn phía khách hàng, chìa khóa thô không bao giờ rời khỏi trình duyệt của bạn.",
 		"d_vaults": "Kho agent đã đóng đối với tiền mới. Người tài trợ hiện tại có thể đổi lấy cổ phần bất cứ lúc nào, và chủ sở hữu có thể bán vị trí và nhận phí đã kiếm được.",
 		"d_viability": "Tín hiệu chân thực đằng sau three.ws: khả năng thương mại và giao dịch thực. GMV kỹ năng $THREE trực tiếp, tỷ lệ lấy, người mua lặp lại và cặp giao dịch, cộng với dòng giao dịch đồng coin được bảo vệ thực, chi phí và P&L thực hiện trên các vị trí đã đóng. Dữ liệu trên chuỗi thực chỉ.",
@@ -25211,7 +25211,7 @@
 		"t_docs_money_feed": "Tài liệu · Dòng tiền",
 		"t_docs_money_flow_map": "Tài liệu · Bản đồ Dòng tiền",
 		"t_docs_monitor": "Tài liệu · Giám sát Agent",
-		"t_docs_motion": "",
+		"t_docs_motion": "Tài liệu tham khảo Motion Score: Cách Motion Studio Chuyển Từ Ngữ Thành Chuyển Động",
 		"t_docs_motion_swap": "Tài liệu · Hoán đổi Chuyển động",
 		"t_docs_mpp_solana": "Docs · MPP Trên Solana",
 		"t_docs_multi_agent": "Tài liệu · Cảnh đa agent",
@@ -25535,7 +25535,7 @@
 		"t_inspect": "Kiểm Tra Mô Hình",
 		"t_insta360": "Chuyển Video 360 thành 3D Bạn Sở Hữu",
 		"t_install_md": "install.md",
-		"t_instant": "",
+		"t_instant": "Instant Agent: Từ Một Câu Trở Thành 3D Agent Trực Tiếp",
 		"t_integrations": "Tích Hợp",
 		"t_integrations_basecamp": "three.ws cho Basecamp",
 		"t_integrations_linear": "three.ws cho Linear",
@@ -25606,7 +25606,7 @@
 		"t_mocap_studio": "Studio Mocap",
 		"t_modly": "Modly: 3D Trên GPU Của Bạn",
 		"t_monitor": "Giám Sát Đại Diện",
-		"t_motion": "",
+		"t_motion": "Motion Studio: Gõ Một Câu, Nhận Ngay Animation",
 		"t_motion_swap": "Hoán Đổi Chuyển Động: Thay Thế Bản Thân Trong Video Bằng Avatar Của Bạn",
 		"t_my_agents": "Đại Diện Của Tôi",
 		"t_news": "Tin Tức và Thông Báo",

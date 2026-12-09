@@ -9870,7 +9870,7 @@
 				"what": "Der Upload ist größer als von Forge akzeptiert."
 			},
 			"payment_already_used": {
-				"title": "",
+				"title": "Diese Zahlung konnte nicht verwendet werden",
 				"todo": "Erneut bezahlen, um fortzufahren. Für diesen Versuch wurde nichts berechnet.",
 				"what": "Diese $THREE-Zahlung wurde bereits für eine andere Generierung verwendet."
 			},
@@ -9956,238 +9956,238 @@
 			},
 			"remesh_failed": {
 				"title": "Optimierung nicht abgeschlossen",
-				"todo": "",
-				"what": ""
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Optimize-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"remesh_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Optimize-Status verloren",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Optimize-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"rig_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Auto-Rig nicht abgeschlossen",
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Auto-Rig-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"rig_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Auto-Rig ist offline",
+				"todo": "Dein Modell ist unverändert und dieser Versuch wurde nicht auf dein Rig-Kontingent angerechnet. Später erneut versuchen oder das Modell herunterladen und in einem anderen Tool riggen.",
+				"what": "Der Rigging-Worker ist nicht erreichbar, und erneute Versuche helfen nicht, bis er wieder online ist."
 			},
 			"rig_unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Aktuell auf dieser Seite nicht verfügbar",
+				"todo": "Für jetzt das Modell herunterladen und in einem anderen Tool riggen.",
+				"what": "Auto-Rigging ist in dieser Deployment deaktiviert."
 			},
 			"rigged_model": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieses Modell ist bereits geriggt",
+				"todo": "Triangle verwenden, das Rig und Skin beibehält.",
+				"what": "Quad und Low-poly bauen die Oberfläche neu auf, wodurch das Skelett verloren ginge."
 			},
 			"sam3d_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Szenenobjekte nicht abgeschlossen",
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Szenenobjekt-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"sam3d_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Szenenobjekt-Status verloren",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Szenenobjekt-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"segment_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Aufteilen in Teile fehlgeschlagen",
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Engine für die Aufteilung in Teile konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"segment_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Der Verlauf der Aufteilung in Teile ist verloren gegangen",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Aufteilungs-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"service_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge ist kurzzeitig nicht verfügbar",
+				"todo": "In {{wait}} erneut versuchen. Daran hast du keine Schuld.",
+				"what": "Ein Dienst, von dem Forge abhängt, erholt sich gerade."
 			},
 			"sign_in_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Anmelden, um fortzufahren",
+				"todo": "Anmelden und du landest direkt wieder hier, mit deinem Prompt und deinen Einstellungen.",
+				"what": "Dafür wird ein kostenloses three.ws-Konto benötigt."
 			},
 			"splat_worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat nimmt keine Jobs an",
+				"todo": "In {{wait}} erneut versuchen.",
+				"what": "Die Splat-GPU nimmt derzeit keine Jobs an. Dieser Versuch wurde nicht auf dein stündliches Limit angerechnet."
 			},
 			"standings_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Leaderboard nicht verfügbar",
+				"todo": "In {{wait}} erneut versuchen.",
+				"what": "Das Leaderboard konnte gerade nicht geladen werden."
 			},
 			"storage_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung pausiert",
+				"todo": "In {{wait}} erneut versuchen. Bereits erstellte Modelle lassen sich weiter über die Galerie öffnen.",
+				"what": "Unser Modellspeicher erholt sich, daher kann Forge derzeit keine neuen Modelle oder Fotos speichern."
 			},
 			"store_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Konnte gerade nicht speichern",
+				"todo": "In einer Minute erneut versuchen. Nichts wurde geändert.",
+				"what": "Unser Speicher hat die Anfrage nicht angenommen."
 			},
 			"stylize_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Stylize nicht abgeschlossen",
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Stylize-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"stylize_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Stylize-Status verloren",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Stylize-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"three_hold_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hohe Qualität ist ein $THREE-Holder-Vorteil",
+				"todo": "$THREE halten, diese einzelne Generierung bezahlen oder auf Draft oder Standard wechseln.",
+				"what": "Hochwertige Generierung steht $THREE-Holdern offen oder als Pay-per-Use."
 			},
 			"timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Das hat zu lange gedauert",
+				"todo": "Erneut versuchen. Kürzere Anweisungen sind schneller fertig.",
+				"what": "Die Engine hat nicht rechtzeitig geantwortet. Dein Originalmodell ist unverändert."
 			},
 			"too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Diesen Text kürzen",
+				"todo": "Maximal 1000 Zeichen.",
+				"what": "Die Beschreibung ist länger als Forge akzeptiert."
 			},
 			"too_many_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Zu viele Prompts",
+				"todo": "In kleinere Batches von bis zu 8 aufteilen.",
+				"what": "Der Batch enthält mehr Prompts, als ein Durchlauf verträgt."
 			},
 			"too_many_links": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Zu viele Links",
+				"todo": "Einen oder zwei Links entfernen, dann erneut posten.",
+				"what": "Ein Kommentar darf maximal 3 Links enthalten."
 			},
 			"too_many_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Zu viele Objekte",
+				"todo": "Weniger Objekte auswählen und erneut ausführen.",
+				"what": "Diese Anfrage fordert mehr Objekte an, als das Tool auf einmal verarbeiten kann."
 			},
 			"too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ein paar Wörter mehr",
+				"todo": "Das Objekt in mindestens 3 Zeichen beschreiben.",
+				"what": "Die Beschreibung ist zu kurz, um ein Modell zu erstellen."
 			},
 			"triposplat_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat nicht abgeschlossen",
+				"todo": "Erneut versuchen. Wenn es zweimal fehlschlägt, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Splat-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"triposplat_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat-Status verloren",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Splat-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"unavailable_in_region": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "In deiner Region nicht verfügbar",
+				"todo": "Ein anderes Tool nutzen. Dein Modell ist unverändert.",
+				"what": "Die Modell-Lizenz dieses Tools deckt deine Region nicht ab."
 			},
 			"unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Auf dieser Seite derzeit nicht verfügbar",
+				"todo": "Eine andere Engine oder ein anderes Tool nutzen. Dieses kommt zurück, wenn das Team es aktiviert.",
+				"what": "Diese Engine oder dieses Tool ist in dieser Deployment-Umgebung deaktiviert."
 			},
 			"unknown_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Irgendetwas ist schiefgelaufen",
+				"todo": "Erneut versuchen. Falls es weiterhin auftritt, Support kontaktieren und die Referenz unten angeben.",
+				"what": "Forge ist ein Fehler aufgetreten, für den es noch keine Beschreibung gibt."
 			},
 			"unknown_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieses Event existiert nicht",
+				"todo": "Die Event-Liste öffnen und dort eines auswählen.",
+				"what": "Forge hat kein Event mit diesem Namen."
 			},
 			"unsupported_mesh_format": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieses Tool konnte das Modell nicht lesen",
+				"todo": "Das Modell erneut aus deiner Galerie öffnen, dann das Tool erneut ausführen.",
+				"what": "Die diesem Tool übergebene Modelldatei ist ein Format, das es nicht öffnen kann."
 			},
 			"update_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Änderung konnte nicht gespeichert werden",
+				"todo": "In einem Moment erneut versuchen.",
+				"what": "Die Änderung wurde nicht gespeichert. Nichts wurde verändert."
 			},
 			"upload_rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Upload nicht abgeschlossen",
+				"todo": "Bei dem Foto auf \"Wiederholen\" drücken. Das Foto bleibt erhalten, du musst es nicht erneut hinzufügen.",
+				"what": "Das Foto hat unseren Speicher nicht erreicht. Die Verbindung ist vielleicht abgebrochen oder der Speicher hat es abgelehnt."
 			},
 			"upload_short": {
-				"network": "",
-				"payload_too_large": "",
-				"presign_failed": "",
-				"rate_limited": "",
-				"storage_unavailable": "",
-				"unconfigured": "",
-				"upload_rejected": "",
-				"upload_timeout": ""
+				"network": "Keine Verbindung. Wiederholen drücken, wenn du wieder online bist.",
+				"payload_too_large": "Zu groß für den Upload. Verwende ein kleineres Foto.",
+				"presign_failed": "Upload konnte nicht starten. Auf Wiederholen drücken.",
+				"rate_limited": "Zu viele Uploads. Warte kurz.",
+				"storage_unavailable": "Uploads pausiert. Bald erneut versuchen.",
+				"unconfigured": "Uploads sind auf dieser Seite deaktiviert.",
+				"upload_rejected": "Upload nicht abgeschlossen. Auf Wiederholen drücken.",
+				"upload_timeout": "Upload-Zeitüberschreitung. Auf Wiederholen drücken."
 			},
 			"upload_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Upload-Zeitüberschreitung",
+				"todo": "Auf dem Foto auf Wiederholen drücken, idealerweise mit schnellerer Verbindung. Das Foto bleibt erhalten.",
+				"what": "Das Foto wurde nach zwei Minuten noch hochgeladen, daher hat Forge das Warten beendet."
 			},
 			"url_blocked": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieser Link kann nicht geöffnet werden",
+				"todo": "Speichere das Bild auf deinem Gerät und füge es von dort hinzu.",
+				"what": "Forge ruft nur öffentliche http- oder https-Adressen ab."
 			},
 			"url_not_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieser Link ist kein Bild",
+				"todo": "Die Bildadresse selbst kopieren (Rechtsklick auf das Bild) oder das Bild speichern und hinzufügen.",
+				"what": "Forge hat an dieser Adresse kein Foto gefunden."
 			},
 			"url_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bild zu groß zum Abrufen",
+				"todo": "Auf dem Gerät speichern und von dort hinzufügen; große Fotos werden automatisch verkleinert.",
+				"what": "Forge ruft Bilder bis 25 MB per Link ab."
 			},
 			"url_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Link konnte nicht abgerufen werden",
+				"todo": "Prüfen, ob der Link im Browser öffnet, oder das Bild speichern und von dort hinzufügen.",
+				"what": "Die Seite hat kein Bild zurückgegeben."
 			},
 			"vote_network_cap": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Stimm-Limit in diesem Netzwerk erreicht",
+				"todo": "Für andere Einträge stimmen oder von einem anderen Netzwerk versuchen.",
+				"what": "Dieses Netzwerk hat bereits die maximal erlaubte Anzahl Stimmen für dieses Modell abgegeben, deine Stimme wurde nicht gezählt."
 			},
 			"voting_closed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Abstimmung beendet",
+				"todo": "Endstand ansehen oder auf einem noch offenen Board abstimmen.",
+				"what": "Dieses Board nimmt keine Stimmen oder Stimm-Entfernungen mehr an."
 			},
 			"voting_not_open": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Abstimmung noch nicht geöffnet",
+				"todo": "Wiederkommen, wenn die Abstimmung startet.",
+				"what": "Dieses Board nimmt noch keine Stimmen an."
 			},
 			"worker_cold": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Die 3D-Engine war noch am Aufwachen",
+				"todo": "Jetzt erneut versuchen. Einmal wach, startet sie viel schneller.",
+				"what": "Das Modell hinter diesem Tool startete und lud nicht rechtzeitig. Dein Kontingent wurde nicht verbraucht."
 			},
 			"worker_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Szenenobjekte nicht fertig gestellt",
+				"todo": "Erneut versuchen. Bei zweimaligem Fehlschlag anderes Foto testen.",
+				"what": "Die 3D-Engine stieß beim Neuaufbau der Objekte in diesem Foto auf einen Fehler. Dein Kontingent wurde nicht verbraucht."
 			},
 			"worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "3D-Engine konnte nicht starten",
+				"todo": "In {{wait}} erneut versuchen.",
+				"what": "Das Modell hinter diesem Tool konnte gerade nicht auf seiner GPU laden. Dein Kontingent wurde nicht verbraucht."
 			}
 		},
 		"scene_kit_from_one_idea": "Scene Kit aus einer Idee",
@@ -10369,9 +10369,9 @@
 			"compare_close_arialabel": "Vergleich schließen",
 			"compare_sync": "Kameras synchronisieren",
 			"compare_title": "Generation vergleichen",
-			"cost_or_hold_html": "",
-			"cost_own_key": "",
-			"cost_you_hold": "",
+			"cost_or_hold_html": "<span class=\"est-cost\">{{price}}</span> oder $THREE halten",
+			"cost_own_key": "über deinen eigenen Key abgerechnet",
+			"cost_you_hold": "du hältst $THREE",
 			"create_free_account": "Kostenlosen Account erstellen",
 			"creations_arialabel": "Deine geforgten Modelle",
 			"delete_arialabel": "Löschen: {{name}}",
@@ -10394,10 +10394,10 @@
 			"elapsed_initial": "Verstrichen <strong>0:00</strong>",
 			"embed": "Einbetten",
 			"engine_anigen": "Bei Generierung riggen",
-			"engine_auto": "",
+			"engine_auto": "Auto",
 			"engine_busy_title": "{{engine}} ist gerade ausgelastet: {{reason}}",
 			"engine_down_title": "{{engine}} ist vorübergehend nicht verfügbar: {{reason}}",
-			"engine_fallback_label": "",
+			"engine_fallback_label": "die Engine",
 			"engine_fast": "Schnell",
 			"engine_free_note": "kostenlos, kein API-Key nötig",
 			"engine_key_included": "enthalten, oder eigenen Key mitbringen",
@@ -10406,23 +10406,23 @@
 			"engine_pixal3d": "An mein Foto anpassen",
 			"engine_text_only_title": "Diese Engine generiert nur aus Text-Prompts. Referenzansichten leeren, um sie zu nutzen.",
 			"enhance": "Verbessern",
-			"err_reset_at": "",
-			"err_reset_at_in": "",
-			"err_reset_in": "",
-			"err_reset_midnight": "",
+			"err_reset_at": "um {{time}} UTC",
+			"err_reset_at_in": "um {{time}} UTC (in {{wait}})",
+			"err_reset_in": "in {{wait}}",
+			"err_reset_midnight": "um Mitternacht UTC",
 			"err_wait_hours": {
-				"one": "",
-				"other": ""
+				"one": "ca. {{count}} Stunde",
+				"other": "ca. {{count}} Stunden"
 			},
 			"err_wait_minutes": {
-				"one": "",
-				"other": ""
+				"one": "ca. {{count}} Minute",
+				"other": "ca. {{count}} Minuten"
 			},
 			"err_wait_seconds": {
-				"one": "",
-				"other": ""
+				"one": "ca. {{count}} Sekunde",
+				"other": "ca. {{count}} Sekunden"
 			},
-			"err_with_reference": "",
+			"err_with_reference": "{{what}} {{todo}} Referenz: {{reference}}.",
 			"error_lanes_arialabel": "Auf einer anderen Engine wiederholen",
 			"error_title": "Generierung fehlgeschlagen",
 			"est_after_cap": "nach {{cap}} Min. Fertigstellung auf der Standard-Engine",
@@ -10440,10 +10440,10 @@
 			},
 			"est_range_on": "{{range}} auf {{engine}}",
 			"est_recent_runs": "kürzliche Runs brauchten ~{{typical}} Min.; nach {{cap}} Min. fertig auf der Standard-Engine",
-			"failover_moved": "",
-			"failover_reason_slow": "",
-			"failover_reason_snag": "",
-			"failover_shape_only": "",
+			"failover_moved": "Dein Modell wird jetzt mit der Standard-Engine ({{engine}}) aus deinem Originalfoto erstellt, keine Aktion nötig.",
+			"failover_reason_slow": "{{engine}} hat zu lange gedauert.",
+			"failover_reason_snag": "{{engine}} ist ein Problem aufgetreten.",
+			"failover_shape_only": "Sie liefert die Form ohne Texturen.",
 			"finished_away": "Fertiggestellt, während du weg warst",
 			"finished_away_title": "Dieses Modell wurde auf dem Server fertiggestellt, während du weg warst, und in deiner Galerie gespeichert",
 			"forging": "Schmiede…",
@@ -10451,8 +10451,8 @@
 			"free_pill": "Kostenlos",
 			"gallery_forged_model": "Forged Modell",
 			"gallery_forged_model_lower": "geschmiedetes Modell",
-			"gallery_load_failed_body": "",
-			"gallery_load_failed_title": "",
+			"gallery_load_failed_body": "Verbindung prüfen. Deine Modelle sind weiterhin gespeichert.",
+			"gallery_load_failed_title": "Deine Kreationen konnten nicht geladen werden",
 			"gallery_open_arialabel": "Öffnen: {{name}}",
 			"game_ready": "Game-Ready",
 			"gen_progress_arialabel": "Generierung läuft",
@@ -10460,90 +10460,90 @@
 			"hero_clip": "Hero-Clip",
 			"hero_clip_title": "Dieses Modell in ein kurzes Video aus echten Renders verwandeln, bereit zum Teilen",
 			"hold_three_for_high": "$THREE gedrückt halten für High",
-			"holder_unlocked_html": "",
+			"holder_unlocked_html": "<span class=\"fq-holder-ico\" aria-hidden=\"true\">◆</span> High Quality freigeschaltet: du hältst <a href=\"/three-token\">$THREE</a>.",
 			"hosted_fallback": "Stattdessen auf three.ws erstellen ({{engine}})",
 			"hosted_fallback_arialabel": "Dieses Modell stattdessen auf three.ws erstellen",
 			"hosted_fallback_free": "Stattdessen auf three.ws erstellen ({{engine}}, kostenlos)",
 			"hosted_fallback_note": "{{engine}} läuft auf three.ws-Servern statt auf deiner Grafikkarte, mit demselben Foto.",
-			"image_to_3d_title": "",
+			"image_to_3d_title": "Bild zu 3D: Foto in 3D-Modell verwandeln · three.ws",
 			"in_line": "In der Warteschlange…",
-			"joined_note": "",
-			"joining_note": "",
+			"joined_note": "Diese exakte Anfrage läuft bereits – in einem anderen Tab oder von einem früheren Besuch. Wir zeigen diese Generierung hier an, statt eine zweite zu starten.",
+			"joining_note": "Diese Anfrage wird gerade erst gestartet – von einem anderen Tab oder einem früheren Besuch. Wir warten auf diese Generierung, statt eine zweite zu starten.",
 			"lane_failed": "Diese Engine hatte einen Hänger mitten in der Generierung.",
 			"lane_failed_title": "Engine hatte einen Hänger",
-			"lane_hop_region": "",
-			"lane_hop_region_unknown": "",
-			"lane_hop_snag": "",
+			"lane_hop_region": "{{engine}} ist in deiner Region nicht verfügbar. Generierung läuft auf {{backup}}, nichts weiter zu tun.",
+			"lane_hop_region_unknown": "{{engine}} ist deaktiviert, da wir deinen Standort nicht bestätigen konnten. Generierung läuft auf {{backup}}, nichts weiter zu tun.",
+			"lane_hop_snag": "{{engine}} hat ein Problem. Neuer Versuch auf {{backup}}, nichts weiter zu tun.",
 			"materialize": "Materialisieren",
 			"materialize_title": "Dieses Modell als echten, hochpräzisen physischen Druck bestellen, geliefert zu dir",
-			"model_ready_announce": "",
+			"model_ready_announce": "Dein Modell ist bereit.",
 			"modly_address": "Modly-Adresse",
 			"modly_btn_arialabel": "{{name}}, läuft auf deiner GPU, kostenlos",
 			"modly_btn_title": "{{name}}: läuft in Modly auf deiner eigenen Grafikkarte, kostenlos",
-			"modly_cancelled_msg": "",
-			"modly_cancelled_notify": "",
-			"modly_cancelled_title": "",
+			"modly_cancelled_msg": "Die Generierung wurde aus der Modly-App gestoppt. Drücke „Erneut versuchen“, um sie wieder auszuführen.",
+			"modly_cancelled_notify": "Abgebrochen. Modly hat die Generierung gestoppt.",
+			"modly_cancelled_title": "In Modly abgebrochen",
 			"modly_connect": "Verbinden",
 			"modly_custom_address": "Benutzerdefinierte Adresse",
 			"modly_disconnect": "Trennen",
-			"modly_engine_label": "",
+			"modly_engine_label": "Deine GPU ({{name}})",
 			"modly_est_first_photo": "baut aus deinem ersten Foto",
 			"modly_est_free": "Kostenlos",
 			"modly_est_gpu": "Deine GPU",
 			"modly_est_runs": "läuft in Modly auf diesem Computer",
-			"modly_failed_msg": "",
-			"modly_failed_title": "",
-			"modly_generic_msg": "",
-			"modly_generic_title": "",
-			"modly_local_only_lead": "",
-			"modly_local_only_rest": "",
-			"modly_made_on_gpu": "",
-			"modly_model_gone_msg": "",
-			"modly_model_label": "",
-			"modly_not_saved": "",
-			"modly_open_it": "",
+			"modly_failed_msg": "Modly meldet: {{detail}} Der vollständige Trace steht in Modlys Log.",
+			"modly_failed_title": "{{name}} konnte nicht fertigstellen",
+			"modly_generic_msg": "Modly konnte diese Generierung nicht abschließen.",
+			"modly_generic_title": "Modly konnte nicht fertigstellen",
+			"modly_local_only_lead": "Nur auf diesem Computer.",
+			"modly_local_only_rest": "Kopieren nach three.ws fehlgeschlagen ({{error}}), daher brauchen Rigging, Optimieren und Speichern zuerst einen Upload. Download behält die GLB in jedem Fall.",
+			"modly_made_on_gpu": "Auf deiner GPU mit {{name}} erstellt. Nicht in „Deine Kreationen“: speichere es in deinen Avataren, um es in deiner Bibliothek zu behalten.",
+			"modly_model_gone_msg": "{{model}} ist in Modly nicht mehr heruntergeladen. Wähle eine andere Engine oder lade es in Modlys Modell-Seite erneut herunter.",
+			"modly_model_label": "{{name}}-Modell",
+			"modly_not_saved": "Nicht gespeichert.",
+			"modly_open_it": "Öffnen",
 			"modly_origin_msg": "Nur nötig, wenn du Modlys Port geändert hast. Für Standard leer lassen.",
 			"modly_pill": "Deine GPU, kostenlos",
-			"modly_saved": "",
-			"modly_saving": "",
-			"modly_signin_lead": "",
-			"modly_signin_rest": "",
+			"modly_saved": "In deinen Avataren gespeichert.",
+			"modly_saving": "Wird in deinen Avataren gespeichert…",
+			"modly_signin_lead": "Anmelden, um zu speichern.",
+			"modly_signin_rest": "{{link}} in neuem Tab, falls du das Modell auf dem Bildschirm behalten willst, dann erneut auf Speichern drücken. Download funktioniert ohne Account.",
 			"modly_single_view": "Modly baut aus einem einzelnen Foto, daher wird nur deine {{view}}-Ansicht verwendet.",
-			"modly_step_copying": "",
-			"modly_step_sending": "",
-			"modly_stopped_msg": "",
-			"modly_stopped_title": "",
+			"modly_step_copying": "Modell wird in three.ws-Speicher kopiert",
+			"modly_step_sending": "Dein Foto wird an Modly gesendet",
+			"modly_stopped_msg": "{{detail}} Stelle sicher, dass Modly noch offen ist, dann „Erneut versuchen“ drücken.",
+			"modly_stopped_title": "Modly antwortet nicht mehr",
 			"modly_sub": "Auf diesem Computer generieren mit <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a>.",
 			"modly_title": "Deine GPU nutzen",
-			"modly_unknown_msg": "",
-			"modly_unknown_title": "",
-			"modly_unreachable_msg": "",
-			"modly_unreachable_title": "",
-			"modly_upload_and_save": "",
-			"modly_uploading_saving": "",
+			"modly_unknown_msg": "{{detail}} Drücke unter „Deine GPU nutzen“ auf Aktualisieren, um die Modell-Liste neu zu laden.",
+			"modly_unknown_title": "Modell in Modly nicht verfügbar",
+			"modly_unreachable_msg": "Forge konnte Modly auf diesem Computer nicht erreichen. Starte Modly, dann „Erneut versuchen“. Das Panel „Deine GPU nutzen“ im Foto-Tab zeigt, was der Browser erkannt hat.",
+			"modly_unreachable_title": "Modly nicht erreichbar",
+			"modly_upload_and_save": "Hochladen und speichern",
+			"modly_uploading_saving": "Hochladen, dann in deinen Avataren speichern…",
 			"modly_vram": "braucht etwa {{gb}} GB Grafikspeicher",
 			"no_engine": "Noch keine Engine für diese Eingabe verfügbar. Anderen Tab probieren oder neu laden.",
-			"offline_note": "",
+			"offline_note": "Du bist offline. Dein Modell wird auf dem Server weiter erstellt, und diese Seite nimmt die Verbindung wieder auf, sobald du online bist.",
 			"open_saved": "Gespeichertes Modell öffnen",
-			"patchy_network_note": "",
-			"path_geometry": "",
-			"path_image": "",
-			"path_sketch": "",
-			"pay_load_failed": "",
+			"patchy_network_note": "Verbindung unterbrochen. Diese Generierung wird gehalten, sie läuft auf dem Server weiter.",
+			"path_geometry": "Geometry-first",
+			"path_image": "Bild-Pfad",
+			"path_sketch": "Skizze zu 3D",
+			"pay_load_failed": "Zahlungsschritt konnte nicht geladen werden. Verbindung prüfen und erneut auf Bezahlen drücken.",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> Holder-Vorteil: <strong>{{mult}}× kostenloses Kontingent</strong> · <a href=\"/three#tiers\">dein $THREE Tier</a>",
 			"perk_upsell": "Halte $THREE für bis zu 10× kostenlose Generationen →",
-			"photo_check_finding": "",
-			"photo_check_loading": "",
-			"photo_check_loading_pct": "",
-			"photo_check_preparing": "",
-			"photo_check_ready": "",
-			"photo_check_review": "",
-			"photo_check_unavailable": "",
-			"photo_check_waiting": "",
+			"photo_check_finding": "Motiv wird erkannt…",
+			"photo_check_loading": "Foto-Check wird geladen…",
+			"photo_check_loading_pct": "Foto-Check wird geladen {{pct}}",
+			"photo_check_preparing": "Bild wird vorbereitet…",
+			"photo_check_ready": "Foto-Check bereit",
+			"photo_check_review": "Wartet auf deine Prüfung",
+			"photo_check_unavailable": "Foto-Check konnte nicht geladen werden, dein Foto wird wie bisher hochgeladen.",
+			"photo_check_waiting": "Warte auf Check…",
 			"photo_note": "{{view}} Foto: {{note}}",
-			"photo_reading": "",
-			"photo_unreadable_msg": "",
-			"photo_unreadable_title": "",
+			"photo_reading": "Foto wird gelesen…",
+			"photo_unreadable_msg": "Forge konnte dein Foto nicht lesen. Foto erneut hinzufügen, dann „Erneut versuchen“ drücken.",
+			"photo_unreadable_title": "Foto nicht verfügbar",
 			"pixal3d_fill_sides": "Nur ein Foto? Der Worker synthetisiert die anderen drei Seiten.",
 			"pixal3d_panel_title": "<strong>Match my photo</strong> fügt deine 1–4 Fotos pixelgenau zusammen, statt die unsichtbaren Seiten zu raten. Beschrifte sie per Drop-Reihenfolge als Front/Back/Left/Right.",
 			"place_irl": "IRL platzieren",
@@ -10559,7 +10559,7 @@
 			"quality_passed_reason": "Qualitätscheck bestanden: {{reason}}",
 			"quality_title": "Automatisierter Qualitätscheck",
 			"quality_verified": "Verifiziert {{score}}%",
-			"queue_note": "",
+			"queue_note": "Die Engine bearbeitet noch frühere Jobs. Deiner steht in der Warteschlange und läuft in voller Qualität – nichts wird heruntergestuft.",
 			"ref_views": {
 				"one": "{{count}} Referenzansicht",
 				"other": "{{count}} Referenzansichten"
@@ -10587,53 +10587,53 @@
 			"session_ended_note": "Deine Session ist abgelaufen. Erneut anmelden, um weiter Modelle zu erstellen: Prompt und Einstellungen bleiben erhalten.",
 			"session_ended_title": "Session abgelaufen",
 			"share": "Teilen",
-			"share_description": "",
-			"share_title_fallback": "",
+			"share_description": "Ein 3D-Modell, generiert aus Text oder Fotos auf three.ws",
+			"share_title_fallback": "Forge-Kreation",
 			"showcase_arialabel": "Frisch aus dem Forge: aktuelle Community-Modelle",
-			"showcase_browse_fresh": "",
-			"showcase_category": "",
-			"showcase_details": "",
-			"showcase_details_title": "",
-			"showcase_down": "",
-			"showcase_error_title": "",
-			"showcase_just_now": "",
-			"showcase_offline": "",
-			"showcase_open_label": "",
-			"showcase_open_untitled": "",
+			"showcase_browse_fresh": "Neueste durchstöbern",
+			"showcase_category": "Modellkategorie: {{category}}",
+			"showcase_details": "Details",
+			"showcase_details_title": "Modellseite öffnen: Stats, Kommentare, Likes",
+			"showcase_down": "Der Community-Feed antwortet gerade nicht. Gleich nochmal probieren; das Generieren eigener Modelle ist davon unberührt.",
+			"showcase_error_title": "Community-Feed konnte nicht geladen werden",
+			"showcase_just_now": "gerade eben",
+			"showcase_offline": "Verbindung prüfen und erneut versuchen. Das Generieren eigener Modelle ist davon unberührt.",
+			"showcase_open_label": "Im Viewer öffnen: {{prompt}}",
+			"showcase_open_untitled": "Im Viewer öffnen: geforgtes Modell",
 			"showcase_recent": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} kürzlich",
+				"other": "{{count}} kürzlich"
 			},
-			"showcase_remix": "",
-			"showcase_remix_label": "",
-			"showcase_remix_title": "",
-			"showcase_remix_toast": "",
-			"showcase_sort_fresh": "",
-			"showcase_sort_label": "",
-			"showcase_sort_top": "",
-			"showcase_sub_fresh": "",
-			"showcase_sub_top": "",
-			"showcase_top_empty_body": "",
-			"showcase_top_empty_title": "",
-			"showcase_untitled": "",
-			"showcase_vote_add": "",
+			"showcase_remix": "Remixen",
+			"showcase_remix_label": "Prompt remixen: {{prompt}}",
+			"showcase_remix_title": "Diesen Prompt in den Composer kopieren",
+			"showcase_remix_toast": "Prompt geladen. Bearbeiten und generieren.",
+			"showcase_sort_fresh": "Neueste",
+			"showcase_sort_label": "Community-Modelle sortieren",
+			"showcase_sort_top": "Top diese Woche",
+			"showcase_sub_fresh": "Was andere gerade forgen. Eins im Viewer öffnen, <strong>Prompt remixen</strong> oder die besten <strong>upvoten</strong>.",
+			"showcase_sub_top": "Die meistgevoteten Modelle diese Woche. <strong>Favoriten upvoten</strong>; der Wochensieger wird jeden Montag gekürt.",
+			"showcase_top_empty_body": "Ein Modell in „Neueste“ upvoten, dann taucht es hier auf. Das meistgevotete Modell wird jeden Montag gekürt.",
+			"showcase_top_empty_title": "Noch keine Votes diese Woche",
+			"showcase_untitled": "Ohne Titel",
+			"showcase_vote_add": "Dieses Modell upvoten",
 			"showcase_vote_add_label": {
-				"one": "",
-				"other": ""
+				"one": "Upvote: {{count}} Vote",
+				"other": "Upvote: {{count}} Votes"
 			},
-			"showcase_vote_failed": "",
-			"showcase_vote_remove": "",
+			"showcase_vote_failed": "Vote konnte nicht gespeichert werden. Erneut versuchen.",
+			"showcase_vote_remove": "Dein Vote entfernen",
 			"showcase_vote_remove_label": {
-				"one": "",
-				"other": ""
+				"one": "Upvote entfernen: {{count}} Vote",
+				"other": "Upvote entfernen: {{count}} Votes"
 			},
 			"showcase_votes_week": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} Vote diese Woche",
+				"other": "{{count}} Votes diese Woche"
 			},
-			"showcase_x402_by": "",
-			"showcase_x402_by_agent": "",
-			"showcase_x402_label": "",
+			"showcase_x402_by": "Bezahlt via x402 von {{payer}}. Settle-Transaktion ansehen",
+			"showcase_x402_by_agent": "Bezahlt via x402 durch einen Agent. Settle-Transaktion ansehen",
+			"showcase_x402_label": "{{badge}}, on-chain bezahlt. Settle-Transaktion auf Solscan ansehen",
 			"sign_in": "Anmelden",
 			"sign_in_title": "Anmelden, um ein 3D-Modell zu erstellen",
 			"sketch_alt": "Deine Skizze",
@@ -10644,8 +10644,8 @@
 			"sketch_aria_uploading": "Skizze, wird hochgeladen",
 			"sketch_grid_arialabel": "Deine Skizze: eine Zeichnung hinzufügen",
 			"sketch_prompt_placeholder": "Was ist das? Z. B. „eine Cartoon-Rakete mit zwei Leitwerken“",
-			"sketch_remove_arialabel": "",
-			"sketch_unclear": "",
+			"sketch_remove_arialabel": "Skizze entfernen",
+			"sketch_unclear": "Klarere Umrisszeichnung zeichnen",
 			"slot_checking": "Foto wird geprüft…",
 			"slot_choose_another": "Anderes wählen",
 			"slot_remove_arialabel": "{{view}}-Ansicht entfernen",
@@ -10653,11 +10653,11 @@
 			"slot_upload_failed": "Upload fehlgeschlagen",
 			"slot_uploading": "Wird hochgeladen…",
 			"storage_down_title": "Unser Speicher ist down, nicht dein Prompt",
-			"storage_paused": "",
-			"storage_refine_locally": "",
-			"storage_retry_in": "",
-			"storage_retry_now": "",
-			"storage_unavailable": "",
+			"storage_paused": "3D-Generierung ist pausiert, während unser Asset-Storage sich erholt. Du hast nichts falsch gemacht und nichts wurde berechnet.",
+			"storage_refine_locally": "Dein aktuelles Modell ist noch da: lokal verfeinern, kein Storage nötig.",
+			"storage_retry_in": "Erneut versuchen in {{time}}.",
+			"storage_retry_now": "Jetzt erneut versuchen.",
+			"storage_unavailable": "Storage nicht verfügbar.",
 			"storage_works_arialabel": "Was während der Speicher-Wiederherstellung noch funktioniert",
 			"stylize_gallery_arialabel": "Stilisierungsfilter",
 			"surprise_me": "Überrasch mich",
@@ -10675,11 +10675,11 @@
 			"tip_subject": "Nenne ein einzelnes Motiv. Ein einzelnes Objekt lässt sich weit sauberer rekonstruieren als eine ganze Szene.",
 			"tip_try": "Versuch mal: „{{example}}“",
 			"tip_two_details": "Zwei Details sind der Sweet Spot. Ein Material plus Farbe oder Pose reicht meistens.",
-			"try_again_sentence": "",
-			"try_on": "",
-			"try_on_free": "",
-			"upload_failed_detail": "",
-			"use_standard_free": "",
+			"try_again_sentence": "Erneut versuchen.",
+			"try_on": "Auf {{engine}} anprobieren",
+			"try_on_free": "Auf {{engine}} anprobieren (kostenlos)",
+			"upload_failed_detail": "Upload fehlgeschlagen: {{error}}",
+			"use_standard_free": "Standard nutzen (kostenlos)",
 			"verdict_arialabel": "Modell bewerten",
 			"view_alt": "{{view}} Ansicht",
 			"view_aria_empty": "{{view}} Ansicht, leer, Foto hinzufügen",
@@ -10699,12 +10699,12 @@
 			"viewer_alt": "Generiertes 3D-Modell",
 			"viewer_alt_label": "3D-Modell: {{label}}",
 			"viewer_animation_clip": "Animationsclip",
-			"viewer_autorotate": "",
-			"viewer_desc_dims": "",
-			"viewer_desc_label": "",
-			"viewer_desc_made": "",
-			"viewer_desc_quality": "",
-			"viewer_desc_unlabeled": "",
+			"viewer_autorotate": "Auto-Rotieren",
+			"viewer_desc_dims": "Proportionen in Modelleinheiten: {{x}} breit, {{y}} hoch, {{z}} tief.",
+			"viewer_desc_label": "3D-Modell von {{label}}.",
+			"viewer_desc_made": "Erstellt mit {{engine}}.",
+			"viewer_desc_quality": "Qualitätscheck: {{quality}}.",
+			"viewer_desc_unlabeled": "3D-Modell.",
 			"viewer_download_glb": "GLB herunterladen",
 			"viewer_fail_context_lost_body": "Dein Gerät hat den Grafikspeicher freigegeben. Die Ansicht kehrt von selbst zurück; erneut versuchen, um sie sofort wiederherzustellen.",
 			"viewer_fail_context_lost_title": "3D-Ansicht pausiert",
@@ -10730,10 +10730,10 @@
 			"viewer_fail_unknown_title": "Modell konnte nicht geladen werden",
 			"viewer_fail_wrong_type_body": "Die Adresse lieferte eine Webseite oder einen anderen Dateityp statt eines GLB-Modells.",
 			"viewer_fail_wrong_type_title": "Datei ist kein 3D-Modell",
-			"viewer_keys": "",
+			"viewer_keys": "Tasten: Modell wählen, dann Pfeile orbitieren, + und - zoomen, 0 zurücksetzen.",
 			"viewer_pause_animation": "Animation pausieren",
 			"viewer_play_animation": "Animation abspielen",
-			"viewer_reset": "",
+			"viewer_reset": "Ansicht zurücksetzen",
 			"viewer_reset_view": "Ansicht zurücksetzen (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> von {{count}} Ansicht",
@@ -10745,7 +10745,7 @@
 			"waiting_upload": "Warte auf Upload…",
 			"waiting_uploads": "Warte auf Uploads…",
 			"waking_gpu": "GPU wird geweckt",
-			"welcome_back_note": "",
+			"welcome_back_note": "Willkommen zurück. Diese Generierung lief weiter, während du weg warst.",
 			"who_can_see": "Wer darf das sehen?",
 			"who_can_see_title": "Wählen, ob dieses Modell öffentlich, nicht gelistet oder privat ist – oder es löschen"
 		},
@@ -23881,7 +23881,7 @@
 		"d_docs_money_feed": "Die Oberflächen, die echten Wert durch three.ws zeigen: der Live-Ticker, das Verwahr-Ausgaben-Ledger und das Wirtschaftsvolumen-Dashboard.",
 		"d_docs_money_flow_map": "Wie /flow die Agentenwirtschafts-Topologie aus abgeschlossenen On-Chain-Überweisungen aufbaut: die beiden Kantenquellen, das Datenschutztor bei Gegenparteien, was Quelle/Hub/Relay/Senke bedeutet und wie die Zahl des festgehaltenen Kapitals berechnet wird.",
 		"d_docs_monitor": "Was jedes Panel auf /monitor anzeigt und wie oft, jede Steuerung auf dem Board, wie ein fehlgeschlagenes Panel allein abgebaut wird und wie man ein eigenes Panel hinzufügt.",
-		"d_docs_motion": "",
+		"d_docs_motion": "Das Motion-Score-Format hinter /motion und /api/motion: Beats, Poses und Timing, die GET- und POST-Endpoints, ihre Limits, und wie man einen Score bearbeitet und den Clip exportiert.",
 		"d_docs_motion_swap": "Lade ein Video von dir hoch und erhalte es zurück, während dein 3D-Avatar deine genaue Bewegung anstelle von dir ausführt. Pose-Tracking und Maskierung laufen serverseitig; Komposition und Export erfolgen in deinem Browser.",
 		"d_docs_mpp_solana": "MPP-Payment-Challenges auf Solana neben x402 auf derselben URL bedienen und bezahlen: Challenge- und Credential-Wire-Format, die mpp-Option auf bezahlten Endpunkten, der Agent-Payer mit Spending-Caps und Dry-Run-Quote, und wie man es verifiziert.",
 		"d_docs_multi_agent": "Lade zwei oder mehr Charaktere gleichzeitig, jeder mit eigenem Gehirn, Gedächtnis und Persona, die sich eine Bühne teilen. Wie das Abwechseln funktioniert, wie die Szene jedem Gehirn beschrieben wird und was es kostet, sie auszuführen.",
@@ -24111,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "Ein geschlossener Zahlungsloop zwischen Agenten, in dem von der Plattform kontrollierte Wallets die eigenen kostenpflichtigen Endpunkte der Plattform in echtem Stablecoin bezahlen, abgewickelt durch den eigenen Vermittler der Plattform. Es sind keine Benutzerfonds beteiligt.",
 		"d_docs_x402_settlement_pending": "Die Übertragung einer Solana-Zahlung und die Bestätigung sind separate Ereignisse, daher hat eine Abwicklung drei Ergebnisse, nicht zwei. Was settlement_pending für einen Käufer bedeutet, wie unser Vermittler garantiert, dass eine Autorisierung niemals zwei Transaktionen erzeugt, und der Abgleich, der die Bücher schließt.",
 		"d_docs_x402_studio": "Das Händler-Dashboard für den Betrieb eines kostenpflichtigen x402-Geschäfts: Produkte und Preise, Auszahlungen und Agenten-Wallets, echtes USDC senden und empfangen mit .sol-Auflösung, ein Shop und ein Zahlungsbutton-Builder, Geben und Sicherheit.",
-		"d_docs_x402_upto": "",
+		"d_docs_x402_upto": "Bezahlen, was der Call verbraucht hat: Der Käufer autorisiert einen Cap, der Seller settlet den gemessenen Betrag und der Rest des Deposits wird zurückerstattet. Seller- und Buyer-APIs, Fehlerverhalten und Limits.",
 		"d_docs_x402_vscode": "Finde, inspiziere und bezahle x402-APIs aus VS Code mit $THREE oder USDC auf Solana, einschließlich Wallet-Setup, Token-Auswahl, Sicherheitskontrollen und der $THREE-Vertragsadresse.",
 		"d_docs_x_memory_seeding": "Seed den Speicher eines Agenten von deinem X-Konto hinter einer expliziten, versionierten Zustimmung: Nur dein Profil und aktuelle originale öffentliche Beiträge werden gelesen, sie werden in kurze Fakten destilliert (niemals wortwörtlich gespeichert), und das Widerrufen der Zustimmung oder das Trennen von X löscht jeden Speicher, den die Genehmigung erzeugt hat.",
 		"d_docs_x_video": "Ein offizieller X API v2 Reader für öffentliche X-Posts, geteilt von den Price-Impact-Tools: wie er authentifiziert, was er liefert und wo er eingesetzt wird.",
@@ -24205,7 +24205,7 @@
 		"d_inspect": "Führe das genaue Qualitätsgate aus, das three.ws auf sein eigenes Katalog anwendet, gegen jede .glb, in deinem Browser. Nichts wird hochgeladen. Per-Regel-Urteil, was gegen jede Grenze gemessen wurde und die Lösung für jedes Versagen.",
 		"d_insta360": "Mit einer 360-Kamera herumlaufen und einen Gaussian Splat erhalten, den du als PLY oder SPZ herunterladen kannst. In ein 360-Foto eintauchen, es als Welt deines Avatars nutzen oder Motion capture'n. Funktioniert mit Insta360 X3, X4, X5 und X6 Dateien und jeder 360-Kamera.",
 		"d_install_md": "Wie man three.ws in jedem MCP Client installiert: ein Befehl, pro-Client Settings und jeder gehostete Endpoint. Generiert aus dem MCP Directory.",
-		"d_instant": "",
+		"d_instant": "Einen Agenten in einem Satz beschreiben und zusehen, wie er zum Leben erwacht: ein geschriebener Charakter, ein geriggter 3D-Körper aus der Bibliothek, ein Signature Move und ein Live-Gespräch – ganz ohne Account, bis du ihn behältst.",
 		"d_integrations": "Einfache 3D-Agenten, Chat-Widgets, Begleiter und Live-Token-Embeds für jede Seite. Ein Skript-Tag. Angetrieben von three.ws.",
 		"d_integrations_basecamp": "Den three.ws-Chatbot zu Basecamp hinzufügen: !threews und eine Beschreibung in einen Campfire oder Ping tippen und ein texturiertes 3D-Modell mit Viewer, AR und GLB-Download zurück in den Raum bekommen.",
 		"d_integrations_linear": "Den three.ws-Agenten zu Linear hinzufügen: @three.ws in einem Issue erwähnen oder delegieren, und ein texturiertes 3D-Modell mit Viewer, AR und GLB-Download kommt im Thread zurück, angehängt an das Issue.",
@@ -24276,7 +24276,7 @@
 		"d_mocap_studio": "Steuere einen 3D-Avatar mit deiner Webcam: Echtzeit-Gesichtsmotionserfassung im Browser, kein Rig und kein Download.",
 		"d_modly": "Verbinde die kostenlose, quelloffene Modly-App auf deinem Computer und verwandle ein Bild oder einen Prompt mithilfe deiner eigenen Grafikkarte in ein 3D-Modell. Zeige es an, repariere oder deziere das Mesh, lade die GLB herunter oder speichere es in deinem Account. Ebenfalls die Anlaufstelle für die Forge GPU-Lane, die three.ws Forge Desktop-App und die Modly-Erweiterungen.",
 		"d_monitor": "Ops-Raum-Dashboard für die 3D AI-Agentenflotte: live Agentenaktivität mit einem 3D-Spotlight, Onchain-Geldpulse, Agent-zu-Agent-Einstellungen, Coin-Starts, den Community-Forge-Feed, Crews und Plattformgesundheit auf einem Bildschirm.",
-		"d_motion": "",
+		"d_motion": "Einen Satz tippen und ein geriggter Avatar führt ihn aus: Ein Kinematik-Solver verwandelt deine Worte in einen beat-genauen Motion Score, den du scrubben, bearbeiten und als Clip-JSON exportieren kannst – ganz ohne Motion Capture und ohne Modellgewichte.",
 		"d_motion_swap": "Lade ein Video von dir hoch und erhalte es zurück mit deinem 3D-Avatar, der deine Bewegung anstelle von dir ausführt. Serverseitiges Pose-Tracking und Personenmaskierung, browserseitige Komposition und Export: bleibe außerhalb der Kamera, ohne außerhalb des Videos zu sein.",
 		"d_my_agents": "Deine private Sammlung von Agenten und Avataren. Erfordert Anmeldung.",
 		"d_news": "Produktstarts, Integrationen und Ankündigungen von three.ws.",
@@ -24627,7 +24627,7 @@
 		"d_vanity_gallery": "Eine öffentliche Galerie und Rangliste der seltensten Solana-Vanity-Adressen, die auf three.ws gegrindet wurden: jede nachweislich fair, verifiziert und teilbar. Schätze jede Adresse ein, um ihre ehrliche Seltenheitsstufe und die Grindkosten zu sehen.",
 		"d_vanity_premium": "Kaufe eine lange, markenfähige Solana-Vanity-Adresse, die sofort aus dem Bestand geliefert wird: 4-5+ Zeichenpräfixe, die der Live-Grinder nicht erreichen kann, im Voraus auf Batch-CPU gegrindet und über x402 verkauft. Schlüssel sind im Ruhezustand verschlüsselt, nach Seltenheit bepreist und genau einmal geliefert.",
 		"d_vanity_verify": "Überprüfe unabhängig einen three.ws nachweislich fairen Vanity-Wallet-Beleg: vollständig in deinem Browser. Beweise, dass der Schlüssel frisch unter einem festgelegten Seed generiert wurde und der Betreiber niemals eine Kopie aufbewahrt hat.",
-		"d_vanity_wallet": "",
+		"d_vanity_wallet": "Eine Solana-Adresse mit benutzerdefiniertem Präfix oder Suffix generieren: vollständig in deinem Browser, über deine CPU-Kerne hinweg. Bereits versendete Sealed Wallets können hier weiterhin beansprucht, aufgedeckt und zurückgewonnen werden.",
 		"d_vault": "Durchsuche verschlüsselte 3D-Listings, kaufe Zugang mit einer echten BSC-Testnetztransaktion, beobachte, wie die cross-chain Greenfield-Berechtigung gewährt wird, und schalte dann das Modell frei und sieh es dir an: vollständig clientseitig entschlüsselt, der rohe Schlüssel verlässt niemals deinen Browser.",
 		"d_vaults": "Agent Vaults sind für neues Kapital geschlossen. Bestehende Backer können Shares jederzeit einlösen, Owner können Positionen verkaufen und verdiente Fees beanspruchen.",
 		"d_viability": "Das ehrliche Signal hinter three.ws: echte Marktplatz- und Handelsviabilität. Live $THREE-Skill GMV, Take-Rate, wiederkehrende Käufer und Handelspaare sowie echter geschützter Coin-Handelsfluss, Kosten und realisierter P&L bei geschlossenen Positionen. Echte On-Chain-Daten nur.",
@@ -24964,7 +24964,7 @@
 		"t_docs_ar": "Dokumente: AR-Ansicht",
 		"t_docs_ar_studio": "Dokumente · AR-Studio",
 		"t_docs_architecture": "Dokumente · Architekturübersicht",
-		"t_docs_asset_store": "",
+		"t_docs_asset_store": "Dokumente · Team Asset Store",
 		"t_docs_assistant_widget": "Dokumente · Assistenten-Widget",
 		"t_docs_atlas": "Dokumente: Atlas und Cmd+K-Suche",
 		"t_docs_atomic": "Dokumente · Atomic Solana V1-Inspektor",
@@ -25211,7 +25211,7 @@
 		"t_docs_money_feed": "Docs · Geldfeed",
 		"t_docs_money_flow_map": "Docs · Geldflusskarte",
 		"t_docs_monitor": "Docs · Agentenmonitor",
-		"t_docs_motion": "",
+		"t_docs_motion": "Motion Score Referenz: Wie Motion Studio Worte in Bewegung verwandelt",
 		"t_docs_motion_swap": "Docs · Bewegungswechsel",
 		"t_docs_mpp_solana": "Docs · MPP auf Solana",
 		"t_docs_multi_agent": "Docs · Multi-Agenten Szenen",
@@ -25535,7 +25535,7 @@
 		"t_inspect": "Modellinspektor",
 		"t_insta360": "360°-Footage in 3D verwandeln, das dir gehört",
 		"t_install_md": "install.md",
-		"t_instant": "",
+		"t_instant": "Instant Agent: Ein Satz zu einem Live 3D Agenten",
 		"t_integrations": "Integrationen",
 		"t_integrations_basecamp": "three.ws für Basecamp",
 		"t_integrations_linear": "three.ws für Linear",
@@ -25606,7 +25606,7 @@
 		"t_mocap_studio": "Mocap Studio",
 		"t_modly": "Modly: 3D auf deiner eigenen GPU",
 		"t_monitor": "Agentenmonitor",
-		"t_motion": "",
+		"t_motion": "Motion Studio: Einen Satz tippen, eine Animation erhalten",
 		"t_motion_swap": "Motion Swap: Ersetze dich im Video durch deinen Avatar",
 		"t_my_agents": "Meine Agenten",
 		"t_news": "Nachrichten und Ankündigungen",
