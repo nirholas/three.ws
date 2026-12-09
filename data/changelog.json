@@ -11,16 +11,6 @@
 		},
 		{
 			"date": "2026-12-09",
-			"title": "Platform attestations now require a post-quantum co-signature",
-			"summary": "Every attestation three.ws holds (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests) is now checked with its ML-DSA-87 co-signature required, not just accepted when present. Someone who could one day forge the classical Ed25519 signature can no longer pass a record off by leaving the post-quantum one out. Before switching it on, every stored record the service can read was re-verified and none would fail. The live key list at /.well-known/three-ws-pq-keys now reports required: true. Vanity receipts and certificates are held only by their buyers, so a co-signature on those is still checked when present.",
-			"tags": [
-				"security",
-				"improvement"
-			],
-			"link": "/docs/post-quantum"
-		},
-		{
-			"date": "2026-12-09",
 			"title": "Trending tokens show real volume and price change again",
 			"summary": "The pump.fun list in /api/crypto/trending ranked each coin by its last 100 trades, read one transaction at a time from Solana, and had no price change at all. That cost about 320 RPC reads per request and drained the shared Solana capacity that wallets, launches and balances also depend on. Each coin now gets its true 5-minute, 1-hour or 24-hour volume, buy pressure and price change from one market snapshot, with the chain read kept only for a coin the snapshot misses. The market-wide whale scan in /api/crypto/whales now reads the coins where the largest trades happen instead of the largest coins, at well under half the RPC cost.",
 			"tags": [

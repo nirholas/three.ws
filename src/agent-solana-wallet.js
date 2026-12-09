@@ -18,6 +18,7 @@
 import { confirmAction } from './shared/confirm-action.js';
 import { grindVanity } from './solana/vanity/grinder.js';
 import { consumeCsrfToken } from './api.js';
+import { isProductClosed, renderClosedNotice } from './shared/closed-product.js';
 
 const ENDPOINT = (id, qs = '') =>
 	`/api/agents/${encodeURIComponent(id)}/solana${qs ? `?${qs}` : ''}`;
@@ -53,7 +54,7 @@ export async function fetchAgentSolanaWallet(agentId, network = 'mainnet') {
 	if (resp.status === 204) return { status: 'none' };
 	const json = await resp.json().catch(() => ({}));
 	if (resp.status === 404) return { status: 'none' };
-	if (!resp.ok) return { status: 'error', error: json?.error?.message || `HTTP ${resp.status}` };
+	if (!resp.ok) return { status: 'error', error: json?.error_description || json?.error?.message || `HTTP ${resp.status}` };
 	const data = normalizeWalletRead(json.data);
 	// The public read answers 200 with a null wallet for an agent whose wallet is
 	// still being prepared; the owner read answers 404. Both mean "no wallet yet".
@@ -109,9 +110,12 @@ export async function provisionAgentSolanaWallet({
 	});
 	const json = await resp.json().catch(() => ({}));
 	if (!resp.ok) {
-		const msg = json?.error?.message || json?.message || `provision failed (${resp.status})`;
+		// The API envelope is { error: <code>, error_description: <sentence> }.
+		const msg = json?.error_description || json?.error?.message || json?.message || `provision failed (${resp.status})`;
 		const err = new Error(msg);
 		err.status = resp.status;
+		err.code = typeof json?.error === 'string' ? json.error : json?.error?.code || null;
+		err.body = json;
 		throw err;
 	}
 	return json.data;
@@ -333,6 +337,10 @@ const STYLE = `
 .agent-sol-wallet button.primary { background: #f2f2f5; color: #111; border-color: #f2f2f5; }
 .agent-sol-wallet button.primary:hover:not(:disabled) { background: #fff; }
 .agent-sol-wallet button:disabled { opacity: .5; cursor: not-allowed; }
+.agent-sol-wallet a.primary { display: inline-block; padding: .4rem .8rem; border-radius: 6px; border: 1px solid #f2f2f5; background: #f2f2f5; color: #111; text-decoration: none; }
+.agent-sol-wallet a.primary:hover { background: #fff; }
+.agent-sol-wallet a.primary:active { transform: translateY(1px); }
+.agent-sol-wallet a.primary:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
 .agent-sol-wallet .progress { font-size: .75rem; color: rgba(230,230,234,0.7); margin-top: .55rem; font-family: ui-monospace, monospace; }
 .agent-sol-wallet .err { color: #ff8a80; font-size: .75rem; margin-top: .5rem; }
 .agent-sol-wallet .src { font-size: .7rem; color: rgba(230,230,234,0.5); margin-left: .35rem; }
@@ -447,6 +455,9 @@ export function mountAgentSolanaWalletCard({ panel, identity, onProvisioned }) {
 		activityLoaded: false,
 		airdropping: false,
 		airdropMsg: null,
+		// A product_closed refusal body: no platform-held wallet can be made for
+		// this account (custody cutoff), so the card stops offering one.
+		closed: null,
 	};
 	let balanceTimer = null;
 
@@ -636,6 +647,19 @@ export function mountAgentSolanaWalletCard({ panel, identity, onProvisioned }) {
 		}
 		stopBalancePoll();
 
+		if (state.closed) {
+			root.innerHTML = `
+				<h3>Solana wallet</h3>
+				<div data-host="closed"></div>
+				<p class="sub">Link a Solana wallet you control to your account. You sign every transaction from it yourself.</p>
+				<div class="row">
+					<a class="primary" href="/dashboard/account#wallets">Link your own wallet</a>
+				</div>
+			`;
+			root.querySelector('[data-host="closed"]').replaceChildren(renderClosedNotice(state.closed));
+			return;
+		}
+
 		root.innerHTML = `
 			<h3>Solana wallet</h3>
 			<p class="sub">Provision a wallet for this agent.</p>
@@ -663,7 +687,8 @@ export function mountAgentSolanaWalletCard({ panel, identity, onProvisioned }) {
 			onProvisioned?.(data);
 			refreshBalance();
 		} catch (e) {
-			state.err = e.message;
+			if (isProductClosed(e.body)) state.closed = e.body;
+			else state.err = e.message;
 		} finally {
 			state.busy = false; render();
 		}
