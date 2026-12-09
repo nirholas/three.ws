@@ -2,6 +2,16 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-09",
+			"title": "Removing or replacing an agent wallet can no longer throw away its funds",
+			"summary": "Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.",
+			"tags": [
+				"security",
+				"fix"
+			],
+			"link": "/vanity-wallet"
+		},
+		{
 			"date": "2026-12-08",
 			"title": "Forge's Enhance always hands back a better prompt, Undo survives your edits, and the art director can be switched off",
 			"summary": "Enhance used to wait up to ten seconds and then give you your own words back whenever the AI helpers were busy. It now answers within about six seconds every time: if no model gives a usable rewrite, built-in rules tighten your prompt instead, and the note under the box says which helper wrote it. A long rewrite is shortened at its last whole clause instead of mid-phrase, and the built-in wording no longer makes the prompt coach call your prompt two subjects. Undo now brings back your original words even after you edited the rewrite. A new Art director switch beside Enhance lets you send your exact words to the image painter instead of a rewritten brief; Forge and Forge Studio both remember it. Surprise me and the starter chips now suggest only solid, single objects that the 3D rebuild handles well, leaving out glass, steam, glow and mid-motion poses.",
