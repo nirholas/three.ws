@@ -1,5 +1,5 @@
-/* Instant Agent (/start)
- * ----------------------
+/* Instant Agent (/instant)
+ * ------------------------
  * One screen, two columns: the brief on the left, the live body on the right.
  * On narrow viewports the stage moves above the brief and sticks, so the avatar
  * stays visible while you type to it.
@@ -741,4 +741,100 @@
 
 .ia-send:active:not(:disabled) {
 	transform: translateY(1px);
+}
+
+/* ── Loading, skeleton and completion states ───────────────────────────────
+   Every one of these is driven by a real request in flight (see
+   src/instant-agent.js), never by a timer. */
+
+@keyframes ia-shimmer {
+	from {
+		background-position: 120% 0;
+	}
+	to {
+		background-position: -120% 0;
+	}
+}
+
+.ia-card.is-loading :is(.ia-name, .ia-handle, .ia-tagline, .ia-persona)::before {
+	content: '';
+	display: block;
+	border-radius: 8px;
+	background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%) 0 0 / 240% 100%;
+	animation: ia-shimmer 1.4s linear infinite;
+}
+
+.ia-card.is-loading .ia-name::before {
+	height: 1.5em;
+	width: 11ch;
+}
+
+.ia-card.is-loading .ia-handle::before {
+	height: 1em;
+	width: 7ch;
+}
+
+.ia-card.is-loading .ia-tagline::before {
+	height: 1em;
+	width: 70%;
+}
+
+.ia-card.is-loading .ia-persona {
+	border-color: transparent;
+}
+
+.ia-card.is-loading .ia-persona::before {
+	height: 5.2em;
+	width: 100%;
+}
+
+.ia-card.is-loading .ia-meta,
+.ia-card.is-loading .ia-actions {
+	display: none;
+}
+
+.ia-stage-wrap.is-loading::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%) 0 0 / 240% 100%;
+	animation: ia-shimmer 1.6s linear infinite;
+}
+
+.ia-step[data-state='done'] .ia-dot::after {
+	content: '\2713';
+}
+
+.ia-go[aria-busy] {
+	opacity: 0.7;
+	cursor: progress;
+}
+
+.ia-mini[aria-busy] {
+	cursor: progress;
+}
+
+.ia-keep-note.is-error {
+	color: var(--badge-danger-fg);
+}
+
+.ia-chip:disabled,
+.ia-body-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.ia-chip:focus-visible,
+.ia-body-btn:focus-visible {
+	outline: 2px solid var(--ink);
+	outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ia-card.is-loading :is(.ia-name, .ia-handle, .ia-tagline, .ia-persona)::before,
+	.ia-stage-wrap.is-loading::after,
+	.ia-typing::after {
+		animation: none;
+	}
 }
