@@ -10041,95 +10041,95 @@
 			},
 			"stylize_status_failed": {
 				"title": "Perte du suivi du stylize",
-				"todo": "",
-				"what": ""
+				"todo": "Patientez un instant et relancez l'outil.",
+				"what": "Forge n'a pas pu récupérer le statut de ce travail de stylisation. Votre modèle original est inchangé."
 			},
 			"three_hold_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "La haute qualité est un avantage réservé aux détenteurs de $THREE",
+				"todo": "Détenez des $THREE, payez pour cette génération unique, ou passez en mode Draft ou Standard.",
+				"what": "La génération haute qualité est accessible aux détenteurs de $THREE ou à l'acte."
 			},
 			"timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ça a pris trop de temps",
+				"todo": "Réessayez. Des instructions plus courtes aboutissent plus vite.",
+				"what": "Le moteur n'a pas répondu dans les temps. Votre modèle original est inchangé."
 			},
 			"too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Raccourcissez cette ligne",
+				"todo": "Limitez-vous à 1000 caractères.",
+				"what": "La description dépasse ce que Forge accepte."
 			},
 			"too_many_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Trop de prompts",
+				"todo": "Divisez en lots plus petits, 8 maximum.",
+				"what": "Le lot contient plus de prompts qu'une seule exécution n'en accepte."
 			},
 			"too_many_links": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Trop de liens",
+				"todo": "Retirez un ou deux liens, puis repostez.",
+				"what": "Un commentaire ne peut contenir plus de 3 liens."
 			},
 			"too_many_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Trop d'objets",
+				"todo": "Sélectionnez moins d'objets et relancez.",
+				"what": "Cette demande concerne plus d'objets que l'outil ne peut en gérer d'un coup."
 			},
 			"too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ajoutez quelques mots",
+				"todo": "Décrivez le sujet en au moins 3 caractères.",
+				"what": "La description est trop courte pour générer un modèle."
 			},
 			"triposplat_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Le splat n'a pas abouti",
+				"todo": "Réessayez. Si ça échoue deux fois, tentez un modèle plus simple ou un autre outil.",
+				"what": "Le moteur de splat n'a pas pu finaliser ce modèle. Votre modèle original est inchangé."
 			},
 			"triposplat_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Perte de suivi du splat",
+				"todo": "Patientez un instant et relancez l'outil.",
+				"what": "Forge n'a pas pu récupérer le statut de ce travail de splat. Votre modèle original est inchangé."
 			},
 			"unavailable_in_region": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Indisponible dans votre région",
+				"todo": "Utilisez un autre outil. Votre modèle est inchangé.",
+				"what": "La licence du modèle de cet outil ne couvre pas votre région."
 			},
 			"unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Indisponible sur ce site pour l'instant",
+				"todo": "Utilisez un autre moteur ou outil. Celui-ci reviendra quand l'équipe l'activera.",
+				"what": "Ce moteur ou cet outil est désactivé sur ce déploiement."
 			},
 			"unknown_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Quelque chose a mal tourné",
+				"todo": "Réessayez. Si le problème persiste, contactez le support en indiquant la référence ci-dessous.",
+				"what": "Forge a rencontré une erreur qu'il ne sait pas encore décrire."
 			},
 			"unknown_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Cet événement n'existe pas",
+				"todo": "Ouvrez la liste des événements et choisissez-en un.",
+				"what": "Forge n'a aucun événement de ce nom."
 			},
 			"unsupported_mesh_format": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Cet outil n'a pas pu lire le modèle",
+				"todo": "Réouvrez le modèle depuis votre galerie, puis relancez l'outil.",
+				"what": "Le fichier de modèle fourni à cet outil n'est pas un format qu'il peut ouvrir."
 			},
 			"update_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Impossible d'enregistrer cette modification",
+				"todo": "Réessayez dans un instant.",
+				"what": "La modification n'a pas été enregistrée. Rien n'a changé."
 			},
 			"upload_rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "L'upload n'a pas abouti",
+				"todo": "Appuyez sur Réessayer sur la photo. Elle est conservée, pas besoin de la rajouter.",
+				"what": "La photo n'a pas atteint notre stockage. La connexion a peut-être coupé, ou le stockage l'a refusée."
 			},
 			"upload_short": {
-				"network": "",
-				"payload_too_large": "",
-				"presign_failed": "",
-				"rate_limited": "",
-				"storage_unavailable": "",
+				"network": "Pas de connexion. Appuyez sur Réessayer quand vous êtes de retour en ligne.",
+				"payload_too_large": "Trop volumineux pour l'upload. Utilisez une photo plus petite.",
+				"presign_failed": "L'upload n'a pas démarré. Appuyez sur Réessayer.",
+				"rate_limited": "Trop d'uploads. Patientez un instant.",
+				"storage_unavailable": "Uploads en pause. Réessayez bientôt.",
 				"unconfigured": "Les uploads sont désactivés sur ce site.",
 				"upload_rejected": "L'upload n'a pas abouti. Appuyez sur Réessayer.",
 				"upload_timeout": "L'upload a expiré. Appuyez sur Réessayer."
@@ -10591,49 +10591,49 @@
 			"share_title_fallback": "Création Forge",
 			"showcase_arialabel": "Sortis du Forge : modèles récents de la communauté",
 			"showcase_browse_fresh": "Parcourir les nouveautés",
-			"showcase_category": "",
-			"showcase_details": "",
-			"showcase_details_title": "",
-			"showcase_down": "",
-			"showcase_error_title": "",
-			"showcase_just_now": "",
-			"showcase_offline": "",
-			"showcase_open_label": "",
-			"showcase_open_untitled": "",
+			"showcase_category": "Catégorie du modèle : {{category}}",
+			"showcase_details": "Détails",
+			"showcase_details_title": "Ouvrir la page du modèle : stats, commentaires, likes",
+			"showcase_down": "Le flux communautaire ne répond pas pour l'instant. Réessayez dans un instant ; la génération de votre propre modèle n'est pas affectée.",
+			"showcase_error_title": "Impossible de charger le flux communautaire",
+			"showcase_just_now": "à l'instant",
+			"showcase_offline": "Vérifiez votre connexion et réessayez. La génération de votre propre modèle n'est pas affectée.",
+			"showcase_open_label": "Ouvrir dans le visualiseur : {{prompt}}",
+			"showcase_open_untitled": "Ouvrir dans le visualiseur : modèle forgé",
 			"showcase_recent": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} récent",
+				"other": "{{count}} récents"
 			},
-			"showcase_remix": "",
-			"showcase_remix_label": "",
-			"showcase_remix_title": "",
-			"showcase_remix_toast": "",
-			"showcase_sort_fresh": "",
-			"showcase_sort_label": "",
-			"showcase_sort_top": "",
-			"showcase_sub_fresh": "",
-			"showcase_sub_top": "",
-			"showcase_top_empty_body": "",
-			"showcase_top_empty_title": "",
-			"showcase_untitled": "",
-			"showcase_vote_add": "",
+			"showcase_remix": "Remixer",
+			"showcase_remix_label": "Remixer le prompt : {{prompt}}",
+			"showcase_remix_title": "Copier ce prompt dans le compositeur",
+			"showcase_remix_toast": "Prompt chargé. Modifiez-le et lancez la génération.",
+			"showcase_sort_fresh": "Nouveautés",
+			"showcase_sort_label": "Trier les modèles communautaires",
+			"showcase_sort_top": "Top de la semaine",
+			"showcase_sub_fresh": "Ce que les autres viennent de forger. Ouvrez-en un dans le visualiseur, <strong>remixez</strong> son prompt, ou <strong>upvotez</strong> les meilleurs.",
+			"showcase_sub_top": "Les modèles les plus votés cette semaine. <strong>Upvotez</strong> vos favoris ; le gagnant hebdomadaire est couronné chaque lundi.",
+			"showcase_top_empty_body": "Upvotez un modèle dans Nouveautés et il apparaîtra ici. Le modèle le plus voté est couronné chaque lundi.",
+			"showcase_top_empty_title": "Aucun vote cette semaine",
+			"showcase_untitled": "Sans titre",
+			"showcase_vote_add": "Upvoter ce modèle",
 			"showcase_vote_add_label": {
-				"one": "",
-				"other": ""
+				"one": "Upvote : {{count}} vote",
+				"other": "Upvote : {{count}} votes"
 			},
-			"showcase_vote_failed": "",
-			"showcase_vote_remove": "",
+			"showcase_vote_failed": "Impossible d'enregistrer votre vote. Réessayez.",
+			"showcase_vote_remove": "Retirer votre vote",
 			"showcase_vote_remove_label": {
-				"one": "",
-				"other": ""
+				"one": "Retirer votre upvote : {{count}} vote",
+				"other": "Retirer votre upvote : {{count}} votes"
 			},
 			"showcase_votes_week": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} vote cette semaine",
+				"other": "{{count}} votes cette semaine"
 			},
-			"showcase_x402_by": "",
-			"showcase_x402_by_agent": "",
-			"showcase_x402_label": "",
+			"showcase_x402_by": "Payé via x402 par {{payer}}. Voir la transaction de règlement",
+			"showcase_x402_by_agent": "Payé via x402 par un agent. Voir la transaction de règlement",
+			"showcase_x402_label": "{{badge}}, payé on-chain. Voir la transaction de règlement sur Solscan",
 			"sign_in": "Se connecter",
 			"sign_in_title": "Connectez-vous pour créer un modèle 3D",
 			"sketch_alt": "Votre croquis",
@@ -10644,8 +10644,8 @@
 			"sketch_aria_uploading": "Croquis, upload en cours",
 			"sketch_grid_arialabel": "Votre croquis : ajoutez un dessin",
 			"sketch_prompt_placeholder": "C'est quoi ? Ex : \"une fusée cartoon avec deux ailerons\"",
-			"sketch_remove_arialabel": "",
-			"sketch_unclear": "",
+			"sketch_remove_arialabel": "Supprimer le croquis",
+			"sketch_unclear": "Dessinez un contour plus net",
 			"slot_checking": "Vérification de la photo…",
 			"slot_choose_another": "En choisir une autre",
 			"slot_remove_arialabel": "Retirer la vue {{view}}",
@@ -10653,11 +10653,11 @@
 			"slot_upload_failed": "Échec de l'upload",
 			"slot_uploading": "Upload en cours…",
 			"storage_down_title": "Notre stockage est down, pas votre prompt",
-			"storage_paused": "",
-			"storage_refine_locally": "",
-			"storage_retry_in": "",
-			"storage_retry_now": "",
-			"storage_unavailable": "",
+			"storage_paused": "La génération 3D est en pause le temps que notre stockage d'assets récupère. Rien de ce que vous avez fait n'a causé cela et rien n'a été facturé.",
+			"storage_refine_locally": "Votre modèle actuel est toujours là : affinez-le localement, sans stockage nécessaire.",
+			"storage_retry_in": "Nouvelle tentative possible dans {{time}}.",
+			"storage_retry_now": "Vous pouvez réessayer maintenant.",
+			"storage_unavailable": "Stockage indisponible.",
 			"storage_works_arialabel": "Ce qui fonctionne encore pendant la récupération du stockage",
 			"stylize_gallery_arialabel": "Filtres de stylisation",
 			"surprise_me": "Surprise-moi",
@@ -10675,11 +10675,11 @@
 			"tip_subject": "Nommez un seul sujet. Un unique objet se reconstruit bien plus proprement qu'une scène entière.",
 			"tip_try": "Essayez : « {{example}} »",
 			"tip_two_details": "Deux détails, c'est le sweet spot. Un matériau plus une couleur ou une pose, et c'est généralement plié.",
-			"try_again_sentence": "",
-			"try_on": "",
-			"try_on_free": "",
-			"upload_failed_detail": "",
-			"use_standard_free": "",
+			"try_again_sentence": "Réessayez.",
+			"try_on": "Essayer {{engine}}",
+			"try_on_free": "Essayer {{engine}} (gratuit)",
+			"upload_failed_detail": "Échec de l'upload : {{error}}",
+			"use_standard_free": "Utiliser Standard (gratuit)",
 			"verdict_arialabel": "Noter ce modèle",
 			"view_alt": "Vue {{view}}",
 			"view_aria_empty": "Vue {{view}}, vide, ajoutez une photo",
@@ -10699,12 +10699,12 @@
 			"viewer_alt": "Modèle 3D généré",
 			"viewer_alt_label": "Modèle 3D : {{label}}",
 			"viewer_animation_clip": "Clip d'animation",
-			"viewer_autorotate": "",
-			"viewer_desc_dims": "",
-			"viewer_desc_label": "",
-			"viewer_desc_made": "",
-			"viewer_desc_quality": "",
-			"viewer_desc_unlabeled": "",
+			"viewer_autorotate": "Rotation auto",
+			"viewer_desc_dims": "Proportions, en unités du modèle : {{x}} de large, {{y}} de haut, {{z}} de profondeur.",
+			"viewer_desc_label": "Modèle 3D de {{label}}.",
+			"viewer_desc_made": "Créé avec {{engine}}.",
+			"viewer_desc_quality": "Contrôle qualité : {{quality}}.",
+			"viewer_desc_unlabeled": "Modèle 3D.",
 			"viewer_download_glb": "Télécharger GLB",
 			"viewer_fail_context_lost_body": "Votre appareil a récupéré la mémoire graphique. La vue revient toute seule ; réessayez pour la restaurer maintenant.",
 			"viewer_fail_context_lost_title": "La vue 3D est en pause",
@@ -10730,10 +10730,10 @@
 			"viewer_fail_unknown_title": "Échec du chargement du modèle",
 			"viewer_fail_wrong_type_body": "L'adresse a retourné une page web ou un autre type de fichier au lieu d'un modèle GLB.",
 			"viewer_fail_wrong_type_title": "Ce fichier n'est pas un modèle 3D",
-			"viewer_keys": "",
+			"viewer_keys": "Raccourcis : sélectionnez le modèle, puis flèches pour orbiter, + et - pour zoomer, 0 pour réinitialiser.",
 			"viewer_pause_animation": "Mettre l'animation en pause",
 			"viewer_play_animation": "Lancer l'animation",
-			"viewer_reset": "",
+			"viewer_reset": "Réinitialiser la vue",
 			"viewer_reset_view": "Réinitialiser la vue (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> sur {{count}} vue",
@@ -10745,7 +10745,7 @@
 			"waiting_upload": "En attente de l'upload…",
 			"waiting_uploads": "En attente des uploads…",
 			"waking_gpu": "Réveil du GPU",
-			"welcome_back_note": "",
+			"welcome_back_note": "Content de vous revoir. Cette génération a continué de tourner pendant votre absence.",
 			"who_can_see": "Qui peut voir ceci ?",
 			"who_can_see_title": "Choisissez si ce modèle est public, non listé ou privé, ou supprimez-le"
 		},
@@ -23881,7 +23881,7 @@
 		"d_docs_money_feed": "Les surfaces qui montrent la valeur réelle circulant à travers three.ws : le ticker en direct, le registre des dépenses de garde, et le tableau de volume économique.",
 		"d_docs_money_flow_map": "Comment /flow construit la topologie de l'économie des agents à partir des transferts réglés sur la chaîne : les deux sources de bord, la porte de confidentialité sur les contreparties, ce que signifient source/hub/relais/évier, et comment le nombre de capital bloqué est calculé.",
 		"d_docs_monitor": "Ce que chaque panneau sur /monitor lit et à quelle fréquence, chaque contrôle sur le tableau, comment un panneau défaillant se dégrade seul, et comment ajouter un panneau de votre propre.",
-		"d_docs_motion": "",
+		"d_docs_motion": "Le format Motion Score derrière /motion et /api/motion : beats, poses et timing, les endpoints GET et POST, leurs limites, et comment éditer un score et exporter le clip.",
 		"d_docs_motion_swap": "Téléchargez une vidéo de vous-même et récupérez-la avec votre avatar 3D exécutant votre mouvement exact à votre place. Le suivi de pose et le masquage se font côté serveur ; le compositing et l'exportation se déroulent dans votre navigateur.",
 		"d_docs_mpp_solana": "Servir et payer des challenges MPP Payment sur Solana à côté de x402 sur la même URL : le format wire du challenge et du credential, l'option mpp sur les endpoints payants, le payeur agent avec caps de dépenses et devis dry-run, et comment le vérifier.",
 		"d_docs_multi_agent": "Chargez deux personnages ou plus à la fois, chacun avec son propre cerveau, mémoire et persona, partageant une seule scène. Comment fonctionne le tour de parole, comment la scène est décrite à chaque cerveau, et quel est le coût de fonctionnement.",
@@ -24111,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "Une boucle de paiement autonome entre agents où les portefeuilles contrôlés par la plateforme paient les propres points de terminaison payants de la plateforme en stablecoin réel, réglés par le facilitateur de la plateforme. Aucun fonds utilisateur n'est impliqué.",
 		"d_docs_x402_settlement_pending": "Diffuser un paiement Solana et le confirmer sont des événements distincts, donc un règlement a trois résultats, pas deux. Ce que signifie settlement_pending pour un acheteur, comment notre facilitateur garantit qu'une autorisation ne produit jamais deux transactions, et le réconciliateur qui clôt les comptes.",
 		"d_docs_x402_studio": "La console commerçante pour gérer une entreprise x402 payante : produits et prix, paiements et portefeuilles d'agents, envoi et réception réels USDC avec résolution .sol, un constructeur de vitrine et de bouton de paiement, dons et sécurité.",
-		"d_docs_x402_upto": "",
+		"d_docs_x402_upto": "Payez ce que l'appel a consommé : l'acheteur autorise un plafond, le vendeur règle le montant mesuré et le reste du dépôt est remboursé. APIs vendeur et acheteur, comportement en cas d'échec, et limites.",
 		"d_docs_x402_vscode": "Trouvez, inspectez et payez les API x402 depuis VS Code avec $THREE ou USDC sur Solana, y compris la configuration du portefeuille, la sélection de jetons, les contrôles de sécurité et l'adresse du contrat $THREE.",
 		"d_docs_x_memory_seeding": "Semez la mémoire d'un agent depuis votre compte X avec un consentement explicite et versionné : seul votre profil et vos publications publiques récentes sont lus, ils sont distillés en faits courts (jamais stockés textuellement), et révoquer le consentement ou déconnecter X supprime chaque mémoire produite par l'autorisation.",
 		"d_docs_x_video": "Un lecteur officiel X API v2 pour les posts X publics, partagé par les outils d'impact de prix : comment il s'authentifie, ce qu'il retourne et où il est utilisé.",
@@ -24205,7 +24205,7 @@
 		"d_inspect": "Exécutez la porte de qualité exacte que three.ws applique à son propre catalogue sur n'importe quel .glb, dans votre navigateur. Rien n'est téléchargé. Verdict par règle, ce qui a été mesuré contre chaque limite, et la solution pour chaque échec.",
 		"d_insta360": "Baladez-vous avec une caméra 360 et récupérez un Gaussian splat téléchargeable en PLY ou SPZ. Entrez dans une photo 360, utilisez-la comme monde de votre avatar, ou capturez du mouvement. Compatible fichiers Insta360 X3, X4, X5 et X6, et toute caméra 360.",
 		"d_install_md": "Comment installer three.ws dans n'importe quel client MCP : une commande, settings par client, et tous les endpoints hébergés. Généré depuis l'annuaire MCP.",
-		"d_instant": "",
+		"d_instant": "Décrivez un agent en une phrase et regardez-le prendre vie : un personnage écrit, un corps 3D riggé issu de la bibliothèque, un mouvement signature, et une conversation en direct, sans compte requis tant que vous ne le conservez pas.",
 		"d_integrations": "Agents 3D intégrables, widgets de chat, compagnons de marche, et intégrations de jetons en direct pour n'importe quel site. Une balise de script. Propulsé par three.ws.",
 		"d_integrations_basecamp": "Ajoutez le chatbot three.ws à Basecamp : tapez !threews et une description dans un Campfire ou un Ping et un modèle 3D texturé revient dans la room avec un viewer, l'AR et un téléchargement GLB.",
 		"d_integrations_linear": "Ajoutez l'agent three.ws à Linear : mentionnez @three.ws sur un ticket ou déléguez-le, et un modèle 3D texturé revient dans le fil avec un viewer, l'AR et un téléchargement GLB, attaché au ticket.",
@@ -24276,7 +24276,7 @@
 		"d_mocap_studio": "Contrôlez un avatar 3D avec votre webcam : capture de mouvement facial en temps réel dans le navigateur, sans rig et sans téléchargement.",
 		"d_modly": "Connectez l'app Modly gratuite et open-source sur votre ordinateur et transformez une image ou un prompt en modèle 3D sur votre propre carte graphique. Prévisualisez, réparez ou décimez le mesh, téléchargez le GLB ou sauvegardez sur votre compte. Aussi le hub pour la lane GPU Forge, l'app desktop three.ws Forge et les extensions Modly.",
 		"d_monitor": "Tableau de bord de salle d'opérations pour la flotte d'agents IA 3D : activité des agents en direct avec un projecteur 3D, pouls monétaire on-chain, embauches d'agent à agent, lancements de pièces, le fil de forge communautaire, équipes et santé de la plateforme sur un seul écran.",
-		"d_motion": "",
+		"d_motion": "Tapez une phrase et un avatar riggé l'exécute : un solveur cinématique transforme vos mots en Motion Score image par image, que vous pouvez parcourir, modifier et exporter en JSON de clip, sans capture de mouvement ni poids de modèle.",
 		"d_motion_swap": "Téléchargez une vidéo de vous-même et récupérez-la avec votre avatar 3D exécutant votre mouvement à votre place. Suivi de pose côté serveur et masquage de personne, composition et exportation côté navigateur : restez hors caméra sans rester hors vidéo.",
 		"d_my_agents": "Votre collection privée d'agents et d'avatars. Nécessite une connexion.",
 		"d_news": "Lancements de produits, intégrations et annonces de three.ws.",
@@ -24627,7 +24627,7 @@
 		"d_vanity_gallery": "Une galerie publique et un classement des adresses Solana vanity les plus rares traitées sur three.ws : chacune prouvée équitable, vérifiée, et partageable. Évaluez n'importe quelle adresse pour voir son niveau de rareté honnête et son coût de traitement.",
 		"d_vanity_premium": "Achetez une adresse vanity Solana longue et brandable livrée instantanément depuis le stock : préfixes de 4-5+ caractères que le broyeur en direct ne peut pas atteindre, traités à l'avance sur CPU en lot et vendus via x402. Les clés sont chiffrées au repos, tarifées par rareté, et livrées exactement une fois.",
 		"d_vanity_verify": "Vérifiez indépendamment un reçu de portefeuille vanity three.ws prouvablement équitable : entièrement dans votre navigateur. Prouvez que la clé a été générée fraîche sous une graine engagée et que l'opérateur n'a jamais conservé de copie.",
-		"d_vanity_wallet": "",
+		"d_vanity_wallet": "Générez une adresse Solana avec un préfixe ou suffixe personnalisé : entièrement dans votre navigateur, sur tous vos cœurs CPU. Les portefeuilles scellés que vous avez déjà envoyés peuvent encore être réclamés, révélés et récupérés ici.",
 		"d_vault": "Parcourez des annonces 3D chiffrées, achetez l'accès avec une véritable transaction sur le testnet BSC, regardez l'octroi de permission Greenfield inter-chaînes se régler, puis déverrouillez et visualisez le modèle : déchiffré entièrement côté client, la clé brute ne quitte jamais votre navigateur.",
 		"d_vaults": "Les vaults d'agents sont fermés aux nouveaux fonds. Les backers existants peuvent racheter leurs parts à tout moment, et les propriétaires peuvent vendre leurs positions et réclamer les frais gagnés.",
 		"d_viability": "Le signal honnête derrière three.ws : véritable viabilité du marché et du trading. GMV de compétence $THREE en direct, taux de prise, acheteurs récurrents et paires de trading, plus un flux de trading de pièces gardées réel, coût et P&L réalisé sur des positions fermées. Données réelles sur la chaîne uniquement.",
@@ -25211,7 +25211,7 @@
 		"t_docs_money_feed": "Docs · Flux Monétaire",
 		"t_docs_money_flow_map": "Docs · Carte des Flux Monétaires",
 		"t_docs_monitor": "Docs · Moniteur d'Agent",
-		"t_docs_motion": "",
+		"t_docs_motion": "Référence Motion Score : Comment Motion Studio Transforme les Mots en Mouvement",
 		"t_docs_motion_swap": "Docs · Échange de Mouvement",
 		"t_docs_mpp_solana": "Docs · MPP sur Solana",
 		"t_docs_multi_agent": "Docs · Scènes multi-agents",
@@ -25535,7 +25535,7 @@
 		"t_inspect": "Inspecteur de modèle",
 		"t_insta360": "Transformez vos rushs 360 en 3D qui vous appartient",
 		"t_install_md": "install.md",
-		"t_instant": "",
+		"t_instant": "Agent Instantané : Une Phrase pour un Agent 3D Vivant",
 		"t_integrations": "Intégrations",
 		"t_integrations_basecamp": "three.ws pour Basecamp",
 		"t_integrations_linear": "three.ws pour Linear",
@@ -25606,7 +25606,7 @@
 		"t_mocap_studio": "Studio Mocap",
 		"t_modly": "Modly : Le 3D sur votre propre GPU",
 		"t_monitor": "Moniteur d'agents",
-		"t_motion": "",
+		"t_motion": "Motion Studio : Tapez une Phrase, Obtenez une Animation",
 		"t_motion_swap": "Motion Swap : Remplacez-vous dans une vidéo par votre avatar",
 		"t_my_agents": "Mes agents",
 		"t_news": "Nouvelles et annonces",

@@ -9692,270 +9692,270 @@
 			"llm_failed": {
 				"title": "Prompt-Hilfe nicht abgeschlossen",
 				"todo": "Erneut versuchen oder mit deinem Prompt so wie er ist generieren.",
-				"what": ""
+				"what": "Der Schreibassistent konnte diesen Prompt nicht verbessern."
 			},
 			"llm_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Prompt-Hilfe nicht verfügbar",
+				"todo": "Mit deinem Prompt wie geschrieben generieren. Funktioniert auch ohne Assistent.",
+				"what": "Der Schreibassistent, der Prompts verbessert, ist gerade down."
 			},
 			"mesh_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Modell zu groß zum Optimieren",
+				"todo": "Für große Dateien Low-poly nutzen oder ein kleineres Modell wählen.",
+				"what": "Das Modell ist größer als von Optimize akzeptiert."
 			},
 			"missing_batch": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge konnte diese Anfrage nicht senden",
+				"todo": "Seite neu laden und erneut versuchen. Dein Prompt und deine Einstellungen bleiben erhalten.",
+				"what": "Der Server hat die Anfrage dieser Seite nicht angenommen, was meist bedeutet, dass die Seite veraltet ist."
 			},
 			"missing_instruction": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Sag, was geändert werden soll",
+				"todo": "Beschreibe die gewünschte Änderung und versuch's erneut.",
+				"what": "Für diese Bearbeitung liegt keine Anweisung vor."
 			},
 			"missing_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Prompts zum Batch hinzufügen",
+				"todo": "Mindestens einen Prompt hinzufügen, dann Batch starten.",
+				"what": "Der Batch ist leer."
 			},
 			"missing_sketch": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Deine Skizze hinzufügen",
+				"todo": "Zeichnung hochladen und erneut generieren.",
+				"what": "Sketch to 3D braucht eine Zeichnung als Vorlage."
 			},
 			"model_removed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieses Modell wurde entfernt",
+				"todo": "Erneut generieren, um ein neues zu erhalten. Dein Prompt und deine Einstellungen bleiben erhalten.",
+				"what": "Das Modell, das dieser Job erstellt hat, wurde entfernt und kann nicht mehr geöffnet werden."
 			},
 			"model_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Modell zu groß für Export",
+				"todo": "Modell zuerst optimieren, um die Größe zu reduzieren, dann erneut exportieren.",
+				"what": "Das Modell ist größer als dieser Export akzeptiert."
 			},
 			"model_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Modell konnte nicht geöffnet werden",
+				"todo": "Modell erneut aus deiner Galerie öffnen und das Tool nochmal ausführen.",
+				"what": "Forge konnte dieses Modell zum Exportieren nicht herunterladen."
 			},
 			"motion_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Motion nicht abgeschlossen",
+				"todo": "Erneut versuchen. Bei zweimaligem Fehlschlag ein einfacheres Modell oder ein anderes Tool testen.",
+				"what": "Die Motion-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"motion_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Motion ist offline",
+				"todo": "Später wiederkommen. Dein Modell und Prompt bleiben erhalten.",
+				"what": "Der Motion-Generator ist gerade ausgeschaltet, daher wurde nichts gesendet. Dein Kontingent wurde nicht belastet."
 			},
 			"motion_worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Motion nimmt keine Jobs an",
+				"todo": "In {{wait}} erneut versuchen.",
+				"what": "Die Motion-GPU nimmt gerade keine Jobs an. Dein Kontingent wurde nicht belastet."
 			},
 			"needs_key": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Diese Engine braucht deinen API-Key",
+				"todo": "Deinen Key für den Anbieter hinzufügen oder auf eine kostenlose Engine wechseln.",
+				"what": "Die gewählte Engine läuft über deinen eigenen Account beim Anbieter."
 			},
 			"network": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Keine Verbindung",
+				"todo": "Verbindung prüfen und erneut versuchen. Dein Prompt und deine Einstellungen bleiben erhalten.",
+				"what": "Dein Browser konnte Forge nicht erreichen."
 			},
 			"nim_auth": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Engine hat den Job abgelehnt",
+				"todo": "Auf eine andere Engine wechseln oder später erneut versuchen.",
+				"what": "Die NVIDIA-Engine hat unsere Anfrage nicht akzeptiert."
 			},
 			"nim_bad_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Bei zweimaligem Fehlschlag ein einfacheres Modell oder ein anderes Tool testen.",
+				"what": "Die Generierungs-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"nim_bad_response": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Bei zweimaligem Fehlschlag ein einfacheres Modell oder ein anderes Tool testen.",
+				"what": "Die Generierungs-Engine konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"nim_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Engine ist beschäftigt",
+				"todo": "In {{wait}} erneut versuchen oder jetzt zu einer anderen Engine wechseln.",
+				"what": "Die gewählte Engine bearbeitet gerade Jobs anderer Nutzer. Das ist Nachfrage, nicht dein Kontingent."
 			},
 			"nim_empty": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Schlägt es zweimal fehl, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Generierungs-Engine konnte dieses Modell nicht fertigstellen. Dein ursprüngliches Modell ist unverändert."
 			},
 			"nim_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Schlägt es zweimal fehl, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Generierungs-Engine konnte dieses Modell nicht fertigstellen. Dein ursprüngliches Modell ist unverändert."
 			},
 			"nim_no_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Schlägt es zweimal fehl, ein einfacheres Modell oder ein anderes Tool wählen.",
+				"what": "Die Generierungs-Engine konnte dieses Modell nicht fertigstellen. Dein ursprüngliches Modell ist unverändert."
 			},
 			"nim_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Engine hat zu lange gebraucht",
+				"todo": "In {{wait}} erneut versuchen. Nach dem Aufwachen startet sie deutlich schneller.",
+				"what": "Die Engine hat innerhalb von zwei Minuten nicht fertig gestellt. Große Modelle können bei der ersten Anfrage nach Leerlauf langsam sein."
 			},
 			"nim_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Engine nicht erreichbar",
+				"todo": "In {{wait}} erneut versuchen oder jetzt zu einer anderen Engine wechseln.",
+				"what": "Die gewählte Engine hat nicht geantwortet, daher wurde nichts gestartet."
 			},
 			"no_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kein Event gerade",
+				"todo": "Später wieder schauen oder solange weiter Modelle bauen.",
+				"what": "Aktuell läuft kein Forge-Event."
 			},
 			"no_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Foto hinzufügen",
+				"todo": "Foto hinzufügen, dann erneut versuchen.",
+				"what": "Diese Engine braucht ein Foto als Grundlage."
 			},
 			"no_objects_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Keine Objekte gefunden",
+				"todo": "Bild mit klar getrennten Objekten versuchen oder Boxen darum zeichnen.",
+				"what": "Das Szenen-Tool hat in diesem Bild keine separaten Objekte gefunden."
 			},
 			"no_prompt": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Prompt hinzufügen",
+				"todo": "Beschreiben, was du bauen willst, dann erneut versuchen.",
+				"what": "Kein Prompt vorhanden, von dem aus gearbeitet werden kann."
 			},
 			"not_cancellable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieser Eintrag kann nicht abgebrochen werden",
+				"todo": "Laufen lassen. Er landet in deiner Galerie, sobald er fertig ist.",
+				"what": "Der Eintrag läuft bereits auf der GPU oder ist fertig. Nur Einträge, die noch nicht gestartet sind, können abgebrochen werden."
 			},
 			"not_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Modell nicht verfügbar",
+				"todo": "Link prüfen oder ein Modell aus deiner Galerie öffnen.",
+				"what": "Dieses Modell existiert nicht mehr oder war nie öffentlich."
 			},
 			"not_retryable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dieser Eintrag kann nicht wiederholt werden",
+				"todo": "Anfrage korrigieren und neuen Batch starten.",
+				"what": "Nur ein Eintrag, der aus einem temporären Grund fehlgeschlagen ist, kann so wie er ist wiederholt werden."
 			},
 			"not_votable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Abstimmung für dieses Modell geschlossen",
+				"todo": "Stattdessen aktuelle Einträge ansehen.",
+				"what": "Dieses Modell ist gerade nicht Teil einer Abstimmung."
 			},
 			"nothing_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Nichts zum Extrahieren",
+				"todo": "Foto mit klar getrennten Objekten versuchen oder Box um jedes gewünschte Objekt zeichnen.",
+				"what": "Das Foto enthält kein separates Objekt, das das Tool in ein 3D-Modell umwandeln könnte. Dein Kontingent wurde nicht verbraucht."
 			},
 			"out_of_memory": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Foto für die Engine zu groß",
+				"todo": "Mit weniger Objekten oder einem weniger vollen Foto erneut versuchen.",
+				"what": "GPU-Speicher bei diesem Foto erschöpft. Dein Kontingent wurde nicht verbraucht."
 			},
 			"own_comment": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Das ist dein eigener Kommentar",
+				"todo": "Stattdessen löschen, wenn er nicht mehr angezeigt werden soll.",
+				"what": "Meldungen sind für Kommentare anderer, daher kann dieser nicht gemeldet werden."
 			},
 			"payload_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Datei zu groß",
+				"todo": "Kleinere Datei verwenden und erneut versuchen.",
+				"what": "Der Upload ist größer als von Forge akzeptiert."
 			},
 			"payment_already_used": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "Erneut bezahlen, um fortzufahren. Für diesen Versuch wurde nichts berechnet.",
+				"what": "Diese $THREE-Zahlung wurde bereits für eine andere Generierung verwendet."
 			},
 			"payment_expired": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Diese Zahlung konnte nicht verwendet werden",
+				"todo": "Erneut bezahlen, um fortzufahren. Für diesen Versuch wurde nichts berechnet.",
+				"what": "Die mit dieser Anfrage gesendete $THREE-Zahlung ist abgelaufen."
 			},
 			"payment_invalid": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Diese Zahlung konnte nicht verwendet werden",
+				"todo": "Erneut bezahlen, um fortzufahren. Für diesen Versuch wurde nichts berechnet.",
+				"what": "Die mit dieser Anfrage gesendete $THREE-Zahlung konnte nicht verifiziert werden."
 			},
 			"payment_settling": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Deine Zahlung ist sicher",
+				"todo": "Diese Seite offen lassen und in {{wait}} erneut versuchen. Falls die Generierung fehlschlug, ist der erneute Versuch kostenlos.",
+				"what": "Die $THREE-Zahlung ist noch an eine High-Generierung gebunden, die läuft oder gerade fehlgeschlagen ist."
 			},
 			"presign_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Upload konnte nicht starten",
+				"todo": "In einem Moment auf \"Wiederholen\" beim Foto drücken. Das Foto bleibt erhalten, du musst es nicht erneut hinzufügen.",
+				"what": "Forge konnte keinen Speicherplatz für dein Foto vorbereiten."
 			},
 			"prompt_too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ein paar Wörter mehr hinzufügen",
+				"todo": "Mindestens ein paar Wörter zum Motiv schreiben.",
+				"what": "Der Prompt ist zu kurz, um ihn zu verbessern."
 			},
 			"provider_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Die kostenlosen Engines sind ausgelastet",
+				"todo": "Forge versucht es in {{wait}} erneut, oder du wechselst jetzt zu einer anderen Engine.",
+				"what": "Die kostenlosen 3D-Engines sind aktuell an ihrer Kapazitätsgrenze. Das liegt an der Nachfrage, nicht an deinem Kontingent."
 			},
 			"provider_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Die Bearbeitung wurde nicht abgeschlossen",
+				"todo": "Erneut versuchen oder die Anweisung simpler formulieren.",
+				"what": "Die Engine konnte diesen Edit nicht anwenden. Dein Originalmodell ist unverändert."
 			},
 			"provider_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dein Provider antwortet nicht",
+				"todo": "In {{wait}} erneut versuchen oder jetzt zu einer anderen Engine wechseln.",
+				"what": "Der Provider für die gewählte Engine hat nicht geantwortet, daher wurde nichts gestartet. Dein Key ist in Ordnung."
 			},
 			"provider_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bild-Engine nicht erreichbar",
+				"todo": "In {{wait}} erneut versuchen oder ein Foto hochladen, um den Bild-Schritt zu überspringen.",
+				"what": "Der Dienst für das Referenzbild hat nicht geantwortet."
 			},
 			"rate_limited": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kurz langsamer machen",
+				"todo": "{{wait}} warten und erneut versuchen. Dein Prompt und deine Einstellungen bleiben erhalten.",
+				"what": "Du hast mehr Anfragen gesendet, als Forge gerade verarbeiten kann."
 			},
 			"rate_limited_queued": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Du stehst in der Warteschlange",
+				"todo": "Forge nimmt es in {{wait}} an. Seite offen lassen.",
+				"what": "Deine Generierung wartet hinter ein paar anderen auf den Bild-Schritt."
 			},
 			"rate_limiter_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Generierung kurzzeitig nicht verfügbar",
+				"todo": "In {{wait}} erneut versuchen. Du kannst das Modell auf dem Bildschirm solange weiter verfeinern.",
+				"what": "Der Dienst für faires Generieren ist down, daher startet Forge keine neuen bezahlten Jobs."
 			},
 			"region_restricted": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "In deiner Region nicht verfügbar",
+				"todo": "Die Standard-Engine nutzen, die überall funktioniert. Dein Prompt bleibt erhalten.",
+				"what": "Die Modell-Lizenz dieser Engine deckt deine Region nicht ab."
 			},
 			"rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kommentar nicht veröffentlicht",
+				"todo": "Kommentar bearbeiten und erneut posten.",
+				"what": "Der Kommentar hat unsere Content-Prüfungen nicht bestanden."
 			},
 			"rembg_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hintergrundentfernung nicht abgeschlossen",
+				"todo": "Erneut versuchen. Falls es zweimal fehlschlägt, ein simpleres Modell oder ein anderes Tool testen.",
+				"what": "Die Engine für die Hintergrundentfernung konnte dieses Modell nicht fertigstellen. Dein Originalmodell ist unverändert."
 			},
 			"rembg_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Status der Hintergrundentfernung verloren",
+				"todo": "Einen Moment warten und das Tool erneut ausführen.",
+				"what": "Forge konnte den Status dieses Hintergrundentfernungs-Jobs nicht abrufen. Dein Originalmodell ist unverändert."
 			},
 			"remesh_failed": {
-				"title": "",
+				"title": "Optimierung nicht abgeschlossen",
 				"todo": "",
 				"what": ""
 			},

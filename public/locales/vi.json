@@ -9511,93 +9511,93 @@
 			},
 			"image_not_usable": {
 				"title": "Ảnh đó có thể không phù hợp",
-				"todo": "",
-				"what": ""
+				"todo": "Thử dùng một ảnh rõ nét của một vật thể đơn lẻ trên nền đơn giản, hoặc bấm Generate ngay.",
+				"what": "Kiểm tra ảnh cho rằng ảnh này sẽ không tạo ra mô hình 3D tốt."
 			},
 			"image_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ảnh này quá lớn",
+				"todo": "Dùng ảnh nhỏ hơn (dưới 10 MB) và thử lại.",
+				"what": "Ảnh vượt quá kích thước cho phép của engine."
 			},
 			"instruction_too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Rút gọn hướng dẫn",
+				"todo": "Giữ dưới 500 ký tự.",
+				"what": "Hướng dẫn chỉnh sửa dài hơn mức engine cho phép."
 			},
 			"insufficient_credits": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không đủ credits",
+				"todo": "Nạp thêm credits, hoặc chuyển sang engine miễn phí hoặc chất lượng thấp hơn.",
+				"what": "Tài khoản thanh toán cho lần tạo này không còn đủ credit."
 			},
 			"insufficient_scope": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Key này không có quyền đó",
+				"todo": "Tạo key mới với quyền cần thiết ở trang tài khoản, hoặc đăng nhập.",
+				"what": "API key dùng ở đây không có quyền cho hành động này."
 			},
 			"internal_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Lỗi ở phía chúng tôi",
+				"todo": "Thử lại sau một phút. Nếu vẫn lỗi, liên hệ support và gửi kèm mã tham chiếu bên dưới.",
+				"what": "Forge gặp lỗi không mong muốn. Bạn không có lỗi gì."
 			},
 			"invalid_api_key": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "API key không được chấp nhận",
+				"todo": "Tạo key mới ở trang tài khoản, hoặc đăng nhập và dùng Forge trên trình duyệt.",
+				"what": "API key three.ws gửi kèm yêu cầu này không hợp lệ."
 			},
 			"invalid_backend": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge không thể gửi yêu cầu đó",
+				"todo": "Tải lại trang và thử lại. Prompt và cài đặt của bạn được giữ nguyên.",
+				"what": "Engine mà trang này yêu cầu không còn tồn tại."
 			},
 			"invalid_board": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Board đó không tồn tại",
+				"todo": "Mở trang sự kiện và chọn board từ đó.",
+				"what": "Leaderboard trong link này không thuộc sự kiện."
 			},
 			"invalid_boxes": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra các khung",
+				"todo": "Vẽ lại các khung, sau đó chạy lại.",
+				"what": "Một trong các khung vẽ trên ảnh không hợp lệ."
 			},
 			"invalid_content_type": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Loại file đó không được hỗ trợ",
+				"todo": "Lưu ảnh ở một trong các định dạng đó và thêm lại.",
+				"what": "Forge chấp nhận ảnh PNG, JPEG và WebP."
 			},
 			"invalid_fill_other_sides": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dùng một ảnh cho tùy chọn này",
+				"todo": "Giữ một ảnh, hoặc tắt tùy chọn đó.",
+				"what": "Tự động điền các mặt khác chỉ hoạt động từ một ảnh đơn lẻ."
 			},
 			"invalid_formats": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chọn định dạng xuất",
+				"todo": "Chọn từ các định dạng liệt kê, sau đó xuất lại.",
+				"what": "Một trong các định dạng xuất đã chọn không được hỗ trợ."
 			},
 			"invalid_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra ảnh",
+				"todo": "Dùng ảnh PNG, JPEG hoặc WebP và thử lại.",
+				"what": "Ảnh đó không thể sử dụng."
 			},
 			"invalid_image_dimensions": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ảnh đó có quá nhiều pixel",
+				"todo": "Thay đổi kích thước, thêm lại, và generate. Prompt và ảnh khác được giữ nguyên.",
+				"what": "Ảnh lớn hơn giới hạn một cạnh mà Forge có thể đọc."
 			},
 			"invalid_image_type": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "File đó không phải là hình ảnh mà Forge có thể đọc được",
+				"todo": "Thay ảnh đó và generate lại. Prompt và ảnh khác được giữ nguyên.",
+				"what": "Forge đọc ảnh PNG, JPEG và WebP."
 			},
 			"invalid_image_url": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể dùng ảnh đó",
+				"todo": "Thêm ảnh lại, sau đó thử lại.",
+				"what": "Link ảnh trong yêu cầu này không phải link mà Forge có thể mở."
 			},
 			"invalid_image_urls": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể dùng những ảnh đó",
+				"todo": "Xóa ảnh và thêm lại, sau đó thử lại.",
+				"what": "Một hoặc nhiều link ảnh trong yêu cầu không phải link mà Forge có thể mở."
 			},
 			"invalid_item": {
 				"title": "Kiểm tra lô",
@@ -9695,352 +9695,352 @@
 				"what": "Trợ lý viết không thể cải thiện dòng nhắc này."
 			},
 			"llm_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Trợ giúp gợi ý không khả dụng",
+				"todo": "Tạo với gợi ý như bạn đã viết. Nó hoạt động không cần trợ lý.",
+				"what": "Trợ lý viết giúp cải thiện gợi ý đang ngừng hoạt động."
 			},
 			"mesh_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mô hình quá lớn để tối ưu",
+				"todo": "Dùng Low-poly cho file lớn, hoặc mô hình nhỏ hơn.",
+				"what": "Mô hình vượt quá giới hạn của Tối ưu."
 			},
 			"missing_batch": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge không thể gửi yêu cầu đó",
+				"todo": "Tải lại trang và thử lại. Gợi ý và cài đặt của bạn được giữ nguyên.",
+				"what": "Máy chủ không chấp nhận yêu cầu từ trang này, thường nghĩa là trang đã lỗi thời."
 			},
 			"missing_instruction": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hãy nói muốn thay đổi gì",
+				"todo": "Mô tả thay đổi bạn muốn, sau đó thử lại.",
+				"what": "Không có hướng dẫn cho lần chỉnh sửa này."
 			},
 			"missing_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm gợi ý vào lô",
+				"todo": "Thêm ít nhất một gợi ý, rồi bắt đầu lô.",
+				"what": "Lô không có gì bên trong."
 			},
 			"missing_sketch": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm bản vẽ của bạn",
+				"todo": "Tải lên một bản vẽ, sau đó tạo lại.",
+				"what": "Vẽ thành 3D cần một bản vẽ để tham chiếu."
 			},
 			"model_removed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mô hình này đã bị xóa",
+				"todo": "Tạo lại để lấy mô hình mới. Gợi ý và cài đặt của bạn được giữ nguyên.",
+				"what": "Mô hình công việc này tạo ra đã bị xóa, nên không thể mở lại được."
 			},
 			"model_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mô hình đó quá lớn để xuất",
+				"todo": "Tối ưu mô hình trước để giảm dung lượng, sau đó xuất lại.",
+				"what": "Mô hình vượt quá giới hạn của xuất này."
 			},
 			"model_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể mở mô hình",
+				"todo": "Mở lại mô hình từ thư viện của bạn, sau đó chạy công cụ lại.",
+				"what": "Forge không thể tải xuống mô hình này để xuất."
 			},
 			"motion_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chuyển động không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ chuyển động không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"motion_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chuyển động ngoại tuyến",
+				"todo": "Quay lại sau. Mô hình và gợi ý của bạn được giữ nguyên.",
+				"what": "Trình tạo chuyển động đang tắt, nên không có gì được gửi. Không dùng gì từ hạn mức của bạn."
 			},
 			"motion_worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chuyển động không nhận việc",
+				"todo": "Thử lại sau {{wait}}.",
+				"what": "GPU chuyển động không nhận việc lúc này. Không dùng gì từ hạn mức của bạn."
 			},
 			"needs_key": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ này cần API key của bạn",
+				"todo": "Thêm key của nhà cung cấp đó, hoặc chuyển sang động cơ miễn phí.",
+				"what": "Động cơ bạn chọn chạy trên tài khoản riêng của bạn với nhà cung cấp."
 			},
 			"network": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất kết nối",
+				"todo": "Kiểm tra kết nối, sau đó thử lại. Gợi ý và cài đặt của bạn được giữ nguyên.",
+				"what": "Trình duyệt không thể truy cập Forge."
 			},
 			"nim_auth": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ từ chối công việc",
+				"todo": "Chuyển sang động cơ khác, hoặc thử lại sau.",
+				"what": "Động cơ NVIDIA không chấp nhận yêu cầu của chúng tôi."
 			},
 			"nim_bad_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ tạo không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"nim_bad_response": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ tạo không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"nim_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ đang bận",
+				"todo": "Thử lại sau {{wait}}, hoặc chuyển sang động cơ khác ngay.",
+				"what": "Động cơ bạn chọn đang xử lý việc của người khác. Đây là nhu cầu, không phải hạn mức của bạn."
 			},
 			"nim_empty": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ tạo không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"nim_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ tạo không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"nim_no_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Động cơ tạo không thể hoàn tất mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"nim_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ xử lý quá lâu",
+				"todo": "Thử lại sau {{wait}}. Nó khởi động nhanh hơn nhiều khi đã sẵn sàng.",
+				"what": "Động cơ không hoàn tất trong 2 phút. Mô hình lớn có thể chậm ở yêu cầu đầu tiên sau khi nhàn rỗi."
 			},
 			"nim_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể kết nối đến động cơ",
+				"todo": "Thử lại sau {{wait}}, hoặc chuyển sang động cơ khác ngay bây giờ.",
+				"what": "Động cơ bạn chọn không phản hồi, nên không có gì được bắt đầu."
 			},
 			"no_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hiện không có sự kiện",
+				"todo": "Quay lại sau, hoặc tiếp tục tạo mô hình trong lúc chờ.",
+				"what": "Hiện không có sự kiện Forge nào đang diễn ra."
 			},
 			"no_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm ảnh",
+				"todo": "Thêm ảnh, sau đó thử lại.",
+				"what": "Động cơ này cần ảnh để hoạt động."
 			},
 			"no_objects_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không tìm thấy đối tượng",
+				"todo": "Thử ảnh có đối tượng tách biệt rõ ràng, hoặc vẽ khung quanh chúng.",
+				"what": "Công cụ cảnh không tìm thấy đối tượng tách biệt trong ảnh này."
 			},
 			"no_prompt": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm mô tả",
+				"todo": "Mô tả thứ bạn muốn tạo, sau đó thử lại.",
+				"what": "Không có mô tả để xử lý."
 			},
 			"not_cancellable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mục này không thể hủy",
+				"todo": "Để nó chạy xong. Nó sẽ về thư viện khi xong.",
+				"what": "Mục đã đang trên GPU hoặc đã xong. Chỉ mục chưa bắt đầu mới hủy được."
 			},
 			"not_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mô hình không khả dụng",
+				"todo": "Kiểm tra liên kết, hoặc mở mô hình từ thư viện của bạn.",
+				"what": "Mô hình này không còn tồn tại, hoặc chưa từng công khai."
 			},
 			"not_retryable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mục này không thể thử lại",
+				"todo": "Sửa yêu cầu và bắt đầu lô mới.",
+				"what": "Chỉ mục thất bại do lý do tạm thời mới có thể thử lại nguyên vẹn."
 			},
 			"not_votable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bình chọn cho mô hình này đã đóng",
+				"todo": "Duyệt các mục đang tham gia thay thế.",
+				"what": "Mô hình này không nằm trong đợt bình chọn nào."
 			},
 			"nothing_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không có gì để tách ra",
+				"todo": "Thử ảnh có đối tượng tách biệt rõ ràng, hoặc vẽ khung quanh từng thứ bạn muốn.",
+				"what": "Ảnh không có đối tượng tách biệt nào để công cụ biến thành mô hình 3D. Lượt dùng của bạn không bị trừ."
 			},
 			"out_of_memory": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ảnh này quá nặng cho engine xử lý",
+				"todo": "Thử lại với ít đối tượng hơn, hoặc ảnh ít chi tiết hơn.",
+				"what": "GPU hết bộ nhớ trên ảnh này. Lượt dùng của bạn không bị trừ."
 			},
 			"own_comment": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đó là bình luận của bạn",
+				"todo": "Xóa bình luận nếu bạn không muốn nó hiển thị.",
+				"what": "Báo cáo dành cho bình luận của người khác, nên bình luận này không thể báo cáo."
 			},
 			"payload_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "File quá lớn",
+				"todo": "Dùng file nhỏ hơn và thử lại.",
+				"what": "Tải lên vượt quá giới hạn của Forge."
 			},
 			"payment_already_used": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thanh toán này không thể dùng",
+				"todo": "Thanh toán lại để tiếp tục. Lần này không bị trừ phí.",
+				"what": "Thanh toán $THREE này đã được dùng cho lần tạo khác."
 			},
 			"payment_expired": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thanh toán này không thể sử dụng",
+				"todo": "Thanh toán lại để tiếp tục. Lần thử này không bị trừ phí.",
+				"what": "Thanh toán $THREE gửi kèm yêu cầu này đã hết hạn."
 			},
 			"payment_invalid": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thanh toán này không thể sử dụng",
+				"todo": "Thanh toán lại để tiếp tục. Lần thử này không bị trừ phí.",
+				"what": "Không thể xác minh thanh toán $THREE gửi kèm yêu cầu này."
 			},
 			"payment_settling": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thanh toán của bạn an toàn",
+				"todo": "Giữ trang này mở và thử lại sau {{wait}}. Nếu lần tạo thất bại, lần thử lại miễn phí.",
+				"what": "Thanh toán $THREE vẫn gắn với một lần tạo High đang chạy hoặc vừa thất bại."
 			},
 			"presign_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể bắt đầu tải lên",
+				"todo": "Nhấn Thử lại trên ảnh trong giây lát. Ảnh đã được giữ lại, không cần thêm lại.",
+				"what": "Forge không thể chuẩn bị nơi lưu trữ ảnh của bạn."
 			},
 			"prompt_too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Thêm vài từ nữa",
+				"todo": "Viết ít nhất vài từ mô tả chủ thể.",
+				"what": "Prompt quá ngắn để cải thiện."
 			},
 			"provider_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Các engine miễn phí đang bận",
+				"todo": "Forge thử lại sau {{wait}}, hoặc bạn có thể chuyển sang engine khác ngay.",
+				"what": "Các engine 3D miễn phí đang quá tải. Đây là do nhu cầu cao, không phải hạn ngạch của bạn."
 			},
 			"provider_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chỉnh sửa chưa hoàn tất",
+				"todo": "Thử lại, hoặc viết lại hướng dẫn đơn giản hơn.",
+				"what": "Engine không thể áp dụng chỉnh sửa này. Mô hình gốc của bạn không thay đổi."
 			},
 			"provider_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Provider của bạn không phản hồi",
+				"todo": "Thử lại sau {{wait}}, hoặc chuyển sang engine khác ngay.",
+				"what": "Provider cho engine bạn chọn không trả lời, nên không có gì được bắt đầu. Key của bạn vẫn ổn."
 			},
 			"provider_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể kết nối đến image engine",
+				"todo": "Thử lại sau {{wait}}, hoặc tải ảnh lên để bỏ qua bước tạo ảnh.",
+				"what": "Dịch vụ vẽ ảnh tham chiếu không phản hồi."
 			},
 			"rate_limited": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Chậm lại một chút",
+				"todo": "Đợi {{wait}} và thử lại. Prompt và cài đặt của bạn được giữ nguyên.",
+				"what": "Bạn đã gửi nhiều yêu cầu hơn mức Forge có thể xử lý lúc này."
 			},
 			"rate_limited_queued": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bạn đang trong hàng đợi",
+				"todo": "Forge sẽ nhận việc sau {{wait}}. Giữ trang này mở.",
+				"what": "Lần tạo của bạn đang chờ phía sau một vài cái khác ở bước ảnh."
 			},
 			"rate_limiter_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo mô hình tạm thời không khả dụng",
+				"todo": "Thử lại sau {{wait}}. Bạn có thể tiếp tục chỉnh mô hình trên màn hình trong lúc chờ.",
+				"what": "Dịch vụ đảm bảo công bằng khi tạo đang lỗi, nên Forge không bắt đầu job trả phí mới."
 			},
 			"region_restricted": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không khả dụng ở khu vực của bạn",
+				"todo": "Dùng engine mặc định, nó hoạt động mọi nơi. Prompt của bạn được giữ nguyên.",
+				"what": "Giấy phép model của engine này không bao phủ khu vực của bạn."
 			},
 			"rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không đăng được bình luận",
+				"todo": "Chỉnh sửa bình luận và đăng lại.",
+				"what": "Bình luận đó không vượt qua kiểm tra nội dung của chúng tôi."
 			},
 			"rembg_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Xóa nền chưa hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử model đơn giản hơn hoặc công cụ khác.",
+				"what": "Engine xóa nền không thể hoàn thành model này. Model gốc của bạn không thay đổi."
 			},
 			"rembg_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi tiến trình xóa nền",
+				"todo": "Đợi một chút và chạy công cụ lại.",
+				"what": "Forge không thể lấy trạng thái job xóa nền này. Model gốc của bạn không thay đổi."
 			},
 			"remesh_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tối ưu chưa hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, thử model đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ tối ưu không thể hoàn tất mô hình này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"remesh_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi quá trình tối ưu",
+				"todo": "Đợi một chút và chạy lại công cụ.",
+				"what": "Forge không thể lấy trạng thái của tác vụ tối ưu này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"rig_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tự động rig không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ tự động rig không thể hoàn tất mô hình này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"rig_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tự động rig đang ngoại tuyến",
+				"todo": "Mô hình của bạn không thay đổi và lần này không trừ vào hạn mức rig. Quay lại sau, hoặc tải mô hình về và rig bằng công cụ khác.",
+				"what": "Không thể kết nối đến worker rigging, và thử lại cũng không giúp ích cho đến khi nó quay lại."
 			},
 			"rig_unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hiện không khả dụng trên trang này",
+				"todo": "Tải mô hình về và rig bằng công cụ khác cho lúc này.",
+				"what": "Tự động rig đang bị tắt trên bản triển khai này."
 			},
 			"rigged_model": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mô hình này đã được rig",
+				"todo": "Dùng Triangle, nó giữ nguyên rig và skin.",
+				"what": "Quad và Low-poly xây dựng lại bề mặt, sẽ làm mất xương."
 			},
 			"sam3d_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đối tượng cảnh không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ đối tượng cảnh không thể hoàn tất mô hình này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"sam3d_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi đối tượng cảnh",
+				"todo": "Đợi một chút và chạy lại công cụ.",
+				"what": "Forge không thể lấy trạng thái của tác vụ đối tượng cảnh này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"segment_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tách thành các phần không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ tách thành các phần không thể hoàn tất mô hình này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"segment_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi tách thành các phần",
+				"todo": "Đợi một chút và chạy lại công cụ.",
+				"what": "Forge không thể lấy trạng thái của tác vụ tách thành các phần này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"service_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge tạm thời không khả dụng",
+				"todo": "Thử lại trong {{wait}}. Không phải lỗi của bạn.",
+				"what": "Một dịch vụ mà Forge phụ thuộc đang khôi phục."
 			},
 			"sign_in_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đăng nhập để tiếp tục",
+				"todo": "Đăng nhập và bạn sẽ quay lại ngay đây, prompt và cài đặt được giữ nguyên.",
+				"what": "Cần tài khoản three.ws miễn phí."
 			},
 			"splat_worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat không nhận tác vụ",
+				"todo": "Thử lại trong {{wait}}.",
+				"what": "GPU splat hiện không nhận tác vụ. Lần thử này không trừ vào giới hạn hàng giờ."
 			},
 			"standings_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bảng xếp hạng không khả dụng",
+				"todo": "Thử lại trong {{wait}}.",
+				"what": "Không thể đọc bảng xếp hạng lúc này."
 			},
 			"storage_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo mô hình tạm dừng",
+				"todo": "Thử lại trong {{wait}}. Các mô hình đã tạo vẫn mở được từ thư viện.",
+				"what": "Kho lưu trữ mô hình đang khôi phục, nên Forge không thể lưu mô hình hoặc ảnh mới lúc này."
 			},
 			"store_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể lưu lúc này",
+				"todo": "Thử lại sau một phút. Không có gì bị thay đổi.",
+				"what": "Kho lưu trữ không chấp nhận yêu cầu."
 			},
 			"stylize_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo phong cách không hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ tạo phong cách không thể hoàn tất mô hình này. Mô hình gốc của bạn không bị thay đổi."
 			},
 			"stylize_status_failed": {
-				"title": "",
+				"title": "Mất theo dõi tạo phong cách",
 				"todo": "",
 				"what": ""
 			},
@@ -10130,64 +10130,64 @@
 				"presign_failed": "",
 				"rate_limited": "",
 				"storage_unavailable": "",
-				"unconfigured": "",
-				"upload_rejected": "",
-				"upload_timeout": ""
+				"unconfigured": "Tính năng tải lên đang tắt trên trang này.",
+				"upload_rejected": "Tải lên không hoàn tất. Nhấn Thử lại.",
+				"upload_timeout": "Tải lên hết thời gian chờ. Nhấn Thử lại."
 			},
 			"upload_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tải lên hết thời gian chờ",
+				"todo": "Nhấn Thử lại trên bức ảnh, tốt nhất là dùng kết nối nhanh hơn. Ảnh vẫn được giữ lại.",
+				"what": "Bức ảnh vẫn đang tải lên sau hai phút, nên Forge đã ngừng chờ."
 			},
 			"url_blocked": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể mở đường liên kết đó",
+				"todo": "Lưu ảnh vào thiết bị và thêm từ đó.",
+				"what": "Forge chỉ tải các địa chỉ http hoặc https công khai."
 			},
 			"url_not_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đường liên kết đó không phải là ảnh",
+				"todo": "Sao chép chính địa chỉ ảnh (chuột phải vào ảnh), hoặc lưu ảnh và thêm từ đó.",
+				"what": "Forge không tìm thấy ảnh nào tại địa chỉ đó."
 			},
 			"url_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Ảnh đó quá lớn để tải",
+				"todo": "Lưu vào thiết bị và thêm từ đó; ảnh lớn sẽ được thu nhỏ tự động.",
+				"what": "Forge chỉ tải ảnh lên đến 25 MB từ đường liên kết."
 			},
 			"url_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không thể tải đường liên kết đó",
+				"todo": "Kiểm tra xem đường liên kết có mở được trong trình duyệt không, hoặc lưu ảnh và thêm từ đó.",
+				"what": "Trang web không trả về ảnh."
 			},
 			"vote_network_cap": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đã đạt giới hạn bỏ phiếu trên mạng này",
+				"todo": "Bỏ phiếu cho các mục khác, hoặc thử lại từ mạng khác.",
+				"what": "Mạng này đã bỏ phiếu tối đa cho phép cho mẫu này, nên phiếu của bạn không được tính."
 			},
 			"voting_closed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bỏ phiếu đã đóng",
+				"todo": "Xem kết quả cuối cùng, hoặc bỏ phiếu cho bảng đang mở.",
+				"what": "Bảng này không còn chấp nhận bỏ phiếu hoặc hủy phiếu."
 			},
 			"voting_not_open": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bỏ phiếu chưa mở",
+				"todo": "Quay lại khi bỏ phiếu mở.",
+				"what": "Bảng này chưa chấp nhận bỏ phiếu."
 			},
 			"worker_cold": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ 3D vẫn đang khởi động",
+				"todo": "Thử lại ngay. Khi đã sẵn sàng, nó sẽ chạy nhanh hơn nhiều.",
+				"what": "Mô hình đằng sau công cụ này đang khởi động và không kịp tải xong trong thời gian cho phép. Lượng sử dụng của bạn không bị trừ."
 			},
 			"worker_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Các đối tượng cảnh chưa hoàn tất",
+				"todo": "Thử lại. Nếu thất bại lần nữa, hãy thử ảnh khác.",
+				"what": "Động cơ 3D gặp lỗi khi tái tạo đối tượng trong ảnh này. Lượng sử dụng của bạn không bị trừ."
 			},
 			"worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Động cơ 3D không thể khởi động",
+				"todo": "Thử lại sau {{wait}}.",
+				"what": "Mô hình đằng sau công cụ này không thể tải trên GPU lúc này. Lượng sử dụng của bạn không bị trừ."
 			}
 		},
 		"scene_kit_from_one_idea": "Bộ scene kit từ một ý tưởng",
@@ -10369,9 +10369,9 @@
 			"compare_close_arialabel": "Đóng so sánh",
 			"compare_sync": "Đồng bộ camera",
 			"compare_title": "So sánh các generation",
-			"cost_or_hold_html": "",
-			"cost_own_key": "",
-			"cost_you_hold": "",
+			"cost_or_hold_html": "<span class=\"est-cost\">{{price}}</span> hoặc giữ $THREE",
+			"cost_own_key": "trả phí qua khóa của bạn",
+			"cost_you_hold": "bạn đang giữ $THREE",
 			"create_free_account": "Tạo tài khoản miễn phí",
 			"creations_arialabel": "Các mô hình bạn đã forge",
 			"delete_arialabel": "Xóa: {{name}}",
@@ -10394,10 +10394,10 @@
 			"elapsed_initial": "Đã trôi qua <strong>0:00</strong>",
 			"embed": "Nhúng",
 			"engine_anigen": "Rig khi tạo",
-			"engine_auto": "",
+			"engine_auto": "Tự động",
 			"engine_busy_title": "{{engine}} đang bận: {{reason}}",
 			"engine_down_title": "{{engine}} tạm thời không khả dụng: {{reason}}",
-			"engine_fallback_label": "",
+			"engine_fallback_label": "động cơ",
 			"engine_fast": "Nhanh",
 			"engine_free_note": "miễn phí, không cần API key",
 			"engine_key_included": "đã bao gồm, hoặc tự mang key",
@@ -10406,23 +10406,23 @@
 			"engine_pixal3d": "Khớp với ảnh của tôi",
 			"engine_text_only_title": "Engine này chỉ tạo từ prompt văn bản. Xóa các khung tham chiếu để sử dụng.",
 			"enhance": "Nâng cấp",
-			"err_reset_at": "",
-			"err_reset_at_in": "",
-			"err_reset_in": "",
-			"err_reset_midnight": "",
+			"err_reset_at": "lúc {{time}} UTC",
+			"err_reset_at_in": "lúc {{time}} UTC (sau {{wait}})",
+			"err_reset_in": "sau {{wait}}",
+			"err_reset_midnight": "lúc nửa đêm UTC",
 			"err_wait_hours": {
-				"one": "",
-				"other": ""
+				"one": "khoảng {{count}} giờ",
+				"other": "khoảng {{count}} giờ"
 			},
 			"err_wait_minutes": {
-				"one": "",
-				"other": ""
+				"one": "khoảng {{count}} phút",
+				"other": "khoảng {{count}} phút"
 			},
 			"err_wait_seconds": {
-				"one": "",
-				"other": ""
+				"one": "khoảng {{count}} giây",
+				"other": "khoảng {{count}} giây"
 			},
-			"err_with_reference": "",
+			"err_with_reference": "{{what}} {{todo}} Tham chiếu: {{reference}}.",
 			"error_lanes_arialabel": "Thử lại trên engine khác",
 			"error_title": "Tạo thất bại",
 			"est_after_cap": "sau {{cap}} phút sẽ xong trên engine tiêu chuẩn",
@@ -10440,10 +10440,10 @@
 			},
 			"est_range_on": "{{range}} trên {{engine}}",
 			"est_recent_runs": "các lần chạy gần đây mất ~{{typical}} phút; sau {{cap}} phút sẽ xong trên engine tiêu chuẩn",
-			"failover_moved": "",
-			"failover_reason_slow": "",
-			"failover_reason_snag": "",
-			"failover_shape_only": "",
+			"failover_moved": "Mô hình của bạn đang được tạo bằng động cơ tiêu chuẩn ({{engine}}) từ ảnh gốc, không cần thao tác gì.",
+			"failover_reason_slow": "{{engine}} đang mất quá nhiều thời gian.",
+			"failover_reason_snag": "{{engine}} gặp sự cố.",
+			"failover_shape_only": "Nó chỉ trả về hình dạng không có kết cấu.",
 			"finished_away": "Đã xong khi bạn vắng mặt",
 			"finished_away_title": "Mô hình này đã hoàn thành trên server khi bạn vắng mặt và được lưu vào thư viện của bạn",
 			"forging": "Đang đúc…",
@@ -10451,8 +10451,8 @@
 			"free_pill": "Miễn phí",
 			"gallery_forged_model": "Mô hình Forged",
 			"gallery_forged_model_lower": "mô hình đã đúc",
-			"gallery_load_failed_body": "",
-			"gallery_load_failed_title": "",
+			"gallery_load_failed_body": "Kiểm tra kết nối. Các mô hình của bạn vẫn được lưu.",
+			"gallery_load_failed_title": "Không thể tải tác phẩm của bạn",
 			"gallery_open_arialabel": "Mở: {{name}}",
 			"game_ready": "Sẵn sàng cho Game",
 			"gen_progress_arialabel": "Đang tạo",
@@ -10460,90 +10460,90 @@
 			"hero_clip": "Hero clip",
 			"hero_clip_title": "Biến mô hình này thành video ngắn từ render thực tế, sẵn sàng chia sẻ",
 			"hold_three_for_high": "Giữ $THREE cho High",
-			"holder_unlocked_html": "",
+			"holder_unlocked_html": "<span class=\"fq-holder-ico\" aria-hidden=\"true\">◆</span> Chất lượng cao đã mở khóa: bạn đang giữ <a href=\"/three-token\">$THREE</a>.",
 			"hosted_fallback": "Làm trên three.ws thay thế ({{engine}})",
 			"hosted_fallback_arialabel": "Làm mô hình này trên three.ws thay thế",
 			"hosted_fallback_free": "Làm trên three.ws thay thế ({{engine}}, miễn phí)",
 			"hosted_fallback_note": "{{engine}} chạy trên server three.ws thay vì card đồ họa của bạn, dùng cùng một bức ảnh.",
-			"image_to_3d_title": "",
+			"image_to_3d_title": "Image to 3D: Chuyển ảnh thành mô hình 3D · three.ws",
 			"in_line": "Đang xếp hàng…",
-			"joined_note": "",
-			"joining_note": "",
+			"joined_note": "Yêu cầu này đang được thực hiện ở một tab khác hoặc lần truy cập trước. Đang hiển thị kết quả đó thay vì bắt đầu một cái mới.",
+			"joining_note": "Yêu cầu này đang được khởi tạo ở một tab khác hoặc lần truy cập trước. Đang chờ kết quả đó thay vì bắt đầu một cái mới.",
 			"lane_failed": "Engine đó gặp sự cố giữa chừng.",
 			"lane_failed_title": "Engine gặp sự cố",
-			"lane_hop_region": "",
-			"lane_hop_region_unknown": "",
-			"lane_hop_snag": "",
+			"lane_hop_region": "{{engine}} không khả dụng ở khu vực của bạn. Đang tạo trên {{backup}} thay thế, không cần thao tác.",
+			"lane_hop_region_unknown": "{{engine}} bị tắt vì không xác thực được vị trí của bạn. Đang tạo trên {{backup}} thay thế, không cần thao tác.",
+			"lane_hop_snag": "{{engine}} gặp sự cố. Đang thử lại trên {{backup}}, không cần thao tác.",
 			"materialize": "Vật chất hóa",
 			"materialize_title": "Đặt in 3D mô hình này với độ chính xác cao, giao tận nơi",
-			"model_ready_announce": "",
+			"model_ready_announce": "Mô hình của bạn đã sẵn sàng.",
 			"modly_address": "Địa chỉ Modly",
 			"modly_btn_arialabel": "{{name}}, chạy trên GPU của bạn, miễn phí",
 			"modly_btn_title": "{{name}}: chạy trong Modly trên card đồ họa của bạn, miễn phí",
-			"modly_cancelled_msg": "",
-			"modly_cancelled_notify": "",
-			"modly_cancelled_title": "",
+			"modly_cancelled_msg": "Quá trình tạo đã bị dừng từ bên trong ứng dụng Modly. Nhấn Thử lại để chạy lại.",
+			"modly_cancelled_notify": "Đã hủy. Modly đã dừng quá trình tạo.",
+			"modly_cancelled_title": "Đã hủy trong Modly",
 			"modly_connect": "Kết nối",
 			"modly_custom_address": "Địa chỉ tùy chỉnh",
 			"modly_disconnect": "Ngắt kết nối",
-			"modly_engine_label": "",
+			"modly_engine_label": "GPU của bạn ({{name}})",
 			"modly_est_first_photo": "xây dựng từ ảnh đầu tiên của bạn",
 			"modly_est_free": "Miễn phí",
 			"modly_est_gpu": "GPU của bạn",
 			"modly_est_runs": "chạy trong Modly trên máy này",
-			"modly_failed_msg": "",
-			"modly_failed_title": "",
-			"modly_generic_msg": "",
-			"modly_generic_title": "",
-			"modly_local_only_lead": "",
-			"modly_local_only_rest": "",
-			"modly_made_on_gpu": "",
-			"modly_model_gone_msg": "",
-			"modly_model_label": "",
-			"modly_not_saved": "",
-			"modly_open_it": "",
+			"modly_failed_msg": "Modly báo cáo: {{detail}} Chi tiết đầy đủ nằm trong nhật ký của Modly.",
+			"modly_failed_title": "{{name}} không thể hoàn thành",
+			"modly_generic_msg": "Modly không thể hoàn thành quá trình tạo này.",
+			"modly_generic_title": "Modly không thể hoàn thành",
+			"modly_local_only_lead": "Chỉ trên máy tính này.",
+			"modly_local_only_rest": "Sao chép sang three.ws thất bại ({{error}}), nên rigging, tối ưu và lưu cần upload trước. Tải xuống vẫn giữ GLB bất kể sao.",
+			"modly_made_on_gpu": "Được tạo trên GPU của bạn với {{name}}. Nó chưa có trong Sáng tạo của bạn: lưu vào avatar để giữ trong thư viện.",
+			"modly_model_gone_msg": "{{model}} không còn được tải trong Modly. Chọn engine khác, hoặc tải lại ở trang Models của Modly.",
+			"modly_model_label": "Mô hình {{name}}",
+			"modly_not_saved": "Chưa lưu.",
+			"modly_open_it": "Mở nó",
 			"modly_origin_msg": "Chỉ cần nếu bạn thay đổi cổng Modly. Để trống cho mặc định.",
 			"modly_pill": "GPU của bạn, miễn phí",
-			"modly_saved": "",
-			"modly_saving": "",
-			"modly_signin_lead": "",
-			"modly_signin_rest": "",
+			"modly_saved": "Đã lưu vào avatar của bạn.",
+			"modly_saving": "Đang lưu vào avatar…",
+			"modly_signin_lead": "Đăng nhập để lưu.",
+			"modly_signin_rest": "{{link}} ở tab mới nếu muốn giữ mô hình này trên màn hình, sau đó nhấn Lưu lại. Tải xuống hoạt động không cần tài khoản.",
 			"modly_single_view": "Modly xây dựng từ một ảnh duy nhất, nên chỉ khung {{view}} của bạn được dùng.",
-			"modly_step_copying": "",
-			"modly_step_sending": "",
-			"modly_stopped_msg": "",
-			"modly_stopped_title": "",
+			"modly_step_copying": "Đang sao chép mô hình vào bộ nhớ three.ws",
+			"modly_step_sending": "Đang gửi ảnh của bạn đến Modly",
+			"modly_stopped_msg": "{{detail}} Đảm bảo Modly vẫn mở, sau đó nhấn Thử lại.",
+			"modly_stopped_title": "Modly ngừng phản hồi",
 			"modly_sub": "Tạo trên máy này với <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a>.",
 			"modly_title": "Dùng GPU của bạn",
-			"modly_unknown_msg": "",
-			"modly_unknown_title": "",
-			"modly_unreachable_msg": "",
-			"modly_unreachable_title": "",
-			"modly_upload_and_save": "",
-			"modly_uploading_saving": "",
+			"modly_unknown_msg": "{{detail}} Nhấn Làm mới ở \"Sử dụng GPU của bạn\" để tải lại danh sách mô hình.",
+			"modly_unknown_title": "Mô hình không khả dụng trong Modly",
+			"modly_unreachable_msg": "Forge không thể kết nối Modly trên máy này. Khởi động Modly, sau đó nhấn Thử lại. Bảng \"Sử dụng GPU của bạn\" ở tab Ảnh hiển thị những gì trình duyệt thấy.",
+			"modly_unreachable_title": "Không thể truy cập Modly",
+			"modly_upload_and_save": "Tải lên và lưu",
+			"modly_uploading_saving": "Đang tải lên, sau đó lưu vào avatar…",
 			"modly_vram": "cần khoảng {{gb}} GB bộ nhớ đồ họa",
 			"no_engine": "Chưa có engine nào cho đầu vào này. Thử tab khác hoặc tải lại.",
-			"offline_note": "",
+			"offline_note": "Bạn đang ngoại tuyến. Mô hình vẫn đang được tạo trên máy chủ, trang này sẽ tiếp tục khi bạn kết nối lại.",
 			"open_saved": "Mở mô hình đã lưu",
-			"patchy_network_note": "",
-			"path_geometry": "",
-			"path_image": "",
-			"path_sketch": "",
-			"pay_load_failed": "",
+			"patchy_network_note": "Kết nối bị gián đoạn. Vẫn giữ quá trình tạo này, nó vẫn chạy trên máy chủ.",
+			"path_geometry": "Geometry-first",
+			"path_image": "Đường dẫn Ảnh",
+			"path_sketch": "Sketch to 3D",
+			"pay_load_failed": "Không tải được bước thanh toán. Kiểm tra kết nối và nhấn Thanh toán lại.",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> Quyền lợi Holder: <strong>{{mult}}× miễn phí quota</strong> · <a href=\"/three#tiers\">tier $THREE của bạn</a>",
 			"perk_upsell": "Giữ $THREE để được lên tới 10× generations miễn phí →",
-			"photo_check_finding": "",
-			"photo_check_loading": "",
-			"photo_check_loading_pct": "",
-			"photo_check_preparing": "",
-			"photo_check_ready": "",
-			"photo_check_review": "",
-			"photo_check_unavailable": "",
-			"photo_check_waiting": "",
+			"photo_check_finding": "Đang tìm đối tượng…",
+			"photo_check_loading": "Đang tải kiểm tra ảnh…",
+			"photo_check_loading_pct": "Đang tải kiểm tra ảnh {{pct}}",
+			"photo_check_preparing": "Đang chuẩn bị ảnh…",
+			"photo_check_ready": "Kiểm tra ảnh sẵn sàng",
+			"photo_check_review": "Đang chờ bạn xem xét",
+			"photo_check_unavailable": "Không tải được kiểm tra ảnh, nên ảnh của bạn tải lên như bình thường.",
+			"photo_check_waiting": "Đang chờ kiểm tra…",
 			"photo_note": "{{view}} ảnh: {{note}}",
-			"photo_reading": "",
-			"photo_unreadable_msg": "",
-			"photo_unreadable_title": "",
+			"photo_reading": "Đang đọc ảnh…",
+			"photo_unreadable_msg": "Forge không đọc được ảnh của bạn. Thêm lại rồi nhấn Thử lại.",
+			"photo_unreadable_title": "Ảnh không khả dụng",
 			"pixal3d_fill_sides": "Chỉ có một ảnh? Worker sẽ tổng hợp thêm ba mặt còn lại.",
 			"pixal3d_panel_title": "<strong>Match my photo</strong> hòa nhập 1-4 ảnh của bạn theo pixel thay vì đoán các mặt không thấy. Đặt tên Front/Back/Left/Right theo thứ tự thả.",
 			"place_irl": "Đặt vào thực tế",
@@ -10559,7 +10559,7 @@
 			"quality_passed_reason": "Kiểm tra chất lượng qua: {{reason}}",
 			"quality_title": "Kiểm tra chất lượng tự động",
 			"quality_verified": "Đã xác minh {{score}}%",
-			"queue_note": "",
+			"queue_note": "Engine đang hoàn thành các tác vụ trước. Của bạn đang xếp hàng và sẽ chạy đầy đủ chất lượng, không bị hạ cấp.",
 			"ref_views": {
 				"one": "{{count}} reference view",
 				"other": "{{count}} reference views"
@@ -10587,10 +10587,10 @@
 			"session_ended_note": "Phiên của bạn đã kết thúc. Đăng nhập lại để tiếp tục tạo model: prompt và settings của bạn sẽ quay lại cùng bạn.",
 			"session_ended_title": "Phiên của bạn đã kết thúc",
 			"share": "Chia sẻ",
-			"share_description": "",
-			"share_title_fallback": "",
+			"share_description": "Mô hình 3D được tạo từ văn bản hoặc ảnh trên three.ws",
+			"share_title_fallback": "Sáng tạo Forged",
 			"showcase_arialabel": "Mới từ Forge: các model community gần đây",
-			"showcase_browse_fresh": "",
+			"showcase_browse_fresh": "Duyệt Fresh",
 			"showcase_category": "",
 			"showcase_details": "",
 			"showcase_details_title": "",
