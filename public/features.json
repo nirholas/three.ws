@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-08T15:01:35.667Z",
+	"generated_at": "2026-12-09T17:12:37.574Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -4037,7 +4037,7 @@
 				{
 					"path": "/vanity-wallet",
 					"title": "Solana Vanity Wallet",
-					"description": "Grind a Solana address with a custom prefix: entirely in your browser, across your CPU cores. Also send sealed wallet gifts: fund a fresh (optionally vanity-ground) wallet and wrap it in an end-to-end sealed claim link only the recipient can open.",
+					"description": "Grind a Solana address with a custom prefix or suffix: entirely in your browser, across your CPU cores. Sealed wallet drops you already sent can still be claimed, revealed and reclaimed here.",
 					"added": "2026-04-29",
 					"auth": null,
 					"indexable": true,

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "The vanity wallet page no longer advertises sealed gifts you cannot send",
+			"summary": "The sitemap, feature list, guided tour and link previews still described /vanity-wallet as the place to send sealed wallet gifts, though creating new sealed drops closed earlier. They now say what the page does today: grind an address by prefix or suffix in your browser, and claim, reveal or reclaim drops you already sent.",
+			"tags": [
+				"fix"
+			],
+			"link": "/vanity-wallet"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "The agent wallet card explains why a new account gets no platform wallet",
 			"summary": "On an agent page, an account opened on or after December 2 that pressed Generate wallet saw \"provision failed (451)\" and the same button again, as if trying later could work. The card now says that new accounts do not get a wallet held by three.ws, lists what still works, and links straight to connecting a Solana wallet you control.",
 			"tags": [

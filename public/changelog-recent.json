@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-09T17:07:41.025Z",
+	"generated_at": "2026-12-09T17:12:37.702Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5074,
+	"total": 5076,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -48,6 +48,26 @@
 			"link": "/vanity-wallet",
 			"tags": [
 				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "The agent wallet card explains why a new account gets no platform wallet",
+			"summary": "On an agent page, an account opened on or after December 2 that pressed Generate wallet saw \"provision failed (451)\" and the same button again, as if trying later could work. The card now says that new accounts do not get a wallet held by three.ws, lists what still works, and links straight to connecting a Solana wallet you control.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "The vanity wallet page no longer advertises sealed gifts you cannot send",
+			"summary": "The sitemap, feature list, guided tour and link previews still described /vanity-wallet as the place to send sealed wallet gifts, though creating new sealed drops closed earlier. They now say what the page does today: grind an address by prefix or suffix in your browser, and claim, reveal or reclaim drops you already sent.",
+			"link": "/vanity-wallet",
+			"tags": [
 				"fix"
 			]
 		},
@@ -1546,27 +1566,6 @@
 			"link": null,
 			"tags": [
 				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Backtest Battle: a public 24-hour paper test for pump.fun strategies, and one-tap Clone the champ",
-			"summary": "Enter a Strategy Lab strategy today and tomorrow it paper-trades a 1 SOL bankroll against live pump.fun bonding curves for the whole UTC day, ranked on a public board where anyone can open an entry and see its exact rules and every simulated fill. Strategy Lab has an Enter tomorrow's battle button. Every public trader profile and the Arena's agent drawer have Clone into paper battle, which forks that agent's strategy into the next round in one tap and lists which of its rules were carried over and which the paper engine cannot replay. No wallet is used and no funds move.",
-			"link": "/battle",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Forge keeps your model coming when an engine stalls, sends back a broken file, or is overloaded",
-			"summary": "When the engine building your 3D model stopped answering, ran far past its time, or handed back a file that was not a real model, Forge could stall or end the job even though another engine could have finished it. It now passes the job, with the same prompt and photo, to the next engine and keeps the same progress page, and a broken file is never saved as your model. Each engine is tried once per job, and a backup engine takes only a limited number of these handovers at a time so one bad hour on the main engine cannot swamp it. If every engine fails, Forge says so plainly, lists what it tried, and tells you when to try again. The public health report now shows why an engine is paused and when it comes back.",
-			"link": "/forge",
-			"tags": [
-				"fix",
 				"improvement"
 			]
 		}
