@@ -28,7 +28,7 @@
 
 import { createHash, createSign } from 'node:crypto';
 import { Transform } from 'node:stream';
-import { getGcpAccessToken, parseServiceAccount } from './gcp-auth.js';
+import { forgetGcpAccessToken, getGcpAccessToken, parseServiceAccount } from './gcp-auth.js';
 import { pipeline } from 'node:stream/promises';
 
 const GCS_XML = 'https://storage.googleapis.com';
@@ -44,18 +44,34 @@ function objectUrl(bucket, key) {
 	return `${GCS_XML}/${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+// A fetch signed with the cached Google token. When GCS answers 401 the token is
+// dropped and the request is sent once more with a fresh one: an operator run
+// died 34 minutes in on 2026-12-09 on a lapsed cached token while gcloud already
+// held a valid one. A streamed body cannot be sent twice, so it is not retried.
+async function signedFetch(url, { method = 'GET', headers = {}, body, duplex } = {}) {
+	const send = async () => {
+		const token = await getGcpAccessToken();
+		const res = await fetch(url, {
+			method,
+			headers: { authorization: `Bearer ${token}`, ...headers },
+			body,
+			// A streamed request body must declare half duplex in Node's fetch.
+			...(duplex ? { duplex } : {}),
+			signal: AbortSignal.timeout(TIMEOUT_MS),
+		});
+		return { token, res };
+	};
+	const first = await send();
+	if (first.res.status !== 401 || duplex) return first.res;
+	await first.res.body?.cancel().catch(() => {});
+	forgetGcpAccessToken(first.token);
+	return (await send()).res;
+}
+
 async function call(method, key, { headers = {}, body, duplex } = {}) {
 	const bucket = fallbackBucket();
 	if (!bucket) throw new Error('storage fallback bucket is not configured');
-	const token = await getGcpAccessToken();
-	return fetch(objectUrl(bucket, key), {
-		method,
-		headers: { authorization: `Bearer ${token}`, ...headers },
-		body,
-		// A streamed request body must declare half duplex in Node's fetch.
-		...(duplex ? { duplex } : {}),
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	});
+	return signedFetch(objectUrl(bucket, key), { method, headers, body, duplex });
 }
 
 async function failure(res, op, key) {
@@ -167,11 +183,7 @@ export async function fallbackList({ prefix, pageToken = null, maxKeys = 1000 })
 	if (!bucket) throw new Error('storage fallback bucket is not configured');
 	const qs = new URLSearchParams({ prefix, maxResults: String(Math.max(1, Math.min(1000, maxKeys))), fields: 'items(name,size,updated),nextPageToken' });
 	if (pageToken) qs.set('pageToken', pageToken);
-	const token = await getGcpAccessToken();
-	const res = await fetch(`${GCS_XML}/storage/v1/b/${encodeURIComponent(bucket)}/o?${qs}`, {
-		headers: { authorization: `Bearer ${token}` },
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	});
+	const res = await signedFetch(`${GCS_XML}/storage/v1/b/${encodeURIComponent(bucket)}/o?${qs}`);
 	if (!res.ok) throw await failure(res, 'list', prefix);
 	const data = await res.json();
 	return {

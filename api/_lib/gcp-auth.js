@@ -99,6 +99,19 @@ async function refreshOperatorToken() {
 	}
 }
 
+/**
+ * Drop `token` from the cache after an API refused it (a 401), so the next
+ * getGcpAccessToken() asks the operator source or mints again instead of serving
+ * the same dead token until its assumed expiry. A token that has already been
+ * replaced is left alone, so concurrent callers do not throw away a fresh one.
+ */
+export function forgetGcpAccessToken(token) {
+	if (!token || _tokenCache.token !== token) return;
+	_tokenCache.token = null;
+	_tokenCache.refreshAt = 0;
+	_tokenCache.expiresAt = 0;
+}
+
 /** Test hook: forget the cached token. */
 export function _resetGcpTokenCache() {
 	_operatorSource = null;
