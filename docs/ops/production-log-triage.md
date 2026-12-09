@@ -269,6 +269,14 @@ three-ws-api-00586 reports `object_storage: ok`. At that point the fallback buck
 217,613 objects, most of them `mirrored-from: r2-public-domain` copies that R2 already
 holds.
 
+**Drained 2026-12-09**, after the PQ back-fill had finished rewriting provenance into R2.
+The copy pass (`--concurrency=64`) copied 2,792 objects R2 lacked or held older, left
+alone 2,369 that the dry run had flagged because R2 had since received a newer write
+(the back-fill's co-signed provenance among them), and failed none.
+The `--delete-after` pass then removed 217,593 GCS copies; 20 deletes got a transient
+GCS 5xx and a rerun cleared the rest. `gs://three-ws-storage-fallback` is empty, and
+drained keys serve 200 from the R2 public domain.
+
 The public bucket domain remains the last rung for an object no other store holds yet.
 It is rate-limited, and it does not help when Cloudflare's whole account is refusing us.
 
