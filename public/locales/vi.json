@@ -9422,95 +9422,95 @@
 			"delete_failed": {
 				"title": "Không thể xóa mô hình",
 				"todo": "Thử lại sau giây lát.",
-				"what": ""
+				"what": "Xóa không thành công. Mô hình không thay đổi."
 			},
 			"detect_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Phát hiện đối tượng chưa hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ phát hiện đối tượng không thể xử lý mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"download_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tải xuống không bắt đầu",
+				"todo": "Thử lại. Nếu vẫn lỗi, hãy mở mô hình và dùng trình duyệt để lưu.",
+				"what": "Forge không thể chuẩn bị tệp để tải xuống."
 			},
 			"duplicate": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hai dòng trùng nhau",
+				"todo": "Xóa một trong hai, hoặc sửa một cái cho khác biệt.",
+				"what": "Một dòng khác trong lô này yêu cầu chính xác mô hình giống hệt."
 			},
 			"empty": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dòng này trống",
+				"todo": "Mô tả một chủ thể, hoặc xóa dòng này.",
+				"what": "Dòng không có mô tả và không có ảnh."
 			},
 			"forge_full": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Dòng đã đầy",
+				"todo": "Thử lại sau {{wait}}, hoặc tải ảnh lên để bỏ qua bước hình ảnh.",
+				"what": "Quá nhiều tác vụ tạo đang chờ bước hình ảnh."
 			},
 			"forge_queued": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bạn đang trong hàng đợi",
+				"todo": "Thử lại sau {{wait}}.",
+				"what": "Tác vụ tạo của bạn đang chờ sau các tác vụ khác ở bước hình ảnh."
 			},
 			"forge_yielding": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo nền đã tạm dừng",
+				"todo": "Thử lại sau {{wait}}.",
+				"what": "Người dùng đang chờ bước hình ảnh, nên tác vụ nền nhường chỗ."
 			},
 			"forged_feed_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không tải được nguồn mô hình",
+				"todo": "Tải lại sau một phút.",
+				"what": "Forge gặp lỗi bất ngờ. Không phải do bạn."
 			},
 			"free_lane_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công cụ miễn phí đang bận",
+				"todo": "Forge thử lại sau {{wait}}, hoặc chuyển sang công cụ khác ngay.",
+				"what": "Tất cả công cụ 3D miễn phí tạm thời không khả dụng."
 			},
 			"gameready_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Game-ready chưa hoàn tất",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ game-ready không thể xử lý mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"gameready_source_unreadable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không đọc được mô hình",
+				"todo": "Kiểm tra lại sau chốc lát, vì xuất file tự thử lại. Nếu vẫn lỗi, mở mô hình từ thư viện và xuất lại.",
+				"what": "Xuất game-ready không thể mở tệp mô hình được cung cấp."
 			},
 			"generation_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo không hoàn tất",
+				"todo": "Thử lại, hoặc dùng prompt đơn giản một chủ thể / ảnh rõ ràng hơn.",
+				"what": "Công cụ 3D không thể hoàn tất mô hình này."
 			},
 			"generation_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Tạo tạm thời không khả dụng",
+				"todo": "Thử lại sau {{wait}}. Prompt và cài đặt của bạn được giữ nguyên.",
+				"what": "Không công cụ nào nhận tác vụ này lúc này."
 			},
 			"holopart_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hoàn thiện phần không xong",
+				"todo": "Thử lại. Nếu thất bại 2 lần, hãy thử mô hình đơn giản hơn hoặc công cụ khác.",
+				"what": "Công cụ hoàn thiện phần không thể xử lý mô hình này. Mô hình gốc của bạn không thay đổi."
 			},
 			"holopart_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Mất theo dõi hoàn thiện phần",
+				"todo": "Đợi chút và chạy công cụ lại.",
+				"what": "Forge không lấy được trạng thái tác vụ hoàn thiện phần này. Mô hình gốc của bạn không thay đổi."
 			},
 			"idempotency_in_progress": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Đang xử lý rồi",
+				"todo": "Đợi {{wait}} để xong thay vì gửi lại.",
+				"what": "Yêu cầu trùng khớp này đang chạy."
 			},
 			"image_fetch_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Không mở được ảnh",
+				"todo": "Thêm ảnh lại, hoặc thử ảnh khác.",
+				"what": "Forge không tải được ảnh được cung cấp."
 			},
 			"image_not_usable": {
-				"title": "",
+				"title": "Ảnh đó có thể không phù hợp",
 				"todo": "",
 				"what": ""
 			},
