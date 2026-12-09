@@ -60,6 +60,13 @@ const PRODUCTION_PIPELINE = [
 	/^workers\//,
 	/^src\/forge/,
 ];
+// Modules that carry the forge- prefix but hold no job record and no lane state.
+// forge-territory.js is the engine licence gate: an HMAC territory relay over
+// the visitor's country (node:crypto and client-geo.js only). creator-account.js
+// forwards that relay on every self-call, so the demos reach it; its own imports
+// are still walked, so a pipeline module behind it would still fail this suite.
+const PIPELINE_EXEMPT = new Set(['api/_lib/forge-territory.js']);
+
 // SQL that writes any forge_* table (forge_creations is the job record).
 const FORGE_TABLE_WRITE = /\b(?:insert\s+into|update|delete\s+from)\s+forge_\w+/i;
 // Env that steers production lanes. A demo reading it would couple to them.
@@ -73,7 +80,7 @@ describe('NIM demo endpoints are isolated from the production Forge pipeline', (
 	});
 
 	it('imports no module of the production pipeline, directly or transitively', () => {
-		const hits = closure.filter((f) => PRODUCTION_PIPELINE.some((re) => re.test(f)));
+		const hits = closure.filter((f) => !PIPELINE_EXEMPT.has(f) && PRODUCTION_PIPELINE.some((re) => re.test(f)));
 		expect(hits).toEqual([]);
 	});
 

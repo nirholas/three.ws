@@ -14,9 +14,9 @@ import { runWorkflow } from '../src/workbench/runner.js';
 import { REMBG_MAX_WAIT_MS } from '../src/workbench/api.js';
 import { defaultParams } from '../src/workbench/workflows.js';
 
-const PHOTO = 'https://cdn.three.ws/uploads/chair.jpg';
+const PHOTO = 'https://three.ws/cdn/uploads/chair.jpg';
 const CUTOUT = 'https://storage.googleapis.com/bucket/rembg/job.png';
-const GLB = 'https://cdn.three.ws/forge/model.glb';
+const GLB = 'https://three.ws/cdn/forge/model.glb';
 
 function flow() {
 	const types = ['image', 'rembg', 'generate', 'output'];

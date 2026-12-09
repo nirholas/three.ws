@@ -44,12 +44,12 @@ describe('fact-check benchmark fixture', () => {
 	it('rejects a fixture that starves a verdict class (≥40 total but <10 mixed)', () => {
 		// Keep the full 40 so the count check passes, then reclassify every mixed
 		// claim as supported — the per-class floor for "mixed" must still fail.
-		const broken = { claims: fixture.claims.map((c) => (c.expected_verdict === 'mixed' ? { ...c, expected_verdict: 'supported' } : c)) };
+		const broken = { ...fixture, claims: fixture.claims.map((c) => (c.expected_verdict === 'mixed' ? { ...c, expected_verdict: 'supported' } : c)) };
 		expect(() => validateFixture(broken)).toThrow(/mixed/);
 	});
 
 	it('rejects a fixture with an invalid verdict', () => {
-		const broken = { claims: [...fixture.claims, { claim: 'x', expected_verdict: 'nonsense', rationale: 'y', difficulty: 'easy' }] };
+		const broken = { ...fixture, claims: [...fixture.claims, { claim: 'x', expected_verdict: 'nonsense', rationale: 'y', difficulty: 'easy' }] };
 		expect(() => validateFixture(broken)).toThrow(/invalid/);
 	});
 });

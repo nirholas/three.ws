@@ -43,8 +43,12 @@ vi.mock('../../api/_lib/env.js', () => ({
 }));
 
 vi.mock('../../api/_lib/agent-pumpfun.js', () => ({
+	// DELETE reads the SOL balance and both token programs before it drops the
+	// key (api/agents/solana-wallet.js walletHoldsFunds); an empty wallet is the
+	// one that may be removed.
 	solanaConnection: vi.fn(() => ({
 		getBalance: vi.fn(async () => 0),
+		getParsedTokenAccountsByOwner: vi.fn(async () => ({ value: [] })),
 	})),
 	// solanaPublicConnection is the read-only RPC fallback the handler uses
 	// when the primary (private) RPC is rate-limited or returns 5xx. Stub it
@@ -211,7 +215,7 @@ describe('DELETE /api/agents/:id/solana', () => {
 		authState.session = { id: 'u1' };
 		sqlState.queue.push([{
 			id: 'agent-1', user_id: 'u1',
-			meta: { solana_address: 'X', encrypted_solana_secret: 'enc', solana_vanity_prefix: 'AGNT' },
+			meta: { solana_address: 'THREEsynthetic11111111111111111111111111111', encrypted_solana_secret: 'enc', solana_vanity_prefix: 'AGNT' },
 		}]);
 		sqlState.queue.push([]); // UPDATE
 		const { status, body } = await invoke({ method: 'DELETE' });
