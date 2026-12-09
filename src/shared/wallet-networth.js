@@ -162,7 +162,7 @@ export async function fetchWalletState(agent, opts = {}) {
 		const body = await r.json().catch(() => ({}));
 		if (!r.ok) {
 			if (r.status === 404) return empty;
-			return { ...empty, balanceError: body?.error?.code || 'holdings_error' };
+			return { ...empty, balanceError: (typeof body?.error === 'string' ? body.error : body?.error?.code) || 'holdings_error' };
 		}
 		holdings = body.data;
 	} catch {

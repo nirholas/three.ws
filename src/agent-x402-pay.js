@@ -24,7 +24,7 @@ export async function searchBazaarServices(query = '', { maxPrice = null, limit 
 	const resp = await fetch(`/api/bazaar/search?${params}`, { credentials: 'include' });
 	const json = await resp.json().catch(() => ({}));
 	if (!resp.ok) {
-		throw new Error(json?.error?.message || json?.message || `search failed (${resp.status})`);
+		throw new Error(json?.error_description || json?.error?.message || json?.message || `search failed (${resp.status})`);
 	}
 	return {
 		resources: Array.isArray(json.resources) ? json.resources : [],
@@ -140,7 +140,7 @@ export async function fetchAgentUsdc(agentId, network = 'mainnet') {
 	);
 	const json = await resp.json().catch(() => ({}));
 	if (!resp.ok) {
-		throw new Error(json?.error?.message || json?.error || `holdings failed (${resp.status})`);
+		throw new Error(json?.error_description || json?.error?.message || json?.error || `holdings failed (${resp.status})`);
 	}
 	const data = json.data || {};
 	const usdcToken = Array.isArray(data.tokens) ? data.tokens.find((t) => t.is_usdc) : null;
@@ -159,7 +159,7 @@ export async function fetchX402Activity(agentId, network = 'mainnet', limit = 25
 	);
 	const json = await resp.json().catch(() => ({}));
 	if (!resp.ok) {
-		throw new Error(json?.error?.message || json?.error || `activity failed (${resp.status})`);
+		throw new Error(json?.error_description || json?.error?.message || json?.error || `activity failed (${resp.status})`);
 	}
 	return Array.isArray(json.data?.items) ? json.data.items : [];
 }

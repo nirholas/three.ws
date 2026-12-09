@@ -302,7 +302,7 @@ export async function fetchAgentHoldings(agentId, network = 'mainnet') {
 	const url = `/api/agents/${encodeURIComponent(agentId)}/solana/holdings?network=${encodeURIComponent(network)}`;
 	const resp = await fetch(url, { credentials: 'include' });
 	const json = await resp.json().catch(() => ({}));
-	if (!resp.ok) throw new Error(json?.error?.message || `holdings fetch failed (${resp.status})`);
+	if (!resp.ok) throw new Error(json?.error_description || json?.error?.message || `holdings fetch failed (${resp.status})`);
 	return json.data;
 }
 
@@ -312,7 +312,7 @@ export async function fetchAgentTradeHistory(agentId, network = 'mainnet', limit
 	const resp = await fetch(url, { credentials: 'include' });
 	if (resp.status === 401 || resp.status === 403) return { items: [], forbidden: true };
 	const json = await resp.json().catch(() => ({}));
-	if (!resp.ok) throw new Error(json?.error?.message || `history fetch failed (${resp.status})`);
+	if (!resp.ok) throw new Error(json?.error_description || json?.error?.message || `history fetch failed (${resp.status})`);
 	return json.data;
 }
 
