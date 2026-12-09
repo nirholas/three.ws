@@ -66,6 +66,7 @@ vi.mock('../api/_lib/tts-nvidia.js', async (orig) => ({
 const { default: handler } = await import('../api/a2f.js');
 const { a2fBreaker, validateA2fTrack } = await import('../api/_lib/a2f-fallback.js');
 const { a2fSelfhostBreaker, HOSTED_A2F_NAMES } = await import('../api/_lib/a2f-selfhost.js');
+const { NVCF_FUNCTIONS_URL } = await import('../api/_lib/a2f-nvidia.js');
 
 const WORKER = 'https://a2f-worker.test.run.app';
 const SECONDS = 1;
@@ -179,6 +180,15 @@ beforeEach(() => {
 	worker.body = null;
 	worker.calls.length = 0;
 	globalThis.fetch = vi.fn(async (url, init = {}) => {
+		// After an unreachable hosted session the function-id healer reads NVCF's
+		// function list (api/_lib/a2f-nvidia.js). That is not a worker call: answer
+		// an empty list so the healer keeps the pinned id.
+		if (String(url).startsWith(NVCF_FUNCTIONS_URL)) {
+			return new Response(JSON.stringify({ functions: [] }), {
+				status: 200,
+				headers: { 'content-type': 'application/json' },
+			});
+		}
 		worker.calls.push({ url: String(url), init, body: init.body ? JSON.parse(init.body) : null });
 		const body = worker.body ?? workerAnswer();
 		return new Response(JSON.stringify(body), {
