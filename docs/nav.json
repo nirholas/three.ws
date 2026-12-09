@@ -314,6 +314,10 @@
 					"path": "video-to-motion"
 				},
 				{
+					"label": "Motion Studio (type a sentence, get an animation)",
+					"path": "motion"
+				},
+				{
 					"label": "Floor Plan to 3D (plan image to editable 3D, GLB and OpenUSD)",
 					"path": "floor-plan-to-3d"
 				},

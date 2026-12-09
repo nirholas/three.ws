@@ -32,7 +32,6 @@ const EXAMPLES = [
 const RIGS = [
 	{ id: 'default', name: 'Standard', url: '/avatars/default.glb' },
 	{ id: 'michelle', name: 'Michelle', url: '/avatars/michelle.glb' },
-	{ id: 'mannequin', name: 'Mannequin', url: '/avatars/mannequin.glb' },
 	{ id: 'realistic-female', name: 'Realistic', url: '/avatars/realistic-female.glb' },
 ];
 
