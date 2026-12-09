@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "生成モデルを商用利用できますか？",
 		"cancel": "キャンセル",
 		"chain_steps_in_workflows": "ワークフローにチェーンステップを",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"archive_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"backend_image_only": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"backend_text_only": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"bad_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"bad_image_url": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"bad_photo": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"batch_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"batch_in_progress": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"batch_not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"batch_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"billing": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"blocked_by_safety_review": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"content_blocked": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"content_refused": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"daily_limit_reached": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"db_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"delete_failed": {
+				"title": "",
+				"todo": "",
+				"what": "削除が完了しませんでした。モデルは変更されていません。"
+			},
+			"detect_failed": {
+				"title": "オブジェクト検出が完了しませんでした",
+				"todo": "もう一度お試しください。2回失敗する場合は、よりシンプルなモデルか別のツールをお試しください。",
+				"what": "オブジェクト検出エンジンがこのモデルを処理できませんでした。元のモデルは変更されていません。"
+			},
+			"download_failed": {
+				"title": "ダウンロードが開始されませんでした",
+				"todo": "もう一度お試しください。繰り返し失敗する場合は、モデルを開いてブラウザの機能で保存してください。",
+				"what": "Forge がファイルをダウンロード用に準備できませんでした。"
+			},
+			"duplicate": {
+				"title": "2行が同一です",
+				"todo": "一方を削除するか、内容を変更して区別してください。",
+				"what": "このバッチ内の別の行が、まったく同じモデルを要求しています。"
+			},
+			"empty": {
+				"title": "この行は空です",
+				"todo": "被写体を1つ記述するか、行を削除してください。",
+				"what": "この行には説明も写真もありません。"
+			},
+			"forge_full": {
+				"title": "この行は満杯です",
+				"todo": "{{wait}} 後に再試行するか、写真をアップロードして画像ステップをスキップしてください。",
+				"what": "画像ステップ待ちの生成が多すぎます。"
+			},
+			"forge_queued": {
+				"title": "順番待ちです",
+				"todo": "{{wait}} 後に再試行してください。",
+				"what": "お客様の生成は、画像ステップで他のジョブの後ろに待機しています。"
+			},
+			"forge_yielding": {
+				"title": "バックグラウンド生成は一時停止中です",
+				"todo": "{{wait}} 後に再試行してください。",
+				"what": "画像ステップ待ちのユーザーがいるため、バックグラウンド ジョブは控えています。"
+			},
+			"forged_feed_error": {
+				"title": "モデル フィードを読み込めませんでした",
+				"todo": "1分後に再読み込みしてください。",
+				"what": "Forge で予期せぬエラーが発生しました。お客様の操作が原因ではありません。"
+			},
+			"free_lane_unavailable": {
+				"title": "無料エンジンがビジー状態です",
+				"todo": "Forge が {{wait}} 後に再試行します。または、今すぐ別のエンジンに切り替えることもできます。",
+				"what": "すべての無料 3D エンジンが一時的に利用できません。"
+			},
+			"gameready_failed": {
+				"title": "ゲームレディ処理が完了しませんでした",
+				"todo": "もう一度お試しください。2回失敗する場合は、よりシンプルなモデルか別のツールをお試しください。",
+				"what": "ゲームレディ エンジンがこのモデルを処理できませんでした。元のモデルは変更されていません。"
+			},
+			"gameready_source_unreadable": {
+				"title": "モデルを読み込めませんでした",
+				"todo": "少し待ってから再確認してください。エクスポートは自動で再試行されます。繰り返し失敗する場合は、ギャラリーからモデルを開いて再度エクスポートしてください。",
+				"what": "ゲームレディ エクスポートが、与えられたモデル ファイルを開けませんでした。"
+			},
+			"generation_failed": {
+				"title": "生成が完了しませんでした",
+				"todo": "再試行するか、よりシンプルな単一被写体のプロンプトや、より鮮明な写真をお試しください。",
+				"what": "3D エンジンがこのモデルを完成できませんでした。"
+			},
+			"generation_unavailable": {
+				"title": "生成が一時的に利用できません",
+				"todo": "{{wait}} 後に再試行してください。プロンプトと設定は保持されます。",
+				"what": "現在、どのエンジンもこの生成を受け付けられません。"
+			},
+			"holopart_failed": {
+				"title": "パーツ補完が完了しませんでした",
+				"todo": "もう一度お試しください。2回失敗する場合は、よりシンプルなモデルか別のツールをお試しください。",
+				"what": "パーツ補完エンジンがこのモデルを処理できませんでした。元のモデルは変更されていません。"
+			},
+			"holopart_status_failed": {
+				"title": "パーツ補完の進行を見失いました",
+				"todo": "少し待ってからツールを再実行してください。",
+				"what": "Forge がこのパーツ補完ジョブのステータスを取得できませんでした。元のモデルは変更されていません。"
+			},
+			"idempotency_in_progress": {
+				"title": "すでに処理中です",
+				"todo": "完了まで {{wait}} 待つことをお勧めします。再送信は不要です。",
+				"what": "まったく同じリクエストがすでに実行中です。"
+			},
+			"image_fetch_failed": {
+				"title": "画像を開けませんでした",
+				"todo": "写真を再度追加するか、別の写真をお試しください。",
+				"what": "Forge が指定された画像をダウンロードできませんでした。"
+			},
+			"image_not_usable": {
+				"title": "その写真はうまく機能しない可能性があります",
+				"todo": "",
+				"what": ""
+			},
+			"image_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"instruction_too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"insufficient_credits": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"insufficient_scope": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"internal_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_api_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_backend": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_board": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_boxes": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_content_type": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_fill_other_sides": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_formats": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_dimensions": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_type": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_url": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_urls": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_item": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_job": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_kit": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_max_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_num_gaussians": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_options": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_seed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_size": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_tags": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_title": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_view_labels": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_lost": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"mesh_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_batch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_instruction": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_sketch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_removed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"needs_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"network": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_auth": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_response": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_empty": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_no_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_objects_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_cancellable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_retryable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_votable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nothing_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"out_of_memory": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"own_comment": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payload_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_already_used": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_expired": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_invalid": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_settling": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"presign_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"prompt_too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited_queued": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limiter_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"region_restricted": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rigged_model": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"service_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sign_in_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"splat_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"standings_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"storage_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"store_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"three_hold_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_links": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unavailable_in_region": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unsupported_mesh_format": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"update_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_short": {
+				"network": "",
+				"payload_too_large": "",
+				"presign_failed": "",
+				"rate_limited": "",
+				"storage_unavailable": "",
+				"unconfigured": "",
+				"upload_rejected": "",
+				"upload_timeout": ""
+			},
+			"upload_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_blocked": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_not_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"vote_network_cap": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_closed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_not_open": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_cold": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			}
+		},
 		"scene_kit_from_one_idea": "一つのアイデアからシーン一式を生成",
 		"choose_from_photos": "<strong>写真から生成</strong>を選択。",
 		"cinema_mode_fullscreen_turnt_title": "シネマモード：録画用フルスクリーンターンテーブル (F)",
@@ -9507,6 +10369,9 @@
 			"compare_close_arialabel": "比較を閉じる",
 			"compare_sync": "カメラ同期",
 			"compare_title": "生成結果を比較",
+			"cost_or_hold_html": "",
+			"cost_own_key": "",
+			"cost_you_hold": "",
 			"create_free_account": "無料アカウントを作成",
 			"creations_arialabel": "作成したモデル",
 			"delete_arialabel": "削除: {{name}}",
@@ -9529,8 +10394,10 @@
 			"elapsed_initial": "経過時間 <strong>0:00</strong>",
 			"embed": "埋め込み",
 			"engine_anigen": "生成時にリグを適用",
+			"engine_auto": "",
 			"engine_busy_title": "{{engine}} は現在ビジー状態です: {{reason}}",
 			"engine_down_title": "{{engine}} は一時的に利用できません: {{reason}}",
+			"engine_fallback_label": "",
 			"engine_fast": "高速",
 			"engine_free_note": "無料、API キー不要",
 			"engine_key_included": "キー込み、または独自キーを持参",
@@ -9539,6 +10406,23 @@
 			"engine_pixal3d": "写真に合わせる",
 			"engine_text_only_title": "このエンジンはテキスト プロンプトのみから生成します。リファレンス ビューをクリアして使用してください。",
 			"enhance": "拡張",
+			"err_reset_at": "",
+			"err_reset_at_in": "",
+			"err_reset_in": "",
+			"err_reset_midnight": "",
+			"err_wait_hours": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_minutes": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_seconds": {
+				"one": "",
+				"other": ""
+			},
+			"err_with_reference": "",
 			"error_lanes_arialabel": "別のエンジンで再試行",
 			"error_title": "生成に失敗しました",
 			"est_after_cap": "{{cap}} 分後、標準エンジンで完了",
@@ -9556,6 +10440,10 @@
 			},
 			"est_range_on": "{{engine}} で {{range}}",
 			"est_recent_runs": "直近の実行は ~{{typical}} 分、{{cap}} 分後には標準エンジンで完了",
+			"failover_moved": "",
+			"failover_reason_slow": "",
+			"failover_reason_snag": "",
+			"failover_shape_only": "",
 			"finished_away": "離席中に完了",
 			"finished_away_title": "このモデルは離席中にサーバー側で完了し、ギャラリーに保存されました",
 			"forging": "鍛造中…",
@@ -9563,6 +10451,8 @@
 			"free_pill": "無料",
 			"gallery_forged_model": "ForgeD モデル",
 			"gallery_forged_model_lower": "鍛造済みモデル",
+			"gallery_load_failed_body": "",
+			"gallery_load_failed_title": "",
 			"gallery_open_arialabel": "開く: {{name}}",
 			"game_ready": "ゲーム対応",
 			"gen_progress_arialabel": "生成進行中",
@@ -9570,36 +10460,90 @@
 			"hero_clip": "ヒーロー クリップ",
 			"hero_clip_title": "このモデルを、実レンダリングから作られた短い動画に変換し、共有できる状態にします",
 			"hold_three_for_high": "$THREE を長押しで高品質",
+			"holder_unlocked_html": "",
 			"hosted_fallback": "代わりに three.ws で作成 ({{engine}})",
 			"hosted_fallback_arialabel": "このモデルを three.ws で代わりに作成",
 			"hosted_fallback_free": "代わりに three.ws で作成 ({{engine}}、無料)",
 			"hosted_fallback_note": "{{engine}} は、あなたのグラフィック カードではなく three.ws サーバー上で、同じ写真を使って実行されます。",
+			"image_to_3d_title": "",
 			"in_line": "待機中…",
+			"joined_note": "",
+			"joining_note": "",
 			"lane_failed": "そのエンジンが生成中に問題を検知しました。",
 			"lane_failed_title": "エンジンで問題発生",
+			"lane_hop_region": "",
+			"lane_hop_region_unknown": "",
+			"lane_hop_snag": "",
 			"materialize": "マテリアライズ",
 			"materialize_title": "このモデルを高精度の実物プリントとして注文、配送します",
+			"model_ready_announce": "",
 			"modly_address": "Modly アドレス",
 			"modly_btn_arialabel": "{{name}}、あなたの GPU で実行、無料",
 			"modly_btn_title": "{{name}}：Modly 上であなたのグラフィック カードで実行、無料",
+			"modly_cancelled_msg": "",
+			"modly_cancelled_notify": "",
+			"modly_cancelled_title": "",
 			"modly_connect": "接続",
 			"modly_custom_address": "カスタム アドレス",
 			"modly_disconnect": "切断",
+			"modly_engine_label": "",
 			"modly_est_first_photo": "最初の写真から構築",
 			"modly_est_free": "無料",
 			"modly_est_gpu": "あなたの GPU",
 			"modly_est_runs": "このコンピューター上で Modly 内で実行",
+			"modly_failed_msg": "",
+			"modly_failed_title": "",
+			"modly_generic_msg": "",
+			"modly_generic_title": "",
+			"modly_local_only_lead": "",
+			"modly_local_only_rest": "",
+			"modly_made_on_gpu": "",
+			"modly_model_gone_msg": "",
+			"modly_model_label": "",
+			"modly_not_saved": "",
+			"modly_open_it": "",
 			"modly_origin_msg": "Modly のポートを変更した場合のみ必要。デフォルトの場合は空欄のまま。",
 			"modly_pill": "あなたの GPU、無料",
+			"modly_saved": "",
+			"modly_saving": "",
+			"modly_signin_lead": "",
+			"modly_signin_rest": "",
 			"modly_single_view": "Modly は単一写真から構築するため、あなたの {{view}} ビューのみが使用されます。",
+			"modly_step_copying": "",
+			"modly_step_sending": "",
+			"modly_stopped_msg": "",
+			"modly_stopped_title": "",
 			"modly_sub": "<a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a> でこのコンピューター上で生成。",
 			"modly_title": "あなたの GPU を使用",
+			"modly_unknown_msg": "",
+			"modly_unknown_title": "",
+			"modly_unreachable_msg": "",
+			"modly_unreachable_title": "",
+			"modly_upload_and_save": "",
+			"modly_uploading_saving": "",
 			"modly_vram": "約 {{gb}} GB のビデオ メモリが必要",
 			"no_engine": "この入力に対応するエンジンがまだありません。別のタブを試すか、リフレッシュしてください。",
+			"offline_note": "",
 			"open_saved": "保存済みモデルを開く",
+			"patchy_network_note": "",
+			"path_geometry": "",
+			"path_image": "",
+			"path_sketch": "",
+			"pay_load_failed": "",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> ホルダー特典: <strong>{{mult}}× 無料枠</strong> · <a href=\"/three#tiers\">あなたの $THREE ティア</a>",
 			"perk_upsell": "$THREE を保有して最大 10× 無料生成 →",
+			"photo_check_finding": "",
+			"photo_check_loading": "",
+			"photo_check_loading_pct": "",
+			"photo_check_preparing": "",
+			"photo_check_ready": "",
+			"photo_check_review": "",
+			"photo_check_unavailable": "",
+			"photo_check_waiting": "",
 			"photo_note": "{{view}} 枚の写真: {{note}}",
+			"photo_reading": "",
+			"photo_unreadable_msg": "",
+			"photo_unreadable_title": "",
 			"pixal3d_fill_sides": "写真が 1 枚だけ？残り 3 面はワーカーが合成します。",
 			"pixal3d_panel_title": "<strong>写真に合わせる</strong> は、見えない面を推測する代わりに、あなたの 1〜4 枚の写真をピクセル単位で整列させます。ドロップ順で正面/背面/左/右を指定してください。",
 			"place_irl": "現実空間に配置",
@@ -9615,6 +10559,7 @@
 			"quality_passed_reason": "品質チェック通過: {{reason}}",
 			"quality_title": "自動品質チェック",
 			"quality_verified": "検証済み {{score}}%",
+			"queue_note": "",
 			"ref_views": {
 				"one": "{{count}} 基準ビュー",
 				"other": "{{count}} 基準ビュー"
@@ -9642,7 +10587,53 @@
 			"session_ended_note": "セッションが終了しました。再度サインインするとモデル作成を継続できます: プロンプトと設定はそのまま引き継がれます。",
 			"session_ended_title": "セッションが終了しました",
 			"share": "共有",
+			"share_description": "",
+			"share_title_fallback": "",
 			"showcase_arialabel": "Forge から直送: 最近のコミュニティモデル",
+			"showcase_browse_fresh": "",
+			"showcase_category": "",
+			"showcase_details": "",
+			"showcase_details_title": "",
+			"showcase_down": "",
+			"showcase_error_title": "",
+			"showcase_just_now": "",
+			"showcase_offline": "",
+			"showcase_open_label": "",
+			"showcase_open_untitled": "",
+			"showcase_recent": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_remix": "",
+			"showcase_remix_label": "",
+			"showcase_remix_title": "",
+			"showcase_remix_toast": "",
+			"showcase_sort_fresh": "",
+			"showcase_sort_label": "",
+			"showcase_sort_top": "",
+			"showcase_sub_fresh": "",
+			"showcase_sub_top": "",
+			"showcase_top_empty_body": "",
+			"showcase_top_empty_title": "",
+			"showcase_untitled": "",
+			"showcase_vote_add": "",
+			"showcase_vote_add_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_vote_failed": "",
+			"showcase_vote_remove": "",
+			"showcase_vote_remove_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_votes_week": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_x402_by": "",
+			"showcase_x402_by_agent": "",
+			"showcase_x402_label": "",
 			"sign_in": "サインイン",
 			"sign_in_title": "3D モデルを作成するにはサインインしてください",
 			"sketch_alt": "あなたのスケッチ",
@@ -9653,6 +10644,8 @@
 			"sketch_aria_uploading": "スケッチ、アップロード中",
 			"sketch_grid_arialabel": "あなたのスケッチ: 描画を 1 つ追加",
 			"sketch_prompt_placeholder": "これは何？ 例: 「2 本の尾翼があるカートゥーンロケット」",
+			"sketch_remove_arialabel": "",
+			"sketch_unclear": "",
 			"slot_checking": "写真を確認中…",
 			"slot_choose_another": "別のを選択",
 			"slot_remove_arialabel": "{{view}} ビューを削除",
@@ -9660,6 +10653,11 @@
 			"slot_upload_failed": "アップロード失敗",
 			"slot_uploading": "アップロード中…",
 			"storage_down_title": "ストレージがダウンしています。プロンプトのせいではありません。",
+			"storage_paused": "",
+			"storage_refine_locally": "",
+			"storage_retry_in": "",
+			"storage_retry_now": "",
+			"storage_unavailable": "",
 			"storage_works_arialabel": "ストレージ復旧中でも使える機能",
 			"stylize_gallery_arialabel": "スタイライズフィルター",
 			"surprise_me": "おまかせ",
@@ -9677,6 +10675,11 @@
 			"tip_subject": "被写体は一つだけ。シーン全体より、単一オブジェクトの方が遥かに綺麗に再構築できる。",
 			"tip_try": "試してみて: “{{example}}”",
 			"tip_two_details": "詳細は二つがスイートスポット。素材＋色、またはポーズで大抵決まる。",
+			"try_again_sentence": "",
+			"try_on": "",
+			"try_on_free": "",
+			"upload_failed_detail": "",
+			"use_standard_free": "",
 			"verdict_arialabel": "このモデルを評価",
 			"view_alt": "{{view}} ビュー",
 			"view_aria_empty": "{{view}} ビュー、空、写真を追加",
@@ -9734,6 +10737,7 @@
 			"waiting_upload": "アップロード待機中…",
 			"waiting_uploads": "アップロード待機中…",
 			"waking_gpu": "GPUを起動中",
+			"welcome_back_note": "",
 			"who_can_see": "誰が見れる？",
 			"who_can_see_title": "このモデルを公開、非公開、限定公開にするか、削除するかを選択"
 		},

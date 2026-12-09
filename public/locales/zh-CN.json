@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "生成的模型可商用吗？",
 		"cancel": "取消",
 		"chain_steps_in_workflows": "Workflows 里的链上步骤",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "请选择对象",
+				"todo": "框选每个你想要的对象，然后重试。",
+				"what": "工具检测到的对象过多，无法区分。"
+			},
+			"archive_unavailable": {
+				"title": "归档加载失败",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "暂时无法读取已完成模型的归档。"
+			},
+			"backend_image_only": {
+				"title": "此引擎需要参考图",
+				"todo": "添加一张照片，或切换到文本引擎。",
+				"what": "你选择的引擎基于参考图生成模型。"
+			},
+			"backend_text_only": {
+				"title": "此引擎仅支持文本",
+				"todo": "移除照片，或切换到图片引擎。",
+				"what": "你选择的引擎基于文本提示词生成模型，不支持图片输入。"
+			},
+			"bad_image": {
+				"title": "请检查图片",
+				"todo": "使用 PNG、JPEG 或 WebP 格式的照片重试。",
+				"what": "该图片无法使用。"
+			},
+			"bad_image_url": {
+				"title": "无法使用该照片",
+				"todo": "重新添加照片，然后重试。",
+				"what": "该照片链接不是 Forge 可打开的链接。"
+			},
+			"bad_photo": {
+				"title": "无法读取该照片",
+				"todo": "使用可公开访问的 JPG、PNG 或 WebP 照片，然后重试。",
+				"what": "3D 引擎无法打开此照片。"
+			},
+			"batch_busy": {
+				"title": "项目正在启动",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "此批次的一个项目正在启动，此刻无法修改。"
+			},
+			"batch_in_progress": {
+				"title": "已有批次正在运行",
+				"todo": "等待其完成，或取消未开始的项目，再启动新批次。",
+				"what": "你已有一个进行中的批次，同一时间仅能运行一个。"
+			},
+			"batch_not_found": {
+				"title": "此批次不再可用",
+				"todo": "重新开始。完成的模型会自动保存到你的作品库。",
+				"what": "Forge 不再有此批次的记录。"
+			},
+			"batch_unavailable": {
+				"title": "批次功能暂不可用",
+				"todo": "逐个生成模型，或在 {{wait}} 后重试批次生成。你的提示词已保留。",
+				"what": "批次队列暂不接受任务，因此未启动任何生成。"
+			},
+			"billing": {
+				"title": "生成已暂停",
+				"todo": "几分钟后重试，或切换到其他引擎。",
+				"what": "Forge 依赖的供应商暂不接受我们的新任务。"
+			},
+			"blocked_by_safety_review": {
+				"title": "此模型无法分享",
+				"todo": "保持私有。如认为判定有误，请联系客服并提供模型链接。",
+				"what": "此模型未通过内容审核，因此无法公开或通过链接分享。"
+			},
+			"busy": {
+				"title": "引擎繁忙",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "此编辑所用的引擎正在处理其他任务。"
+			},
+			"content_blocked": {
+				"title": "此内容被拦截",
+				"todo": "重述或删除该行。",
+				"what": "内容检测标记了此描述，无法生成。"
+			},
+			"content_refused": {
+				"title": "供应商拒绝了此请求",
+				"todo": "重述提示词或更换图片，然后重试。",
+				"what": "你选择引擎背后的供应商基于内容理由拒绝了此提示词或图片。Forge 未产生任何费用。"
+			},
+			"daily_limit_reached": {
+				"title": "已达每日上限",
+				"todo": "上限将于 {{reset}} 重置。期间完成的模型保留在作品库中。",
+				"what": "你已用完今日该账号的生成额度。"
+			},
+			"db_unavailable": {
+				"title": "Forge 暂时不可用",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "模型库正在恢复中。"
+			},
+			"delete_failed": {
+				"title": "无法删除模型",
+				"todo": "稍后重试。",
+				"what": "删除未成功。模型保持不变。"
+			},
+			"detect_failed": {
+				"title": "物体检测未完成",
+				"todo": "请重试。若连续两次失败，请尝试更简单的模型或更换工具。",
+				"what": "物体检测引擎无法处理此模型。您的原始模型保持不变。"
+			},
+			"download_failed": {
+				"title": "下载未开始",
+				"todo": "请重试。若持续失败，请打开模型并使用浏览器保存。",
+				"what": "Forge 无法准备下载文件。"
+			},
+			"duplicate": {
+				"title": "存在两条相同的记录",
+				"todo": "删除其中一条，或修改使其不同。",
+				"what": "本批次中另一条记录请求的模型完全相同。"
+			},
+			"empty": {
+				"title": "此行为空",
+				"todo": "描述一个主体，或删除此行。",
+				"what": "该行无描述且无图片。"
+			},
+			"forge_full": {
+				"title": "队列已满",
+				"todo": "{{wait}} 后重试，或上传照片以跳过图像生成步骤。",
+				"what": "等待图像生成步骤的任务过多。"
+			},
+			"forge_queued": {
+				"title": "您正在排队",
+				"todo": "{{wait}} 后重试。",
+				"what": "您的生成任务正在等待其他任务完成图像生成步骤。"
+			},
+			"forge_yielding": {
+				"title": "后台生成已暂停",
+				"todo": "{{wait}} 后重试。",
+				"what": "因用户等待图像生成步骤，后台任务让步暂停。"
+			},
+			"forged_feed_error": {
+				"title": "模型动态加载失败",
+				"todo": "一分钟后刷新重试。",
+				"what": "Forge 遇到意外错误。这非您操作所致。"
+			},
+			"free_lane_unavailable": {
+				"title": "免费引擎繁忙",
+				"todo": "Forge 将在 {{wait}} 后重试，或您可立即切换至其他引擎。",
+				"what": "所有免费 3D 引擎暂时不可用。"
+			},
+			"gameready_failed": {
+				"title": "游戏就绪处理未完成",
+				"todo": "请重试。若连续两次失败，请尝试更简单的模型或更换工具。",
+				"what": "游戏就绪引擎无法处理此模型。您的原始模型保持不变。"
+			},
+			"gameready_source_unreadable": {
+				"title": "无法读取模型",
+				"todo": "稍后再查看，因导出会自动重试。若持续失败，请从作品库打开模型并重新导出。",
+				"what": "游戏就绪导出无法打开给定的模型文件。"
+			},
+			"generation_failed": {
+				"title": "生成未完成",
+				"todo": "请重试，或尝试更简单的单主体提示词或更清晰的照片。",
+				"what": "3D 引擎无法完成此模型。"
+			},
+			"generation_unavailable": {
+				"title": "生成服务暂时不可用",
+				"todo": "{{wait}} 后重试。您的提示词和设置已保留。",
+				"what": "暂无引擎可处理此生成任务。"
+			},
+			"holopart_failed": {
+				"title": "部件补全未完成",
+				"todo": "请重试。若连续两次失败，请尝试更简单的模型或更换工具。",
+				"what": "部件补全引擎无法处理此模型。您的原始模型保持不变。"
+			},
+			"holopart_status_failed": {
+				"title": "部件补全状态丢失",
+				"todo": "稍等片刻并重新运行该工具。",
+				"what": "Forge 无法获取此部件补全任务的状态。您的原始模型保持不变。"
+			},
+			"idempotency_in_progress": {
+				"title": "正在处理中",
+				"todo": "等待 {{wait}} 让其完成，而非重复发送。",
+				"what": "完全相同的请求已在运行中。"
+			},
+			"image_fetch_failed": {
+				"title": "无法打开图片",
+				"todo": "重新添加该照片，或尝试其他照片。",
+				"what": "Forge 无法下载给定的图片。"
+			},
+			"image_not_usable": {
+				"title": "该照片可能效果不佳",
+				"todo": "试试单张清晰照片，背景干净，主体单一；或者直接点击生成。",
+				"what": "照片检测认为这张图无法生成优质 3D 模型。"
+			},
+			"image_too_large": {
+				"title": "图片体积过大",
+				"todo": "换张小于 10 MB 的照片再试一次。",
+				"what": "图片尺寸超出引擎限制。"
+			},
+			"instruction_too_long": {
+				"title": "缩短指令",
+				"todo": "控制在 500 字符以内。",
+				"what": "编辑指令长度超出引擎限制。"
+			},
+			"insufficient_credits": {
+				"title": "积分不足",
+				"todo": "充值积分，或改用免费引擎 / 降低画质。",
+				"what": "支付本次生成的账户余额不足。"
+			},
+			"insufficient_scope": {
+				"title": "该 Key 无权限",
+				"todo": "在账户页创建具备相应权限的 Key，或直接登录使用。",
+				"what": "此处使用的 API Key 缺少该操作权限。"
+			},
+			"internal_error": {
+				"title": "我们这边出错了",
+				"todo": "稍等一分钟再试。若持续出现，请联系客服并提供下方参考码。",
+				"what": "Forge 遇到意外错误，与你的操作无关。"
+			},
+			"invalid_api_key": {
+				"title": "",
+				"todo": "在账户页新建 Key，或登录后在浏览器中使用 Forge。",
+				"what": "请求携带的 three.ws API Key 无效。"
+			},
+			"invalid_backend": {
+				"title": "Forge 无法发送该请求",
+				"todo": "刷新页面重试，你的提示词和设置已保留。",
+				"what": "页面请求的引擎已不存在。"
+			},
+			"invalid_board": {
+				"title": "榜单不存在",
+				"todo": "打开活动页面，从那里选择榜单。",
+				"what": "链接中的排行榜不属于该活动。"
+			},
+			"invalid_boxes": {
+				"title": "检查框选区域",
+				"todo": "重新绘制框选，然后再次运行。",
+				"what": "图片上绘制的框选区域之一无效。"
+			},
+			"invalid_content_type": {
+				"title": "不支持该文件类型",
+				"todo": "将图片保存为支持的格式后重新添加。",
+				"what": "Forge 仅接受 PNG、JPEG 和 WebP 格式。"
+			},
+			"invalid_fill_other_sides": {
+				"title": "该选项需单张照片",
+				"todo": "仅保留一张照片，或关闭该选项。",
+				"what": "补全其他面功能仅支持单张照片。"
+			},
+			"invalid_formats": {
+				"title": "选择导出格式",
+				"todo": "从列表中选择格式，然后再次导出。",
+				"what": "所选导出格式中有不支持的项。"
+			},
+			"invalid_image": {
+				"title": "检查图片",
+				"todo": "使用 PNG、JPEG 或 WebP 格式照片重试。",
+				"what": "该图片无法使用。"
+			},
+			"invalid_image_dimensions": {
+				"title": "",
+				"todo": "调整尺寸后重新添加并生成，提示词和其他照片已保留。",
+				"what": "照片单边分辨率超过 Forge 可读取上限。"
+			},
+			"invalid_image_type": {
+				"title": "该文件不是 Forge 可识别的图片",
+				"todo": "替换该照片并重新生成，提示词和其他照片已保留。",
+				"what": "Forge 可读取 PNG、JPEG 和 WebP 格式照片。"
+			},
+			"invalid_image_url": {
+				"title": "无法使用该照片",
+				"todo": "重新添加照片后重试。",
+				"what": "请求使用的照片链接无法被 Forge 打开。"
+			},
+			"invalid_image_urls": {
+				"title": "无法使用这些照片",
+				"todo": "移除照片并重新添加，然后重试。",
+				"what": "请求中的一个或多个照片链接无法被 Forge 打开。"
+			},
+			"invalid_item": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_job": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_kit": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_max_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_num_gaussians": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_options": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_seed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_size": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_tags": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_title": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_view_labels": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_lost": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"mesh_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_batch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_instruction": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_sketch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_removed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"needs_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"network": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_auth": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_response": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_empty": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_no_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_objects_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_cancellable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_retryable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_votable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nothing_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"out_of_memory": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"own_comment": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payload_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_already_used": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_expired": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_invalid": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_settling": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"presign_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"prompt_too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited_queued": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limiter_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"region_restricted": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rigged_model": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"service_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sign_in_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"splat_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"standings_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"storage_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"store_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"three_hold_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_links": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unavailable_in_region": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unsupported_mesh_format": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"update_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_short": {
+				"network": "",
+				"payload_too_large": "",
+				"presign_failed": "",
+				"rate_limited": "",
+				"storage_unavailable": "",
+				"unconfigured": "",
+				"upload_rejected": "",
+				"upload_timeout": ""
+			},
+			"upload_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_blocked": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_not_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"vote_network_cap": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_closed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_not_open": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_cold": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			}
+		},
 		"scene_kit_from_one_idea": "一个创意，生成全套场景资产",
 		"choose_from_photos": "选择 <strong>从照片生成</strong>。",
 		"cinema_mode_fullscreen_turnt_title": "影院模式：全屏转盘用于录制 (F)",
@@ -9507,6 +10369,9 @@
 			"compare_close_arialabel": "关闭对比",
 			"compare_sync": "同步相机",
 			"compare_title": "对比生成结果",
+			"cost_or_hold_html": "",
+			"cost_own_key": "",
+			"cost_you_hold": "",
 			"create_free_account": "创建免费账号",
 			"creations_arialabel": "你的锻造模型",
 			"delete_arialabel": "删除：{{name}}",
@@ -9529,8 +10394,10 @@
 			"elapsed_initial": "耗时 <strong>0:00</strong>",
 			"embed": "嵌入",
 			"engine_anigen": "生成即绑定",
+			"engine_auto": "",
 			"engine_busy_title": "{{engine}} 正忙：{{reason}}",
 			"engine_down_title": "{{engine}} 暂时不可用：{{reason}}",
+			"engine_fallback_label": "",
 			"engine_fast": "极速",
 			"engine_free_note": "免费，无需 API Key",
 			"engine_key_included": "已含密钥，或自带 Key",
@@ -9539,6 +10406,23 @@
 			"engine_pixal3d": "匹配我的照片",
 			"engine_text_only_title": "此引擎仅支持文本提示词生成。清空参考视图以使用。",
 			"enhance": "增强",
+			"err_reset_at": "",
+			"err_reset_at_in": "",
+			"err_reset_in": "",
+			"err_reset_midnight": "",
+			"err_wait_hours": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_minutes": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_seconds": {
+				"one": "",
+				"other": ""
+			},
+			"err_with_reference": "",
 			"error_lanes_arialabel": "在另一引擎重试",
 			"error_title": "生成失败",
 			"est_after_cap": "{{cap}} 分钟后在标准引擎完成",
@@ -9556,6 +10440,10 @@
 			},
 			"est_range_on": "{{engine}} 上耗时 {{range}}",
 			"est_recent_runs": "近期运行约 {{typical}} 分钟；{{cap}} 分钟后在标准引擎完成",
+			"failover_moved": "",
+			"failover_reason_slow": "",
+			"failover_reason_snag": "",
+			"failover_shape_only": "",
 			"finished_away": "离开期间已完成",
 			"finished_away_title": "模型在你离开期间已在服务端完成生成，并已保存至你的画廊",
 			"forging": "锻造中…",
@@ -9563,6 +10451,8 @@
 			"free_pill": "免费",
 			"gallery_forged_model": "ForgeD 模型",
 			"gallery_forged_model_lower": "锻造模型",
+			"gallery_load_failed_body": "",
+			"gallery_load_failed_title": "",
 			"gallery_open_arialabel": "打开：{{name}}",
 			"game_ready": "游戏级",
 			"gen_progress_arialabel": "生成进行中",
@@ -9570,36 +10460,90 @@
 			"hero_clip": "主打短片",
 			"hero_clip_title": "将模型转为真实渲染的短视频，即刻分享",
 			"hold_three_for_high": "按住 $THREE 切高画质",
+			"holder_unlocked_html": "",
 			"hosted_fallback": "改在 three.ws 制作（{{engine}}）",
 			"hosted_fallback_arialabel": "改在 three.ws 制作此模型",
 			"hosted_fallback_free": "改在 three.ws 制作（{{engine}}，免费）",
 			"hosted_fallback_note": "{{engine}} 在 three.ws 服务器运行而非你的显卡，使用同一张照片。",
+			"image_to_3d_title": "",
 			"in_line": "排队中…",
+			"joined_note": "",
+			"joining_note": "",
 			"lane_failed": "该引擎生成中途出错。",
 			"lane_failed_title": "引擎出错",
+			"lane_hop_region": "",
+			"lane_hop_region_unknown": "",
+			"lane_hop_snag": "",
 			"materialize": "实体化",
 			"materialize_title": "将模型下单为高精度实体打印件，直邮到手",
+			"model_ready_announce": "",
 			"modly_address": "Modly 地址",
 			"modly_btn_arialabel": "{{name}}，本地 GPU 运行，免费",
 			"modly_btn_title": "{{name}}: 在您自己的显卡上本地运行，免费",
+			"modly_cancelled_msg": "",
+			"modly_cancelled_notify": "",
+			"modly_cancelled_title": "",
 			"modly_connect": "连接",
 			"modly_custom_address": "自定义地址",
 			"modly_disconnect": "断开",
+			"modly_engine_label": "",
 			"modly_est_first_photo": "基于首张照片构建",
 			"modly_est_free": "免费",
 			"modly_est_gpu": "你的 GPU",
 			"modly_est_runs": "此电脑上运行 Modly",
+			"modly_failed_msg": "",
+			"modly_failed_title": "",
+			"modly_generic_msg": "",
+			"modly_generic_title": "",
+			"modly_local_only_lead": "",
+			"modly_local_only_rest": "",
+			"modly_made_on_gpu": "",
+			"modly_model_gone_msg": "",
+			"modly_model_label": "",
+			"modly_not_saved": "",
+			"modly_open_it": "",
 			"modly_origin_msg": "仅在你修改了 Modly 端口时需要。留空即用默认值。",
 			"modly_pill": "本地 GPU，免费",
+			"modly_saved": "",
+			"modly_saving": "",
+			"modly_signin_lead": "",
+			"modly_signin_rest": "",
 			"modly_single_view": "Modly 单视图生成，仅使用你的 {{view}} 视图。",
+			"modly_step_copying": "",
+			"modly_step_sending": "",
+			"modly_stopped_msg": "",
+			"modly_stopped_title": "",
 			"modly_sub": "用 <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a> 在本机生成。",
 			"modly_title": "使用你的 GPU",
+			"modly_unknown_msg": "",
+			"modly_unknown_title": "",
+			"modly_unreachable_msg": "",
+			"modly_unreachable_title": "",
+			"modly_upload_and_save": "",
+			"modly_uploading_saving": "",
 			"modly_vram": "",
 			"no_engine": "暂无引擎支持此输入。请尝试其他标签页或刷新。",
+			"offline_note": "",
 			"open_saved": "打开已保存模型",
+			"patchy_network_note": "",
+			"path_geometry": "",
+			"path_image": "",
+			"path_sketch": "",
+			"pay_load_failed": "",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> 持有者福利：<strong>{{mult}}× 免费额度</strong> · <a href=\"/three#tiers\">你的 $THREE 等级</a>",
 			"perk_upsell": "持有 $THREE 享最高 10× 免费生成 →",
+			"photo_check_finding": "",
+			"photo_check_loading": "",
+			"photo_check_loading_pct": "",
+			"photo_check_preparing": "",
+			"photo_check_ready": "",
+			"photo_check_review": "",
+			"photo_check_unavailable": "",
+			"photo_check_waiting": "",
 			"photo_note": "{{view}} 张照片：{{note}}",
+			"photo_reading": "",
+			"photo_unreadable_msg": "",
+			"photo_unreadable_title": "",
 			"pixal3d_fill_sides": "只有一张照片？让 Worker 合成其余三面。",
 			"pixal3d_panel_title": "<strong>匹配我的照片</strong> 会按像素对齐融合你的 1-4 张照片，而非脑补不可见面。按放入顺序标记为正/背/左/右。",
 			"place_irl": "置入现实",
@@ -9615,6 +10559,7 @@
 			"quality_passed_reason": "质检通过：{{reason}}",
 			"quality_title": "自动化质检",
 			"quality_verified": "已验证 {{score}}%",
+			"queue_note": "",
 			"ref_views": {
 				"one": "{{count}} 参考视角",
 				"other": "{{count}} 参考视角"
@@ -9642,7 +10587,53 @@
 			"session_ended_note": "会话已结束。请重新登录以继续制作模型：你的提示词和设置将随之恢复。",
 			"session_ended_title": "会话已结束",
 			"share": "分享",
+			"share_description": "",
+			"share_title_fallback": "",
 			"showcase_arialabel": "来自 Forge 的新鲜作品：近期社区模型",
+			"showcase_browse_fresh": "",
+			"showcase_category": "",
+			"showcase_details": "",
+			"showcase_details_title": "",
+			"showcase_down": "",
+			"showcase_error_title": "",
+			"showcase_just_now": "",
+			"showcase_offline": "",
+			"showcase_open_label": "",
+			"showcase_open_untitled": "",
+			"showcase_recent": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_remix": "",
+			"showcase_remix_label": "",
+			"showcase_remix_title": "",
+			"showcase_remix_toast": "",
+			"showcase_sort_fresh": "",
+			"showcase_sort_label": "",
+			"showcase_sort_top": "",
+			"showcase_sub_fresh": "",
+			"showcase_sub_top": "",
+			"showcase_top_empty_body": "",
+			"showcase_top_empty_title": "",
+			"showcase_untitled": "",
+			"showcase_vote_add": "",
+			"showcase_vote_add_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_vote_failed": "",
+			"showcase_vote_remove": "",
+			"showcase_vote_remove_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_votes_week": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_x402_by": "",
+			"showcase_x402_by_agent": "",
+			"showcase_x402_label": "",
 			"sign_in": "登录",
 			"sign_in_title": "登录以制作 3D 模型",
 			"sketch_alt": "你的草图",
@@ -9653,6 +10644,8 @@
 			"sketch_aria_uploading": "草图，上传中",
 			"sketch_grid_arialabel": "你的草图：添加一张绘图",
 			"sketch_prompt_placeholder": "这是什么？例如 “一枚带双尾翼的卡通火箭”",
+			"sketch_remove_arialabel": "",
+			"sketch_unclear": "",
 			"slot_checking": "检测照片中…",
 			"slot_choose_another": "换一张",
 			"slot_remove_arialabel": "移除 {{view}} 视角",
@@ -9660,6 +10653,11 @@
 			"slot_upload_failed": "上传失败",
 			"slot_uploading": "上传中…",
 			"storage_down_title": "是存储挂了，不是你的提示词有问题",
+			"storage_paused": "",
+			"storage_refine_locally": "",
+			"storage_retry_in": "",
+			"storage_retry_now": "",
+			"storage_unavailable": "",
 			"storage_works_arialabel": "存储恢复期间仍可使用的功能",
 			"stylize_gallery_arialabel": "风格化滤镜",
 			"surprise_me": "随机来一个",
@@ -9677,6 +10675,11 @@
 			"tip_subject": "只写一个主体。单一物体重建效果远比整个场景干净。",
 			"tip_try": "试试：“{{example}}”",
 			"tip_two_details": "两个细节最稳。材质加颜色，或材质加姿势，通常就能拿捏。",
+			"try_again_sentence": "",
+			"try_on": "",
+			"try_on_free": "",
+			"upload_failed_detail": "",
+			"use_standard_free": "",
 			"verdict_arialabel": "给模型评分",
 			"view_alt": "{{view}} 视角",
 			"view_aria_empty": "{{view}} 视角，为空，添加一张照片",
@@ -9734,6 +10737,7 @@
 			"waiting_upload": "等待上传…",
 			"waiting_uploads": "等待上传…",
 			"waking_gpu": "唤醒 GPU 中",
+			"welcome_back_note": "",
 			"who_can_see": "谁可以查看？",
 			"who_can_see_title": "选择模型为公开、不公开、私有，或将其删除"
 		},
