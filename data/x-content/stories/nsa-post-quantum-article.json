@@ -1,0 +1,26 @@
+{
+	"id": "nsa-post-quantum-article",
+	"status": "draft",
+	"kind": "article",
+	"tier": 1,
+	"lane": "article",
+	"pattern": "longform",
+	"notBefore": "2026-12-09T00:00:00Z",
+	"covers": ["/docs/post-quantum"],
+	"article": {
+		"title": "The NSA set six post-quantum actions. three.ws has all six in place, with 20,734 records co-signed",
+		"body": "data/x-content/articles/nsa-post-quantum-article.md",
+		"cover": {
+			"path": "public/x-media/nsa-post-quantum-article/cover.png",
+			"alt": "NSA advisory PP-26-4956 says start the post-quantum move now. three.ws: hybrid ML-KEM on every connection and an ML-DSA-87 co-signature on every attestation."
+		}
+	},
+	"probes": [
+		{ "type": "api", "name": "the live key document reports the co-signature as required", "url": "https://three.ws/.well-known/three-ws-pq-keys", "expect": { "status": 200, "contains": "\"required\":true" } },
+		{ "type": "api", "name": "the installer's ML-DSA-87 signature is served", "url": "https://three.ws/cli/install.sh.sig.mldsa87", "expect": { "status": 200 } },
+		{ "type": "api", "name": "the co-signature spec is live", "url": "https://three.ws/docs/post-quantum", "expect": { "status": 200, "contains": "ML-DSA-87" } }
+	],
+	"posts": [],
+	"claims": [],
+	"mentions": {}
+}

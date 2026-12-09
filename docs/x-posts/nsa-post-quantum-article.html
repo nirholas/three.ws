@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The NSA set six post-quantum actions. three.ws has all six in place, with 20,734 records co-signed</title>
+<style>
+body{max-width:760px;margin:40px auto;padding:0 20px;font:18px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#0f1419;background:#fff}
+.howto{background:#f4f6f8;border:1px solid #d6dde3;border-radius:12px;padding:14px 18px;font-size:15px;margin-bottom:28px}
+.howto b{display:block;margin-bottom:4px}
+h1{font-size:34px;line-height:1.2}h2{margin-top:2em;font-size:26px}
+img{max-width:100%;border-radius:12px;display:block;margin:18px 0}
+pre{background:#0f1419;color:#e7e9ea;padding:14px;border-radius:10px;overflow:auto;font-size:13.5px;line-height:1.5}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+:not(pre)>code{background:#eef1f4;padding:1px 5px;border-radius:5px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:16px 0}th,td{border:1px solid #d6dde3;padding:6px 9px;text-align:left;vertical-align:top}
+a{color:#1d63c9}
+</style></head><body>
+<div class="howto"><b>Posting by hand on X (Articles):</b>Cover image: public/x-media/nsa-post-quantum-article/cover.png. Paste the title below into the title field. Select from the first paragraph down to the end, copy, and paste into the body. X keeps headings, links, lists and quotes. Where an image sits in this page, insert the same file from public/x-media/nsa-post-quantum-article/ with the caption shown. Code blocks and tables go in through the editor&#39;s code or table insert.</div>
+<h1>The NSA set six post-quantum actions. three.ws has all six in place, with 20,734 records co-signed</h1>
+<p>On the evening of 9 December we opened a terminal on an ordinary laptop running Node 24 and ran four checks against three.ws production. None of them needed an account. The first asked the server which key exchange it would use, and it answered <code>X25519MLKEM768</code> on TLS 1.3, a hybrid that pairs the classical X25519 curve with ML-KEM-768, the post-quantum key encapsulation standard NIST published as FIPS 203. The second tried to connect with TLS 1.0 and then TLS 1.1, and the server refused both. The third fetched the platform&#39;s public key document and read <code>&quot;required&quot;:true</code>: every attestation the platform holds must carry a valid ML-DSA-87 co-signature, or the platform&#39;s own verifiers reject it. The fourth downloaded the command-line installer with its detached signature and checked it with ML-DSA-87, the post-quantum signature in the NSA&#39;s CNSA 2.0 suite. It printed <code>true</code>.</p>
+<p>Those four checks map onto the advisory the NSA published a week earlier, PP-26-4956, &quot;Immediate Actions to Push Toward Post-Quantum&quot;. It asks owners and vendors of national security systems to move to post-quantum cryptography now, in six ordered steps. three.ws is not a national security system, so none of this is required of us. We follow it because the reasoning applies to anyone whose records need to stay trustworthy for years: recorded traffic can be decrypted later, and a signature is only worth something if nobody can forge it later.</p>
+<p>This article covers what the NSA and its partners published, what the standards say, how independent cryptographers read it, and how three.ws applies each of the six actions, with the commands to check every claim yourself. Every number comes from the live service, the public repository or the changelog. Every source is linked where it is used and collected again at the end.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/cover.png" alt="The cover of this article: the NSA says start the post-quantum move now, and three.ws answers with what it has shipped and how to verify it."></p>
+<h2>What the NSA published on 2 December</h2>
+<p>Three documents landed together, and each has a different job.</p>
+<p>The first is the <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">NSA press release</a>, &quot;NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems&quot;. It tells owners, operators and vendors of national security systems to accelerate the move immediately, and gives a reason no earlier guidance had given: &quot;Frontier SI companies have engaged with the U.S. government to responsibly disclose recent discoveries that impact the security of some cryptographic systems currently in use.&quot; It names no company and no algorithm.</p>
+<p>The second is the advisory itself, <a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">Cybersecurity Advisory PP-26-4956</a>, seven pages, version 1.0. It contains six actions, ordered &quot;to emphasize quick wins with the broadest reach first&quot;, and an appendix of approved algorithms. It sets no new deadline. Its job is to turn an existing policy into a work list a team can start on Monday.</p>
+<p>The third is the <a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">joint statement from the Office of the National Cyber Director, the NSA and CISA</a>. It sets the tone: &quot;Our current assessment, in consultation with these technology companies, is that recent SI advances do not present an immediate and widespread threat to that cryptography.&quot; It ties the push to Executive Order 14412. On the same day, eight technology companies, Anthropic among them, published a <a href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography">joint statement backing the US guidance</a>, and the UK&#39;s National Cyber Security Centre <a href="https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography">advised urgent action on migration</a>, keeping its highest-priority actions due &quot;by 1st January 2031&quot;.</p>
+<p>The press release also points to the NSA&#39;s <a href="https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/">Post-Quantum Cybersecurity Resources hub</a>. The hub restates that CNSA 2.0 is the algorithm suite for national security systems under CNSS Policy 15, sends readers to the CNSA 2.0 FAQ for dates, and says the NSA does not recommend quantum key distribution for these systems.</p>
+<p>Read together, the documents say three things. Nothing is known to be broken today. The migration that was already planned should go faster. And the work starts with the steps that protect the most traffic for the least effort.</p>
+<h2>The threat in plain words: record now, decrypt later</h2>
+<p>Two kinds of cryptography protect almost everything on the internet. Key exchange lets two machines agree on a secret over a channel anyone can watch, and that secret encrypts the conversation. Signatures let anyone check that a message came from whoever holds a particular key and was not changed on the way.</p>
+<p>A large enough quantum computer, running Shor&#39;s algorithm, would break the mathematics behind the classical forms of both: RSA, Diffie-Hellman and elliptic curves such as X25519, P-256 and ed25519. That machine does not exist yet, and the two kinds of cryptography face it differently.</p>
+<p>Key exchange is exposed before the machine exists. Someone can record encrypted traffic today, store it cheaply, and decrypt it in the year a quantum computer arrives. The protection on a recorded session is only as strong as the weakest key exchange that will ever be attacked, not the one attacked today. That is why the advisory puts TLS near the top of the list, and why the NSA has asked for quantum-resistant key exchange first for years.</p>
+<p>Signatures are different. A signature cannot be forged into the past: once a verifier has accepted something, a later break does not change that moment. But records outlive the moment they were checked. A receipt, a credential or a signed manifest is evidence that someone will check next year, and on the day a classical signature scheme falls, anyone could produce a record that looks exactly like one signed today. Only records that already carry a post-quantum signature stay distinguishable from forgeries.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/harvest-now.png" alt="Harvest now, decrypt later: traffic recorded today under classical key exchange can be read once a quantum computer exists, while a hybrid exchange stays protected because ML-KEM still holds."></p>
+<p>The fix for key exchange is a hybrid. Both sides run X25519 and ML-KEM-768 at once and mix the two shared secrets, so an attacker has to break both. If ML-KEM ever had a flaw, the session would still be as safe as classical X25519. If X25519 falls to a quantum computer, ML-KEM still holds. The fix for signatures is the same idea: keep the classical signature every existing verifier already understands, and add a post-quantum signature over the same bytes.</p>
+<h2>The rulebook: CNSA 2.0, the NIST standards and the dates</h2>
+<p>The advisory does not invent algorithms. It points to standards that have existed for more than two years.</p>
+<p>NIST published the first three post-quantum standards on 13 August 2024: <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a> for ML-KEM, the key encapsulation mechanism, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204</a> for ML-DSA, the lattice signature, and <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205</a> for SLH-DSA, a signature built only on hash functions. The stateful hash signatures LMS and XMSS are in <a href="https://csrc.nist.gov/pubs/sp/800/208/final">SP 800-208</a>. The <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">NIST post-quantum project page</a> tracks what comes next, including HQC, selected in 2025 as a second key encapsulation design.</p>
+<p>ML-KEM and ML-DSA began as CRYSTALS-Kyber and CRYSTALS-Dilithium. As <a href="https://newsroom.ibm.com/2024-08-13-ibm-developed-algorithms-announced-as-worlds-first-post-quantum-cryptography-standards">IBM&#39;s announcement of the standards</a> puts it, they &quot;were developed by IBM researchers in collaboration with several industry and academic partners&quot;.</p>
+<p>CNSA 2.0 is the NSA&#39;s choice from that menu for national security systems, made binding by CNSS Policy 15 on 4 March 2025 (published on the <a href="https://www.cnss.gov/CNSS/issuances/Policies.cfm">CNSS policies page</a>). The <a href="https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF">CNSA 2.0 FAQ, version 2.2</a>, carries the details and the timeline.</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>CNSA 2.0</th>
+<th>Interim (CNSA 1.0)</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Symmetric encryption</td>
+<td>AES-256</td>
+<td>AES-256</td>
+<td>FIPS 197</td>
+</tr>
+<tr>
+<td>Key establishment</td>
+<td>ML-KEM-1024</td>
+<td>ECDH P-384, DH or RSA 3072+</td>
+<td>FIPS 203</td>
+</tr>
+<tr>
+<td>General signatures</td>
+<td>ML-DSA-87</td>
+<td>ECDSA P-384, RSA 3072+</td>
+<td>FIPS 204</td>
+</tr>
+<tr>
+<td>Firmware and software signing</td>
+<td>LMS, XMSS (ML-DSA allowed for software)</td>
+<td>as above</td>
+<td>SP 800-208</td>
+</tr>
+<tr>
+<td>Hashing</td>
+<td>SHA-384, SHA-512</td>
+<td>SHA-384</td>
+<td>FIPS 180-4</td>
+</tr>
+</tbody></table>
+<p>The dates come from several documents that agree with one another:</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>What is due</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2027-01-01</td>
+<td>New national security system acquisitions use CNSA 2.0</td>
+<td>CNSA 2.0 FAQ v2.2</td>
+</tr>
+<tr>
+<td>2030-01-02</td>
+<td>Federal systems support TLS 1.3</td>
+<td>EO 14306 with OMB M-26-15</td>
+</tr>
+<tr>
+<td>2030-12-31</td>
+<td>Federal high-value systems use post-quantum key establishment; equipment that cannot run CNSA 2.0 phased out</td>
+<td>EO 14412, CNSA 2.0 FAQ</td>
+</tr>
+<tr>
+<td>2031-01-01</td>
+<td>UK highest-priority migration actions complete</td>
+<td>UK NCSC</td>
+</tr>
+<tr>
+<td>2031-12-31</td>
+<td>Post-quantum signatures in federal high-value systems; CNSA 2.0 mandated</td>
+<td>EO 14412, CNSA 2.0 FAQ</td>
+</tr>
+<tr>
+<td>2035</td>
+<td>Quantum-vulnerable algorithms disallowed in NIST standards</td>
+<td>NIST IR 8547, NSM-10</td>
+</tr>
+</tbody></table>
+<p><a href="https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/">Executive Order 14412</a>, &quot;Securing the Nation Against Advanced Cryptographic Attacks&quot;, signed on 22 June 2026, sets the 2030 and 2031 deadlines for federal high-value assets, asks CISA to publish minimum elements of a cryptographic bill of materials within 270 days, and directs a procurement rule requiring covered contractors to use FIPS cryptography by the end of 2030. OMB memorandum M-26-15 followed two days later.</p>
+<p><a href="https://csrc.nist.gov/pubs/ir/8547/final">NIST IR 8547</a>, &quot;Transition to Post-Quantum Cryptography Standards&quot;, was approved in final form on 21 October 2026. NIST will &quot;deprecate and ultimately remove quantum-vulnerable algorithms from its standards by 2035, with high-risk systems transitioning much earlier.&quot; It names ML-KEM-768 as the recommended general-purpose parameter set, confirms that hybrid key establishment can be FIPS-validated when one component is approved, and accommodates dual signatures on the same terms. Those last two points matter for the design below: a hybrid handshake and a co-signature are both recognised constructions, not workarounds.</p>
+<p>On the protocol side, <a href="https://datatracker.ietf.org/doc/rfc10024/">RFC 10024</a> standardises hybrid key agreement for TLS 1.3. It defines three groups: X25519MLKEM768 (codepoint 0x11EC, the recommended one), SecP256r1MLKEM768 (0x11EB) and SecP384r1MLKEM1024 (0x11ED). The advisory explicitly allows these hybrids. For systems that must match CNSA 2.0 exactly, the individual drafts <a href="https://datatracker.ietf.org/doc/draft-becker-cnsa2-tls-profile/">draft-becker-cnsa2-tls-profile</a>, <a href="https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/">draft-becker-cnsa2-ssh-profile</a> and <a href="https://datatracker.ietf.org/doc/draft-guthrie-cnsa2-ipsec-profile/">draft-guthrie-cnsa2-ipsec-profile</a> profile TLS 1.3, SSH and IPsec. The CNSA 1.0 profile for TLS is <a href="https://datatracker.ietf.org/doc/rfc9151/">RFC 9151</a>, and <a href="https://datatracker.ietf.org/doc/rfc8996/">RFC 8996</a> formally deprecated TLS 1.0 and 1.1.</p>
+<p>Two earlier joint documents set up this moment. In 2023, CISA, the NSA and NIST published <a href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">Quantum-Readiness: Migration to Post-Quantum Cryptography</a>, which asked organisations to build a roadmap and an inventory. In November 2026, Australia&#39;s ASD, CISA and the NSA published <a href="https://www.cyber.gov.au/business-government/secure-design/quantum/post-quantum-questions-to-ask-your-vendors">Post-quantum questions to ask your vendors</a> (the <a href="https://media.defense.gov/2026/Nov/04/2004022835/-1/-1/0/POST_QUANTUM_QUESTIONS_TO_ASK_YOUR_VENDORS.PDF">NSA&#39;s copy</a> is dated 4 November), a vendor-neutral list that this article also answers.</p>
+<h2>How cryptographers read the advisory</h2>
+<p>The documents name no broken algorithm, so how people read them matters. Three readings are worth knowing.</p>
+<p>Filippo Valsorda, a cryptographer and former lead of the Go security team, wrote <a href="https://words.filippo.io/nsa-advisory/">What to Make of the NSA Advisory</a> the same day. He notes that the advisory&#39;s inventory list flags every elliptic curve except P-384 and P-521, and that the trigger is AI-disclosed discoveries with no mention of a quantum computer. His reading is that 256-bit curves &quot;are likely broken or significantly weaker than we thought&quot;, while &quot;ML-DSA and ML-KEM are doing fine and it&#39;s what we need to move to ASAP.&quot; His practical advice: X25519MLKEM768 for TLS and ML-DSA for private PKI. <a href="https://venturebeat.com/security/nsa-cites-ai-discoveries-in-encryption-warning-as-a-cryptographer-says-the-threat-may-not-require-quantum-computers">VentureBeat</a> reported his reading, noted that the NSA has not confirmed it, and confirmed that the advisory sets no new deadline.</p>
+<p><a href="https://www.bitsight.com/blog/what-the-nsa-post-quantum-pqc-advisory-means-for-security-teams">Bitsight</a> took the cautious view, calling the list of non-approved algorithms &quot;a checklist for the inventory, not a claim that any of them are broken.&quot; Its practical advice is close to Valsorda&#39;s: an inventory in the style of a cryptographic bill of materials, TLS 1.3 with X25519MLKEM768, private PKI and code signing first, and roadmaps from vendors.</p>
+<p>The third reading concerns lattices, the mathematics under ML-KEM and ML-DSA. On 30 November, Anthropic released four lattice cryptography papers found by an internal research model. The <a href="https://cirg.org/statements/1/">Cryptography Incident Review Group&#39;s initial assessment</a> describes the lead result as &quot;a quantum, quasi-polynomial-time algorithm for attacking certain module-lattice problems&quot;. Against ML-KEM and ML-DSA it &quot;requires vastly more computation than the best previously known attacks&quot;, and there is no classical improvement against any mainstream lattice scheme. The group recommends continuing the post-quantum transition, choosing the highest security level, using hybrids and designing for crypto-agility. The results are formalised in Lean 4 in <a href="https://github.com/anthropics/formal-math/tree/main/lattices">a public repository</a>, and <a href="https://quantumcomputingreport.com/anthropic-publishes-ai-discovered-quasi-polynomial-quantum-algorithm-for-structured-lattices/">Quantum Computing Report</a> and <a href="https://therecord.media/anthropic-quantum-cryptographic-attack-not-a-threat">The Record</a> covered them. None of the government documents names Anthropic, and no link between these papers and the discoveries in the press release has been established.</p>
+<p>The three readings disagree on how urgent the move is for 256-bit curves. They agree on what to do: hybrid ML-KEM for key exchange now, ML-DSA for signatures, the highest parameter set where there is a choice, and hybrids that keep a classical component. three.ws was built against the strictest of the three. Every attestation keeps its ed25519 signature and adds ML-DSA-87, the highest ML-DSA level. Every browser connection runs the hybrid. Under any of the three readings, a forger has to break ML-DSA-87 and a recorded session has to break ML-KEM.</p>
+<h2>Six actions, applied to three.ws</h2>
+<p>Here is the whole advisory against the platform in one table, followed by a section on each action.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/nsa-actions.png" alt="The six actions of NSA advisory PP-26-4956, each with what three.ws has in place: a public inventory, hybrid post-quantum TLS, a pinned ML-DSA-87 root of trust, ML-DSA-87 code signing and co-signatures, pinned runtimes with a downgrade guard, and live detection."></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>The advisory asks</th>
+<th>three.ws has in place</th>
+<th>Check it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Inventory where cryptography is used</td>
+<td>One public file lists every surface, algorithm and status</td>
+<td>docs/security/crypto-inventory.md</td>
+</tr>
+<tr>
+<td>2</td>
+<td>TLS 1.3 with post-quantum key exchange</td>
+<td>X25519MLKEM768 on TLS 1.3; TLS 1.0, 1.1 and CBC suites refused</td>
+<td>the TLS checks below</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Post-quantum roots of trust</td>
+<td>ML-DSA-87 attestation keys pinned in git before use</td>
+<td>data/pq-attest-keys.json</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Re-sign software, replace PKI</td>
+<td>ML-DSA-87 on the CLI installers; required co-signature on every platform attestation</td>
+<td>the installer check below</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Leave no non-PQC defaults</td>
+<td>Node 24 with OpenSSL 3.5 everywhere; a commit guard refuses downgrades</td>
+<td>npm run check:rules</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Triage and detect</td>
+<td>Exceptions need a written reason; TLS and DNS probed every sweep</td>
+<td>npm run check:tls</td>
+</tr>
+</tbody></table>
+<h2>Action 1: an inventory anyone can read</h2>
+<p>The advisory&#39;s first step is to find every place cryptography is used, record the algorithm and flag what falls outside CNSA 2.0. Most organisations keep that list internal. Ours is a public file in the repository, <a href="https://github.com/nirholas/three.ws/blob/main/docs/security/crypto-inventory.md">docs/security/crypto-inventory.md</a>, and it covers transport, data at rest, sessions and identity, software distribution, platform attestations and DNS, with the construction, the code path and the status for each surface.</p>
+<p>Being public changes how the list works. A reader can check every row against the code it names. Each status comes from a measurement rather than from the configuration: when a row says the edge negotiates a group, that is because a probe connected and saw it. And because the list lives in git, every change has a date and an author.</p>
+<p>The inventory also records what is already quantum-safe and why, because symmetric cryptography at 256 bits is not threatened the way public-key cryptography is. Grover&#39;s algorithm at most halves the effective strength of a symmetric key, which leaves AES-256 with a 128-bit margin. Provider API keys, tokens, webhook secrets and companion data are sealed with AES-256-GCM under keys derived with HKDF-SHA256. Session tokens are HMAC-SHA256. Passwords are bcrypt. Every one of those rows reads quantum-safe.</p>
+<h2>Action 2: post-quantum key exchange on every connection</h2>
+<p>This is the action that protects recorded traffic, and it was the first one finished. Every connection to three.ws, <a href="http://www.three.ws">www.three.ws</a> and agent custom domains terminates on Google&#39;s global external load balancer, where Google Front End negotiates X25519MLKEM768 on TLS 1.3 with AES-256-GCM. A browser that supports the hybrid, which today includes current Chrome, Edge, Firefox and Safari, gets it without doing anything. You can ask the server yourself:</p>
+<pre><code class="language-bash">node -e &#39;const s=require(&quot;tls&quot;).connect({host:&quot;three.ws&quot;,port:443,servername:&quot;three.ws&quot;,ecdhCurve:&quot;X25519MLKEM768&quot;},()=&gt;{console.log(s.getProtocol(),s.getEphemeralKeyInfo().name,s.getCipher().name);s.end()})&#39;
+# TLSv1.3 X25519MLKEM768 TLS_AES_256_GCM_SHA384
+</code></pre>
+<p>Without the <code>ecdhCurve</code> option, Node 24 offers its default list, and the server still picks the hybrid. On 5 December the edge stopped accepting TLS 1.0, TLS 1.1 and the older CBC cipher suites, following the advisory and RFC 8996. A Google Cloud SSL policy, <code>three-ws-tls</code>, sets TLS 1.2 as the minimum with only AEAD suites. The probe has to lower Node&#39;s own security level first, or Node refuses the old protocol before the server is ever asked:</p>
+<pre><code class="language-bash">for v in TLSv1 TLSv1.1; do node -e &#39;const v=process.argv[1];const s=require(&quot;tls&quot;).connect({host:&quot;three.ws&quot;,port:443,servername:&quot;three.ws&quot;,minVersion:v,maxVersion:v,ciphers:&quot;DEFAULT@SECLEVEL=0&quot;},()=&gt;{console.log(v,&quot;accepted&quot;);s.end()});s.on(&quot;error&quot;,e=&gt;console.log(v,&quot;refused:&quot;,e.code))&#39; $v; done
+# TLSv1 refused: ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION
+# TLSv1.1 refused: ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION
+</code></pre>
+<p><code>ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION</code> is the server&#39;s alert, which is exactly what you want to see. Modern clients are unaffected.</p>
+<p>Outbound traffic matters as much as inbound, because the platform&#39;s own calls to databases, storage, model providers and Solana RPC carry credentials and user content. The API runs on Node 24 with OpenSSL 3.5.9, which offers X25519MLKEM768 first on every <code>fetch</code>, with no code change. The inventory records it as verified against OpenAI, Anthropic and our own edge. OpenSSL 3.5 is the release that brought ML-KEM, ML-DSA and SLH-DSA into the library (<a href="https://openssl-library.org/news/openssl-3.5-notes/">release notes</a>), and ML-KEM needs Node 22.20 or later, 24.5 or later, or 25. On 4 December the last four Node 20 containers moved to Node 24, so every Node container in the platform is pinned to a runtime that negotiates ML-KEM.</p>
+<p>The hybrid also reaches the development environment, which carries the terminal, environment files and deploy credentials, and is the channel an attacker would most want to record. The browser editor sits behind Caddy 2.11.9 and negotiates X25519MLKEM768 on TLS 1.3. The development box&#39;s SSH server uses OpenSSH&#39;s default sntrup761x25519-sha512, a hybrid of Streamlined NTRU Prime and X25519.</p>
+<p>On parameter sets: CNSA 2.0 names ML-KEM-1024 for national security systems, and NIST IR 8547 names ML-KEM-768 as the recommended general-purpose parameter set. RFC 10024 marks X25519MLKEM768 as the recommended group, and it is the hybrid every major browser ships. Google Front End serves exactly that.</p>
+<h2>Actions 3 and 4: a post-quantum signature on everything the platform attests</h2>
+<p>The advisory&#39;s third and fourth actions ask for post-quantum roots of trust, and for software, certificates and signing to move onto them. On three.ws the records that matter most are attestations: statements the platform signs about the world, which other people check later.</p>
+<p>There are several kinds. A run receipt says what a job did. A hire attestation records a completed hire. An inference receipt records a model call. A 3D provenance credential records where a 3D model came from. An agent manifest pins an agent&#39;s identity. All of them were signed with ed25519, a classical signature, and every one of them now also carries an ML-DSA-87 co-signature over the same bytes. The scheme is called <code>three.ws/pq-cosign/v1</code>, and the <a href="https://three.ws/docs/post-quantum">full specification</a> is public.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/cosign.png" alt="The pq-cosign construction: the ML-DSA-87 key signs a domain-separation header followed by the exact bytes ed25519 signed, so two signatures cover one statement and both must hold."></p>
+<p>The construction is short:</p>
+<pre><code class="language-text">message&#39; = UTF-8(&quot;three.ws/pq-cosign/v1\n&quot; + purpose + &quot;\n&quot; + issuer + &quot;\n&quot;) || message
+sig      = ML-DSA-87.Sign(sk, message&#39;)     FIPS 204, pure mode, empty context
+pq       = { &quot;v&quot;: 1, &quot;alg&quot;: &quot;ML-DSA-87&quot;, &quot;kid&quot;: &quot;mldsa87:&lt;first 32 hex of sha256(publicKey)&gt;&quot;, &quot;sig&quot;: &quot;&lt;base64url, 4627 bytes&gt;&quot; }
+</code></pre>
+<p><code>message</code> is the exact byte string the ed25519 signature covers, so the two signatures attest to one statement and neither can be paired with a different one. <code>purpose</code> names the attestation type, so a co-signature over a run receipt can never be replayed as a manifest co-signature. <code>issuer</code> is the ed25519 public key the attestation names as its signer, so a co-signature cannot be moved onto a record that claims another signer. FIPS 204 allows a pre-hashed variant, HashML-DSA. The CNSA 2.0 FAQ does not allow it, and three.ws uses pure ML-DSA.</p>
+<table>
+<thead>
+<tr>
+<th>Attestation</th>
+<th>purpose</th>
+<th>What the ed25519 signature covers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Run receipt</td>
+<td>run-receipt</td>
+<td>&quot;three-run-receipt/v1\n&quot; + canonical receipt JSON</td>
+</tr>
+<tr>
+<td>Hire attestation</td>
+<td>hire-attestation</td>
+<td>the payload with keys sorted recursively</td>
+</tr>
+<tr>
+<td>Inference receipt</td>
+<td>inference-receipt</td>
+<td>&quot;three-inference-receipt/v1\n&quot; + canonical receipt</td>
+</tr>
+<tr>
+<td>3D provenance credential</td>
+<td>provenance-3d</td>
+<td>the canonical credential JSON</td>
+</tr>
+<tr>
+<td>Agent manifest</td>
+<td>agent-manifest</td>
+<td>&quot;threews.agent.manifest.v1:&quot; + digest</td>
+</tr>
+<tr>
+<td>Vanity grind receipt</td>
+<td>vanity-receipt</td>
+<td>the canonical signed core</td>
+</tr>
+</tbody></table>
+<p>Requiring the co-signature is what makes it count. Someone who could forge ed25519 would simply leave the post-quantum signature off, so a co-signature that is merely accepted when present protects nothing against that attacker. Since 9 December the platform&#39;s verifiers require it for every attestation the platform holds. The live key document says so:</p>
+<pre><code class="language-bash">curl -s https://three.ws/.well-known/three-ws-pq-keys | jq -c &#39;{scheme, required, keys: [.keys[] | {kid, status}]}&#39;
+# {&quot;scheme&quot;:&quot;three.ws/pq-cosign/v1&quot;,&quot;required&quot;:true,&quot;keys&quot;:[{&quot;kid&quot;:&quot;mldsa87:bc2f71734de2e61d0097889b2091ba5e&quot;,&quot;status&quot;:&quot;retired&quot;},{&quot;kid&quot;:&quot;mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea&quot;,&quot;status&quot;:&quot;active&quot;}]}
+</code></pre>
+<p>Requirement only works if nothing older is left behind, so the stored records were co-signed in place first. On 8 December the backfill co-signed 11,997 stored records: 5,079 run receipts, 8 agent manifests and 6,910 3D provenance credentials. On 9 December a second run co-signed 4,090 more provenance records, and the check now reports 0 outstanding on every surface, with 20,734 provenance records co-signed. The backfill vouches only for what it can prove: each record&#39;s ed25519 signature must verify under the pinned platform key before it is co-signed, each co-signed record is re-verified with a co-signature required before it is written, and each write only happens if the record still has no co-signature. A 3D provenance credential keeps a byte-identical hash, so any on-chain anchor that commits to it still matches.</p>
+<p>Verification returns one of seven outcomes, in a fixed order: <code>pq_absent</code> when there is no co-signature and none is required, <code>pq_required</code> when there is none and one is required, <code>pq_unsupported</code> for an unknown version or algorithm, <code>pq_key_unknown</code> for a key id that is not pinned, <code>pq_malformed</code> for a signature that is not 4,627 bytes, <code>pq_signature_invalid</code> when the check fails, and <code>ok</code>. A co-signature that is present but broken always fails, whether or not one is required.</p>
+<p>The root of trust is a list of public keys in git. A key is added to <a href="https://github.com/nirholas/three.ws/blob/main/data/pq-attest-keys.json">data/pq-attest-keys.json</a> and committed before the server is allowed to sign with it, so pinning from the repository means you never trust what the server says at verify time. The list holds two keys. The first, <code>mldsa87:bc2f71734de2e61d0097889b2091ba5e</code>, never signed anything and is retired. The second, <code>mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea</code>, has signed every attestation since 8 December. A key id is the hash of its own public key, and a list entry whose id does not match is dropped, so a tampered list cannot alias one key under another name. Retired keys stay listed forever, and everything they signed keeps verifying. The private half is a 32-byte FIPS 204 seed held in one place, Secret Manager, generated in memory and never printed or written to disk.</p>
+<h2>What post-quantum costs, in bytes and milliseconds</h2>
+<p>Post-quantum cryptography is bigger. An ML-DSA-87 public key is 2,592 bytes against 32 for ed25519, and a signature is 4,627 bytes against 64. In the TLS handshake, the client&#39;s hybrid key share is 1,216 bytes and the server&#39;s is 1,120, against 32 each for plain X25519.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/sizes.png" alt="Classical and post-quantum sizes side by side: ed25519 keys and signatures against ML-DSA-87, and X25519 key shares against the X25519MLKEM768 hybrid."></p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Classical</th>
+<th>Post-quantum</th>
+<th>Ratio</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Signature public key</td>
+<td>ed25519: 32 B</td>
+<td>ML-DSA-87: 2,592 B</td>
+<td>81x</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td>ed25519: 64 B</td>
+<td>ML-DSA-87: 4,627 B</td>
+<td>72x</td>
+</tr>
+<tr>
+<td>TLS client key share</td>
+<td>X25519: 32 B</td>
+<td>X25519MLKEM768: 1,216 B</td>
+<td>38x</td>
+</tr>
+<tr>
+<td>TLS server key share</td>
+<td>X25519: 32 B</td>
+<td>X25519MLKEM768: 1,120 B</td>
+<td>35x</td>
+</tr>
+</tbody></table>
+<p>For the things three.ws signs, that is a few kilobytes per record. Receipts, credentials and manifests are already hundreds of bytes of JSON, and the attestation does not carry the public key, only its 40-character id. Speed is not a concern either: signing takes about 2 ms through native ML-DSA in Node&#39;s OpenSSL 3.5, and verification uses the same pure JavaScript path in the browser and on the server, so both agree byte for byte.</p>
+<h2>Verify a co-signature yourself in about thirty lines</h2>
+<p>The point of a public specification is that you do not need our code to check our claims. This verifier uses only <a href="https://github.com/paulmillr/noble-post-quantum">noble-post-quantum</a> and noble-hashes, audited pure JavaScript libraries that run in Node and the browser. Pass it the <code>message</code> your ed25519 check already verified:</p>
+<pre><code class="language-js">import { ml_dsa87 } from &#39;@noble/post-quantum/ml-dsa.js&#39;;
+import { sha256 } from &#39;@noble/hashes/sha2.js&#39;;
+const b64u = (s) =&gt; Uint8Array.from(atob(s.replace(/-/g, &#39;+&#39;).replace(/_/g, &#39;/&#39;)), (c) =&gt; c.charCodeAt(0));
+const hex = (b) =&gt; Array.from(b, (x) =&gt; x.toString(16).padStart(2, &#39;0&#39;)).join(&#39;&#39;);
+
+export function verifyPq(pq, { purpose, issuer, message, keysDoc, require = true }) {
+	if (!pq) return require ? &#39;pq_required&#39; : &#39;pq_absent&#39;;
+	if (pq.v !== 1 || pq.alg !== &#39;ML-DSA-87&#39;) return &#39;pq_unsupported&#39;;
+	const key = keysDoc.keys.find((k) =&gt; k.kid === pq.kid &amp;&amp; [&#39;active&#39;, &#39;retired&#39;].includes(k.status));
+	if (!key) return &#39;pq_key_unknown&#39;;
+	const publicKey = b64u(key.publicKey);
+	if (publicKey.length !== 2592 || key.kid !== `mldsa87:${hex(sha256(publicKey)).slice(0, 32)}`) return &#39;pq_key_unknown&#39;;
+	let sig;
+	try { sig = b64u(pq.sig); } catch { return &#39;pq_malformed&#39;; }
+	if (sig.length !== 4627) return &#39;pq_malformed&#39;;
+	const head = new TextEncoder().encode(`three.ws/pq-cosign/v1\n${purpose}\n${issuer}\n`);
+	const signed = new Uint8Array(head.length + message.length);
+	signed.set(head, 0);
+	signed.set(message, head.length);
+	return ml_dsa87.verify(sig, signed, publicKey) ? &#39;ok&#39; : &#39;pq_signature_invalid&#39;;
+}
+</code></pre>
+<p>Load <code>keysDoc</code> from the committed list in git rather than from the server, and verify ed25519 first under the issuer you trust: the co-signature binds the issuer, but it does not tell you whether that issuer is one you should believe. The verifiers that ship with the platform take the committed list as their pin as well.</p>
+<h2>Signed software: the installers carry ML-DSA-87</h2>
+<p>The advisory asks for software to be re-signed with post-quantum algorithms, and the CNSA 2.0 FAQ approves ML-DSA for software signing. Since 3 December every installer script under three.ws/cli ships with two independent detached signatures: the existing ed25519 one, and an ML-DSA-87 signature. An install can be checked with either, and stays verifiable after ed25519 is broken. This is the fourth check from the opening, as you can run it:</p>
+<pre><code class="language-bash">curl -fsSLO https://three.ws/cli/install.sh
+curl -fsSLO https://three.ws/cli/install.sh.sig.mldsa87
+curl -fsSLO https://three.ws/cli/signing-key-mldsa87.pem
+node -e &quot;const c=require(&#39;crypto&#39;),f=require(&#39;fs&#39;);console.log(c.verify(null,f.readFileSync(&#39;install.sh&#39;),c.createPublicKey(f.readFileSync(&#39;signing-key-mldsa87.pem&#39;)),f.readFileSync(&#39;install.sh.sig.mldsa87&#39;)))&quot;
+# true
+openssl pkeyutl -verify -pubin -inkey signing-key-mldsa87.pem -rawin -in install.sh -sigfile install.sh.sig.mldsa87
+</code></pre>
+<p>Node 24.7 or later checks it natively, as does the OpenSSL 3.5 command line. The ML-DSA-87 key&#39;s fingerprint is <code>f7ec5ff15804652e4f75dbeb59a3e3e08a90ff317cae44a6ccc13faa76c79434</code>, and the same key is committed in the repository at public/cli/signing-key-mldsa87.pem, so you can compare two independent sources before trusting it. The ed25519 key&#39;s fingerprint is <code>662f5682e54fec906904b39937f8858a6c269b671fc335bff4b91c6a66a3f27d</code>. A script is trustworthy when both signatures verify against keys whose fingerprints match the documentation and the repository. The release check refuses to ship scripts unless both signatures are present.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/terminal.png" alt="Real terminal output from 9 December: the TLS handshake on X25519MLKEM768, TLS 1.0 and 1.1 refused, the key document reporting required true, and the installer&#39;s ML-DSA-87 and ed25519 signatures both verifying."></p>
+<h2>Action 5: no quiet downgrades</h2>
+<p>&quot;Do not leave non-PQC defaults in place&quot; is the line in the advisory that is easiest to agree with and hardest to keep. A base image changes, a dependency pins an old runtime, a well-meaning edit sets a TLS curve list, and a protection that was on quietly turns off. Nobody notices, because a classical handshake still works.</p>
+<p>three.ws treats that as a build failure. Since 5 December the commit guard that runs on every change, <code>npm run check:rules</code>, refuses a diff that weakens post-quantum protection: a TLS setting that restricts key exchange to classical groups, a container or version pin moved to a runtime that cannot negotiate ML-KEM, a symmetric cipher below 256 bits, or classical key establishment written into code. The patterns come from the platform&#39;s post-quantum source scanner, <code>npm run pq:scan</code>. A deliberate exception has to carry a <code>pq-allow: &lt;reason&gt;</code> comment on the line and an entry in the public inventory, so every exception is visible in review and in the record.</p>
+<p>The defaults are right in the first place too. The API&#39;s base image is <code>node:24-slim</code>, the side services use Node 24, and the Playwright images used for browser work bundle Node 24 with OpenSSL 3.5. A container moved back to an older runtime is refused at commit time, before it can reach a deploy.</p>
+<h2>Keys at rest behind a hardware security module</h2>
+<p>Data at rest is mostly a symmetric problem, and symmetric cryptography at 256 bits is already quantum-safe. The work here is about where keys live, and it follows the advisory&#39;s emphasis on strong roots of trust.</p>
+<p>Since 2 December the custodial agent keys the platform holds can be sealed by a hardware security module. Each secret gets its own AES-256-GCM data key, and that data key is wrapped by a Cloud KMS key at HSM protection level. Only Cloud KMS can unwrap it. A leaked database backup, a leaked environment file or both together open nothing. Every unwrap is an access-checked call in the audit log, access can be revoked in one step, and the key rotates every 90 days.</p>
+<p>On 9 December the existing values moved over. The re-seal sealed 2,178 values under the hardware key with 0 failures, checking that each key still derives its stored address before writing it, and keeping a sealed backup of every old value. The details, including the outage behaviour, are in the operations runbook in the repository.</p>
+<h2>Action 6: detection that runs on every production sweep</h2>
+<p>The last action asks for triage and live detection: know which systems still use weak cryptography, and watch for it in real traffic. On three.ws, detection measures the live service, not its configuration.</p>
+<p><code>npm run check:tls</code> connects to three.ws and <a href="http://www.three.ws">www.three.ws</a> and fails if the edge accepts TLS 1.0 or 1.1, offers a CBC-only TLS 1.2 suite, or lands a TLS 1.3 handshake on anything other than X25519MLKEM768. <code>npm run check:dns</code> measures the DNS posture, including DNSSEC. Both have run on every production sweep since 3 December, so a regression at the edge shows up as a failed check with the host and the reason, not as a surprise months later. On the code side, <code>npm run pq:scan</code> reads the source and flags classical key establishment, TLS settings that block ML-KEM, and symmetric cryptography below 256 bits. Triage lives in the inventory, where every surface carries its status and the reason for it.</p>
+<h2>Ten days, dated</h2>
+<p>All of this happened in public, with an entry in the changelog for each step.</p>
+<p><img src="../../public/x-media/nsa-post-quantum-article/timeline.png" alt="A dated timeline from 30 November to 9 December: the lattice research and CIRG assessment, the NSA advisory and joint statements, then each step three.ws shipped, ending with the co-signature required and keys re-sealed under the HSM."></p>
+<ul>
+<li>30 November: Anthropic&#39;s lattice papers and the CIRG assessment are published.</li>
+<li>2 December: the NSA advisory, the joint statement from ONCD, the NSA and CISA, and the UK NCSC guidance. The same day, three.ws ships hardware security module sealing for custodial agent keys.</li>
+<li>3 December: ML-DSA-87 signatures on the CLI installers; the co-signature scheme lands in code with its public specification; the TLS and DNS checks join every production sweep; the cryptography inventory is published.</li>
+<li>4 December: vanity grind receipts and proof-of-grind certificates gain the co-signature; the last Node 20 containers move to Node 24.</li>
+<li>5 December: TLS 1.0, TLS 1.1 and CBC suites refused at the edge; the commit-time downgrade guard goes live.</li>
+<li>8 December: the signing key goes live and every new attestation is co-signed; 11,997 stored records are co-signed in place.</li>
+<li>9 December: the co-signature becomes required; 4,090 more provenance records are co-signed with 0 outstanding; 2,178 values are re-sealed under the hardware key with 0 failures.</li>
+</ul>
+<h2>Every source, in one place</h2>
+<p>Government and standards bodies:</p>
+<ol>
+<li>NSA press release, &quot;NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems&quot;: <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">nsa.gov</a></li>
+<li>NSA Cybersecurity Advisory PP-26-4956, &quot;Immediate Actions to Push Toward Post-Quantum&quot;: <a href="https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF">media.defense.gov</a></li>
+<li>ONCD, NSA and CISA, &quot;Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities&quot;: <a href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">cisa.gov</a></li>
+<li>NSA Post-Quantum Cybersecurity Resources hub: <a href="https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/">nsa.gov</a></li>
+<li>NSA, &quot;The Commercial National Security Algorithm Suite 2.0 and Quantum Computing FAQ&quot;, v2.2: <a href="https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/0/CSI_CNSA_2.0__FAQ_v2.2.PDF">media.defense.gov</a></li>
+<li>CNSS Policy 15, &quot;Use of Public Standards for Secure Information Sharing&quot; (4 March 2025): <a href="https://www.cnss.gov/CNSS/issuances/Policies.cfm">cnss.gov</a></li>
+<li>Executive Order 14412, &quot;Securing the Nation Against Advanced Cryptographic Attacks&quot;: <a href="https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/">whitehouse.gov</a></li>
+<li>NIST IR 8547, &quot;Transition to Post-Quantum Cryptography Standards&quot;: <a href="https://csrc.nist.gov/pubs/ir/8547/final">csrc.nist.gov</a></li>
+<li>FIPS 203, ML-KEM: <a href="https://csrc.nist.gov/pubs/fips/203/final">csrc.nist.gov</a></li>
+<li>FIPS 204, ML-DSA: <a href="https://csrc.nist.gov/pubs/fips/204/final">csrc.nist.gov</a></li>
+<li>FIPS 205, SLH-DSA: <a href="https://csrc.nist.gov/pubs/fips/205/final">csrc.nist.gov</a></li>
+<li>NIST SP 800-208, LMS and XMSS: <a href="https://csrc.nist.gov/pubs/sp/800/208/final">csrc.nist.gov</a></li>
+<li>NIST Post-Quantum Cryptography project: <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">csrc.nist.gov</a></li>
+<li>CISA, NSA and NIST, &quot;Quantum-Readiness: Migration to Post-Quantum Cryptography&quot;: <a href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">cisa.gov</a></li>
+<li>ASD, CISA and NSA, &quot;Post-quantum questions to ask your vendors&quot;: <a href="https://www.cyber.gov.au/business-government/secure-design/quantum/post-quantum-questions-to-ask-your-vendors">cyber.gov.au</a> and the <a href="https://media.defense.gov/2026/Nov/04/2004022835/-1/-1/0/POST_QUANTUM_QUESTIONS_TO_ASK_YOUR_VENDORS.PDF">NSA&#39;s copy</a></li>
+<li>UK NCSC, &quot;NCSC advises urgent action on migration to post-quantum cryptography&quot;: <a href="https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography">ncsc.gov.uk</a></li>
+</ol>
+<p>Protocols:</p>
+<ol start="17">
+<li>RFC 10024, hybrid key agreement for TLS 1.3: <a href="https://datatracker.ietf.org/doc/rfc10024/">datatracker.ietf.org</a></li>
+<li>draft-becker-cnsa2-tls-profile: <a href="https://datatracker.ietf.org/doc/draft-becker-cnsa2-tls-profile/">datatracker.ietf.org</a></li>
+<li>draft-becker-cnsa2-ssh-profile: <a href="https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/">datatracker.ietf.org</a></li>
+<li>draft-guthrie-cnsa2-ipsec-profile: <a href="https://datatracker.ietf.org/doc/draft-guthrie-cnsa2-ipsec-profile/">datatracker.ietf.org</a></li>
+<li>RFC 9151, the CNSA 1.0 profile for TLS: <a href="https://datatracker.ietf.org/doc/rfc9151/">datatracker.ietf.org</a></li>
+<li>RFC 8996, deprecating TLS 1.0 and 1.1: <a href="https://datatracker.ietf.org/doc/rfc8996/">datatracker.ietf.org</a></li>
+</ol>
+<p>Analysis, research and industry:</p>
+<ol start="23">
+<li>Filippo Valsorda, &quot;What to Make of the NSA Advisory&quot;: <a href="https://words.filippo.io/nsa-advisory/">words.filippo.io</a></li>
+<li>VentureBeat on the advisory and Valsorda&#39;s reading: <a href="https://venturebeat.com/security/nsa-cites-ai-discoveries-in-encryption-warning-as-a-cryptographer-says-the-threat-may-not-require-quantum-computers">venturebeat.com</a></li>
+<li>Bitsight, &quot;What the NSA post-quantum advisory means for security teams&quot;: <a href="https://www.bitsight.com/blog/what-the-nsa-post-quantum-pqc-advisory-means-for-security-teams">bitsight.com</a></li>
+<li>Cryptography Incident Review Group, initial assessment of the lattice findings: <a href="https://cirg.org/statements/1/">cirg.org</a></li>
+<li>Lean 4 formalisation of the lattice results: <a href="https://github.com/anthropics/formal-math/tree/main/lattices">github.com/anthropics/formal-math</a></li>
+<li>Quantum Computing Report on the lattice papers: <a href="https://quantumcomputingreport.com/anthropic-publishes-ai-discovered-quasi-polynomial-quantum-algorithm-for-structured-lattices/">quantumcomputingreport.com</a></li>
+<li>The Record on the lattice papers: <a href="https://therecord.media/anthropic-quantum-cryptographic-attack-not-a-threat">therecord.media</a></li>
+<li>Joint industry statement backing the US guidance: <a href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography">anthropic.com</a></li>
+<li>IBM, &quot;IBM-Developed Algorithms Announced as NIST&#39;s First Published Post-Quantum Cryptography Standards&quot;: <a href="https://newsroom.ibm.com/2024-08-13-ibm-developed-algorithms-announced-as-worlds-first-post-quantum-cryptography-standards">newsroom.ibm.com</a></li>
+<li>OpenSSL 3.5 release notes: <a href="https://openssl-library.org/news/openssl-3.5-notes/">openssl-library.org</a></li>
+<li>noble-post-quantum: <a href="https://github.com/paulmillr/noble-post-quantum">github.com/paulmillr/noble-post-quantum</a></li>
+</ol>
+<p>three.ws primary sources:</p>
+<ol start="34">
+<li>The co-signature specification: <a href="https://three.ws/docs/post-quantum">three.ws/docs/post-quantum</a></li>
+<li>The live key document: <a href="https://three.ws/.well-known/three-ws-pq-keys">three.ws/.well-known/three-ws-pq-keys</a></li>
+<li>The pinned key list: <a href="https://github.com/nirholas/three.ws/blob/main/data/pq-attest-keys.json">data/pq-attest-keys.json</a></li>
+<li>The cryptography inventory: <a href="https://github.com/nirholas/three.ws/blob/main/docs/security/crypto-inventory.md">docs/security/crypto-inventory.md</a></li>
+<li>The co-signature code: <a href="https://github.com/nirholas/three.ws/blob/main/src/shared/pq-cosign.js">src/shared/pq-cosign.js</a></li>
+<li>Installer verification: <a href="https://three.ws/docs/cli">three.ws/docs/cli</a></li>
+<li>The changelog: <a href="https://three.ws/changelog">three.ws/changelog</a></li>
+</ol>
+<h2>The partners behind three.ws</h2>
+<p>three.ws builds alongside a group of cloud, AI, hardware, infrastructure and media programmes. Each is an independent company, and each designation below describes three.ws&#39;s membership or listing as it stands. None of them reviewed or endorsed this article. The full map is at <a href="https://three.ws/partners">three.ws/partners</a>.</p>
+<p><strong>Google Cloud.</strong> three.ws is a member of Google Cloud for Web3 Startups. Much of what this article measures is Google Cloud engineering: the global external load balancer and Google Front End negotiate X25519MLKEM768 for every visitor, the SSL policy that refuses TLS 1.0 and 1.1 is a Google Cloud policy, the ML-DSA-87 signing seed lives in Secret Manager, and the hardware key that seals custodial agent keys is a Cloud KMS key at HSM protection level.</p>
+<p><strong>OpenAI.</strong> three.ws is an OpenAI Select Partner in the OpenAI Partner Network. The free 3D Studio connector gives ChatGPT keyless 3D tools, and the platform&#39;s own calls to OpenAI&#39;s API negotiate the X25519MLKEM768 hybrid from Node 24, as the inventory records.</p>
+<p><strong>IBM.</strong> three.ws is an IBM Business Partner. As IBM&#39;s own announcement of the standards states, ML-KEM and ML-DSA, the two algorithms at the centre of this article, were developed by IBM researchers in collaboration with industry and academic partners. three.ws also publishes independent developer tools built on IBM&#39;s publicly available Granite models.</p>
+<p><strong>Microsoft.</strong> three.ws is live on Microsoft Marketplace, with a publisher profile where enterprise teams can find the platform. Microsoft open source runs in the stack under its own licences, including TRELLIS.2 from Microsoft Research among the open models that generate 3D assets, and the provenance credentials that record where a 3D model came from carry the ML-DSA-87 co-signature.</p>
+<p><strong>Amazon Web Services.</strong> three.ws is an AWS Partner, on the Software Path, and its AWS Marketplace integration is built and deployed as the platform&#39;s AWS leg, linking an AWS account to a three.ws account.</p>
+<p><strong>Alibaba Cloud.</strong> three.ws is listed on the Alibaba Cloud International Marketplace, and Qwen models are lanes in the platform&#39;s model router.</p>
+<p><strong>NVIDIA.</strong> three.ws is an NVIDIA Inception member. The open 3D model workers that generate and rig models run as Cloud Run GPU services on NVIDIA L4 hardware, and their outputs carry the ML-DSA-87 co-signed provenance credentials described above.</p>
+<p><strong>xAI.</strong> three.ws is in xAI&#39;s Grok for Startups program. Grok is one of the model lanes an agent can think on, and the three.ws Grok connector gives Grok a 3D studio that turns text or an image into a textured, rigged model.</p>
+<p><strong>Quicknode.</strong> three.ws is a member of the Quicknode Startup Program with approved infrastructure credits. Quicknode is one premium lane in the platform&#39;s Solana RPC failover chain, and like every outbound call from the API, a request to it offers X25519MLKEM768 first.</p>
+<p><strong>HackerNoon.</strong> three.ws has partnered with HackerNoon, an independent technology publication, as a home for its technical write-ups. Pieces like this one are reviewed there and published with canonical links back to three.ws.</p>
+<h2>Try it</h2>
+<p>Everything above can be checked from your own machine. The co-signature specification, with the construction, the verification rules and the verifier, is at <a href="https://three.ws/docs/post-quantum">three.ws/docs/post-quantum</a>. The live key document, with the <code>required</code> flag and both keys, is at <a href="https://three.ws/.well-known/three-ws-pq-keys">three.ws/.well-known/three-ws-pq-keys</a>, and the pinned copy is in the <a href="https://github.com/nirholas/three.ws/blob/main/data/pq-attest-keys.json">public repository</a>. The installer verification steps, with both fingerprints, are on <a href="https://three.ws/docs/cli">three.ws/docs/cli</a>. The full cryptography inventory is <a href="https://github.com/nirholas/three.ws/blob/main/docs/security/crypto-inventory.md">in the repository</a>, and every dated step is in the <a href="https://three.ws/changelog">changelog</a>.</p>
+
+</body></html>
