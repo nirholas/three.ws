@@ -78,6 +78,26 @@ describe('storage fallback backfill', () => {
 		expect(tally).toMatchObject({ copied: 1, skipped: 0 });
 	});
 
+	it('works on several objects at once, never more than the concurrency limit, and still tallies every one', async () => {
+		// A serial HEAD per object took 20 minutes to cover a few thousand of the
+		// 217,613 objects in the production fallback bucket.
+		const gcs = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`k${i}.glb`, `body-${i}`]));
+		const s = stores({ gcs });
+		let inFlight = 0;
+		let peak = 0;
+		const r2Head = async (key) => {
+			inFlight += 1;
+			peak = Math.max(peak, inFlight);
+			await new Promise((r) => setImmediate(r));
+			inFlight -= 1;
+			return s.io.r2Head(key);
+		};
+		const tally = await backfill({ ...s.io, r2Head, concurrency: 8 });
+		expect(peak).toBe(8);
+		expect(tally).toMatchObject({ seen: 40, copied: 40, failed: 0 });
+		expect(s.r2Map.size).toBe(40);
+	});
+
 	it('changes nothing on a dry run', async () => {
 		const s = stores({ gcs: { 'forge/a.glb': 'aaaa' } });
 		const tally = await backfill({ ...s.io, dryRun: true, deleteAfter: true });

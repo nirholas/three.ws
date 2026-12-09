@@ -11,9 +11,11 @@
  *   node --env-file=.env.local scripts/storage-fallback-backfill.mjs
  *   node --env-file=.env.local scripts/storage-fallback-backfill.mjs --delete-after
  *
- * An object R2 already holds at the same size is skipped. --delete-after removes
- * the GCS copy only after a HEAD on R2 confirms the copied size, so nothing is
- * deleted that R2 cannot serve. Reads keep falling back to GCS for any key the
+ * An object R2 already holds with the same size and MD5 is skipped.
+ * --delete-after removes the GCS copy only after a HEAD on R2 confirms the copied
+ * size and MD5, so nothing is deleted that R2 cannot serve. Objects are worked on
+ * 32 at a time (--concurrency=N, 1 to 256), and a [progress] tally goes to stderr
+ * every 1,000 objects. Reads keep falling back to GCS for any key the
  * run did not move, so a partial run is safe to repeat.
  *
  * Needs S3_* (R2) and STORAGE_FALLBACK_BUCKET in the env. Off Cloud Run, GCS
@@ -33,7 +35,9 @@ const GCS_JSON = 'https://storage.googleapis.com/storage/v1';
  *   gcsDelete: (key: string) => Promise<void>,
  *   dryRun?: boolean,
  *   deleteAfter?: boolean,
+ *   concurrency?: number,
  *   log?: (line: string) => void,
+ *   progress?: (tally: object) => void,
  * }} io
  */
 // Whether R2's copy is provably the fallback copy. The size must match, and when
@@ -50,10 +54,20 @@ export function r2HoldsSameObject(item, head) {
 	return /^[0-9a-f]{32}$/.test(etag) && etag === String(item.md5).toLowerCase();
 }
 
-export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun = false, deleteAfter = false, log = () => {} }) {
+export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun = false, deleteAfter = false, concurrency = 1, log = () => {}, progress = () => {} }) {
 	const tally = { seen: 0, copied: 0, skipped: 0, deleted: 0, failed: 0 };
-	for await (const item of list()) {
-		tally.seen += 1;
+	// Workers share one iterator. An async generator queues concurrent next()
+	// calls, so each object is handed to exactly one worker and listing pages are
+	// still fetched one at a time.
+	const items = list()[Symbol.asyncIterator]();
+	const worker = async () => {
+		for (let next = await items.next(); !next.done; next = await items.next()) {
+			tally.seen += 1;
+			await moveOne(next.value);
+			if (tally.seen % 1000 === 0) progress({ ...tally });
+		}
+	};
+	const moveOne = async (item) => {
 		try {
 			const existing = await r2Head(item.name);
 			const alreadyHome = r2HoldsSameObject(item, existing);
@@ -61,13 +75,13 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 				if (dryRun) {
 					log(`would copy ${item.name} (${item.size} bytes)`);
 					tally.copied += 1;
-					continue;
+					return;
 				}
 				const obj = await gcsGet(item.name);
 				if (!obj) {
 					log(`vanished before copy: ${item.name}`);
 					tally.skipped += 1;
-					continue;
+					return;
 				}
 				await r2Put({ key: item.name, body: obj.body, contentType: obj.contentType, metadata: obj.metadata });
 				tally.copied += 1;
@@ -88,7 +102,8 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 			tally.failed += 1;
 			log(`failed ${item.name}: ${err?.name || 'Error'}: ${String(err?.message || err).slice(0, 200)}`);
 		}
-	}
+	};
+	await Promise.all(Array.from({ length: Math.max(1, Math.floor(concurrency)) }, worker));
 	return tally;
 }
 
@@ -115,6 +130,12 @@ async function main() {
 	const args = new Set(process.argv.slice(2));
 	const dryRun = args.has('--dry-run');
 	const deleteAfter = args.has('--delete-after');
+	const concArg = process.argv.slice(2).find((a) => a.startsWith('--concurrency='));
+	const concurrency = concArg ? Number(concArg.split('=')[1]) : 32;
+	if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 256) {
+		console.error('--concurrency must be an integer from 1 to 256.');
+		process.exit(2);
+	}
 
 	const { fallbackBucket, fallbackGet, fallbackDelete } = await import('../api/_lib/storage-fallback.js');
 	const { getGcpAccessToken } = await import('../api/_lib/gcp-auth.js');
@@ -171,7 +192,9 @@ async function main() {
 		gcsDelete: (key) => fallbackDelete(key),
 		dryRun,
 		deleteAfter,
+		concurrency,
 		log: (line) => console.log(line),
+		progress: (t) => console.error(`[progress] ${JSON.stringify(t)}`),
 	});
 	console.log(`\n${dryRun ? '[dry run] ' : ''}gs://${bucket} -> R2 ${env.S3_BUCKET}: ${JSON.stringify(tally)}`);
 	if (tally.failed) process.exit(1);
