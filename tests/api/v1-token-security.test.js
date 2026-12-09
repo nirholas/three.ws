@@ -36,10 +36,23 @@ vi.mock('../../api/_lib/rate-limit.js', () => ({
 	clientIp: () => '203.0.113.7',
 }));
 
+// A resettable shared cache: the endpoint reads mint facts through the
+// fleet-wide shared-read tier, so one case's cached answer must never serve the
+// next (a 503 case would otherwise read the previous case's facts).
+const sharedCache = new Map();
+vi.mock('../../api/_lib/cache.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	cacheGet: async (key) => (sharedCache.has(key) ? sharedCache.get(key) : null),
+	cacheSet: async (key, value) => {
+		sharedCache.set(key, value);
+	},
+}));
+
 const ORIGINAL_FETCH = globalThis.fetch;
 
 beforeEach(() => {
 	quotaOk = true;
+	sharedCache.clear();
 	// The RPC fresh-read cache is process-local: forget it so one case's answer is never served to the next.
 	_resetReadCache();
 });
@@ -200,6 +213,53 @@ describe('GET /api/v1/token/security — full report', () => {
 		expect(typeof d.ts).toBe('number');
 		// Public read is edge-cacheable for 60s.
 		expect(res.getHeader('cache-control')).toMatch(/s-maxage=60/);
+	});
+});
+
+// ── Shared mint reads ────────────────────────────────────────────────────────
+// Polling bots re-check the same ~60 mints about every two minutes, past the
+// 60s edge cache, and each check cost two RPC calls. Measured 2026-12-09 these
+// two reads were a fifth of the platform's Solana RPC spend while every paid
+// lane was exhausted. The reads now go through the fleet-wide shared tier with
+// the same keys /api/crypto/security uses.
+
+const rpcCalls = (fetchMock, method) =>
+	fetchMock.mock.calls.filter(([, init]) => {
+		try {
+			return JSON.parse(init?.body || '{}').method === method;
+		} catch {
+			return false;
+		}
+	}).length;
+
+describe('GET /api/v1/token/security: shared mint reads', () => {
+	it('answers a repeat check for the same mint without new RPC reads', async () => {
+		const f = makeFetch();
+		globalThis.fetch = f;
+		const first = await dispatch(makeReq(), makeRes());
+		_resetReadCache();
+		const second = await dispatch(makeReq(), makeRes());
+		expect(first.res.statusCode).toBe(200);
+		expect(second.res.statusCode).toBe(200);
+		expect(second.body.data.mint_authority).toEqual(first.body.data.mint_authority);
+		expect(second.body.data.top_holders).toEqual(first.body.data.top_holders);
+		expect(rpcCalls(f, 'getAccountInfo')).toBe(1);
+		expect(rpcCalls(f, 'getTokenLargestAccounts')).toBe(1);
+	});
+
+	it('reuses the reads /api/crypto/security already made for that mint', async () => {
+		const f = makeFetch();
+		globalThis.fetch = f;
+		const { realSecurityDeps } = await import('../../api/_lib/crypto-token-security.js');
+		const deps = realSecurityDeps();
+		await deps.fetchMintAccount(THREE);
+		await deps.fetchLargestAccounts(THREE);
+		const before = { acct: rpcCalls(f, 'getAccountInfo'), largest: rpcCalls(f, 'getTokenLargestAccounts') };
+		_resetReadCache();
+		const { res } = await dispatch(makeReq(), makeRes());
+		expect(res.statusCode).toBe(200);
+		expect(rpcCalls(f, 'getAccountInfo')).toBe(before.acct);
+		expect(rpcCalls(f, 'getTokenLargestAccounts')).toBe(before.largest);
 	});
 });
 

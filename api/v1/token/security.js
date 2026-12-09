@@ -25,6 +25,11 @@ import { limits } from '../../_lib/rate-limit.js';
 import { isValidSolanaAddress, isValidEvmAddress } from '../../_lib/validate.js';
 import { fetchTokenMarket } from '../../_lib/token-market.js';
 import { solanaRpcEndpoints, makeRotatingFetch } from '../../_lib/solana/connection.js';
+import {
+	sharedRpcRead,
+	MINT_ACCOUNT_SHARED_TTL_S,
+	LARGEST_ACCOUNTS_SHARED_TTL_S,
+} from '../../_lib/solana/shared-reads.js';
 
 // Budget for ONE JSON-RPC read across the WHOLE failover chain, not per
 // endpoint. makeRotatingFetch bounds each attempt itself (10s) and composes the
@@ -36,29 +41,27 @@ import { solanaRpcEndpoints, makeRotatingFetch } from '../../_lib/solana/connect
 const RPC_TIMEOUT_MS = 25_000;
 const DAY_MS = 86_400_000;
 
-// One JSON-RPC call across the platform's failover chain. Resolves with the raw
-// `{ result }` / `{ error }` envelope (a JSON-RPC error like "not a Token mint" is
-// a soft "this section has no data", not a transport failure) and rejects only
-// when every endpoint in the chain is down — which is how the caller tells an
-// answered-but-empty source (→ degrade / 404) from a genuinely failed one (→ 503).
-async function rpcCall(rpcFetch, method, params) {
-	const resp = await rpcFetch(null, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-		signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
-	});
-	const body = await resp.json();
+// One JSON-RPC call across the platform's failover chain, through the
+// fleet-wide shared tier (api/_lib/solana/shared-reads.js) with the same keys
+// /api/crypto/security and /api/crypto/holders use, so one live read per mint
+// serves every route for the TTL. Resolves with the raw `{ result }` /
+// `{ error }` envelope (a JSON-RPC error like "not a Token mint" is a soft "this
+// section has no data", not a transport failure) and rejects only when every
+// endpoint in the chain is down, which is how the caller tells an
+// answered-but-empty source (404 / degrade) from a genuinely failed one (503).
+async function rpcCall(rpcFetch, method, params, ttlSeconds) {
+	const body = await sharedRpcRead(rpcFetch, method, params, { ttlSeconds, timeoutMs: RPC_TIMEOUT_MS });
 	// The rotation can answer an idempotent read from the last body a lane
-	// returned when every lane is down, marking it with x-solana-rpc-stale. That
-	// is the right trade for a balance chip; it is the wrong one here. Mint and
-	// freeze authority and holder concentration are the whole point of a security
-	// verdict, and a remembered copy of them presented as live would tell a
-	// caller a token is clean at the exact moment we cannot see the chain.
-	const stale = resp.headers?.get?.('x-solana-rpc-stale') != null;
+	// returned when every lane is down; the shared tier marks that answer
+	// `__stale` and never caches it. That is the right trade for a balance chip;
+	// it is the wrong one here. Mint and freeze authority and holder
+	// concentration are the whole point of a security verdict, and a remembered
+	// copy of them presented as live would tell a caller a token is clean at the
+	// exact moment we cannot see the chain.
+	const stale = body?.__stale === true;
 	// A JSON-RPC envelope is always an object, but never let the marker itself be
 	// the thing that throws on a malformed body.
-	return body && typeof body === 'object' ? Object.assign(body, { __stale: stale }) : { result: undefined, __stale: stale };
+	return body && typeof body === 'object' ? Object.assign({}, body, { __stale: stale }) : { result: undefined, __stale: stale };
 }
 
 // Round a base-unit part/total ratio to a 2-decimal percentage. Number() on the
@@ -221,8 +224,8 @@ export default defineEndpoint({
 
 		const rpcFetch = makeRotatingFetch(solanaRpcEndpoints('mainnet'));
 		const [acct, largest, mkt] = await Promise.allSettled([
-			rpcCall(rpcFetch, 'getAccountInfo', [address, { encoding: 'jsonParsed', commitment: 'confirmed' }]),
-			rpcCall(rpcFetch, 'getTokenLargestAccounts', [address, { commitment: 'confirmed' }]),
+			rpcCall(rpcFetch, 'getAccountInfo', [address, { encoding: 'jsonParsed', commitment: 'confirmed' }], MINT_ACCOUNT_SHARED_TTL_S),
+			rpcCall(rpcFetch, 'getTokenLargestAccounts', [address, { commitment: 'confirmed' }], LARGEST_ACCOUNTS_SHARED_TTL_S),
 			fetchTokenMarket(address),
 		]);
 

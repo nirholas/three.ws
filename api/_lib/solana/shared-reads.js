@@ -18,7 +18,9 @@
 // What is cached: a JSON-RPC envelope with a `result` and no `error`, from a
 // live lane. A stale last-good answer (x-solana-rpc-stale) is returned to the
 // caller but never re-published here, so the shared tier can never extend a
-// stale read's life. A thrown fetch, an HTTP error or a JSON-RPC error is never
+// stale read's life. Such an answer carries a non-enumerable `__stale: true`,
+// so a caller that must never present a remembered answer as live (a security
+// verdict) can refuse it. A thrown fetch, an HTTP error or a JSON-RPC error is never
 // cached.
 
 import { createHash } from 'node:crypto';
@@ -26,6 +28,18 @@ import { cacheGet, cacheSet } from '../cache.js';
 import { recordRpcSpend } from './rpc-spend.js';
 
 const PREFIX = 'rpcshared:v1';
+
+// Fleet-wide TTLs for the mint-level reads /api/crypto/holders,
+// /api/crypto/security and /api/v1/token/security all make with identical
+// params. Authorities and the top-20 holder set move slowly. Polling bots
+// re-check the same mints about every two minutes, past the 60s edge cache
+// (measured 2026-12-09: median gap 117s per mint), so a 30s TTL missed almost
+// every repeat. At 120s a repeat inside the window costs no RPC call, and with
+// the 60s edge cache on top an answer is at most about three minutes old. The
+// tier never outlives its TTL and never stores a stale lane answer, so it
+// cannot serve a remembered copy past that bound.
+export const MINT_ACCOUNT_SHARED_TTL_S = 120;
+export const LARGEST_ACCOUNTS_SHARED_TTL_S = 120;
 const DEFAULT_TIMEOUT_MS = 25_000;
 // A cache body larger than this is not worth a Redis round trip.
 const MAX_CACHED_BYTES = 256 * 1024;
@@ -66,6 +80,9 @@ export async function sharedRpcRead(rpcFetch, method, params, { ttlSeconds, time
 	const live = resp.ok && !resp.headers?.get?.('x-solana-rpc-stale');
 	if (live && json && typeof json === 'object' && !json.error && 'result' in json && text.length <= MAX_CACHED_BYTES) {
 		cacheSet(key, json, ttlSeconds).catch(() => {});
+	}
+	if (!live && json && typeof json === 'object') {
+		Object.defineProperty(json, '__stale', { value: true, enumerable: false });
 	}
 	return json;
 }

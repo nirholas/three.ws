@@ -362,6 +362,21 @@ describe('shared mint reads across routes and instances', () => {
 		expect(n).toBe(2);
 	});
 
+	it('marks a stale last-good answer so a caller that must not serve stale can refuse it', async () => {
+		const params = [OWNER, { encoding: 'jsonParsed', commitment: 'confirmed' }];
+		track('getAccountInfo', params);
+		const staleFetch = vi.fn(async () =>
+			new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { value: null } }), {
+				status: 200,
+				headers: { 'content-type': 'application/json', 'x-solana-rpc-stale': '120000' },
+			}),
+		);
+		const out = await sharedRpcRead(staleFetch, 'getAccountInfo', params, { ttlSeconds: 30 });
+		expect(out.__stale).toBe(true);
+		// Non-enumerable: the marker never leaks into a serialized response body.
+		expect(JSON.stringify(out)).not.toContain('__stale');
+	});
+
 	it('keys on params, so a different mint or encoding is a different entry', () => {
 		const a = sharedReadKey('getAccountInfo', [OWNER, { encoding: 'jsonParsed' }]);
 		expect(sharedReadKey('getAccountInfo', [OWNER, { encoding: 'base64' }])).not.toBe(a);

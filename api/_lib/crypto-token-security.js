@@ -27,7 +27,7 @@ import { fetchTokenMarket } from './token-market.js';
 import { fetchPumpCoin } from './pump-bonding.js';
 import { isGraduated } from './pump-launch-feed.js';
 import { solanaRpcEndpoints, makeRotatingFetch } from './solana/connection.js';
-import { sharedRpcRead } from './solana/shared-reads.js';
+import { sharedRpcRead, MINT_ACCOUNT_SHARED_TTL_S, LARGEST_ACCOUNTS_SHARED_TTL_S } from './solana/shared-reads.js';
 
 const METADATA_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s');
 // Budget for ONE JSON-RPC read across the WHOLE failover chain, not per
@@ -39,12 +39,10 @@ const METADATA_PROGRAM = new PublicKey('metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518
 // to cover a couple of real attempts, matching the wallet-activity lane.
 const RPC_TIMEOUT_MS = 25_000;
 
-// Fleet-wide TTLs for the mint-level reads /api/crypto/holders and
-// /api/crypto/security both make with identical params (see
-// api/_lib/solana/shared-reads.js). Authorities and the top-20 holder set move
-// slowly next to a scanner that hits both routes for one mint within seconds.
-export const MINT_ACCOUNT_SHARED_TTL_S = 30;
-export const LARGEST_ACCOUNTS_SHARED_TTL_S = 30;
+// Fleet-wide TTLs for the mint-level reads shared with /api/crypto/holders and
+// /api/v1/token/security (defined beside the shared tier so every route keys
+// and ages them the same way).
+export { MINT_ACCOUNT_SHARED_TTL_S, LARGEST_ACCOUNTS_SHARED_TTL_S };
 // A Metaplex metadata PDA changes only when the update authority rewrites it.
 const METADATA_SHARED_TTL_S = 300;
 

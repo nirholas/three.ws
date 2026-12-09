@@ -404,9 +404,14 @@ cut and attribute quota spend before a lane is ever picked:
   seconds paid for the same reads once per Cloud Run instance it landed on.
   `sharedRpcRead()` keeps public, non-money reads in the shared cache (`rpcshared:v1`,
   keyed by method and params): the mint `getAccountInfo` and `getTokenLargestAccounts`
-  for 30s, the holder-owner `getMultipleAccounts` for 120s, the metadata PDA for 300s.
-  Only a live, error-free envelope is stored; a stale last-good answer is returned but
-  never republished. `/api/crypto/security` also keeps its whole verdict per mint
+  for 120s, the holder-owner `getMultipleAccounts` for 120s, the metadata PDA for 300s.
+  `/api/v1/token/security` reads the mint account and largest holders through the same
+  keys, so one live read per mint serves all three routes. The mint TTL was 30s until
+  2026-12-09, when polling bots re-checking ~60 mints every ~2 minutes (past the 60s edge
+  cache) made the two security endpoints about a fifth of all RPC spend with every paid
+  lane exhausted. Only a live, error-free envelope is stored; a stale last-good answer is
+  returned with a non-enumerable `__stale: true` but never republished, and v1 security
+  still refuses it as a live fact. `/api/crypto/security` also keeps its whole verdict per mint
   (`crypto:security:v1`): fresh for 60s, then served marked stale for up to 6h while
   every source is down. Never route a balance a settle, send or verify acts on through it.
 - **Spend accounting.** Every upstream call is counted under (caller, method, lane) in
