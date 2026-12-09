@@ -2020,7 +2020,7 @@ async function renderPhotoTab() {
 			</div>
 			${src ? `
 			<figure class="ars-photo-preview">
-				<img id="ars-photo-img" alt="The photo to rebuild" />
+				<img loading="lazy" decoding="async" id="ars-photo-img" alt="The photo to rebuild" />
 				<figcaption><span id="ars-photo-name"></span><button type="button" class="ars-photo-clear" id="ars-photo-clear">Remove</button></figcaption>
 			</figure>` : ''}
 			<form class="ars-link-form" id="ars-photo-form">

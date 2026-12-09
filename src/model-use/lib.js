@@ -391,7 +391,7 @@ export function emailSnippet({ id, title }) {
 	const name = escEmbed(title || '3D model');
 	return (
 		`<a href="${modelPageUrl(id)}" style="text-decoration:none;color:inherit">` +
-		`<img src="${modelImageUrl(id)}" width="360" alt="${name}: open in 3D" ` +
+		`<img loading="lazy" decoding="async" src="${modelImageUrl(id)}" width="360" alt="${name}: open in 3D" ` +
 		`style="display:block;width:360px;max-width:100%;border-radius:12px;border:0">` +
 		`<span style="font:13px/1.6 -apple-system,Segoe UI,sans-serif;color:#666">${name} · view in 3D on three.ws</span></a>`
 	);

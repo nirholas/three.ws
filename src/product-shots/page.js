@@ -326,7 +326,7 @@ async function runBatch() {
 			const url = dataBlobUrl(data.image.b64, data.image.mime);
 			item.dataset.state = 'done';
 			item.innerHTML =
-				`<img src="${url}" alt="${esc(row.prompt)}" />` +
+				`<img loading="lazy" decoding="async" src="${url}" alt="${esc(row.prompt)}" />` +
 				`<p>${esc(row.prompt)}</p><p>${esc(row.aspect)}, SSIM ${esc(data.fidelity.ssim)}, seed ${esc(data.seed)}</p>` +
 				`<div class="ps-set-links"><a href="${url}" download="product-shot-line-${row.line}.jpg">Preview</a></div>`;
 			done++;

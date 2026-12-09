@@ -253,7 +253,7 @@ function detailsHtml(a) {
 
 async function openAsset(a, { push = true } = {}) {
 	els.details.innerHTML = detailsHtml(a);
-	els.viewer.innerHTML = `<img src="${esc(a.files.preview)}" alt="${esc(a.name)}, rendered preview" /><span class="vstate" role="status">Loading the 3D model</span>`;
+	els.viewer.innerHTML = `<img loading="lazy" decoding="async" src="${esc(a.files.preview)}" alt="${esc(a.name)}, rendered preview" /><span class="vstate" role="status">Loading the 3D model</span>`;
 	if (!els.dialog.open) els.dialog.showModal();
 	if (push) {
 		const p = new URLSearchParams(location.search);

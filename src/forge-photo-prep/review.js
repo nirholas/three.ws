@@ -152,7 +152,7 @@ function openDialog(file, result, viewLabel, signal) {
 			</header>
 			<div class="pp-compare" data-send="${hasPrepared ? 'prepared' : 'original'}">
 				<figure class="pp-fig" data-variant="original">
-					<div class="pp-frame"><img alt="Your original photo" /></div>
+					<div class="pp-frame"><img loading="lazy" decoding="async" alt="Your original photo" /></div>
 					<figcaption>
 						<strong>Original</strong>
 						<span>${result.width} x ${result.height} · ${formatBytes(file.size)}</span>
@@ -161,7 +161,7 @@ function openDialog(file, result, viewLabel, signal) {
 				${
 					hasPrepared
 						? `<figure class="pp-fig" data-variant="prepared">
-					<div class="pp-frame pp-checker"><img alt="The prepared photo: cropped square around the subject" /></div>
+					<div class="pp-frame pp-checker"><img loading="lazy" decoding="async" alt="The prepared photo: cropped square around the subject" /></div>
 					<figcaption>
 						<strong>Prepared</strong>
 						<span>${side} x ${side} · ${formatBytes(upload.size)}</span>

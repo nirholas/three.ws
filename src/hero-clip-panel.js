@@ -277,7 +277,7 @@ export function mountHeroClip(host, source) {
 			'generating',
 			`<div class="hc-stage">
 				<div class="hc-frame hc-frame--loading">
-					${j?.poster ? `<img src="${esc(j.poster)}" alt="" decoding="async">` : ''}
+					${j?.poster ? `<img loading="lazy" decoding="async" src="${esc(j.poster)}" alt="" decoding="async">` : ''}
 				</div>
 				<p class="hc-status" role="status"><span class="hc-dot" aria-hidden="true"></span><span data-el="status">${esc(generatingStatus(s.elapsed))}</span></p>
 				<p class="hc-meta"><span data-el="clock">${clock(s.elapsed)}</span> elapsed. You can leave this page: the clip keeps rendering and this panel picks it up when you come back.</p>
@@ -326,7 +326,7 @@ export function mountHeroClip(host, source) {
 			${fb?.turntable_url
 				? `<figure class="hc-turntable">
 					<div class="hc-frame hc-frame--square hc-frame--loading" data-el="tt">
-						<img src="${esc(fb.turntable_url)}" alt="Turntable of ${esc(title)}, rendered from the model" decoding="async">
+						<img loading="lazy" decoding="async" src="${esc(fb.turntable_url)}" alt="Turntable of ${esc(title)}, rendered from the model" decoding="async">
 					</div>
 					<figcaption class="hc-status" data-el="tt-status" role="status"><span class="hc-dot" aria-hidden="true"></span>Rendering 36 frames of the turntable from this model.</figcaption>
 				</figure>`

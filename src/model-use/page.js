@@ -658,7 +658,7 @@ function renderSocial(panel) {
 				});
 				prog.hidden = true;
 				const url = objectUrl(blob);
-				out.innerHTML = `<img class="mu-preview mu-preview--square${g.transparent ? ' mu-checker' : ''}" src="${url}" width="${px}" height="${px}" alt="Animated GIF of ${esc(state.name)}" /><div class="mu-result"></div>`;
+				out.innerHTML = `<img loading="lazy" decoding="async" class="mu-preview mu-preview--square${g.transparent ? ' mu-checker' : ''}" src="${url}" width="${px}" height="${px}" alt="Animated GIF of ${esc(state.name)}" /><div class="mu-result"></div>`;
 				resultActions($('.mu-result', out), blob, `${fileBase(state.name)}-${px}.gif`);
 			} catch (err) {
 				prog.hidden = true;
@@ -767,7 +767,7 @@ function renderPhone(panel) {
 				const blob = await m.renderWallpaper(state.host, { id: state.id, width: s.width, height: s.height, backdrop: w.backdrop });
 				prog.hidden = true;
 				const portrait = s.height > s.width;
-				out.innerHTML = `<img class="mu-preview ${portrait ? 'mu-preview--phone' : 'mu-preview--wide'}" src="${objectUrl(blob)}" alt="Wallpaper of ${esc(state.name)}" /><div class="mu-result"></div><p class="mu-hint">${portrait ? 'On iPhone: save it to Photos, then Share, Use as Wallpaper. On Android: open it in Photos, then Use as, Wallpaper.' : 'Set it from your desktop settings, or right-click the downloaded file.'}</p>`;
+				out.innerHTML = `<img loading="lazy" decoding="async" class="mu-preview ${portrait ? 'mu-preview--phone' : 'mu-preview--wide'}" src="${objectUrl(blob)}" alt="Wallpaper of ${esc(state.name)}" /><div class="mu-result"></div><p class="mu-hint">${portrait ? 'On iPhone: save it to Photos, then Share, Use as Wallpaper. On Android: open it in Photos, then Use as, Wallpaper.' : 'Set it from your desktop settings, or right-click the downloaded file.'}</p>`;
 				resultActions($('.mu-result', out), blob, `${fileBase(state.name)}-wallpaper-${s.width}x${s.height}.png`);
 			} catch (err) {
 				prog.hidden = true;
@@ -796,7 +796,7 @@ function renderPhone(panel) {
 					<div class="mu-stickers">${stickers
 						.map(
 							(s, i) =>
-								`<figure class="mu-sticker mu-checker"><img src="${s.url}" width="512" height="512" alt="${esc(state.name)} sticker, ${esc(s.label)}" /><figcaption>${esc(s.label)} · ${s.ext.toUpperCase()} ${formatBytes(s.blob.size)}${s.fits ? '' : ' (over the WhatsApp limit)'}<button type="button" class="mu-btn mu-btn--sm" data-sticker="${i}">Save</button></figcaption></figure>`,
+								`<figure class="mu-sticker mu-checker"><img loading="lazy" decoding="async" src="${s.url}" width="512" height="512" alt="${esc(state.name)} sticker, ${esc(s.label)}" /><figcaption>${esc(s.label)} · ${s.ext.toUpperCase()} ${formatBytes(s.blob.size)}${s.fits ? '' : ' (over the WhatsApp limit)'}<button type="button" class="mu-btn mu-btn--sm" data-sticker="${i}">Save</button></figcaption></figure>`,
 						)
 						.join('')}</div>
 					<div class="mu-result-actions"><button type="button" class="mu-btn mu-btn--primary" id="mu-stickers-zip">Download pack (.zip)</button></div>
