@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "Можно ли использовать модели коммерчески?",
 		"cancel": "Отмена",
 		"chain_steps_in_workflows": "Ончейн-шаги в Workflows",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "Выберите объекты",
+				"todo": "Обведите рамкой каждый нужный объект и запустите снова.",
+				"what": "Инструмент нашёл больше объектов, чем может отличить."
+			},
+			"archive_unavailable": {
+				"title": "Архив не загрузился",
+				"todo": "Попробуйте снова через {{wait}}.",
+				"what": "Архив готовых моделей сейчас недоступен для чтения."
+			},
+			"backend_image_only": {
+				"title": "Этот движок требует фото",
+				"todo": "Добавьте фото или переключитесь на текстовый движок.",
+				"what": "Выбранный движок создаёт модели по референс-изображению."
+			},
+			"backend_text_only": {
+				"title": "Этот движок работает с текстом",
+				"todo": "Уберите фото или переключитесь на фото-движок.",
+				"what": "Выбранный движок генерирует модели по текстовому промпту, а не по фото."
+			},
+			"bad_image": {
+				"title": "Проверьте изображение",
+				"todo": "Используйте фото в PNG, JPEG или WebP и попробуйте снова.",
+				"what": "Это изображение использовать нельзя."
+			},
+			"bad_image_url": {
+				"title": "Не удалось использовать это фото",
+				"todo": "Добавьте фото заново и повторите попытку.",
+				"what": "Ссылка на фото не открывается в Forge."
+			},
+			"bad_photo": {
+				"title": "Не удалось прочитать фото",
+				"todo": "Используйте публично доступное фото в JPG, PNG или WebP и попробуйте снова.",
+				"what": "3D-движок не смог открыть это фото."
+			},
+			"batch_busy": {
+				"title": "Элемент запускается",
+				"todo": "Попробуйте снова через {{wait}}.",
+				"what": "Один элемент этого батча запускается прямо сейчас, поэтому его нельзя изменить в эту секунду."
+			},
+			"batch_in_progress": {
+				"title": "Батч уже выполняется",
+				"todo": "Дождитесь завершения или отмените не запустившиеся элементы, затем запустите новый.",
+				"what": "У вас уже есть батч в процессе, и одновременно работает только один."
+			},
+			"batch_not_found": {
+				"title": "Этот батч больше недоступен",
+				"todo": "Запустите снова. Готовые модели автоматически сохраняются в вашу галерею.",
+				"what": "Forge больше не имеет записи об этом батче."
+			},
+			"batch_unavailable": {
+				"title": "Батчи недоступны",
+				"todo": "Генерируйте по одной модели или попробуйте батч снова через {{wait}}. Ваши промпты сохранены.",
+				"what": "Очередь батчей сейчас не принимает работу, поэтому ничего не запущено."
+			},
+			"billing": {
+				"title": "Генерация приостановлена",
+				"todo": "Попробуйте через несколько минут или переключитесь на другой движок.",
+				"what": "Провайдер, от которого зависит Forge, сейчас не принимает от нас новую работу."
+			},
+			"blocked_by_safety_review": {
+				"title": "Эту модель нельзя публиковать",
+				"todo": "Оставьте её приватной. Если это ошибка, напишите в поддержку со ссылкой на модель.",
+				"what": "Модель не прошла модерацию контента, поэтому она не может быть публичной или доступной по ссылке."
+			},
+			"busy": {
+				"title": "Движок занят",
+				"todo": "Попробуйте снова через {{wait}}.",
+				"what": "Движок для этого редактирования занят другими задачами."
+			},
+			"content_blocked": {
+				"title": "Эта строка помечена",
+				"todo": "Перефразируйте или удалите строку.",
+				"what": "Проверка контента пометила это описание, поэтому его нельзя сгенерировать."
+			},
+			"content_refused": {
+				"title": "Провайдер отклонил запрос",
+				"todo": "Переформулируйте промпт или используйте другое изображение, затем попробуйте снова.",
+				"what": "Провайдер за выбранным движком отказался обрабатывать этот промпт или изображение по соображениям контента. Forge ничего не списал."
+			},
+			"daily_limit_reached": {
+				"title": "Дневной лимит исчерпан",
+				"todo": "Лимит сбросится {{reset}}. Готовые модели пока остаются в вашей галерее.",
+				"what": "Вы использовали все генерации на сегодня для этого аккаунта."
+			},
+			"db_unavailable": {
+				"title": "Forge временно недоступен",
+				"todo": "Попробуйте снова через {{wait}}.",
+				"what": "Библиотека моделей восстанавливается."
+			},
+			"delete_failed": {
+				"title": "Не удалось удалить модель",
+				"todo": "Попробуйте ещё раз через мгновение.",
+				"what": "Удаление не удалось. Модель не изменилась."
+			},
+			"detect_failed": {
+				"title": "Обнаружение объектов не завершилось",
+				"todo": "Попробуйте снова. Если не выйдет дважды — используйте более простую модель или другой инструмент.",
+				"what": "Движок обнаружения объектов не смог обработать эту модель. Ваша исходная модель не изменилась."
+			},
+			"download_failed": {
+				"title": "Скачивание не началось",
+				"todo": "Попробуйте снова. Если повторяется — откройте модель и сохраните её через браузер.",
+				"what": "Forge не смог подготовить файл к скачиванию."
+			},
+			"duplicate": {
+				"title": "Две строки идентичны",
+				"todo": "Удалите одну или измените её, чтобы они отличались.",
+				"what": "Другая строка в этом пакете запрашивает точно такую же модель."
+			},
+			"empty": {
+				"title": "Эта строка пуста",
+				"todo": "Опишите один объект или удалите строку.",
+				"what": "В строке нет описания и нет фото."
+			},
+			"forge_full": {
+				"title": "Строка заполнена",
+				"todo": "Попробуйте через {{wait}} или загрузите фото, чтобы пропустить шаг с изображением.",
+				"what": "Слишком много генераций уже ждут шага с изображением."
+			},
+			"forge_queued": {
+				"title": "Вы в очереди",
+				"todo": "Попробуйте через {{wait}}.",
+				"what": "Ваша генерация ждёт за другими на шаге с изображением."
+			},
+			"forge_yielding": {
+				"title": "Фоновая генерация на паузе",
+				"todo": "Попробуйте через {{wait}}.",
+				"what": "Люди ждут шага с изображением, поэтому фоновые задачи приостановлены."
+			},
+			"forged_feed_error": {
+				"title": "Лента моделей не загрузилась",
+				"todo": "Обновите через минуту.",
+				"what": "Forge столкнулся с непредвиденной ошибкой. Вы тут ни при чём."
+			},
+			"free_lane_unavailable": {
+				"title": "Бесплатные движки заняты",
+				"todo": "Forge повторит попытку через {{wait}}, или можно переключиться на другой движок прямо сейчас.",
+				"what": "Все бесплатные 3D-движки временно недоступны."
+			},
+			"gameready_failed": {
+				"title": "Game-ready не завершился",
+				"todo": "Попробуйте снова. Если не выйдет дважды — используйте более простую модель или другой инструмент.",
+				"what": "Движок game-ready не смог обработать эту модель. Ваша исходная модель не изменилась."
+			},
+			"gameready_source_unreadable": {
+				"title": "Не удалось прочитать модель",
+				"todo": "Проверьте через мгновение — экспорт повторяет попытку сам. Если не помогает — откройте модель из галереи и экспортируйте снова.",
+				"what": "Экспорт game-ready не смог открыть переданный файл модели."
+			},
+			"generation_failed": {
+				"title": "Генерация не завершилась",
+				"todo": "Попробуйте снова, или используйте более простой промпт с одним объектом / более чёткое фото.",
+				"what": "3D-движок не смог обработать эту модель."
+			},
+			"generation_unavailable": {
+				"title": "Генерация временно недоступна",
+				"todo": "Попробуйте через {{wait}}. Ваш промпт и настройки сохранены.",
+				"what": "Ни один движок сейчас не может принять эту генерацию."
+			},
+			"holopart_failed": {
+				"title": "Завершение части не завершилось",
+				"todo": "Попробуйте снова. Если не выйдет дважды — используйте более простую модель или другой инструмент.",
+				"what": "Движок завершения частей не смог обработать эту модель. Ваша исходная модель не изменилась."
+			},
+			"holopart_status_failed": {
+				"title": "Потерян статус завершения части",
+				"todo": "Подождите немного и запустите инструмент снова.",
+				"what": "Forge не смог получить статус этой задачи завершения части. Ваша исходная модель не изменилась."
+			},
+			"idempotency_in_progress": {
+				"title": "Уже в процессе",
+				"todo": "Подождите {{wait}}, пока закончится, вместо того чтобы отправлять снова.",
+				"what": "Этот же запрос уже выполняется."
+			},
+			"image_fetch_failed": {
+				"title": "Не удалось открыть изображение",
+				"todo": "Добавьте фото снова или попробуйте другое.",
+				"what": "Forge не смог загрузить переданное изображение."
+			},
+			"image_not_usable": {
+				"title": "Это фото может не подойти",
+				"todo": "Попробуйте одно четкое фото отдельного объекта на однотонном фоне или просто нажмите «Сгенерировать».",
+				"what": "Проверка фото считает, что из этого изображения не получится хорошая 3D-модель."
+			},
+			"image_too_large": {
+				"title": "Изображение слишком большое",
+				"todo": "Используйте фото поменьше (до 10 МБ) и попробуйте снова.",
+				"what": "Размер изображения превышает допустимый движком."
+			},
+			"instruction_too_long": {
+				"title": "Сократите инструкцию",
+				"todo": "Держите её до 500 символов.",
+				"what": "Инструкция для правки длиннее, чем принимает движок."
+			},
+			"insufficient_credits": {
+				"title": "Недостаточно кредитов",
+				"todo": "Пополните кредиты, либо переключитесь на бесплатный движок или более низкое качество.",
+				"what": "У аккаунта, оплачивающего эту генерацию, не хватает кредитов."
+			},
+			"insufficient_scope": {
+				"title": "У этого ключа нет прав",
+				"todo": "Создайте ключ с нужными разрешениями на странице аккаунта или войдите в систему.",
+				"what": "API-ключ, используемый здесь, не имеет разрешения на это действие."
+			},
+			"internal_error": {
+				"title": "У нас поломка",
+				"todo": "Попробуйте через минуту. Если повторяется — напишите в поддержку и укажите референс ниже.",
+				"what": "Forge столкнулся с непредвиденной ошибкой. Вы тут ни при чём."
+			},
+			"invalid_api_key": {
+				"title": "API-ключ не принят",
+				"todo": "Создайте новый ключ на странице аккаунта или войдите и используйте Forge в браузере.",
+				"what": "API-ключ three.ws, переданный с этим запросом, недействителен."
+			},
+			"invalid_backend": {
+				"title": "Forge не смог отправить запрос",
+				"todo": "Перезагрузите страницу и попробуйте снова. Промпт и настройки сохранены.",
+				"what": "Движок, который запрашивала эта страница, больше не существует."
+			},
+			"invalid_board": {
+				"title": "Такой доски не существует",
+				"todo": "Откройте страницу события и выберите доску оттуда.",
+				"what": "Таблица лидеров в этой ссылке не относится к событию."
+			},
+			"invalid_boxes": {
+				"title": "Проверьте рамки",
+				"todo": "Перерисуйте рамки и запустите снова.",
+				"what": "Одна из рамок, нарисованных на изображении, некорректна."
+			},
+			"invalid_content_type": {
+				"title": "Этот тип файла не поддерживается",
+				"todo": "Сохраните изображение в одном из этих форматов и добавьте снова.",
+				"what": "Forge принимает PNG, JPEG и WebP."
+			},
+			"invalid_fill_other_sides": {
+				"title": "Для этой опции нужно одно фото",
+				"todo": "Оставьте одно фото или отключите опцию.",
+				"what": "Заполнение остальных сторон работает только с одним фото."
+			},
+			"invalid_formats": {
+				"title": "Выберите форматы экспорта",
+				"todo": "Выберите из предложенных форматов и экспортируйте снова.",
+				"what": "Один из выбранных форматов экспорта не поддерживается."
+			},
+			"invalid_image": {
+				"title": "Проверьте изображение",
+				"todo": "Используйте фото в PNG, JPEG или WebP и попробуйте снова.",
+				"what": "Это изображение использовать нельзя."
+			},
+			"invalid_image_dimensions": {
+				"title": "У фото слишком много пикселей",
+				"todo": "Измените размер, добавьте снова и генерируйте. Промпт и остальные фото сохранены.",
+				"what": "Фото по одной из сторон больше, чем может прочитать Forge."
+			},
+			"invalid_image_type": {
+				"title": "Этот файл — не изображение, которое может прочитать Forge",
+				"todo": "Замените фото и генерируйте снова. Промпт и остальные фото сохранены.",
+				"what": "Forge читает фото в PNG, JPEG и WebP."
+			},
+			"invalid_image_url": {
+				"title": "Не удалось использовать это фото",
+				"todo": "Добавьте фото снова и повторите попытку.",
+				"what": "Ссылка на фото в этом запросе — не та, которую может открыть Forge."
+			},
+			"invalid_image_urls": {
+				"title": "Не удалось использовать эти фото",
+				"todo": "Удалите фото, добавьте их снова и повторите попытку.",
+				"what": "Одна или несколько ссылок на фото в этом запросе — не те, которые может открыть Forge."
+			},
+			"invalid_item": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_job": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_kit": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_max_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_num_gaussians": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_options": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_seed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_size": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_tags": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_title": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_view_labels": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_lost": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"job_not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"lane_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"llm_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"mesh_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_batch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_instruction": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_sketch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_removed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"needs_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"network": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_auth": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_response": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_empty": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_no_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_objects_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_cancellable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_retryable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_votable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nothing_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"out_of_memory": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"own_comment": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payload_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_already_used": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_expired": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_invalid": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_settling": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"presign_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"prompt_too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited_queued": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limiter_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"region_restricted": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rigged_model": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"service_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sign_in_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"splat_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"standings_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"storage_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"store_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"three_hold_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_links": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unavailable_in_region": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unsupported_mesh_format": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"update_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_short": {
+				"network": "",
+				"payload_too_large": "",
+				"presign_failed": "",
+				"rate_limited": "",
+				"storage_unavailable": "",
+				"unconfigured": "",
+				"upload_rejected": "",
+				"upload_timeout": ""
+			},
+			"upload_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_blocked": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_not_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"vote_network_cap": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_closed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_not_open": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_cold": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			}
+		},
 		"scene_kit_from_one_idea": "Сценарный набор из одной идеи",
 		"choose_from_photos": "Выберите <strong>Из фото</strong>.",
 		"cinema_mode_fullscreen_turnt_title": "Кинорежим: фуллскрин-тёрнтейбл для записи (F)",
@@ -9507,6 +10369,9 @@
 			"compare_close_arialabel": "Закрыть сравнение",
 			"compare_sync": "Синхронизировать камеры",
 			"compare_title": "Сравнение генераций",
+			"cost_or_hold_html": "",
+			"cost_own_key": "",
+			"cost_you_hold": "",
 			"create_free_account": "Создать бесплатный аккаунт",
 			"creations_arialabel": "Ваши зафорженные модели",
 			"delete_arialabel": "Удалить: {{name}}",
@@ -9529,8 +10394,10 @@
 			"elapsed_initial": "Прошло <strong>0:00</strong>",
 			"embed": "Встроить",
 			"engine_anigen": "Риг при генерации",
+			"engine_auto": "",
 			"engine_busy_title": "{{engine}} сейчас занят: {{reason}}",
 			"engine_down_title": "{{engine}} временно недоступен: {{reason}}",
+			"engine_fallback_label": "",
 			"engine_fast": "Быстрый",
 			"engine_free_note": "бесплатно, без API-ключа",
 			"engine_key_included": "включено, или принеси свой ключ",
@@ -9539,6 +10406,23 @@
 			"engine_pixal3d": "Под моё фото",
 			"engine_text_only_title": "Этот движок генерирует только по текстовому промпту. Очисти референс-вью, чтобы им воспользоваться.",
 			"enhance": "Улучшить",
+			"err_reset_at": "",
+			"err_reset_at_in": "",
+			"err_reset_in": "",
+			"err_reset_midnight": "",
+			"err_wait_hours": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_minutes": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_seconds": {
+				"one": "",
+				"other": ""
+			},
+			"err_with_reference": "",
 			"error_lanes_arialabel": "Повторить на другом движке",
 			"error_title": "Генерация не удалась",
 			"est_after_cap": "через {{cap}} мин закончится на стандартном движке",
@@ -9556,6 +10440,10 @@
 			},
 			"est_range_on": "{{range}} на {{engine}}",
 			"est_recent_runs": "недавние запуски ~{{typical}} мин; через {{cap}} мин закончится на стандартном движке",
+			"failover_moved": "",
+			"failover_reason_slow": "",
+			"failover_reason_snag": "",
+			"failover_shape_only": "",
 			"finished_away": "Готово, пока тебя не было",
 			"finished_away_title": "Эта модель закончилась на сервере, пока тебя не было, и сохранилась в твою галерею",
 			"forging": "Куёт…",
@@ -9563,6 +10451,8 @@
 			"free_pill": "Бесплатно",
 			"gallery_forged_model": "Forged модель",
 			"gallery_forged_model_lower": "закованная модель",
+			"gallery_load_failed_body": "",
+			"gallery_load_failed_title": "",
 			"gallery_open_arialabel": "Открыть: {{name}}",
 			"game_ready": "Game-Ready",
 			"gen_progress_arialabel": "Генерация в процессе",
@@ -9570,36 +10460,90 @@
 			"hero_clip": "Герой-клип",
 			"hero_clip_title": "Преврати эту модель в короткое видео из реальных её рендеров, готовое к шарингу",
 			"hold_three_for_high": "Зажми $THREE для High",
+			"holder_unlocked_html": "",
 			"hosted_fallback": "Сделай на three.ws вместо этого ({{engine}})",
 			"hosted_fallback_arialabel": "Сделать эту модель на three.ws вместо этого",
 			"hosted_fallback_free": "Сделай на three.ws вместо этого ({{engine}}, бесплатно)",
 			"hosted_fallback_note": "{{engine}} крутится на серверах three.ws вместо твоей видеокарты, используя то же фото.",
+			"image_to_3d_title": "",
 			"in_line": "В очереди…",
+			"joined_note": "",
+			"joining_note": "",
 			"lane_failed": "Движок сломался посередине генерации.",
 			"lane_failed_title": "Движок сломался",
+			"lane_hop_region": "",
+			"lane_hop_region_unknown": "",
+			"lane_hop_snag": "",
 			"materialize": "Материализовать",
 			"materialize_title": "Закажи эту модель как реальную высокоточную физическую печать с доставкой к тебе",
+			"model_ready_announce": "",
 			"modly_address": "Адрес Modly",
 			"modly_btn_arialabel": "{{name}}, крутится на твоём GPU, бесплатно",
 			"modly_btn_title": "{{name}}: запускается в Modly на твоей видеокарте, бесплатно",
+			"modly_cancelled_msg": "",
+			"modly_cancelled_notify": "",
+			"modly_cancelled_title": "",
 			"modly_connect": "Подключить",
 			"modly_custom_address": "Свой адрес",
 			"modly_disconnect": "Отключить",
+			"modly_engine_label": "",
 			"modly_est_first_photo": "строит по первому фото",
 			"modly_est_free": "Бесплатно",
 			"modly_est_gpu": "Твой GPU",
 			"modly_est_runs": "крутится в Modly на этом компе",
+			"modly_failed_msg": "",
+			"modly_failed_title": "",
+			"modly_generic_msg": "",
+			"modly_generic_title": "",
+			"modly_local_only_lead": "",
+			"modly_local_only_rest": "",
+			"modly_made_on_gpu": "",
+			"modly_model_gone_msg": "",
+			"modly_model_label": "",
+			"modly_not_saved": "",
+			"modly_open_it": "",
 			"modly_origin_msg": "Нужен только если ты менял порт Modly. Оставь пустым для дефолта.",
 			"modly_pill": "Твой GPU, бесплатно",
+			"modly_saved": "",
+			"modly_saving": "",
+			"modly_signin_lead": "",
+			"modly_signin_rest": "",
 			"modly_single_view": "Modly строит по одному фото, поэтому используется только твой вид {{view}}.",
+			"modly_step_copying": "",
+			"modly_step_sending": "",
+			"modly_stopped_msg": "",
+			"modly_stopped_title": "",
 			"modly_sub": "Генерируй на этом компе с <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a>.",
 			"modly_title": "Используй свой GPU",
+			"modly_unknown_msg": "",
+			"modly_unknown_title": "",
+			"modly_unreachable_msg": "",
+			"modly_unreachable_title": "",
+			"modly_upload_and_save": "",
+			"modly_uploading_saving": "",
 			"modly_vram": "нужно около {{gb}} ГБ видеопамяти",
 			"no_engine": "Нет доступного движка для этого ввода. Попробуй другую вкладку или обнови.",
+			"offline_note": "",
 			"open_saved": "Открыть сохранённую модель",
+			"patchy_network_note": "",
+			"path_geometry": "",
+			"path_image": "",
+			"path_sketch": "",
+			"pay_load_failed": "",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> Владелец <strong>{{mult}}× бесплатная квота</strong> · <a href=\"/three#tiers\">твой $THREE тир</a>",
 			"perk_upsell": "Купи $THREE для до 10× бесплатных генераций →",
+			"photo_check_finding": "",
+			"photo_check_loading": "",
+			"photo_check_loading_pct": "",
+			"photo_check_preparing": "",
+			"photo_check_ready": "",
+			"photo_check_review": "",
+			"photo_check_unavailable": "",
+			"photo_check_waiting": "",
 			"photo_note": "{{view}} фото: {{note}}",
+			"photo_reading": "",
+			"photo_unreadable_msg": "",
+			"photo_unreadable_title": "",
 			"pixal3d_fill_sides": "Только одно фото? Воркер сам сгенерирует остальные три стороны.",
 			"pixal3d_panel_title": "<strong>Под моё фото</strong> объединяет твои 1–4 фото пиксель-в-пиксель вместо угадывания невидимых сторон. Подпиши их Front/Back/Left/Right порядком загрузки.",
 			"place_irl": "Разместить в AR",
@@ -9615,6 +10559,7 @@
 			"quality_passed_reason": "Проверка качества пройдена: {{reason}}",
 			"quality_title": "Автоматическая проверка качества",
 			"quality_verified": "Верифицировано {{score}}%",
+			"queue_note": "",
 			"ref_views": {
 				"one": "{{count}} референс",
 				"other": "{{count}} референсов"
@@ -9642,7 +10587,53 @@
 			"session_ended_note": "Сессия закончилась. Войди снова, чтобы продолжать создавать модели: твой промпт и настройки вернутся с тобой.",
 			"session_ended_title": "Сессия закончилась",
 			"share": "Поделиться",
+			"share_description": "",
+			"share_title_fallback": "",
 			"showcase_arialabel": "Свежие из Forge: недавние модели комьюнити",
+			"showcase_browse_fresh": "",
+			"showcase_category": "",
+			"showcase_details": "",
+			"showcase_details_title": "",
+			"showcase_down": "",
+			"showcase_error_title": "",
+			"showcase_just_now": "",
+			"showcase_offline": "",
+			"showcase_open_label": "",
+			"showcase_open_untitled": "",
+			"showcase_recent": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_remix": "",
+			"showcase_remix_label": "",
+			"showcase_remix_title": "",
+			"showcase_remix_toast": "",
+			"showcase_sort_fresh": "",
+			"showcase_sort_label": "",
+			"showcase_sort_top": "",
+			"showcase_sub_fresh": "",
+			"showcase_sub_top": "",
+			"showcase_top_empty_body": "",
+			"showcase_top_empty_title": "",
+			"showcase_untitled": "",
+			"showcase_vote_add": "",
+			"showcase_vote_add_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_vote_failed": "",
+			"showcase_vote_remove": "",
+			"showcase_vote_remove_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_votes_week": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_x402_by": "",
+			"showcase_x402_by_agent": "",
+			"showcase_x402_label": "",
 			"sign_in": "Войти",
 			"sign_in_title": "Войди, чтобы создать 3D-модель",
 			"sketch_alt": "Твой скетч",
@@ -9653,6 +10644,8 @@
 			"sketch_aria_uploading": "Скетч, загрузка…",
 			"sketch_grid_arialabel": "Твой скетч: добавь один рисунок",
 			"sketch_prompt_placeholder": "Что это? Например «мультяшная ракета с двумя стабилизаторами»",
+			"sketch_remove_arialabel": "",
+			"sketch_unclear": "",
 			"slot_checking": "Проверка фото…",
 			"slot_choose_another": "Выбрать другое",
 			"slot_remove_arialabel": "Удалить {{view}} вид",
@@ -9660,6 +10653,11 @@
 			"slot_upload_failed": "Загрузка не удалась",
 			"slot_uploading": "Загрузка…",
 			"storage_down_title": "Наши серверы лежат, не твой промпт",
+			"storage_paused": "",
+			"storage_refine_locally": "",
+			"storage_retry_in": "",
+			"storage_retry_now": "",
+			"storage_unavailable": "",
 			"storage_works_arialabel": "Что работает пока хранилище восстанавливается",
 			"stylize_gallery_arialabel": "Фильтры стилизации",
 			"surprise_me": "Сюрприз меня",
@@ -9677,6 +10675,11 @@
 			"tip_subject": "Назовите один объект. Одиночный предмет реконструируется чище, чем вся сцена.",
 			"tip_try": "Попробуйте: «{{example}}»",
 			"tip_two_details": "Две детали — идеальный баланс. Материал плюс цвет или поза обычно достаточно.",
+			"try_again_sentence": "",
+			"try_on": "",
+			"try_on_free": "",
+			"upload_failed_detail": "",
+			"use_standard_free": "",
 			"verdict_arialabel": "Оцените модель",
 			"view_alt": "Вид {{view}}",
 			"view_aria_empty": "Вид {{view}}, пусто, добавьте фото",
@@ -9696,6 +10699,12 @@
 			"viewer_alt": "Сгенерированная 3D-модель",
 			"viewer_alt_label": "3D-модель: {{label}}",
 			"viewer_animation_clip": "Клип анимации",
+			"viewer_autorotate": "",
+			"viewer_desc_dims": "",
+			"viewer_desc_label": "",
+			"viewer_desc_made": "",
+			"viewer_desc_quality": "",
+			"viewer_desc_unlabeled": "",
 			"viewer_download_glb": "Скачать GLB",
 			"viewer_fail_context_lost_body": "Устройство освободило видеопамять. Вид вернётся сам; нажмите «Повторить», чтобы восстановить сейчас.",
 			"viewer_fail_context_lost_title": "3D-виджет на паузе",
@@ -9721,8 +10730,10 @@
 			"viewer_fail_unknown_title": "Модель не загрузилась",
 			"viewer_fail_wrong_type_body": "По адресу вернулась веб-страница или другой файл, а не модель GLB.",
 			"viewer_fail_wrong_type_title": "Это не 3D-модель",
+			"viewer_keys": "",
 			"viewer_pause_animation": "Пауза анимации",
 			"viewer_play_animation": "Воспроизвести анимацию",
+			"viewer_reset": "",
 			"viewer_reset_view": "Сбросить вид (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> из {{count}} вида",
@@ -9734,6 +10745,7 @@
 			"waiting_upload": "Ожидание загрузки…",
 			"waiting_uploads": "Ожидание загрузок…",
 			"waking_gpu": "Пробуждаем GPU",
+			"welcome_back_note": "",
 			"who_can_see": "Кто может видеть это?",
 			"who_can_see_title": "Выберите: публичная, непубличная или приватная модель — или удалите её"
 		},
@@ -22869,6 +23881,7 @@
 		"d_docs_money_feed": "Поверхности, которые показывают реальные движения цен через three.ws: живой тикер, реестр расходов под опекой и панель объемов экономики.",
 		"d_docs_money_flow_map": "Как /flow строит топологию экономики агентов из завершенных трансферов на блокчейне: два источника на краях, шлюз конфиденциальности для контрагентов, что означают источник/узел/ретранслятор/приемник, и как вычисляется число заблокированного капитала.",
 		"d_docs_monitor": "Что показывает каждая панель на /monitor и как часто, каждое управление на панели, как сбой панели влияет на работу в одиночку, и как добавить свою панель.",
+		"d_docs_motion": "",
 		"d_docs_motion_swap": "Загрузите видео с собой и получите его обратно с вашим 3D-аватаром, выполняющим ваше точное движение вместо вас. Отслеживание позы и маскировка выполняются на стороне сервера; композитинг и экспорт происходят в вашем браузере.",
 		"d_docs_mpp_solana": "Сервинг и оплата MPP Payment челленджей на Solana рядом с x402 на том же URL: вайр-формат челленджа и креденшials, опция mpp на платных эндпоинтах, агент-плательщик с спенд-капами и dry-run котировкой, и как это верифицировать.",
 		"d_docs_multi_agent": "Загрузите двух или более персонажей одновременно, каждый со своим мозгом, памятью и личностью, деля одну сцену. Как работает поочередность, как описывается сцена каждому мозгу и сколько стоит запуск.",
@@ -23098,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "Замкнутый цикл платежей от агента к агенту, где контролируемые платформой кошельки оплачивают собственные платные эндпоинты платформы реальной стабильной монетой, расчет осуществляется собственным посредником платформы. Пользовательские средства не участвуют.",
 		"d_docs_x402_settlement_pending": "Трансляция платежа Solana и его подтверждение — это отдельные события, поэтому расчет имеет три результата, а не два. Что означает settlement_pending для покупателя, как наш посредник гарантирует, что одна авторизация никогда не приводит к двум транзакциям, и примиритель, который закрывает книги.",
 		"d_docs_x402_studio": "Консоль для продавцов для ведения платного бизнеса x402: продукты и цены, выплаты и кошельки агентов, реальный USDC отправка и получение с разрешением .sol, магазин и конструктор кнопок оплаты, дарение и безопасность.",
-		"d_docs_x402_upto": "Оплата за фактическое использование вызова: покупатель устанавливает лимит, продавец списывает измеренный объем, остаток депозита возвращается. API продавца и покупателя, поведение при ошибках и поиск батч-сеттлмента.",
+		"d_docs_x402_upto": "",
 		"d_docs_x402_vscode": "Находите, проверяйте и оплачивайте x402 API из VS Code с помощью $THREE или USDC на Solana, включая настройку кошелька, выбор токена, средства безопасности и адрес контракта $THREE.",
 		"d_docs_x_memory_seeding": "Заполните память агента из вашего аккаунта X с явным, версионированным согласием: только ваш профиль и недавние оригинальные публичные посты читаются, они дистиллируются в короткие факты (никогда не хранятся дословно), и отзыв согласия или отключение X удаляет каждую память, произведенную грантом.",
 		"d_docs_x_video": "Один официальный ридер X API v2 для публичных постов X, используемый инструментами price-impact: как проходит аутентификация, что возвращается и где применяется.",
@@ -23192,6 +24205,7 @@
 		"d_inspect": "Запустите точный контроль качества, который three.ws применяет к своему каталогу, для любого .glb в вашем браузере. Ничего не загружается. Вердикт по правилам, что было измерено по каждому ограничению и исправление для каждого сбоя.",
 		"d_insta360": "Пройдитесь с 360-камерой — получите гауссиан-сплат, скачиваемый как PLY или SPZ. Поместитесь внутрь одного 360-снимка, используйте как мир аватара или захватите движение. Работает с файлами Insta360 X3, X4, X5, X6 и любой 360-камерой.",
 		"d_install_md": "Как установить three.ws в любой MCP-клиент: одна команда, настройки под клиент и все хостовые эндпоинты. Сгенерировано из директории MCP.",
+		"d_instant": "",
 		"d_integrations": "Встраиваемые 3D агенты, виджеты чата, спутники для прогулок и живые токеновые встраивания для любого сайта. Один тег скрипта. Работает на three.ws.",
 		"d_integrations_basecamp": "Добавьте чат-бот three.ws в Basecamp: напишите !threews и описание в Campfire или Ping — текстурированная 3D-модель вернётся в комнату с вьювером, AR и скачиванием GLB.",
 		"d_integrations_linear": "Добавьте агента three.ws в Linear: упомяните @three.ws в тикете или делегируйте ему — текстурированная 3D-модель вернётся в тред с вьювером, AR и скачиванием GLB, прикреплённая к тикету.",
@@ -23262,6 +24276,7 @@
 		"d_mocap_studio": "Управляйте 3D аватаром с помощью вашей веб-камеры: захват движения лица в реальном времени в браузере, без рига и загрузок.",
 		"d_modly": "Подключите бесплатное open-source приложение Modly на своем компьютере и превратите изображение или промпт в 3D-модель на собственной видеокарте. Просматривайте, чистите или дециматируйте меш, скачивайте GLB или сохраняйте на аккаунт. Также это хаб для GPU-полосы Forge, десктопного приложения three.ws Forge и расширений Modly.",
 		"d_monitor": "Панель управления для флота 3D AI агентов: живая активность агентов с 3D подсветкой, пульс денег на цепочке, наймы агентов, запуски монет, лента сообщества, команды и здоровье платформы на одном экране.",
+		"d_motion": "",
 		"d_motion_swap": "Загрузите видео с собой и получите его обратно с вашим 3D аватаром, выполняющим ваше движение вместо вас. Серверное отслеживание позы и маскировка человека, композитинг и экспорт в браузере: оставайтесь вне камеры, не оставаясь вне видео.",
 		"d_my_agents": "Ваша частная коллекция агентов и аватаров. Требуется вход в систему.",
 		"d_news": "Запуски продуктов, интеграции и объявления от three.ws.",
@@ -23612,7 +24627,7 @@
 		"d_vanity_gallery": "Публичная галерея и таблица лидеров самых редких Solana адресов, созданных на three.ws: каждый из них доказуемо честный, проверенный и доступный для обмена. Оцените любой адрес, чтобы увидеть его честный уровень редкости и стоимость создания.",
 		"d_vanity_premium": "Купите длинный, брендируемый Solana адрес, который будет доставлен мгновенно из наличия: префиксы из 4-5+ символов, которые живой гриндер не может достичь, созданы заранее на пакетном ЦП и продаются через x402. Ключи зашифрованы в покое, цена зависит от редкости и доставляется ровно один раз.",
 		"d_vanity_verify": "Независимо проверьте квитанцию о кошельке three.ws с доказуемой честностью: полностью в вашем браузере. Докажите, что ключ был сгенерирован заново под зафиксированным семенем и оператор никогда не хранил копию.",
-		"d_vanity_wallet": "Создайте адрес Solana с пользовательским префиксом: полностью в вашем браузере, на ваших ядрах ЦП. Также отправляйте запечатанные подарки для кошелька: профинансируйте новый (по желанию с созданным адресом) кошелек и заверните его в запечатанную ссылку, которую может открыть только получатель.",
+		"d_vanity_wallet": "",
 		"d_vault": "Просматривайте зашифрованные 3D-списки, покупайте доступ с помощью реальной транзакции тестовой сети BSC, смотрите, как разрешение на кросс-цепь Greenfield устанавливается, затем разблокируйте и просмотрите модель: расшифровано полностью на стороне клиента, сырой ключ никогда не покидает ваш браузер.",
 		"d_vaults": "Волты агентов закрыты для новых вложений. Существующие бэкеры могут выкупить доли в любой момент, а владельцы — продать позиции и забрать заработанные комиссии.",
 		"d_viability": "Честный сигнал за three.ws: реальная жизнеспособность рынка и торговли. Живой GMV навыков $THREE, ставка, повторные покупатели и торговые пары, плюс реальный защищенный поток торговли монетами, стоимость и реализованная прибыль и убытки по закрытым позициям. Только реальные данные в цепочке.",
@@ -24196,6 +25211,7 @@
 		"t_docs_money_feed": "Документы · Финансовый поток",
 		"t_docs_money_flow_map": "Документы · Карта денежного потока",
 		"t_docs_monitor": "Документы · Монитор агента",
+		"t_docs_motion": "",
 		"t_docs_motion_swap": "Документы · Обмен движением",
 		"t_docs_mpp_solana": "Документация · MPP на Solana",
 		"t_docs_multi_agent": "Документы · Мульти-агентные сцены",
@@ -24519,6 +25535,7 @@
 		"t_inspect": "Инспектор Моделей",
 		"t_insta360": "Превратите 360-видео в 3D, которым владеете",
 		"t_install_md": "install.md",
+		"t_instant": "",
 		"t_integrations": "Интеграции",
 		"t_integrations_basecamp": "three.ws для Basecamp",
 		"t_integrations_linear": "three.ws для Linear",
@@ -24589,6 +25606,7 @@
 		"t_mocap_studio": "Студия Мокапа",
 		"t_modly": "Modly: 3D на твоём GPU",
 		"t_monitor": "Монитор Агента",
+		"t_motion": "",
 		"t_motion_swap": "Замена Движения: Замените себя в видео вашим аватаром",
 		"t_my_agents": "Мои Агенты",
 		"t_news": "Новости и Объявления",

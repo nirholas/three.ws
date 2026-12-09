@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "क्या मैं मॉडलों का व्यावसायिक उपयोग कर सकता हूँ?",
 		"cancel": "रद्द करें",
 		"chain_steps_in_workflows": "वर्कफ़्लोज़ में चेन चरण",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "ऑब्जेक्ट चुनें",
+				"todo": "हर ऑब्जेक्ट के चारों ओर एक बॉक्स बनाएं जिसे आप चाहते हैं, फिर दोबारा चलाएं।",
+				"what": "टूल को जितने ऑब्जेक्ट मिले हैं, उन्हें अलग-अलग पहचानना संभव नहीं है।"
+			},
+			"archive_unavailable": {
+				"title": "आर्काइव लोड नहीं हुआ",
+				"todo": "{{wait}} में फिर से कोशिश करें।",
+				"what": "तैयार मॉडलों का आर्काइव अभी पढ़ा नहीं जा सका।"
+			},
+			"backend_image_only": {
+				"title": "इस इंजन को फोटो चाहिए",
+				"todo": "एक फोटो जोड़ें, या टेक्स्ट इंजन पर स्विच करें।",
+				"what": "आपने जो इंजन चुना है वह रेफरेंस इमेज से मॉडल बनाता है।"
+			},
+			"backend_text_only": {
+				"title": "यह इंजन टेक्स्ट से काम करता है",
+				"todo": "फोटो हटाएं, या फोटो इंजन पर स्विच करें।",
+				"what": "आपने जो इंजन चुना है वह टेक्स्ट प्रॉम्प्ट से मॉडल बनाता है, फोटो से नहीं।"
+			},
+			"bad_image": {
+				"title": "इमेज जांचें",
+				"todo": "PNG, JPEG या WebP फोटो इस्तेमाल करें और फिर कोशिश करें।",
+				"what": "उस इमेज का उपयोग नहीं किया जा सका।"
+			},
+			"bad_image_url": {
+				"title": "उस फोटो का उपयोग नहीं हो सका",
+				"todo": "फोटो को फिर से जोड़ें, फिर रीट्राई करें।",
+				"what": "फोटो लिंक ऐसा नहीं है जिसे Forge खोल सके।"
+			},
+			"bad_photo": {
+				"title": "वह फोटो पढ़ी नहीं जा सकी",
+				"todo": "पब्लिकली पहुंच योग्य JPG, PNG या WebP फोटो इस्तेमाल करें, फिर कोशिश करें।",
+				"what": "3D इंजन इस फोटो को खोल नहीं सका।"
+			},
+			"batch_busy": {
+				"title": "एक आइटम शुरू हो रहा है",
+				"todo": "{{wait}} में फिर से कोशिश करें।",
+				"what": "इस बैच का एक आइटम अभी शुरू हो रहा है, इसलिए इसे इस सेकंड बदला नहीं जा सकता।"
+			},
+			"batch_in_progress": {
+				"title": "एक बैच पहले से चल रहा है",
+				"todo": "इसे खत्म होने दें, या जो आइटम शुरू नहीं हुए उन्हें कैंसिल करें, फिर दूसरा शुरू करें।",
+				"what": "आपके पास पहले से एक बैच प्रगति पर है, और एक समय में केवल एक चलता है।"
+			},
+			"batch_not_found": {
+				"title": "यह बैच अब उपलब्ध नहीं है",
+				"todo": "इसे फिर से शुरू करें। तैयार मॉडल अपने आप आपकी गैलरी में सेव हो जाते हैं।",
+				"what": "Forge के पास अब इस बैच का कोई रिकॉर्ड नहीं है।"
+			},
+			"batch_unavailable": {
+				"title": "बैच अनुपलब्ध हैं",
+				"todo": "एक बार में एक मॉडल जनरेट करें, या {{wait}} में बैच को फिर से कोशिश करें। आपके प्रॉम्प्ट सेव हैं।",
+				"what": "बैच क्यू अभी काम नहीं ले रही, इसलिए कुछ भी शुरू नहीं हुआ।"
+			},
+			"billing": {
+				"title": "जनरेशन रुका हुआ है",
+				"todo": "कुछ मिनटों में फिर कोशिश करें, या दूसरा इंजन चुनें।",
+				"what": "एक प्रोवाइडर जिस पर Forge निर्भर करता है, अभी हमसे नया काम नहीं ले रहा।"
+			},
+			"blocked_by_safety_review": {
+				"title": "यह मॉडल शेयर नहीं किया जा सकता",
+				"todo": "इसे प्राइवेट रखें। अगर आपको लगता है कि यह गलती है, तो मॉडल लिंक के साथ सपोर्ट से संपर्क करें।",
+				"what": "यह मॉडल हमारे कंटेंट रिव्यू में पास नहीं हुआ, इसलिए इसे पब्लिक या लिंक द्वारा शेयर नहीं किया जा सकता।"
+			},
+			"busy": {
+				"title": "इंजन व्यस्त है",
+				"todo": "{{wait}} में फिर से कोशिश करें।",
+				"what": "इस एडिट के लिए इंजन दूसरे जॉब्स पर काम कर रहा है।"
+			},
+			"content_blocked": {
+				"title": "यह लाइन फ्लैग हुई",
+				"todo": "इसे दोबारा लिखें या लाइन हटाएं।",
+				"what": "कंटेंट चेक ने इस विवरण को फ्लैग किया, इसलिए इसे जनरेट नहीं किया जा सकता।"
+			},
+			"content_refused": {
+				"title": "प्रोवाइडर ने यह अनुरोध अस्वीकार किया",
+				"todo": "प्रॉम्प्ट को दोबारा लिखें या अलग इमेज इस्तेमाल करें, फिर कोशिश करें।",
+				"what": "आपने जो इंजन चुना उसके पीछे का प्रोवाइडर कंटेंट के आधार पर इस प्रॉम्प्ट या इमेज को अस्वीकार करता है। Forge द्वारा कुछ भी चार्ज नहीं किया गया।"
+			},
+			"daily_limit_reached": {
+				"title": "दैनिक सीमा पूरी हुई",
+				"todo": "सीमा {{reset}} रीसेट होती है। तब तक तैयार मॉडल आपकी गैलरी में रहते हैं।",
+				"what": "आपने इस अकाउंट पर आज के सभी जनरेशन उपयोग कर लिए हैं।"
+			},
+			"db_unavailable": {
+				"title": "Forge फिलहाल अनुपलब्ध है",
+				"todo": "{{wait}} में फिर से कोशिश करें।",
+				"what": "मॉडल लाइब्रेरी रिकवर हो रही है।"
+			},
+			"delete_failed": {
+				"title": "मॉडल डिलीट नहीं हो सका",
+				"todo": "थोड़ी देर में फिर कोशिश करें।",
+				"what": "डिलीट नहीं हो पाया। मॉडल में कोई बदलाव नहीं हुआ।"
+			},
+			"detect_failed": {
+				"title": "ऑब्जेक्ट डिटेक्शन पूरा नहीं हुआ",
+				"todo": "दोबारा कोशिश करें। अगर दो बार फेल हो, तो सिंपल मॉडल या दूसरा टूल आज़माएं।",
+				"what": "ऑब्जेक्ट डिटेक्शन इंजन इस मॉडल को प्रोसेस नहीं कर सका। आपका ओरिजिनल मॉडल वैसा ही है।"
+			},
+			"download_failed": {
+				"title": "डाउनलोड शुरू नहीं हुआ",
+				"todo": "दोबारा कोशिश करें। अगर बार-बार फेल हो, तो मॉडल खोलें और ब्राउज़र से सेव करें।",
+				"what": "Forge फ़ाइल को डाउनलोड के लिए तैयार नहीं कर सका।"
+			},
+			"duplicate": {
+				"title": "दो लाइनें एक जैसी हैं",
+				"todo": "एक हटा दें, या बदल दें ताकि अलग हो जाएं।",
+				"what": "इस बैच में दूसरी लाइन बिल्कुल वही मॉडल मांग रही है।"
+			},
+			"empty": {
+				"title": "यह लाइन खाली है",
+				"todo": "एक सब्जेक्ट डिस्क्राइब करें, या लाइन हटा दें।",
+				"what": "लाइन में न डिस्क्रिप्शन है न फोटो।"
+			},
+			"forge_full": {
+				"title": "लाइन फुल है",
+				"todo": "{{wait}} में दोबारा कोशिश करें, या इमेज स्टेप स्किप करने के लिए फोटो अपलोड करें।",
+				"what": "इमेज स्टेप के लिए पहले से बहुत सारी जनरेशन वेट कर रही हैं।"
+			},
+			"forge_queued": {
+				"title": "आप लाइन में हैं",
+				"todo": "{{wait}} में दोबारा कोशिश करें।",
+				"what": "आपकी जनरेशन दूसरों के पीछे इमेज स्टेप के लिए वेट कर रही है।"
+			},
+			"forge_yielding": {
+				"title": "बैकग्राउंड जनरेशन पॉज़ है",
+				"todo": "{{wait}} में दोबारा कोशिश करें।",
+				"what": "लोग इमेज स्टेप के लिए वेट कर रहे हैं, इसलिए बैकग्राउंड जॉब्स रुके हैं।"
+			},
+			"forged_feed_error": {
+				"title": "मॉडल फीड लोड नहीं हुई",
+				"todo": "एक मिनट में रीलोड करें।",
+				"what": "Forge को अनएक्सपेक्टेड एरर आया। इसमें आपकी कोई गलती नहीं।"
+			},
+			"free_lane_unavailable": {
+				"title": "फ्री इंजन बिज़ी हैं",
+				"todo": "Forge {{wait}} में रीट्राई करेगा, या आप अभी दूसरा इंजन चुन सकते हैं।",
+				"what": "हर फ्री 3D इंजन फिलहाल अनअवेलेबल है।"
+			},
+			"gameready_failed": {
+				"title": "गेम-रेडी पूरा नहीं हुआ",
+				"todo": "दोबारा कोशिश करें। अगर दो बार फेल हो, तो सिंपल मॉडल या दूसरा टूल आज़माएं।",
+				"what": "गेम-रेडी इंजन इस मॉडल को फिनिश नहीं कर सका। आपका ओरिजिनल मॉडल वैसा ही है।"
+			},
+			"gameready_source_unreadable": {
+				"title": "मॉडल पढ़ा नहीं जा सका",
+				"todo": "थोड़ी देर में चेक करें, क्योंकि एक्सपोर्ट अपने आप रीट्राई करता है। अगर फेल होता रहे, तो गैलरी से मॉडल खोलकर फिर एक्सपोर्ट करें।",
+				"what": "गेम-रेडी एक्सपोर्ट दी गई मॉडल फ़ाइल को खोल नहीं सका।"
+			},
+			"generation_failed": {
+				"title": "जनरेशन पूरी नहीं हुई",
+				"todo": "दोबारा कोशिश करें, या सिंपल सिंगल-सब्जेक्ट प्रॉम्प्ट या क्लियर फोटो आज़माएं।",
+				"what": "3D इंजन इस मॉडल को फिनिश नहीं कर सका।"
+			},
+			"generation_unavailable": {
+				"title": "जनरेशन फिलहाल अनअवेलेबल है",
+				"todo": "{{wait}} में दोबारा कोशिश करें। आपका प्रॉम्प्ट और सेटिंग्स सेव हैं।",
+				"what": "कोई इंजन अभी यह जनरेशन नहीं ले सकता।"
+			},
+			"holopart_failed": {
+				"title": "पार्ट कम्पलीशन पूरा नहीं हुआ",
+				"todo": "दोबारा कोशिश करें। अगर दो बार फेल हो, तो सिंपल मॉडल या दूसरा टूल आज़माएं।",
+				"what": "पार्ट कम्पलीशन इंजन इस मॉडल को फिनिश नहीं कर सका। आपका ओरिजिनल मॉडल वैसा ही है।"
+			},
+			"holopart_status_failed": {
+				"title": "पार्ट कम्पलीशन ट्रैक खो गया",
+				"todo": "थोड़ा वेट करें और टूल फिर चलाएं।",
+				"what": "Forge इस पार्ट कम्पलीशन जॉब का स्टेटस नहीं ले सका। आपका ओरिजिनल मॉडल वैसा ही है।"
+			},
+			"idempotency_in_progress": {
+				"title": "पहले से इस पर काम चल रहा है",
+				"todo": "इसे फिर भेजने के बजाय {{wait}} वेट करें कि यह फिनिश हो जाए।",
+				"what": "यह वही रिक्वेस्ट पहले से चल रही है।"
+			},
+			"image_fetch_failed": {
+				"title": "इमेज खोल नहीं सके",
+				"todo": "फोटो फिर से एड करें, या दूसरी आज़माएं।",
+				"what": "Forge दी गई इमेज डाउनलोड नहीं कर सका।"
+			},
+			"image_not_usable": {
+				"title": "वह फोटो शायद अच्छे से काम न करे",
+				"todo": "",
+				"what": ""
+			},
+			"image_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"instruction_too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"insufficient_credits": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"insufficient_scope": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"internal_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_api_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_backend": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_board": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_boxes": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_content_type": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_fill_other_sides": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_formats": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_dimensions": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_type": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_url": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_image_urls": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"invalid_item": {
+				"title": "बैच जांचें",
+				"todo": "उस प्रॉम्प्ट को ठीक करें या हटाएं, फिर बैच को दोबारा शुरू करें।",
+				"what": "इस बैच में एक प्रॉम्प्ट खाली है या बहुत लंबा है।"
+			},
+			"invalid_items": {
+				"title": "शुरू करने से पहले बैच ठीक करें",
+				"todo": "सूची में चिह्नित लाइनों को ठीक करें या हटाएं, फिर बैच को दोबारा शुरू करें।",
+				"what": "इस बैच में कुछ लाइनों को ठीक करने की जरूरत है, इसलिए कुछ भी शुरू नहीं किया गया।"
+			},
+			"invalid_job": {
+				"title": "यह जॉब अब उपलब्ध नहीं है",
+				"todo": "इसे दोबारा शुरू करें। तैयार मॉडल अपने आप आपकी गैलरी में सेव हो जाते हैं।",
+				"what": "Forge के पास अब इस जॉब का कोई रिकॉर्ड नहीं है, इसलिए इसे चेक या रिज्यूम नहीं किया जा सकता।"
+			},
+			"invalid_key": {
+				"title": "आपकी API की अस्वीकार कर दी गई",
+				"todo": "की जांचें, इसे दोबारा पेस्ट करें, या फ्री इंजन पर स्विच करें।",
+				"what": "प्रोवाइडर ने आपके द्वारा जोड़ी गई API की को स्वीकार नहीं किया।"
+			},
+			"invalid_kit": {
+				"title": "सीन किट जांचें",
+				"todo": "सूची में चिह्नित ऑब्जेक्ट को ठीक करें, फिर किट को दोबारा बनाएं।",
+				"what": "किट में एक ऑब्जेक्ट है जिसका कोई नाम नहीं है या जिसका साइज़ Forge नहीं बना सकता, या सीन आइडिया बहुत छोटा है।"
+			},
+			"invalid_max_objects": {
+				"title": "ऑब्जेक्ट काउंट जांचें",
+				"todo": "1 और 12 के बीच की संख्या चुनें।",
+				"what": "ढूंढने के लिए ऑब्जेक्ट्स की संख्या रेंज से बाहर है।"
+			},
+			"invalid_num_gaussians": {
+				"title": "डिटेल लेवल जांचें",
+				"todo": "सूचीबद्ध डिटेल लेवल में से एक चुनें।",
+				"what": "स्प्लैट डिटेल सेटिंग रेंज से बाहर है।"
+			},
+			"invalid_options": {
+				"title": "अपनी सेटिंग्स जांचें",
+				"todo": "एडवांस्ड सेटिंग्स रीसेट करें, या कोई दूसरा मान चुनें।",
+				"what": "एडवांस्ड सेटिंग्स में से एक का मान ऐसा है जिसे यह इंजन स्वीकार नहीं करता।"
+			},
+			"invalid_prompt": {
+				"title": "अपना प्रॉम्प्ट जांचें",
+				"todo": "एक सब्जेक्ट का वर्णन 1000 कैरेक्टर्स तक करें।",
+				"what": "प्रॉम्प्ट खाली है या इस इंजन के लिए बहुत लंबा है।"
+			},
+			"invalid_seed": {
+				"title": "सीड जांचें",
+				"todo": "कोई दूसरा सीड डालें या फील्ड खाली करें।",
+				"what": "सीड शून्य या उससे अधिक की पूर्ण संख्या होनी चाहिए।"
+			},
+			"invalid_size": {
+				"title": "वह फ़ाइल बहुत बड़ी है",
+				"todo": "8 MB से कम की फोटो इस्तेमाल करें और उसे दोबारा जोड़ें।",
+				"what": "फोटो Forge की सीमा से बड़ी है।"
+			},
+			"invalid_tags": {
+				"title": "टैग्स जांचें",
+				"todo": "अक्षरों, संख्याओं और डैश वाले छोटे टैग्स इस्तेमाल करें।",
+				"what": "टैग्स में से एक बहुत लंबा है या उन कैरेक्टर्स का उपयोग करता है जिन्हें Forge अनुमति नहीं देता।"
+			},
+			"invalid_title": {
+				"title": "नाम जांचें",
+				"todo": "नाम छोटा करें, या इसे खाली छोड़ दें ताकि मॉडल का नाम फिर से उसके प्रॉम्प्ट पर आधारित हो।",
+				"what": "मॉडल का नाम अधिकतम 120 कैरेक्टर्स का हो सकता है।"
+			},
+			"invalid_view_labels": {
+				"title": "फोटो एंगल्स जांचें",
+				"todo": "प्रति फोटो एक एंगल सेट करें, या लेबल्स हटा दें।",
+				"what": "एंगल लेबल्स जोड़ी गई फोटोज से मेल नहीं खाते।"
+			},
+			"job_lost": {
+				"title": "सीन जॉब खो गया",
+				"todo": "इसे दोबारा शुरू करें।",
+				"what": "सीन जॉब तब खो गया जब उसका GPU रीस्टार्ट हुआ। आपका अलाउंस इस्तेमाल नहीं हुआ।"
+			},
+			"job_not_found": {
+				"title": "यह रिजल्ट अब स्टोर नहीं है",
+				"todo": "इसे दोबारा शुरू करें। तैयार मॉडल अपने आप आपकी गैलरी में सेव हो जाते हैं।",
+				"what": "Forge के पास अब यह ऑप्टिमाइज़्ड मॉडल नहीं है।"
+			},
+			"lane_offline": {
+				"title": "यह इंजन ऑफलाइन है",
+				"todo": "दूसरे इंजन पर स्विच करें। आपकी फोटोज और सेटिंग्स रखी गई हैं।",
+				"what": "आपने जो इंजन चुना उस तक पहुंचा नहीं जा सकता, और रीट्राई करने से वह वापस नहीं आएगा।"
+			},
+			"lane_unavailable": {
+				"title": "यह इंजन अनुपलब्ध है",
+				"todo": "दूसरे इंजन पर स्विच करें, या {{wait}} में फिर से कोशिश करें।",
+				"what": "आपने जो इंजन चुना वह अभी नए जॉब नहीं ले सकता।"
+			},
+			"llm_failed": {
+				"title": "प्रॉम्प्ट सहायता पूरी नहीं हुई",
+				"todo": "फिर से कोशिश करें, या अपने प्रॉम्प्ट को जैसा लिखा है वैसा ही जेनरेट करें।",
+				"what": "राइटिंग असिस्टेंट इस प्रॉम्प्ट को बेहतर नहीं बना सका।"
+			},
+			"llm_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"mesh_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_batch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_instruction": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"missing_sketch": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_removed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"model_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"motion_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"needs_key": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"network": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_auth": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_bad_response": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_empty": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_no_artifact": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nim_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_objects_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"no_prompt": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_cancellable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_retryable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"not_votable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"nothing_found": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"out_of_memory": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"own_comment": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payload_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_already_used": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_expired": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_invalid": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"payment_settling": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"presign_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"prompt_too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_busy": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"provider_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limited_queued": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rate_limiter_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"region_restricted": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rembg_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"remesh_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_offline": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rig_unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"rigged_model": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sam3d_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"segment_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"service_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"sign_in_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"splat_worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"standings_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"storage_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"store_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"stylize_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"three_hold_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_links": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unavailable_in_region": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unsupported_mesh_format": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"update_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_short": {
+				"network": "",
+				"payload_too_large": "",
+				"presign_failed": "",
+				"rate_limited": "",
+				"storage_unavailable": "",
+				"unconfigured": "",
+				"upload_rejected": "",
+				"upload_timeout": ""
+			},
+			"upload_timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_blocked": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_not_image": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_too_large": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"url_unreachable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"vote_network_cap": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_closed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"voting_not_open": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_cold": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"worker_unavailable": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			}
+		},
 		"scene_kit_from_one_idea": "एक आइडिया से सीन किट",
 		"choose_from_photos": "<strong>फोटो से</strong> चुनें।",
 		"cinema_mode_fullscreen_turnt_title": "सिनेमा मोड: रिकॉर्डिंग के लिए फुलस्क्रीन टर्नटेबल (F)",
@@ -9507,6 +10369,9 @@
 			"compare_close_arialabel": "तुलना बंद करें",
 			"compare_sync": "कैमरा सिंक करें",
 			"compare_title": "जेनरेशन की तुलना करें",
+			"cost_or_hold_html": "",
+			"cost_own_key": "",
+			"cost_you_hold": "",
 			"create_free_account": "फ्री अकाउंट बनाएं",
 			"creations_arialabel": "आपके फोर्ज्ड मॉडल्स",
 			"delete_arialabel": "डिलीट करें: {{name}}",
@@ -9529,8 +10394,10 @@
 			"elapsed_initial": "बीता समय <strong>0:00</strong>",
 			"embed": "एम्बेड करें",
 			"engine_anigen": "जनरेट पर रिग करें",
+			"engine_auto": "",
 			"engine_busy_title": "{{engine}} अभी व्यस्त है: {{reason}}",
 			"engine_down_title": "{{engine}} फ़िलहाल अनुपलब्ध है: {{reason}}",
+			"engine_fallback_label": "",
 			"engine_fast": "तेज़",
 			"engine_free_note": "मुफ़्त, कोई API की नहीं",
 			"engine_key_included": "शामिल है, या अपनी की लाएँ",
@@ -9539,6 +10406,23 @@
 			"engine_pixal3d": "मेरी फ़ोटो से मिलाएँ",
 			"engine_text_only_title": "यह इंजन केवल टेक्स्ट प्रॉम्प्ट से जनरेट करता है। रेफरेंस व्यू क्लियर करके इस्तेमाल करें।",
 			"enhance": "बेहतर बनाएँ",
+			"err_reset_at": "",
+			"err_reset_at_in": "",
+			"err_reset_in": "",
+			"err_reset_midnight": "",
+			"err_wait_hours": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_minutes": {
+				"one": "",
+				"other": ""
+			},
+			"err_wait_seconds": {
+				"one": "",
+				"other": ""
+			},
+			"err_with_reference": "",
 			"error_lanes_arialabel": "दूसरे इंजन पर रीट्राई करें",
 			"error_title": "जनरेशन फ़ेल",
 			"est_after_cap": "{{cap}} मिनट बाद यह स्टैंडर्ड इंजन पर पूरा होता है",
@@ -9556,6 +10440,10 @@
 			},
 			"est_range_on": "{{engine}} पर {{range}}",
 			"est_recent_runs": "हाल के रन ~{{typical}} मिनट लगे; {{cap}} मिनट बाद स्टैंडर्ड इंजन पर पूरा होता है",
+			"failover_moved": "",
+			"failover_reason_slow": "",
+			"failover_reason_snag": "",
+			"failover_shape_only": "",
 			"finished_away": "आपके दूर रहने पर पूरा हुआ",
 			"finished_away_title": "यह मॉडल सर्वर पर आपके दूर रहने के दौरान पूरा हुआ और आपकी गैलरी में सेव हो गया",
 			"forging": "फोर्जिंग…",
@@ -9563,6 +10451,8 @@
 			"free_pill": "मुफ़्त",
 			"gallery_forged_model": "Forged मॉडल",
 			"gallery_forged_model_lower": "फोर्ज्ड मॉडल",
+			"gallery_load_failed_body": "",
+			"gallery_load_failed_title": "",
 			"gallery_open_arialabel": "खोलें: {{name}}",
 			"game_ready": "गेम-रेडी",
 			"gen_progress_arialabel": "जनरेशन जारी है",
@@ -9570,36 +10460,90 @@
 			"hero_clip": "हीरो क्लिप",
 			"hero_clip_title": "इस मॉडल को एक छोटे वीडियो में बदलें जो इसके असल रेंडर से बना हो, शेयर करने के लिए तैयार",
 			"hold_three_for_high": "हाई के लिए $THREE दबाए रखें",
+			"holder_unlocked_html": "",
 			"hosted_fallback": "इसे three.ws पर बनाएँ ({{engine}})",
 			"hosted_fallback_arialabel": "इस मॉडल को three.ws पर बनाएँ",
 			"hosted_fallback_free": "इसे three.ws पर बनाएँ ({{engine}}, मुफ़्त)",
 			"hosted_fallback_note": "{{engine}} आपके ग्राफ़िक्स कार्ड के बजाय three.ws सर्वर पर चलता है, उसी फ़ोटो का इस्तेमाल करके।",
+			"image_to_3d_title": "",
 			"in_line": "लाइन में…",
+			"joined_note": "",
+			"joining_note": "",
 			"lane_failed": "वह इंजन जनरेशन के बीच में अटक गया।",
 			"lane_failed_title": "इंजन अटक गया",
+			"lane_hop_region": "",
+			"lane_hop_region_unknown": "",
+			"lane_hop_snag": "",
 			"materialize": "मटीरियलाइज़ करें",
 			"materialize_title": "इस मॉडल को असल, हाई-प्रिसिजन फ़िजिकल प्रिंट के तौर पर ऑर्डर करें, आप तक शिप किया जाएगा",
+			"model_ready_announce": "",
 			"modly_address": "मॉडली एड्रेस",
 			"modly_btn_arialabel": "{{name}}, आपके GPU पर चलता है, मुफ़्त",
 			"modly_btn_title": "{{name}}: मॉडली में आपके अपने ग्राफ़िक्स कार्ड पर चलता है, मुफ़्त",
+			"modly_cancelled_msg": "",
+			"modly_cancelled_notify": "",
+			"modly_cancelled_title": "",
 			"modly_connect": "कनेक्ट करें",
 			"modly_custom_address": "कस्टम एड्रेस",
 			"modly_disconnect": "डिस्कनेक्ट करें",
+			"modly_engine_label": "",
 			"modly_est_first_photo": "आपकी पहली फ़ोटो से बनाता है",
 			"modly_est_free": "मुफ़्त",
 			"modly_est_gpu": "आपका GPU",
 			"modly_est_runs": "मॉडली में इस कंप्यूटर पर चलता है",
+			"modly_failed_msg": "",
+			"modly_failed_title": "",
+			"modly_generic_msg": "",
+			"modly_generic_title": "",
+			"modly_local_only_lead": "",
+			"modly_local_only_rest": "",
+			"modly_made_on_gpu": "",
+			"modly_model_gone_msg": "",
+			"modly_model_label": "",
+			"modly_not_saved": "",
+			"modly_open_it": "",
 			"modly_origin_msg": "तभी ज़रूरी जब आपने मॉडली का पोर्ट बदला हो। डिफ़ॉल्ट के लिए खाली छोड़ें।",
 			"modly_pill": "आपका GPU, मुफ़्त",
+			"modly_saved": "",
+			"modly_saving": "",
+			"modly_signin_lead": "",
+			"modly_signin_rest": "",
 			"modly_single_view": "मॉडली सिंगल फ़ोटो से बनाता है, इसलिए केवल आपका {{view}} व्यू इस्तेमाल होता है।",
+			"modly_step_copying": "",
+			"modly_step_sending": "",
+			"modly_stopped_msg": "",
+			"modly_stopped_title": "",
 			"modly_sub": "<a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">मॉडली</a> के साथ इस कंप्यूटर पर जनरेट करें।",
 			"modly_title": "अपना GPU इस्तेमाल करें",
+			"modly_unknown_msg": "",
+			"modly_unknown_title": "",
+			"modly_unreachable_msg": "",
+			"modly_unreachable_title": "",
+			"modly_upload_and_save": "",
+			"modly_uploading_saving": "",
 			"modly_vram": "करीब {{gb}} GB ग्राफ़िक्स मेमोरी चाहिए",
 			"no_engine": "इस इनपुट के लिए अभी कोई इंजन उपलब्ध नहीं। दूसरा टैब आज़माएँ या रीफ्रेश करें।",
+			"offline_note": "",
 			"open_saved": "सेव्ड मॉडल खोलें",
+			"patchy_network_note": "",
+			"path_geometry": "",
+			"path_image": "",
+			"path_sketch": "",
+			"pay_load_failed": "",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> होल्डर पर्क: <strong>{{mult}}× फ्री कोटा</strong> · <a href=\"/three#tiers\">आपका $THREE टियर</a>",
 			"perk_upsell": "$THREE होल्ड करें 10× तक फ्री जनरेशन के लिए →",
+			"photo_check_finding": "",
+			"photo_check_loading": "",
+			"photo_check_loading_pct": "",
+			"photo_check_preparing": "",
+			"photo_check_ready": "",
+			"photo_check_review": "",
+			"photo_check_unavailable": "",
+			"photo_check_waiting": "",
 			"photo_note": "{{view}} फोटो: {{note}}",
+			"photo_reading": "",
+			"photo_unreadable_msg": "",
+			"photo_unreadable_title": "",
 			"pixal3d_fill_sides": "सिर्फ एक फोटो? वर्कर को बाकी तीन साइड सिंथेसाइज़ करने दें।",
 			"pixal3d_panel_title": "<strong>मेरी फोटो से मैच करें</strong> आपके 1-4 फोटो को पिक्सेल-अलाइन्ड फ्यूज़ करता है, अनदेखे साइड का अंदाज़ा लगाने के बजाय। ड्रॉप ऑर्डर से उन्हें फ्रंट/बैक/लेफ्ट/राइट लेबल करें।",
 			"place_irl": "IRL में रखें",
@@ -9615,6 +10559,7 @@
 			"quality_passed_reason": "क्वालिटी चेक पास: {{reason}}",
 			"quality_title": "ऑटोमेटेड क्वालिटी चेक",
 			"quality_verified": "वेरिफाइड {{score}}%",
+			"queue_note": "",
 			"ref_views": {
 				"one": "{{count}} रेफरेंस व्यू",
 				"other": "{{count}} रेफरेंस व्यू"
@@ -9642,7 +10587,53 @@
 			"session_ended_note": "आपका सेशन खत्म हो गया। मॉडल बनाते रहने के लिए फिर से साइन इन करें: आपका प्रॉम्प्ट और सेटिंग्स आपके साथ वापस आ जाएंगे।",
 			"session_ended_title": "आपका सेशन खत्म हो गया",
 			"share": "शेयर करें",
+			"share_description": "",
+			"share_title_fallback": "",
 			"showcase_arialabel": "Forge से ताज़ा: हाल के कम्युनिटी मॉडल",
+			"showcase_browse_fresh": "",
+			"showcase_category": "",
+			"showcase_details": "",
+			"showcase_details_title": "",
+			"showcase_down": "",
+			"showcase_error_title": "",
+			"showcase_just_now": "",
+			"showcase_offline": "",
+			"showcase_open_label": "",
+			"showcase_open_untitled": "",
+			"showcase_recent": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_remix": "",
+			"showcase_remix_label": "",
+			"showcase_remix_title": "",
+			"showcase_remix_toast": "",
+			"showcase_sort_fresh": "",
+			"showcase_sort_label": "",
+			"showcase_sort_top": "",
+			"showcase_sub_fresh": "",
+			"showcase_sub_top": "",
+			"showcase_top_empty_body": "",
+			"showcase_top_empty_title": "",
+			"showcase_untitled": "",
+			"showcase_vote_add": "",
+			"showcase_vote_add_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_vote_failed": "",
+			"showcase_vote_remove": "",
+			"showcase_vote_remove_label": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_votes_week": {
+				"one": "",
+				"other": ""
+			},
+			"showcase_x402_by": "",
+			"showcase_x402_by_agent": "",
+			"showcase_x402_label": "",
 			"sign_in": "साइन इन करें",
 			"sign_in_title": "3D मॉडल बनाने के लिए साइन इन करें",
 			"sketch_alt": "आपका स्केच",
@@ -9653,6 +10644,8 @@
 			"sketch_aria_uploading": "स्केच, अपलोड हो रहा है",
 			"sketch_grid_arialabel": "आपका स्केच: एक ड्रॉइंग जोड़ें",
 			"sketch_prompt_placeholder": "यह क्या है? उदा. \"दो टेल फिन वाला कार्टून रॉकेट\"",
+			"sketch_remove_arialabel": "",
+			"sketch_unclear": "",
 			"slot_checking": "फोटो चेक हो रहा है…",
 			"slot_choose_another": "दूसरा चुनें",
 			"slot_remove_arialabel": "{{view}} व्यू हटाएं",
@@ -9660,6 +10653,11 @@
 			"slot_upload_failed": "अपलोड फेल",
 			"slot_uploading": "अपलोड हो रहा है…",
 			"storage_down_title": "हमारा स्टोरेज डाउन है, आपका प्रॉम्प्ट नहीं",
+			"storage_paused": "",
+			"storage_refine_locally": "",
+			"storage_retry_in": "",
+			"storage_retry_now": "",
+			"storage_unavailable": "",
 			"storage_works_arialabel": "स्टोरेज रिकवर होने तक क्या काम करता है",
 			"stylize_gallery_arialabel": "स्टाइलाइज़ेशन फिल्टर",
 			"surprise_me": "सरप्राइज़ मी",
@@ -9677,6 +10675,11 @@
 			"tip_subject": "एक सब्जेक्ट नाम दें। एक सिंगल ऑब्जेक्ट पूरे सीन से कहीं क्लीन रीकंस्ट्रक्ट होता है।",
 			"tip_try": "आज़माएं: “{{example}}”",
 			"tip_two_details": "दो डिटेल्स स्वीट स्पॉट हैं। एक मटीरियल प्लस एक कलर या पोज़ आमतौर पर काम कर देता है।",
+			"try_again_sentence": "",
+			"try_on": "",
+			"try_on_free": "",
+			"upload_failed_detail": "",
+			"use_standard_free": "",
 			"verdict_arialabel": "इस मॉडल को रेट करें",
 			"view_alt": "{{view}} व्यू",
 			"view_aria_empty": "{{view}} व्यू, खाली, फोटो जोड़ें",
@@ -9696,6 +10699,12 @@
 			"viewer_alt": "जेनरेटेड 3D मॉडल",
 			"viewer_alt_label": "3D मॉडल: {{label}}",
 			"viewer_animation_clip": "एनिमेशन क्लिप",
+			"viewer_autorotate": "",
+			"viewer_desc_dims": "",
+			"viewer_desc_label": "",
+			"viewer_desc_made": "",
+			"viewer_desc_quality": "",
+			"viewer_desc_unlabeled": "",
 			"viewer_download_glb": "GLB डाउनलोड करें",
 			"viewer_fail_context_lost_body": "आपके डिवाइस ने ग्राफिक्स मेमोरी रिक्लेम कर ली। व्यू अपने आप वापस आ जाता है; अभी वापस लाने के लिए रीट्राई करें।",
 			"viewer_fail_context_lost_title": "3D व्यू पॉज़ हो गया",
@@ -9721,8 +10730,10 @@
 			"viewer_fail_unknown_title": "मॉडल लोड फेल",
 			"viewer_fail_wrong_type_body": "एड्रेस ने GLB मॉडल के बजाय वेब पेज या दूसरी तरह की फाइल लौटाई।",
 			"viewer_fail_wrong_type_title": "यह फाइल 3D मॉडल नहीं है",
+			"viewer_keys": "",
 			"viewer_pause_animation": "एनिमेशन पॉज़ करें",
 			"viewer_play_animation": "एनिमेशन प्ले करें",
+			"viewer_reset": "",
 			"viewer_reset_view": "व्यू रीसेट करें (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> / {{count}} व्यू",
@@ -9734,6 +10745,7 @@
 			"waiting_upload": "अपलोड का इंतज़ार…",
 			"waiting_uploads": "अपलोड्स का इंतज़ार…",
 			"waking_gpu": "GPU वेक अप हो रहा है",
+			"welcome_back_note": "",
 			"who_can_see": "इसे कौन देख सकता है?",
 			"who_can_see_title": "चुनें कि यह मॉडल पब्लिक, अनलिस्टेड, या प्राइवेट है, या इसे डिलीट करें"
 		},
@@ -22869,6 +23881,7 @@
 		"d_docs_money_feed": "three.ws के माध्यम से वास्तविक मूल्य को दिखाने वाली सतहें: लाइव टिकर, कस्टडी-खर्च लेजर, और अर्थव्यवस्था वॉल्यूम डैशबोर्ड।",
 		"d_docs_money_flow_map": "/flow कैसे एजेंट अर्थव्यवस्था की टोपोलॉजी का निर्माण करता है निपटाए गए ऑन-चेन ट्रांसफर से: दो एज स्रोत, काउंटरपार्टी पर गोपनीयता गेट, स्रोत/हब/रिले/सिंक का क्या अर्थ है, और अटके हुए पूंजी संख्या की गणना कैसे की जाती है।",
 		"d_docs_monitor": "/monitor पर प्रत्येक पैनल क्या पढ़ता है और कितनी बार, बोर्ड पर प्रत्येक नियंत्रण, कैसे एक विफल पैनल अकेले खराब होता है, और कैसे अपने स्वयं के पैनल को जोड़ा जाता है।",
+		"d_docs_motion": "",
 		"d_docs_motion_swap": "अपने वीडियो को अपलोड करें और इसे अपने 3D अवतार के साथ वापस प्राप्त करें जो आपकी सटीक गति का प्रदर्शन करता है। पोज़ ट्रैकिंग और मास्किंग सर्वर-साइड चलती है; कंपोजिटिंग और निर्यात आपके ब्राउज़र में होती है।",
 		"d_docs_mpp_solana": "एक ही URL पर x402 के बगल में Solana पर MPP पेमेंट चैलेंज सर्वे करें और पे करें: चैलेंज और क्रेडेंशियल वायर फॉर्मेट, पेड एंडपॉइंट्स पर mpp ऑप्शन, स्पेंडिंग कैप्स और ड्राई-रन कोट के साथ एजेंट पेयर, और इसे कैसे वेरिफाई करें।",
 		"d_docs_multi_agent": "एक बार में दो या अधिक पात्रों को लोड करें, प्रत्येक के पास अपना खुद का मस्तिष्क, मेमोरी, और व्यक्तित्व हो, एक मंच साझा करते हुए। टर्न-टेकिंग कैसे काम करता है, प्रत्येक मस्तिष्क को दृश्य का विवरण कैसे दिया जाता है, और इसे चलाने की लागत क्या है।",
@@ -23098,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "एक आत्म-contained एजेंट-से-एजेंट भुगतान लूप जहाँ प्लेटफॉर्म-नियंत्रित वॉलेट प्लेटफॉर्म के अपने भुगतान किए गए एंडपॉइंट्स को वास्तविक स्थिरकॉइन में भुगतान करते हैं, जिसे प्लेटफॉर्म के अपने फासिलिटेटर द्वारा निपटाया जाता है। इसमें उपयोगकर्ता के फंड शामिल नहीं हैं।",
 		"d_docs_x402_settlement_pending": "Solana भुगतान का प्रसारण और इसकी पुष्टि अलग-अलग घटनाएँ हैं, इसलिए एक निपटान के तीन परिणाम होते हैं, दो नहीं। एक खरीदार के लिए settlement_pending का क्या मतलब है, हमारे फासिलिटेटर कैसे सुनिश्चित करते हैं कि एक प्राधिकरण कभी दो लेनदेन उत्पन्न नहीं करता, और वह समायोजक जो किताबें बंद करता है।",
 		"d_docs_x402_studio": "भुगतान किए गए x402 व्यवसाय चलाने के लिए व्यापारी कंसोल: उत्पाद और मूल्य निर्धारण, भुगतान और एजेंट वॉलेट, वास्तविक USDC भेजना और प्राप्त करना .sol समाधान के साथ, एक स्टोरफ्रंट और भुगतान-बटन बिल्डर, दान, और सुरक्षा।",
-		"d_docs_x402_upto": "कॉल ने जितना यूज़ किया उतना ही पे करें: खरीदार एक कैप ऑथराइज़ करता है, सेलर मापा गया चार्ज सेटल करता है और बाकी डिपॉजिट रिफंड हो जाता है। सेलर और खरीदार API, फेल्योर बिहेवियर, और बैच-सेटलमेंट फाइंडिंग।",
+		"d_docs_x402_upto": "",
 		"d_docs_x402_vscode": "VS Code से x402 APIs खोजें, निरीक्षण करें, और भुगतान करें $THREE या USDC पर Solana के साथ, जिसमें वॉलेट सेटअप, टोकन चयन, सुरक्षा नियंत्रण, और $THREE अनुबंध पता शामिल है।",
 		"d_docs_x_memory_seeding": "एक एजेंट की मेमोरी को आपके X खाते से स्पष्ट, संस्करणित सहमति के पीछे सीड करें: केवल आपकी प्रोफ़ाइल और हाल की मूल सार्वजनिक पोस्ट पढ़ी जाती हैं, उन्हें संक्षिप्त तथ्यों में संक्षिप्त किया जाता है (कभी भी शाब्दिक रूप से संग्रहीत नहीं किया जाता), और सहमति को रद्द करने या X को डिस्कनेक्ट करने पर उस सहमति से उत्पन्न हर मेमोरी हटा दी जाती है।",
 		"d_docs_x_video": "सार्वजनिक X पोस्ट के लिए एक आधिकारिक X API v2 रीडर, प्राइस-इम्पैक्ट टूल्स द्वारा साझा: यह कैसे प्रमाणित होता है, क्या लौटाता है, और कहाँ उपयोग होता है।",
@@ -23192,6 +24205,7 @@
 		"d_inspect": "अपने ब्राउज़र में किसी भी .glb के खिलाफ three.ws द्वारा लागू की गई सटीक गुणवत्ता गेट चलाएँ। कुछ भी अपलोड नहीं किया गया। प्रति-नियम निर्णय, जो प्रत्येक सीमा के खिलाफ मापा गया था, और प्रत्येक विफलता के लिए समाधान।",
 		"d_insta360": "360 कैमरे के साथ घूमें और एक गौसियन स्प्लैट पाएं जिसे आप PLY या SPZ के रूप में डाउनलोड कर सकते हैं। एक 360 फोटो के अंदर कदम रखें, इसे अपने अवतार की दुनिया के रूप में उपयोग करें, या मोशन कैप्चर करें। Insta360 X3, X4, X5 और X6 फाइलों, और किसी भी 360 कैमरे के साथ काम करता है।",
 		"d_install_md": "किसी भी MCP क्लाइंट में three.ws इंस्टॉल करने का तरीका: एक कमांड, प्रति-क्लाइंट सेटिंग्स, और हर होस्टेड एंडपॉइंट। MCP डायरेक्टरी से जनरेटेड।",
+		"d_instant": "",
 		"d_integrations": "किसी भी साइट के लिए ड्रॉप-इन 3D एजेंट, चैट विजेट, वॉक साथियों, और लाइव टोकन एम्बेड करें। एक स्क्रिप्ट टैग। three.ws द्वारा संचालित।",
 		"d_integrations_basecamp": "Basecamp में three.ws चैटबॉट जोड़ें: कैंपफायर या पिंग में !threews और एक विवरण टाइप करें और एक टेक्सचर्ड 3D मॉडल व्यूअर, AR और GLB डाउनलोड के साथ कमरे में वापस आ जाता है।",
 		"d_integrations_linear": "Linear में three.ws एजेंट जोड़ें: किसी इश्यू पर @three.ws मेंशन करें या इसे डेलीगेट करें, और एक टेक्सचर्ड 3D मॉडल व्यूअर, AR और GLB डाउनलोड के साथ थ्रेड में वापस आ जाता है, इश्यू से अटैच्ड।",
@@ -23262,6 +24276,7 @@
 		"d_mocap_studio": "अपने वेबकैम के साथ एक 3D अवतार को चलाएं: ब्राउज़र में वास्तविक समय का चेहरे का मोशन कैप्चर, बिना रिग और बिना डाउनलोड।",
 		"d_modly": "अपने कंप्यूटर पर फ्री, ओपन-सोर्स Modly ऐप कनेक्ट करें और एक इमेज या प्रॉम्प्ट को अपने ग्राफिक्स कार्ड पर 3D मॉडल में बदलें। इसे प्रीव्यू करें, मेश को रिपेयर या डेसिमेट करें, GLB डाउनलोड करें या इसे अपने अकाउंट में सेव करें। साथ ही Forge GPU लेन, three.ws Forge डेस्कटॉप ऐप और Modly एक्सटेंशन का हब।",
 		"d_monitor": "3D AI एजेंट बेड़े के लिए ऑप्स-रूम डैशबोर्ड: 3D स्पॉटलाइट के साथ लाइव एजेंट गतिविधि, ऑन-चेन मनी पल्स, एजेंट-से-एजेंट हायर, सिक्का लॉन्च, समुदाय फोर्ज फीड, क्रू और प्लेटफॉर्म स्वास्थ्य एक स्क्रीन पर।",
+		"d_motion": "",
 		"d_motion_swap": "एक वीडियो अपलोड करें और इसे वापस प्राप्त करें जिसमें आपका 3D अवतार आपकी गति को आपके बजाय प्रदर्शन कर रहा है। सर्वर-साइड पोज़ ट्रैकिंग और व्यक्ति मास्किंग, ब्राउज़र-साइड कंपोज़िटिंग और निर्यात: बिना कैमरे के वीडियो से बाहर रहें।",
 		"d_my_agents": "आपका एजेंटों और अवतारों का निजी संग्रह। साइन-इन की आवश्यकता है।",
 		"d_news": "three.ws से उत्पाद लॉन्च, एकीकरण, और घोषणाएँ।",
@@ -23612,7 +24627,7 @@
 		"d_vanity_gallery": "three.ws पर पीसे गए सबसे दुर्लभ Solana वैनिटी पते का एक सार्वजनिक गैलरी और लीडरबोर्ड: प्रत्येक प्रमाणित-निष्पक्ष, सत्यापित, और साझा करने योग्य। किसी भी पते का मूल्यांकन करें ताकि इसकी ईमानदार दुर्लभता स्तर और पीसने की लागत देख सकें।",
 		"d_vanity_premium": "एक लंबा, ब्रांड योग्य Solana वैनिटी पता तुरंत स्टॉक से खरीदें: 4-5+ वर्णों के उपसर्ग जो लाइव ग्राइंडर नहीं पहुंच सकता, पहले से बैच CPU पर पीसा गया और x402 के माध्यम से बेचा गया। कुंजी को विश्राम पर एन्क्रिप्ट किया गया है, दुर्लभता के अनुसार मूल्य निर्धारण किया गया है, और एक बार में सटीक रूप से वितरित किया गया है।",
 		"d_vanity_verify": "एक three.ws प्रमाणित-निष्पक्ष वैनिटी वॉलेट रसीद को स्वतंत्र रूप से सत्यापित करें: पूरी तरह से आपके ब्राउज़र में। साबित करें कि कुंजी एक प्रतिबद्ध बीज के तहत ताजा उत्पन्न की गई थी और ऑपरेटर ने कभी भी एक प्रति नहीं रखी।",
-		"d_vanity_wallet": "एक कस्टम उपसर्ग के साथ Solana पता पीसें: पूरी तरह से आपके ब्राउज़र में, आपके CPU कोर के पार। सील किए गए वॉलेट उपहार भी भेजें: एक ताजा (वैकल्पिक रूप से वैनिटी-पीसे हुए) वॉलेट को फंड करें और इसे एक एंड-टू-एंड सील किए गए क्लेम लिंक में लपेटें जिसे केवल प्राप्तकर्ता खोल सकता है।",
+		"d_vanity_wallet": "",
 		"d_vault": "एन्क्रिप्टेड 3D लिस्टिंग ब्राउज़ करें, एक वास्तविक BSC टेस्टनेट लेनदेन के साथ एक्सेस खरीदें, क्रॉस-चेन ग्रीनफील्ड अनुमति अनुदान को बसते हुए देखें, फिर मॉडल को अनलॉक और देखें: पूरी तरह से क्लाइंट-साइड में डिक्रिप्ट किया गया, कच्ची कुंजी कभी भी आपके ब्राउज़र से बाहर नहीं जाती।",
 		"d_vaults": "एजेंट वॉल्ट नए पैसे के लिए बंद हैं। मौजूदा बैकर्स किसी भी समय शेयर रिडीम कर सकते हैं, और मालिक पोजीशन बेच सकते हैं और अर्जित फीस क्लेम कर सकते हैं।",
 		"d_viability": "three.ws के पीछे का ईमानदार संकेत: वास्तविक मार्केटप्लेस और ट्रेडिंग व्यवहार्यता। लाइव $THREE कौशल GMV, टेक-रेट, पुनरावृत्त खरीदार और ट्रेडिंग जोड़े, साथ ही वास्तविक संरक्षित कॉइन-ट्रेड प्रवाह, लागत और बंद स्थितियों पर वास्तविक P&L। केवल वास्तविक ऑन-चेन डेटा।",
@@ -24196,6 +25211,7 @@
 		"t_docs_money_feed": "डॉक्स · मनी फीड",
 		"t_docs_money_flow_map": "डॉक्स · मनी फ्लो मैप",
 		"t_docs_monitor": "डॉक्स · एजेंट मॉनिटर",
+		"t_docs_motion": "",
 		"t_docs_motion_swap": "डॉक्स · मोशन स्वैप",
 		"t_docs_mpp_solana": "डॉक्स · Solana पर MPP",
 		"t_docs_multi_agent": "डॉक्स · मल्टी-एजेंट दृश्य",
@@ -24519,6 +25535,7 @@
 		"t_inspect": "मॉडल निरीक्षक",
 		"t_insta360": "360 फुटेज को 3D में बदलें जिसे आप ओन करते हैं",
 		"t_install_md": "install.md",
+		"t_instant": "",
 		"t_integrations": "इंटीग्रेशन",
 		"t_integrations_basecamp": "बेसकैंप के लिए three.ws",
 		"t_integrations_linear": "लीनियर के लिए three.ws",
@@ -24589,6 +25606,7 @@
 		"t_mocap_studio": "मोकेप स्टूडियो",
 		"t_modly": "मॉडली: अपने GPU पर 3D",
 		"t_monitor": "एजेंट मॉनिटर",
+		"t_motion": "",
 		"t_motion_swap": "मोशन स्वैप: वीडियो में अपने अवतार के साथ खुद को बदलें",
 		"t_my_agents": "मेरे एजेंट",
 		"t_news": "समाचार और घोषणाएँ",

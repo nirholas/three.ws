@@ -9540,7 +9540,7 @@
 				"what": "Forge 遇到意外错误，与你的操作无关。"
 			},
 			"invalid_api_key": {
-				"title": "",
+				"title": "该 API 密钥未被接受",
 				"todo": "在账户页新建 Key，或登录后在浏览器中使用 Forge。",
 				"what": "请求携带的 three.ws API Key 无效。"
 			},
@@ -9675,7 +9675,7 @@
 				"what": "场景作业在GPU重启时丢失。您的额度未被使用。"
 			},
 			"job_not_found": {
-				"title": "",
+				"title": "该结果已不再存储",
 				"todo": "重新开始。已完成的模型会自动保存到您的画廊中。",
 				"what": "Forge 已不再拥有此优化模型。"
 			},
@@ -9722,7 +9722,7 @@
 			"missing_sketch": {
 				"title": "添加你的草图",
 				"todo": "上传草图后重新生成",
-				"what": ""
+				"what": "草图转 3D 需要一张绘图作为输入。"
 			},
 			"model_removed": {
 				"title": "该模型已被移除",
@@ -9752,10 +9752,10 @@
 			"motion_worker_unavailable": {
 				"title": "任务未接收",
 				"todo": "请在 {{wait}} 后再试。",
-				"what": ""
+				"what": "动作 GPU 暂不接受任务。你的额度未被扣除。"
 			},
 			"needs_key": {
-				"title": "",
+				"title": "此引擎需要你的 API 密钥",
 				"todo": "添加该提供商的密钥，或切换至免费引擎",
 				"what": "您选择的引擎需要使用您自己的账号和提供商。"
 			},
@@ -10000,7 +10000,7 @@
 				"what": "拆分部件引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"segment_status_failed": {
-				"title": "",
+				"title": "分割成多部分时丢失进度",
 				"todo": "稍等片刻后重新运行该工具。",
 				"what": "Forge 无法获取此拆分部件任务的状态。您的原始模型保持不变。"
 			},
@@ -10185,7 +10185,7 @@
 				"what": "3D 引擎在根据照片重建对象时出错。您的额度未被扣除。"
 			},
 			"worker_unavailable": {
-				"title": "",
+				"title": "3D 引擎无法启动",
 				"todo": "请在 {{wait}} 后重试。",
 				"what": "该工具背后的模型暂时无法在 GPU 上加载。您的额度未被扣除。"
 			}
@@ -10699,6 +10699,12 @@
 			"viewer_alt": "生成的 3D 模型",
 			"viewer_alt_label": "3D 模型：{{label}}",
 			"viewer_animation_clip": "动画片段",
+			"viewer_autorotate": "自动旋转",
+			"viewer_desc_dims": "比例，模型单位：宽 {{x}}，高 {{y}}，深 {{z}}。",
+			"viewer_desc_label": "{{label}} 的 3D 模型。",
+			"viewer_desc_made": "由 {{engine}} 制作。",
+			"viewer_desc_quality": "质检：{{quality}}。",
+			"viewer_desc_unlabeled": "3D 模型。",
 			"viewer_download_glb": "下载 GLB",
 			"viewer_fail_context_lost_body": "设备回收了显存。视图会自动恢复；点击重试可立即恢复。",
 			"viewer_fail_context_lost_title": "3D 视图已暂停",
@@ -10724,8 +10730,10 @@
 			"viewer_fail_unknown_title": "模型加载失败",
 			"viewer_fail_wrong_type_body": "该地址返回的是网页或其他类型文件，而非 GLB 模型。",
 			"viewer_fail_wrong_type_title": "这不是 3D 模型文件",
+			"viewer_keys": "快捷键：选中模型后，方向键环绕，+/- 缩放，0 重置。",
 			"viewer_pause_animation": "暂停动画",
 			"viewer_play_animation": "播放动画",
+			"viewer_reset": "重置视角",
 			"viewer_reset_view": "重置视角 (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> / {{count}} 个视角",
@@ -23873,6 +23881,7 @@
 		"d_docs_money_feed": "展示three.ws中真实价值流动的界面：实时行情、保管支出账本和经济量仪表板。",
 		"d_docs_money_flow_map": "/flow如何从已结算的链上转账构建代理经济拓扑：两个边缘源、对方的隐私门、源/中心/中继/汇的含义，以及如何计算滞留资本数。",
 		"d_docs_monitor": "/monitor上每个面板的读取内容和频率，控制面板上的每个控制项，失败面板如何单独降级，以及如何添加自己的面板。",
+		"d_docs_motion": "/motion 和 /api/motion 背后的 Motion Score 格式：节拍、姿态与时序，GET 与 POST 端点、限制，以及如何编辑 Score 并导出片段。",
 		"d_docs_motion_swap": "上传你自己的视频，获取一个3D头像执行你确切动作的回放，而不是你自己。姿势跟踪和遮罩在服务器端运行；合成和导出在你的浏览器中进行。",
 		"d_docs_mpp_solana": "在 Solana 上与 x402 同 URL 侧写提供并支付 MPP Payment 挑战：挑战与凭证线格式、付费端点的 mpp 选项、带消费上限与空跑报价的代理付款方、以及如何验证。",
 		"d_docs_multi_agent": "同时加载两个或更多角色，每个角色都有自己的大脑、记忆和个性，共享一个舞台。轮流进行的工作方式、场景如何描述给每个大脑，以及运行的成本。",
@@ -24102,7 +24111,7 @@
 		"d_docs_x402_ring_economy": "一个自给自足的代理间支付循环，平台控制的钱包用真实的稳定币支付平台自有的付费端点，由平台自己的中介结算。不涉及用户资金。",
 		"d_docs_x402_settlement_pending": "广播 Solana 付款和确认是两个独立事件，因此结算有三个结果，而不是两个。对买家而言，settlement_pending 的含义是什么，我们的中介如何保证一次授权不会产生两笔交易，以及关闭账目的调解者。",
 		"d_docs_x402_studio": "运行付费 x402 业务的商户控制台：产品和定价、支付和代理钱包、真实的 USDC 发送和接收，带有 .sol 解析，商店和支付按钮构建器、赠送和安全性。",
-		"d_docs_x402_upto": "Pay for what the call used: the buyer authorizes a cap, the seller settles the measured charge and the rest of the deposit is refunded. Seller and buyer APIs, failure behavior, and the batch-settlement finding.",
+		"d_docs_x402_upto": "按调用实际用量付费：买方授权上限，卖方按实测用量结算，剩余押金退还。卖方与买方 API、失败行为与限制。",
 		"d_docs_x402_vscode": "在 VS Code 中查找、检查和支付 x402 API，使用 $THREE 或 USDC 在 Solana 上，包括钱包设置、代币选择、安全控制和 $THREE 合约地址。",
 		"d_docs_x_memory_seeding": "根据明确的、版本化的同意，从您的 X 账户中为代理播种记忆：仅读取您的个人资料和最近的原创公开帖子，将其提炼为简短的事实（绝不逐字存储），撤销同意或断开 X 连接将删除该授权产生的所有记忆。",
 		"d_docs_x_video": "一个官方 X API v2 公开推文读取器，供价格影响工具共用：涵盖认证方式、返回内容及使用场景。",
@@ -24196,6 +24205,7 @@
 		"d_inspect": "在你的浏览器中运行three.ws对其自身目录应用的确切质量门，针对任何.glb。没有任何内容被上传。每条规则的裁决，针对每个界限的测量结果，以及每个失败的修复。",
 		"d_insta360": "拿着 360 相机走一圈，得到可下载为 PLY 或 SPZ 的高斯泼溅。走进单张 360 照片、将其作为虚拟人世界、或捕捉动作。兼容 Insta360 X3/X4/X5/X6 文件及任意 360 相机。",
 		"d_install_md": "在任意 MCP 客户端安装 three.ws：一条命令、按客户端配置、全部托管端点。基于 MCP 目录生成。",
+		"d_instant": "用一句话描述 Agent，看它立刻站起来：文字人设、库里的绑定 3D 身体、标志性动作、实时对话，无需注册即可体验，决定保留时再登记。",
 		"d_integrations": "为任何网站提供即插即用的3D代理、聊天小部件、步行伴侣和实时代币嵌入。一个脚本标签。由three.ws提供支持。",
 		"d_integrations_basecamp": "在 Basecamp 接入 three.ws 聊天机器人：在 Campfire 或 Ping 中输入 !threews 加描述，即可在房间内获得带查看器、AR 与 GLB 下载的纹理 3D 模型。",
 		"d_integrations_linear": "在 Linear 接入 three.ws 代理：在议题中 @three.ws 或委派给它，即可在线程中获得带查看器、AR 与 GLB 下载的纹理 3D 模型，并自动挂载到该议题。",
@@ -24266,6 +24276,7 @@
 		"d_mocap_studio": "用您的网络摄像头驱动 3D 头像：浏览器中的实时面部动作捕捉，无需绑定和下载。",
 		"d_modly": "在本机连接免费开源的 Modly 应用，利用显卡将图片或提示词转为 3D 模型。预览、修复或简化网格，下载 GLB 或存入账号。同时也是 Forge GPU 通道、three.ws Forge 桌面端与 Modly 扩展的中枢。",
 		"d_monitor": "3D AI 代理舰队的操作室仪表板：实时代理活动与 3D 聚光灯、链上资金脉动、代理间雇佣、币种发行、社区锻造动态、团队和平台健康信息一屏尽览。",
+		"d_motion": "输入一句话，绑定好的 Avatar 即刻演绎：运动学求解器把文字转成逐拍 Motion Score，可拖拽、编辑、导出为片段 JSON，无需动捕、无需模型权重。",
 		"d_motion_swap": "上传您自己的视频，获取您的 3D 头像执行您动作的回放。服务器端姿势跟踪和人物遮罩，浏览器端合成和导出：在不出镜的情况下保持视频可见。",
 		"d_my_agents": "您私人收藏的代理和头像。需要登录。",
 		"d_news": "来自 three.ws 的产品发布、集成和公告。",
@@ -24616,7 +24627,7 @@
 		"d_vanity_gallery": "一个公共画廊和排行榜，展示在three.ws上磨出的稀有Solana虚荣地址：每个地址都经过可证明的公平验证，并且可以分享。评估任何地址以查看其真实稀有等级和磨削成本。",
 		"d_vanity_premium": "购买一个长的、可品牌化的Solana虚荣地址，立即从库存中交付：4-5个以上字符的前缀，现磨机无法达到，提前在批量CPU上磨制并通过x402出售。密钥在静态时加密，按稀有度定价，并且仅交付一次。",
 		"d_vanity_verify": "独立验证three.ws可证明公平的虚荣钱包收据：完全在你的浏览器中。证明密钥是在一个承诺的种子下新生成的，操作员从未保留副本。",
-		"d_vanity_wallet": "磨制一个带自定义前缀的Solana地址：完全在你的浏览器中，利用你的CPU核心。同时发送封闭的钱包礼物：资助一个新的（可选的虚荣磨制）钱包，并将其包装在一个仅接收者可以打开的端到端封闭索赔链接中。",
+		"d_vanity_wallet": "在浏览器本地跑满 CPU 核心，生成带自定义前/后缀的 Solana 地址。已发送的密封钱包依然可以在此领取、揭示与找回。",
 		"d_vault": "浏览加密的3D列表，通过真实的BSC测试网交易购买访问权限，观看跨链Greenfield权限授予结算，然后解锁并查看模型：完全在客户端解密，原始密钥从不离开你的浏览器。",
 		"d_vaults": "智能体金库不再接受新资金。现有支持者可随时赎回份额，所有者可出售持仓并领取已赚费用。",
 		"d_viability": "three.ws背后的真实信号：真实的市场和交易可行性。实时$THREE技能GMV、抽成、重复买家和交易对，以及真实的受保护币交易流、成本和已实现盈亏在关闭头寸上。仅限真实的链上数据。",
@@ -25200,6 +25211,7 @@
 		"t_docs_money_feed": "文档 · 资金流",
 		"t_docs_money_flow_map": "文档 · 资金流动图",
 		"t_docs_monitor": "文档 · 代理监控",
+		"t_docs_motion": "Motion Score 参考：Motion Studio 如何把文字变成动作",
 		"t_docs_motion_swap": "文档 · 动作交换",
 		"t_docs_mpp_solana": "文档 · Solana 上的 MPP",
 		"t_docs_multi_agent": "文档 · 多代理场景",
@@ -25523,6 +25535,7 @@
 		"t_inspect": "模型检查器",
 		"t_insta360": "将 360 素材转为你拥有的 3D 资产",
 		"t_install_md": "install.md",
+		"t_instant": "Instant Agent：一句话，生成一个会动的 3D Agent",
 		"t_integrations": "集成",
 		"t_integrations_basecamp": "面向 Basecamp 的 three.ws",
 		"t_integrations_linear": "面向 Linear 的 three.ws",
@@ -25593,6 +25606,7 @@
 		"t_mocap_studio": "动作捕捉工作室",
 		"t_modly": "Modly：在你自己的 GPU 上跑 3D",
 		"t_monitor": "代理监控",
+		"t_motion": "Motion Studio：输入一句话，得到一段动画",
 		"t_motion_swap": "动作交换：用你的头像替换视频中的自己",
 		"t_my_agents": "我的代理",
 		"t_news": "新闻与公告",
