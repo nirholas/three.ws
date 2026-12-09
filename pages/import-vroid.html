@@ -434,7 +434,7 @@
 						return;
 					}
 					const data = await resp.json().catch(() => ({}));
-					if (!resp.ok) throw new Error(data?.error?.message || `Couldn't load your VRoid Hub library (${resp.status})`);
+					if (!resp.ok) throw new Error(data?.error_description || data?.error?.message || `Couldn't load your VRoid Hub library (${resp.status})`);
 
 					showOnly(els.connected);
 					renderGrid(els.ownGrid, els.ownCount, data.own || [], "You haven't posted any characters to VRoid Hub yet.");

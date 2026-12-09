@@ -916,7 +916,7 @@ export class WarPortal {
 		});
 		const payload = await r.json().catch(() => null);
 		if (!r.ok) {
-			const msg = payload?.error?.message || payload?.message || `http ${r.status}`;
+			const msg = payload?.error_description || payload?.error?.message || payload?.message || `http ${r.status}`;
 			throw new Error(msg);
 		}
 		return payload?.data || null;

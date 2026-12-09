@@ -592,7 +592,7 @@ async function boot() {
 	if (!agents) return showError('Network error. Check your connection and try again.', boot);
 	if (agents.status === 401) return showAuthWall();
 	const json = await agents.json().catch(() => ({}));
-	if (!agents.ok) return showError(`Could not load your agents: ${json?.error?.message || agents.status}`, boot);
+	if (!agents.ok) return showError(`Could not load your agents: ${json?.error_description || json?.error?.message || agents.status}`, boot);
 	state.agents = (json?.data ?? json)?.agents || [];
 	els.agent.innerHTML = `<option value="">All agents</option>${state.agents.map((a) => `<option value="${esc(a.id)}">${esc(a.name || 'Unnamed agent')}</option>`).join('')}`;
 	const want = new URLSearchParams(location.search).get('agent');

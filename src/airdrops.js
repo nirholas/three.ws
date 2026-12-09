@@ -169,13 +169,13 @@ function renderError(status, body) {
 	const msg = $('ad-error-body');
 	if (status === 400) {
 		title.textContent = 'That address does not look right';
-		msg.textContent = body?.error?.message || body?.message || 'Check the address and try again.';
+		msg.textContent = body?.error_description || body?.error?.message || body?.message || 'Check the address and try again.';
 	} else if (status === 429) {
 		title.textContent = 'Slow down a moment';
 		msg.textContent = 'Too many scans in a short burst. Wait a few seconds and retry.';
 	} else if (status === 503) {
 		title.textContent = 'Scan source unavailable';
-		msg.textContent = body?.error?.message || body?.message || 'The activity sources are unreachable right now. Retry shortly.';
+		msg.textContent = body?.error_description || body?.error?.message || body?.message || 'The activity sources are unreachable right now. Retry shortly.';
 	} else {
 		title.textContent = 'Could not scan this wallet';
 		msg.textContent = 'The request failed before reaching the data sources. Check your connection and retry.';
