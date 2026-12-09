@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Forge viewer controls and screen-reader description now follow your language",
+			"summary": "On /forge, the Auto-rotate and Reset view buttons, the keyboard hint, and the spoken description of a finished model (what it is, which engine made it, its quality check and its proportions) were always in English. They now use the language you picked, numbers are formatted for your locale, and everything updates the moment you switch languages.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "Instant Agent: describe an agent in one sentence and talk to it right away",
 			"summary": "The new /instant page writes a whole agent from one sentence: a name, a personality, an opening line, a rigged 3D body that plays its signature move, and a live conversation. No account is needed to try it. Press Keep to save it as a real agent; if you are signed out, you sign in and come back to the same draft.",
 			"tags": [

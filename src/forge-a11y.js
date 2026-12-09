@@ -14,6 +14,10 @@
 //     cannot wander behind the overlay, and hands focus back to the Cinema
 //     button when it closes.
 // Every fact in the description is read from the page or the loaded model.
+// Every word it writes goes through the Forge i18n bridge (forge-i18n.js), and
+// the controls and description are rewritten when the reader changes language.
+
+import { t as ft, formatNumber, locale, onLocaleChange } from './forge-i18n.js';
 
 const viewer = document.getElementById('viewer');
 const shell = document.getElementById('viewer-shell');
@@ -37,17 +41,28 @@ if (viewer && shell && result) {
 	bar.innerHTML = `
 		<button type="button" class="viewer-ctl" id="viewer-autorotate" aria-pressed="true">
 			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>
-			<span>Auto-rotate</span>
+			<span data-ctl-label></span>
 		</button>
 		<button type="button" class="viewer-ctl" id="viewer-reset">
 			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8H4M12 8h2.5"/></svg>
-			<span>Reset view</span>
+			<span data-ctl-label></span>
 		</button>
-		<p class="viewer-keys" id="viewer-keys">Keys: select the model, then arrows orbit, + and - zoom, 0 resets.</p>`;
+		<p class="viewer-keys" id="viewer-keys"></p>`;
 	shell.appendChild(bar);
 
 	const rotateBtn = bar.querySelector('#viewer-autorotate');
 	const resetBtn = bar.querySelector('#viewer-reset');
+	const keysLine = bar.querySelector('#viewer-keys');
+
+	function labelControls() {
+		rotateBtn.querySelector('[data-ctl-label]').textContent = ft('forge.ui.viewer_autorotate', 'Auto-rotate');
+		resetBtn.querySelector('[data-ctl-label]').textContent = ft('forge.ui.viewer_reset', 'Reset view');
+		keysLine.textContent = ft(
+			'forge.ui.viewer_keys',
+			'Keys: select the model, then arrows orbit, + and - zoom, 0 resets.',
+		);
+	}
+	labelControls();
 
 	// ── Auto-rotate ────────────────────────────────────────────────────────
 	// forge.js removes auto-rotate for prefers-reduced-motion on every result;
@@ -98,27 +113,45 @@ if (viewer && shell && result) {
 		const el = document.getElementById(id);
 		return el && !el.classList.contains('is-hidden') ? el.textContent.replace(/\s+/g, ' ').trim() : '';
 	};
-	const round = (n) => (n >= 10 ? n.toFixed(0) : n.toFixed(2).replace(/\.?0+$/, ''));
+	// Whole units from 10 up, two decimals below, in the reader's own digits and
+	// decimal separator (0.12 / 0,12 / ٠٫١٢).
+	const round = (n) => {
+		try {
+			return new Intl.NumberFormat(locale(), { maximumFractionDigits: n >= 10 ? 0 : 2 }).format(n);
+		} catch {
+			return formatNumber(n >= 10 ? Math.round(n) : Math.round(n * 100) / 100);
+		}
+	};
 
 	function describe() {
 		const parts = [];
 		const label = text('result-label');
-		parts.push(label ? `3D model of ${label}.` : '3D model.');
+		parts.push(label ? ft('forge.ui.viewer_desc_label', '3D model of {{label}}.', { label }) : ft('forge.ui.viewer_desc_unlabeled', '3D model.'));
 		const made = text('result-made');
-		if (made) parts.push(`Made with ${made}.`);
+		if (made) parts.push(ft('forge.ui.viewer_desc_made', 'Made with {{engine}}.', { engine: made }));
 		const quality = text('result-quality');
-		if (quality) parts.push(`Quality check: ${quality}.`);
+		if (quality) parts.push(ft('forge.ui.viewer_desc_quality', 'Quality check: {{quality}}.', { quality }));
 		const dims = viewer.loaded ? viewer.getDimensions?.() : null;
 		if (dims && dims.x > 0 && dims.y > 0 && dims.z > 0) {
-			parts.push(`Proportions, in model units: ${round(dims.x)} wide, ${round(dims.y)} tall, ${round(dims.z)} deep.`);
+			parts.push(
+				ft('forge.ui.viewer_desc_dims', 'Proportions, in model units: {{x}} wide, {{y}} tall, {{z}} deep.', {
+					x: round(dims.x),
+					y: round(dims.y),
+					z: round(dims.z),
+				}),
+			);
 		}
 		desc.textContent = parts.join(' ');
-		const keys = bar.querySelector('#viewer-keys')?.textContent.trim() || '';
+		const keys = keysLine.textContent.trim();
 		viewerInput()?.setAttribute('aria-description', keys ? `${desc.textContent} ${keys}` : desc.textContent);
 	}
 
 	viewer.addEventListener('load', describe);
 	document.addEventListener('forge:model-ready', () => queueMicrotask(describe));
+	onLocaleChange(() => {
+		labelControls();
+		describe();
+	});
 
 	// ── Attribute and class watchers ───────────────────────────────────────
 	new MutationObserver(syncRotate).observe(viewer, { attributes: true, attributeFilter: ['auto-rotate'] });

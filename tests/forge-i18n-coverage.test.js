@@ -366,7 +366,7 @@ function bareEnglish(source) {
 
 // Modules with no bare English left. A module joins this list when its
 // ceiling below reaches 0.
-const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js'];
+const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js'];
 
 describe('Forge scripts write no copy around the bridge', () => {
 	it.each(FULLY_BRIDGED)('%s sends every user-visible string through ft() or fplural()', (rel) => {
@@ -639,7 +639,6 @@ const BARE_ENGLISH_CEILING = {
 	'src/shared/forge-destinations.js': 7,
 	'src/forge-photo-prep/client.js': 7,
 	'src/shared/risk-ack.js': 7,
-	'src/forge-a11y.js': 6,
 	'src/forge-inflight.js': 6,
 	'src/token-pay.js': 6,
 	'src/shared/mesh-refine-presets.js': 6,
