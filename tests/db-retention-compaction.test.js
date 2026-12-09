@@ -4,7 +4,7 @@
 // rewrite more than the per-tick cap, and always free the small files first so
 // each rewrite has headroom near a hard cap.
 import { describe, it, expect } from 'vitest';
-import { pickCompactionTargets } from '../api/cron/db-retention.js';
+import { pickCompactionTargets, shouldCompact } from '../api/cron/db-retention.js';
 
 const pick = (candidates, over = {}) =>
 	pickCompactionTargets({
@@ -47,5 +47,26 @@ describe('pickCompactionTargets', () => {
 
 	it('ignores zero-size tables instead of dividing by zero', () => {
 		expect(pick([{ table: 'empty', tableMb: 0, freeMb: 0 }])).toEqual([]);
+	});
+});
+
+// Compaction used to engage only over the high-water mark, i.e. after the
+// write-heavy crons were already skipping. On 2026-12-09 the branch sat at 89%
+// of the mark with ~6 GB of dead file space in managed tables and nothing
+// returned it. It now engages from the same ratio healthz calls degraded.
+describe('shouldCompact', () => {
+	it('engages from the degraded ratio, before the mark is crossed', () => {
+		expect(shouldCompact({ sizeMb: 18735, highWaterMb: 20992 })).toBe(true);
+		expect(shouldCompact({ sizeMb: 15744, highWaterMb: 20992 })).toBe(true);
+	});
+
+	it('stays idle well under the mark', () => {
+		expect(shouldCompact({ sizeMb: 10000, highWaterMb: 20992 })).toBe(false);
+	});
+
+	it('honors the off-switch and an explicit start ratio', () => {
+		expect(shouldCompact({ sizeMb: 20000, highWaterMb: 20992, env: { DB_COMPACT_ENABLED: '0' } })).toBe(false);
+		expect(shouldCompact({ sizeMb: 18735, highWaterMb: 20992, env: { DB_COMPACT_AT_RATIO: '0.95' } })).toBe(false);
+		expect(shouldCompact({ sizeMb: 21000, highWaterMb: 20992, env: { DB_COMPACT_AT_RATIO: '0.95' } })).toBe(true);
 	});
 });

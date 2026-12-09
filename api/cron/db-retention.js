@@ -84,7 +84,7 @@ import { purgeExpiredActionLog } from '../_lib/home/privacy.js';
 import { purgeExpiredMcpSessions } from '../_lib/mcp-clients.js';
 import { purgePrivacyRetention } from '../_lib/privacy-retention.js';
 import { cacheGet, cacheSet } from '../_lib/cache.js';
-import { LAST_RUN_CACHE_KEY } from '../_lib/ops/database-storage-health.js';
+import { LAST_RUN_CACHE_KEY, DEGRADED_RATIO } from '../_lib/ops/database-storage-health.js';
 import { createGcsStore, archiveSlice, archiveAccessToken } from '../_lib/db-archive.js';
 import { ARCHIVED_TABLES } from '../_lib/db-archive-tables.js';
 import { archiveAndPruneAuditLog } from '../_lib/x402/audit-archive.js';
@@ -579,6 +579,22 @@ export function pickCompactionTargets({ candidates, minFreeMb, minFreeRatio, max
 		.slice(0, Math.max(0, maxTables));
 }
 
+/**
+ * Whether this tick runs the VACUUM FULL step. It starts at the same ratio of
+ * the high-water mark that healthz reports as degraded (DB_COMPACT_AT_RATIO
+ * overrides), not at the mark itself: by the time the mark is crossed the
+ * write-heavy crons are already skipping, and dead file space in tables this
+ * cron manages is exactly what should have been returned before that.
+ *
+ * @param {{ sizeMb: number, highWaterMb: number, env?: Record<string, string | undefined> }} a
+ */
+export function shouldCompact({ sizeMb, highWaterMb, env = process.env }) {
+	if (env.DB_COMPACT_ENABLED === '0') return false;
+	const raw = Number.parseFloat(String(env.DB_COMPACT_AT_RATIO ?? ''));
+	const ratio = Number.isFinite(raw) && raw >= 0.3 && raw <= 1 ? raw : DEGRADED_RATIO;
+	return sizeMb >= highWaterMb * ratio;
+}
+
 // Measure reclaimable space per candidate and VACUUM FULL the picks. Wholly
 // best-effort: pgstattuple missing, a lock we can't get, or a rewrite failing
 // mid-tick degrades to "less compacted this tick", never a failed cron.
@@ -766,11 +782,11 @@ export default wrapCron(async (req, res) => {
 	for (const t of archive.tables) if (t.deleted > 0 && !touched.includes(t.table)) touched.push(t.table);
 	await vacuumTables(touched);
 
-	// D. Under pressure, actually shrink the files (plain VACUUM cannot) so the
-	// storage gate unlatches. Off-switch and bounds are env-tunable.
+	// D. Approaching the mark, actually shrink the files (plain VACUUM cannot) so
+	// the storage gate never latches. Off-switch, start ratio and bounds are
+	// env-tunable (see shouldCompact).
 	let compaction = { measured: 0, compacted: [], skipped: [] };
-	const compactEnabled = process.env.DB_COMPACT_ENABLED !== '0';
-	if (underPressure && compactEnabled) {
+	if (shouldCompact({ sizeMb: sizeBeforeMb, highWaterMb })) {
 		compaction = await compactTables({
 			minFreeMb: clampInt(process.env.DB_COMPACT_MIN_FREE_MB, 1, 10_000, COMPACT_MIN_FREE_MB),
 			maxTables: clampInt(process.env.DB_COMPACT_MAX_TABLES, 0, 20, COMPACT_MAX_TABLES),
