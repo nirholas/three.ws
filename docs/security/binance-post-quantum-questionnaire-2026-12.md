@@ -30,7 +30,7 @@ One answer per area, short enough to paste into a form field. Details follow.
 | Contracts | No Solana program of ours is deployed. $THREE's mint and freeze authorities are revoked, so no admin key exists. On EVM, one live contract (`ThreeWSPayments`, on BNB Smart Chain, Base and Arbitrum) is owned by an account whose public key is on-chain. We plan to move it to a fresh multisig. |
 | Bridges | Not applicable: we operate and integrate no bridge. We accept Binance-Peg USDC on BNB Smart Chain, whose migration is Binance's. |
 | Infrastructure | Our public website and API already use hybrid post-quantum key exchange (X25519 combined with ML-KEM-768) on TLS 1.3, and so do outbound calls from our Node services. Install scripts are signed with ML-DSA-87, and every platform attestation carries a required ML-DSA-87 co-signature. Stored data is protected with AES-256-GCM. Commit-time checks block any change that weakens this. Outbound calls from our GPU workers still use classical key exchange. |
-| Key management | Secrets live in Google Secret Manager. Custodial keys are encrypted with AES-256-GCM. Since 2026-12-08 the production API also holds a Cloud KMS HSM key for them; new owner-protected keys are sealed under it, and existing keys move to it in a re-seal now being scheduled. We do not use MPC or threshold signing. User wallets are never held by us. |
+| Key management | Secrets live in Google Secret Manager. Custodial keys are encrypted with AES-256-GCM. Since 2026-12-08 the production API also holds a Cloud KMS HSM key for them; on 2026-12-09 every existing custodial key it can open (2,178 values) was re-sealed under it. We do not use MPC or threshold signing. User wallets are never held by us. |
 | Third-party dependencies | Google Cloud, Solana and EVM chains and their RPC providers (Helius, Alchemy), USDC issuers, Privy, Coinbase's x402 facilitator for Base, pump.fun, Hyperliquid and Robinhood Chain venues our agents call, and open-source cryptography libraries including `@noble/post-quantum`. |
 
 ## What an attacker could record today
@@ -253,7 +253,7 @@ quantum-safe at current parameters.
 | Layer | How keys are held |
 |---|---|
 | Service secrets (operating wallet keys, signing keys, the wallet encryption key) | Google Secret Manager, injected into Cloud Run as secret references, never as plain environment values. |
-| Custodial wallet keys in the database | Each sealed with AES-256-GCM under a data key derived (HKDF-SHA256) from a service secret. Wrapping each data key with a **Cloud KMS HSM key** (symmetric, 90-day automatic rotation, 120-day destroy hold, data-access audit logging on, decrypt rights limited to named identities) is built and shipped in code. That key (`secret-box`) was created in the production project on 2026-12-08, replacing one made on 2026-12-02 in a Google Cloud project that lost billing on 2026-12-07; no custodial record was ever sealed under the earlier key, so nothing is lost. The production API has held it since 2026-12-08: owners can seal an agent's keys under it. Existing keys are still sealed under the service key until the re-seal runs. For a key sealed under the HSM, a secret opens only through an IAM-checked, audit-logged call to a key that never leaves Google's HSMs, so a leaked database together with a leaked environment opens nothing. |
+| Custodial wallet keys in the database | Each sealed with AES-256-GCM under a data key derived (HKDF-SHA256) from a service secret. Wrapping each data key with a **Cloud KMS HSM key** (symmetric, 90-day automatic rotation, 120-day destroy hold, data-access audit logging on, decrypt rights limited to named identities) is built and shipped in code. That key (`secret-box`) was created in the production project on 2026-12-08, replacing one made on 2026-12-02 in a Google Cloud project that lost billing on 2026-12-07; no custodial record was ever sealed under the earlier key, so nothing is lost. The production API has held it since 2026-12-08, and on 2026-12-09 every existing agent wallet, master wallet and connected-home credential it can open was re-sealed under it: 2,178 values (1,463 agent Solana keys, 694 agent EVM keys, 14 master wallet keys, 7 home tokens), each opened again under the HSM key alone and checked against its wallet's address before the row was written, with no failure. Our payment-rail wallets (14,208) stay on the service key on purpose: they already carry a second copy under a Cloud KMS key, and their key-history table is append-only, so re-sealing them would leave a service-key copy in the history and still be open to a leaked database plus a leaked environment; that needs a history redesign first. New keys are sealed under the service key until we switch new writes to the HSM, which is rare now that accounts opened since 2026-12-02 cannot get a platform-held wallet. For a key sealed under the HSM, a secret opens only through an IAM-checked, audit-logged call to a key that never leaves Google's HSMs, so a leaked database together with a leaked environment opens nothing. |
 | Payment-rail wallets | Each key is stored twice: sealed under the service key, and wrapped by a separate Cloud KMS key (software protection) in the production project. On 2026-12-08 every KMS copy (14,208 wallets) was rebuilt under the production project's key from its verified primary, because the earlier key sat in the project that lost billing, and a full audit the same day opened all 14,208 copies to their addresses. A daily job re-proves the copies checked longest ago (2,000 per table a day), so every copy is re-proven at least once a week. |
 | Premium vanity-address inventory | Unsold vanity keys are wrapped by a Cloud KMS key (software protection) only. 404 unsold keys were wrapped under the key in the project that lost billing, so they cannot be opened or sold until that project's billing is restored. The sale flow opens a key before it takes payment, so no buyer is charged for one, and the storefront stops listing them with the next deploy. No customer funds are involved: these are unsold, unfunded addresses. |
 | Signing model | Single-key signing per wallet. We use no MPC or threshold signatures. |
@@ -266,10 +266,11 @@ asymmetric wallet keys inside it, covered in section 1.
 
 **Planned**
 
-- Re-seal every existing custodial key under the production HSM key, give
-  the same key to the remaining service that reads wallet secrets, then seal
-  all new writes under it (`WALLET_KMS_WRITES=all`). Owners can already seal a
-  single agent's keys from the agent wallet's **Key protection** tab.
+- Give the production HSM key to the remaining service that reads wallet
+  secrets (on its next rollout), seal all new writes under it
+  (`WALLET_KMS_WRITES=all`), and redesign the payment-rail key history so
+  those wallets can move to the HSM without leaving a service-key copy
+  behind. Existing agent, master and home keys moved on 2026-12-09.
 - Restore the primary object store's credential, then back-fill the
   provenance records only it holds (`npm run pq:backfill -- --prod-env
   --apply`). The co-signature itself has been required since 2026-12-09.
@@ -300,9 +301,10 @@ asymmetric wallet keys inside it, covered in section 1.
    to a fresh multisig.
 2. Every Solana wallet's public key is its address. We cannot fix this alone;
    we will migrate as soon as Solana offers a post-quantum account.
-3. The production API has held the Cloud KMS HSM key since 2026-12-08, but
-   existing custodial keys are still sealed under the service key until the
-   re-seal runs, and new writes go to the HSM only when an owner asks.
+3. Existing agent, master and home keys were re-sealed under the Cloud KMS
+   HSM key on 2026-12-09, but payment-rail wallets stay on the service key
+   (with a second copy under Cloud KMS) until their key history is
+   redesigned, and new writes go to the HSM only when an owner asks.
 4. Production co-signs new attestations with ML-DSA-87 since 2026-12-08,
    11,997 stored records were back-filled the same day, and the co-signature
    has been required since 2026-12-09. Provenance records held only in our
@@ -325,7 +327,7 @@ asymmetric wallet keys inside it, covered in section 1.
 | ML-DSA-87 signatures on hosted CLI scripts | Done (2026-12-03) | - |
 | Commit-time checks and source scanner for post-quantum regressions | Done | - |
 | ML-DSA-87 co-signature on platform attestations in production | Co-signed and 11,997 stored records back-filled 2026-12-08; required since 2026-12-09; back-fill of provenance records held only in the primary object store follows its credential fix | Q4 2026 |
-| Cloud KMS HSM sealing of all custodial keys | HSM key live on the production API since 2026-12-08; re-seal of existing keys pending | Q1 2027 |
+| Cloud KMS HSM sealing of all custodial keys | HSM key live on the production API since 2026-12-08; 2,178 existing agent, master and home keys re-sealed 2026-12-09; payment-rail wallets and new writes follow | Q1 2027 |
 | Rotate `ThreeWSPayments` ownership to fresh, unexposed keys | Planned | Q1 2027 |
 | GPU worker base images with ML-KEM-capable OpenSSL | Planned | Q1 2027 |
 | Interim P-384 for Persona OIDC and DNSSEC | Evaluating | 2027 |
@@ -357,6 +359,7 @@ asymmetric wallet keys inside it, covered in section 1.
 | Attestation back-fill | `npm run pq:backfill -- --prod-env --apply` co-signed 5,079 run receipts, 8 agent manifests and 6,910 provenance credentials, verifying each under the committed key list before writing; a second dry run afterwards finds nothing outstanding among the records it can reach | 2026-12-08 |
 | HSM key on the production API | The production API service carries `WALLET_KMS_KEY` naming HSM key `wallet-custody/secret-box` in the production project (created 2026-12-08, 90-day rotation, 120-day destroy hold, KMS data-access audit logs on) in opt-in write mode; its runtime identity holds encrypt and decrypt on that key | 2026-12-08 |
 | HSM seal and open, end to end | A throwaway Solana keypair was sealed under the production HSM key with the service's own sealing code (`kms1:` envelope), opened again through Cloud KMS to the same address, and signed a message that verified; the wallet health check seals and opens a canary through the key in production; `GET /api/agents/:id/solana/key-protection` reports `available: true, mode: opt-in`; a SQL count shows the newest agent wallet, created 2026-12-09, still sealed `v2:` under the service key, as opt-in mode intends | 2026-12-09 |
+| Custodial re-seal | `scripts/reseal-custodial-wallets.mjs --apply --hold-mismatched`, one table at a time, re-sealed 2,178 values under the production HSM key: each new envelope was opened under the HSM key alone and its secret checked against the stored wallet address before a compare-and-swap write, with a KMS-sealed backup row per value; 0 failed. A second dry run afterwards reports nothing left to re-seal outside the payment-rail tables, and the production runtime's custody panel (`GET /api/ops/payment-outcomes`) opens the same wallets it opened before | 2026-12-09 |
 | Payment-rail wallet copies | A SQL count by key name shows all 14,208 KMS copies under the production project's key and none under the earlier one; each was rebuilt only after its primary decrypted to the wallet's address, and `npm run x402:wallet-custody -- --prod-env --limit 20000` then opened every copy to its address (14,208 ok, 0 failed) | 2026-12-08 |
 | Attestation seed | Secret Manager `pq-attest-seed` version 1 in the production project, created 2026-12-08, public key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea` pinned in `data/pq-attest-keys.json`; `npm run pq:attest-key -- status` reports the next step | 2026-12-08 |
 | Secrets held as references | Every key-bearing variable on the production API service is a Secret Manager reference | 2026-12-07 |

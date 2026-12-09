@@ -20,7 +20,7 @@ It ships as an option first. With `WALLET_KMS_KEY` set and `WALLET_KMS_WRITES` l
 - **A compromised running service** (code execution inside the API or sniper) can still ask KMS to unwrap, because it is the identity KMS trusts, and nothing in the application stops it from signing whatever it likes. What KMS changes is the shape of that theft: the attacker has to keep the service compromised while unwrapping, every unwrap lands in the audit log, and removing the service account's binding ends it at once. Offline theft from a copied dump is no longer possible.
 - **Abuse through product paths** (a hijacked session or agent driving the real endpoints) is bounded by the per-agent spend policy ([api/_lib/agent-spend-policy.js](../../api/_lib/agent-spend-policy.js)): at most 1 SOL per transaction and 5 SOL per day by default, reserved under a per-agent advisory lock. That policy runs inside the service, so it does not bound the compromised-service case above.
 - **A GCP principal with decrypt rights on the key** (project owners included) can unwrap. Keep the key's IAM list to the identities below.
-- **Everything not sealed yet.** In the opt-in phase that is every wallet whose owner has not sealed it, plus every non-agent secret (master wallets, x402 ring and fresh wallets, vaults). Those rows still open with the env key until `WALLET_KMS_WRITES=all` and the re-seal tool have run.
+- **Everything not sealed yet.** The re-seal of 2026-12-09 (step 6) moved every existing agent wallet, master wallet and Home credential production can open under KMS. Still on the env key: the x402 ring and fresh wallets (see step 6 for why), the rows no production key opens, and every secret written after the re-seal while `WALLET_KMS_WRITES` stays `opt-in`. New wallets keep landing on the env key until step 5 runs.
 - **Account takeover and phishing** of a user's own login are a separate problem. KMS protects keys at rest, not sessions.
 
 `WALLET_ENCRYPTION_KEY` stays in the service env after the switch. It still opens rows written before the re-seal, and other secrets derive from it when their own variable is unset (`WALLET_CAPABILITY_SECRET`, `PERSONA_WALLET_SECRET`, `AGENT_MARKET_ESCROW_SECRET`), so treat it as sensitive.
@@ -182,6 +182,22 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
    Production had no backup table on 2026-12-02, so this is only needed if an env-key re-seal runs before the KMS one.
 
    A rerun skips rows already under the key, so an interrupted run resumes. A KMS outage aborts the run without touching the rows it had not reached.
+
+   **Done 2026-12-09, one table at a time with `--only=<target>`,** with `WALLET_KMS_WRITES` still `opt-in`:
+
+   | Target | Re-sealed |
+   |---|---|
+   | `agent_identities.meta.encrypted_solana_secret` | 1,463 |
+   | `agent_identities.meta.encrypted_wallet_key` | 694 (8 mismatched held) |
+   | `master_wallets.encrypted_solana_secret` | 7 |
+   | `master_wallets.encrypted_evm_key` | 7 |
+   | `home_connections.access_token_enc` | 7 |
+
+   That is 2,178 values, with no failure. Between the first table and the rest, `GET /api/ops/payment-outcomes` (stranded custody panel) had the production runtime open 1,347 of 1,356 custodial wallets, most of them already `kms1:`. The 9 it could not open fail with `wrong_key`: the retired-key wallets in [stranded-wallets.md](stranded-wallets.md), the same before and after. The 82 rows no production key opens were left untouched.
+
+   **The x402 ring and fresh wallets (14,208) were deliberately left on the env key.** The custody trigger in `20261121120100_x402_wallet_custody.sql` copies the old `encrypted_secret` into the append-only `x402_wallet_key_history` on every rewrite. A re-seal would leave an env-key copy of each wallet there permanently, so a dump plus `WALLET_ENCRYPTION_KEY` would still open them. Meanwhile every payment would gain a KMS unwrap. Closing that exposure needs a history design that stores the archived copy sealed (as `custodial_reseal_backup` does with `kmsbak1:`) before these two tables are re-sealed. Each of these rows already has a second copy under the x402 backup KMS key.
+
+   The sniper (`agent-sniper`) is the one other reader. It is scaled to zero and does not carry `WALLET_KMS_KEY` yet; `npm run deploy:sniper` adds it on the next rollout (2912d371f0). Until then a sniper revived any other way cannot open a re-sealed agent wallet: it fails to sign rather than signing wrongly.
 
 7. **Confirm** with a second dry run. Every target should report zero `resealable`, and `current` should equal the resealable count of the first run. The undecryptable and mismatched rows stay as they were.
 
