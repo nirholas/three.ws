@@ -12,7 +12,9 @@ const md5 = (buf) => createHash('md5').update(buf).digest('hex');
 
 // withMd5 makes both fakes report content hashes the way the real stores do: the
 // GCS listing's md5Hash (as hex here) and R2's quoted single-part ETag.
-function stores({ gcs, r2 = {}, putFails = new Set(), withMd5 = false, multipart = new Set() }) {
+// gcsUpdated / r2Modified give per-key timestamps the way the real stores report
+// them: the GCS listing's `updated` and R2's LastModified.
+function stores({ gcs, r2 = {}, putFails = new Set(), withMd5 = false, multipart = new Set(), gcsUpdated = {}, r2Modified = {} }) {
 	const gcsMap = new Map(Object.entries(gcs).map(([k, v]) => [k, Buffer.from(v)]));
 	const r2Map = new Map(Object.entries(r2).map(([k, v]) => [k, Buffer.from(v)]));
 	return {
@@ -20,13 +22,19 @@ function stores({ gcs, r2 = {}, putFails = new Set(), withMd5 = false, multipart
 		r2Map,
 		io: {
 			list: async function* () {
-				for (const [name, body] of gcsMap) yield withMd5 ? { name, size: body.length, md5: md5(body) } : { name, size: body.length };
+				for (const [name, body] of gcsMap) {
+						const item = withMd5 ? { name, size: body.length, md5: md5(body) } : { name, size: body.length };
+						if (gcsUpdated[name]) item.updated = gcsUpdated[name];
+						yield item;
+					}
 			},
 			r2Head: async (key) => {
 				if (!r2Map.has(key)) return null;
 				const body = r2Map.get(key);
-				if (!withMd5) return { ContentLength: body.length };
-				return { ContentLength: body.length, ETag: multipart.has(key) ? `"${md5(body)}-2"` : `"${md5(body)}"` };
+				const head = { ContentLength: body.length };
+				if (withMd5) head.ETag = multipart.has(key) ? `"${md5(body)}-2"` : `"${md5(body)}"`;
+				if (r2Modified[key]) head.LastModified = new Date(r2Modified[key]);
+				return head;
 			},
 			r2Put: async ({ key, body }) => {
 				if (putFails.has(key)) throw new Error('Unauthorized');
@@ -64,6 +72,36 @@ describe('storage fallback backfill', () => {
 		const tally = await backfill({ ...s.io, deleteAfter: true });
 		expect(tally).toMatchObject({ copied: 1, skipped: 0, deleted: 1, failed: 0 });
 		expect(s.r2Map.get('provenance/p.json').toString()).toBe('new-bytes!');
+	});
+
+	it('keeps an R2 copy written after the fallback copy, and lets --delete-after drop the stale GCS one', async () => {
+		// Once R2 answers again every write lands there and reads prefer it, but the
+		// outage-era copy stays in GCS. A co-signed provenance record rewritten into
+		// R2 after the fix must not be rolled back to its older fallback bytes.
+		const s = stores({
+			gcs: { 'provenance/p.json': 'ed25519-only' },
+			r2: { 'provenance/p.json': 'co-signed-v2!' },
+			withMd5: true,
+			gcsUpdated: { 'provenance/p.json': '2026-11-20T10:00:00.000Z' },
+			r2Modified: { 'provenance/p.json': '2026-12-09T17:00:00.000Z' },
+		});
+		const tally = await backfill({ ...s.io, deleteAfter: true });
+		expect(tally).toMatchObject({ copied: 0, skipped: 1, deleted: 1, failed: 0 });
+		expect(s.r2Map.get('provenance/p.json').toString()).toBe('co-signed-v2!');
+		expect(s.gcsMap.has('provenance/p.json')).toBe(false);
+	});
+
+	it('still re-copies when the fallback copy is the newer one', async () => {
+		const s = stores({
+			gcs: { 'k.json': 'outage-rewrite' },
+			r2: { 'k.json': 'pre-outage-xx' },
+			withMd5: true,
+			gcsUpdated: { 'k.json': '2026-11-20T10:00:00.000Z' },
+			r2Modified: { 'k.json': '2026-11-01T10:00:00.000Z' },
+		});
+		const tally = await backfill(s.io);
+		expect(tally).toMatchObject({ copied: 1, skipped: 0 });
+		expect(s.r2Map.get('k.json').toString()).toBe('outage-rewrite');
 	});
 
 	it('skips an identical object when both stores report the same MD5', async () => {

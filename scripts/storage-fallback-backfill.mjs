@@ -11,9 +11,11 @@
  *   node --env-file=.env.local scripts/storage-fallback-backfill.mjs
  *   node --env-file=.env.local scripts/storage-fallback-backfill.mjs --delete-after
  *
- * An object R2 already holds with the same size and MD5 is skipped.
- * --delete-after removes the GCS copy only after a HEAD on R2 confirms the copied
- * size and MD5, so nothing is deleted that R2 cannot serve. Objects are worked on
+ * An object R2 already holds with the same size and MD5, or wrote after the GCS
+ * copy (R2 is authoritative again once it answers), is skipped. --delete-after
+ * removes the GCS copy only after a HEAD on R2 confirms the copied size and MD5,
+ * or that R2's own copy is the newer one, so nothing is deleted that R2 cannot
+ * serve. Objects are worked on
  * 32 at a time (--concurrency=N, 1 to 256), and a [progress] tally goes to stderr
  * every 1,000 objects. Reads keep falling back to GCS for any key the
  * run did not move, so a partial run is safe to repeat.
@@ -28,8 +30,8 @@ const GCS_JSON = 'https://storage.googleapis.com/storage/v1';
 /**
  * Pure orchestration, injected I/O, so it is testable without either store.
  * @param {{
- *   list: () => AsyncIterable<{ name: string, size: number, md5?: string|null }>,
- *   r2Head: (key: string) => Promise<{ ContentLength?: number, ETag?: string } | null>,
+ *   list: () => AsyncIterable<{ name: string, size: number, md5?: string|null, updated?: string|null }>,
+ *   r2Head: (key: string) => Promise<{ ContentLength?: number, ETag?: string, LastModified?: Date } | null>,
  *   r2Put: (obj: { key: string, body: Buffer, contentType?: string|null, metadata?: Record<string,string> }) => Promise<void>,
  *   gcsGet: (key: string) => Promise<{ body: Buffer, contentType?: string|null, metadata?: Record<string,string> } | null>,
  *   gcsDelete: (key: string) => Promise<void>,
@@ -54,6 +56,19 @@ export function r2HoldsSameObject(item, head) {
 	return /^[0-9a-f]{32}$/.test(etag) && etag === String(item.md5).toLowerCase();
 }
 
+// Whether R2 already serves the current version of the key. Either it holds the
+// same bytes, or it was written after the fallback copy: once R2 answers again
+// every write lands there and reads prefer it, while the outage-era copy stays in
+// GCS. Copying that over R2 would roll back every object rewritten since the fix
+// (co-signed provenance records among them), so a newer R2 copy wins and the
+// GCS copy is stale.
+export function r2IsCurrent(item, head) {
+	if (r2HoldsSameObject(item, head)) return true;
+	const r2Time = head?.LastModified ? new Date(head.LastModified).getTime() : NaN;
+	const gcsTime = item.updated ? new Date(item.updated).getTime() : NaN;
+	return Number.isFinite(r2Time) && Number.isFinite(gcsTime) && r2Time > gcsTime;
+}
+
 export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun = false, deleteAfter = false, concurrency = 1, log = () => {}, progress = () => {} }) {
 	const tally = { seen: 0, copied: 0, skipped: 0, deleted: 0, failed: 0 };
 	// Workers share one iterator. An async generator queues concurrent next()
@@ -70,7 +85,7 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 	const moveOne = async (item) => {
 		try {
 			const existing = await r2Head(item.name);
-			const alreadyHome = r2HoldsSameObject(item, existing);
+			const alreadyHome = r2IsCurrent(item, existing);
 			if (!alreadyHome) {
 				if (dryRun) {
 					log(`would copy ${item.name} (${item.size} bytes)`);
@@ -90,8 +105,9 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 				tally.skipped += 1;
 			}
 			if (deleteAfter && !dryRun) {
+				// After a copy R2 is always the newer one, so only the bytes prove it.
 				const verify = await r2Head(item.name);
-				if (r2HoldsSameObject(item, verify)) {
+				if (alreadyHome ? r2IsCurrent(item, verify) : r2HoldsSameObject(item, verify)) {
 					await gcsDelete(item.name);
 					tally.deleted += 1;
 				} else {
@@ -111,7 +127,7 @@ async function* listBucket(bucket, getToken) {
 	let pageToken = '';
 	do {
 		const url = new URL(`${GCS_JSON}/b/${encodeURIComponent(bucket)}/o`);
-		url.searchParams.set('fields', 'items(name,size,md5Hash),nextPageToken');
+		url.searchParams.set('fields', 'items(name,size,md5Hash,updated),nextPageToken');
 		url.searchParams.set('maxResults', '1000');
 		if (pageToken) url.searchParams.set('pageToken', pageToken);
 		// A fresh token per page: a drain of a large bucket outlives one token.
@@ -120,7 +136,7 @@ async function* listBucket(bucket, getToken) {
 		const page = await res.json();
 		// md5Hash is base64; R2's ETag is hex. Composite objects carry none.
 		for (const item of page.items || []) {
-			yield { name: item.name, size: Number(item.size), md5: item.md5Hash ? Buffer.from(item.md5Hash, 'base64').toString('hex') : null };
+			yield { name: item.name, size: Number(item.size), md5: item.md5Hash ? Buffer.from(item.md5Hash, 'base64').toString('hex') : null, updated: item.updated || null };
 		}
 		pageToken = page.nextPageToken || '';
 	} while (pageToken);
