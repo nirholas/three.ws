@@ -7,23 +7,29 @@
  *   node scripts/x-volume-impact.mjs --stdout   # print the summary, write nothing
  *
  * Volume, not price, is the measure: how much more trading followed a post. For
- * every own head post (no reposts, no
- * replies) this measures the USD traded on the pool in the 1h, 4h and 24h after
- * it against what the same window carried at the same time of day over the
- * previous week (api/_lib/x-content/volume-impact.js has the method and why).
- * Posts within an hour of each other count as one moment.
+ * every own post this measures the USD traded on the pool in the 1h, 4h and 24h
+ * after it against what the same window carried at the same time of day over
+ * the previous week (api/_lib/x-content/volume-impact.js has the method and
+ * why). Posts within an hour of each other count as one moment.
  *
- * Posts come from every timeline scrape in data/x-archive and data/archives,
- * joined with the metrics the content pipeline stored in Postgres
- * (app_settings.x_content_outcomes: impressions, and whether a person or the
- * pipeline wrote the post) when DATABASE_URL is set. Candles come from the
+ * Two groups are measured apart: timeline posts (originals and quotes), and
+ * replies sent with no timeline post within the hour either side, so a reply's
+ * number is never the head post's volume.
+ *
+ * Posts come from the X API catalog (data/x-research/<handle>.json, kept by
+ * scripts/x-user-timeline.mjs) merged with every timeline scrape in
+ * data/x-archive and data/archives (which still hold posts deleted since) and
+ * the pipeline's stored outcomes in Postgres (app_settings.x_content_outcomes:
+ * whether a person or the pipeline wrote the post) when DATABASE_URL is set.
+ * api/_lib/x-content/volume-study.js does the merge. Candles come from the
  * archive npm run x:archive:price keeps, topped up from GeckoTerminal and merged
  * back.
  *
- * The written file carries post links, times, features and numbers, never the
- * copy: a post's text can name another project, and anything naming one needs
- * the owner's approval before it is committed. The console summary prints a
- * short excerpt of each top post, for reading locally.
+ * Writes two files. data/x-archive/analysis/<handle>-volume-impact.json carries
+ * links, times, features and numbers, never the copy. public/data/<handle>-volume-impact.json
+ * feeds the /oracle/x-impact page: hourly bars, every measured moment and a
+ * short excerpt per post, withheld (null) for any post naming another coin's
+ * ticker or a token address (publicExcerpt in volume-study.js).
  */
 
 import { readFileSync } from 'node:fs';
@@ -31,7 +37,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ARCHIVE_DIR, TOPICS, listArchiveFiles, mergeScrapes, readScrapeFile, topicsOf } from './x-archive-lib.mjs';
-import { BAR_SECONDS, THREE_MINT, isOwnHeadPost, loadSeries, mergeCandles, packBars, unpackBars } from '../api/_lib/x-content/price-impact.js';
+import { BAR_SECONDS, THREE_MINT, loadSeries, mergeCandles, packBars, unpackBars } from '../api/_lib/x-content/price-impact.js';
+import { catalogRow, mergeRows, percentileAmong, publicExcerpt, replyOnlyRows, rollupBars, scrapeRow, storedRow, verdictOf } from '../api/_lib/x-content/volume-study.js';
 import {
 	BASELINE_DAYS,
 	FLOOR_USD,
@@ -66,8 +73,13 @@ const HANDLE = 'trythreews';
 const TO_STDOUT = args.includes('--stdout');
 const CANDLE_FILE = path.resolve(REPO_ROOT, ARCHIVE_DIR, 'analysis', `${HANDLE}-three-candles.json`);
 const OUT_FILE = path.resolve(REPO_ROOT, ARCHIVE_DIR, 'analysis', `${HANDLE}-volume-impact.json`);
+const PAGE_FILE = path.resolve(REPO_ROOT, 'public', 'data', `${HANDLE}-volume-impact.json`);
+const CATALOG_FILE = path.resolve(REPO_ROOT, 'data', 'x-research', `${HANDLE}.json`);
 const SCRAPE_DIRS = [ARCHIVE_DIR, path.join(ARCHIVE_DIR, 'analysis'), 'data/archives'];
 const DAY = 86_400;
+// The account sends several times a day, so ordinary moments are those with
+// nothing sent for 3 hours either side (6 hours left too few to compare).
+const QUIET_CLEAR_SECONDS = 3 * 3600;
 
 async function readJson(file) {
 	try {
@@ -80,6 +92,7 @@ async function readJson(file) {
 
 // ── Posts ────────────────────────────────────────────────────────────────────
 
+// Own posts and replies from every scrape; reposts are someone else's copy.
 async function loadScrapedPosts() {
 	const scrapes = [];
 	for (const dir of SCRAPE_DIRS) {
@@ -90,54 +103,25 @@ async function loadScrapedPosts() {
 			scrapes.push(await readScrapeFile(file));
 		}
 	}
-	return mergeScrapes(scrapes).posts.filter(isOwnHeadPost);
+	return mergeScrapes(scrapes)
+		.posts.filter((p) => p.isOwn && !p.isRetweet)
+		.map(scrapeRow);
 }
 
-// The pipeline's own read of the timeline: exact impressions and who wrote it.
+async function loadCatalog() {
+	const catalog = await readJson(CATALOG_FILE);
+	if (!catalog?.posts?.length) throw new Error(`${path.relative(REPO_ROOT, CATALOG_FILE)} has no posts: run node scripts/x-user-timeline.mjs ${HANDLE} --replies`);
+	const rows = catalog.posts.map(catalogRow);
+	return { rows, fromSec: Math.min(...rows.map((r) => r.atSec)), updatedAt: catalog.updatedAt };
+}
+
+// The pipeline's own read of the timeline: who wrote each post, hand or pipeline.
 async function loadStoredOutcomes() {
 	if (!process.env.DATABASE_URL) return [];
 	const { neon } = await import('@neondatabase/serverless');
 	const sql = neon(process.env.DATABASE_URL);
 	const [row] = await sql`SELECT value FROM app_settings WHERE key = 'x_content_outcomes'`;
-	return (row?.value?.posts || []).filter((p) => p.link === 'head');
-}
-
-function joinPosts(scraped, stored) {
-	const byId = new Map();
-	for (const p of scraped) {
-		byId.set(p.tweetId, {
-			id: p.tweetId,
-			atSec: Math.floor(Date.parse(p.postedAt) / 1000),
-			text: p.text,
-			video: p.hasVideo,
-			image: p.hasImage,
-			link: p.urls.length > 0 || /https?:\/\/|t\.co\//.test(p.text),
-			likes: p.likes,
-			reposts: p.retweets,
-			replies: p.replies,
-			impressions: p.views,
-			source: null,
-		});
-	}
-	for (const s of stored) {
-		const prior = byId.get(s.id) || {};
-		byId.set(s.id, {
-			...prior,
-			id: s.id,
-			atSec: Math.floor(Date.parse(s.at) / 1000),
-			// Stored rows clip the copy at 400 characters; a scrape keeps all of it.
-			text: prior.text && prior.text.length > (s.text || '').length ? prior.text : s.text || '',
-			video: s.media === 'video',
-			image: s.media === 'photo',
-			link: prior.link || /https?:\/\/|t\.co\//.test(s.text || ''),
-			likes: s.likes,
-			reposts: s.reposts,
-			replies: s.replies,
-			impressions: s.impressions,
-			source: s.source || null,
-		});
-	}
-	return [...byId.values()].sort((a, b) => a.atSec - b.atSec);
+	return (row?.value?.posts || []).filter((p) => p.link === 'head').map(storedRow);
 }
 
 // ── Candles ──────────────────────────────────────────────────────────────────
@@ -159,14 +143,28 @@ const OTHER_CASHTAG = /\$(?!THREE\b)[A-Za-z][A-Za-z0-9]{1,9}\b/;
 const hourUtc = (sec) => new Date(sec * 1000).getUTCHours();
 const dayUtc = (sec) => new Date(sec * 1000).getUTCDay();
 
-function describeMoment(m) {
+function describeMoment(m, group) {
 	const text = m.posts.map((p) => p.text).join('\n\n');
 	const topics = new Set(m.posts.flatMap((p) => topicsOf({ text: p.text })));
 	const sum = (k) => (m.posts.some((p) => Number.isFinite(p[k])) ? m.posts.reduce((a, p) => a + (Number.isFinite(p[k]) ? p[k] : 0), 0) : null);
 	return {
 		atSec: m.atSec,
 		at: new Date(m.atSec * 1000).toISOString(),
-		posts: m.posts.map((p) => ({ id: p.id, url: `https://x.com/${HANDLE}/status/${p.id}`, at: new Date(p.atSec * 1000).toISOString() })),
+		group,
+		posts: m.posts.map((p) => ({
+			id: p.id,
+			url: `https://x.com/${HANDLE}/status/${p.id}`,
+			at: new Date(p.atSec * 1000).toISOString(),
+			kind: p.kind,
+			quote: p.quote,
+			thread: p.thread,
+			deleted: p.deleted,
+			likes: p.likes,
+			reposts: p.reposts,
+			replies: p.replies,
+			impressions: p.impressions,
+			text: p.text,
+		})),
 		excerpt: m.posts[0].text.replace(/\s+/g, ' ').trim().slice(0, 160),
 		text,
 		topics: [...topics],
@@ -178,6 +176,9 @@ function describeMoment(m) {
 		mentionsAccount: /(^|\s)@\w{2,}/.test(text),
 		long: m.posts.some((p) => p.text.length > 280),
 		burst: m.posts.length > 1,
+		thread: m.posts.some((p) => p.thread),
+		quote: m.posts.some((p) => p.quote),
+		deleted: m.posts.every((p) => p.deleted),
 		source: m.posts.some((p) => p.source === 'hand') ? 'hand' : m.posts.some((p) => p.source === 'pipeline') ? 'pipeline' : null,
 		hourUtc: hourUtc(m.atSec),
 		weekend: [0, 6].includes(dayUtc(m.atSec)),
@@ -231,23 +232,57 @@ function featureLiftsAll(rows, features, key, metric) {
 
 // ── Run ──────────────────────────────────────────────────────────────────────
 
-const [scraped, stored, series0] = await Promise.all([loadScrapedPosts(), loadStoredOutcomes(), loadCandles()]);
-const posts = joinPosts(scraped, stored);
+const [scraped, stored, catalog, series0] = await Promise.all([loadScrapedPosts(), loadStoredOutcomes(), loadCatalog(), loadCandles()]);
+const everything = mergeRows({ catalog: catalog.rows, scraped, stored }, catalog.fromSec);
+const posts = everything.filter((r) => r.kind === 'post');
+const replyOnly = replyOnlyRows(everything);
 const { pool, candles } = series0;
 const series = volumeSeries(candles, BAR_SECONDS);
+const day = (sec) => new Date(sec * 1000).toISOString().slice(0, 10);
 console.log(`candles: ${series0.freshBars} fresh from GeckoTerminal, ${series0.archivedBars} from the archive, ${candles.length} merged`);
 console.log(`series ${new Date(series.start * 1000).toISOString()} to ${new Date(series.end * 1000).toISOString()}`);
-console.log(`posts: ${posts.length} own head posts (${scraped.length} scraped, ${stored.length} stored), ${new Date(posts[0].atSec * 1000).toISOString().slice(0, 10)} to ${new Date(posts.at(-1).atSec * 1000).toISOString().slice(0, 10)}`);
+console.log(
+	`sends: ${everything.length} (${catalog.rows.length} in the API catalog, ${scraped.length} scraped, ${stored.length} stored), ${day(everything[0].atSec)} to ${day(everything.at(-1).atSec)}; ` +
+		`${posts.length} timeline posts (${posts.filter((p) => p.deleted).length} deleted since), ${everything.length - posts.length} replies, ${replyOnly.length} of them clear of any timeline post`,
+);
 
-const moments = groupMoments(posts, MOMENT_GAP_SECONDS).map((m) => ({ ...describeMoment(m), volume: volumeAt(series, m.atSec) }));
+const moments = groupMoments(posts, MOMENT_GAP_SECONDS).map((m) => ({ ...describeMoment(m, 'post'), volume: volumeAt(series, m.atSec) }));
+const replyMoments = groupMoments(replyOnly, MOMENT_GAP_SECONDS).map((m) => ({ ...describeMoment(m, 'reply'), volume: volumeAt(series, m.atSec) }));
 const measured = moments.filter((m) => m.volume.h4);
-const postSecs = posts.map((p) => p.atSec);
-const quiet = quietMoments(series, postSecs);
+const replyMeasured = replyMoments.filter((m) => m.volume.h4);
+// Ordinary moments are clear of everything the account sent, replies
+// included: a control that held replies would hide whatever replies do.
+const sendSecs = everything.map((p) => p.atSec);
+const quiet = quietMoments(series, sendSecs, { clearSeconds: QUIET_CLEAR_SECONDS });
 const placebo = placeboMoments(
 	series,
 	moments.map((m) => m.atSec),
-	postSecs,
+	sendSecs,
+	{ clearSeconds: QUIET_CLEAR_SECONDS },
 );
+const replyPlacebo = placeboMoments(
+	series,
+	replyMoments.map((m) => m.atSec),
+	sendSecs,
+	{ clearSeconds: QUIET_CLEAR_SECONDS },
+);
+
+// Each moment placed among the ordinary moments of the same horizon: the share
+// of ordinary moments whose lift it beat, and the one-word verdict that follows.
+const quietSorted = {};
+for (const key of ['h1', 'h4', 'h24']) {
+	quietSorted[key] = quiet
+		.map((q) => q.volume[key]?.lift)
+		.filter(Number.isFinite)
+		.sort((a, b) => a - b);
+}
+for (const m of [...moments, ...replyMoments]) {
+	m.rank = {};
+	for (const key of ['h1', 'h4', 'h24']) {
+		const percentile = m.volume[key] ? percentileAmong(quietSorted[key], m.volume[key].lift) : null;
+		m.rank[key] = { percentile, verdict: verdictOf(m.volume[key], percentile) };
+	}
+}
 
 const versus = (control, key, metric) =>
 	featureLifts(
