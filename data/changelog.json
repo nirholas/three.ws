@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Refused actions now tell you why instead of showing a code",
+			"summary": "About thirty places across the wallet, agent panels and pages read error messages from the wrong field, so a refused withdrawal, fork, review, holdings lookup, airdrop scan or VRoid import showed a bare code like holdings_error or a generic \"failed (502)\". They now show the sentence the server sends, such as why a withdrawal was refused or what to fix before trying again.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
 			"title": "The vanity wallet page no longer advertises sealed gifts you cannot send",
 			"summary": "The sitemap, feature list, guided tour and link previews still described /vanity-wallet as the place to send sealed wallet gifts, though creating new sealed drops closed earlier. They now say what the page does today: grind an address by prefix or suffix in your browser, and claim, reveal or reclaim drops you already sent.",
 			"tags": [
