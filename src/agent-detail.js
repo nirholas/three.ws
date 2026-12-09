@@ -2264,7 +2264,7 @@ function buildReviewForm(agentId, existing, onSuccess) {
 					statusEl.innerHTML =
 						'<a href="/login" style="color:var(--ad-violet)">Sign in</a> to leave a review';
 				} else {
-					statusEl.textContent = json.error?.message || 'Save failed';
+					statusEl.textContent = json.error_description || json.error?.message || 'Save failed';
 				}
 				statusEl.style.color = r.status === 401 ? 'var(--ad-muted)' : '#ff8a80';
 				submitBtn.disabled = false;

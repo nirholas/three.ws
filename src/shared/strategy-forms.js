@@ -763,7 +763,7 @@ async function equipOn(agent, strategy) {
 			body: JSON.stringify({ strategy_id: strategy.id, network: strategy.config?.network || 'mainnet' }),
 		});
 		const j = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(j?.error?.message || 'Could not equip');
+		if (!res.ok) throw new Error(j?.error_description || j?.error?.message || 'Could not equip');
 		toast(`Equipped on ${agent.name || 'your agent'}, running within its limits`);
 		return true;
 	} catch (e) {

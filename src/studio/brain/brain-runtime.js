@@ -209,7 +209,7 @@ export class BrainRuntime {
 		});
 		if (!resp.ok) {
 			const detail = await resp.json().catch(() => ({}));
-			throw new Error(detail?.error?.message || detail?.message || `chat ${resp.status}`);
+			throw new Error(detail?.error_description || detail?.error?.message || detail?.message || `chat ${resp.status}`);
 		}
 		const reader = resp.body.getReader();
 		const decoder = new TextDecoder();

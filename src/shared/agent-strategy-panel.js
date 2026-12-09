@@ -472,7 +472,7 @@ export function mountStrategyPanel({ mount, agent, isOwner = false }) {
 				body: JSON.stringify({ strategy_id: strategyId }),
 			});
 			const j = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(j?.error?.message || 'Could not equip');
+			if (!res.ok) throw new Error(j?.error_description || j?.error?.message || 'Could not equip');
 			toast('Strategy equipped — running within this agent’s limits');
 		} catch (e) { if (!e?.redirected) toast(e.message || 'Could not equip'); }
 	}

@@ -205,7 +205,7 @@ async function loadAgent(id) {
 	try {
 		const r = await fetch(`/api/agents/${encodeURIComponent(id)}`, { credentials: 'include' });
 		const j = await r.json().catch(() => ({}));
-		if (!r.ok) throw new Error(j?.error?.message || `Could not load agent (${r.status})`);
+		if (!r.ok) throw new Error(j?.error_description || j?.error?.message || `Could not load agent (${r.status})`);
 		agent = j.agent || j;
 	} catch (e) {
 		dom.agentName.textContent = 'Not found';
@@ -297,7 +297,7 @@ async function loadCandidates() {
 	try {
 		const r = await fetch(`/api/agents/${encodeURIComponent(state.agent.id)}/alpha/candidates?network=${NETWORK}`, { credentials: 'include' });
 		const j = await r.json().catch(() => ({}));
-		if (!r.ok) throw new Error(j?.error?.message || 'feed unavailable');
+		if (!r.ok) throw new Error(j?.error_description || j?.error?.message || 'feed unavailable');
 		items = Array.isArray(j.items) ? j.items : [];
 	} catch (e) {
 		dom.launchesList.innerHTML = `<div class="ac-state ac-state-error"><p>Live feed hiccup — ${esc(e.message || 'try again')}.</p><button type="button" class="ac-btn ac-btn-ghost" id="ac-retry-feed">Retry</button></div>`;

@@ -335,7 +335,7 @@ class MoneyStudio {
 				body: JSON.stringify({ destination: dest, amount, asset, network: 'mainnet' }),
 			});
 			const payload = await res.json().catch(() => ({}));
-			if (!res.ok) throw new Error(payload?.error?.message || 'Withdrawal failed.');
+			if (!res.ok) throw new Error(payload?.error_description || payload?.error?.message || 'Withdrawal failed.');
 			const d = payload.data || {};
 			const result = wrap?.querySelector('[data-wd-result]');
 			if (result) {

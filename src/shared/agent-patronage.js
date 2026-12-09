@@ -415,7 +415,7 @@ export function mountPatronagePanel({ mount, agent, isOwner = false }) {
 			});
 			if (!res.ok) {
 				const j = await res.json().catch(() => ({}));
-				throw new Error(j.error?.message || j.message || `HTTP ${res.status}`);
+				throw new Error(j.error_description || j.error?.message || j.message || `HTTP ${res.status}`);
 			}
 			editing = false;
 			await load();
@@ -480,7 +480,7 @@ export function mountPatronagePanel({ mount, agent, isOwner = false }) {
 				body: JSON.stringify({ op: 'unlock', wallet: connected.wallet, message: msg, signature, network: data.network }),
 			});
 			const j = await res.json();
-			if (!res.ok) throw new Error(j.error?.message || `HTTP ${res.status}`);
+			if (!res.ok) throw new Error(j.error_description || j.error?.message || `HTTP ${res.status}`);
 			const perk = (j.data.unlocked || []).find((p) => p.id === perkId);
 			if (perk?.payload?.body) revealed.set(perkId, perk.payload.body);
 			else revealed.set(perkId, '(This perk has no readable content.)');
@@ -503,7 +503,7 @@ export function mountPatronagePanel({ mount, agent, isOwner = false }) {
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({ op: 'optout', wallet: connected.wallet, message: msg, signature, hidden: hide }),
 			});
-			if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error?.message || `HTTP ${res.status}`); }
+			if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error_description || j.error?.message || `HTTP ${res.status}`); }
 			await load();
 		} catch { btn.disabled = false; }
 	}

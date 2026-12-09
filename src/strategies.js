@@ -231,7 +231,7 @@ async function doFork(s, btn) {
 	try {
 		const res = await apiFetch(`/api/strategies/${s.id}/fork`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
 		const j = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(j?.error?.message || 'Fork failed');
+		if (!res.ok) throw new Error(j?.error_description || j?.error?.message || 'Fork failed');
 		toast(`Forked “${s.name}” into your library. Yours to tweak and equip`);
 	} catch (e) { if (!e?.redirected) toast(e.message || 'Fork failed'); }
 	finally { btn.disabled = false; btn.textContent = '🍴 Fork'; }
@@ -248,7 +248,7 @@ async function doPublish(s, btn) {
 	try {
 		const res = await apiFetch(`/api/strategies/${s.id}/publish`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ published: !s.published }) });
 		const j = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(j?.error?.message || 'Could not update');
+		if (!res.ok) throw new Error(j?.error_description || j?.error?.message || 'Could not update');
 		toast(j.data?.published ? 'Published. Others can fork & equip it' : 'Unpublished');
 		load();
 	} catch (e) { if (!e?.redirected) toast(e.message || 'Could not update'); btn.disabled = false; }
@@ -258,7 +258,7 @@ async function doDelete(s) {
 	if (!(await confirmAction({ title: `Delete “${s.name}”?`, message: "Equipped agents stop running it; open positions stay yours to manage. This can't be undone.", confirmLabel: 'Delete strategy', tone: 'danger', hold: true }))) return;
 	try {
 		const res = await apiFetch(`/api/strategies/${s.id}`, { method: 'DELETE' });
-		if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error?.message || 'Delete failed'); }
+		if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error_description || j?.error?.message || 'Delete failed'); }
 		toast('Strategy deleted');
 		load();
 	} catch (e) { if (!e?.redirected) toast(e.message || 'Delete failed'); }

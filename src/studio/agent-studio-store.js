@@ -284,7 +284,7 @@ class AgentStudioStore {
 				});
 				if (!resp.ok) {
 					const detail = await resp.json().catch(() => ({}));
-					throw Object.assign(new Error(detail?.error?.message || `PUT ${resp.status}`), { status: resp.status });
+					throw Object.assign(new Error(detail?.error_description || detail?.error?.message || `PUT ${resp.status}`), { status: resp.status });
 				}
 				const { agent } = await resp.json();
 				this._reconcile(agent, optimisticRecord);

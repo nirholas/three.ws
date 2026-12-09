@@ -310,7 +310,7 @@ export function mountMirrorPanel({ mount, agent, isOwner = false }) {
 			const res = await apiFetch(`/api/agents/${agentId}/mirror/${action}`, {
 				method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}),
 			});
-			if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error?.message || 'Action failed'); }
+			if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j?.error_description || j?.error?.message || 'Action failed'); }
 			if (okMsg) toast(okMsg);
 		} catch (e) { if (!e?.redirected) toast(e.message || 'Action failed'); }
 	}
