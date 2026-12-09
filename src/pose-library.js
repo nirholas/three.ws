@@ -97,6 +97,10 @@ export class PoseLibrary {
 		if (!pending?.doc) return;
 		sessionStorage.removeItem(SESSION_KEY);
 		this.api.loadDocument(pending.doc);
+		if (pending.source === 'motion-studio') {
+			this.api.setStatus('Opened your Motion Studio animation. Keyframe over it, then save it from here.');
+			return;
+		}
 		this.api.setStatus('Restored your in-progress animation. Sign-in complete — saving…');
 		// Reopen the save dialog now that they're (hopefully) signed in.
 		this.getUser(true).then((user) => {
@@ -701,7 +705,7 @@ export class PoseLibrary {
 // no editor_doc was stored (e.g. an imported clip). Samples each quaternion
 // track at the union of all track keyframe times.
 const _q = new Quaternion();
-function reconstructDocFromClip(clipJson, meta = {}) {
+export function reconstructDocFromClip(clipJson, meta = {}) {
 	if (!clipJson || !Array.isArray(clipJson.tracks)) return null;
 	const quatTracks = clipJson.tracks.filter((t) => t.name.endsWith('.quaternion'));
 	const posTrack = clipJson.tracks.find((t) => t.name.endsWith('.position'));

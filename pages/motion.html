@@ -222,8 +222,21 @@
 				.mo-work { grid-template-columns: 1fr; }
 				.mo-stage-wrap { aspect-ratio: 1 / 1; min-height: 320px; }
 			}
+			/* Loading: the beat list holds skeleton rows while a score is being written. */
+			.mo-beat-skel {
+				height: 38px; border-radius: 10px; background: var(--surface-2, rgba(127,127,127,.12));
+				animation: mo-shimmer 1.2s ease-in-out infinite;
+			}
+			.mo-beat-skel:nth-child(2) { animation-delay: .12s; }
+			.mo-beat-skel:nth-child(3) { animation-delay: .24s; }
+			.mo-beat-skel:nth-child(4) { animation-delay: .36s; }
+			.mo-skeleton[data-busy='true'] { border-style: solid; border-color: #34d399; animation: mo-pulse 1.2s ease-in-out infinite; }
+			@keyframes mo-shimmer { 0%, 100% { opacity: .45; } 50% { opacity: .9; } }
+			@keyframes mo-pulse { 0%, 100% { transform: scale(1); opacity: .6; } 50% { transform: scale(1.08); opacity: 1; } }
+			.mo-actions .mo-pill { font-size: 12.5px; }
 			@media (prefers-reduced-motion: reduce) {
 				.mo-go, .mo-pill, .mo-btn, .mo-icon-btn, .mo-beat { transition: none; }
+				.mo-beat-skel, .mo-skeleton[data-busy='true'] { animation: none; }
 			}
 		</style>
 	</head>
