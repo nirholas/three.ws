@@ -278,37 +278,34 @@ Schema: `payment_configs_pending` + `agent_payment_intents` (see migration
 
 ## Vanity wallets (custodial agent identities)
 
-Agents can be provisioned with a custodial Solana wallet whose address starts
-with a chosen base58 prefix. The secret key is encrypted server-side
-(AES-GCM, HKDF-derived from `JWT_SECRET`) and never leaves the server after
-provisioning.
+Agents on accounts opened before 2 December 2026 can be provisioned with a
+custodial Solana wallet whose address starts with a chosen base58 prefix.
+Newer accounts get a 451 `product_closed` refusal and link their own wallet
+instead. The secret key is encrypted server-side (AES-GCM, HKDF-derived from
+`JWT_SECRET`) and never leaves the server after provisioning.
+
+The agent page wallet card (`mountAgentSolanaWalletCard` in
+`src/agent-solana-wallet.js`) is the UI. Headless usage:
 
 ```js
-import { VanityWalletButton } from 'src/onchain/vanity-wallet-button.js';
-new VanityWalletButton({ agent, container }).mount();
-```
-
-Headless usage:
-
-```js
-import { provisionVanityForAgent } from 'src/onchain/vanity/index.js';
-await provisionVanityForAgent({
+import { provisionAgentSolanaWallet } from 'src/agent-solana-wallet.js';
+await provisionAgentSolanaWallet({
   agentId,
-  prefix: 'AGNT',
-  ignoreCase: false,
+  vanityPrefix: 'AGNT',
   onProgress: ({ rate, eta }) => console.log(rate, eta),
 });
 ```
 
-Grinding happens client-side via Web Workers (one per logical core, capped
-at 8). Long prefixes take time — pass an `AbortSignal` to support a Cancel
-UX. Server-side grinding for 5+ char prefixes already exists in
-`api/_lib/pump-vanity.js` and is wired into the legacy `pumpfun/launch`
-flow.
+Grinding happens client-side via Web Workers (`src/solana/vanity/grinder.js`,
+one per logical core, capped at 8). Long prefixes take time: pass an
+`AbortSignal` to support a Cancel UX.
 
-The provisioning endpoint (`POST /api/agents/:id/solana`) verifies that the
-submitted secret derives the claimed pubkey and that the prefix matches
-before storing the encrypted secret.
+The provisioning endpoint (`POST /api/agents/:id/solana`) takes `secret_key`
+as a 64-number array, verifies that it derives the claimed pubkey and that the
+prefix matches, then stores the encrypted secret. Replacing a wallet that
+already exists goes through `POST /api/agents/:id/solana/vanity`
+(`applyAgentVanityWallet`), which sweeps every balance to the new address
+before it swaps keys.
 
 ## x402 (HTTP 402 Payment Required for paid skills)
 
