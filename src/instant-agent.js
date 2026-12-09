@@ -530,7 +530,9 @@ export function init({ navigate = (href) => window.location.assign(href) } = {})
 		if (!state.catalog) {
 			try {
 				const res = await fetch('/api/instant-agent', { headers: { accept: 'application/json' } });
-				state.catalog = (await readJson(res)).bodies;
+				const bodies = (await readJson(res)).bodies;
+				if (!Array.isArray(bodies) || bodies.length === 0) throw new Error('the catalog answered without bodies');
+				state.catalog = bodies;
 			} catch (err) {
 				console.warn('[instant] body catalog unavailable', err);
 				return;

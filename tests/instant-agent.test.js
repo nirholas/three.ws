@@ -15,6 +15,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 
 import {
@@ -28,6 +29,7 @@ import {
 	extractJson,
 	buildPersona,
 } from '../api/instant-agent.js';
+import handler from '../api/instant-agent.js';
 import { canonicalizeBoneName, CANONICAL_BONES } from '../src/glb-canonicalize.js';
 
 const root = (p) => resolve(process.cwd(), p);
@@ -229,5 +231,27 @@ describe('buildPersona', () => {
 
 	it('falls back to warm for a mood outside the ladder', () => {
 		expect(buildPersona({ mood: 'furious' }, idea).mood).toBe('warm');
+	});
+});
+
+describe('GET /api/instant-agent, the body catalog the page swaps from', () => {
+	it('serves every shipped body with its glb and the resting clip, cacheable', async () => {
+		const server = createServer((req, res) => handler(req, res));
+		await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+		try {
+			const res = await fetch(`http://127.0.0.1:${server.address().port}/api/instant-agent`);
+			expect(res.status).toBe(200);
+			expect(res.headers.get('cache-control')).toContain('max-age=3600');
+			const data = await res.json();
+			expect(data.resting).toBe(RESTING_CLIP);
+			expect(data.bodies.map((b) => b.id)).toEqual(BODIES.map((b) => b.id));
+			for (const body of data.bodies) {
+				expect(body.glb).toMatch(/^\/.+\.glb$/);
+				expect(body.canonical_bones).toBe(CANONICAL_BONES.length);
+				expect(typeof body.can_emote).toBe('boolean');
+			}
+		} finally {
+			await new Promise((ok) => server.close(ok));
+		}
 	});
 });

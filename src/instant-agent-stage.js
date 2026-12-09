@@ -184,10 +184,11 @@ export async function createStage(host) {
 	// Render only while the stage is on screen and the tab is visible.
 	let onScreen = true;
 	let running = false;
-	const clock = new THREE.Clock();
-	function tick() {
+	let last = performance.now();
+	function tick(now) {
 		if (!running) return;
-		const delta = Math.min(clock.getDelta(), 0.1);
+		const delta = Math.min(Math.max((now - last) / 1000, 0), 0.1);
+		last = now;
 		current?.manager.update(delta);
 		controls.update();
 		renderer.render(scene, camera);
@@ -198,7 +199,7 @@ export async function createStage(host) {
 		if (should === running) return;
 		running = should;
 		if (running) {
-			clock.getDelta();
+			last = performance.now();
 			requestAnimationFrame(tick);
 		}
 	}
