@@ -492,11 +492,19 @@ they ask:
 
 - Account `nvidia-catalog-review`, a normal free-plan member created through the real
   `/register` page by `scripts/provision-audit-account.mjs`.
-- Credentials: `NVIDIA_REVIEWER_USERNAME` and `NVIDIA_REVIEWER_PASSWORD` in the local
-  `.env` (gitignored). They are never committed. Send them only in reply to an NVIDIA
-  request, from support@three.ws, in the same thread.
-- Proven 2026-12-02: signed in through `/api/auth/login`, made "a small wooden chair" on
-  `/api/forge` (served by `trellis_selfhost`), and the GLB downloaded (HTTP 200, 6.5 MB).
+- Credentials: Secret Manager secret `nvidia-reviewer-login` in project
+  `aerial-vehicle-466722-p5` (JSON with `username` and `password`; read it with
+  `gcloud secrets versions access latest --secret nvidia-reviewer-login --project aerial-vehicle-466722-p5`),
+  mirrored as `NVIDIA_REVIEWER_USERNAME` and `NVIDIA_REVIEWER_PASSWORD` in the local `.env`
+  (gitignored). They are never committed. Send them only in reply to an NVIDIA request, from
+  support@three.ws, in the same thread.
+- Password reset 2026-12-09: the local `.env` was rewritten on 2026-12-08 and lost both
+  lines, and the old password was stored nowhere else. Nothing had been sent to NVIDIA, so
+  the account kept its id and got a new random password (bcrypt, same rounds as the app).
+  Secret Manager is now the copy of record so a local `.env` rewrite cannot lose it again.
+- Proven 2026-12-02 and again 2026-12-09: signed in through `/api/auth/login` with the
+  username, made "a small wooden chair" on `/api/forge` (served by `trellis_selfhost`), and
+  the GLB downloaded (HTTP 200, 7.2 MB on 2026-12-09).
 - How the reviewer signs in: https://three.ws/login, then use the username (not an email)
   and the password, then open https://three.ws/forge.
 
