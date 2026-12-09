@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-09T17:44:50.298Z",
+	"generated_at": "2026-12-09T17:47:52.728Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -3036,6 +3036,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.75,
+					"job": "trade"
+				},
+				{
+					"path": "/oracle/x-impact",
+					"title": "Which @trythreews posts moved $THREE volume",
+					"description": "Every @trythreews post and reply pinned on the $THREE price and volume chart, each measured against the usual trading for the same hours: which posts moved the market, which rode a move already under way, which traits and hours of the day draw volume, and how little reach alone predicts it.",
+					"added": "2026-12-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
 					"job": "trade"
 				},
 				{

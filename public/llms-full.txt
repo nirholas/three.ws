@@ -1523,6 +1523,12 @@ URL: https://three.ws/oracle/docs
 
 The complete Oracle reference: the thesis behind fused pump.fun conviction, the four-pillar scoring model and its exact math, the data pipeline and worker loops, the calibration and backtest evidence, the agent action loop, the full API, the data model, limitations, and where it scales next. Written for everyone from first-time readers to researchers.
 
+### Which @trythreews posts moved $THREE volume
+
+URL: https://three.ws/oracle/x-impact
+
+Every @trythreews post and reply pinned on the $THREE price and volume chart, each measured against the usual trading for the same hours: which posts moved the market, which rode a move already under way, which traits and hours of the day draw volume, and how little reach alone predicts it.
+
 ### Arm your agent: automate Oracle conviction
 
 URL: https://three.ws/oracle/arm

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-09T17:44:50.347Z",
+	"generated_at": "2026-12-09T17:47:52.759Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -32,6 +32,16 @@
 			"title": "Motion Studio: Type a Sentence, Get an Animation",
 			"summary": "Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.",
 			"link": "/motion",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "launch",
+			"title": "Which @trythreews posts moved $THREE volume",
+			"summary": "Every @trythreews post and reply pinned on the $THREE price and volume chart, each measured against the usual trading for the same hours: which posts moved the market, which rode a move already under way, which traits and hours of the day draw volume, and how little reach alone predicts it.",
+			"link": "/oracle/x-impact",
 			"tags": [
 				"launch"
 			]

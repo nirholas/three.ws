@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-09T17:44:50.407Z",
+	"generated_at": "2026-12-09T17:47:52.807Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5082,
+	"total": 5083,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -35,6 +35,16 @@
 			"title": "Motion Studio: Type a Sentence, Get an Animation",
 			"summary": "Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.",
 			"link": "/motion",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "launch",
+			"title": "Which @trythreews posts moved $THREE volume",
+			"summary": "Every @trythreews post and reply pinned on the $THREE price and volume chart, each measured against the usual trading for the same hours: which posts moved the market, which rode a move already under way, which traits and hours of the day draw volume, and how little reach alone predicts it.",
+			"link": "/oracle/x-impact",
 			"tags": [
 				"launch"
 			]
@@ -1551,17 +1561,6 @@
 			"link": null,
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar engines catalog now lists MHR, SAM 3D Body and gaussian-vrm with verified licences",
-			"summary": "The Avatar Engines Atlas gains four entries: Meta's MHR body model (Apache-2.0), SAM 3D Body (SAM License), gaussian-vrm (MIT code, bundled assets excluded) and Anny, the body behind our opt-in parametric template. Each licence was read from the upstream file and is recorded in a new licence register, which also lists the banned non-commercial models (FLAME, SMPL family, MANO, STAR). MHR, SAM 3D Body and gaussian-vrm are marked as under evaluation, because none is wired into a three.ws product yet. An October research note that said MHR was under the SAM License was corrected.",
-			"link": "/avatar-engines",
-			"tags": [
-				"docs",
-				"improvement"
 			]
 		}
 	]
