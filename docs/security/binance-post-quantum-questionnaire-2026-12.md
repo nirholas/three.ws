@@ -229,7 +229,7 @@ quantum-safe at current parameters.
 | What | Status |
 |---|---|
 | Hosted CLI install scripts | Signed twice, with Ed25519 and **ML-DSA-87** (FIPS 204), plus SHA-256 checksums. The live signature on `https://three.ws/cli/install.sh` verifies against the published key `https://three.ws/cli/signing-key-mldsa87.pem` (checked 2026-12-08). |
-| Platform attestations (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests, x402 preflights, vanity grind receipts) | Ed25519 today. An ML-DSA-87 co-signature over the same bytes (`three.ws/pq-cosign/v1`, specified at `https://three.ws/docs/post-quantum`) is implemented and tested. Its public key is published at `https://three.ws/.well-known/three-ws-pq-keys`. **Since 2026-12-08 production co-signs every new attestation** with key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea`, which that document lists as the signing key. The seed behind the first published key was stored in a Google Cloud project that lost billing on 2026-12-07 and was never used to sign; the document lists it as retired. On 2026-12-08 we also back-filled the co-signature onto 11,997 stored records (run receipts, agent manifests and 3D provenance credentials), checking each against the published key before writing it. **Since 2026-12-09 the co-signature is mandatory** (`"required": true`): our verifiers reject any attestation the platform holds that lacks a valid ML-DSA-87 co-signature. Before switching it on, a check of every stored record the service can read found none that would fail. Vanity receipts and certificates are held only by their buyers, so ones issued before co-signing began cannot be back-filled; for those a co-signature is checked when present. One residual: provenance records held only in our primary object store, which has refused our storage credential since 2026-11-14, could not be reached by the back-fill and still carry Ed25519 only. They will be back-filled as soon as that credential is restored. |
+| Platform attestations (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests, x402 preflights, vanity grind receipts) | Ed25519 today. An ML-DSA-87 co-signature over the same bytes (`three.ws/pq-cosign/v1`, specified at `https://three.ws/docs/post-quantum`) is implemented and tested. Its public key is published at `https://three.ws/.well-known/three-ws-pq-keys`. **Since 2026-12-08 production co-signs every new attestation** with key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea`, which that document lists as the signing key. The seed behind the first published key was stored in a Google Cloud project that lost billing on 2026-12-07 and was never used to sign; the document lists it as retired. On 2026-12-08 we also back-filled the co-signature onto 11,997 stored records (run receipts, agent manifests and 3D provenance credentials), checking each against the published key before writing it. **Since 2026-12-09 the co-signature is mandatory** (`"required": true`): our verifiers reject any attestation the platform holds that lacks a valid ML-DSA-87 co-signature. Before switching it on, a check of every stored record the service can read found none that would fail. Vanity receipts and certificates are held only by their buyers, so ones issued before co-signing began cannot be back-filled; for those a co-signature is checked when present. Provenance records held only in our primary object store, which refused our storage credential from 2026-11-14, were out of the first back-fill's reach. The credential was restored on 2026-12-09 and the back-fill rerun the same day co-signed a further 4,090 provenance records, so all 20,734 stored provenance records now carry the co-signature and a full check finds nothing outstanding on any surface. |
 | Persona OIDC tokens | ES256 (P-256). Next step under consideration: ES384 in the interim, then ML-DSA once relying parties' JOSE libraries accept it. |
 | x402 offer receipts and did:web documents | EdDSA (Ed25519). Same path as the attestations. |
 
@@ -271,9 +271,6 @@ asymmetric wallet keys inside it, covered in section 1.
   (`WALLET_KMS_WRITES=all`), and redesign the payment-rail key history so
   those wallets can move to the HSM without leaving a service-key copy
   behind. Existing agent, master and home keys moved on 2026-12-09.
-- Restore the primary object store's credential, then back-fill the
-  provenance records only it holds (`npm run pq:backfill -- --prod-env
-  --apply`). The co-signature itself has been required since 2026-12-09.
 - Keep only a minimum working balance in hot operating wallets, and hold
   reserves at addresses whose public keys have not been exposed.
 
@@ -307,10 +304,11 @@ asymmetric wallet keys inside it, covered in section 1.
    redesigned, and new writes go to the HSM only when an owner asks.
 4. Production co-signs new attestations with ML-DSA-87 since 2026-12-08,
    11,997 stored records were back-filled the same day, and the co-signature
-   has been required since 2026-12-09. Provenance records held only in our
-   primary object store, unreadable since its credential lapsed on 2026-11-14,
-   still carry Ed25519 only and will fail strict verification until they are
-   back-filled once that credential is restored.
+   has been required since 2026-12-09. The provenance records that only our
+   primary object store held were back-filled on 2026-12-09 once its
+   credential was restored. The remaining gap is records the platform does
+   not hold: vanity receipts and certificates issued to buyers before
+   co-signing began carry Ed25519 only.
 5. Outbound TLS from the GPU workers is classical, as is the TLS 1.2 fallback
    on the public edge.
 6. Some signatures we control are still classical: Persona OIDC (ES256), x402
@@ -326,7 +324,7 @@ asymmetric wallet keys inside it, covered in section 1.
 | ML-KEM on all Node services' outbound TLS | Done (2026-12-04) | - |
 | ML-DSA-87 signatures on hosted CLI scripts | Done (2026-12-03) | - |
 | Commit-time checks and source scanner for post-quantum regressions | Done | - |
-| ML-DSA-87 co-signature on platform attestations in production | Co-signed and 11,997 stored records back-filled 2026-12-08; required since 2026-12-09; back-fill of provenance records held only in the primary object store follows its credential fix | Q4 2026 |
+| ML-DSA-87 co-signature on platform attestations in production | Co-signed and 11,997 stored records back-filled 2026-12-08; required since 2026-12-09; remaining 4,090 provenance records back-filled 2026-12-09, nothing outstanding | Done (2026-12-09) |
 | Cloud KMS HSM sealing of all custodial keys | HSM key live on the production API since 2026-12-08; 2,178 existing agent, master and home keys re-sealed 2026-12-09; payment-rail wallets and new writes follow | Q1 2027 |
 | Rotate `ThreeWSPayments` ownership to fresh, unexposed keys | Planned | Q1 2027 |
 | GPU worker base images with ML-KEM-capable OpenSSL | Planned | Q1 2027 |
@@ -357,6 +355,7 @@ asymmetric wallet keys inside it, covered in section 1.
 | ML-DSA-87 CLI signature | Downloaded `install.sh`, its `.sig.mldsa87` and the published key from three.ws; verified with Node 24 (`crypto.verify`, ml-dsa-87); a one-byte change fails | 2026-12-08 |
 | Attestation co-signature live and required | `npm run pq:attest-key -- require --apply` first re-verified every stored record the service can read under a required co-signature (nothing outstanding), then set `PQ_COSIGN_REQUIRED=1` on the production API; `/.well-known/three-ws-pq-keys` on the serving revision names `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea` as the signing key and reports `"required": true` | 2026-12-09 |
 | Attestation back-fill | `npm run pq:backfill -- --prod-env --apply` co-signed 5,079 run receipts, 8 agent manifests and 6,910 provenance credentials, verifying each under the committed key list before writing; a second dry run afterwards finds nothing outstanding among the records it can reach | 2026-12-08 |
+| Attestation back-fill, primary object store | After the storage credential was restored, the same command co-signed 4,090 further provenance records; `npm run pq:backfill -- --prod-env --check` afterwards reports every surface at 0 outstanding (20,734 provenance records already co-signed, 1 superseded manifest skipped) | 2026-12-09 |
 | HSM key on the production API | The production API service carries `WALLET_KMS_KEY` naming HSM key `wallet-custody/secret-box` in the production project (created 2026-12-08, 90-day rotation, 120-day destroy hold, KMS data-access audit logs on) in opt-in write mode; its runtime identity holds encrypt and decrypt on that key | 2026-12-08 |
 | HSM seal and open, end to end | A throwaway Solana keypair was sealed under the production HSM key with the service's own sealing code (`kms1:` envelope), opened again through Cloud KMS to the same address, and signed a message that verified; the wallet health check seals and opens a canary through the key in production; `GET /api/agents/:id/solana/key-protection` reports `available: true, mode: opt-in`; a SQL count shows the newest agent wallet, created 2026-12-09, still sealed `v2:` under the service key, as opt-in mode intends | 2026-12-09 |
 | Custodial re-seal | `scripts/reseal-custodial-wallets.mjs --apply --hold-mismatched`, one table at a time, re-sealed 2,178 values under the production HSM key: each new envelope was opened under the HSM key alone and its secret checked against the stored wallet address before a compare-and-swap write, with a KMS-sealed backup row per value; 0 failed. A second dry run afterwards reports nothing left to re-seal outside the payment-rail tables, and the production runtime's custody panel (`GET /api/ops/payment-outcomes`) opens the same wallets it opened before | 2026-12-09 |
