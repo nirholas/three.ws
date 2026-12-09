@@ -152,7 +152,7 @@ Two things apply across these routes. Since 2026-12-02 the platform refuses new 
 - **Success state:** A "Sent ..." notice with an explorer link, and a refreshed balance.
 - **Empty / error states:** Anonymous shows a sign in hero. Empty shows the create hero. A new account shows the connect hero. A load failure shows "We could not load your wallet" with Try again. Fund with no agents shows "No agent to fund yet". History with no rows shows "No transactions yet". Error codes map to plain copy, such as insufficient_balance, insufficient_sol_for_fees, no_agent_wallet, rate_limited and network_error.
 - **Step count:** 3 to create, 3 to send or fund.
-- **Finding (resolved 2026-12-09):** a stale `public/wallet.html` copy loaded a missing user-wallet module. The build always replaced it with `pages/wallet.html`, so only dev served it. It was removed, and `tests/pages-public-shadow.test.js` now fails if a `public/` page shares a name with a `pages/` entry.
+- **Finding (resolved 2026-12-09):** a stale copy of the wallet page in the `public/` folder loaded a missing user-wallet module. The build always replaced it with `pages/wallet.html`, so only dev served it. It was removed, and `tests/pages-public-shadow.test.js` now fails if a `public/` page shares a name with a `pages/` entry.
 
 ---
 
