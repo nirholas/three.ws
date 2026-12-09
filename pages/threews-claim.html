@@ -811,7 +811,7 @@
 							retryable ? () => mintBtn.click() : null,
 						);
 						if (data?.error === 'no_wallet') {
-							acctActions.innerHTML = actionLink('/create', 'Create an agent');
+							acctActions.innerHTML = actionLink('/dashboard/account#wallets', 'Link a Solana wallet');
 						}
 						mintBtn.disabled = false;
 						return;

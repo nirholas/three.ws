@@ -202,16 +202,46 @@ describe('POST /api/threews/subdomain', () => {
 		expect(mintSubdomainMock).not.toHaveBeenCalled();
 	});
 
-	it('409s when no owner_wallet was passed and the account has no agent wallet', async () => {
+	it('409s when no owner_wallet was passed and the account has neither an agent wallet nor a linked Solana wallet', async () => {
 		signedIn();
 		sqlMock
 			.mockResolvedValueOnce([{ id: USER_ID, username: 'nich' }])
+			.mockResolvedValueOnce([])
 			.mockResolvedValueOnce([])
 			.mockResolvedValueOnce([]);
 		const { res, body } = await call('/api/threews/subdomain', 'POST', { label: 'nich' });
 		expect(res.statusCode).toBe(409);
 		expect(body.error).toBe('no_wallet');
+		// Agent wallets are no longer issued to new accounts (custody closed
+		// 2026-12-02), so "create an agent" would send them to a dead end.
+		expect(body.error_description).not.toMatch(/create an agent/i);
+		expect(body.error_description).toMatch(/link a Solana wallet/i);
 		expect(mintSubdomainMock).not.toHaveBeenCalled();
+	});
+
+	it('mints to the caller linked Solana wallet when the account has no agent wallet', async () => {
+		signedIn();
+		sqlMock
+			.mockResolvedValueOnce([{ id: USER_ID, username: 'nich' }])
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([{ address: WALLET }])
+			.mockResolvedValueOnce([{ id: 'claim-1', label: 'nich', parent: 'threews', owner_wallet: WALLET, url_record: 'https://three.ws/u/nich', signature: '5xTx', created_at: '2026-12-09T00:00:00.000Z' }]);
+		const { res } = await call('/api/threews/subdomain', 'POST', { label: 'nich' });
+		expect(res.statusCode).toBe(201);
+		expect(mintSubdomainMock).toHaveBeenCalledWith({ label: 'nich', recipientWallet: WALLET });
+	});
+
+	it('skips agents without a wallet when choosing the default agent wallet', async () => {
+		signedIn();
+		sqlMock
+			.mockResolvedValueOnce([{ id: USER_ID, username: 'nich' }])
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([{ sol: WALLET }])
+			.mockResolvedValueOnce([{ id: 'claim-1', label: 'nich', parent: 'threews', owner_wallet: WALLET, url_record: 'https://three.ws/u/nich', signature: '5xTx', created_at: '2026-12-09T00:00:00.000Z' }]);
+		await call('/api/threews/subdomain', 'POST', { label: 'nich' });
+		const agentQuery = sqlMock.mock.calls[2][0].join('?');
+		expect(agentQuery).toMatch(/solana_address'\s*IS NOT NULL/i);
 	});
 
 	it('surfaces a mint failure with the upstream status instead of a bare 500', async () => {

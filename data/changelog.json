@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "New accounts can claim their threews.sol name with a linked wallet",
+			"summary": "Claiming your-name.threews.sol minted the name to your first agent's wallet, and accounts without one were told to create an agent. Agents made since December 2 no longer come with a platform-held wallet, so that advice led nowhere. The claim now mints to a Solana wallet you have linked to your account when there is no agent wallet, and the claim page points you to linking one if you have neither.",
+			"tags": [
+				"fix"
+			],
+			"link": "/threews/claim"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "Compose explains a refused prop instead of showing an error code",
 			"summary": "On /compose, asking Forge for a prop while signed out put \"Forge failed: sign_in_required\" in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.",
 			"tags": [

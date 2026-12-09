@@ -8,7 +8,8 @@
 // POST { label, owner_wallet? }  → mint `<label>.threews.sol`, set its URL
 //                                  record to https://three.ws/u/<label>, and
 //                                  transfer ownership to `owner_wallet` (or
-//                                  to the caller's default agent wallet).
+//                                  to the caller's default agent wallet, else
+//                                  their linked Solana wallet).
 //                                  Requires authentication.
 // DELETE ?label=<label>          → release the caller's stored subdomain
 //                                  claim (does NOT release the on-chain
@@ -198,17 +199,36 @@ async function handleMint(req, res, auth) {
 		`;
 		if (!walletRow) return error(res, 403, 'forbidden', 'owner_wallet must be linked to your account');
 	} else {
-		// Fall back to the caller's default agent Solana wallet.
+		// Fall back to the caller's oldest agent that has a Solana wallet, then to a
+		// Solana wallet linked to the account (primary first). Accounts created after
+		// the custody cutoff (2026-12-02) get no agent wallet, so the linked wallet is
+		// the only recipient they can have.
 		const [defaultAgent] = await sql`
 			SELECT meta->>'solana_address' AS sol FROM agent_identities
 			WHERE user_id = ${auth.userId} AND deleted_at IS NULL
+			  AND meta->>'solana_address' IS NOT NULL
 			ORDER BY created_at ASC
 			LIMIT 1
 		`;
-		if (!defaultAgent?.sol) {
-			return error(res, 409, 'no_wallet', 'pass owner_wallet or create an agent first (which provisions a Solana wallet)');
+		if (defaultAgent?.sol) {
+			recipientWallet = defaultAgent.sol;
+		} else {
+			const [linked] = await sql`
+				SELECT address FROM user_wallets
+				WHERE user_id = ${auth.userId} AND chain_type = 'solana'
+				ORDER BY is_primary DESC, created_at ASC
+				LIMIT 1
+			`;
+			if (!linked?.address) {
+				return error(
+					res,
+					409,
+					'no_wallet',
+					'link a Solana wallet to your account first; the name is minted to a wallet you control',
+				);
+			}
+			recipientWallet = linked.address;
 		}
-		recipientWallet = defaultAgent.sol;
 	}
 
 	let minted;
