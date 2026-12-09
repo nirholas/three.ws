@@ -1,6 +1,6 @@
 {
 	"generated": true,
-	"count": 323,
+	"count": 325,
 	"paths": [
 		"/",
 		"/3d",
@@ -164,6 +164,7 @@
 		"/ibm/hello",
 		"/ibm/x402-demo",
 		"/inspect",
+		"/instant",
 		"/integrations",
 		"/integrity",
 		"/irl",
@@ -200,6 +201,7 @@
 		"/mirror",
 		"/mocap-studio",
 		"/monitor",
+		"/motion",
 		"/motion-swap",
 		"/my-agents",
 		"/notifications",
