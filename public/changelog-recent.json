@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-09T17:04:28.491Z",
+	"generated_at": "2026-12-09T17:07:41.025Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5073,
+	"total": 5074,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -27,6 +27,17 @@
 			"link": "/threews/claim",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Platform attestations now require a post-quantum co-signature",
+			"summary": "Every attestation three.ws holds (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests) is now checked with its ML-DSA-87 co-signature required, not just accepted when present. Someone who could one day forge the classical Ed25519 signature can no longer pass a record off by leaving the post-quantum one out. Before switching it on, every stored record the service can read was re-verified and none would fail. The live key list at /.well-known/three-ws-pq-keys now reports required: true. Vanity receipts and certificates are held only by their buyers, so a co-signature on those is still checked when present.",
+			"link": "/docs/post-quantum",
+			"tags": [
+				"security",
+				"improvement"
 			]
 		},
 		{
@@ -1553,17 +1564,6 @@
 			"type": "update",
 			"title": "Forge keeps your model coming when an engine stalls, sends back a broken file, or is overloaded",
 			"summary": "When the engine building your 3D model stopped answering, ran far past its time, or handed back a file that was not a real model, Forge could stall or end the job even though another engine could have finished it. It now passes the job, with the same prompt and photo, to the next engine and keeps the same progress page, and a broken file is never saved as your model. Each engine is tried once per job, and a backup engine takes only a limited number of these handovers at a time so one bad hour on the main engine cannot swamp it. If every engine fails, Forge says so plainly, lists what it tried, and tells you when to try again. The public health report now shows why an engine is paused and when it comes back.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Forge only spends your allowance on work it actually did",
-			"summary": "A generation, rig or editing tool call that Forge turned away or failed before doing any work no longer uses up your hourly or daily allowance. That covers a request our own checks refused, an image provider that declined, every engine being down, a busy provider and a full world. A job an engine accepted and then failed is handed back once, the first time you see it fail. Every limit message now says which limit it was, how many seconds to wait and, for the paid daily cap, the exact time it resets, with the standard RateLimit headers for apps. Limits follow your account, so a made-up client id or a forwarded address cannot open a fresh allowance, and the editing tools share one bucket per account. If our limit store goes down, Forge keeps working and the limits stay in place, counted on each server instead. The full list of limits is in the Forge docs.",
 			"link": "/forge",
 			"tags": [
 				"fix",

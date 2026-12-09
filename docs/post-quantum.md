@@ -86,7 +86,7 @@ There are two sources, and you should prefer the first.
   "scheme": "three.ws/pq-cosign/v1",
   "alg": "ML-DSA-87",
   "spec": "https://three.ws/docs/post-quantum",
-  "required": false,
+  "required": true,
   "notRequiredFor": ["vanity-receipt", "vanity-certificate"],
   "keys": [
     {

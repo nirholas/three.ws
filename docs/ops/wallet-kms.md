@@ -131,6 +131,13 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 
 4. **Prove the opt-in.** Seal a test agent from its wallet's Key protection tab, check its `encrypted_solana_secret` starts with `kms1:`, and make one small signed action with it (a devnet airdrop or a tiny withdrawal). Then create a fresh agent and check its row still starts with `v2:`.
 
+   Accounts created on or after 2026-12-02 cannot get a platform-held wallet (`451 product_closed`), so the QA login in `.env` has no custodial row to seal. Without a pre-December test account, prove the same path in three parts:
+   - Seal a throwaway keypair with `sealWithKmsKey` from `api/_lib/secret-box.js` under `$K` (operator token via `scripts/lib/operator-kms-token.mjs`, `KMS_GCLOUD_ACCOUNT=nich@sperax.io`), open it with `decryptSecret`, and sign and verify a message with the restored key.
+   - Read `GET /api/agents/:id/solana/key-protection` as any owner: it should report `available: true, mode: opt-in`.
+   - Count `agent_identities.meta->>'encrypted_solana_secret'` by prefix: the newest row should still be `v2:`.
+
+   Done that way on 2026-12-09: the throwaway key sealed to `kms1:`, opened to the same address and signed a message that verified. The newest agent row, created 2026-12-09, was `v2:`, and no row was sealed yet.
+
 5. **Switch every write over (later).** Set `WALLET_KMS_WRITES=all` on the sniper, then the API. Prove a fresh agent wallet now starts with `kms1:`. `GET /api/health` proves the key itself: whenever `WALLET_KMS_KEY` is set, the wallet probe's `secret_box_kms` check seals and opens a canary through it (cached for a minute). It reads `degraded` on a KMS failure in `opt-in` mode and `down` under `all`.
 
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_WRITES=all

@@ -23,6 +23,14 @@
 			<description>Claiming your-name.threews.sol minted the name to your first agent's wallet, and accounts without one were told to create an agent. Agents made since December 2 no longer come with a platform-held wallet, so that advice led nowhere. The claim now mints to a Solana wallet you have linked to your account when there is no agent wallet, and the claim page points you to linking one if you have neither.</description>
 		</item>
 		<item>
+			<title>Platform attestations now require a post-quantum co-signature</title>
+			<link>https://three.ws/docs/post-quantum</link>
+			<guid isPermaLink="false">2026-12-09:Platform attestations now require a post-quantum co-signature</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Every attestation three.ws holds (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests) is now checked with its ML-DSA-87 co-signature required, not just accepted when present. Someone who could one day forge the classical Ed25519 signature can no longer pass a record off by leaving the post-quantum one out. Before switching it on, every stored record the service can read was re-verified and none would fail. The live key list at /.well-known/three-ws-pq-keys now reports required: true. Vanity receipts and certificates are held only by their buyers, so a co-signature on those is still checked when present.</description>
+		</item>
+		<item>
 			<title>Removing or replacing an agent wallet can no longer throw away its funds</title>
 			<link>https://three.ws/vanity-wallet</link>
 			<guid isPermaLink="false">2026-12-09:Removing or replacing an agent wallet can no longer throw away its funds</guid>

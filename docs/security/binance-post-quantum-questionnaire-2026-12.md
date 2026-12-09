@@ -13,7 +13,7 @@ in [binance-post-quantum-request-2026-12.md](binance-post-quantum-request-2026-1
 | Other chains | BNB Smart Chain, Base, Arbitrum One (our payment contracts); agent wallets also act on other EVM venues such as Robinhood Chain and Hyperliquid |
 | Security contact | security@three.ws |
 | Prepared | 2026-12-07 |
-| Facts last verified | 2026-12-08 (see [How each fact was verified](#how-each-fact-was-verified)) |
+| Facts last verified | 2026-12-09 (see [How each fact was verified](#how-each-fact-was-verified)) |
 
 Answers follow the seven areas the questionnaire covers. Each area states what
 we use, where quantum risk applies, what is already in place, and what is
@@ -29,7 +29,7 @@ One answer per area, short enough to paste into a form field. Details follow.
 | Consensus | Not applicable: three.ws runs no blockchain, validators or sequencers. We depend on the consensus of Solana, BNB Smart Chain, Base and Arbitrum. |
 | Contracts | No Solana program of ours is deployed. $THREE's mint and freeze authorities are revoked, so no admin key exists. On EVM, one live contract (`ThreeWSPayments`, on BNB Smart Chain, Base and Arbitrum) is owned by an account whose public key is on-chain. We plan to move it to a fresh multisig. |
 | Bridges | Not applicable: we operate and integrate no bridge. We accept Binance-Peg USDC on BNB Smart Chain, whose migration is Binance's. |
-| Infrastructure | Our public website and API already use hybrid post-quantum key exchange (X25519 combined with ML-KEM-768) on TLS 1.3, and so do outbound calls from our Node services. Install scripts are signed with ML-DSA-87. Stored data is protected with AES-256-GCM. Commit-time checks block any change that weakens this. Outbound calls from our GPU workers still use classical key exchange. |
+| Infrastructure | Our public website and API already use hybrid post-quantum key exchange (X25519 combined with ML-KEM-768) on TLS 1.3, and so do outbound calls from our Node services. Install scripts are signed with ML-DSA-87, and every platform attestation carries a required ML-DSA-87 co-signature. Stored data is protected with AES-256-GCM. Commit-time checks block any change that weakens this. Outbound calls from our GPU workers still use classical key exchange. |
 | Key management | Secrets live in Google Secret Manager. Custodial keys are encrypted with AES-256-GCM. Since 2026-12-08 the production API also holds a Cloud KMS HSM key for them; new owner-protected keys are sealed under it, and existing keys move to it in a re-seal now being scheduled. We do not use MPC or threshold signing. User wallets are never held by us. |
 | Third-party dependencies | Google Cloud, Solana and EVM chains and their RPC providers (Helius, Alchemy), USDC issuers, Privy, Coinbase's x402 facilitator for Base, pump.fun, Hyperliquid and Robinhood Chain venues our agents call, and open-source cryptography libraries including `@noble/post-quantum`. |
 
@@ -229,7 +229,7 @@ quantum-safe at current parameters.
 | What | Status |
 |---|---|
 | Hosted CLI install scripts | Signed twice, with Ed25519 and **ML-DSA-87** (FIPS 204), plus SHA-256 checksums. The live signature on `https://three.ws/cli/install.sh` verifies against the published key `https://three.ws/cli/signing-key-mldsa87.pem` (checked 2026-12-08). |
-| Platform attestations (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests, x402 preflights, vanity grind receipts) | Ed25519 today. An ML-DSA-87 co-signature over the same bytes (`three.ws/pq-cosign/v1`, specified at `https://three.ws/docs/post-quantum`) is implemented and tested. Its public key is published at `https://three.ws/.well-known/three-ws-pq-keys`. **Since 2026-12-08 production co-signs every new attestation** with key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea`, which that document lists as the signing key. The seed behind the first published key was stored in a Google Cloud project that lost billing on 2026-12-07 and was never used to sign; the document lists it as retired. On 2026-12-08 we also back-filled the co-signature onto 11,997 stored records (run receipts, agent manifests and 3D provenance credentials), checking each against the published key before writing it. Verifiers do not require the co-signature yet (`"required": false`). Two steps remain: back-fill the provenance records held only in our primary object store, which has refused our storage credential since 2026-11-14, then make the co-signature mandatory. |
+| Platform attestations (run receipts, hire attestations, inference receipts, 3D provenance credentials, agent manifests, x402 preflights, vanity grind receipts) | Ed25519 today. An ML-DSA-87 co-signature over the same bytes (`three.ws/pq-cosign/v1`, specified at `https://three.ws/docs/post-quantum`) is implemented and tested. Its public key is published at `https://three.ws/.well-known/three-ws-pq-keys`. **Since 2026-12-08 production co-signs every new attestation** with key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea`, which that document lists as the signing key. The seed behind the first published key was stored in a Google Cloud project that lost billing on 2026-12-07 and was never used to sign; the document lists it as retired. On 2026-12-08 we also back-filled the co-signature onto 11,997 stored records (run receipts, agent manifests and 3D provenance credentials), checking each against the published key before writing it. **Since 2026-12-09 the co-signature is mandatory** (`"required": true`): our verifiers reject any attestation the platform holds that lacks a valid ML-DSA-87 co-signature. Before switching it on, a check of every stored record the service can read found none that would fail. Vanity receipts and certificates are held only by their buyers, so ones issued before co-signing began cannot be back-filled; for those a co-signature is checked when present. One residual: provenance records held only in our primary object store, which has refused our storage credential since 2026-11-14, could not be reached by the back-fill and still carry Ed25519 only. They will be back-filled as soon as that credential is restored. |
 | Persona OIDC tokens | ES256 (P-256). Next step under consideration: ES384 in the interim, then ML-DSA once relying parties' JOSE libraries accept it. |
 | x402 offer receipts and did:web documents | EdDSA (Ed25519). Same path as the attestations. |
 
@@ -270,10 +270,9 @@ asymmetric wallet keys inside it, covered in section 1.
   the same key to the remaining service that reads wallet secrets, then seal
   all new writes under it (`WALLET_KMS_WRITES=all`). Owners can already seal a
   single agent's keys from the agent wallet's **Key protection** tab.
-- Restore the primary object store's credential, back-fill the provenance
-  records only it holds, then require the ML-DSA-87 co-signature
-  (`PQ_COSIGN_REQUIRED=1`). `npm run pq:attest-key -- status` names the
-  current step.
+- Restore the primary object store's credential, then back-fill the
+  provenance records only it holds (`npm run pq:backfill -- --prod-env
+  --apply`). The co-signature itself has been required since 2026-12-09.
 - Keep only a minimum working balance in hot operating wallets, and hold
   reserves at addresses whose public keys have not been exposed.
 
@@ -304,11 +303,12 @@ asymmetric wallet keys inside it, covered in section 1.
 3. The production API has held the Cloud KMS HSM key since 2026-12-08, but
    existing custodial keys are still sealed under the service key until the
    re-seal runs, and new writes go to the HSM only when an owner asks.
-4. Production co-signs new attestations with ML-DSA-87 since 2026-12-08, and
-   11,997 stored records were back-filled the same day. Provenance records held
-   only in our primary object store, unreadable since its credential lapsed on
-   2026-11-14, still carry Ed25519 only, so verifiers do not require the
-   co-signature yet.
+4. Production co-signs new attestations with ML-DSA-87 since 2026-12-08,
+   11,997 stored records were back-filled the same day, and the co-signature
+   has been required since 2026-12-09. Provenance records held only in our
+   primary object store, unreadable since its credential lapsed on 2026-11-14,
+   still carry Ed25519 only and will fail strict verification until they are
+   back-filled once that credential is restored.
 5. Outbound TLS from the GPU workers is classical, as is the TLS 1.2 fallback
    on the public edge.
 6. Some signatures we control are still classical: Persona OIDC (ES256), x402
@@ -324,7 +324,7 @@ asymmetric wallet keys inside it, covered in section 1.
 | ML-KEM on all Node services' outbound TLS | Done (2026-12-04) | - |
 | ML-DSA-87 signatures on hosted CLI scripts | Done (2026-12-03) | - |
 | Commit-time checks and source scanner for post-quantum regressions | Done | - |
-| ML-DSA-87 co-signature on platform attestations in production | New attestations co-signed and 11,997 stored records back-filled 2026-12-08; remaining provenance back-fill, then required | Q4 2026 |
+| ML-DSA-87 co-signature on platform attestations in production | Co-signed and 11,997 stored records back-filled 2026-12-08; required since 2026-12-09; back-fill of provenance records held only in the primary object store follows its credential fix | Q4 2026 |
 | Cloud KMS HSM sealing of all custodial keys | HSM key live on the production API since 2026-12-08; re-seal of existing keys pending | Q1 2027 |
 | Rotate `ThreeWSPayments` ownership to fresh, unexposed keys | Planned | Q1 2027 |
 | GPU worker base images with ML-KEM-capable OpenSSL | Planned | Q1 2027 |
@@ -353,9 +353,10 @@ asymmetric wallet keys inside it, covered in section 1.
 | $THREE authorities | `getAccountInfo` on the mint: `mintAuthority` and `freezeAuthority` are null | 2026-12-08 |
 | No Solana program deployed | Each reserved program id returns no account on devnet or mainnet-beta ([SOLANA_DEPLOYMENTS.md](../../contracts/SOLANA_DEPLOYMENTS.md)) | 2026-11-06 |
 | ML-DSA-87 CLI signature | Downloaded `install.sh`, its `.sig.mldsa87` and the published key from three.ws; verified with Node 24 (`crypto.verify`, ml-dsa-87); a one-byte change fails | 2026-12-08 |
-| Attestation co-signature live, not yet required | `https://three.ws/.well-known/three-ws-pq-keys` names `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea` as the signing key and reports `"required": false`; `npm run pq:attest-key -- status` confirms the production API reads its seed from Secret Manager | 2026-12-08 |
+| Attestation co-signature live and required | `npm run pq:attest-key -- require --apply` first re-verified every stored record the service can read under a required co-signature (nothing outstanding), then set `PQ_COSIGN_REQUIRED=1` on the production API; `/.well-known/three-ws-pq-keys` on the serving revision names `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea` as the signing key and reports `"required": true` | 2026-12-09 |
 | Attestation back-fill | `npm run pq:backfill -- --prod-env --apply` co-signed 5,079 run receipts, 8 agent manifests and 6,910 provenance credentials, verifying each under the committed key list before writing; a second dry run afterwards finds nothing outstanding among the records it can reach | 2026-12-08 |
 | HSM key on the production API | The production API service carries `WALLET_KMS_KEY` naming HSM key `wallet-custody/secret-box` in the production project (created 2026-12-08, 90-day rotation, 120-day destroy hold, KMS data-access audit logs on) in opt-in write mode; its runtime identity holds encrypt and decrypt on that key | 2026-12-08 |
+| HSM seal and open, end to end | A throwaway Solana keypair was sealed under the production HSM key with the service's own sealing code (`kms1:` envelope), opened again through Cloud KMS to the same address, and signed a message that verified; the wallet health check seals and opens a canary through the key in production; `GET /api/agents/:id/solana/key-protection` reports `available: true, mode: opt-in`; a SQL count shows the newest agent wallet, created 2026-12-09, still sealed `v2:` under the service key, as opt-in mode intends | 2026-12-09 |
 | Payment-rail wallet copies | A SQL count by key name shows all 14,208 KMS copies under the production project's key and none under the earlier one; each was rebuilt only after its primary decrypted to the wallet's address, and `npm run x402:wallet-custody -- --prod-env --limit 20000` then opened every copy to its address (14,208 ok, 0 failed) | 2026-12-08 |
 | Attestation seed | Secret Manager `pq-attest-seed` version 1 in the production project, created 2026-12-08, public key `mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea` pinned in `data/pq-attest-keys.json`; `npm run pq:attest-key -- status` reports the next step | 2026-12-08 |
 | Secrets held as references | Every key-bearing variable on the production API service is a Secret Manager reference | 2026-12-07 |
