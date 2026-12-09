@@ -47,6 +47,14 @@
 			<description>On /compose, asking Forge for a prop while signed out put &quot;Forge failed: sign_in_required&quot; in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.</description>
 		</item>
 		<item>
+			<title>Forge viewer controls and screen-reader description now follow your language</title>
+			<link>https://three.ws/forge</link>
+			<guid isPermaLink="false">2026-12-09:Forge viewer controls and screen-reader description now follow your language</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On /forge, the Auto-rotate and Reset view buttons, the keyboard hint, and the spoken description of a finished model (what it is, which engine made it, its quality check and its proportions) were always in English. They now use the language you picked, numbers are formatted for your locale, and everything updates the moment you switch languages.</description>
+		</item>
+		<item>
 			<title>Instant Agent: describe an agent in one sentence and talk to it right away</title>
 			<link>https://three.ws/instant</link>
 			<guid isPermaLink="false">2026-12-09:Instant Agent: describe an agent in one sentence and talk to it right away</guid>
@@ -93,6 +101,14 @@
 			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.</description>
+		</item>
+		<item>
+			<title>Scene from a photo now works in Syria</title>
+			<link>https://three.ws/ar</link>
+			<guid isPermaLink="false">2026-12-09:Scene from a photo now works in Syria</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Turning a photo into separate 3D objects in AR Studio was refused for visitors in Syria, because the model's licence rules out countries under a full trade embargo. The US ended its Syria embargo, and on December 8, 2026 the Commerce Department dropped the country-wide export licence requirement, so Syria is no longer one of them. Visitors there can now use the feature. Cuba, Iran and North Korea are still refused.</description>
 		</item>
 		<item>
 			<title>The agent wallet card explains why a new account gets no platform wallet</title>

@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-09T17:47:52.807Z",
+	"generated_at": "2026-12-09T18:03:49.148Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5083,
+	"total": 5085,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -55,6 +55,16 @@
 			"title": "Compose explains a refused prop instead of showing an error code",
 			"summary": "On /compose, asking Forge for a prop while signed out put \"Forge failed: sign_in_required\" in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.",
 			"link": "/compose",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Forge viewer controls and screen-reader description now follow your language",
+			"summary": "On /forge, the Auto-rotate and Reset view buttons, the keyboard hint, and the spoken description of a finished model (what it is, which engine made it, its quality check and its proportions) were always in English. They now use the language you picked, numbers are formatted for your locale, and everything updates the moment you switch languages.",
+			"link": "/forge",
 			"tags": [
 				"fix"
 			]
@@ -118,6 +128,16 @@
 			"link": "/vanity-wallet",
 			"tags": [
 				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Scene from a photo now works in Syria",
+			"summary": "Turning a photo into separate 3D objects in AR Studio was refused for visitors in Syria, because the model's licence rules out countries under a full trade embargo. The US ended its Syria embargo, and on December 8, 2026 the Commerce Department dropped the country-wide export licence requirement, so Syria is no longer one of them. Visitors there can now use the feature. Cuba, Iran and North Korea are still refused.",
+			"link": "/ar",
+			"tags": [
 				"fix"
 			]
 		},
@@ -1540,27 +1560,6 @@
 			"link": "/splat-avatar",
 			"tags": [
 				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "A new avatar body for selfie avatars is ready to try on staging",
-			"summary": "The selfie avatar builder can now put your face on the new MHR body, which comes with the full set of facial expressions, lip-sync shapes and the standard skeleton, so animations, speech and outfits work on it. The teeth and mouth now move with the face when it is reshaped. It scores slightly better on face likeness than the current bodies in our six-face test. It is staged for review and is not live yet.",
-			"link": null,
-			"tags": [
-				"infra",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "A production-grade MHR body template for photo avatars",
-			"summary": "The avatar reconstruction worker now has a ready-built template based on Meta's Momentum Human Rig (Apache-2.0): the standard 52-bone skeleton with articulated fingers, a separate head with all 52 ARKit expressions and 15 visemes, eyes, teeth and tongue, and male and female body presets. Its 45 body, head and hand shape controls can be applied without the 700 MB model file, matching Meta's own result to within 0.01 mm. Walk, wave and idle clips drive it, and the catalog's hair and outfits attach to it. It is built and tested but not switched on in the worker yet.",
-			"link": null,
-			"tags": [
-				"feature"
 			]
 		}
 	]

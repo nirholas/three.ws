@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Scene from a photo now works in Syria",
+			"summary": "Turning a photo into separate 3D objects in AR Studio was refused for visitors in Syria, because the model's licence rules out countries under a full trade embargo. The US ended its Syria embargo, and on December 8, 2026 the Commerce Department dropped the country-wide export licence requirement, so Syria is no longer one of them. Visitors there can now use the feature. Cuba, Iran and North Korea are still refused.",
+			"tags": [
+				"fix"
+			],
+			"link": "/ar"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "Forge viewer controls and screen-reader description now follow your language",
 			"summary": "On /forge, the Auto-rotate and Reset view buttons, the keyboard hint, and the spoken description of a finished model (what it is, which engine made it, its quality check and its proportions) were always in English. They now use the language you picked, numbers are formatted for your locale, and everything updates the moment you switch languages.",
 			"tags": [
