@@ -9600,99 +9600,99 @@
 				"what": ""
 			},
 			"invalid_item": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra lô",
+				"todo": "Sửa hoặc xóa dòng nhắc đó, sau đó chạy lại lô.",
+				"what": "Một trong các dòng nhắc trong lô này đang trống hoặc quá dài."
 			},
 			"invalid_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Sửa lô trước khi chạy",
+				"todo": "Sửa hoặc xóa các dòng được đánh dấu trong danh sách, sau đó chạy lại lô.",
+				"what": "Một số dòng trong lô này cần sửa, nên chưa có gì được chạy."
 			},
 			"invalid_job": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công việc này không còn khả dụng",
+				"todo": "Chạy lại nó. Mô hình hoàn thành được lưu tự động vào thư viện của bạn.",
+				"what": "Forge không còn bản ghi của công việc này, nên không thể kiểm tra hoặc tiếp tục."
 			},
 			"invalid_key": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Khóa API của bạn bị từ chối",
+				"todo": "Kiểm tra khóa, dán lại hoặc chuyển sang công cụ miễn phí.",
+				"what": "Nhà cung cấp không chấp nhận khóa API bạn đã thêm."
 			},
 			"invalid_kit": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra bộ kit cảnh",
+				"todo": "Sửa đối tượng được đánh dấu trong danh sách, sau đó xây dựng lại kit.",
+				"what": "Kit có đối tượng không tên hoặc kích thước Forge không thể xây dựng, hoặc ý tưởng cảnh quá ngắn."
 			},
 			"invalid_max_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra số lượng đối tượng",
+				"todo": "Chọn số từ 1 đến 12.",
+				"what": "Số lượng đối tượng cần tìm nằm ngoài phạm vi cho phép."
 			},
 			"invalid_num_gaussians": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra mức chi tiết",
+				"todo": "Chọn một trong các mức chi tiết liệt kê.",
+				"what": "Cài đặt chi tiết splat nằm ngoài phạm vi cho phép."
 			},
 			"invalid_options": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra cài đặt của bạn",
+				"todo": "Đặt lại cài đặt nâng cao hoặc chọn giá trị khác.",
+				"what": "Một trong các cài đặt nâng cao có giá trị mà công cụ này không chấp nhận."
 			},
 			"invalid_prompt": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra dòng nhắc của bạn",
+				"todo": "Mô tả một chủ thể trong tối đa 1000 ký tự.",
+				"what": "Dòng nhắc đang trống hoặc quá dài cho công cụ này."
 			},
 			"invalid_seed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra seed",
+				"todo": "Nhập seed khác hoặc xóa trường này.",
+				"what": "Seed phải là số nguyên từ 0 trở lên."
 			},
 			"invalid_size": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "File đó quá lớn",
+				"todo": "Dùng ảnh dưới 8 MB và thêm lại.",
+				"what": "Ảnh lớn hơn mức Forge cho phép."
 			},
 			"invalid_tags": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra thẻ",
+				"todo": "Dùng thẻ ngắn gồm chữ, số và dấu gạch ngang.",
+				"what": "Một trong các thẻ quá dài hoặc dùng ký tự Forge không cho phép."
 			},
 			"invalid_title": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra tên",
+				"todo": "Rút gọn tên, hoặc để trống để đặt tên mô hình theo dòng nhắc.",
+				"what": "Tên mô hình tối đa 120 ký tự."
 			},
 			"invalid_view_labels": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kiểm tra góc chụp ảnh",
+				"todo": "Đặt một góc cho mỗi ảnh, hoặc xóa nhãn.",
+				"what": "Nhãn góc không khớp với ảnh đã thêm."
 			},
 			"job_lost": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công việc cảnh bị mất",
+				"todo": "Chạy lại.",
+				"what": "Công việc cảnh bị mất khi GPU khởi động lại. Hạn mức của bạn không bị trừ."
 			},
 			"job_not_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Kết quả này không còn được lưu trữ",
+				"todo": "Chạy lại. Mô hình hoàn thành được lưu tự động vào thư viện của bạn.",
+				"what": "Forge không còn mô hình tối ưu này."
 			},
 			"lane_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công cụ này đang ngoại tuyến",
+				"todo": "Chuyển sang công cụ khác. Ảnh và cài đặt của bạn được giữ nguyên.",
+				"what": "Công cụ bạn chọn không thể truy cập, và thử lại sẽ không khôi phục nó."
 			},
 			"lane_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Công cụ này không khả dụng",
+				"todo": "Chuyển sang công cụ khác, hoặc thử lại sau {{wait}}.",
+				"what": "Công cụ bạn chọn không thể nhận công việc mới lúc này."
 			},
 			"llm_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Hỗ trợ dòng nhắc chưa hoàn tất",
+				"todo": "Thử lại, hoặc tạo với dòng nhắc gốc của bạn.",
+				"what": "Trợ lý viết không thể cải thiện dòng nhắc này."
 			},
 			"llm_unavailable": {
 				"title": "",
