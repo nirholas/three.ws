@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Harvest now, decrypt later (1500x940)</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+html, body { width: 1500px; height: 940px; }
+.wrap { padding: 52px 72px 0; }
+h2 { margin-top: 34px; font-size: 54px; line-height: 1.05; }
+.sub { margin-top: 14px; font-size: 22px; line-height: 1.45; max-width: 1180px; }
+.lane { margin-top: 34px; padding: 26px 28px 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); }
+.lane + .lane { margin-top: 18px; }
+.lane .lt { display: flex; align-items: center; justify-content: space-between; }
+.lane .lt b { font-family: var(--display); font-weight: 600; font-size: 27px; letter-spacing: -0.015em; }
+.steps { margin-top: 22px; display: grid; grid-template-columns: 1fr 56px 1fr 56px 1fr; align-items: stretch; }
+.step { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: rgba(255,255,255,0.025); }
+.step .when { font-family: var(--mono); font-size: 14px; color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; }
+.step .what { margin-top: 8px; font-size: 19.5px; line-height: 1.38; color: var(--text); }
+.step .what span { color: var(--text-2); }
+.arrow { display: flex; align-items: center; justify-content: center; color: var(--text-3); font-family: var(--mono); font-size: 26px; }
+.step.bad { border-color: rgba(255,154,154,0.35); background: rgba(255,154,154,0.06); }
+.step.good { border-color: rgba(142,240,192,0.35); background: rgba(142,240,192,0.06); }
+.foot { padding: 20px 0 30px; margin-top: auto; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<div class="top">
+		<div class="kicker">Why key exchange is the urgent part</div>
+		<div class="brand"><img src="../../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+	</div>
+	<h2>Harvest now, <em>decrypt later.</em></h2>
+	<p class="sub">Traffic can be recorded today and stored until a quantum computer can break the key exchange that protected it. Signatures cannot be forged in the past, so they can migrate on a plan. Key exchange has to change now.</p>
+
+	<div class="lane">
+		<div class="lt"><b>Classical key exchange (X25519 or P-256 alone)</b><span class="chip no"><i></i>exposed later</span></div>
+		<div class="steps">
+			<div class="step"><div class="when">Today</div><div class="what">An attacker records the encrypted session. <span>Nothing visible happens.</span></div></div>
+			<div class="arrow">&rarr;</div>
+			<div class="step"><div class="when">Years later</div><div class="what">A large quantum computer runs Shor's algorithm and recovers the session key.</div></div>
+			<div class="arrow">&rarr;</div>
+			<div class="step bad"><div class="when">Result</div><div class="what">Every recorded session is readable: <span>tokens, prompts, keys in transit.</span></div></div>
+		</div>
+	</div>
+
+	<div class="lane">
+		<div class="lt"><b>Hybrid X25519MLKEM768 (what three.ws serves)</b><span class="chip ok"><i></i>stays sealed</span></div>
+		<div class="steps">
+			<div class="step"><div class="when">Today</div><div class="what">The session key is derived from <span>both</span> X25519 and ML-KEM-768 (FIPS 203).</div></div>
+			<div class="arrow">&rarr;</div>
+			<div class="step"><div class="when">Years later</div><div class="what">The quantum computer breaks the X25519 half. <span>ML-KEM-768 still holds.</span></div></div>
+			<div class="arrow">&rarr;</div>
+			<div class="step good"><div class="when">Result</div><div class="what">The recording stays unreadable. <span>An attacker must break both halves.</span></div></div>
+		</div>
+	</div>
+
+	<div class="foot"><span>RFC 10024 &middot; NIST FIPS 203 &middot; NIST IR 8547</span><b>three.ws/docs/post-quantum</b></div>
+</div>
+</body>
+</html>

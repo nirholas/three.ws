@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ten days, dated (1500x1110)</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+html, body { width: 1500px; height: 1110px; }
+.wrap { padding: 52px 72px 0; }
+h2 { margin-top: 30px; font-size: 52px; line-height: 1.05; }
+.sub { margin-top: 12px; font-size: 21px; line-height: 1.45; max-width: 1356px; }
+.tl { margin-top: 30px; position: relative; padding-left: 0; }
+.ev { display: grid; grid-template-columns: 120px 34px 1fr; column-gap: 16px; align-items: start; }
+.ev + .ev { margin-top: 12px; }
+.date { font-family: var(--mono); font-size: 18px; color: var(--text-2); text-align: right; padding-top: 14px; }
+.dot { position: relative; height: 100%; }
+.dot::before { content: ''; position: absolute; left: 16px; top: 0; bottom: -12px; width: 2px; background: var(--line-2); }
+.ev:last-child .dot::before { bottom: 0; }
+.dot::after { content: ''; position: absolute; left: 10px; top: 18px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--lav); }
+.ev.world .dot::after { border-color: var(--text-3); }
+.card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 12px 18px 13px; }
+.ev.world .card { background: transparent; border-style: dashed; }
+.card .t { font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -0.01em; }
+.ev.world .card .t { color: var(--text-2); }
+.card .d { margin-top: 3px; font-size: 17px; line-height: 1.42; color: var(--text-2); }
+.legend { margin-top: 18px; display: flex; gap: 26px; font-size: 17px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 10px; }
+.legend i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--lav); }
+.legend i.w { border-color: var(--text-3); }
+.foot { padding: 18px 0 28px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<div class="top">
+		<div class="kicker">From advisory to required, dated</div>
+		<div class="brand"><img src="../../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+	</div>
+	<h2>Ten days in December. <em>Every step in the changelog.</em></h2>
+	<p class="sub">What the world published, and what three.ws shipped in response. Each three.ws entry is in our public changelog and git history.</p>
+	<div class="legend"><span><i class="w"></i>Published by others</span><span><i></i>Shipped by three.ws</span></div>
+	<div class="tl">
+		<div class="ev world"><div class="date">Nov 30</div><div class="dot"></div><div class="card"><div class="t">Lattice research published; CIRG assessment</div><div class="d">Anthropic releases AI-found lattice results. CIRG: ML-KEM and ML-DSA stay far beyond reach; keep migrating, prefer the highest level.</div></div></div>
+		<div class="ev world"><div class="date">Dec 2</div><div class="dot"></div><div class="card"><div class="t">NSA advisory PP-26-4956, ONCD/NSA/CISA joint statement, UK NCSC</div><div class="d">National security system owners and vendors told to accelerate the post-quantum move immediately. Six ordered actions.</div></div></div>
+		<div class="ev"><div class="date">Dec 2</div><div class="dot"></div><div class="card"><div class="t">Agent signing keys can be sealed by a hardware security module</div><div class="d">AES-256-GCM data keys wrapped by Cloud KMS (HSM).</div></div></div>
+		<div class="ev"><div class="date">Dec 3</div><div class="dot"></div><div class="card"><div class="t">ML-DSA-87 on the CLI installers; TLS and DNS checked every sweep</div><div class="d">The co-signature scheme for attestations lands in code. Public cryptography inventory published.</div></div></div>
+		<div class="ev"><div class="date">Dec 4</div><div class="dot"></div><div class="card"><div class="t">Vanity receipts and certificates co-signed; last Node 20 containers moved</div><div class="d">Every Node container now pinned to a release that negotiates ML-KEM.</div></div></div>
+		<div class="ev"><div class="date">Dec 5</div><div class="dot"></div><div class="card"><div class="t">TLS 1.0, 1.1 and CBC suites refused; commit-time downgrade guard</div><div class="d">A change that weakens post-quantum protection is rejected unless it carries a written reason.</div></div></div>
+		<div class="ev"><div class="date">Dec 8</div><div class="dot"></div><div class="card"><div class="t">Signing key live; 11,997 stored records co-signed</div><div class="d">5,079 run receipts, 8 agent manifests, 6,910 3D provenance credentials. Every new attestation co-signed.</div></div></div>
+		<div class="ev"><div class="date">Dec 9</div><div class="dot"></div><div class="card"><div class="t">Co-signature required; 2,178 keys re-sealed under the HSM</div><div class="d">4,090 more provenance records co-signed, 0 outstanding on every surface. Re-seal: 0 failed.</div></div></div>
+	</div>
+	<div class="foot"><span>Sources: three.ws/changelog &middot; docs/security/crypto-inventory.md</span><b>three.ws</b></div>
+</div>
+</body>
+</html>

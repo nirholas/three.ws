@@ -1,0 +1,85 @@
+/* Shared styles for the NSA post-quantum X Article images in this folder.
+   Each image sets its own html/body size; render with
+   node scripts/render-x-card.mjs docs/x-posts/media/nsa-pq/<name>.html */
+@font-face { font-family: 'Inter'; font-weight: 300 800; src: url('../../../../public/fonts/inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; src: url('../../../../public/fonts/space-grotesk-latin.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../../../public/fonts/jetbrains-mono-latin.woff2') format('woff2'); }
+
+:root {
+	--bg: #07070a;
+	--panel: rgba(255, 255, 255, 0.035);
+	--panel-2: rgba(255, 255, 255, 0.06);
+	--line: rgba(255, 255, 255, 0.09);
+	--line-2: rgba(255, 255, 255, 0.16);
+	--text: #f4f3f8;
+	--text-2: #a9a7b6;
+	--text-3: #74727f;
+	--iri: linear-gradient(100deg, #cbb9ff 0%, #ffa3d8 46%, #9ed2ff 100%);
+	--lav: #cbb9ff;
+	--pink: #ffa3d8;
+	--sky: #9ed2ff;
+	--ok: #8ef0c0;
+	--warn: #ffd58a;
+	--bad: #ff9a9a;
+	--mono: 'JetBrains Mono', monospace;
+	--display: 'Space Grotesk', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+body {
+	position: relative;
+	overflow: hidden;
+	font-family: 'Inter', sans-serif;
+	color: var(--text);
+	-webkit-font-smoothing: antialiased;
+}
+.glow {
+	position: absolute; inset: 0; pointer-events: none;
+	background:
+		radial-gradient(620px 440px at 94% 0%, rgba(203, 185, 255, 0.20), transparent 70%),
+		radial-gradient(560px 420px at 0% 60%, rgba(255, 163, 216, 0.10), transparent 70%),
+		radial-gradient(700px 460px at 70% 108%, rgba(158, 210, 255, 0.14), transparent 70%);
+}
+.grid {
+	position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+	background-image:
+		linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+	background-size: 54px 54px;
+	mask-image: linear-gradient(180deg, #000 0%, transparent 46%);
+}
+.wrap { position: relative; height: 100%; display: flex; flex-direction: column; }
+
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand img { width: 44px; height: 50px; object-fit: contain; }
+.brand span { font-family: var(--display); font-weight: 600; font-size: 25px; letter-spacing: -0.01em; }
+.pill {
+	font-family: var(--mono); font-size: 15px; color: var(--text-2);
+	border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px;
+	background: rgba(255,255,255,0.03); white-space: nowrap;
+}
+.top { display: flex; align-items: center; justify-content: space-between; }
+.iri { background: var(--iri); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kicker { font-family: var(--mono); font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+h1, h2 { font-family: var(--display); font-weight: 600; letter-spacing: -0.03em; }
+h1 em, h2 em { font-style: normal; display: inline-block; padding-bottom: 4px; background: var(--iri); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: var(--text-2); }
+.foot {
+	margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+	border-top: 1px solid var(--line); color: var(--text-3); font-family: var(--mono); font-size: 15px;
+}
+.foot b { font-weight: 400; color: var(--text-2); }
+.chip {
+	display: inline-flex; align-items: center; gap: 9px; white-space: nowrap;
+	font-family: var(--mono); font-size: 14.5px; border-radius: 8px; padding: 5px 11px;
+}
+.chip i { width: 8px; height: 8px; border-radius: 50%; }
+.chip.ok { color: var(--text); background: rgba(142,240,192,0.07); border: 1px solid rgba(142,240,192,0.26); }
+.chip.ok i { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.chip.part { color: var(--text); background: rgba(255,213,138,0.07); border: 1px solid rgba(255,213,138,0.28); }
+.chip.part i { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+.chip.no { color: var(--text); background: rgba(255,154,154,0.07); border: 1px solid rgba(255,154,154,0.28); }
+.chip.no i { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+.chip.ext { color: var(--text); background: rgba(158,210,255,0.07); border: 1px solid rgba(158,210,255,0.28); }
+.chip.ext i { background: var(--sky); box-shadow: 0 0 10px var(--sky); }
+code, .mono { font-family: var(--mono); }

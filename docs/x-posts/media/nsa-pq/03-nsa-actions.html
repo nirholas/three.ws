@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NSA six actions mapped to three.ws (1500x1420)</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+html, body { width: 1500px; height: 1420px; }
+.wrap { padding: 56px 72px 0; }
+h2 { margin-top: 36px; font-size: 58px; line-height: 1.04; }
+.sub { margin-top: 14px; font-size: 22px; line-height: 1.45; max-width: 1200px; }
+ol { list-style: none; margin-top: 32px; display: flex; flex-direction: column; gap: 14px; }
+li { display: grid; grid-template-columns: 70px 1fr; column-gap: 20px; padding: 22px 26px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); position: relative; }
+li::before { content: ''; position: absolute; left: -1px; top: 18px; bottom: 18px; width: 3px; border-radius: 3px; background: var(--iri); }
+.n { font-family: var(--mono); font-size: 24px; padding-top: 2px; }
+.h { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.t { font-family: var(--display); font-weight: 600; font-size: 27px; letter-spacing: -0.015em; }
+.ask { margin-top: 4px; font-size: 17px; color: var(--text-3); font-style: italic; }
+.d { margin-top: 10px; font-size: 19px; line-height: 1.45; color: var(--text-2); }
+.d b { color: var(--text); font-weight: 600; }
+.d code { font-size: 16.5px; color: var(--text); }
+.legend { margin-top: 18px; display: flex; gap: 12px; flex-wrap: wrap; }
+.foot { padding: 22px 0 32px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<div class="top">
+		<div class="kicker">NSA advisory PP-26-4956, applied to three.ws</div>
+		<div class="brand"><img src="../../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+	</div>
+	<h2>Six actions. <em>Where we stand on each.</em></h2>
+	<p class="sub">The advisory orders its actions "to emphasize quick wins with the broadest reach first." three.ws is not a National Security System, so this is voluntary. We hold ourselves to it anyway.</p>
+	<div class="legend">
+		<span class="chip ok"><i></i>done</span>
+		<span class="chip part"><i></i>partly done</span>
+	</div>
+	<ol>
+		<li><div class="n iri">01</div><div>
+			<div class="h"><div class="t">Inventory where cryptography is used</div><span class="chip ok"><i></i>done</span></div>
+			<div class="d">Every surface, algorithm and status in one public file, <code>docs/security/crypto-inventory.md</code>, re-measured by <code>check:tls</code>, <code>check:dns</code> and <code>pq:scan</code>.</div>
+		</div></li>
+		<li><div class="n iri">02</div><div>
+			<div class="h"><div class="t">Move TLS to 1.3 with post-quantum key exchange</div><span class="chip ok"><i></i>done</span></div>
+			<div class="d">The edge negotiates <b>X25519MLKEM768</b> on TLS 1.3. TLS 1.0, 1.1 and CBC suites refused since Dec 5. Node 24 with OpenSSL 3.5 offers ML-KEM first on every outbound call.</div>
+		</div></li>
+		<li><div class="n iri">03</div><div>
+			<div class="h"><div class="t">Stand up post-quantum roots of trust</div><span class="chip part"><i></i>partly done</span></div>
+			<div class="d">Our attestation root is an <b>ML-DSA-87 key list pinned in git</b>, committed before the server may sign with it. The public web certificate is Google-managed RSA-2048 and moves when Google's CA offers ML-DSA.</div>
+		</div></li>
+		<li><div class="n iri">04</div><div>
+			<div class="h"><div class="t">Replace certificates, PKI and code signing</div><span class="chip part"><i></i>signing done</span></div>
+			<div class="d">CLI installers carry an <b>ML-DSA-87</b> signature. Every platform attestation carries a required ML-DSA-87 co-signature; 20,734 stored 3D provenance records co-signed, 0 outstanding.</div>
+		</div></li>
+		<li><div class="n iri">05</div><div>
+			<div class="h"><div class="t">Update software, and leave no non-PQC defaults</div><span class="chip part"><i></i>partly done</span></div>
+			<div class="d">Every Node container is pinned to a version that negotiates ML-KEM, and a commit guard refuses a downgrade. 27 GPU worker images still use Python on OpenSSL 3.0 (classical TLS out).</div>
+		</div></li>
+		<li><div class="n iri">06</div><div>
+			<div class="h"><div class="t">Triage what cannot be upgraded, and detect it</div><span class="chip ok"><i></i>done</span></div>
+			<div class="d">Each classical exception carries a written <code>pq-allow</code> reason. Live TLS is probed on every production sweep; Solana account keys are chain-level and documented as such.</div>
+		</div></li>
+	</ol>
+	<div class="foot"><span>Status measured 2026-12-09</span><b>github.com/nirholas/three.ws &middot; docs/security</b></div>
+</div>
+</body>
+</html>

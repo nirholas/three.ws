@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Live verification, terminal output (1500x1050)</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+html, body { width: 1500px; height: 1050px; }
+.wrap { padding: 52px 72px 0; }
+h2 { margin-top: 30px; font-size: 50px; line-height: 1.05; }
+.sub { margin-top: 12px; font-size: 21px; line-height: 1.45; max-width: 1200px; }
+.term { margin-top: 28px; border: 1px solid var(--line-2); border-radius: 16px; background: #0c0c11; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
+.bar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+.bar i { width: 12px; height: 12px; border-radius: 50%; background: #2a2a33; }
+.bar span { margin-left: 12px; font-family: var(--mono); font-size: 14px; color: var(--text-3); }
+pre { padding: 22px 26px 24px; font-family: var(--mono); font-size: 17px; line-height: 1.6; color: var(--text-2); white-space: pre-wrap; word-break: break-all; }
+.p { color: var(--lav); }
+.c { color: var(--text); }
+.o { color: var(--ok); }
+.r { color: var(--pink); }
+.m { color: var(--text-3); }
+.foot { padding: 20px 0 30px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<div class="top">
+		<div class="kicker">Real output &middot; captured 2026-12-09</div>
+		<div class="brand"><img src="../../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+	</div>
+	<h2>Do not trust us. <em>Run it.</em></h2>
+	<p class="sub">Four checks against production from an ordinary machine with Node 24. The full commands are in the article; nothing here needs an account.</p>
+	<div class="term">
+		<div class="bar"><i></i><i></i><i></i><span>bash &middot; node v24.23.0</span></div>
+<pre><span class="m"># 1. Which key exchange does three.ws negotiate?</span>
+<span class="p">$</span> <span class="c">node -e 'require("tls").connect({host:"three.ws",port:443,servername:"three.ws",ecdhCurve:"X25519MLKEM768"}, ...)'</span>
+<span class="o">TLSv1.3 X25519MLKEM768 TLS_AES_256_GCM_SHA384</span>
+
+<span class="m"># 2. Does it still accept TLS 1.0 or 1.1?</span>
+<span class="p">$</span> <span class="c">node -e '... tls.connect({host:"three.ws", minVersion:"TLSv1", maxVersion:"TLSv1"}) ...'</span>
+<span class="r">TLSv1 refused: ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION</span>
+<span class="r">TLSv1.1 refused: ERR_SSL_TLSV1_ALERT_PROTOCOL_VERSION</span>
+
+<span class="m"># 3. Is the post-quantum co-signature required?</span>
+<span class="p">$</span> <span class="c">curl -s https://three.ws/.well-known/three-ws-pq-keys | jq -c '{scheme, required, keys: [.keys[] | {kid, status}]}'</span>
+<span class="o">{"scheme":"three.ws/pq-cosign/v1","required":true,"keys":[{"kid":"mldsa87:bc2f71734de2e61d0097889b2091ba5e","status":"retired"},{"kid":"mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea","status":"active"}]}</span>
+
+<span class="m"># 4. Is the CLI installer signed with ML-DSA-87, and by whom?</span>
+<span class="p">$</span> <span class="c">curl -fsSLO https://three.ws/cli/{install.sh,install.sh.sig.mldsa87,signing-key-mldsa87.pem}</span>
+<span class="p">$</span> <span class="c">node -e '... crypto.verify(null, install.sh, mldsaKey, install.sh.sig.mldsa87) ...'</span>
+<span class="o">ml-dsa-87 verify: true</span>
+<span class="o">fingerprint: f7ec5ff15804652e4f75dbeb59a3e3e08a90ff317cae44a6ccc13faa76c79434</span>
+<span class="o">ed25519 verify: true</span></pre>
+	</div>
+	<div class="foot"><span>Commands abbreviated with ... ; full versions in the article and in three.ws/docs/cli</span><b>three.ws/docs/post-quantum</b></div>
+</div>
+</body>
+</html>

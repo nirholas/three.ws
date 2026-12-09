@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>pq-cosign construction (1500x940)</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+html, body { width: 1500px; height: 940px; }
+.wrap { padding: 52px 72px 0; }
+h2 { margin-top: 30px; font-size: 52px; line-height: 1.05; }
+.sub { margin-top: 12px; font-size: 21px; line-height: 1.45; max-width: 1220px; }
+.flow { margin-top: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.box { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 22px 24px; }
+.box .k { font-family: var(--mono); font-size: 14px; color: var(--text-3); letter-spacing: 0.05em; text-transform: uppercase; }
+.box .v { margin-top: 10px; font-family: var(--mono); font-size: 17px; line-height: 1.55; color: var(--text); white-space: pre-wrap; }
+.box .v .dim { color: var(--text-2); }
+.box .v .hl { color: var(--pink); }
+.msg { grid-column: 1 / -1; }
+.sig { position: relative; }
+.sig.classic { border-color: rgba(158,210,255,0.3); }
+.sig.pq { border-color: rgba(203,185,255,0.42); background: rgba(203,185,255,0.05); }
+.sig .t { font-family: var(--display); font-weight: 600; font-size: 26px; letter-spacing: -0.015em; }
+.sig .d { margin-top: 8px; font-size: 18.5px; line-height: 1.45; color: var(--text-2); }
+.sig .d code { font-size: 16px; color: var(--text); }
+.rule { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.rule div { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: rgba(255,255,255,0.025); font-size: 18px; line-height: 1.42; color: var(--text-2); }
+.rule b { display: block; color: var(--text); font-family: var(--display); font-weight: 600; font-size: 21px; margin-bottom: 4px; }
+.foot { padding: 20px 0 30px; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<div class="top">
+		<div class="kicker">three.ws/pq-cosign/v1</div>
+		<div class="brand"><img src="../../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+	</div>
+	<h2>Two signatures over the same bytes. <em>Both must hold.</em></h2>
+	<p class="sub">Every platform attestation keeps its ed25519 signature and gains an ML-DSA-87 co-signature. Forging one means breaking both schemes, and a verifier that requires the co-signature cannot be downgraded by deleting it.</p>
+	<div class="flow">
+		<div class="box msg">
+			<div class="k">What the ML-DSA-87 key signs</div>
+			<div class="v"><span class="hl">"three.ws/pq-cosign/v1\n"</span> + <span class="hl">purpose</span> + "\n" + <span class="hl">issuer</span> + "\n"  <span class="dim">||  the exact message ed25519 signed</span>
+<span class="dim">purpose: run-receipt, hire-attestation, inference-receipt, provenance-3d, agent-manifest, ...</span></div>
+		</div>
+		<div class="box sig classic">
+			<div class="t">ed25519 (unchanged)</div>
+			<div class="d">The signature every existing verifier already checks. Classical; secure until a large quantum computer exists. <code>64-byte signature</code></div>
+		</div>
+		<div class="box sig pq">
+			<div class="t iri">ML-DSA-87 co-signature</div>
+			<div class="d">FIPS 204, the CNSA 2.0 signature, pure mode. Stored as <code>pq: {v, alg, kid, sig}</code>. <code>4,627-byte signature</code>, key id = sha256 of the 2,592-byte public key.</div>
+		</div>
+		<div class="rule">
+			<div><b>Domain-separated</b>The prefix binds scheme, purpose and issuer, so a signature for one kind of record cannot be replayed as another.</div>
+			<div><b>Required since Dec 9</b>No co-signature fails with <code>pq_required</code>. A broken one always fails, required or not.</div>
+			<div><b>Pinned in git</b>The key list is committed before the server may sign. Retired keys keep verifying forever.</div>
+		</div>
+	</div>
+	<div class="foot"><span>Spec: three.ws/docs/post-quantum</span><b>Code: src/shared/pq-cosign.js</b></div>
+</div>
+</body>
+</html>
