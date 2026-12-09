@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-09T17:07:40.913Z",
+	"generated_at": "2026-12-09T17:44:50.298Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1381,6 +1381,18 @@
 					"job": "make"
 				},
 				{
+					"path": "/instant",
+					"title": "Instant Agent: One Sentence to a Live 3D Agent",
+					"description": "Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.",
+					"added": "2026-12-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": "make"
+				},
+				{
 					"path": "/genome",
 					"title": "Agent Genome: breed two agents",
 					"description": "Breed two AI agents into a provably-inherited offspring. The child inherits a recombination of both parents' brain, voice, body, and on-chain skill licenses: each breeding event seed-recorded so the lineage is re-derivable and forgery-detectable, with a verifiable family tree on every parent and child.",
@@ -1727,6 +1739,30 @@
 					"showcase": false,
 					"priority": 0.7,
 					"job": "make"
+				},
+				{
+					"path": "/motion",
+					"title": "Motion Studio: Type a Sentence, Get an Animation",
+					"description": "Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.",
+					"added": "2026-12-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "make"
+				},
+				{
+					"path": "/docs/motion",
+					"title": "Motion Score Reference: How Motion Studio Turns Words into Movement",
+					"description": "The Motion Score format behind /motion and /api/motion: beats, poses and timing, the GET and POST endpoints, their limits, and how to edit a score and export the clip.",
+					"added": "2026-12-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": "dev"
 				},
 				{
 					"path": "/docs/factory-twin-from-files",
@@ -4037,7 +4073,7 @@
 				{
 					"path": "/vanity-wallet",
 					"title": "Solana Vanity Wallet",
-					"description": "Grind a Solana address with a custom prefix: entirely in your browser, across your CPU cores. Also send sealed wallet gifts: fund a fresh (optionally vanity-ground) wallet and wrap it in an end-to-end sealed claim link only the recipient can open.",
+					"description": "Grind a Solana address with a custom prefix or suffix: entirely in your browser, across your CPU cores. Sealed wallet drops you already sent can still be claimed, revealed and reclaimed here.",
 					"added": "2026-04-29",
 					"auth": null,
 					"indexable": true,

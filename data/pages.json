@@ -1002,6 +1002,14 @@
 					"added": "2026-04-16"
 				},
 				{
+					"path": "/instant",
+					"title": "Instant Agent: One Sentence to a Live 3D Agent",
+					"description": "Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-09"
+				},
+				{
 					"path": "/genome",
 					"title": "Agent Genome: breed two agents",
 					"description": "Breed two AI agents into a provably-inherited offspring. The child inherits a recombination of both parents' brain, voice, body, and on-chain skill licenses: each breeding event seed-recorded so the lineage is re-derivable and forgery-detectable, with a verifiable family tree on every parent and child.",
@@ -1232,6 +1240,22 @@
 					"priority": 0.7,
 					"changefreq": "monthly",
 					"added": "2026-10-13"
+				},
+				{
+					"path": "/motion",
+					"title": "Motion Studio: Type a Sentence, Get an Animation",
+					"description": "Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-09"
+				},
+				{
+					"path": "/docs/motion",
+					"title": "Motion Score Reference: How Motion Studio Turns Words into Movement",
+					"description": "The Motion Score format behind /motion and /api/motion: beats, poses and timing, the GET and POST endpoints, their limits, and how to edit a score and export the clip.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-09"
 				},
 				{
 					"path": "/docs/factory-twin-from-files",

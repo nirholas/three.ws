@@ -3,6 +3,24 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Instant Agent: describe an agent in one sentence and talk to it right away",
+			"summary": "The new /instant page writes a whole agent from one sentence: a name, a personality, an opening line, a rigged 3D body that plays its signature move, and a live conversation. No account is needed to try it. Press Keep to save it as a real agent; if you are signed out, you sign in and come back to the same draft.",
+			"tags": [
+				"feature"
+			],
+			"link": "/instant"
+		},
+		{
+			"date": "2026-12-09",
+			"title": "Motion Studio: type a sentence and an avatar performs it",
+			"summary": "The new /motion page turns a sentence such as \"wave hello twice, excitedly\" into a full-body animation on a rigged avatar. You see each beat of the movement, can jump to any of them, edit the score by hand, switch avatars, and take the clip into the pose editor. No motion capture and nothing to download.",
+			"tags": [
+				"feature"
+			],
+			"link": "/motion"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "Refused actions now tell you why instead of showing a code",
 			"summary": "About thirty places across the wallet, agent panels and pages read error messages from the wrong field, so a refused withdrawal, fork, review, holdings lookup, airdrop scan or VRoid import showed a bare code like holdings_error or a generic \"failed (502)\". They now show the sentence the server sends, such as why a withdrawal was refused or what to fix before trying again.",
 			"tags": [

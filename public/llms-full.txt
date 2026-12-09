@@ -680,6 +680,12 @@ URL: https://three.ws/create
 
 The front door for everything you can create on three.ws: build an AI agent, make a 3D avatar (from a photo, from scratch, from a text prompt, or a file), generate a standalone 3D model, or launch a token world.
 
+### Instant Agent: One Sentence to a Live 3D Agent
+
+URL: https://three.ws/instant
+
+Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.
+
 ### Agent Genome: breed two agents
 
 URL: https://three.ws/genome
@@ -857,6 +863,18 @@ Upload a video of yourself and get it back with your 3D avatar performing your m
 URL: https://three.ws/video-to-motion
 
 Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.
+
+### Motion Studio: Type a Sentence, Get an Animation
+
+URL: https://three.ws/motion
+
+Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.
+
+### Motion Score Reference: How Motion Studio Turns Words into Movement
+
+URL: https://three.ws/docs/motion
+
+The Motion Score format behind /motion and /api/motion: beats, poses and timing, the GET and POST endpoints, their limits, and how to edit a score and export the clip.
 
 ### Factory Twin From Office Files: Column Mapper, Re-import, Optimizer and USD Export
 

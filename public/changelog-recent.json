@@ -1,14 +1,44 @@
 {
-	"generated_at": "2026-12-09T17:12:37.702Z",
+	"generated_at": "2026-12-09T17:44:50.407Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5076,
+	"total": 5082,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-09",
+			"type": "launch",
+			"title": "Instant Agent: One Sentence to a Live 3D Agent",
+			"summary": "Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.",
+			"link": "/instant",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "launch",
+			"title": "Motion Score Reference: How Motion Studio Turns Words into Movement",
+			"summary": "The Motion Score format behind /motion and /api/motion: beats, poses and timing, the GET and POST endpoints, their limits, and how to edit a score and export the clip.",
+			"link": "/docs/motion",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "launch",
+			"title": "Motion Studio: Type a Sentence, Get an Animation",
+			"summary": "Type a sentence and a rigged avatar performs it: a kinematics solver turns your words into a beat-by-beat Motion Score you can scrub, edit and export as clip JSON, with no motion capture and no model weights.",
+			"link": "/motion",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-09",
 			"type": "update",
@@ -17,6 +47,26 @@
 			"link": "/compose",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Instant Agent: describe an agent in one sentence and talk to it right away",
+			"summary": "The new /instant page writes a whole agent from one sentence: a name, a personality, an opening line, a rigged 3D body that plays its signature move, and a live conversation. No account is needed to try it. Press Keep to save it as a real agent; if you are signed out, you sign in and come back to the same draft.",
+			"link": "/instant",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Motion Studio: type a sentence and an avatar performs it",
+			"summary": "The new /motion page turns a sentence such as \"wave hello twice, excitedly\" into a full-body animation on a rigged avatar. You see each beat of the movement, can jump to any of them, edit the score by hand, switch avatars, and take the clip into the pose editor. No motion capture and nothing to download.",
+			"link": "/motion",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -38,6 +88,16 @@
 			"tags": [
 				"security",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Refused actions now tell you why instead of showing a code",
+			"summary": "About thirty places across the wallet, agent panels and pages read error messages from the wrong field, so a refused withdrawal, fork, review, holdings lookup, airdrop scan or VRoid import showed a bare code like holdings_error or a generic \"failed (502)\". They now show the sentence the server sends, such as why a withdrawal was refused or what to fix before trying again.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1501,71 +1561,6 @@
 			"link": "/avatar-engines",
 			"tags": [
 				"docs",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar eyes get real depth",
-			"summary": "Avatar eyes now look like eyes instead of printed discs. The iris sits behind a clear cornea and shifts as the head turns, a soft dark ring marks its edge, the lids shade the eyeball and follow each blink, and a wet highlight catches light along the lower lid. Avatars without eye meshes are unchanged, and turning realism off restores the old look. The iris is found from the eye texture itself, with a measured fallback for the shipped templates.",
-			"link": "/docs/realism/eyes",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar hair gets a real shine and cleaner edges",
-			"summary": "With realism on, card hair now shows two highlights like real hair: a bright one near the root and a tinted one towards the tips, stretched along the strands and recoloured when you change the hair colour in the wardrobe. Overlapping hair cards no longer pop or need sorting on devices with antialiasing, and devices without it keep the old cut-out edges. It works on both renderers, though the WebGPU renderer shows a simpler highlight. realism=off leaves hair exactly as before.",
-			"link": null,
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar skin glows on the WebGPU renderer too",
-			"summary": "The soft, warm skin look that avatars got on the default renderer now also works on the newer WebGPU renderer. Light bleeds a little way under the skin of the face, neck and hands, shadow edges soften and warm toward red, and thin parts such as ears glow when backlit, while highlights stay sharp and hair, eyes and the background are left alone. It follows the same switches as before: realism=off turns it off, and low-power devices skip it. Skin on avatars without any skin material renders exactly as it did.",
-			"link": null,
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar skin now glows like skin instead of plastic",
-			"summary": "Avatars rendered by the main viewer and the agent-3d embed now get screen-space subsurface scattering on their skin. Light bleeds a little way under the surface, softening shadow edges on the face and neck and warming them toward red, while highlights stay sharp and hair, eyes and the background are left alone. It runs on the default WebGL2 renderer and is skipped on low-power devices. Turn it off with realism=off on the page or on the agent-3d tag, or choose features with a list such as realism=\"sss,eyes\". The same release adds the shared plumbing the next realism features plug into.",
-			"link": null,
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatar skin shows pores up close",
-			"summary": "With the skin detail switch on (realism=skinDetail), the skin of an avatar gets fine pore texture and tiny creases when the camera comes close. Pores catch the light and hold a little less shine, so faces look less like plastic. It works on both the default renderer and the WebGPU renderer, scales with the real size of the face so it looks the same on any avatar, and fades out by itself at a distance. It is on by default with the rest of the realism features, realism=off turns it off, and avatars without a skin material render exactly as before.",
-			"link": null,
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Avatars get realistic skin, eyes and hair together, with one switch",
-			"summary": "Every avatar now gets the full realism set at once: skin that glows softly where light passes under it, pore detail up close, eyes with depth under a clear cornea, and hair with two strand highlights. All four were checked running together on each avatar body with the default renderer, and the WebGPU renderer carries the same four. Dark hair now stays dark under the new shine instead of turning silver. One switch controls it all: realism=off brings back the classic look, a list such as realism=sss,eyes keeps only those, and low-power devices skip the skin glow to keep their frame rate.",
-			"link": null,
-			"tags": [
-				"feature",
 				"improvement"
 			]
 		}
