@@ -9600,594 +9600,594 @@
 				"what": "请求中的一个或多个照片链接无法被 Forge 打开。"
 			},
 			"invalid_item": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查批次",
+				"todo": "修复或删除该提示，然后重新开始批次处理。",
+				"what": "该批次提示词为空或过长。"
 			},
 			"invalid_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "开始前修复批次",
+				"todo": "请修正或删除列表中标记的行，然后重新开始批次处理。",
+				"what": "此批次中有行需要修复，因此未开始任何操作。"
 			},
 			"invalid_job": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该职位已不再可用",
+				"todo": "重新开始。已完成的模型会自动保存到画廊。",
+				"what": "Forge 已不再保留该作业记录，无法检查或恢复。"
 			},
 			"invalid_key": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "API 密钥无效",
+				"todo": "检查密钥，重新粘贴或切换至免费引擎",
+				"what": "提供的 API Key 被提供方拒绝。"
 			},
 			"invalid_kit": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查场景套件",
+				"todo": "先修正列表中标记的物体，再重新构建套件。",
+				"what": "该套件包含无名称对象或尺寸Forge无法构建，或场景创意过短。"
 			},
 			"invalid_max_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查对象数量",
+				"todo": "请在 1 到 12 之间选择一个数字。",
+				"what": "找到的对象数量超出范围。"
 			},
 			"invalid_num_gaussians": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查细节等级",
+				"todo": "请从列表中选择一个细节级别",
+				"what": "细节层级数值超出有效范围。"
 			},
 			"invalid_options": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查你的设置",
+				"todo": "重置高级设置，或选择其他值",
+				"what": "该引擎不接受该高级设置的值。"
 			},
 			"invalid_prompt": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查你的提示",
+				"todo": "最多1000字，描述一个主题。",
+				"what": "提示词为空或超出此引擎的最大长度。"
 			},
 			"invalid_seed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查种子",
+				"todo": "请输入不同的种子或清空此字段。",
+				"what": "种子必须是零或更大的整数。"
 			},
 			"invalid_size": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "文件过大",
+				"todo": "使用小于 8 MB 的照片，重新添加后即可。",
+				"what": "照片大小超出了 Forge 的限制。"
 			},
 			"invalid_tags": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查标签",
+				"todo": "使用短标签，仅包含字母、数字和连字符。",
+				"what": "标签过长或包含Forge不允许的字符。"
 			},
 			"invalid_title": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查名称",
+				"todo": "简化名称，或留空以根据提示重新命名模型。",
+				"what": "模型名称最多 120 个字符"
 			},
 			"invalid_view_labels": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "检查照片角度",
+				"todo": "每张照片设置一个角度，或清除标签",
+				"what": "照片标签角度不匹配。"
 			},
 			"job_lost": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "场景任务丢失",
+				"todo": "重新开始",
+				"what": "场景作业在GPU重启时丢失。您的额度未被使用。"
 			},
 			"job_not_found": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "重新开始。已完成的模型会自动保存到您的画廊中。",
+				"what": "Forge 已不再拥有此优化模型。"
 			},
 			"lane_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "引擎已离线",
+				"todo": "切换至其他引擎。您的照片和设置已保留。",
+				"what": "所选引擎已离线，重试也无法恢复。"
 			},
 			"lane_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该引擎不可用",
+				"todo": "切换到其他引擎，或在 {{wait}} 后重试。",
+				"what": "您选择的引擎当前无法接收新任务。"
 			},
 			"llm_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "提示词生成未完成",
+				"todo": "再试一次，或使用原始提示词生成。",
+				"what": "写作助手未能改进此提示词"
 			},
 			"llm_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "提示帮助不可用",
+				"todo": "生成你的提示词。即使不使用助手也能正常工作。",
+				"what": "提示词优化助手当前离线。"
 			},
 			"mesh_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "模型过大，无法优化",
+				"todo": "大模型请使用低多边形，或使用更小的模型。",
+				"what": "模型尺寸超出 Optimize 限制"
 			},
 			"missing_batch": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge 无法发送该请求",
+				"todo": "重新加载页面并重试。您的提示词和设置已保留。",
+				"what": "服务器未接受此页面发送的请求，通常意味着页面已过期。"
 			},
 			"missing_instruction": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "说点什么",
+				"todo": "请描述您想要的更改，然后重试。",
+				"what": "没有指令可供编辑"
 			},
 			"missing_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "批量添加提示词",
+				"todo": "至少添加一个提示，然后开始批量处理。",
+				"what": "批次为空。"
 			},
 			"missing_sketch": {
-				"title": "",
-				"todo": "",
+				"title": "添加你的草图",
+				"todo": "上传草图后重新生成",
 				"what": ""
 			},
 			"model_removed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该模型已被移除",
+				"todo": "重新生成以获取新模型。您的提示词和设置已保留。",
+				"what": "该模型已被移除，无法再次打开。"
 			},
 			"model_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "模型过大，无法导出",
+				"todo": "先优化模型以减小体积，再重新导出。",
+				"what": "模型尺寸超出此导出的限制。"
 			},
 			"model_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法打开模型",
+				"todo": "从画廊重新打开模型，然后重新运行工具。",
+				"what": "Forge 无法下载该模型以供导出。"
 			},
 			"motion_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "动作未完成",
+				"todo": "再试一次。如果两次都失败，请尝试使用更简单的模型或不同的工具。",
+				"what": "模型未能完成。您的原始模型保持不变。"
 			},
 			"motion_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "运动已离线",
+				"todo": "稍后再来。您的模型和提示词已保存。",
+				"what": "运动生成器当前已关闭，未发送任何内容。未计入您的配额。"
 			},
 			"motion_worker_unavailable": {
-				"title": "",
-				"todo": "",
+				"title": "任务未接收",
+				"todo": "请在 {{wait}} 后再试。",
 				"what": ""
 			},
 			"needs_key": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "添加该提供商的密钥，或切换至免费引擎",
+				"what": "您选择的引擎需要使用您自己的账号和提供商。"
 			},
 			"network": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无连接",
+				"todo": "检查连接后重试。提示和设置已保留。",
+				"what": "浏览器无法访问 Forge。"
 			},
 			"nim_auth": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "引擎拒绝该任务",
+				"todo": "切换引擎或稍后重试",
+				"what": "NVIDIA 引擎未接受我们的请求。"
 			},
 			"nim_bad_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成未完成",
+				"todo": "再试一次。如果两次仍然失败，请尝试使用更简单的模型或不同的工具。",
+				"what": "生成引擎未能完成该模型。您的原始模型保持不变。"
 			},
 			"nim_bad_response": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成未完成",
+				"todo": "再试一次。如果两次失败，请尝试使用更简单的模型或其他工具。",
+				"what": "生成引擎未能完成该模型。您的原始模型保持不变。"
 			},
 			"nim_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "引擎正忙",
+				"todo": "{{wait}} 后再试，或立即切换至其他引擎。",
+				"what": "引擎正忙于处理他人的任务。这代表需求，而非你的配额。"
 			},
 			"nim_empty": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或更换工具。",
+				"what": "生成引擎无法完成此模型。您的原始模型保持不变。"
 			},
 			"nim_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或更换工具。",
+				"what": "生成引擎无法完成此模型。您的原始模型保持不变。"
 			},
 			"nim_no_artifact": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或更换工具。",
+				"what": "生成引擎无法完成此模型。您的原始模型保持不变。"
 			},
 			"nim_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "引擎响应超时",
+				"todo": "请在 {{wait}} 后重试。引擎唤醒后启动会快得多。",
+				"what": "引擎未在两分钟内完成。大型模型在空闲后的首次请求时可能较慢。"
 			},
 			"nim_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法连接引擎",
+				"todo": "请在 {{wait}} 后重试，或立即切换至其他引擎。",
+				"what": "您选择的引擎未响应，因此未启动任何任务。"
 			},
 			"no_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "暂无活动",
+				"todo": "稍后再来，或先继续制作模型。",
+				"what": "当前没有正在进行的 Forge 活动。"
 			},
 			"no_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "请添加照片",
+				"todo": "添加照片后重试。",
+				"what": "此引擎需要照片作为参考才能工作。"
 			},
 			"no_objects_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "未检测到物体",
+				"todo": "尝试使用物体分离度更高的图片，或手动绘制框选。",
+				"what": "场景工具未在此图片中检测到独立物体。"
 			},
 			"no_prompt": {
-				"title": "",
-				"todo": "",
+				"title": "请添加提示词",
+				"todo": "描述您想要制作的内容，然后重试。",
 				"what": ""
 			},
 			"not_cancellable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该项目无法取消",
+				"todo": "等待完成即可。完成后会自动进入你的作品库。",
+				"what": "该项目已在 GPU 上运行或已完成。仅未开始的项目可取消。"
 			},
 			"not_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该模型不可用",
+				"todo": "检查链接，或从作品库打开其他模型。",
+				"what": "该模型已不存在，或从未公开。"
 			},
 			"not_retryable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该项目无法重试",
+				"todo": "修正请求后发起新的批次。",
+				"what": "仅因临时原因失败的项目才可原样重试。"
 			},
 			"not_votable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该模型投票已关闭",
+				"todo": "浏览当前参赛作品。",
+				"what": "该模型当前不在投票范围内。"
 			},
 			"nothing_found": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无可提取对象",
+				"todo": "尝试上传主体分离明显的照片，或为每个目标对象绘制选框。",
+				"what": "照片中无独立对象可供转为 3D 模型。你的额度未被消耗。"
 			},
 			"out_of_memory": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "照片太大，引擎受不了",
+				"todo": "减少对象数量，或使用内容更简单的照片重试。",
+				"what": "GPU 处理该照片时显存不足。你的额度未被消耗。"
 			},
 			"own_comment": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "这是你自己的评论",
+				"todo": "如不想显示，请直接删除该评论。",
+				"what": "举报功能仅针对他人评论，因此无法举报自己的评论。"
 			},
 			"payload_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "文件过大",
+				"todo": "请使用更小的文件重试。",
+				"what": "上传文件超出 Forge 限制。"
 			},
 			"payment_already_used": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该支付无法使用",
+				"todo": "请重新支付以继续。本次尝试未扣费。",
+				"what": "该 $THREE 支付已用于另一次生成。"
 			},
 			"payment_expired": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该支付无法使用",
+				"todo": "请重新支付以继续。本次尝试未扣费。",
+				"what": "随请求发送的 $THREE 支付已过期。"
 			},
 			"payment_invalid": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该支付无法使用",
+				"todo": "请重新支付以继续。本次尝试未扣费。",
+				"what": "随请求发送的 $THREE 支付无法验证。"
 			},
 			"payment_settling": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "您的支付是安全的",
+				"todo": "请保持此页面打开，并在 {{wait}} 后重试。若生成失败，重试免费。",
+				"what": "$THREE 支付仍关联到一个正在运行或刚刚失败的 High 生成任务。"
 			},
 			"presign_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法开始上传",
+				"todo": "稍等片刻后点击照片上的“重试”。照片已保留，无需重新添加。",
+				"what": "Forge 无法为您的照片准备存储位置。"
 			},
 			"prompt_too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "请再输入几个词",
+				"todo": "至少写几个词描述主体。",
+				"what": "提示词过短，无法优化。"
 			},
 			"provider_busy": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "免费引擎繁忙中",
+				"todo": "Forge 将在 {{wait}} 后重试，或您可立即切换至其他引擎。",
+				"what": "免费 3D 引擎当前已达满负荷。这是需求旺盛，而非您的额度问题。"
 			},
 			"provider_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "编辑未能完成",
+				"todo": "请重试，或用更简洁的指令重述。",
+				"what": "引擎无法应用此编辑。您的原始模型保持不变。"
 			},
 			"provider_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "您的提供商未响应",
+				"todo": "请在 {{wait}} 后重试，或立即切换至其他引擎。",
+				"what": "您选择的引擎对应的提供商未应答，因此未启动任何任务。您的密钥无误。"
 			},
 			"provider_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法连接到图像引擎",
+				"todo": "{{wait}} 后重试，或上传照片跳过图像步骤。",
+				"what": "负责绘制参考图的服务未响应。"
 			},
 			"rate_limited": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "稍等片刻",
+				"todo": "等待 {{wait}} 后重试。你的提示词和设置已保留。",
+				"what": "你的请求数超过了 Forge 当前的处理上限。"
 			},
 			"rate_limited_queued": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "正在排队",
+				"todo": "Forge 将在 {{wait}} 后开始处理。请保持页面打开。",
+				"what": "你的生成任务正在等待前面的几个图像任务完成。"
 			},
 			"rate_limiter_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成服务暂时不可用",
+				"todo": "{{wait}} 后重试。同时你可以继续在画面上优化模型。",
+				"what": "负责公平调度的服务故障，Forge 暂不启动新的付费任务。"
 			},
 			"region_restricted": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "你所在地区不可用",
+				"todo": "改用默认引擎，全球通用。你的提示词已保留。",
+				"what": "该引擎的模型许可不覆盖你所在地区。"
 			},
 			"rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "评论发布失败",
+				"todo": "编辑评论后重新发布。",
+				"what": "该评论未通过内容审核。"
 			},
 			"rembg_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "背景移除未完成",
+				"todo": "重试一次。若再次失败，请尝试更简单的模型或换个工具。",
+				"what": "背景移除引擎无法处理此模型。你的原始模型未受影响。"
 			},
 			"rembg_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "背景移除状态丢失",
+				"todo": "稍等片刻再次运行该工具。",
+				"what": "Forge 无法获取此背景移除任务的状态。你的原始模型未受影响。"
 			},
 			"remesh_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "优化未完成",
+				"todo": "重试一次。若再次失败，请尝试更简单的模型或换个工具。",
+				"what": "优化引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"remesh_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "优化状态追踪丢失",
+				"todo": "稍等片刻后重新运行该工具。",
+				"what": "Forge 无法获取此优化任务的状态。您的原始模型保持不变。"
 			},
 			"rig_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "自动绑定未能完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或改用其他工具。",
+				"what": "自动绑定引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"rig_offline": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "自动绑定服务离线",
+				"todo": "您的模型未被修改，且不计入绑定额度。请稍后再试，或下载模型后在其他工具中进行绑定。",
+				"what": "无法连接到绑定工作节点，在其恢复前重试无效。"
 			},
 			"rig_unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "当前站点暂不提供此功能",
+				"todo": "暂时请下载模型后在其他工具中进行绑定。",
+				"what": "此部署环境已关闭自动绑定功能。"
 			},
 			"rigged_model": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该模型已绑定骨骼",
+				"todo": "请使用 Triangle 模式，可保留骨骼与蒙皮。",
+				"what": "Quad 与 Low-poly 模式会重构表面，导致骨骼丢失。"
 			},
 			"sam3d_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "场景物体生成未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或改用其他工具。",
+				"what": "场景物体引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"sam3d_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "场景物体状态追踪丢失",
+				"todo": "稍等片刻后重新运行该工具。",
+				"what": "Forge 无法获取此场景物体任务的状态。您的原始模型保持不变。"
 			},
 			"segment_failed": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或改用其他工具。",
+				"what": "拆分部件引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"segment_status_failed": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "稍等片刻后重新运行该工具。",
+				"what": "Forge 无法获取此拆分部件任务的状态。您的原始模型保持不变。"
 			},
 			"service_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Forge 暂时不可用",
+				"todo": "请在 {{wait}} 后重试。这不是您的操作导致的。",
+				"what": "Forge 依赖的某项服务正在恢复中。"
 			},
 			"sign_in_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "请登录以继续",
+				"todo": "登录后将自动返回此处，您的提示词与设置将被保留。",
+				"what": "此操作需要免费的 three.ws 账号。"
 			},
 			"splat_worker_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat 暂不接受任务",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "Splat GPU 当前不接受任务。本次尝试不计入您的每小时限额。"
 			},
 			"standings_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "排行榜暂不可用",
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "排行榜数据暂时无法读取。"
 			},
 			"storage_unavailable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "生成已暂停",
+				"todo": "请在 {{wait}} 后重试。已生成的模型仍可从画廊打开。",
+				"what": "模型存储正在恢复中，因此 Forge 目前无法保存新模型或照片。"
 			},
 			"store_unavailable": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "请一分钟后重试。内容未被更改。",
+				"what": "存储服务未接受请求。"
 			},
 			"stylize_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "风格化未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或改用其他工具。",
+				"what": "风格化引擎无法完成此模型处理。您的原始模型保持不变。"
 			},
 			"stylize_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "风格化状态追踪丢失",
+				"todo": "稍等片刻，然后重新运行该工具。",
+				"what": "Forge 无法获取此风格化任务的状态。您的原始模型保持不变。"
 			},
 			"three_hold_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "高质量生成是 $THREE 持有者的专属权益",
+				"todo": "持有 $THREE、为此次生成付费，或切换至草稿/标准模式。",
+				"what": "高质量生成面向 $THREE 持有者开放，或按次付费使用。"
 			},
 			"timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "耗时过长",
+				"todo": "请重试。指令越短，完成越快。",
+				"what": "引擎未在规定时间内响应。您的原始模型保持不变。"
 			},
 			"too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "请缩短此行内容",
+				"todo": "限制在 1000 字符以内。",
+				"what": "描述长度超出 Forge 限制。"
 			},
 			"too_many_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "提示词过多",
+				"todo": "拆分为不超过 8 条的小批次。",
+				"what": "批次中的提示词数量超出单次运行上限。"
 			},
 			"too_many_links": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "链接过多",
+				"todo": "删减一两个链接，然后重新发布。",
+				"what": "一条评论最多包含 3 个链接。"
 			},
 			"too_many_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "对象过多",
+				"todo": "减少选择的对象数量，然后重试。",
+				"what": "本次请求的对象数量超出工具单次处理上限。"
 			},
 			"too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "请再多输入几个字",
+				"todo": "至少输入 3 个字符来描述主体。",
+				"what": "描述过短，无法生成模型。"
 			},
 			"triposplat_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat 生成未完成",
+				"todo": "请重试。若连续失败两次，请尝试更简单的模型或换用其他工具。",
+				"what": "Splat 引擎无法完成此模型生成。您的原始模型保持不变。"
 			},
 			"triposplat_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat 状态丢失",
+				"todo": "稍等片刻，然后重新运行该工具。",
+				"what": "Forge 无法获取此 Splat 任务的状态。您的原始模型保持不变。"
 			},
 			"unavailable_in_region": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "您所在地区暂不可用",
+				"todo": "请使用其他工具。您的模型保持不变。",
+				"what": "此工具的模型许可不覆盖您所在的地区。"
 			},
 			"unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "当前站点暂不可用",
+				"todo": "请使用其他引擎或工具。团队开启后该功能将恢复。",
+				"what": "此引擎或工具在当前部署中已关闭。"
 			},
 			"unknown_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "出错了",
+				"todo": "请重试。若持续出现，请联系客服并提供下方的参考编号。",
+				"what": "Forge 遇到了一个暂无错误描述的错误。"
 			},
 			"unknown_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该事件不存在",
+				"todo": "打开事件列表，从中选择一个。",
+				"what": "Forge 中不存在此名称的事件。"
 			},
 			"unsupported_mesh_format": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "此工具无法读取该模型",
+				"todo": "从您的作品库重新打开模型，然后再次运行该工具。",
+				"what": "传递给该工具的模型文件格式不受支持。"
 			},
 			"update_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法保存该更改",
+				"todo": "稍后重试。",
+				"what": "更改未保存。内容未被修改。"
 			},
 			"upload_rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "上传未完成",
+				"todo": "点击照片上的“重试”。照片已保留，无需重新添加。",
+				"what": "照片未能到达我们的存储服务。可能是连接中断，或存储服务拒绝接收。"
 			},
 			"upload_short": {
-				"network": "",
-				"payload_too_large": "",
-				"presign_failed": "",
-				"rate_limited": "",
-				"storage_unavailable": "",
-				"unconfigured": "",
-				"upload_rejected": "",
-				"upload_timeout": ""
+				"network": "无网络连接。恢复联网后点击重试。",
+				"payload_too_large": "文件过大，无法上传。请使用更小的照片。",
+				"presign_failed": "上传未能开始。请点击重试。",
+				"rate_limited": "上传过于频繁。请稍等片刻。",
+				"storage_unavailable": "上传服务暂停。请稍后再试。",
+				"unconfigured": "该站点已关闭上传功能。",
+				"upload_rejected": "上传未完成。请点击重试。",
+				"upload_timeout": "上传超时。请点击重试。"
 			},
 			"upload_timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "上传超时",
+				"todo": "请在照片上点击重试，建议在网络更快的环境下进行。照片已保留。",
+				"what": "照片上传超过两分钟仍未完成，Forge 停止等待。"
 			},
 			"url_blocked": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法打开该链接",
+				"todo": "将图片保存到设备，再从本地添加。",
+				"what": "Forge 仅支持获取公开的 http 或 https 地址。"
 			},
 			"url_not_image": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "该链接不是图片",
+				"todo": "复制图片地址本身（右键图片复制），或保存图片后再添加。",
+				"what": "Forge 在该地址未找到图片。"
 			},
 			"url_too_large": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "图片过大，无法获取",
+				"todo": "保存到设备后再添加；大图会自动压缩。",
+				"what": "Forge 通过链接获取的图片限制为 25 MB 以内。"
 			},
 			"url_unreachable": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "无法获取该链接",
+				"todo": "检查链接能否在浏览器打开，或保存图片后从本地添加。",
+				"what": "网站未返回图片。"
 			},
 			"vote_network_cap": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "当前网络投票次数已达上限",
+				"todo": "为其他作品投票，或切换网络后重试。",
+				"what": "该网络已投出此模型允许的最大票数，您的投票未计入。"
 			},
 			"voting_closed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "投票已结束",
+				"todo": "查看最终排名，或为仍在投票的榜单投票。",
+				"what": "此榜单不再接受投票或撤销投票。"
 			},
 			"voting_not_open": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "投票尚未开始",
+				"todo": "投票开启后再来。",
+				"what": "此榜单暂不接受投票。"
 			},
 			"worker_cold": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "3D 引擎正在唤醒中",
+				"todo": "请立即重试。唤醒后速度会快很多。",
+				"what": "该工具背后的模型正在启动，未能在规定时间内加载完成。您的额度未被扣除。"
 			},
 			"worker_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "场景对象生成失败",
+				"todo": "请重试。若连续两次失败，请更换照片。",
+				"what": "3D 引擎在根据照片重建对象时出错。您的额度未被扣除。"
 			},
 			"worker_unavailable": {
 				"title": "",
-				"todo": "",
-				"what": ""
+				"todo": "请在 {{wait}} 后重试。",
+				"what": "该工具背后的模型暂时无法在 GPU 上加载。您的额度未被扣除。"
 			}
 		},
 		"scene_kit_from_one_idea": "一个创意，生成全套场景资产",
@@ -10369,9 +10369,9 @@
 			"compare_close_arialabel": "关闭对比",
 			"compare_sync": "同步相机",
 			"compare_title": "对比生成结果",
-			"cost_or_hold_html": "",
-			"cost_own_key": "",
-			"cost_you_hold": "",
+			"cost_or_hold_html": "<span class=\"est-cost\">{{price}}</span> 或持有 $THREE",
+			"cost_own_key": "由您的 Key 付费",
+			"cost_you_hold": "您持有 $THREE",
 			"create_free_account": "创建免费账号",
 			"creations_arialabel": "你的锻造模型",
 			"delete_arialabel": "删除：{{name}}",
@@ -10394,10 +10394,10 @@
 			"elapsed_initial": "耗时 <strong>0:00</strong>",
 			"embed": "嵌入",
 			"engine_anigen": "生成即绑定",
-			"engine_auto": "",
+			"engine_auto": "自动",
 			"engine_busy_title": "{{engine}} 正忙：{{reason}}",
 			"engine_down_title": "{{engine}} 暂时不可用：{{reason}}",
-			"engine_fallback_label": "",
+			"engine_fallback_label": "标准引擎",
 			"engine_fast": "极速",
 			"engine_free_note": "免费，无需 API Key",
 			"engine_key_included": "已含密钥，或自带 Key",
@@ -10406,23 +10406,23 @@
 			"engine_pixal3d": "匹配我的照片",
 			"engine_text_only_title": "此引擎仅支持文本提示词生成。清空参考视图以使用。",
 			"enhance": "增强",
-			"err_reset_at": "",
-			"err_reset_at_in": "",
-			"err_reset_in": "",
-			"err_reset_midnight": "",
+			"err_reset_at": "于 {{time}} UTC 重置",
+			"err_reset_at_in": "于 {{time}} UTC 重置（{{wait}} 后）",
+			"err_reset_in": "{{wait}} 后重置",
+			"err_reset_midnight": "于午夜 UTC 重置",
 			"err_wait_hours": {
-				"one": "",
-				"other": ""
+				"one": "约 {{count}} 小时",
+				"other": "约 {{count}} 小时"
 			},
 			"err_wait_minutes": {
-				"one": "",
-				"other": ""
+				"one": "约 {{count}} 分钟",
+				"other": "约 {{count}} 分钟"
 			},
 			"err_wait_seconds": {
-				"one": "",
-				"other": ""
+				"one": "约 {{count}} 秒",
+				"other": "约 {{count}} 秒"
 			},
-			"err_with_reference": "",
+			"err_with_reference": "{{what}} {{todo}} 参考码：{{reference}}。",
 			"error_lanes_arialabel": "在另一引擎重试",
 			"error_title": "生成失败",
 			"est_after_cap": "{{cap}} 分钟后在标准引擎完成",
@@ -10440,10 +10440,10 @@
 			},
 			"est_range_on": "{{engine}} 上耗时 {{range}}",
 			"est_recent_runs": "近期运行约 {{typical}} 分钟；{{cap}} 分钟后在标准引擎完成",
-			"failover_moved": "",
-			"failover_reason_slow": "",
-			"failover_reason_snag": "",
-			"failover_shape_only": "",
+			"failover_moved": "您的模型现由标准引擎（{{engine}}）基于原图生成，无需任何操作。",
+			"failover_reason_slow": "{{engine}} 耗时过长。",
+			"failover_reason_snag": "{{engine}} 出现故障。",
+			"failover_shape_only": "仅返回不带贴图的模型。",
 			"finished_away": "离开期间已完成",
 			"finished_away_title": "模型在你离开期间已在服务端完成生成，并已保存至你的画廊",
 			"forging": "锻造中…",
@@ -10451,8 +10451,8 @@
 			"free_pill": "免费",
 			"gallery_forged_model": "ForgeD 模型",
 			"gallery_forged_model_lower": "锻造模型",
-			"gallery_load_failed_body": "",
-			"gallery_load_failed_title": "",
+			"gallery_load_failed_body": "请检查网络连接。您的模型已安全保存。",
+			"gallery_load_failed_title": "无法加载您的创作",
 			"gallery_open_arialabel": "打开：{{name}}",
 			"game_ready": "游戏级",
 			"gen_progress_arialabel": "生成进行中",
@@ -10460,90 +10460,90 @@
 			"hero_clip": "主打短片",
 			"hero_clip_title": "将模型转为真实渲染的短视频，即刻分享",
 			"hold_three_for_high": "按住 $THREE 切高画质",
-			"holder_unlocked_html": "",
+			"holder_unlocked_html": "<span class=\"fq-holder-ico\" aria-hidden=\"true\">◆</span> 高画质已解锁：您持有 <a href=\"/three-token\">$THREE</a>。",
 			"hosted_fallback": "改在 three.ws 制作（{{engine}}）",
 			"hosted_fallback_arialabel": "改在 three.ws 制作此模型",
 			"hosted_fallback_free": "改在 three.ws 制作（{{engine}}，免费）",
 			"hosted_fallback_note": "{{engine}} 在 three.ws 服务器运行而非你的显卡，使用同一张照片。",
-			"image_to_3d_title": "",
+			"image_to_3d_title": "图生 3D：一张照片变 3D 模型 · three.ws",
 			"in_line": "排队中…",
-			"joined_note": "",
-			"joining_note": "",
+			"joined_note": "该请求已在另一标签页或更早的访问中发起。此处直接显示该生成任务，而非重复创建。",
+			"joining_note": "该请求已在另一标签页或更早的访问中开始启动。正在等待该生成任务，而非重复创建。",
 			"lane_failed": "该引擎生成中途出错。",
 			"lane_failed_title": "引擎出错",
-			"lane_hop_region": "",
-			"lane_hop_region_unknown": "",
-			"lane_hop_snag": "",
+			"lane_hop_region": "{{engine}} 在您所在地区不可用。自动切换至 {{backup}} 生成，无需任何操作。",
+			"lane_hop_region_unknown": "因无法确认您的位置，{{engine}} 已关闭。自动切换至 {{backup}} 生成，无需任何操作。",
+			"lane_hop_snag": "{{engine}} 出现故障。正在 {{backup}} 上重试，无需任何操作。",
 			"materialize": "实体化",
 			"materialize_title": "将模型下单为高精度实体打印件，直邮到手",
-			"model_ready_announce": "",
+			"model_ready_announce": "模型已就绪。",
 			"modly_address": "Modly 地址",
 			"modly_btn_arialabel": "{{name}}，本地 GPU 运行，免费",
 			"modly_btn_title": "{{name}}: 在您自己的显卡上本地运行，免费",
-			"modly_cancelled_msg": "",
-			"modly_cancelled_notify": "",
-			"modly_cancelled_title": "",
+			"modly_cancelled_msg": "生成已在 Modly 应用内停止。点击“再试一次”可重新运行。",
+			"modly_cancelled_notify": "已取消。Modly 停止了生成。",
+			"modly_cancelled_title": "在 Modly 中取消",
 			"modly_connect": "连接",
 			"modly_custom_address": "自定义地址",
 			"modly_disconnect": "断开",
-			"modly_engine_label": "",
+			"modly_engine_label": "您的 GPU ({{name}})",
 			"modly_est_first_photo": "基于首张照片构建",
 			"modly_est_free": "免费",
 			"modly_est_gpu": "你的 GPU",
 			"modly_est_runs": "此电脑上运行 Modly",
-			"modly_failed_msg": "",
-			"modly_failed_title": "",
-			"modly_generic_msg": "",
-			"modly_generic_title": "",
-			"modly_local_only_lead": "",
-			"modly_local_only_rest": "",
-			"modly_made_on_gpu": "",
-			"modly_model_gone_msg": "",
-			"modly_model_label": "",
-			"modly_not_saved": "",
-			"modly_open_it": "",
+			"modly_failed_msg": "Modly 报告：{{detail}} 完整堆栈见 Modly 日志。",
+			"modly_failed_title": "{{name}} 无法完成",
+			"modly_generic_msg": "Modly 无法完成此次生成。",
+			"modly_generic_title": "Modly 无法完成",
+			"modly_local_only_lead": "仅限本机。",
+			"modly_local_only_rest": "复制到 three.ws 失败 ({{error}})，因此装配、优化和保存需先上传。无论哪种方式，下载都能保留 GLB。",
+			"modly_made_on_gpu": "使用 {{name}} 在您的 GPU 上生成。该模型不在“您的创作”中：保存到您的头像可将其留在库里。",
+			"modly_model_gone_msg": "{{model}} 在 Modly 中已不再处于下载状态。请选择其他引擎，或在 Modly 的“模型”页面重新下载。",
+			"modly_model_label": "{{name}} 模型",
+			"modly_not_saved": "未保存。",
+			"modly_open_it": "打开它",
 			"modly_origin_msg": "仅在你修改了 Modly 端口时需要。留空即用默认值。",
 			"modly_pill": "本地 GPU，免费",
-			"modly_saved": "",
-			"modly_saving": "",
-			"modly_signin_lead": "",
-			"modly_signin_rest": "",
+			"modly_saved": "已保存到您的头像。",
+			"modly_saving": "正在保存到您的头像…",
+			"modly_signin_lead": "登录以保存。",
+			"modly_signin_rest": "在新标签页中打开 {{link}}（如需保持该模型在屏幕上），然后再次点击保存。下载无需账号。",
 			"modly_single_view": "Modly 单视图生成，仅使用你的 {{view}} 视图。",
-			"modly_step_copying": "",
-			"modly_step_sending": "",
-			"modly_stopped_msg": "",
-			"modly_stopped_title": "",
+			"modly_step_copying": "正在将模型复制到 three.ws 存储",
+			"modly_step_sending": "正在将您的照片发送到 Modly",
+			"modly_stopped_msg": "{{detail}} 请确认 Modly 仍在运行，然后点击“再试一次”。",
+			"modly_stopped_title": "Modly 停止响应",
 			"modly_sub": "用 <a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a> 在本机生成。",
 			"modly_title": "使用你的 GPU",
-			"modly_unknown_msg": "",
-			"modly_unknown_title": "",
-			"modly_unreachable_msg": "",
-			"modly_unreachable_title": "",
-			"modly_upload_and_save": "",
-			"modly_uploading_saving": "",
+			"modly_unknown_msg": "{{detail}} 请在“使用您的 GPU”下点击“刷新”以重新加载模型列表。",
+			"modly_unknown_title": "Modly 中无可用模型",
+			"modly_unreachable_msg": "Forge 无法连接到此电脑上的 Modly。请启动 Modly，然后点击“再试一次”。“使用您的 GPU”面板（在照片标签页中）显示了浏览器检测到的信息。",
+			"modly_unreachable_title": "无法连接到 Modly",
+			"modly_upload_and_save": "上传并保存",
+			"modly_uploading_saving": "正在上传，随后保存到您的头像…",
 			"modly_vram": "",
 			"no_engine": "暂无引擎支持此输入。请尝试其他标签页或刷新。",
-			"offline_note": "",
+			"offline_note": "您处于离线状态。模型仍在服务器上生成，一旦联网，此页面会自动恢复进度。",
 			"open_saved": "打开已保存模型",
-			"patchy_network_note": "",
-			"path_geometry": "",
-			"path_image": "",
-			"path_sketch": "",
-			"pay_load_failed": "",
+			"patchy_network_note": "连接中断。仍在保持该生成任务，它继续在服务器上运行。",
+			"path_geometry": "几何优先",
+			"path_image": "图片路径",
+			"path_sketch": "草图生 3D",
+			"pay_load_failed": "无法加载支付步骤。请检查网络并再次点击支付。",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> 持有者福利：<strong>{{mult}}× 免费额度</strong> · <a href=\"/three#tiers\">你的 $THREE 等级</a>",
 			"perk_upsell": "持有 $THREE 享最高 10× 免费生成 →",
-			"photo_check_finding": "",
-			"photo_check_loading": "",
-			"photo_check_loading_pct": "",
-			"photo_check_preparing": "",
-			"photo_check_ready": "",
-			"photo_check_review": "",
-			"photo_check_unavailable": "",
-			"photo_check_waiting": "",
+			"photo_check_finding": "正在寻找主体…",
+			"photo_check_loading": "正在加载照片检查…",
+			"photo_check_loading_pct": "正在加载照片检查 {{pct}}",
+			"photo_check_preparing": "正在准备图片…",
+			"photo_check_ready": "照片检查就绪",
+			"photo_check_review": "等待您的确认",
+			"photo_check_unavailable": "照片检查无法加载，您的照片将按原方式上传。",
+			"photo_check_waiting": "等待检查…",
 			"photo_note": "{{view}} 张照片：{{note}}",
-			"photo_reading": "",
-			"photo_unreadable_msg": "",
-			"photo_unreadable_title": "",
+			"photo_reading": "正在读取照片…",
+			"photo_unreadable_msg": "Forge 无法读取您的照片。请重新添加，然后点击“再试一次”。",
+			"photo_unreadable_title": "照片不可用",
 			"pixal3d_fill_sides": "只有一张照片？让 Worker 合成其余三面。",
 			"pixal3d_panel_title": "<strong>匹配我的照片</strong> 会按像素对齐融合你的 1-4 张照片，而非脑补不可见面。按放入顺序标记为正/背/左/右。",
 			"place_irl": "置入现实",
@@ -10559,7 +10559,7 @@
 			"quality_passed_reason": "质检通过：{{reason}}",
 			"quality_title": "自动化质检",
 			"quality_verified": "已验证 {{score}}%",
-			"queue_note": "",
+			"queue_note": "引擎正在完成先前的任务。您的任务已排队，将以全画质运行，不会降级。",
 			"ref_views": {
 				"one": "{{count}} 参考视角",
 				"other": "{{count}} 参考视角"
@@ -10587,53 +10587,53 @@
 			"session_ended_note": "会话已结束。请重新登录以继续制作模型：你的提示词和设置将随之恢复。",
 			"session_ended_title": "会话已结束",
 			"share": "分享",
-			"share_description": "",
-			"share_title_fallback": "",
+			"share_description": "在 three.ws 上由文本或照片生成的 3D 模型",
+			"share_title_fallback": "Forge 生成的创作",
 			"showcase_arialabel": "来自 Forge 的新鲜作品：近期社区模型",
-			"showcase_browse_fresh": "",
-			"showcase_category": "",
-			"showcase_details": "",
-			"showcase_details_title": "",
-			"showcase_down": "",
-			"showcase_error_title": "",
-			"showcase_just_now": "",
-			"showcase_offline": "",
-			"showcase_open_label": "",
-			"showcase_open_untitled": "",
+			"showcase_browse_fresh": "浏览最新",
+			"showcase_category": "模型分类：{{category}}",
+			"showcase_details": "详情",
+			"showcase_details_title": "打开模型页面：查看数据、评论、点赞",
+			"showcase_down": "社区动态暂时无响应。稍后重试；你自己的模型生成不受影响。",
+			"showcase_error_title": "无法加载社区动态",
+			"showcase_just_now": "刚刚",
+			"showcase_offline": "检查网络连接并重试。你自己的模型生成不受影响。",
+			"showcase_open_label": "在查看器中打开：{{prompt}}",
+			"showcase_open_untitled": "在查看器中打开：锻造模型",
 			"showcase_recent": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} 条最新",
+				"other": "{{count}} 条最新"
 			},
-			"showcase_remix": "",
-			"showcase_remix_label": "",
-			"showcase_remix_title": "",
-			"showcase_remix_toast": "",
-			"showcase_sort_fresh": "",
-			"showcase_sort_label": "",
-			"showcase_sort_top": "",
-			"showcase_sub_fresh": "",
-			"showcase_sub_top": "",
-			"showcase_top_empty_body": "",
-			"showcase_top_empty_title": "",
-			"showcase_untitled": "",
-			"showcase_vote_add": "",
+			"showcase_remix": "Remix",
+			"showcase_remix_label": "Remix 提示词：{{prompt}}",
+			"showcase_remix_title": "将此提示词复制到创作器",
+			"showcase_remix_toast": "提示词已加载。编辑后点击生成。",
+			"showcase_sort_fresh": "最新",
+			"showcase_sort_label": "排序社区模型",
+			"showcase_sort_top": "本周热门",
+			"showcase_sub_fresh": "其他人刚锻造的模型。在查看器中打开，<strong>Remix</strong> 其提示词，或 <strong>点赞</strong> 优秀作品。",
+			"showcase_sub_top": "本周获赞最多的模型。<strong>为喜欢的模型点赞</strong>；每周一揭晓周冠军。",
+			"showcase_top_empty_body": "在“最新”中为模型点赞，它就会出现在这里。获赞最多的模型将在每周一加冕。",
+			"showcase_top_empty_title": "本周暂无点赞",
+			"showcase_untitled": "无标题",
+			"showcase_vote_add": "为该模型点赞",
 			"showcase_vote_add_label": {
-				"one": "",
-				"other": ""
+				"one": "点赞：{{count}} 票",
+				"other": "点赞：{{count}} 票"
 			},
-			"showcase_vote_failed": "",
-			"showcase_vote_remove": "",
+			"showcase_vote_failed": "保存点赞失败。请重试。",
+			"showcase_vote_remove": "取消点赞",
 			"showcase_vote_remove_label": {
-				"one": "",
-				"other": ""
+				"one": "取消点赞：{{count}} 票",
+				"other": "取消点赞：{{count}} 票"
 			},
 			"showcase_votes_week": {
-				"one": "",
-				"other": ""
+				"one": "{{count}} 票（本周）",
+				"other": "{{count}} 票（本周）"
 			},
-			"showcase_x402_by": "",
-			"showcase_x402_by_agent": "",
-			"showcase_x402_label": "",
+			"showcase_x402_by": "通过 x402 由 {{payer}} 支付。查看结算交易",
+			"showcase_x402_by_agent": "通过 x402 由代理支付。查看结算交易",
+			"showcase_x402_label": "{{badge}}，链上支付。在 Solscan 查看结算交易",
 			"sign_in": "登录",
 			"sign_in_title": "登录以制作 3D 模型",
 			"sketch_alt": "你的草图",
@@ -10644,8 +10644,8 @@
 			"sketch_aria_uploading": "草图，上传中",
 			"sketch_grid_arialabel": "你的草图：添加一张绘图",
 			"sketch_prompt_placeholder": "这是什么？例如 “一枚带双尾翼的卡通火箭”",
-			"sketch_remove_arialabel": "",
-			"sketch_unclear": "",
+			"sketch_remove_arialabel": "移除草图",
+			"sketch_unclear": "请绘制更清晰的轮廓",
 			"slot_checking": "检测照片中…",
 			"slot_choose_another": "换一张",
 			"slot_remove_arialabel": "移除 {{view}} 视角",
@@ -10653,11 +10653,11 @@
 			"slot_upload_failed": "上传失败",
 			"slot_uploading": "上传中…",
 			"storage_down_title": "是存储挂了，不是你的提示词有问题",
-			"storage_paused": "",
-			"storage_refine_locally": "",
-			"storage_retry_in": "",
-			"storage_retry_now": "",
-			"storage_unavailable": "",
+			"storage_paused": "3D 生成已暂停，资产存储正在恢复中。这不是你的操作导致的，且未产生任何费用。",
+			"storage_refine_locally": "你当前的模型仍在本地：可离线优化，无需存储。",
+			"storage_retry_in": "{{time}} 后可重试。",
+			"storage_retry_now": "现在可以重试了。",
+			"storage_unavailable": "存储不可用。",
 			"storage_works_arialabel": "存储恢复期间仍可使用的功能",
 			"stylize_gallery_arialabel": "风格化滤镜",
 			"surprise_me": "随机来一个",
@@ -10675,11 +10675,11 @@
 			"tip_subject": "只写一个主体。单一物体重建效果远比整个场景干净。",
 			"tip_try": "试试：“{{example}}”",
 			"tip_two_details": "两个细节最稳。材质加颜色，或材质加姿势，通常就能拿捏。",
-			"try_again_sentence": "",
-			"try_on": "",
-			"try_on_free": "",
-			"upload_failed_detail": "",
-			"use_standard_free": "",
+			"try_again_sentence": "请重试。",
+			"try_on": "试穿 {{engine}}",
+			"try_on_free": "试穿 {{engine}}（免费）",
+			"upload_failed_detail": "上传失败：{{error}}",
+			"use_standard_free": "使用标准版（免费）",
 			"verdict_arialabel": "给模型评分",
 			"view_alt": "{{view}} 视角",
 			"view_aria_empty": "{{view}} 视角，为空，添加一张照片",
@@ -10737,7 +10737,7 @@
 			"waiting_upload": "等待上传…",
 			"waiting_uploads": "等待上传…",
 			"waking_gpu": "唤醒 GPU 中",
-			"welcome_back_note": "",
+			"welcome_back_note": "欢迎回来。你离开期间生成任务一直在运行。",
 			"who_can_see": "谁可以查看？",
 			"who_can_see_title": "选择模型为公开、不公开、私有，或将其删除"
 		},
