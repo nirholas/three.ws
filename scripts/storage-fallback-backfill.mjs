@@ -16,8 +16,8 @@
  * deleted that R2 cannot serve. Reads keep falling back to GCS for any key the
  * run did not move, so a partial run is safe to repeat.
  *
- * Needs S3_* (R2) and STORAGE_FALLBACK_BUCKET in the env, plus GCP credentials
- * (ADC on a developer box: `gcloud auth application-default login`).
+ * Needs S3_* (R2) and STORAGE_FALLBACK_BUCKET in the env. Off Cloud Run, GCS
+ * calls are signed as the operator's gcloud login (`gcloud auth login`).
  */
 import { pathToFileURL } from 'node:url';
 
@@ -26,8 +26,8 @@ const GCS_JSON = 'https://storage.googleapis.com/storage/v1';
 /**
  * Pure orchestration, injected I/O, so it is testable without either store.
  * @param {{
- *   list: () => AsyncIterable<{ name: string, size: number }>,
- *   r2Head: (key: string) => Promise<{ ContentLength?: number } | null>,
+ *   list: () => AsyncIterable<{ name: string, size: number, md5?: string|null }>,
+ *   r2Head: (key: string) => Promise<{ ContentLength?: number, ETag?: string } | null>,
  *   r2Put: (obj: { key: string, body: Buffer, contentType?: string|null, metadata?: Record<string,string> }) => Promise<void>,
  *   gcsGet: (key: string) => Promise<{ body: Buffer, contentType?: string|null, metadata?: Record<string,string> } | null>,
  *   gcsDelete: (key: string) => Promise<void>,
@@ -36,13 +36,27 @@ const GCS_JSON = 'https://storage.googleapis.com/storage/v1';
  *   log?: (line: string) => void,
  * }} io
  */
+// Whether R2's copy is provably the fallback copy. The size must match, and when
+// the listing carries the object's MD5 the content must match too: R2's ETag for
+// a single-part object is that MD5. An object rewritten during the outage at the
+// same byte length differs only there, and calling it "home" would keep R2's
+// stale bytes and let --delete-after drop the newer ones. A multipart ETag
+// ("<hash>-<parts>") cannot be compared, so it counts as not proven and the
+// object is copied again, which is harmless when the bytes were identical.
+export function r2HoldsSameObject(item, head) {
+	if (!head || Number(head.ContentLength) !== Number(item.size)) return false;
+	if (!item.md5) return true;
+	const etag = String(head.ETag || '').replace(/"/g, '').toLowerCase();
+	return /^[0-9a-f]{32}$/.test(etag) && etag === String(item.md5).toLowerCase();
+}
+
 export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun = false, deleteAfter = false, log = () => {} }) {
 	const tally = { seen: 0, copied: 0, skipped: 0, deleted: 0, failed: 0 };
 	for await (const item of list()) {
 		tally.seen += 1;
 		try {
 			const existing = await r2Head(item.name);
-			const alreadyHome = existing && Number(existing.ContentLength) === Number(item.size);
+			const alreadyHome = r2HoldsSameObject(item, existing);
 			if (!alreadyHome) {
 				if (dryRun) {
 					log(`would copy ${item.name} (${item.size} bytes)`);
@@ -63,11 +77,11 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 			}
 			if (deleteAfter && !dryRun) {
 				const verify = await r2Head(item.name);
-				if (verify && Number(verify.ContentLength) === Number(item.size)) {
+				if (r2HoldsSameObject(item, verify)) {
 					await gcsDelete(item.name);
 					tally.deleted += 1;
 				} else {
-					log(`kept GCS copy of ${item.name}: R2 size did not verify`);
+					log(`kept GCS copy of ${item.name}: R2 copy did not verify (size or MD5)`);
 				}
 			}
 		} catch (err) {
@@ -78,17 +92,21 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 	return tally;
 }
 
-async function* listBucket(bucket, token) {
+async function* listBucket(bucket, getToken) {
 	let pageToken = '';
 	do {
 		const url = new URL(`${GCS_JSON}/b/${encodeURIComponent(bucket)}/o`);
-		url.searchParams.set('fields', 'items(name,size),nextPageToken');
+		url.searchParams.set('fields', 'items(name,size,md5Hash),nextPageToken');
 		url.searchParams.set('maxResults', '1000');
 		if (pageToken) url.searchParams.set('pageToken', pageToken);
-		const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) });
+		// A fresh token per page: a drain of a large bucket outlives one token.
+		const res = await fetch(url, { headers: { authorization: `Bearer ${await getToken()}` }, signal: AbortSignal.timeout(30_000) });
 		if (!res.ok) throw new Error(`list ${bucket} failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
 		const page = await res.json();
-		for (const item of page.items || []) yield { name: item.name, size: Number(item.size) };
+		// md5Hash is base64; R2's ETag is hex. Composite objects carry none.
+		for (const item of page.items || []) {
+			yield { name: item.name, size: Number(item.size), md5: item.md5Hash ? Buffer.from(item.md5Hash, 'base64').toString('hex') : null };
+		}
 		pageToken = page.nextPageToken || '';
 	} while (pageToken);
 }
@@ -122,9 +140,15 @@ async function main() {
 		}
 	}
 
-	const token = await getGcpAccessToken();
+	// Off Cloud Run, sign GCS calls as the operator's gcloud login, refreshed before
+	// it lapses (scripts/lib/operator-gcp-token.mjs): a workstation's metadata
+	// identity has no access to the fallback bucket.
+	if (!process.env.K_SERVICE) {
+		const { useGcloudOperatorToken } = await import('./lib/operator-gcp-token.mjs');
+		useGcloudOperatorToken();
+	}
 	const tally = await backfill({
-		list: () => listBucket(bucket, token),
+		list: () => listBucket(bucket, getGcpAccessToken),
 		r2Head: async (key) => {
 			try {
 				return await r2.send(new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }));
