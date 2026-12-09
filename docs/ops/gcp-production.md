@@ -26,7 +26,8 @@ Namecheap DNS (three.ws)
         │
 Global External Application Load Balancer (EXTERNAL_MANAGED)
   :80  forwarding rule "three-ws-http"  → target-http-proxy  "three-ws-http-proxy"
-        → url-map "three-ws-http-redirect" (301 → https)
+        → url-map "three-ws-http-redirect" (301 → https://three.ws, one hop:
+          httpsRedirect + hostRedirect "three.ws", query kept)
   :443 forwarding rule "three-ws-https" → target-https-proxy "three-ws-https-proxy"
         → ssl-certificate "three-ws-cert" (Google-managed, three.ws + www.three.ws,
           auto-renews), ssl-policy "three-ws-tls" (RESTRICTED, TLS >= 1.2)
@@ -884,6 +885,16 @@ proxy + Memorystore + connector. The `upstash-redis-rest-token` secret and the
   the `*.run.app` URL above and `dev.three.ws`, is touched. Do not add a second
   serving hostname without either widening the bucket policy to match or
   redirecting it here too.
+
+  On port 80 the load balancer does the same job before the request reaches
+  Cloud Run: since 2026-12-09 the `three-ws-http-redirect` URL map carries
+  `hostRedirect: three.ws` beside `httpsRedirect: true`. Before that,
+  `http://www.three.ws` took two hops (to `https://www.three.ws:443/`, then
+  to the apex). Search engines want one 301 straight to the final URL. Check
+  it with `curl -sIL -o /dev/null -w '%{num_redirects}\n' http://www.three.ws/`:
+  expect `1`. The Location still reads `https://three.ws:443/...`: the load
+  balancer's https upgrade always writes the port, and `:443` is the https
+  default, so browsers and crawlers normalize it to the canonical URL.
 
 ### TLS policy
 
