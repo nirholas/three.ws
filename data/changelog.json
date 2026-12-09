@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Compose explains a refused prop instead of showing an error code",
+			"summary": "On /compose, asking Forge for a prop while signed out put \"Forge failed: sign_in_required\" in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.",
+			"tags": [
+				"fix"
+			],
+			"link": "/compose"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "Removing or replacing an agent wallet can no longer throw away its funds",
 			"summary": "Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.",
 			"tags": [

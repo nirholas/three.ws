@@ -25,6 +25,7 @@
 import * as THREE from 'three';
 import { apiFetch } from './api.js';
 import { createLogger } from './shared/log.js';
+import { forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
@@ -1332,7 +1333,7 @@ async function startForge() {
 			body: JSON.stringify(body),
 		});
 		const data = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+		if (!res.ok) throw forgeErrorFromResponse(res.status, data);
 		if (data.status === 'done' && data.glb_url) {
 			await addForgedItem(data, prompt);
 			setForgeBusy(false);
@@ -1346,7 +1347,7 @@ async function startForge() {
 	} catch (err) {
 		setForgeBusy(false);
 		hideForgeProgress();
-		showForgeError(`Forge failed: ${err.message}`);
+		showForgeError(forgeErrorMessage(err));
 	}
 }
 
@@ -1372,7 +1373,7 @@ function pollForge() {
 				forgeJobId = null;
 				loadGallery();
 			} else if (data.status === 'failed') {
-				throw new Error(data.error || 'Generation failed');
+				throw forgeJobFailedError(data.error);
 			} else if (data.status === 'queued') {
 				// A queued job is alive and waiting for a GPU; restart the timeout
 				// window so line time never counts against the run budget.
@@ -1389,7 +1390,7 @@ function pollForge() {
 		} catch (err) {
 			setForgeBusy(false);
 			hideForgeProgress();
-			showForgeError(`Error: ${err.message}`);
+			showForgeError(forgeErrorMessage(err));
 			forgeJobId = null;
 		}
 	}, 3000);
