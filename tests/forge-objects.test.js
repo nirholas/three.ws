@@ -12,6 +12,7 @@ describe('isSanctionedTerritory', () => {
 		expect(isSanctionedTerritory('ir')).toBe(true);
 		expect(isSanctionedTerritory('US')).toBe(false);
 		expect(isSanctionedTerritory('DE')).toBe(false);
+		expect(isSanctionedTerritory('SY')).toBe(false);
 	});
 	it('does not turn away an unresolved country', () => {
 		expect(isSanctionedTerritory(null)).toBe(false);

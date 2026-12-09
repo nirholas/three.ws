@@ -26,7 +26,7 @@ const DUPLICATE_IOU = 0.7;
  * these is blocked: an unknown country is not, because the guard exists to honour
  * the licence, not to turn away every visitor behind a proxy.
  */
-export const SANCTIONED_COUNTRIES = Object.freeze(['CU', 'IR', 'KP', 'SY']);
+export const SANCTIONED_COUNTRIES = Object.freeze(['CU', 'IR', 'KP']);
 
 export function isSanctionedTerritory(country) {
 	return typeof country === 'string' && SANCTIONED_COUNTRIES.includes(country.toUpperCase());
