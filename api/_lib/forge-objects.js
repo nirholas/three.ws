@@ -21,12 +21,16 @@ export const MIN_BOX_AREA = 0.002;
 const DUPLICATE_IOU = 0.7;
 
 /**
- * Comprehensively sanctioned jurisdictions (ISO 3166-1 alpha-2) the SAM License
- * and Hugging Face both refuse. Only a country we positively resolved as one of
+ * Jurisdictions (ISO 3166-1 alpha-2) under comprehensive US, UN, EU or UK
+ * sanctions, which the SAM License's Trade Controls clause rules out. The licence
+ * names no countries, so this list follows those regimes: Syria left it when the
+ * US embargo ended (Commerce moved Syria to Country Group B on December 8, 2026).
+ * Crimea and the occupied Donetsk and Luhansk regions are also embargoed, but a
+ * country code cannot single them out. Only a country we positively resolved as one of
  * these is blocked: an unknown country is not, because the guard exists to honour
  * the licence, not to turn away every visitor behind a proxy.
  */
-export const SANCTIONED_COUNTRIES = Object.freeze(['CU', 'IR', 'KP', 'SY']);
+export const SANCTIONED_COUNTRIES = Object.freeze(['CU', 'IR', 'KP']);
 
 export function isSanctionedTerritory(country) {
 	return typeof country === 'string' && SANCTIONED_COUNTRIES.includes(country.toUpperCase());
