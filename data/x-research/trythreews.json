@@ -16,7 +16,7 @@
 		"username": "trythreews"
 	},
 	"userFetchedAt": "2026-12-08T03:44:45.579Z",
-	"updatedAt": "2026-12-08T03:44:50.015Z",
+	"updatedAt": "2026-12-09T16:51:35.734Z",
 	"pulls": [
 		{
 			"at": "2026-12-08T03:44:50.014Z",
@@ -25,9 +25,121 @@
 			"postReads": 1612,
 			"userReads": 1,
 			"estUsd": 8.07
+		},
+		{
+			"at": "2026-12-09T16:51:15.405Z",
+			"mode": "timeline",
+			"note": "newer than the newest stored post",
+			"postReads": 3,
+			"userReads": 0,
+			"estUsd": 0.015
+		},
+		{
+			"at": "2026-12-09T16:51:35.733Z",
+			"mode": "ids",
+			"note": "by id",
+			"postReads": 0,
+			"userReads": 0,
+			"estUsd": 0
 		}
 	],
 	"posts": [
+		{
+			"id": "2130377451297787942",
+			"url": "https://x.com/trythreews/status/2130377451297787942",
+			"createdAt": "2026-12-08T19:02:19.000Z",
+			"text": "@RainsRevenge WWW",
+			"kind": "replied_to",
+			"metrics": {
+				"bookmark_count": 0,
+				"impression_count": 191,
+				"like_count": 3,
+				"quote_count": 0,
+				"reply_count": 0,
+				"retweet_count": 0
+			},
+			"metricsAt": "2026-12-09T16:51:15.276Z",
+			"media": [],
+			"links": [],
+			"metricsHistory": [
+				{
+					"at": "2026-12-09T16:51:15.276Z",
+					"bookmark_count": 0,
+					"impression_count": 191,
+					"like_count": 3,
+					"quote_count": 0,
+					"reply_count": 0,
+					"retweet_count": 0
+				}
+			],
+			"sources": [
+				"x-api:timeline"
+			]
+		},
+		{
+			"id": "2130356794501546263",
+			"url": "https://x.com/trythreews/status/2130356794501546263",
+			"createdAt": "2026-12-08T17:40:14.000Z",
+			"text": "@tarasshyn 🤣",
+			"kind": "replied_to",
+			"metrics": {
+				"bookmark_count": 0,
+				"impression_count": 177,
+				"like_count": 3,
+				"quote_count": 0,
+				"reply_count": 0,
+				"retweet_count": 0
+			},
+			"metricsAt": "2026-12-09T16:51:15.276Z",
+			"media": [],
+			"links": [],
+			"metricsHistory": [
+				{
+					"at": "2026-12-09T16:51:15.276Z",
+					"bookmark_count": 0,
+					"impression_count": 177,
+					"like_count": 3,
+					"quote_count": 0,
+					"reply_count": 0,
+					"retweet_count": 0
+				}
+			],
+			"sources": [
+				"x-api:timeline"
+			]
+		},
+		{
+			"id": "2130355885881041150",
+			"url": "https://x.com/trythreews/status/2130355885881041150",
+			"createdAt": "2026-12-08T17:36:37.000Z",
+			"text": "@Raivcha1337 @yimilyxbt Is what true?",
+			"kind": "replied_to",
+			"metrics": {
+				"bookmark_count": 0,
+				"impression_count": 105,
+				"like_count": 0,
+				"quote_count": 0,
+				"reply_count": 1,
+				"retweet_count": 0
+			},
+			"metricsAt": "2026-12-09T16:51:15.276Z",
+			"media": [],
+			"links": [],
+			"metricsHistory": [
+				{
+					"at": "2026-12-09T16:51:15.276Z",
+					"bookmark_count": 0,
+					"impression_count": 105,
+					"like_count": 0,
+					"quote_count": 0,
+					"reply_count": 1,
+					"retweet_count": 0
+				}
+			],
+			"sources": [
+				"x-api:timeline"
+			]
+		},
 		{
 			"id": "2129346827657019424",
 			"url": "https://x.com/trythreews/status/2129346827657019424",
