@@ -1762,6 +1762,10 @@
 			"dest": "/oracle-docs.html"
 		},
 		{
+			"src": "/oracle/x-impact/?",
+			"dest": "/oracle-x-impact.html"
+		},
+		{
 			"src": "/oracle/?",
 			"dest": "/oracle.html"
 		},

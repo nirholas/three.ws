@@ -7,6 +7,7 @@ import {
 	replyOnlyRows,
 	rollupBars,
 	scrapeRow,
+	spearman,
 	storedRow,
 	verdictOf,
 } from '../api/_lib/x-content/volume-study.js';
@@ -120,5 +121,16 @@ describe('publicExcerpt', () => {
 		const out = publicExcerpt('a'.repeat(400), 50);
 		expect(out.length).toBe(50);
 		expect(out.endsWith('…')).toBe(true);
+	});
+});
+
+describe('spearman', () => {
+	it('reads rank agreement, handles ties, and refuses under 8 pairs', () => {
+		const xs = [1, 2, 3, 4, 5, 6, 7, 8];
+		expect(spearman(xs, xs.map((x) => x * x))).toBe(1);
+		expect(spearman(xs, xs.map((x) => -x))).toBe(-1);
+		expect(spearman(xs, [1, 1, 1, 1, 2, 2, 2, 2])).toBeCloseTo(0.873, 3);
+		expect(spearman(xs, [5, 5, 5, 5, 5, 5, 5, 5])).toBeNull();
+		expect(spearman([1, 2, 3], [1, 2, 3])).toBeNull();
 	});
 });

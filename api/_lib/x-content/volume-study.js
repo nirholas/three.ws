@@ -228,6 +228,39 @@ export function publicExcerpt(text, max = 180) {
 	return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }
 
+/**
+ * Spearman rank correlation, -1 to 1, ties given their average rank. Null
+ * under 8 pairs, where a rank correlation says nothing.
+ */
+export function spearman(xs, ys) {
+	if (xs.length !== ys.length || xs.length < 8) return null;
+	const rank = (vals) => {
+		const order = vals.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+		const ranks = new Array(vals.length);
+		for (let i = 0; i < order.length; ) {
+			let j = i;
+			while (j + 1 < order.length && order[j + 1][0] === order[i][0]) j++;
+			for (let k = i; k <= j; k++) ranks[order[k][1]] = (i + j) / 2;
+			i = j + 1;
+		}
+		return ranks;
+	};
+	const a = rank(xs);
+	const b = rank(ys);
+	const mean = (arr) => arr.reduce((s, v) => s + v, 0) / arr.length;
+	const ma = mean(a);
+	const mb = mean(b);
+	let num = 0;
+	let da = 0;
+	let db = 0;
+	for (let i = 0; i < a.length; i++) {
+		num += (a[i] - ma) * (b[i] - mb);
+		da += (a[i] - ma) ** 2;
+		db += (b[i] - mb) ** 2;
+	}
+	return da && db ? Math.round((num / Math.sqrt(da * db)) * 1000) / 1000 : null;
+}
+
 function num(v) {
 	const n = Number(v);
 	return v === null || v === undefined || v === '' || !Number.isFinite(n) ? null : n;

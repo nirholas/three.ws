@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+	<script>/* three.ws theme boot: no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Which X posts move $THREE volume · three.ws</title>
+	<meta name="description" content="Every @trythreews post and reply pinned on the $THREE volume chart, each measured against what the same hours usually trade, so you can see which posts the market answered and which it ignored." />
+	<meta property="og:title" content="Which X posts move $THREE volume · three.ws" />
+	<meta property="og:description" content="Every @trythreews post pinned on the $THREE volume chart and measured against the usual trade for the same hours." />
+	<meta property="og:type" content="article" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:url" content="https://three.ws/oracle/x-impact" />
+	<meta property="og:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Which+X+posts+move+%24THREE+volume&amp;d=Every+%40trythreews+post+pinned+on+the+%24THREE+volume+chart+and+measured+against+the+usual+trade+for+the+same+hours.&amp;p=%2Foracle%2Fx-impact" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="Which X posts move $THREE volume, on three.ws" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:site" content="@trythreews" />
+	<meta name="twitter:title" content="Which X posts move $THREE volume" />
+	<meta name="twitter:description" content="Every @trythreews post pinned on the $THREE volume chart and measured against the usual trade for the same hours." />
+	<meta name="twitter:image" content="https://three.ws/api/page-og?s=crypto&amp;t=Which+X+posts+move+%24THREE+volume&amp;d=Every+%40trythreews+post+pinned+on+the+%24THREE+volume+chart+and+measured+against+the+usual+trade+for+the+same+hours.&amp;p=%2Foracle%2Fx-impact" />
+	<meta name="robots" content="index, follow, max-image-preview:large" />
+	<link rel="canonical" href="https://three.ws/oracle/x-impact" />
+	<link rel="icon" href="/favicon.ico" />
+	<link rel="stylesheet" href="/nav.css" />
+	<style>
+		:root {
+			--bg: #05060c; --panel: rgba(13,15,23,0.72); --panel-solid: #0c0e16; --line: rgba(255,255,255,0.09); --line-2: rgba(255,255,255,0.055);
+			--ink: #eaeefa; --muted: #8a92a8; --faint: rgba(255,255,255,0.45); --stroke-strong: rgba(255,255,255,0.22);
+			--r: 16px; --r-sm: 11px; --maxw: 1280px;
+			--mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
+			/* verdict scale: a diverging blue to red around a neutral gray, stepped for the dark surface */
+			--v-moved: #338ced; --v-rode: #84b9f3; --v-flat: #6c7280; --v-quiet: #eb6263;
+			--price: #cdd2e0; --vol: rgba(205,210,224,0.28); --ordinary: #6c7280; --series-post: #338ced;
+			--skeleton: rgba(255,255,255,0.06); --skeleton-hi: rgba(255,255,255,0.11);
+		}
+		[data-theme="light"] {
+			--bg: #f6f7fb; --panel: rgba(255,255,255,0.86); --panel-solid: #ffffff; --line: rgba(10,14,28,0.12); --line-2: rgba(10,14,28,0.07);
+			--ink: #131726; --muted: #5a6378; --faint: rgba(10,14,28,0.5); --stroke-strong: rgba(10,14,28,0.24);
+			--v-moved: #1b64be; --v-rode: #6aabf1; --v-flat: #9aa0b0; --v-quiet: #ec4647;
+			--price: #2c3344; --vol: rgba(44,51,68,0.22); --ordinary: #9aa0b0; --series-post: #1b64be;
+			--skeleton: rgba(10,14,28,0.06); --skeleton-hi: rgba(10,14,28,0.11);
+		}
+		* { box-sizing: border-box; }
+		html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+			font: 15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+		a { color: inherit; }
+		button, select { font: inherit; color: inherit; }
+		.mono { font-family: var(--mono); }
+		.wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 22px 100px; }
+		:focus-visible { outline: 2px solid var(--v-moved); outline-offset: 2px; border-radius: 6px; }
+
+		.masthead { padding: 42px 0 22px; border-bottom: 1px solid var(--line); }
+		.crumb { display: flex; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 18px; flex-wrap: wrap; }
+		.crumb a { text-decoration: none; } .crumb a:hover { color: var(--ink); } .crumb i { opacity: .5; font-style: normal; }
+		h1 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.06; letter-spacing: -0.02em; font-weight: 800; margin: 0 0 12px; }
+		.lede { font-size: clamp(15.5px, 1.8vw, 18px); color: var(--muted); max-width: 74ch; margin: 0 0 16px; }
+		.lede b { color: var(--ink); font-weight: 600; }
+		.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+		.pill { font-size: 12.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; background: var(--panel); }
+		.pill b { color: var(--ink); font-weight: 600; }
+
+		section { margin-top: 34px; }
+		h2 { font-size: 21px; letter-spacing: -0.01em; margin: 0 0 6px; }
+		.sub { color: var(--muted); margin: 0 0 16px; max-width: 80ch; font-size: 14.5px; }
+		.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+
+		/* headline tiles */
+		.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+		.tile { padding: 16px 18px; }
+		.tile .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-family: var(--mono); }
+		.tile .v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+		.tile .d { font-size: 13px; color: var(--muted); }
+		.tile .d b { color: var(--ink); font-weight: 600; }
+
+		/* controls */
+		.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+		.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--panel); }
+		.seg button { border: 0; background: none; padding: 7px 12px; font-size: 13px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+		.seg button + button { border-left: 1px solid var(--line); }
+		.seg button:hover { color: var(--ink); background: var(--line-2); }
+		.seg button:active { background: var(--line); }
+		.seg button[aria-pressed="true"] { color: var(--ink); background: var(--line); font-weight: 600; }
+		.bar label.lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-family: var(--mono); margin-right: -8px; }
+
+		/* chart + detail */
+		.chart-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; }
+		.chart-box { position: relative; padding: 10px 6px 6px; min-height: 520px; }
+		#chart { width: 100%; height: 500px; }
+		.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 4px 10px 8px; font-size: 12.5px; color: var(--muted); }
+		.legend span { display: inline-flex; align-items: center; gap: 6px; }
+		.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+		.sw.moved { background: var(--v-moved); } .sw.rode { background: var(--v-rode); } .sw.flat { background: var(--v-flat); } .sw.quiet { background: var(--v-quiet); }
+		.detail { padding: 16px; font-size: 14px; align-self: start; position: sticky; top: 84px; }
+		.detail .when { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+		.detail .ex { margin: 8px 0 12px; line-height: 1.5; overflow-wrap: anywhere; }
+		.detail .ex.withheld { color: var(--muted); font-style: italic; }
+		.detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 13px; }
+		.detail dt { color: var(--muted); } .detail dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+		.detail .hint { color: var(--muted); font-size: 13.5px; }
+		.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+		.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+		.chip.moved::before { background: var(--v-moved); } .chip.rode::before { background: var(--v-rode); } .chip.flat::before { background: var(--v-flat); } .chip.quiet::before { background: var(--v-quiet); }
+		.xlink { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 11px; text-decoration: none; transition: border-color .15s, background .15s; }
+		.xlink:hover { border-color: var(--stroke-strong); background: var(--line-2); }
+		.xlink:active { background: var(--line); }
+		.postlist { display: grid; gap: 10px; margin-top: 4px; }
+		.postlist .p { border-top: 1px solid var(--line-2); padding-top: 10px; }
+
+		/* table */
+		.tablewrap { overflow-x: auto; }
+		table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+		th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+		th { font-size: 11.5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 500; white-space: nowrap; }
+		th button { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+		th button:hover { color: var(--ink); }
+		th button[aria-sort="descending"]::after { content: " \2193"; }
+		td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+		tbody tr { cursor: pointer; transition: background .12s; }
+		tbody tr:hover { background: var(--line-2); }
+		tbody tr:active { background: var(--line); }
+		tbody tr[aria-selected="true"] { background: var(--line); }
+		td.text { max-width: 520px; }
+		td.text .muted { color: var(--muted); font-style: italic; }
+		.more { margin-top: 12px; }
+		.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-sm); padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, transform .15s; }
+		.btn:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
+		.btn:active { transform: translateY(0); background: var(--line-2); }
+
+		/* feature + hour charts */
+		.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+		.figure { padding: 16px 18px; }
+		.figure h3 { font-size: 15px; margin: 0 0 4px; }
+		.figure p.cap { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+		.frow { display: grid; grid-template-columns: minmax(150px, 220px) 1fr 64px; gap: 10px; align-items: center; font-size: 13px; padding: 3px 0; }
+		.frow .lab { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.frow .lab small { color: var(--muted); }
+		.frow .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+		.frow .val b { color: var(--ink); font-weight: 600; }
+		.track { position: relative; height: 18px; }
+		.track .zero { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--stroke-strong); }
+		.track .ci { position: absolute; top: 8px; height: 2px; background: var(--faint); border-radius: 2px; }
+		.track .pt { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--panel-solid); }
+		.track .pt.pos { background: var(--v-moved); } .track .pt.neg { background: var(--v-quiet); } .track .pt.none { background: var(--v-flat); }
+		.frow[data-tip] { cursor: default; }
+		.frow:hover .lab { text-decoration: underline; text-decoration-color: var(--stroke-strong); }
+		.hours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; align-items: end; height: 190px; padding-top: 12px; }
+		.hcol { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; position: relative; }
+		.hbars { position: relative; width: 100%; flex: 1; display: flex; gap: 3px; align-items: stretch; justify-content: center; }
+		.hbar { width: 40%; max-width: 22px; position: relative; }
+		.hbar i { position: absolute; left: 0; right: 0; border-radius: 4px; }
+		.hbar.post i { background: var(--series-post); } .hbar.ord i { background: var(--ordinary); }
+		.hzero { position: absolute; left: 0; right: 0; height: 1px; background: var(--stroke-strong); }
+		.hcol .t { font-size: 11px; font-family: var(--mono); color: var(--muted); }
+		.hcol:hover .hbar i { filter: brightness(1.2); }
+		.tip { position: fixed; z-index: 80; pointer-events: none; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); max-width: 300px; opacity: 0; transition: opacity .1s; }
+		.tip.on { opacity: 1; }
+
+		.method { padding: 18px 20px; font-size: 14px; color: var(--muted); }
+		.method b { color: var(--ink); }
+		.method ul { margin: 8px 0 0; padding-left: 20px; }
+		.method li { margin: 4px 0; }
+
+		/* states */
+		.sk { background: linear-gradient(90deg, var(--skeleton) 0%, var(--skeleton-hi) 50%, var(--skeleton) 100%); background-size: 200% 100%; animation: sk 1.3s linear infinite; border-radius: 8px; }
+		@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+		.state { padding: 28px; text-align: center; color: var(--muted); }
+		.state h3 { color: var(--ink); margin: 0 0 6px; font-size: 17px; }
+		[hidden] { display: none !important; }
+
+		@media (max-width: 1060px) { .chart-grid { grid-template-columns: 1fr; } .detail { position: static; } .tiles { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
+		@media (max-width: 560px) { .tiles { grid-template-columns: 1fr; } #chart { height: 400px; } .chart-box { min-height: 420px; } .frow { grid-template-columns: 120px 1fr 54px; } }
+		@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+	</style>
+</head>
+<body>
+	<div id="nav-container"></div>
+	<script defer src="/nav.js"></script>
+
+	<main class="wrap">
+		<header class="masthead">
+			<nav class="crumb" aria-label="Breadcrumb"><a href="/">three.ws</a><i>/</i><a href="/oracle">Oracle</a><i>/</i><span>X impact</span></nav>
+			<h1>Which X posts move $THREE volume</h1>
+			<p class="lede">Every post and reply <b>@trythreews</b> sent, pinned on the $THREE chart. Each one is measured by the dollars traded in the hours after it, against what <b>the same hours usually trade</b> on days without a post. That separates the posts the market answered from the ones that went out into a move that was already happening.</p>
+			<div class="pills" id="pills" aria-live="polite">
+				<span class="pill sk" style="width:150px;height:28px"></span>
+				<span class="pill sk" style="width:190px;height:28px"></span>
+				<span class="pill sk" style="width:170px;height:28px"></span>
+			</div>
+		</header>
+
+		<div id="error" class="panel state" role="alert" hidden>
+			<h3>The study data did not load</h3>
+			<p id="error-msg">Check your connection and try again.</p>
+			<button class="btn" id="retry" type="button">Try again</button>
+		</div>
+
+		<div id="content">
+			<section aria-labelledby="h-summary">
+				<h2 id="h-summary">The short answer</h2>
+				<p class="sub">Medians over every measured moment. A moment is one post, or several sent within the hour of each other.</p>
+				<div class="tiles" id="tiles">
+					<div class="panel tile"><div class="sk" style="height:96px"></div></div>
+					<div class="panel tile"><div class="sk" style="height:96px"></div></div>
+					<div class="panel tile"><div class="sk" style="height:96px"></div></div>
+					<div class="panel tile"><div class="sk" style="height:96px"></div></div>
+				</div>
+			</section>
+
+			<section aria-labelledby="h-chart">
+				<h2 id="h-chart">Every post on the chart</h2>
+				<p class="sub">Price on top, hourly USD volume below. Each marker is a moment, coloured by how its volume ranked against ordinary hours. Hover a marker or pick a row in the table to read it.</p>
+				<div class="bar" role="group" aria-label="Chart controls">
+					<label class="lbl" id="l-show">Show</label>
+					<div class="seg" role="group" aria-labelledby="l-show" id="f-group">
+						<button type="button" data-v="post" aria-pressed="true">Timeline posts</button>
+						<button type="button" data-v="reply" aria-pressed="false">Replies</button>
+						<button type="button" data-v="all" aria-pressed="false">Both</button>
+					</div>
+					<label class="lbl" id="l-h">Window</label>
+					<div class="seg" role="group" aria-labelledby="l-h" id="f-horizon">
+						<button type="button" data-v="h1" aria-pressed="false">1 hour</button>
+						<button type="button" data-v="h4" aria-pressed="true">4 hours</button>
+						<button type="button" data-v="h24" aria-pressed="false">24 hours</button>
+					</div>
+					<label class="lbl" id="l-r">Range</label>
+					<div class="seg" role="group" aria-labelledby="l-r" id="f-range">
+						<button type="button" data-v="30" aria-pressed="false">30d</button>
+						<button type="button" data-v="90" aria-pressed="false">90d</button>
+						<button type="button" data-v="all" aria-pressed="true">All</button>
+					</div>
+				</div>
+				<div class="chart-grid">
+					<div class="panel chart-box">
+						<div class="legend" aria-hidden="true">
+							<span><i class="sw moved"></i>Moved: beat 90% of ordinary hours, volume not already rising</span>
+							<span><i class="sw rode"></i>Rode: beat 90%, but the rise began before the post</span>
+							<span><i class="sw flat"></i>Flat</span>
+							<span><i class="sw quiet"></i>Quiet: less than a typical hour</span>
+						</div>
+						<div id="chart" role="img" aria-label="$THREE price and hourly volume with a marker for every post. The table below lists the same moments."><div class="sk" style="height:100%"></div></div>
+					</div>
+					<aside class="panel detail" id="detail" aria-live="polite">
+						<p class="hint">Hover a marker on the chart, or pick a row below, to see what was posted and what the market did next.</p>
+					</aside>
+				</div>
+			</section>
+
+			<section aria-labelledby="h-table">
+				<h2 id="h-table">Ranked: what followed each moment</h2>
+				<p class="sub" id="table-sub">Sorted by extra dollars traded over the usual for the same hours.</p>
+				<div class="bar" role="group" aria-label="Table filters">
+					<label class="lbl" id="l-v">Verdict</label>
+					<div class="seg" role="group" aria-labelledby="l-v" id="f-verdict">
+						<button type="button" data-v="all" aria-pressed="true">All</button>
+						<button type="button" data-v="moved" aria-pressed="false">Moved</button>
+						<button type="button" data-v="rode" aria-pressed="false">Rode</button>
+						<button type="button" data-v="flat" aria-pressed="false">Flat</button>
+						<button type="button" data-v="quiet" aria-pressed="false">Quiet</button>
+					</div>
+				</div>
+				<div class="panel tablewrap">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">When (UTC)</th>
+								<th scope="col">Verdict</th>
+								<th scope="col">Post</th>
+								<th scope="col" class="num"><button type="button" data-sort="impressions" aria-sort="none">Views</button></th>
+								<th scope="col" class="num"><button type="button" data-sort="excess" aria-sort="descending">Extra USD</button></th>
+								<th scope="col" class="num"><button type="button" data-sort="lift" aria-sort="none">Vs usual</button></th>
+								<th scope="col" class="num"><button type="button" data-sort="net" aria-sort="none">Net of trend</button></th>
+								<th scope="col" class="num"><button type="button" data-sort="percentile" aria-sort="none">Beat</button></th>
+							</tr>
+						</thead>
+						<tbody id="rows">
+							<tr><td colspan="8"><div class="sk" style="height:220px"></div></td></tr>
+						</tbody>
+					</table>
+					<div id="table-empty" class="state" hidden>
+						<h3>No moments match</h3>
+						<p>Nothing in this group earned that verdict at this window. Pick another verdict, or switch between timeline posts and replies above the chart.</p>
+					</div>
+				</div>
+				<div class="more"><button class="btn" id="more" type="button" hidden>Show 50 more</button></div>
+			</section>
+
+			<section aria-labelledby="h-what">
+				<h2 id="h-what">What sets the movers apart</h2>
+				<p class="sub">Each row compares moments that have a trait with moments that do not, at the 4-hour window, net of any rise already under way. The dot is the difference in median lift; the line is its 95% interval. A line clear of zero is a real difference, not luck.</p>
+				<div class="two">
+					<div class="panel figure">
+						<h3>Timeline posts</h3>
+						<p class="cap" id="cap-posts"></p>
+						<div id="feat-posts"><div class="sk" style="height:320px"></div></div>
+					</div>
+					<div class="panel figure">
+						<h3>Replies sent with no post nearby</h3>
+						<p class="cap" id="cap-replies"></p>
+						<div id="feat-replies"><div class="sk" style="height:320px"></div></div>
+					</div>
+				</div>
+			</section>
+
+			<section aria-labelledby="h-hours">
+				<h2 id="h-hours">When to post</h2>
+				<p class="sub">Median 4-hour volume against the usual, for posts sent in each three-hour UTC block, beside ordinary hours in the same block.</p>
+				<div class="panel figure">
+					<div class="legend" style="padding-left:0"><span><i class="sw" style="background:var(--series-post)"></i>Timeline posts</span><span><i class="sw" style="background:var(--ordinary)"></i>Ordinary hours, no post</span></div>
+					<div class="hours" id="hours"><div class="sk" style="grid-column:1/-1;height:100%"></div></div>
+				</div>
+			</section>
+
+			<section aria-labelledby="h-method">
+				<h2 id="h-method">How this is measured</h2>
+				<div class="panel method" id="method">
+					<ul>
+						<li><b>Volume, not price.</b> The question is whether more trading happened after a post than would have happened anyway. Volume comes from 15-minute GeckoTerminal candles on the $THREE pool.</li>
+						<li><b>Usual</b> is the median of the same window at the same time of day over the previous 7 days, so the daily rhythm and the week's drift are both taken out.</li>
+						<li><b>Vs usual</b> is the ratio of volume after the post to that usual, with a $50 floor so a dead hour cannot read as a 10x.</li>
+						<li><b>Net of trend</b> removes how far volume was already above its usual in the window before the post. The team posts more when things are happening; this keeps that from being credited to the post.</li>
+						<li><b>Beat</b> is the share of ordinary hours (nothing sent for 3 hours either side) that this moment out-traded, each against its own usual.</li>
+						<li><b>Replies</b> are measured only when no timeline post went out within the hour either side, so a reply is never credited with a post's volume.</li>
+						<li>Posts deleted since are kept from the archive snapshots: the market saw them. Excerpts naming another coin's ticker or a token address are withheld and shown by link only.</li>
+					</ul>
+					<p id="method-source" style="margin:12px 0 0"></p>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<div class="tip" id="tip" role="tooltip"></div>
+	<div id="footer-container"></div>
+	<script src="/footer.js"></script>
+	<script type="module" src="/src/x-impact.js"></script>
+</body>
+</html>

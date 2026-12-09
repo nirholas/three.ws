@@ -2135,6 +2135,14 @@
 					"added": "2026-06-30"
 				},
 				{
+					"path": "/oracle/x-impact",
+					"title": "Which @trythreews posts moved $THREE volume",
+					"description": "Every @trythreews post and reply pinned on the $THREE price and volume chart, each measured against the usual trading for the same hours: which posts moved the market, which rode a move already under way, which traits and hours of the day draw volume, and how little reach alone predicts it.",
+					"priority": 0.7,
+					"changefreq": "weekly",
+					"added": "2026-12-09"
+				},
+				{
 					"path": "/oracle/arm",
 					"title": "Arm your agent: automate Oracle conviction",
 					"description": "Configure your 3D agent to trade Oracle conviction automatically: set the minimum score, position size, daily and open-position caps, narrative filters and Telegram alerts, then arm it in simulate or live mode. Every action is graded against the outcome.",

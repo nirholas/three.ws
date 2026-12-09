@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { ARCHIVE_DIR, TOPICS, listArchiveFiles, mergeScrapes, readScrapeFile, topicsOf } from './x-archive-lib.mjs';
 import { BAR_SECONDS, THREE_MINT, loadSeries, mergeCandles, packBars, unpackBars } from '../api/_lib/x-content/price-impact.js';
-import { catalogRow, mergeRows, percentileAmong, publicExcerpt, replyOnlyRows, rollupBars, scrapeRow, storedRow, verdictOf } from '../api/_lib/x-content/volume-study.js';
+import { catalogRow, mergeRows, percentileAmong, publicExcerpt, replyOnlyRows, rollupBars, scrapeRow, spearman, storedRow, verdictOf } from '../api/_lib/x-content/volume-study.js';
 import {
 	BASELINE_DAYS,
 	FLOOR_USD,
@@ -78,7 +78,8 @@ const CATALOG_FILE = path.resolve(REPO_ROOT, 'data', 'x-research', `${HANDLE}.js
 const SCRAPE_DIRS = [ARCHIVE_DIR, path.join(ARCHIVE_DIR, 'analysis'), 'data/archives'];
 const DAY = 86_400;
 // The account sends several times a day, so ordinary moments are those with
-// nothing sent for 3 hours either side (6 hours left too few to compare).
+// nothing sent for 3 hours either side. Six hours gave the same conclusions on
+// half the placebo rows (227 against 414 on 2026-12-09).
 const QUIET_CLEAR_SECONDS = 3 * 3600;
 
 async function readJson(file) {
@@ -222,6 +223,25 @@ function featureSet(rows) {
 	];
 }
 
+// What can set one reply apart from another: whether it continues the
+// account's own thread or answers someone else, what it carries, its reach.
+function replyFeatureSet(rows) {
+	const topLikes = quartileAbove(rows, 'likes');
+	const topImpressions = quartileAbove(rows, 'impressions');
+	return [
+		{ key: 'thread', label: "Continues the account's own thread", test: (r) => r.thread },
+		{ key: 'to_others', label: 'Answers another account', test: (r) => !r.thread },
+		{ key: 'video', label: 'Has a video', test: (r) => r.video },
+		{ key: 'image', label: 'Has an image (no video)', test: (r) => r.image && !r.video },
+		{ key: 'link', label: 'Carries a link', test: (r) => r.link },
+		{ key: 'three_cashtag', label: 'Names $THREE', test: (r) => r.threeCashtag },
+		{ key: 'burst', label: 'Two or more replies within the hour', test: (r) => r.burst },
+		{ key: 'us_hours', label: 'Sent 13:00 to 22:59 UTC (US day)', test: (r) => r.hourUtc >= 13 && r.hourUtc <= 22 },
+		{ key: 'top_likes', label: 'Top quarter by likes', test: (r) => Number.isFinite(r.likes) && r.likes >= topLikes, only: (r) => r.likes !== null },
+		{ key: 'top_impressions', label: 'Top quarter by impressions', test: (r) => Number.isFinite(r.impressions) && r.impressions >= topImpressions, only: (r) => r.impressions !== null },
+	];
+}
+
 // A feature is only compared among rows where it can be known: "written by
 // hand" means nothing for a scraped post the pipeline never recorded.
 function featureLiftsAll(rows, features, key, metric) {
@@ -284,27 +304,55 @@ for (const m of [...moments, ...replyMoments]) {
 	}
 }
 
-const versus = (control, key, metric) =>
+const versus = (subject, control, key, metric) =>
 	featureLifts(
-		[...moments.map((m) => ({ ...m, isPost: true })), ...control.map((q) => ({ ...q, isPost: false }))],
+		[...subject.map((m) => ({ ...m, isPost: true })), ...control.map((q) => ({ ...q, isPost: false }))],
 		[{ key: 'post', label: 'A post went out', test: (r) => r.isPost }],
 		{ key, metric },
 	)[0];
-const horizons = {};
-for (const key of ['h1', 'h4', 'h24']) {
-	horizons[key] = {
-		posts: summarizeLifts(moments, key),
-		placebo: summarizeLifts(placebo, key),
-		quiet: summarizeLifts(quiet, key),
-		postVsPlacebo: versus(placebo, key, 'lift'),
-		postVsPlaceboNet: versus(placebo, key, 'net'),
-		postVsQuiet: versus(quiet, key, 'lift'),
-	};
-}
+const horizonsOf = (subject, subjectPlacebo) => {
+	const out = {};
+	for (const key of ['h1', 'h4', 'h24']) {
+		out[key] = {
+			posts: summarizeLifts(subject, key),
+			placebo: summarizeLifts(subjectPlacebo, key),
+			quiet: summarizeLifts(quiet, key),
+			postVsPlacebo: versus(subject, subjectPlacebo, key, 'lift'),
+			postVsPlaceboNet: versus(subject, subjectPlacebo, key, 'net'),
+			postVsQuiet: versus(subject, quiet, key, 'lift'),
+		};
+	}
+	return out;
+};
+const horizons = horizonsOf(moments, placebo);
+const replyHorizons = horizonsOf(replyMoments, replyPlacebo);
+
+// Does reach buy volume? Rank correlation between a moment's impressions (and
+// likes) and its lift, over the moments where X reported the metric.
+const reachOf = (rows) => {
+	const out = {};
+	for (const metric of ['impressions', 'likes']) {
+		for (const key of ['h4', 'h24']) {
+			const pairs = rows.filter((m) => Number.isFinite(m[metric]) && m.volume[key]);
+			out[`${metric}_${key}`] = {
+				n: pairs.length,
+				rho: spearman(
+					pairs.map((m) => m[metric]),
+					pairs.map((m) => m.volume[key].lift),
+				),
+			};
+		}
+	}
+	return out;
+};
+const reach = { posts: reachOf(measured), replies: reachOf(replyMeasured) };
 
 const features = featureSet(measured);
 const featuresBy = {};
 for (const key of ['h4', 'h24']) for (const metric of ['lift', 'net']) featuresBy[`${key}_${metric}`] = featureLiftsAll(measured, features, key, metric);
+const replyFeatures = replyFeatureSet(replyMeasured);
+const replyFeaturesBy = {};
+for (const key of ['h4', 'h24']) for (const metric of ['lift', 'net']) replyFeaturesBy[`${key}_${metric}`] = featureLiftsAll(replyMeasured, replyFeatures, key, metric);
 
 // The changelog X lane's ranking patterns (data/changelog-x-priority.json),
 // measured on the same moments: every rule and every pattern listed as having
@@ -341,14 +389,16 @@ for (let h = 0; h < 24; h += 3) {
 	});
 }
 
-const top = (key, n = 15) =>
-	[...moments]
+// The analysis file never carries copy (see the header): post rows without text.
+const linksOnly = (list) => list.map(({ text, ...p }) => p);
+const top = (key, n = 15, from = moments) =>
+	[...from]
 		.filter((m) => m.volume[key])
 		.sort((a, b) => b.volume[key].excess - a.volume[key].excess)
 		.slice(0, n)
 		.map((m) => ({
 			at: m.at,
-			posts: m.posts,
+			posts: linksOnly(m.posts),
 			topics: m.topics,
 			video: m.video,
 			source: m.source,
@@ -372,13 +422,101 @@ const doc = {
 		module: 'api/_lib/x-content/volume-impact.js',
 	},
 	series: { from: new Date(series.start * 1000).toISOString(), to: new Date(series.end * 1000).toISOString(), bars: candles.length },
-	counts: { posts: posts.length, moments: moments.length, measured: measured.length, placebo: placebo.length, quiet: quiet.length },
+	counts: {
+		sends: everything.length,
+		catalog: catalog.rows.length,
+		posts: posts.length,
+		deleted: posts.filter((p) => p.deleted).length,
+		replies: everything.length - posts.length,
+		replyOnly: replyOnly.length,
+		moments: moments.length,
+		measured: measured.length,
+		replyMoments: replyMoments.length,
+		replyMeasured: replyMeasured.length,
+		placebo: placebo.length,
+		replyPlacebo: replyPlacebo.length,
+		quiet: quiet.length,
+		quietClearSeconds: QUIET_CLEAR_SECONDS,
+	},
 	horizons,
 	features: featuresBy,
+	reach,
 	priorityRules: { moments: withText.length, rules: priorityRules },
 	hourBlocks,
+	verdicts: verdictCounts(moments),
 	top: { h4: top('h4'), h24: top('h24') },
-	moments: moments.map(({ atSec, excerpt, text, ...m }) => m),
+	replies: {
+		horizons: replyHorizons,
+		features: replyFeaturesBy,
+		verdicts: verdictCounts(replyMoments),
+		top: { h4: top('h4', 15, replyMoments), h24: top('h24', 15, replyMoments) },
+	},
+	moments: moments.map(({ atSec, excerpt, text, posts: list, ...m }) => ({ ...m, posts: linksOnly(list) })),
+	replyMoments: replyMoments.map(({ atSec, excerpt, text, posts: list, ...m }) => ({ ...m, posts: linksOnly(list) })),
+};
+
+function verdictCounts(rows) {
+	const out = {};
+	for (const key of ['h1', 'h4', 'h24']) {
+		out[key] = { moved: 0, rode: 0, flat: 0, quiet: 0, unmeasured: 0 };
+		for (const m of rows) out[key][m.rank[key].verdict || 'unmeasured'] += 1;
+	}
+	return out;
+}
+
+// What the /oracle/x-impact page draws: hourly bars, every measured moment with
+// its posts (a gated excerpt, never the full copy), and the summaries.
+const brief = (f) => ({ key: f.key, label: f.label, with: f.with, without: f.without, diff: f.liftDiff, ci95: f.ci95, clear: f.clear, medianWith: f.medianLiftWith, medianWithout: f.medianLiftWithout });
+const pageMoment = (m) => ({
+	at: m.at,
+	group: m.group,
+	hourUtc: m.hourUtc,
+	topics: m.topics,
+	video: m.video,
+	image: m.image,
+	link: m.link,
+	thread: m.thread,
+	source: m.source,
+	likes: m.likes,
+	reposts: m.reposts,
+	impressions: m.impressions,
+	volume: Object.fromEntries(
+		Object.entries(m.volume).map(([key, v]) => [key, v && { after: Math.round(v.after), expected: Math.round(v.expected), excess: Math.round(v.excess), lift: v.lift, pre: v.pre, net: v.net }]),
+	),
+	rank: m.rank,
+	posts: m.posts.map((p) => ({
+		id: p.id,
+		at: p.at,
+		kind: p.kind,
+		quote: p.quote,
+		thread: p.thread,
+		deleted: p.deleted,
+		likes: p.likes,
+		reposts: p.reposts,
+		replies: p.replies,
+		impressions: p.impressions,
+		excerpt: publicExcerpt(p.text),
+	})),
+});
+const pageDoc = {
+	generatedAt: doc.generatedAt,
+	handle: HANDLE,
+	mint: THREE_MINT,
+	pool,
+	catalogUpdatedAt: catalog.updatedAt || null,
+	method: {
+		...doc.method,
+		quietClearSeconds: QUIET_CLEAR_SECONDS,
+		verdicts: 'moved: beat 90% of ordinary moments with volume not already climbing in; rode: beat 90% but the climb began before the post; flat: 50 to 90%; quiet: under the median ordinary moment',
+	},
+	counts: doc.counts,
+	bars: { bucketSeconds: 3600, fields: ['t', 'close', 'volumeUsd'], rows: rollupBars(candles, 3600) },
+	horizons: { posts: horizons, replies: replyHorizons },
+	verdicts: { posts: doc.verdicts, replies: doc.replies.verdicts },
+	reach,
+	features: { posts: featuresBy.h4_net.map(brief), postsH24: featuresBy.h24_net.map(brief), replies: replyFeaturesBy.h4_net.map(brief) },
+	hourBlocks,
+	moments: [...moments, ...replyMoments].sort((a, b) => a.atSec - b.atSec).map(pageMoment),
 };
 
 const pct = (lift) => (lift === null || lift === undefined ? 'n/a' : `${lift >= 0 ? '+' : ''}${Math.round((2 ** lift - 1) * 100)}%`);
@@ -411,6 +549,22 @@ for (const key of ['h4', 'h24']) {
 	}
 }
 
+console.log(`\nreplies clear of any timeline post: ${replyMoments.length} moments, ${replyMeasured.length} measured`);
+for (const key of ['h1', 'h4', 'h24']) {
+	const h = replyHorizons[key];
+	console.log(
+		`  ${key}: replies ${pct(h.posts.medianLift)} (net ${pct(h.posts.medianNet)}, n=${h.posts.measured}); placebo ${pct(h.placebo.medianLift)} (n=${h.placebo.measured}); ` +
+			`reply-placebo ${h.postVsPlacebo.liftDiff} ${JSON.stringify(h.postVsPlacebo.ci95)}, net ${h.postVsPlaceboNet.liftDiff} ${JSON.stringify(h.postVsPlaceboNet.ci95)}`,
+	);
+}
+for (const f of replyFeaturesBy.h4_net) console.log(`  ${f.clear ? '*' : ' '} ${f.label.padEnd(44)} n=${String(f.with).padStart(3)}/${String(f.without).padStart(3)}  ${String(f.liftDiff).padStart(7)}  ${JSON.stringify(f.ci95)}`);
+console.log(`\nreach vs lift (Spearman): ${JSON.stringify(reach)}`);
+console.log(`verdicts (posts): ${JSON.stringify(doc.verdicts)}`);
+console.log(`verdicts (replies): ${JSON.stringify(doc.replies.verdicts)}`);
+const replyExcerptAt = new Map(replyMoments.map((m) => [m.at, m.excerpt]));
+console.log('\ntop reply moments by +4h excess volume:');
+for (const t of doc.replies.top.h4) console.log(`  ${t.at.slice(0, 16)}  +$${Math.round(t.excess)} (${t.multiple}x)  ${(replyExcerptAt.get(t.at) || '').slice(0, 90)}`);
+
 if (!TO_STDOUT) {
 	await mkdir(path.dirname(OUT_FILE), { recursive: true });
 	await writeFile(
@@ -420,4 +574,7 @@ if (!TO_STDOUT) {
 	console.log(`\nwrote ${path.relative(REPO_ROOT, CANDLE_FILE)} (${candles.length} bars)`);
 	await writeFile(OUT_FILE, `${JSON.stringify(doc, null, '\t')}\n`);
 	console.log(`wrote ${path.relative(REPO_ROOT, OUT_FILE)}`);
+	await mkdir(path.dirname(PAGE_FILE), { recursive: true });
+	await writeFile(PAGE_FILE, `${JSON.stringify(pageDoc)}\n`);
+	console.log(`wrote ${path.relative(REPO_ROOT, PAGE_FILE)} (${pageDoc.moments.length} moments, ${pageDoc.bars.rows.length} hourly bars)`);
 }

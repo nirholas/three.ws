@@ -814,7 +814,7 @@
 		if (pts.length < 2) return failed('Price history is missing from the post impact data. Rebuild it with <code>npm run x:archive:price</code>.');
 		const shown = doc.posts.filter((x) => Date.parse(x.postedAt) / 1000 >= pts[0].t);
 		canvas.innerHTML = `${postsSummary(doc.summary)}<div class="oc-posts-plot">${areaChartSvg(pts)}${postsOverlay(pts, shown)}</div>`
-			+ `<div class="oc-chart-legend oc-post-legend"><span>bubble size: engagement</span><span class="oc-lg buy"></span>+4h up<span class="oc-lg sell"></span>+4h down<span class="oc-lg na"></span>not measured<span class="oc-lg-ct">${shown.length} posts plotted &middot; as of ${esc(doc.generatedAt.slice(0, 10))}</span></div>`;
+			+ `<div class="oc-chart-legend oc-post-legend"><span>bubble size: engagement</span><span class="oc-lg buy"></span>+4h up<span class="oc-lg sell"></span>+4h down<span class="oc-lg na"></span>not measured<span class="oc-lg-ct">${shown.length} posts plotted &middot; as of ${esc(doc.generatedAt.slice(0, 10))} &middot; <a href="/oracle/x-impact" style="text-decoration:underline">which posts moved volume</a></span></div>`;
 	}
 
 	// The chart view ids the page used before the shared switcher took over, mapped
