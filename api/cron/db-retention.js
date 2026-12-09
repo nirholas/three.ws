@@ -49,8 +49,9 @@
 //      pg_database_size stays high after a prune and the storage-pressure gate
 //      (isStoragePressured / requireWriteCapacity) can latch permanently: the
 //      July 2026 recurrence had 770 MB of dead file space across the pruned
-//      tables while every write-heavy cron sat skipped. When a tick starts
-//      under pressure, this step measures reclaimable space per managed table
+//      tables while every write-heavy cron sat skipped. When a tick starts at
+//      or above the degraded ratio of the mark (75%, DB_COMPACT_AT_RATIO), well
+//      before the gate bites, this step measures reclaimable space per managed table
 //      (pgstattuple_approx) and VACUUM FULLs the worst offenders, smallest
 //      first and bounded per tick, so the file space actually returns and the
 //      gate unlatches without a human.
