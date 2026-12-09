@@ -9328,6 +9328,868 @@
 		"can_i_use_the_models_commercially": "Modelleri ticari olarak kullanabilir miyim?",
 		"cancel": "İptal",
 		"chain_steps_in_workflows": "Workflows'daki zincir adımları",
+		"errors": {
+			"ambiguous_objects": {
+				"title": "Nesneleri seçin",
+				"todo": "İstediğiniz her nesnenin etrafına bir kutu çizin, sonra tekrar çalıştırın.",
+				"what": "Araç, ayırt edemeyeceği kadar fazla nesne buldu."
+			},
+			"archive_unavailable": {
+				"title": "Arşiv yüklenemedi",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Tamamlanmış modellerin arşivi şu an okunamıyor."
+			},
+			"backend_image_only": {
+				"title": "Bu motor bir fotoğraf gerektirir",
+				"todo": "Bir fotoğraf ekleyin veya bir metin motoruna geçin.",
+				"what": "Seçtiğiniz motor, referans görselden model oluşturur."
+			},
+			"backend_text_only": {
+				"title": "Bu motor metinle çalışır",
+				"todo": "Fotoğrafı kaldırın veya bir fotoğraf motoruna geçin.",
+				"what": "Seçtiğiniz motor, fotoğraftan değil, metin isteminden model oluşturur."
+			},
+			"bad_image": {
+				"title": "Görseli kontrol edin",
+				"todo": "PNG, JPEG veya WebP formatında bir fotoğraf kullanıp tekrar deneyin.",
+				"what": "Bu görsel kullanılamadı."
+			},
+			"bad_image_url": {
+				"title": "Bu fotoğraf kullanılamadı",
+				"todo": "Fotoğrafı tekrar ekleyip deneyin.",
+				"what": "Fotoğraf bağlantısı Forge'ın açabileceği türden değil."
+			},
+			"bad_photo": {
+				"title": "Bu fotoğraf okunamadı",
+				"todo": "Genel erişimli bir JPG, PNG veya WebP fotoğrafı kullanıp tekrar deneyin.",
+				"what": "3D motoru bu fotoğrafı açamadı."
+			},
+			"batch_busy": {
+				"title": "Bir öğe başlatılıyor",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Bu toplu işin bir öğesi şu an başlıyor, bu yüzden bu saniye değiştirilemez."
+			},
+			"batch_in_progress": {
+				"title": "Zaten bir toplu iş çalışıyor",
+				"todo": "Bitmesini bekleyin veya henüz başlamayanları iptal edip yenisini başlatın.",
+				"what": "Zaten devam eden bir toplu işiniz var ve aynı anda sadece biri çalışır."
+			},
+			"batch_not_found": {
+				"title": "Bu toplu iş artık mevcut değil",
+				"todo": "Tekrar başlatın. Tamamlanan modeller galerinize otomatik kaydedilir.",
+				"what": "Forge'ın bu toplu iş kaydı artık yok."
+			},
+			"batch_unavailable": {
+				"title": "Toplu işler kullanılamıyor",
+				"todo": "Tek tek model oluşturun veya toplu işi {{wait}} sonra tekrar deneyin. İstemleriniz saklı kaldı.",
+				"what": "Toplu iş kuyruğu şu an iş almıyor, bu yüzden hiçbiri başlatılmadı."
+			},
+			"billing": {
+				"title": "Oluşturma duraklatıldı",
+				"todo": "Birkaç dakika sonra tekrar deneyin veya başka bir motora geçin.",
+				"what": "Forge'ın güvendiği bir sağlayıcı şu an bizden yeni iş almıyor."
+			},
+			"blocked_by_safety_review": {
+				"title": "Bu model paylaşılamaz",
+				"todo": "Özel tutun. Bir hata olduğunu düşünüyorsanız model bağlantısıyla destekle iletişime geçin.",
+				"what": "Bu model içerik incelemesini geçemediği için herkese açık veya bağlantıyla paylaşılamaz."
+			},
+			"busy": {
+				"title": "Motor meşgul",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Bu düzenleme için motor diğer işlerde çalışıyor."
+			},
+			"content_blocked": {
+				"title": "Bu satır işaretlendi",
+				"todo": "Yeniden yazın veya satırı silin.",
+				"what": "İçerik kontrolü bu açıklamayı işaretlediği için oluşturulamıyor."
+			},
+			"content_refused": {
+				"title": "Sağlayıcı bu isteği reddetti",
+				"todo": "İstemi yeniden yazın veya farklı bir görsel kullanıp tekrar deneyin.",
+				"what": "Seçtiğiniz motorun arkındaki sağlayıcı, bu istemi veya görseli içerik nedenleriyle reddetti. Forge tarafından hiçbir ücret kesilmedi."
+			},
+			"daily_limit_reached": {
+				"title": "Günlük limit doldu",
+				"todo": "Limit {{reset}} sıfırlanır. Bu arada tamamlanan modeller galerinizde kalır.",
+				"what": "Bu hesapta bugünkü tüm oluşturma haklarınızı kullandınız."
+			},
+			"db_unavailable": {
+				"title": "Forge şu an kullanılamıyor",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Model kütüphanesi kurtarma modunda."
+			},
+			"delete_failed": {
+				"title": "Model silinemedi",
+				"todo": "Bir süre sonra tekrar deneyin.",
+				"what": "Silme işlemi gerçekleşmedi. Model değiştirilmedi."
+			},
+			"detect_failed": {
+				"title": "Nesne tespiti tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Nesne tespit motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"download_failed": {
+				"title": "İndirme başlamadı",
+				"todo": "Tekrar deneyin. Devam ederse, modeli açın ve tarayıcınızla kaydedin.",
+				"what": "Forge dosyayı indirmek için hazırlayamadı."
+			},
+			"duplicate": {
+				"title": "İki satır aynı",
+				"todo": "Birisini silin veya farklılaştırın.",
+				"what": "Bu toplu işlemdeki başka bir satır tam olarak aynı modeli istiyor."
+			},
+			"empty": {
+				"title": "Bu satır boş",
+				"todo": "Tek bir konu tanımlayın veya satırı silin.",
+				"what": "Satırın ne açıklaması ne de fotoğrafı var."
+			},
+			"forge_full": {
+				"title": "Satır dolu",
+				"todo": "{{wait}} sonra tekrar deneyin veya görsel adımını atlamak için fotoğraf yükleyin.",
+				"what": "Görsel adımı için zaten çok fazla üretim bekliyor."
+			},
+			"forge_queued": {
+				"title": "Sıradasınız",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Üretiminiz görsel adımı için diğerlerin arkasında bekliyor."
+			},
+			"forge_yielding": {
+				"title": "Arka plan üretimi duraklatıldı",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "İnsanlar görsel adımı için beklediği için arka plan işleri bekletiliyor."
+			},
+			"forged_feed_error": {
+				"title": "Model akışı yüklenemedi",
+				"todo": "Bir dakika sonra yeniden yükleyin.",
+				"what": "Forge beklenmeyen bir hatayla karşılaştı. Sizden kaynaklı bir sorun yok."
+			},
+			"free_lane_unavailable": {
+				"title": "Ücretsiz motorlar meşgul",
+				"todo": "Forge {{wait}} sonra tekrar deneyecek, veya şimdi başka bir motora geçebilirsiniz.",
+				"what": "Her ücretsiz 3D motoru geçici olarak kullanılamıyor."
+			},
+			"gameready_failed": {
+				"title": "Oyun hazırı işlemi tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Oyun hazırı motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"gameready_source_unreadable": {
+				"title": "Model okunamadı",
+				"todo": "Bir süre sonra tekrar kontrol edin, dışa aktarma kendi kendini yeniden dener. Devam ederse, modeli galerinizden açın ve tekrar dışa aktarın.",
+				"what": "Oyun hazırı dışa aktarımı verilen model dosyasını açamadı."
+			},
+			"generation_failed": {
+				"title": "Üretim tamamlanamadı",
+				"todo": "Tekrar deneyin, veya daha basit tek konulu bir istem veya daha net bir fotoğraf deneyin.",
+				"what": "3D motoru bu modeli bitiremedi."
+			},
+			"generation_unavailable": {
+				"title": "Üretim geçici olarak kullanılamıyor",
+				"todo": "{{wait}} sonra tekrar deneyin. İsteminiz ve ayarlarınız saklandı.",
+				"what": "Hiçbir motor şu an bu üretimi alabilir durumda değil."
+			},
+			"holopart_failed": {
+				"title": "Parçalama işlemi tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Parçalama motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"holopart_status_failed": {
+				"title": "Parça tamamlama durumu kaybedildi",
+				"todo": "Bir bekleyin ve aracı tekrar çalıştırın.",
+				"what": "Forge bu parçalama işinin durumunu alamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"idempotency_in_progress": {
+				"title": "Zaten üzerinde çalışılıyor",
+				"todo": "Tekrar göndermek yerine bitmesi için {{wait}} bekleyin.",
+				"what": "Bu tam istek zaten çalışıyor."
+			},
+			"image_fetch_failed": {
+				"title": "Görsel açılamadı",
+				"todo": "Fotoğrafı tekrar ekleyin veya farklı birini deneyin.",
+				"what": "Forge verilen görseli indiremedi."
+			},
+			"image_not_usable": {
+				"title": "Bu fotoğraf iyi çalışmayabilir",
+				"todo": "Tek bir nesnenin, düz bir arka plan üzerinde çekilmiş net bir fotoğrafını deneyin ya da yine de Oluştur'a basın.",
+				"what": "Fotoğraf kontrolü bu görselin iyi bir 3D model oluşturmayacağını düşünüyor."
+			},
+			"image_too_large": {
+				"title": "Bu görsel çok büyük",
+				"todo": "Daha küçük bir fotoğraf kullanın (10 MB altı) ve tekrar deneyin.",
+				"what": "Görsel motorun kabul ettiği boyuttan büyük."
+			},
+			"instruction_too_long": {
+				"title": "Talimatı kısaltın",
+				"todo": "500 karakterin altına indirin.",
+				"what": "Düzenleme talimatı motorun kabul ettiğinden uzun."
+			},
+			"insufficient_credits": {
+				"title": "Yetersiz kredi",
+				"todo": "Kredinizi doldurun, ya da ücretsiz bir motora / daha düşük bir kaliteye geçin.",
+				"what": "Bu üretimi ödeyen hesapta yeterli kredi kalmadı."
+			},
+			"insufficient_scope": {
+				"title": "Bu anahtar bunu yapamaz",
+				"todo": "Hesap sayfanızda gerekli izne sahip bir anahtar oluşturun ya da giriş yapın.",
+				"what": "Burada kullanılan API anahtarının bu işlem için izni yok."
+			},
+			"internal_error": {
+				"title": "Bizim tarafımızda bir şeyler kırıldı",
+				"todo": "Bir dakika sonra tekrar deneyin. Devam ederse, aşağıdaki referansı vererek destekle iletişime geçin.",
+				"what": "Forge beklenmeyen bir hatayla karşılaştı. Sizden kaynaklı değil."
+			},
+			"invalid_api_key": {
+				"title": "API anahtarı kabul edilmedi",
+				"todo": "Hesap sayfanızda yeni bir anahtar oluşturun ya da giriş yapıp tarayıcıda Forge kullanın.",
+				"what": "Bu istekle gönderilen three.ws API anahtarı geçerli değil."
+			},
+			"invalid_backend": {
+				"title": "Forge bu isteği gönderemedi",
+				"todo": "Sayfayı yenileyip tekrar deneyin. Prompt ve ayarlarınız saklı.",
+				"what": "Bu sayfanın istediği motor artık mevcut değil."
+			},
+			"invalid_board": {
+				"title": "Böyle bir tablo yok",
+				"todo": "Etkinlik sayfasını açın ve oradan bir tablo seçin.",
+				"what": "Bu linkteki liderlik tablosu etkinlik का parçası değil."
+			},
+			"invalid_boxes": {
+				"title": "Kutuları kontrol edin",
+				"todo": "Kutuları yeniden çizin, sonra tekrar çalıştırın.",
+				"what": "Görselde çizilen kutulardan biri geçerli değil."
+			},
+			"invalid_content_type": {
+				"title": "Bu dosya türü desteklenmiyor",
+				"todo": "Görseli listelenen formatlardan birine kaydedip tekrar ekleyin.",
+				"what": "Forge PNG, JPEG ve WebP görselleri kabul eder."
+			},
+			"invalid_fill_other_sides": {
+				"title": "Bu seçenek için tek bir fotoğraf kullanın",
+				"todo": "Tek bir fotoğraf bırakın ya da o seçeneği kapatın.",
+				"what": "Diğer yüzleri doldurma tek bir fotoğraftan çalışır."
+			},
+			"invalid_formats": {
+				"title": "Dışa aktarma formatları seçin",
+				"todo": "Listeden format seçip tekrar dışa aktarın.",
+				"what": "Seçilen dışa aktarma formatlarından biri desteklenmiyor."
+			},
+			"invalid_image": {
+				"title": "Görseli kontrol edin",
+				"todo": "PNG, JPEG veya WebP fotoğrafı kullanıp tekrar deneyin.",
+				"what": "Bu görsel kullanılamadı."
+			},
+			"invalid_image_dimensions": {
+				"title": "Bu fotoğraf çok fazla piksel içeriyor",
+				"todo": "Yeniden boyutlandırın, tekrar ekleyin ve oluşturun. Prompt ve diğer fotoğraflarınız saklı.",
+				"what": "Fotoğraf Forge'ın okuyabileceğinden bir taraftan daha büyük."
+			},
+			"invalid_image_type": {
+				"title": "Bu dosya Forge'ın okuyabileceği bir görsel değil",
+				"todo": "O fotoğrafı değiştirip tekrar oluşturun. Prompt ve diğer fotoğraflarınız saklı.",
+				"what": "Forge PNG, JPEG ve WebP fotoğraflarını okur."
+			},
+			"invalid_image_url": {
+				"title": "O fotoğraf kullanılamadı",
+				"todo": "Fotoğrafı tekrar ekleyip deneyin.",
+				"what": "Bu isteğin kullandığı fotoğraf linki Forge'ın açabileceği bir link değil."
+			},
+			"invalid_image_urls": {
+				"title": "Bu fotoğraflar kullanılamadı",
+				"todo": "Fotoğrafları silip tekrar ekleyin, sonra deneyin.",
+				"what": "Bu istekteki bir veya birden fazla fotoğraf linki Forge'ın açabileceği linkler değil."
+			},
+			"invalid_item": {
+				"title": "Toplu işi kontrol et",
+				"todo": "O istemi düzelt veya sil, sonra toplu işi tekrar başlat.",
+				"what": "Bu toplu işteki istemlerden biri boş veya çok uzun."
+			},
+			"invalid_items": {
+				"title": "Başlatmadan önce toplu işi düzelt",
+				"todo": "Listede işaretli satırları düzelt veya sil, sonra toplu işi tekrar başlat.",
+				"what": "Bu toplu işte düzeltmesi gereken satırlar var, bu yüzden hiçbir şey başlatılmadı."
+			},
+			"invalid_job": {
+				"title": "Bu iş artık mevcut değil",
+				"todo": "Tekrar başlat. Bitmiş modeller galerine otomatik kaydedilir.",
+				"what": "Forge artık bu işin kaydını tutmuyor, bu yüzden kontrol edilemez veya devam ettirilemez."
+			},
+			"invalid_key": {
+				"title": "API anahtarın reddedildi",
+				"todo": "Anahtarı kontrol et, tekrar yapıştır veya ücretsiz bir motora geç.",
+				"what": "Sağlayıcı, eklediğin API anahtarını kabul etmedi."
+			},
+			"invalid_kit": {
+				"title": "Sahne kitini kontrol et",
+				"todo": "Listede işaretli nesneyi düzelt, sonra kiti tekrar oluştur.",
+				"what": "Kitin, adı olmayan veya Forge oluşturamayacağı boyutta bir nesnesi var, ya da sahne fikri çok kısa."
+			},
+			"invalid_max_objects": {
+				"title": "Nesne sayısını kontrol et",
+				"todo": "1 ile 12 arasında bir sayı seç.",
+				"what": "Bulunacak nesne sayısı aralık dışında."
+			},
+			"invalid_num_gaussians": {
+				"title": "Detay seviyesini kontrol et",
+				"todo": "Listelenen detay seviyelerinden birini seç.",
+				"what": "Splat detay ayarı aralık dışında."
+			},
+			"invalid_options": {
+				"title": "Ayarlarını kontrol et",
+				"todo": "Gelişmiş ayarları sıfırla, ya da başka bir değer seç.",
+				"what": "Gelişmiş ayarlardan birinin değeri bu motor tarafından kabul edilmiyor."
+			},
+			"invalid_prompt": {
+				"title": "İstemini kontrol et",
+				"todo": "Tek bir konuyu en fazla 1000 karakterle açıkla.",
+				"what": "İstem boş veya bu motor için çok uzun."
+			},
+			"invalid_seed": {
+				"title": "Seed'i kontrol et",
+				"todo": "Farklı bir seed gir veya alanı temizle.",
+				"what": "Seed sıfır veya daha büyük bir tam sayı olmalı."
+			},
+			"invalid_size": {
+				"title": "Dosya çok büyük",
+				"todo": "8 MB altındaki bir fotoğraf kullan ve tekrar ekle.",
+				"what": "Fotoğraf Forge'ın kabul ettiği boyuttan büyük."
+			},
+			"invalid_tags": {
+				"title": "Etiketleri kontrol et",
+				"todo": "Harf, rakam ve tire içeren kısa etiketler kullan.",
+				"what": "Etiketlerden biri çok uzun veya Forge'ın izin vermediği karakterler içeriyor."
+			},
+			"invalid_title": {
+				"title": "İsmi kontrol et",
+				"todo": "İsmi kısalt, ya da boş bırakarak modelin tekrar istemine göre isim almasını sağla.",
+				"what": "Bir model ismi en fazla 120 karakter olabilir."
+			},
+			"invalid_view_labels": {
+				"title": "Fotoğraf açılarını kontrol et",
+				"todo": "Her fotoğraf için bir açı belirle, ya da etiketleri temizle.",
+				"what": "Açı etiketleri eklenen fotoğraflarla eşleşmiyor."
+			},
+			"job_lost": {
+				"title": "Sahne işi kayboldu",
+				"todo": "Tekrar başlat.",
+				"what": "Sahne işi GPU yeniden başladığında kayboldu. Kullanım hakkın harcanmadı."
+			},
+			"job_not_found": {
+				"title": "Bu sonuç artık depolanmıyor",
+				"todo": "Tekrar başlat. Bitmiş modeller galerine otomatik kaydedilir.",
+				"what": "Forge artık bu optimize edilmiş modele sahip değil."
+			},
+			"lane_offline": {
+				"title": "Bu motor çevrimdışı",
+				"todo": "Başka bir motora geç. Fotoğrafların ve ayarların saklı kalır.",
+				"what": "Seçtiğin motora ulaşılamıyor, tekrar denemek de onu getirmez."
+			},
+			"lane_unavailable": {
+				"title": "Bu motor kullanılamıyor",
+				"todo": "Başka bir motora geç, ya da {{wait}} içinde tekrar dene.",
+				"what": "Seçtiğin motor şu an yeni iş alamıyor."
+			},
+			"llm_failed": {
+				"title": "İstem yardımı tamamlanamadı",
+				"todo": "Tekrar dene, ya da istemin yazıldığı gibi üret.",
+				"what": "Yazım asistanı bu istemi iyileştiremedi."
+			},
+			"llm_unavailable": {
+				"title": "İpucu yardımı kullanılamıyor",
+				"todo": "İpucunuzla olduğu gibi üretin. Asistan olmadan da çalışır.",
+				"what": "İpuçlarını geliştiren yazım asistanı şu anda kapalı."
+			},
+			"mesh_too_large": {
+				"title": "Model optimize edilmek için çok büyük",
+				"todo": "Büyük dosyalar için Low-poly kullanın veya daha küçük bir model seçin.",
+				"what": "Model, Optimize'ın kabul ettiği boyuttan büyük."
+			},
+			"missing_batch": {
+				"title": "Forge bu isteği gönderemedi",
+				"todo": "Sayfayı yenileyip tekrar deneyin. İpucunuz ve ayarlarınız saklı.",
+				"what": "Sunucu bu sayfanın gönderdiği isteği kabul etmedi; genellikle sayfa eski kaldığı için olur."
+			},
+			"missing_instruction": {
+				"title": "Ne değişeceğini belirtin",
+				"todo": "İstediğiniz değişikliği açıklayın, sonra tekrar deneyin.",
+				"what": "Bu düzenleme için talimat yok."
+			},
+			"missing_items": {
+				"title": "Toplu işleme ipuçları ekleyin",
+				"todo": "En az bir ipucu ekleyin, sonra toplu işi başlatın.",
+				"what": "Toplu işlemde hiçbir öğe yok."
+			},
+			"missing_sketch": {
+				"title": "Çizinizi ekleyin",
+				"todo": "Bir çizim yükleyin, sonra tekrar üretin.",
+				"what": "Çizimden 3D çalışması için bir çizim gerekir."
+			},
+			"model_removed": {
+				"title": "Bu model kaldırıldı",
+				"todo": "Yeniden üretin, yenisini alın. İpucunuz ve ayarlarınız saklı.",
+				"what": "Bu işin oluşturduğu model kaldırıldığı için artık açılamıyor."
+			},
+			"model_too_large": {
+				"title": "Model dışa aktarılmak için çok büyük",
+				"todo": "Önce modeli optimize edip boyutunu küçültün, sonra tekrar dışa aktarın.",
+				"what": "Model, bu dışa aktarımın kabul ettiği boyuttan büyük."
+			},
+			"model_unavailable": {
+				"title": "Model açılamadı",
+				"todo": "Modeli galerinizden tekrar açın, sonra aracı tekrar çalıştırın.",
+				"what": "Forge modeli indirip dışa aktaramadı."
+			},
+			"motion_failed": {
+				"title": "Hareket tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Hareket motoru bu modeli bitiremedi. Orijinal modeliniz değişmedi."
+			},
+			"motion_offline": {
+				"title": "Hareket çevrimdışı",
+				"todo": "Daha sonra gelin. Modeliniz ve ipucunuz saklı.",
+				"what": "Hareket üreteci şu anda kapalı, hiçbir şey gönderilmedi. Kotonuzdan hiçbir şey kullanılmadı."
+			},
+			"motion_worker_unavailable": {
+				"title": "Hareket iş almıyor",
+				"todo": "{{wait}} sonra tekrar deneyin.",
+				"what": "Hareket GPU'su şu anda iş almıyor. Kotonuzdan hiçbir şey kullanılmadı."
+			},
+			"needs_key": {
+				"title": "Bu motor API anahtarınızı gerektiriyor",
+				"todo": "O sağlayıcı için anahtarınızı ekleyin veya ücretsiz bir motora geçin.",
+				"what": "Seçtiğiniz motor, sağlayıcınızdaki kendi hesabınızla çalışır."
+			},
+			"network": {
+				"title": "Bağlantı yok",
+				"todo": "Bağlantınızı kontrol edin, sonra tekrar deneyin. İpucunuz ve ayarlarınız saklı.",
+				"what": "Tarayıcınız Forge'a ulaşamadı."
+			},
+			"nim_auth": {
+				"title": "Motor işi reddetti",
+				"todo": "Başka bir motora geçin veya daha sonra tekrar deneyin.",
+				"what": "NVIDIA motoru isteğimizi kabul etmedi."
+			},
+			"nim_bad_artifact": {
+				"title": "Üretim tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Üretim motoru bu modeli bitiremedi. Orijinal modeliniz değişmedi."
+			},
+			"nim_bad_response": {
+				"title": "Üretim tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Üretim motoru bu modeli bitiremedi. Orijinal modeliniz değişmedi."
+			},
+			"nim_busy": {
+				"title": "Motor meşgul",
+				"todo": "{{wait}} sonra tekrar deneyin veya şimdi başka bir motora geçin.",
+				"what": "Seçtiğiniz motor şu anda başkalarının işlerini yürütüyor. Bu talep kaynaklı, kotanız değil."
+			},
+			"nim_empty": {
+				"title": "Oluşturma tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Oluşturma motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"nim_error": {
+				"title": "Oluşturma tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Oluşturma motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"nim_no_artifact": {
+				"title": "Oluşturma tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Oluşturma motoru bu modeli tamamlayamadı. Orijinal modeliniz değiştirilmedi."
+			},
+			"nim_timeout": {
+				"title": "Motor çok uzun sürdü",
+				"todo": "{{wait}} sonra tekrar deneyin. Uyanınca çok daha hızlı başlar.",
+				"what": "Motor iki dakika içinde bitiremedi. Büyük bir model, boşta kaldıktan sonraki ilk istekte yavaş olabilir."
+			},
+			"nim_unreachable": {
+				"title": "Motora ulaşılamıyor",
+				"todo": "{{wait}} sonra tekrar deneyin, ya da şimdi başka bir motora geçin.",
+				"what": "Seçtiğiniz motor yanıt vermedi, bu yüzden hiçbir şey başlatılmadı."
+			},
+			"no_event": {
+				"title": "Şu an etkinlik yok",
+				"todo": "Daha sonra tekrar bakın, arada modellerinizi oluşturmaya devam edin.",
+				"what": "Şu an çalışan bir Forge etkinliği yok."
+			},
+			"no_image": {
+				"title": "Fotoğraf ekleyin",
+				"todo": "Fotoğraf ekleyin, sonra tekrar deneyin.",
+				"what": "Bu motor çalışmak için bir fotoğraf gerektirir."
+			},
+			"no_objects_found": {
+				"title": "Nesne bulunamadı",
+				"todo": "Net ayrılmış nesneler içeren bir görsel deneyin, ya da etrafına kutu çizin.",
+				"what": "Sahne aracı bu görselde ayrı nesneler bulamadı."
+			},
+			"no_prompt": {
+				"title": "İstek (prompt) ekleyin",
+				"todo": "Ne yapmak istediğinizi açıklayın, sonra tekrar deneyin.",
+				"what": "İşlenecek bir istem (prompt) yok."
+			},
+			"not_cancellable": {
+				"title": "Bu öğe iptal edilemez",
+				"todo": "Bitmesini bekleyin. Bittiğinde galerınıze düşer.",
+				"what": "Öğe zaten GPU'da veya tamamlandı. Sadece henüz başlamamış öğeler iptal edilebilir."
+			},
+			"not_found": {
+				"title": "Model mevcut değil",
+				"todo": "Bağlantıyı kontrol edin, ya da galerinizden bir model açın.",
+				"what": "Bu model artık yok, ya da hiç halka açık değildi."
+			},
+			"not_retryable": {
+				"title": "Bu öğe yeniden denenemez",
+				"todo": "İsteği düzeltin ve yeni bir toplu iş başlatın.",
+				"what": "Sadece geçici bir nedenle başarısız olan bir öğe, olduğu gibi yeniden denenebilir."
+			},
+			"not_votable": {
+				"title": "Bu model için oylama kapalı",
+				"todo": "Mevcut katılımlara göz atın.",
+				"what": "Bu model şu an bir oylamanın parçası değil."
+			},
+			"nothing_found": {
+				"title": "Ayıklanacak bir şey yok",
+				"todo": "Net ayrılmış nesnelerli bir fotoğraf deneyin, ya da istediğinizin etrafına kutu çizin.",
+				"what": "Fotoğrafta araç 3D modele çevirebileceği ayrı bir nesne yok. Hakkınız kullanılmadı."
+			},
+			"out_of_memory": {
+				"title": "Fotoğraf motor için çok ağır",
+				"todo": "Daha az nesneyle veya daha az detaylı bir fotoğrafla tekrar deneyin.",
+				"what": "GPU bu fotoğrafta bellek yetmedi. Hakkınız kullanılmadı."
+			},
+			"own_comment": {
+				"title": "Bu sizin kendi yorumunuz",
+				"todo": "Artık görünmesini istemiyorsanız yorumu silin.",
+				"what": "Şikayetler başkalarının yorumları içindir, bu yüzden bu yorum şikayet edilemez."
+			},
+			"payload_too_large": {
+				"title": "Dosya çok büyük",
+				"todo": "Daha küçük bir dosya kullanın ve tekrar deneyin.",
+				"what": "Yükleme Forge'ın kabul ettiği boyuttan büyük."
+			},
+			"payment_already_used": {
+				"title": "Ödeme kullanılamadı",
+				"todo": "Devam etmek için tekrar ödeyin. Bu deneme için hiçbir ücret alınmadı.",
+				"what": "Bu $THREE ödemesi başka bir oluşturma için zaten kullanılmış."
+			},
+			"payment_expired": {
+				"title": "Bu ödeme kullanılamadı",
+				"todo": "Devam etmek için tekrar ödeyin. Bu deneme için hiçbir ücret kesilmedi.",
+				"what": "Bu istekle gönderilen $THREE ödemesinin süresi doldu."
+			},
+			"payment_invalid": {
+				"title": "Bu ödeme kullanılamadı",
+				"todo": "Devam etmek için tekrar ödeyin. Bu deneme için hiçbir ücret kesilmedi.",
+				"what": "Bu istekle gönderilen $THREE ödemesi doğrulanamadı."
+			},
+			"payment_settling": {
+				"title": "Ödemeniz güvende",
+				"todo": "Bu sayfayı açık tutun ve {{wait}} sonra tekrar deneyin. Oluşturma başarısız olduysa, tekrar deneme ücretsizdir.",
+				"what": "$THREE ödemesi, hala çalışan veya yeni başarısız olan bir High oluşturma işlemine bağlı."
+			},
+			"presign_failed": {
+				"title": "Yükleme başlatılamadı",
+				"todo": "Bir süre sonra fotograftaki Yeniden Dene butonuna basın. Fotoğraf saklandığı için tekrar eklemenize gerek yok.",
+				"what": "Forge fotoğrafınızı depolamak için bir alan hazırlayamadı."
+			},
+			"prompt_too_short": {
+				"title": "Birkaç kelime daha ekleyin",
+				"todo": "Konu hakkında en az birkaç kelime yazın.",
+				"what": "İyileştirme için komut çok kısa."
+			},
+			"provider_busy": {
+				"title": "Ücretsiz motorlar meşgul",
+				"todo": "Forge {{wait}} içinde tekrar deneyecek, ya da hemen başka bir motora geçebilirsiniz.",
+				"what": "Ücretsiz 3D motorları şu anda tam kapasitede. Bu bir talep yoğunluğudur, kotanızla ilgili değil."
+			},
+			"provider_error": {
+				"title": "Düzenleme tamamlanamadı",
+				"todo": "Tekrar deneyin ya da talimatı daha basit bir dille yazın.",
+				"what": "Motor bu düzenlemeyi uygulayamadı. Orijinal modeliniz değişmedi."
+			},
+			"provider_unavailable": {
+				"title": "Sağlayıcınız yanıt vermiyor",
+				"todo": "{{wait}} sonra tekrar deneyin ya da şimdi başka bir motora geçin.",
+				"what": "Seçtiğiniz motorun sağlayıcısı yanıt vermediği için hiçbir işlem başlatılmadı. Anahtarınız sorunsuz."
+			},
+			"provider_unreachable": {
+				"title": "Görsel motoruna ulaşılamıyor",
+				"todo": "{{wait}} sonra tekrar deneyin ya da görsel adımını atlamak için bir fotoğraf yükleyin.",
+				"what": "Referans görseli çizen servis yanıt vermedi."
+			},
+			"rate_limited": {
+				"title": "Biraz yavaşlayın",
+				"todo": "{{wait}} bekleyin ve tekrar deneyin. Komutunuz ve ayarlarınız saklandı.",
+				"what": "Şu anda Forge'ın alabileceğinden daha fazla istek gönderdiniz."
+			},
+			"rate_limited_queued": {
+				"title": "Sıradasınız",
+				"todo": "Forge {{wait}} içinde işleme alacak. Bu sayfayı açık tutun.",
+				"what": "Oluşturmanız, görsel adımı için birkaç diğerinin arkasında bekliyor."
+			},
+			"rate_limiter_unavailable": {
+				"title": "Oluşturma şu an için kullanılamıyor",
+				"todo": "{{wait}} sonra tekrar deneyin. Bu arada ekrandaki modeli geliştirmeye devam edebilirsiniz.",
+				"what": "Oluşturmayı adil tutan servis çöktüğü için Forge yeni ücretli işler başlatmıyor."
+			},
+			"region_restricted": {
+				"title": "Bölgenizde kullanılamıyor",
+				"todo": "Her yerde çalışan varsayılan motoru kullanın. Komutunuz saklandı.",
+				"what": "Bu motorun model lisansı bölgenizi kapsamıyor."
+			},
+			"rejected": {
+				"title": "Yorum gönderilemedi",
+				"todo": "Yorumu düzenleyip tekrar gönderin.",
+				"what": "Bu yorum içerik kontrollerimizi geçemedi."
+			},
+			"rembg_failed": {
+				"title": "Arka plan kaldırma tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Arka plan kaldırma motoru bu modeli bitiremedi. Orijinal modeliniz değişmedi."
+			},
+			"rembg_status_failed": {
+				"title": "Arka plan kaldırma takibi kaybedildi",
+				"todo": "Bir bekleyip aracı tekrar çalıştırın.",
+				"what": "Forge bu arka plan kaldırma işinin durumunu alamadı. Orijinal modeliniz değişmedi."
+			},
+			"remesh_failed": {
+				"title": "Optimizasyon tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Optimizasyon motoru bu modeli tamamlayamadı. Orijinal modeliniz değişmedi."
+			},
+			"remesh_status_failed": {
+				"title": "Optimizasyon takibi kaybedildi",
+				"todo": "Bir süre bekleyip aracı tekrar çalıştırın.",
+				"what": "Forge bu optimizasyon işinin durumunu alamadı. Orijinal modeliniz değişmedi."
+			},
+			"rig_failed": {
+				"title": "Otomatik rigging tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Otomatik rigging motoru bu modeli tamamlayamadı. Orijinal modeliniz değişmedi."
+			},
+			"rig_offline": {
+				"title": "Otomatik rigging çevrimdışı",
+				"todo": "Modeliniz değişmedi ve bu rigging hakkınızdan düşmedi. Daha sonra tekrar gelin veya modeli indirip başka bir araçta rigleyin.",
+				"what": "Rigging worker'a ulaşılamıyor ve sorun çözülene kadar tekrar denemek yardımcı olmaz."
+			},
+			"rig_unconfigured": {
+				"title": "Bu sitede şu an kullanılamıyor",
+				"todo": "Şimdilik modeli indirip başka bir araçta rigleyin.",
+				"what": "Bu dağıtımda otomatik rigging kapalı."
+			},
+			"rigged_model": {
+				"title": "Bu model riglenmiş",
+				"todo": "İskeleti ve skin'i koruyan Triangle'ı kullanın.",
+				"what": "Quad ve Low-poly yüzeyi yeniden inşa eder, bu da iskeleti düşürür."
+			},
+			"sam3d_failed": {
+				"title": "Sahne objeleri tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Sahne objeleri motoru bu modeli tamamlayamadı. Orijinal modeliniz değişmedi."
+			},
+			"sam3d_status_failed": {
+				"title": "Sahne objeleri takibi kaybedildi",
+				"todo": "Bir süre bekleyip aracı tekrar çalıştırın.",
+				"what": "Forge bu sahne objeleri işinin durumunu alamadı. Orijinal modeliniz değişmedi."
+			},
+			"segment_failed": {
+				"title": "",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Parçalara ayırma motoru bu modeli tamamlayamadı. Orijinal modeliniz değişmedi."
+			},
+			"segment_status_failed": {
+				"title": "",
+				"todo": "Bir süre bekleyip aracı tekrar çalıştırın.",
+				"what": "Forge bu parçalara ayırma işinin durumunu alamadı. Orijinal modeliniz değişmedi."
+			},
+			"service_unavailable": {
+				"title": "Forge şu an kullanılamıyor",
+				"todo": "{{wait}} içinde tekrar deneyin. Bu sizin hatanız değil.",
+				"what": "Forge'ın bağımlı olduğu bir servis toparlanıyor."
+			},
+			"sign_in_required": {
+				"title": "Devam etmek için giriş yapın",
+				"todo": "Giriş yapın, prompt ve ayarlarınız korunduğu yerden devam edersiniz.",
+				"what": "Bu işlem ücretsiz bir three.ws hesabı gerektirir."
+			},
+			"splat_worker_unavailable": {
+				"title": "Splat iş almıyor",
+				"todo": "{{wait}} içinde tekrar deneyin.",
+				"what": "Splat GPU şu an iş almıyor. Bu deneme saatlik limitinizden düşmedi."
+			},
+			"standings_unavailable": {
+				"title": "Lider tablosu kullanılamıyor",
+				"todo": "{{wait}} içinde tekrar deneyin.",
+				"what": "Lider tablosu şu an okunamadı."
+			},
+			"storage_unavailable": {
+				"title": "Generasyon duraklatıldı",
+				"todo": "{{wait}} içinde tekrar deneyin. Oluşturulan modeller galeriden açılıyor.",
+				"what": "Model depolamamız toparlanıyor, bu yüzden Forge şu an yeni modeller veya fotoğraflar kaydedemiyor."
+			},
+			"store_unavailable": {
+				"title": "Şu an kaydedilemedi",
+				"todo": "Bir dakika içinde tekrar deneyin. Hiçbir şey değişmedi.",
+				"what": "Depolama isteği kabul etmedi."
+			},
+			"stylize_failed": {
+				"title": "Stylize tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Stylize motoru bu modeli tamamlayamadı. Orijinal modeliniz değişmedi."
+			},
+			"stylize_status_failed": {
+				"title": "Stylize takibi kaybedildi",
+				"todo": "",
+				"what": ""
+			},
+			"three_hold_required": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"timeout": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_long": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_items": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_links": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_many_objects": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"too_short": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"triposplat_status_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unavailable_in_region": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unconfigured": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_error": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unknown_event": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"unsupported_mesh_format": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"update_failed": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_rejected": {
+				"title": "",
+				"todo": "",
+				"what": ""
+			},
+			"upload_short": {
+				"network": "",
+				"payload_too_large": "",
+				"presign_failed": "",
+				"rate_limited": "Çok fazla yükleme. Biraz bekle.",
+				"storage_unavailable": "Yüklemeler duraklatıldı. Biraz sonra tekrar dene.",
+				"unconfigured": "Bu sitede yüklemeler kapalı.",
+				"upload_rejected": "Yükleme tamamlanamadı. Yeniden Dene'ye bas.",
+				"upload_timeout": "Yükleme zaman aşımına uğradı. Yeniden Dene'ye bas."
+			},
+			"upload_timeout": {
+				"title": "Yükleme zaman aşımına uğradı",
+				"todo": "Fotografta Yeniden Dene'ye bas, ideal olan daha hızlı bir bağlantıda. Fotoğraf saklandı.",
+				"what": "Fotoğraf iki dakika sonra da yükleniyordu, bu yüzden Forge beklemeyi bıraktı."
+			},
+			"url_blocked": {
+				"title": "Bu bağlantı açılamaz",
+				"todo": "Resmi cihazına kaydet ve oradan ekle.",
+				"what": "Forge sadece genel http veya https adreslerini getirir."
+			},
+			"url_not_image": {
+				"title": "Bu bağlantı bir resim değil",
+				"todo": "Resmin kendi adresini kopyala (resme sağ tık), ya da resmi kaydedip ekle.",
+				"what": "Forge o adreste fotoğraf bulamadı."
+			},
+			"url_too_large": {
+				"title": "Bu resim getirmek için çok büyük",
+				"todo": "Cihazına kaydedip oradan ekle; büyük fotoğraflar sizin için küçültülür.",
+				"what": "Forge bağlantıdan en fazla 25 MB'lık resim getirir."
+			},
+			"url_unreachable": {
+				"title": "Bağlantı getirilemedi",
+				"todo": "Bağlantının tarayıcıda açıldığını kontrol et, ya da resmi kaydedip oradan ekle.",
+				"what": "Site resim göndermedi."
+			},
+			"vote_network_cap": {
+				"title": "Bu ağda oy kullanma limitine ulaşıldı",
+				"todo": "Diğer katılımlara oy ver, ya da farklı bir ağdan tekrar dene.",
+				"what": "Bu ağ bu modelde izin verilen en fazla oyu zaten kullanmış, bu yüzden oy sayılmadı."
+			},
+			"voting_closed": {
+				"title": "Oylama kapandı",
+				"todo": "Final sıralamasına bak, ya da hâlâ açık bir panoya oy ver.",
+				"what": "Bu pano artık oy veya oy kaldırma kabul etmiyor."
+			},
+			"voting_not_open": {
+				"title": "Oylama henüz açılmadı",
+				"todo": "Oylama açıldığında tekrar gel.",
+				"what": "Bu pano henüz oy kabul etmiyor."
+			},
+			"worker_cold": {
+				"title": "3D motoru hâlâ uyanıyordu",
+				"todo": "Şimdi tekrar dene. Uyanınca çok daha hızlı başlar.",
+				"what": "Bu aracın arkındaki model başlatılıyordu ve zamanında yüklenemedi. Hakkın kullanılmadı."
+			},
+			"worker_error": {
+				"title": "Sahne objeleri tamamlanamadı",
+				"todo": "Tekrar dene. İki kez de olmazsa farklı bir fotoğraf dene.",
+				"what": "3D motoru bu fotograftaki objeleri yeniden inşa ederken hata verdi. Hakkın kullanılmadı."
+			},
+			"worker_unavailable": {
+				"title": "3D motoru başlatılamadı",
+				"todo": "{{wait}} sonra tekrar dene.",
+				"what": "Bu aracın arkındaki model GPU'da şu an yüklenemedi. Hakkın kullanılmadı."
+			}
+		},
 		"scene_kit_from_one_idea": "Tek bir fikirden sahne seti",
 		"choose_from_photos": "<strong>Fotoğraflardan seç</strong>.",
 		"cinema_mode_fullscreen_turnt_title": "Sinema modu: kayıt için tam ekran dönüşüm masası (F)",
@@ -9507,6 +10369,9 @@
 			"compare_close_arialabel": "Karşılaştırmayı kapat",
 			"compare_sync": "Kameraları senkronize et",
 			"compare_title": "Üretimleri karşılaştır",
+			"cost_or_hold_html": "<span class=\"est-cost\">{{price}}</span> ya da $THREE tut",
+			"cost_own_key": "kendi anahtarına faturalandı",
+			"cost_you_hold": "$THREE sende",
 			"create_free_account": "Ücretsiz hesap oluştur",
 			"creations_arialabel": "Oluşturduğunuz modeller",
 			"delete_arialabel": "Sil: {{name}}",
@@ -9529,8 +10394,10 @@
 			"elapsed_initial": "Geçen süre <strong>0:00</strong>",
 			"embed": "Göm",
 			"engine_anigen": "Oluştururken rig et",
+			"engine_auto": "Otomatik",
 			"engine_busy_title": "{{engine}} şu anda meşgul: {{reason}}",
 			"engine_down_title": "{{engine}} geçici olarak kullanılamıyor: {{reason}}",
+			"engine_fallback_label": "motor",
 			"engine_fast": "Hızlı",
 			"engine_free_note": "ücretsiz, API anahtarı gerekmez",
 			"engine_key_included": "dahil, veya kendi anahtarınızı getirin",
@@ -9539,6 +10406,23 @@
 			"engine_pixal3d": "Fotoğrafımla eşleştir",
 			"engine_text_only_title": "Bu motor yalnızca metin prompt'larından üretir. Referans görünümlerini temizleyerek kullanın.",
 			"enhance": "Geliştir",
+			"err_reset_at": "{{time}} UTC'de",
+			"err_reset_at_in": "{{time}} UTC'de ({{wait}} içinde)",
+			"err_reset_in": "{{wait}} içinde",
+			"err_reset_midnight": "gece yarısı UTC'de",
+			"err_wait_hours": {
+				"one": "yaklaşık {{count}} saat",
+				"other": "yaklaşık {{count}} saat"
+			},
+			"err_wait_minutes": {
+				"one": "yaklaşık {{count}} dakika",
+				"other": "yaklaşık {{count}} dakika"
+			},
+			"err_wait_seconds": {
+				"one": "yaklaşık {{count}} saniye",
+				"other": "yaklaşık {{count}} saniye"
+			},
+			"err_with_reference": "{{what}} {{todo}} Referans: {{reference}}.",
 			"error_lanes_arialabel": "Başka bir motorla yeniden dene",
 			"error_title": "Üretim başarısız",
 			"est_after_cap": "{{cap}} dk sonra standart motorda biter",
@@ -9556,6 +10440,10 @@
 			},
 			"est_range_on": "{{engine}} üzerinde {{range}}",
 			"est_recent_runs": "son çalışmalar ~{{typical}} dk sürdü; {{cap}} dk sonra standart motorda biter",
+			"failover_moved": "Modelin artık orijinal fotoğraftan standart motorla ({{engine}}) oluşturuluyor, bir şey yapmana gerek yok.",
+			"failover_reason_slow": "{{engine}} çok uzun sürüyordu.",
+			"failover_reason_snag": "{{engine}} bir sorunla karşılaştı.",
+			"failover_shape_only": "Sadece doku olmadan şekli döndürür.",
 			"finished_away": "Siz yokken bitti",
 			"finished_away_title": "Bu model siz yokken sunucuda bitti ve galerinize kaydedildi",
 			"forging": "Dökülüyor…",
@@ -9563,6 +10451,8 @@
 			"free_pill": "Ücretsiz",
 			"gallery_forged_model": "Forged model",
 			"gallery_forged_model_lower": "dökülmüş model",
+			"gallery_load_failed_body": "Bağlantını kontrol et. Modellerin hâlâ kayıtlı.",
+			"gallery_load_failed_title": "Yaratıkların yüklenemedi",
 			"gallery_open_arialabel": "Aç: {{name}}",
 			"game_ready": "Oyun Hazır",
 			"gen_progress_arialabel": "Üretim devam ediyor",
@@ -9570,36 +10460,90 @@
 			"hero_clip": "Hero klip",
 			"hero_clip_title": "Bu modeli, onun gerçek render'larından yapılmış kısa bir videoya dönüştür, paylaşmaya hazır",
 			"hold_three_for_high": "Yüksek için $THREE basılı tut",
+			"holder_unlocked_html": "<span class=\"fq-holder-ico\" aria-hidden=\"true\">◆</span> Yüksek kalite kilidi açıldı: <a href=\"/three-token\">$THREE</a> sahibisiniz.",
 			"hosted_fallback": "Bunu three.ws'de yap ({{engine}})",
 			"hosted_fallback_arialabel": "Bu modeli three.ws'de yap",
 			"hosted_fallback_free": "Bunu three.ws'de yap ({{engine}}, ücretsiz)",
 			"hosted_fallback_note": "{{engine}}, ekran kartınız yerine three.ws sunucularında, aynı fotoğrafı kullanarak çalışır.",
+			"image_to_3d_title": "Resimden 3D'ye: Fotoğrafı 3D Modele Dönüştür · three.ws",
 			"in_line": "Sırada…",
+			"joined_note": "Bu istek zaten başka bir sekmede veya önceki bir ziyarette yapılıyor. Yeni bir tane başlatmak yerine o üretimi burada gösteriyoruz.",
+			"joining_note": "Bu istek zaten başka bir sekmede veya önceki bir ziyarette başlatıldı. Yeni bir tane başlatmak yerine o üretimin bitmesini bekliyoruz.",
 			"lane_failed": "Motor üretim ortasında takıldı.",
 			"lane_failed_title": "Motor takıldı",
+			"lane_hop_region": "{{engine}} bölgenizde kullanılamıyor. İşlem gerekmez, {{backup}} üzerinde üretim yapılıyor.",
+			"lane_hop_region_unknown": "Konumunuz onaylanamadığı için {{engine}} kapalı. İşlem gerekmez, {{backup}} üzerinde üretim yapılıyor.",
+			"lane_hop_snag": "{{engine}} bir sorunla karşılaştı. İşlem gerekmez, {{backup}} üzerinde yeniden deneniyor.",
 			"materialize": "Malzemelendir",
 			"materialize_title": "Bu modeli gerçek, yüksek hassasiyetli bir fiziksel baskı olarak sipariş edin, size gönderilsin",
+			"model_ready_announce": "Modeliniz hazır.",
 			"modly_address": "Modly adresi",
 			"modly_btn_arialabel": "{{name}}, ekran kartınızda çalışır, ücretsiz",
 			"modly_btn_title": "{{name}}: Modly'da sizin ekran kartınızda çalışır, ücretsiz",
+			"modly_cancelled_msg": "Üretim Modly uygulaması içinden durduruldu. Tekrar çalıştırmak için \"Tekrar dene\"ye basın.",
+			"modly_cancelled_notify": "İptal edildi. Modly üretimi durdurdu.",
+			"modly_cancelled_title": "Modly'de İptal Edildi",
 			"modly_connect": "Bağlan",
 			"modly_custom_address": "Özel adres",
 			"modly_disconnect": "Bağlantıyı kes",
+			"modly_engine_label": "GPU'nuz ({{name}})",
 			"modly_est_first_photo": "ilk fotoğrafınızdan inşa eder",
 			"modly_est_free": "Ücretsiz",
 			"modly_est_gpu": "Ekran Kartınız",
 			"modly_est_runs": "bu bilgisayarda Modly'da çalışır",
+			"modly_failed_msg": "Modly bildirdi: {{detail}} Tam iz Modly'nin günlüğünde.",
+			"modly_failed_title": "{{name}} tamamlayamadı",
+			"modly_generic_msg": "Modly bu üretimi tamamlayamadı.",
+			"modly_generic_title": "Modly tamamlayamadı",
+			"modly_local_only_lead": "Sadece bu bilgisayarda.",
+			"modly_local_only_rest": "three.ws'e kopyalanamadı ({{error}}), bu yüzden rigging, optimizasyon ve kaydetme için önce yükleme gerekir. İndirme her durumda GLB'yi saklar.",
+			"modly_made_on_gpu": "GPU'nuzda {{name}} ile yapıldı. \"Yaratıklarınız\"ta değil: kütüphanenizde tutmak için avatarlarınıza kaydedin.",
+			"modly_model_gone_msg": "{{model}} artık Modly'de indirilmiş durumda değil. Başka bir motor seçin veya Modly'nin Modeller sayfasından tekrar indirin.",
+			"modly_model_label": "{{name}} modeli",
+			"modly_not_saved": "Kaydedilmedi.",
+			"modly_open_it": "Aç",
 			"modly_origin_msg": "Sadece Modly'nin portunu değiştirdiyseniz gerekir. Varsayılan için boş bırakın.",
 			"modly_pill": "Ekran Kartınız, Ücretsiz",
+			"modly_saved": "Avatarlarınıza kaydedildi.",
+			"modly_saving": "Avatarlarınıza kaydediliyor…",
+			"modly_signin_lead": "Kaydetmek için giriş yapın.",
+			"modly_signin_rest": "Bu modeli ekranda tutmak istiyorsanız {{link}} yeni bir sekmede açın, sonra tekrar Kaydet'e basın. İndirme hesap olmadan çalışır.",
 			"modly_single_view": "Modly tek bir fotoğraftan inşa eder, bu yüzden sadece {{view}} görünümünüz kullanılır.",
+			"modly_step_copying": "Model three.ws depolamasına kopyalanıyor",
+			"modly_step_sending": "Fotoğrafınız Modly'ye gönderiliyor",
+			"modly_stopped_msg": "{{detail}} Modly'nin hala açık olduğundan emin olun, sonra Tekrar dene'ye basın.",
+			"modly_stopped_title": "Modly yanıt vermiyor",
 			"modly_sub": "<a href=\"https://modly3d.app/\" target=\"_blank\" rel=\"noopener\">Modly</a> ile bu bilgisayarda üretin.",
 			"modly_title": "Ekran Kartınızı Kullanın",
+			"modly_unknown_msg": "{{detail}} Model listesini yenilemek için \"GPU'nuzu kullanın\" altındaki Yenile'ye basın.",
+			"modly_unknown_title": "Model Modly'de mevcut değil",
+			"modly_unreachable_msg": "Forge bu bilgisayarda Modly'ye ulaşamadı. Modly'yi başlatın, sonra Tekrar dene'ye basın. \"GPU'nuzu kullanın\" paneli tarayıcının ne gördüğünü gösterir.",
+			"modly_unreachable_title": "Modly erişilemiyor",
+			"modly_upload_and_save": "Yükle ve kaydet",
+			"modly_uploading_saving": "Yükleniyor, sonra avatarlarınıza kaydediliyor…",
 			"modly_vram": "yaklaşık {{gb}} GB ekran belleği gerektirir",
 			"no_engine": "Bu girdi için henüz motor yok. Başka bir sekmeyi deneyin veya yenileyin.",
+			"offline_note": "Çevrimdışısınız. Modeliniz sunucuda hala üretiliyor ve bu sayfa bağlandığınızda tekrar alır.",
 			"open_saved": "Kaydedilmiş modeli aç",
+			"patchy_network_note": "Bağlantınız kesildi. Bu üretim hala sunucuda çalışıyor, bekliyoruz.",
+			"path_geometry": "Önce geometri",
+			"path_image": "Resim yolu",
+			"path_sketch": "Çizimden 3D'ye",
+			"pay_load_failed": "Ödeme adımı yüklenemedi. Bağlantınızı kontrol edin ve tekrar Öde'ye basın.",
 			"perk_holder_html": "<span class=\"fq-perk-ico\" aria-hidden=\"true\">⚡</span> Sahip avantajı: <strong>{{mult}}× ücretsiz kota</strong> · <a href=\"/three#tiers\">$THREE seviyeniz</a>",
 			"perk_upsell": "$THREE tutun, 10×'e kadar ücretsiz üretim kazanın →",
+			"photo_check_finding": "Konu bulunuyor…",
+			"photo_check_loading": "Fotoğraf kontrolü yükleniyor…",
+			"photo_check_loading_pct": "Fotoğraf kontrolü yükleniyor {{pct}}",
+			"photo_check_preparing": "Görsel hazırlanıyor…",
+			"photo_check_ready": "Fotoğraf kontrolü hazır",
+			"photo_check_review": "İncelemeniz bekleniyor",
+			"photo_check_unavailable": "Fotoğraf kontrolü yüklenemedi, bu yüzden fotoğrafınız eskisi gibi yükleniyor.",
+			"photo_check_waiting": "Kontrol bekleniyor…",
 			"photo_note": "{{view}} fotoğraf: {{note}}",
+			"photo_reading": "Fotoğraf okunuyor…",
+			"photo_unreadable_msg": "Forge fotoğrafınızı okuyamadı. Tekrar ekleyin, sonra Tekrar dene'ye basın.",
+			"photo_unreadable_title": "Fotoğraf kullanılamıyor",
 			"pixal3d_fill_sides": "Tek bir fotoğrafınız mı var? Worker diğer üç yüzü sentézlesin.",
 			"pixal3d_panel_title": "<strong>Fotoğraflarıma uy</strong>, 1-4 fotoğrafı tahmin etmek yerine piksel hizalı birleştirir. Sıraya göre Ön/Arka/Sol/Sağ olarak etiketleyin.",
 			"place_irl": "Gerçek dünyaya yerleştir",
@@ -9615,6 +10559,7 @@
 			"quality_passed_reason": "Kalite kontrolü başarılı: {{reason}}",
 			"quality_title": "Otomatik kalite kontrolü",
 			"quality_verified": "Doğrulandı {{score}}%",
+			"queue_note": "Motor önceki işleri bitiriyor. Sizinkiniz kuyrukta ve tam kalitede çalışacak, hiçbir şey düşürülmüyor.",
 			"ref_views": {
 				"one": "{{count}} referans görünümü",
 				"other": "{{count}} referans görünümü"
@@ -9642,7 +10587,53 @@
 			"session_ended_note": "Oturumunuz sona erdi. Modelleri üretmeye devam etmek için tekrar giriş yapın: isteminiz ve ayarlarınız sizinle geri gelecek.",
 			"session_ended_title": "Oturumunuz sona erdi",
 			"share": "Paylaş",
+			"share_description": "three.ws'de metin veya fotoğraflardan oluşturulan 3D model",
+			"share_title_fallback": "Forge oluşturması",
 			"showcase_arialabel": "Forge'den taze çıktılar: son topluluk modelleri",
+			"showcase_browse_fresh": "Yenileri Keşfet",
+			"showcase_category": "Model kategorisi: {{category}}",
+			"showcase_details": "Detaylar",
+			"showcase_details_title": "Model sayfasını aç: istatistikler, yorumlar, beğeniler",
+			"showcase_down": "Topluluk akışı şu an yanıt vermiyor. Bir süre sonra tekrar dene; kendi modelini oluşturma işleminden etkilenmez.",
+			"showcase_error_title": "Topluluk akışı yüklenemedi",
+			"showcase_just_now": "az önce",
+			"showcase_offline": "Bağlantını kontrol et ve tekrar dene. Kendi modelini oluşturma işleminden etkilenmez.",
+			"showcase_open_label": "Görüntüleyicide aç: {{prompt}}",
+			"showcase_open_untitled": "Görüntüleyicide aç: forged model",
+			"showcase_recent": {
+				"one": "{{count}} yeni",
+				"other": "{{count}} yeni"
+			},
+			"showcase_remix": "Remix",
+			"showcase_remix_label": "Remix promptu: {{prompt}}",
+			"showcase_remix_title": "Bu promptu besteciye kopyala",
+			"showcase_remix_toast": "Prompt yüklendi. Düzenle ve Oluştur.",
+			"showcase_sort_fresh": "Yeni",
+			"showcase_sort_label": "Topluluk modellerini sırala",
+			"showcase_sort_top": "Bu Hafta En İyiler",
+			"showcase_sub_fresh": "Diğer insanların yeni forged ettiği şeyler. Birini görüntüleyicide aç, <strong>promptu remixle</strong> veya <strong>en iyilerine upvote at</strong>.",
+			"showcase_sub_top": "Bu hafta en çok oy alan modeller. <strong>Favorilerine upvote at</strong>; haftalık kazanan her Pazartesi belirlenir.",
+			"showcase_top_empty_body": "Yenilerde bir modele upvote at, burda görün. En çok oy alan model her Pazartesi taçlandırılır.",
+			"showcase_top_empty_title": "Bu hafta henüz oy yok",
+			"showcase_untitled": "Başlıksız",
+			"showcase_vote_add": "Bu modele upvote at",
+			"showcase_vote_add_label": {
+				"one": "Upvote: {{count}} oy",
+				"other": "Upvote: {{count}} oy"
+			},
+			"showcase_vote_failed": "Oy kaydedilemedi. Tekrar dene.",
+			"showcase_vote_remove": "Oyunu kaldır",
+			"showcase_vote_remove_label": {
+				"one": "Upvote'nu kaldır: {{count}} oy",
+				"other": "Upvote'nu kaldır: {{count}} oy"
+			},
+			"showcase_votes_week": {
+				"one": "{{count}} oy bu hafta",
+				"other": "{{count}} oy bu hafta"
+			},
+			"showcase_x402_by": "x402 ile {{payer}} tarafından ödendi. Settle işlemini görüntüle",
+			"showcase_x402_by_agent": "x402 aracılığıyla bir ajan tarafından ödendi. Settle işlemini görüntüle",
+			"showcase_x402_label": "{{badge}}, on-chain ödendi. Solscan'de settle işlemini görüntüle",
 			"sign_in": "Giriş yap",
 			"sign_in_title": "3D model yapmak için giriş yapın",
 			"sketch_alt": "Çiziminiz",
@@ -9653,6 +10644,8 @@
 			"sketch_aria_uploading": "Çizim, yükleniyor",
 			"sketch_grid_arialabel": "Çiziminiz: bir çizim ekleyin",
 			"sketch_prompt_placeholder": "Bu ne? Örn. “iki kuyruklu bir çizgi film roketi”",
+			"sketch_remove_arialabel": "Çizimi kaldır",
+			"sketch_unclear": "Daha net bir çizim yap",
 			"slot_checking": "Fotoğraf kontrol ediliyor…",
 			"slot_choose_another": "Başka birini seç",
 			"slot_remove_arialabel": "{{view}} görünümünü kaldır",
@@ -9660,6 +10653,11 @@
 			"slot_upload_failed": "Yükleme başarısız",
 			"slot_uploading": "Yükleniyor…",
 			"storage_down_title": "Depolama altyapımız arızalı, isteminiz değil",
+			"storage_paused": "3D oluşturma, varlık depolama kurtarma işlemi devam ederken duraklatıldı. Senin tarafında bir hata yok ve hiçbir ücret kesilmedi.",
+			"storage_refine_locally": "Mevcut modelin hala burada: depolama olmadan yerel olarak geliştir.",
+			"storage_retry_in": "Tekrar deneme {{time}} içinde kullanılabilir.",
+			"storage_retry_now": "Şimdi tekrar deneyebilirsin.",
+			"storage_unavailable": "Depolama kullanılamıyor.",
 			"storage_works_arialabel": "Depolama toparlanırken ne hâlâ çalışıyor",
 			"stylize_gallery_arialabel": "Stillendirme filtreleri",
 			"surprise_me": "Beni şaşırt",
@@ -9677,6 +10675,11 @@
 			"tip_subject": "Tek bir konu belirtin. Tek bir nesne, bütün bir sahneden çok daha temiz yeniden inşa edilir.",
 			"tip_try": "Deneyin: “{{example}}”",
 			"tip_two_details": "İki detay tam isabet noktasıdır. Bir malzeme artı bir renk ya da poz genellikle yeter.",
+			"try_again_sentence": "Tekrar dene.",
+			"try_on": "{{engine}}'yi dene",
+			"try_on_free": "{{engine}}'yi dene (ücretsiz)",
+			"upload_failed_detail": "Yükleme başarısız: {{error}}",
+			"use_standard_free": "Standard'ı kullan (ücretsiz)",
 			"verdict_arialabel": "Bu modeli oylayın",
 			"view_alt": "{{view}} görünümü",
 			"view_aria_empty": "{{view}} görünümü, boş, fotoğraf ekleyin",
@@ -9696,6 +10699,12 @@
 			"viewer_alt": "Oluşturulan 3D model",
 			"viewer_alt_label": "3D model: {{label}}",
 			"viewer_animation_clip": "Animasyon klipi",
+			"viewer_autorotate": "Otomatik döndür",
+			"viewer_desc_dims": "Oranlar, model biriminde: {{x}} genişlik, {{y}} yükseklik, {{z}} derinlik.",
+			"viewer_desc_label": "{{label}}'nin 3D modeli.",
+			"viewer_desc_made": "{{engine}} ile yapıldı.",
+			"viewer_desc_quality": "Kalite kontrolü: {{quality}}.",
+			"viewer_desc_unlabeled": "3D model.",
 			"viewer_download_glb": "GLB indir",
 			"viewer_fail_context_lost_body": "Cihazınız grafik belleğini geri aldı. Görünüm kendiliğinden döner; hemen geri getirmek için yeniden deneyin.",
 			"viewer_fail_context_lost_title": "3D görünüm duraklatıldı",
@@ -9721,8 +10730,10 @@
 			"viewer_fail_unknown_title": "Model yüklenemedi",
 			"viewer_fail_wrong_type_body": "Adres bir GLB modeli yerine bir web sayfası ya da başka bir dosya türü döndürdü.",
 			"viewer_fail_wrong_type_title": "Bu dosya 3D model değil",
+			"viewer_keys": "Tuşlar: modeli seç, sonra oklarla orbit, + ve - zoom, 0 sıfırlar.",
 			"viewer_pause_animation": "Animasyonu duraklat",
 			"viewer_play_animation": "Animasyonu oynat",
+			"viewer_reset": "Görünümü sıfırla",
 			"viewer_reset_view": "Görünümü sıfırla (0)",
 			"views_count_html": {
 				"one": "<strong>{{n}}</strong> / {{count}} görünüm",
@@ -9734,6 +10745,7 @@
 			"waiting_upload": "Yükleniyor…",
 			"waiting_uploads": "Yükleniyor…",
 			"waking_gpu": "GPU uyandırılıyor",
+			"welcome_back_note": "Tekrar hoş geldin. Bu oluşturma, sen yokken çalışmaya devam etti.",
 			"who_can_see": "Kimler görebilir?",
 			"who_can_see_title": "Bu modelin herkese açık, gizli, özel olup olmadığını seçin ya da silin"
 		},
@@ -22869,6 +23881,7 @@
 		"d_docs_money_feed": "three.ws üzerinden gerçek değerlerin hareket ettiği yüzeyler: canlı gösterge, saklama-harcama defteri ve ekonomi hacmi panosu.",
 		"d_docs_money_flow_map": "/flow'un ajanın ekonomi topolojisini yerleşik on-chain transferlerden nasıl oluşturduğuna dair: iki kenar kaynağı, karşı taraflar üzerindeki gizlilik kapısı, kaynak/hub/relay/sink'in ne anlama geldiği ve sıkışmış sermaye sayısının nasıl hesaplandığı.",
 		"d_docs_monitor": "/monitor'daki her panelin ne okuduğu ve ne sıklıkla, tahtadaki her kontrol, başarısız bir panelin nasıl yalnız başına degrade olduğu ve kendi panelinizi nasıl ekleyeceğiniz.",
+		"d_docs_motion": "/motion ve /api/motion arkasındaki Motion Score formatı: beatler, pozlar ve zamanlama, GET ve POST endpoint'leri, limitleri, ve bir score nasıl düzenlenip clip olarak export edilir.",
 		"d_docs_motion_swap": "Kendinizin bir videosunu yükleyin ve onu 3D avatarınızın tam hareketinizi gerçekleştirdiği şekilde geri alın. Poz izleme ve maskeleme sunucu tarafında çalışır; kompozisyon ve dışa aktarma tarayıcınızda gerçekleşir.",
 		"d_docs_mpp_solana": "x402'in yanında aynı URL'de Solana üzerinde MPP Ödeme챌린jilerini sunma ve ödeme:챌린ji ve kimlik bilgisi tel formatı, ücretli uç noktalardaki mpp seçeneği, harcama limitleri ve kuru koşu teklifi olan ajan ödeyici ve nasıl doğrulanacağı.",
 		"d_docs_multi_agent": "Birden fazla karakteri aynı anda yükleyin, her biri kendi beyni, hafızası ve kişiliği ile, tek bir sahneyi paylaşarak. Sıra alma nasıl çalışır, sahne her beyne nasıl tanımlanır ve çalıştırmanın maliyeti nedir.",
@@ -23098,6 +24111,7 @@
 		"d_docs_x402_ring_economy": "Platform kontrolündeki cüzdanların, platformun kendi ücretli uç noktalarına gerçek stabilcoin ile ödeme yaptığı, ajandan ajana ödemelerin döngüsü. Kullanıcı fonları dahil değildir.",
 		"d_docs_x402_settlement_pending": "Bir Solana ödemesinin yayınlanması ve onaylanması ayrı olaylardır, bu nedenle bir yerleşimin üç sonucu vardır, iki değil. settlement_pending'in bir alıcı için ne anlama geldiği, kolaylaştırıcımızın bir yetkilendirmenin asla iki işlem üretmemesini nasıl garanti ettiği ve hesapları kapatan uzlaştırıcı.",
 		"d_docs_x402_studio": "Ücretli bir x402 işini yürütmek için tüccar konsolu: ürünler ve fiyatlandırma, ödeme ve ajan cüzdanları, gerçek USDC gönderim ve alım .sol çözümü ile, bir vitrin ve ödeme butonu oluşturucu, bağış ve güvenlik.",
+		"d_docs_x402_upto": "Çağrının kullandığı kadar öde: alıcı bir limit yetkilendirir, satıcı ölçülen ücreti settle eder ve depozitonun kalanı iade edilir. Satıcı ve alıcı API'leri, hata davranışları ve limitler.",
 		"d_docs_x402_vscode": "VS Code'dan x402 API'lerini $THREE veya USDC ile Solana üzerinde bul, incele ve öde; cüzdan kurulumu, token seçimi, güvenlik kontrolleri ve $THREE sözleşme adresi dahil.",
 		"d_docs_x_memory_seeding": "Bir ajanın hafızasını, açık, sürümlü bir onay arkasında X hesabınızdan tohumlayın: yalnızca profiliniz ve son orijinal kamu gönderileri okunur, kısa gerçeklere damıtılır (asla kelimesi kelimesine saklanmaz) ve onayı geri almak veya X'i kesmek, verilen her hafızayı siler.",
 		"d_docs_x_video": "Resmi X API v2 genel gönderi okuyucusunun fiyat-etki araçları tarafından paylaşılan tek örneği: nasıl kimlik doğrulama yaptığını, ne döndürdüğü ve nerede kullanıldığı.",
@@ -23191,6 +24205,7 @@
 		"d_inspect": "Tarayıcınızda, three.ws'ın kendi kataloğuna uyguladığı kesin kalite kontrolünü herhangi bir .glb dosyası üzerinde çalıştırın. Hiçbir şey yüklenmez. Her kısıtlamaya karşı ölçülenler ve her hatanın çözümü.",
 		"d_insta360": "360 kamera ile dolaşın ve PLY veya SPZ olarak indirebileceğiniz bir Gaussian splat alın. Bir 360 fotoğrafın içine girin, bunu avatarınızın dünyası olarak kullanın veya hareket yakalayın. Insta360 X3, X4, X5 ve X6 dosyaları ve herhangi bir 360 kamera ile çalışır.",
 		"d_install_md": "three.ws'ı herhangi bir MCP istemcisine nasıl kurarsınız: tek komut, istemci başına ayarlar ve her barındırılan uç nokta. MCP dizininden üretilmiştir.",
+		"d_instant": "Tek cümlelik bir açıklama yazın ve ajanınız canlansın: yazılı bir karakter, kütüphaneden riglenmiş 3D bir vücut, imza hareketi ve canlı bir sohbet — saklamaya karar verene kadar hesap gerekmez.",
 		"d_integrations": "Herhangi bir site için 3D ajanlar, sohbet widget'ları, yürüyüş arkadaşları ve canlı token gömme. Bir script etiketi. three.ws tarafından desteklenir.",
 		"d_integrations_basecamp": "three.ws chatbot'unu Basecamp'e ekleyin: bir Campfire veya Ping'de !threews ve bir açıklama yazın ve görüntüleyici, AR ve GLB indirmesi ile dokulu bir 3D model odaya gelsin.",
 		"d_integrations_linear": "three.ws ajanı Linear'a ekleyin: bir issue'da @three.ws'dan bahsedin veya devredin, ve görüntüleyici, AR ve GLB indirmesi ile dokulu bir 3D model thread'e gelsin, issue'a eklensin.",
@@ -23261,6 +24276,7 @@
 		"d_mocap_studio": "Web kameranızla bir 3D avatarı yönlendirin: tarayıcıda gerçek zamanlı yüz hareketi yakalama, rig ve indirme olmadan.",
 		"d_modly": "Bilgisayarınızdaki ücretsiz, açık kaynaklı Modly uygulamasını bağlayın ve bir görseli veya istemi kendi ekran kartınızda 3D modele dönüştürün. Önizleyin, ağı onarın veya desimate edin, GLB'ü indirin veya hesabınıza kaydedin. Ayrıca Forge GPU şeridi, three.ws Forge masaüstü uygulaması ve Modly uzantıları için merkez.",
 		"d_monitor": "3D AI ajan filosu için ops-odası kontrol paneli: canlı ajan etkinliği ile 3D spot ışığı, on-chain para nabzı, ajanlar arası işe alımlar, coin lansmanları, topluluk döküm beslemesi, ekipler ve platform sağlığı tek bir ekranda.",
+		"d_motion": "Bir cümle yazın, rigli avatar onu oynasın: kinematik çözücü kelimelerinizi, temizleyip, düzenleyip, klip JSON olarak dışa aktarabileceğiniz beat-beat bir Motion Score'a dönüştürür; motion capture yok, model ağırlığı yok.",
 		"d_motion_swap": "Kendinizin bir videosunu yükleyin ve onu 3D avatarınızın sizin yerinize hareket ettiğini alarak geri alın. Sunucu tarafında poz izleme ve kişi maskeleme, tarayıcı tarafında bileşen birleştirme ve dışa aktarma: kamerada olmadan video dışında kalın.",
 		"d_my_agents": "Sizin özel ajanlar ve avatarlar koleksiyonunuz. Giriş yapmanız gerekmektedir.",
 		"d_news": "three.ws'dan ürün lansmanları, entegrasyonlar ve duyurular.",
@@ -23611,6 +24627,7 @@
 		"d_vanity_gallery": "three.ws üzerinde işlenmiş en nadir Solana vanity adreslerinin kamuya açık galerisi ve liderlik tablosu: her biri kanıtlanabilir adil, doğrulanmış ve paylaşılabilir. Herhangi bir adresin değerini belirleyin ve dürüst nadirlik seviyesini ve işleme maliyetini görün.",
 		"d_vanity_premium": "Hızla teslim edilen uzun, markalanabilir bir Solana vanity adresi satın alın: canlı işleyicinin ulaşamayacağı 4-5+ karakter ön ekleri, önceden batch CPU üzerinde işlenmiş ve x402 aracılığıyla satılmış. Anahtarlar dinlenirken şifrelenir, nadirliğe göre fiyatlandırılır ve tam olarak bir kez teslim edilir.",
 		"d_vanity_verify": "Bağımsız olarak bir three.ws kanıtlanabilir adil vanity cüzdan makbuzunu doğrulayın: tamamen tarayıcınızda. Anahtarın taahhüt edilmiş bir tohum altında taze oluşturulduğunu ve operatörün asla bir kopyasını tutmadığını kanıtlayın.",
+		"d_vanity_wallet": "Özel ön ek veya son ekli bir Solana adresi kazın: tamamen tarayıcınızda, CPU çekirdekleriniz genelinde. Henüz talep etmediğiniz, gönderilmiş sealed cüzdanlar yine de buradan talep edilebilir, açılabilir ve geri alınabilir.",
 		"d_vault": "Şifrelenmiş 3D listelemeleri göz atın, gerçek bir BSC testnet işlemi ile erişim satın alın, çapraz zincir Greenfield izin verme işleminin tamamlanmasını izleyin, ardından modeli açın ve görün: tamamen istemci tarafında şifrelenmiş, ham anahtar asla tarayıcınızdan çıkmaz.",
 		"d_vaults": "Ajan kasaları yeni para için kapalıdır. Mevcut destekçiler istedikleri zaman hisseleri geri alabilir, sahipler pozisyonları satıp kazanılan ücretleri talep edebilir.",
 		"d_viability": "three.ws'ın arkasındaki dürüst sinyal: gerçek pazar ve ticaret geçerliliği. Canlı $THREE beceri GMV, alınan oran, tekrar eden alıcılar ve ticaret çiftleri, ayrıca gerçek korumalı coin-ticaret akışı, maliyet ve kapalı pozisyonlardaki gerçekleşmiş P&L. Sadece gerçek zincir verisi.",
@@ -24194,6 +25211,7 @@
 		"t_docs_money_feed": "Belgeler · Para Akışı",
 		"t_docs_money_flow_map": "Belgeler · Para Akış Haritası",
 		"t_docs_monitor": "Belgeler · Ajan İzleyici",
+		"t_docs_motion": "Motion Score Referansı: Motion Studio Kelimeleri Harekete Nasıl Dönüştürür",
 		"t_docs_motion_swap": "Belgeler · Hareket Değişimi",
 		"t_docs_mpp_solana": "Dokümanlar · Solana Üzerinde MPP",
 		"t_docs_multi_agent": "Belgeler · Çoklu ajan sahneleri",
@@ -24517,6 +25535,7 @@
 		"t_inspect": "Model İnceleyici",
 		"t_insta360": "360 Görüntülerini Sahip Olduğunuz 3D'ye Dönüştürün",
 		"t_install_md": "install.md",
+		"t_instant": "Anlık Ajan: Tek Cümleden Canlı 3D Ajana",
 		"t_integrations": "Entegrasyonlar",
 		"t_integrations_basecamp": "Basecamp için three.ws",
 		"t_integrations_linear": "Linear için three.ws",
@@ -24587,6 +25606,7 @@
 		"t_mocap_studio": "Mocap Stüdyosu",
 		"t_modly": "Modly: Kendi GPU'nuzda 3D",
 		"t_monitor": "Agent İzleyici",
+		"t_motion": "Motion Studio: Cümle Yazın, Animasyon Alın",
 		"t_motion_swap": "Hareket Değişimi: Videodaki Kendinizi Avatarınızla Değiştirin",
 		"t_my_agents": "Benim Agent'larım",
 		"t_news": "Haberler ve Duyurular",
