@@ -11,6 +11,10 @@
 //
 //   Body: { idea: string }
 //   200:  { agent: {...}, body: {...}, move: {...}, provider, model }
+//
+// GET returns the body catalog ({ bodies, resting }) so the page's body swap
+// shows exactly the rigs this endpoint can cast, without a second copy of the
+// list in the client.
 //   400:  idea_too_short | idea_rejected
 //   429:  rate limited
 //   503:  llm_unavailable   (no provider configured — the page says so plainly)
@@ -291,8 +295,27 @@ export function buildPersona(parsed, idea) {
 }
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'POST,OPTIONS' })) return;
-	if (!method(req, res, ['POST'])) return;
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
+	if (!method(req, res, ['GET', 'POST'])) return;
+
+	if (req.method === 'GET') {
+		return json(
+			res,
+			200,
+			{
+				bodies: BODIES.map((b) => ({
+					id: b.id,
+					label: b.label,
+					glb: b.glb,
+					blurb: b.blurb,
+					canonical_bones: b.canonicalBones,
+					can_emote: b.morphMeshes > 0,
+				})),
+				resting: RESTING_CLIP,
+			},
+			{ 'cache-control': 'public, max-age=3600' },
+		);
+	}
 
 	// A dedicated bucket, not the shared publicIp pool: every call here spends a
 	// real LLM completion, so it must be cheaper to rate-limit than to serve.

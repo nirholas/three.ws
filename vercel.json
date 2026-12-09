@@ -3637,6 +3637,14 @@
 			"dest": "/video-to-motion.html"
 		},
 		{
+			"src": "/motion",
+			"dest": "/motion.html"
+		},
+		{
+			"src": "/motion/",
+			"dest": "/motion.html"
+		},
+		{
 			"src": "/usd",
 			"dest": "/usd.html"
 		},
@@ -7196,6 +7204,14 @@
 		{
 			"src": "/start/",
 			"dest": "/start.html"
+		},
+		{
+			"src": "/instant",
+			"dest": "/instant.html"
+		},
+		{
+			"src": "/instant/",
+			"dest": "/instant.html"
 		},
 		{
 			"src": "/create",
