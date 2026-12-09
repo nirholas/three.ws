@@ -6,7 +6,14 @@ Related docs: [nvidia-inception.md](./nvidia-inception.md) (membership overview)
 
 ---
 
-## Status: reply sent and portal record renamed (2026-11-27), awaiting NVIDIA's listing decision
+## Status: check-in sent (2026-12-09), awaiting NVIDIA's listing decision
+
+On 2026-12-09 the owner sent a short check-in to Jiyeon in the same thread, offering the
+reviewer test login and asking whether anything else is needed and when the next review
+round runs. Text in
+[nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-sent-2026-12-09).
+Nothing is owed from our side until NVIDIA answers. If NVIDIA asks for the login, send it the
+same day. Do not send another catalog email if this one goes unanswered.
 
 Both things NVIDIA App Publishing needed from us are done as of 2026-11-27: the owner sent the
 final reply (yes to the listing, product name "Forge: AI 3D Model Generator"), and the same
@@ -80,8 +87,9 @@ month with `node scripts/nvidia-apps-catalog-pull.mjs --inception --find three.w
 - 2026-12-08: the catalog pull returns 0 matches for `three.ws` and for `forge` in 932
   Inception entries, eleven days after the 2026-11-27 reply. A short check-in to Jiyeon is
   drafted in
-  [nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-drafted-2026-12-08),
-  ready for the owner to send from support@three.ws.
+  [nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-sent-2026-12-09).
+- 2026-12-09: the catalog pull still returns 0 matches for `three.ws` and `forge`. The owner
+  sent the check-in from support@three.ws the same day.
 
 ### State before the 2026-10-25 save (2026-10-17 snapshot)
 

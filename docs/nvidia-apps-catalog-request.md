@@ -505,7 +505,10 @@ password was never recorded. It was soft-deleted on 2026-12-02 the same way
 `DELETE /api/auth/me` does it (sessions and credentials revoked, audit row written), so
 the purge cron removes it after the 30-day window. Only `nvidia-catalog-review` is live.
 
-### Check-in to Jiyeon, drafted 2026-12-08
+### Check-in to Jiyeon, sent 2026-12-09
+
+**Sent 2026-12-09** by the owner from support@three.ws, as the text below. Nothing more is
+owed from our side: wait for NVIDIA's answer, and keep the monthly catalog pull.
 
 Eleven days (seven business days, over the US Thanksgiving week) after the 2026-11-27 reply,
 NVIDIA has not answered and the catalog does not list us. Checked 2026-12-08 before drafting:
@@ -563,7 +566,7 @@ nich@three.ws
 three.ws
 ```
 
-After sending, record the date here and in the status block of
+The send date is recorded above and in the status block of
 [nvidia-apps-catalog-listing.md](./nvidia-apps-catalog-listing.md). If this goes unanswered
 too, do not send a third catalog email: keep the monthly catalog pull and route any later
 NVIDIA message through the table below.
