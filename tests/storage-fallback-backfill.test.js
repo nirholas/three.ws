@@ -136,6 +136,28 @@ describe('storage fallback backfill', () => {
 		expect(s.r2Map.size).toBe(40);
 	});
 
+	it('reports progress once per thousand objects, even with many workers in flight', async () => {
+		const gcs = Object.fromEntries(Array.from({ length: 2500 }, (_, i) => [`k${i}`, 'x']));
+		const s = stores({ gcs, r2: gcs });
+		const r2Head = async (key) => {
+			await new Promise((r) => setImmediate(r));
+			return s.io.r2Head(key);
+		};
+		// The real listing fetches pages of 1,000: workers finish their objects while
+		// the next page is still on its way and the count sits at 1,000.
+		const list = async function* () {
+			let n = 0;
+			for await (const item of s.io.list()) {
+				if (n > 0 && n % 1000 === 0) await new Promise((r) => setTimeout(r, 20));
+				n += 1;
+				yield item;
+			}
+		};
+		const seenAt = [];
+		await backfill({ ...s.io, list, r2Head, concurrency: 16, progress: (t) => seenAt.push(t.seen) });
+		expect(seenAt).toEqual([1000, 2000]);
+	});
+
 	it('changes nothing on a dry run', async () => {
 		const s = stores({ gcs: { 'forge/a.glb': 'aaaa' } });
 		const tally = await backfill({ ...s.io, dryRun: true, deleteAfter: true });

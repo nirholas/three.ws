@@ -78,8 +78,10 @@ export async function backfill({ list, r2Head, r2Put, gcsGet, gcsDelete, dryRun 
 	const worker = async () => {
 		for (let next = await items.next(); !next.done; next = await items.next()) {
 			tally.seen += 1;
-			await moveOne(next.value);
+			// Checked as the object is counted, not after it finishes: other workers
+			// finish while the next listing page loads and the count holds still.
 			if (tally.seen % 1000 === 0) progress({ ...tally });
+			await moveOne(next.value);
 		}
 	};
 	const moveOne = async (item) => {
