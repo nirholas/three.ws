@@ -245,9 +245,29 @@ from ~300-550 successes a day to 1 of 44, because every finished GLB died in
   node --env-file=.env.local scripts/storage-fallback-backfill.mjs --delete-after
   gcloud storage ls gs://three-ws-storage-fallback --recursive | head
   ```
-  The script refuses to start while R2 still rejects the credential, skips keys R2
-  already holds at the same size, and deletes a GCS copy only after R2 verifies it.
-  Reads keep falling back for anything not yet moved, so a partial run is safe.
+  The script refuses to start while R2 still rejects the credential. It skips a key
+  when R2 holds the same bytes (size and MD5) or wrote its copy after the GCS one:
+  once R2 answers, every write lands there and reads prefer it, so the outage-era GCS
+  copy is the stale one and copying it back would roll the object back. It deletes a
+  GCS copy only after R2 verifies the bytes or proves its own copy newer. It works on
+  32 objects at a time (`--concurrency=N`) and prints a `[progress]` tally to stderr
+  every 1,000. Reads keep falling back for anything not yet moved, so a partial run is
+  safe. Do not run it while another job is rewriting the same keys in R2 (the PQ
+  co-sign backfill, for one): a key rewritten between the drain's HEAD and its PUT
+  would still be overwritten.
+
+  The `.env.local` credentials may lag production. To drain with the service's own,
+  export them first: `export S3_SECRET_ACCESS_KEY="$(node scripts/read-service-env.mjs
+  '^S3_SECRET_ACCESS_KEY$' --raw)"`, and the same for `S3_ENDPOINT`, `S3_BUCKET`,
+  `S3_PUBLIC_DOMAIN`, `S3_ACCESS_KEY_ID` and `STORAGE_FALLBACK_BUCKET`.
+
+**Restored 2026-12-09.** The pair stored as Secret Manager `cloudflare-r2-access-key-id`
+/ `cloudflare-r2-secret-access-key` still signed. It was copied into the service's own
+secret (`s3-secret-access-key` version 5, plus the `S3_ACCESS_KEY_ID` literal), because
+the runtime SA holds no access on the `cloudflare-r2-*` secrets. Revision
+three-ws-api-00586 reports `object_storage: ok`. At that point the fallback bucket held
+217,613 objects, most of them `mirrored-from: r2-public-domain` copies that R2 already
+holds.
 
 The public bucket domain remains the last rung for an object no other store holds yet.
 It is rate-limited, and it does not help when Cloudflare's whole account is refusing us.
