@@ -313,6 +313,12 @@ The implementation is `computeSignal` in
 
 ### States
 
+**Market scope sampling.** Trades are decoded from Solana (one transaction read
+per trade), so market scope reads the latest 25 trades of 6 coins from the top 20
+of the board: the ones with the largest average trade size over the last hour,
+from a batched DexScreener snapshot. That is where whale-sized buys happen. When
+the snapshot is unavailable the top 6 of the board are read instead.
+
 - **No whales over threshold** → `200` with `whales: []`, `whaleCount: 0`, and
   `signal: "neutral"`. Not an error. A quiet mint reports this, *not* an outage.
 - **pump.fun feed unavailable** → `200` with an empty whale set and a `note`
@@ -570,7 +576,10 @@ existing scoring primitives (`scorePressure`, `summarizeWindowUsd`, `median`); s
 
 **Sources fused (all keyless):**
 
-- **pump.fun** — live board + per-coin swap trades (windowed USD volume + buy pressure).
+- **pump.fun**: live board, with each coin's windowed USD volume (5m/1h/24h), buy
+  pressure from buy/sell txn counts and price change read from one batched DexScreener
+  `/tokens/v1` snapshot ([`api/_lib/dexscreener-pairs.js`](../api/_lib/dexscreener-pairs.js)).
+  A coin the snapshot misses falls back to its recent trades decoded from Solana.
 - **DexScreener** — boosted-token board (24h volume, 1h/24h price change, buy/sell txns).
 - **GMGN** — smart-money rank, *best-effort*: serverless egress IPs are frequently
   Cloudflare-blocked, so it usually contributes nothing and is simply omitted from

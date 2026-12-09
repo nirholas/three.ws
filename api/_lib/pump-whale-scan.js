@@ -20,17 +20,22 @@
 // cleaner.
 
 import { fetchPumpTrades, fetchPumpBoard } from './pump-feed-fetch.js';
+import { fetchDexPairsByMint } from './dexscreener-pairs.js';
 
 export const WHALE_MIN_SOL_DEFAULT = Number(process.env.PUMP_WHALE_SOL_THRESHOLD || 5);
 export const WHALE_LIMIT_DEFAULT = 10;
 export const WHALE_LIMIT_MAX = 25;
 
-// How many top-market-cap coins to sample trades from in market scope. Kept
-// small so one call stays within the pump.fun rate budget and our function
-// timeout; each coin fetch runs concurrently.
-const MARKET_COINS_SAMPLE = 8;
-// Trades pulled per coin per sweep (pump swap-api caps this; 100 is plenty to
-// surface recent whales without deep pagination).
+// Market scope reads trades for a few board coins only. Each decoded trade is
+// one getTransaction on the Solana RPC, so the sample is the coins with the
+// largest average trade size in the last hour (from one batched DexScreener
+// snapshot), where whale buys actually happen, instead of the largest coins by
+// market cap, which are mostly small trades. Top 8 at 50 trades each cost ~270
+// RPC calls per request and helped exhaust every lane on 2026-12-09.
+const MARKET_COINS_SAMPLE = 6;
+const MARKET_TRADES_PER_COIN = 25;
+const MARKET_BOARD_SIZE = 20;
+// Trades pulled for a single-mint scan (the shared reader caps chain decodes at 50).
 const TRADES_PER_COIN = 100;
 
 const SOURCE = 'pump.fun';
@@ -194,20 +199,39 @@ export async function scanTokenWhales({ mint, minSol, limit }) {
 	return out;
 }
 
+// Average USD per trade over the last hour from a DexScreener pair, or null
+// when the pair shows no hourly activity. Pure.
+export function avgTradeUsd(pair) {
+	const vol = parseNum(pair?.volume?.h1);
+	const n = (parseNum(pair?.txns?.h1?.buys) ?? 0) + (parseNum(pair?.txns?.h1?.sells) ?? 0);
+	return vol != null && vol > 0 && n > 0 ? vol / n : null;
+}
+
+// The board coins to read from chain: largest average trade size first. Coins
+// the snapshot has no hourly figure for keep their board order behind the rest,
+// so an unreachable DexScreener degrades to the top of the board.
+async function pickWhaleSample(rows) {
+	const pairs = await fetchDexPairsByMint(rows.map((c) => c.mint)).catch(() => new Map());
+	const ranked = rows
+		.map((c, i) => ({ c, i, avg: avgTradeUsd(pairs.get(c.mint)) }))
+		.sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || a.i - b.i);
+	return ranked.slice(0, MARKET_COINS_SAMPLE).map((r) => r.c);
+}
+
 // Market scope — top whale wallets across the top pump.fun coins right now.
 // Upstream down → empty result (never throws). Degraded only when the board is
 // unreachable or every sampled coin's trade pull failed; a board that is simply
 // quiet reports an honest empty set.
 export async function scanMarketWhales({ minSol, limit }) {
-	const board = await fetchTopCoins(20);
+	const board = await fetchTopCoins(MARKET_BOARD_SIZE);
 	if (!board || !board.rows.length) {
 		return {
 			...buildWhaleResult({ trades: [], scope: 'market', mint: null, minSol, limit }),
 			degraded: true,
 		};
 	}
-	const sample = board.rows.slice(0, MARKET_COINS_SAMPLE);
-	const results = await Promise.allSettled(sample.map((c) => fetchCoinTrades(c.mint, TRADES_PER_COIN)));
+	const sample = await pickWhaleSample(board.rows.slice(0, MARKET_BOARD_SIZE));
+	const results = await Promise.allSettled(sample.map((c) => fetchCoinTrades(c.mint, MARKET_TRADES_PER_COIN)));
 	const answered = results.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []));
 	const trades = answered.flatMap((f) => f.rows);
 	const out = {

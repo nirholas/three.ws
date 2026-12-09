@@ -1,14 +1,56 @@
 {
-	"generated_at": "2026-12-08T15:01:36.397Z",
+	"generated_at": "2026-12-09T17:04:28.491Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5069,
+	"total": 5073,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Compose explains a refused prop instead of showing an error code",
+			"summary": "On /compose, asking Forge for a prop while signed out put \"Forge failed: sign_in_required\" in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.",
+			"link": "/compose",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "New accounts can claim their threews.sol name with a linked wallet",
+			"summary": "Claiming your-name.threews.sol minted the name to your first agent's wallet, and accounts without one were told to create an agent. Agents made since December 2 no longer come with a platform-held wallet, so that advice led nowhere. The claim now mints to a Solana wallet you have linked to your account when there is no agent wallet, and the claim page points you to linking one if you have neither.",
+			"link": "/threews/claim",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Removing or replacing an agent wallet can no longer throw away its funds",
+			"summary": "Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.",
+			"link": "/vanity-wallet",
+			"tags": [
+				"security",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-09",
+			"type": "update",
+			"title": "Trending tokens show real volume and price change again",
+			"summary": "The pump.fun list in /api/crypto/trending ranked each coin by its last 100 trades, read one transaction at a time from Solana, and had no price change at all. That cost about 320 RPC reads per request and drained the shared Solana capacity that wallets, launches and balances also depend on. Each coin now gets its true 5-minute, 1-hour or 24-hour volume, buy pressure and price change from one market snapshot, with the chain read kept only for a coin the snapshot misses. The market-wide whale scan in /api/crypto/whales now reads the coins where the largest trades happen instead of the largest coins, at well under half the RPC cost.",
+			"link": "/docs/crypto-api",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-08",
 			"type": "launch",
@@ -1526,46 +1568,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Match my photo now says when it is offline instead of asking you to try again",
-			"summary": "When the Match my photo (Pixal3D) engine could not be reached at all, Forge told you it was busy or warming up and to try again in a moment, and kept offering it in the engine picker. No retry could work. Forge now says the engine is offline, offers one-click switches to the engines that can build your model, and stops offering it for half an hour so the next person is not sent to the same dead end. A short, passing busy spell still gets the usual retry.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Photo to 3D lands on a free engine, and the Forge stops offering engines it cannot reach",
-			"summary": "Attaching a reference photo while a text-only engine was selected could move you onto an engine that needs your own API key, even with a free engine ready. The Forge now moves you to the standard photo engine or a free one, and only picks a bring-your-own-key engine when nothing else is available. Engines whose servers this site cannot reach now show as unavailable with the reason, instead of looking ready and then failing. Free photo engines also work again for visitors whose country was not being detected.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Photoreal splat avatars now walk, wave and talk",
-			"summary": "Gaussian-splat avatars, the photoreal bodies made from scans, are no longer frozen statues. Load one in the viewer or put it in an agent-3d tag and it plays the same idle, walk and wave animations as any other avatar, and moves through its talk state while it speaks. Each splat follows the skeleton on the graphics card, so a 300,000-splat body costs about 0.2 ms of animation work per frame. Phones and small tablets get a lighter 150,000-splat version that keeps the most visible detail. Avatars made with the open gaussian-vrm tool (.gvrm files) load too: the viewer converts them in the background. If your device cannot draw splats, the avatar still appears as a plain body instead of a blank space.",
-			"link": "/docs/splat-avatars",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "update",
-			"title": "Prepared print files keep the model's colors",
-			"summary": "Preparing a model for a print order repaired it and then wrote the 3MF and preview GLB without any color, so a full-color sandstone print came out as a gray file. The repaired model now takes its colors from the original surface, read straight from the texture where there is one, and the preview shows the same colors that will be printed.",
-			"link": "/materialize",
-			"tags": [
-				"fix"
 			]
 		}
 	]

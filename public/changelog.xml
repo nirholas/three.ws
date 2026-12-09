@@ -7,6 +7,38 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Compose explains a refused prop instead of showing an error code</title>
+			<link>https://three.ws/compose</link>
+			<guid isPermaLink="false">2026-12-09:Compose explains a refused prop instead of showing an error code</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On /compose, asking Forge for a prop while signed out put &quot;Forge failed: sign_in_required&quot; in the red banner, and a failed generation showed whatever raw text came back. Both now use the same plain sentences as Forge itself: what went wrong and what to do next, such as signing in to make models.</description>
+		</item>
+		<item>
+			<title>New accounts can claim their threews.sol name with a linked wallet</title>
+			<link>https://three.ws/threews/claim</link>
+			<guid isPermaLink="false">2026-12-09:New accounts can claim their threews.sol name with a linked wallet</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Claiming your-name.threews.sol minted the name to your first agent's wallet, and accounts without one were told to create an agent. Agents made since December 2 no longer come with a platform-held wallet, so that advice led nowhere. The claim now mints to a Solana wallet you have linked to your account when there is no agent wallet, and the claim page points you to linking one if you have neither.</description>
+		</item>
+		<item>
+			<title>Removing or replacing an agent wallet can no longer throw away its funds</title>
+			<link>https://three.ws/vanity-wallet</link>
+			<guid isPermaLink="false">2026-12-09:Removing or replacing an agent wallet can no longer throw away its funds</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Replacing an agent's Solana wallet on /vanity-wallet used to remove the old wallet first and then add the new one, and removing a wallet dropped the only key that could move whatever it still held. If the second step failed, or the old wallet still had SOL or tokens, those funds were stranded. Replacing now moves every SOL and token balance to the new address first, swaps the key only once that transfer confirms, and tells you what moved. Removing a wallet from the agent page is refused while it still holds funds, the wallet is kept when its balance cannot be checked, and a removed address stays in the agent's wallet history.</description>
+		</item>
+		<item>
+			<title>Trending tokens show real volume and price change again</title>
+			<link>https://three.ws/docs/crypto-api</link>
+			<guid isPermaLink="false">2026-12-09:Trending tokens show real volume and price change again</guid>
+			<pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The pump.fun list in /api/crypto/trending ranked each coin by its last 100 trades, read one transaction at a time from Solana, and had no price change at all. That cost about 320 RPC reads per request and drained the shared Solana capacity that wallets, launches and balances also depend on. Each coin now gets its true 5-minute, 1-hour or 24-hour volume, buy pressure and price change from one market snapshot, with the chain read kept only for a coin the snapshot misses. The market-wide whale scan in /api/crypto/whales now reads the coins where the largest trades happen instead of the largest coins, at well under half the RPC cost.</description>
+		</item>
+		<item>
 			<title>Docs · A face for NVIDIA's Nemotron Voice Agent</title>
 			<link>https://three.ws/docs/nvidia-voice-agent-face</link>
 			<guid isPermaLink="false">2026-12-08:Docs · A face for NVIDIA's Nemotron Voice Agent</guid>

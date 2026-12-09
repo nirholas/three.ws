@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-09",
+			"title": "Trending tokens show real volume and price change again",
+			"summary": "The pump.fun list in /api/crypto/trending ranked each coin by its last 100 trades, read one transaction at a time from Solana, and had no price change at all. That cost about 320 RPC reads per request and drained the shared Solana capacity that wallets, launches and balances also depend on. Each coin now gets its true 5-minute, 1-hour or 24-hour volume, buy pressure and price change from one market snapshot, with the chain read kept only for a coin the snapshot misses. The market-wide whale scan in /api/crypto/whales now reads the coins where the largest trades happen instead of the largest coins, at well under half the RPC cost.",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/docs/crypto-api"
+		},
+		{
+			"date": "2026-12-09",
 			"title": "New accounts can claim their threews.sol name with a linked wallet",
 			"summary": "Claiming your-name.threews.sol minted the name to your first agent's wallet, and accounts without one were told to create an agent. Agents made since December 2 no longer come with a platform-held wallet, so that advice led nowhere. The claim now mints to a Solana wallet you have linked to your account when there is no agent wallet, and the claim page points you to linking one if you have neither.",
 			"tags": [

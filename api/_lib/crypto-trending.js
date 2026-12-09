@@ -6,10 +6,13 @@
 // live, keyless signals and reuse the platform's existing scoring primitives
 // rather than inventing new market math:
 //
-//   • pump.fun: the live board (frontend-api-v3) + per-coin trades decoded from Solana.
-//                 Windowed USD volume comes from summarizeWindowUsd() and buy
-//                 pressure from scorePressure() — the exact helpers that power the
-//                 paid crypto-intel `pump_trending` / `pump_volume_anomaly` topics.
+//   • pump.fun: the live board (frontend-api-v3), with windowed USD volume, buy
+//                 pressure and price change for every board coin from ONE batched
+//                 DexScreener /tokens/v1 snapshot. A coin the snapshot misses falls
+//                 back to its trades decoded from Solana, scored by
+//                 summarizeWindowUsd() and scorePressure() (the helpers behind the
+//                 paid crypto-intel `pump_trending` / `pump_volume_anomaly` topics).
+//                 Reading every coin from chain cost ~320 RPC calls per request.
 //   • DexScreener — the boosted-token board via gmgn-feed.js dexScreenerTrending()
 //                 (24h volume, 1h/24h price change, buy/sell txn counts). Cross-chain
 //                 attention/spend signal.
@@ -36,6 +39,7 @@ import { dexScreenerTrending, gmgnSmartMoneyRank } from './gmgn-feed.js';
 import { cacheWrap } from './cache.js';
 import { fetchPumpBoard as fetchPumpBoardRaw, fetchPumpTrades } from './pump-feed-fetch.js';
 import { gmgnTokenUrl } from '../../src/shared/trading-terminals.js';
+import { fetchDexPairsByMint } from './dexscreener-pairs.js';
 
 const FETCH_TIMEOUT_MS = Number(process.env.CRYPTO_TRENDING_TIMEOUT_MS || 6000);
 // How many top board coins to pull trades for (trade fetch is the slow path).
@@ -45,6 +49,8 @@ const PUMP_CONCURRENCY = Number(process.env.CRYPTO_TRENDING_CONCURRENCY || 6);
 // Seconds a composed pump.fun leg is reused across callers. Matches the
 // cache-control max-age /api/crypto/trending sets on its own response.
 const PUMP_CACHE_TTL_S = Number(process.env.CRYPTO_TRENDING_PUMP_TTL_S || 30);
+// DexScreener pair fields per ranking window.
+const DEX_WINDOW_KEY = { 300: 'm5', 3600: 'h1', 86400: 'h24' };
 
 // Ranking weights + saturation caps (see header). Exported so tests + docs read
 // from one source of truth.
@@ -200,16 +206,48 @@ async function fetchCoinTrades(mint) {
 }
 
 /**
- * Live pump.fun momentum set: board coins scored by windowed USD volume +
- * per-coin buy pressure, using the shared pure scorers. Returns [] on outage
- * (never throws) so the aggregate call degrades gracefully.
+ * Window metrics from a DexScreener pair: USD volume, buy pressure from txn
+ * counts and price change, all for the same window. Pure. Returns null when the
+ * pair carries no volume figure for that window.
+ */
+export function dexPairWindowMetrics(pair, windowSec) {
+	const k = DEX_WINDOW_KEY[windowSec] || 'h1';
+	const volumeUsd = num(pair?.volume?.[k]);
+	if (volumeUsd == null) return null;
+	const buys = num(pair?.txns?.[k]?.buys) ?? 0;
+	const sells = num(pair?.txns?.[k]?.sells) ?? 0;
+	const flow = buys + sells;
+	return {
+		volumeUsd,
+		buyPressure: flow > 0 ? buys / flow : null,
+		changePct: num(pair?.priceChange?.[k]),
+	};
+}
+
+/**
+ * Live pump.fun momentum set: board coins scored by windowed USD volume, buy
+ * pressure and price change. The figures come from one batched DexScreener
+ * snapshot; a coin the snapshot misses falls back to its decoded chain trades
+ * through the shared pure scorers. Returns [] on outage (never throws) so the
+ * aggregate call degrades gracefully.
  */
 export async function fetchPumpfunTrending({ windowSec, limit, nowMs = Date.now() }) {
 	const board = await fetchPumpBoard(Math.min(50, Math.max(limit, 20)));
 	if (!board || !board.length) return [];
 	const top = board.slice(0, Math.min(PUMP_TRADE_COINS, board.length));
+	const dexPairs = await fetchDexPairsByMint(top.map((c) => c.mint), { timeoutMs: FETCH_TIMEOUT_MS });
 
 	const enriched = await mapLimit(top, PUMP_CONCURRENCY, async (c) => {
+		const base = { ...c, url: `https://pump.fun/coin/${c.mint}`, _source: 'pumpfun' };
+		const pair = dexPairs.get(c.mint);
+		const dex = pair ? dexPairWindowMetrics(pair, windowSec) : null;
+		if (dex) {
+			return {
+				...base,
+				marketCapUsd: c.marketCapUsd ?? num(pair.marketCap),
+				...dex,
+			};
+		}
 		const trades = await fetchCoinTrades(c.mint);
 		const { usd } = summarizeWindowUsd(trades, nowMs, windowSec);
 		// scorePressure() is the crypto-intel buy-pressure primitive; feed it a
@@ -217,16 +255,14 @@ export async function fetchPumpfunTrending({ windowSec, limit, nowMs = Date.now(
 		const { buyPressure, totalBuys, totalSells } = scorePressure([{ mint: c.mint, trades }]);
 		const hasFlow = totalBuys + totalSells > 0;
 		return {
-			...c,
+			...base,
 			volumeUsd: usd,
 			buyPressure: hasFlow ? buyPressure : null,
-			changePct: null, // pump.fun swap feed carries no per-window % change; left honest-null
-			url: `https://pump.fun/coin/${c.mint}`,
-			_source: 'pumpfun',
+			changePct: null, // decoded trades carry no per-window % change; left honest-null
 		};
 	});
 
-	// Keep only coins that actually traded in the window — a board coin with zero
+	// Keep only coins that actually traded in the window: a board coin with zero
 	// window volume isn't "hot right now", it's just large.
 	return rankTokens(enriched.filter((t) => (num(t.volumeUsd) ?? 0) > 0));
 }

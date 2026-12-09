@@ -7,6 +7,7 @@ import {
 	scanMarketWhales,
 } from '../api/_lib/pump-whale-scan.js';
 import { fetchPumpTrades, fetchPumpBoard } from '../api/_lib/pump-feed-fetch.js';
+import { fetchDexPairsByMint } from '../api/_lib/dexscreener-pairs.js';
 
 // The shared pump.fun read layer is exercised in tests/api/pump-feed-fetch.js;
 // here it is stubbed so the scan's own degraded/stale reasoning is what is under
@@ -14,6 +15,12 @@ import { fetchPumpTrades, fetchPumpBoard } from '../api/_lib/pump-feed-fetch.js'
 vi.mock('../api/_lib/pump-feed-fetch.js', () => ({
 	fetchPumpTrades: vi.fn(),
 	fetchPumpBoard: vi.fn(),
+}));
+
+// The DexScreener snapshot that picks which coins a market scan reads from
+// chain. Empty by default (DexScreener unreachable), so the board order is used.
+vi.mock('../api/_lib/dexscreener-pairs.js', () => ({
+	fetchDexPairsByMint: vi.fn(async () => new Map()),
 }));
 
 // Synthetic pump.fun trades — no real third-party mints/wallets (CLAUDE.md).
@@ -206,5 +213,53 @@ describe('scanTokenWhales / scanMarketWhales: degraded + stale', () => {
 			.mockResolvedValueOnce({ rows: [buy('W2', 6)], stale: false });
 		const r = await scanMarketWhales({ minSol: 5, limit: 10 });
 		expect(r.stale).toBe(true);
+	});
+});
+
+// Every sampled coin costs one getTransaction per decoded trade. Reading the
+// top 8 coins by market cap at 50 trades each spent ~270 RPC calls per market
+// request (2026-12-09), mostly on small trades. The scan now reads fewer, the
+// coins where large trades actually happen.
+describe('scanMarketWhales: bounded chain reads', () => {
+	const mints = Array.from({ length: 20 }, (_, i) => `THREEsynthetic${String(i).padStart(2, '0')}111111111111111111111111111`);
+
+	function pairFor(mint, avgUsd, txns = 100) {
+		return {
+			chainId: 'solana',
+			baseToken: { address: mint },
+			volume: { h1: avgUsd * txns },
+			txns: { h1: { buys: txns / 2, sells: txns / 2 } },
+		};
+	}
+
+	beforeEach(() => {
+		fetchPumpTrades.mockReset();
+		fetchPumpBoard.mockReset();
+		fetchDexPairsByMint.mockReset();
+		fetchDexPairsByMint.mockResolvedValue(new Map());
+		fetchPumpBoard.mockResolvedValue({ rows: mints.map((mint) => ({ mint })), stale: false });
+		fetchPumpTrades.mockResolvedValue({ rows: [buy('W1', 9)], stale: false });
+	});
+
+	it('reads at most 6 coins at 25 trades each', async () => {
+		await scanMarketWhales({ minSol: 5, limit: 10 });
+		expect(fetchPumpTrades.mock.calls.length).toBeLessThanOrEqual(6);
+		for (const [, opts] of fetchPumpTrades.mock.calls) expect(opts.limit).toBeLessThanOrEqual(25);
+	});
+
+	it('samples the coins with the largest average trade size', async () => {
+		// The last six board coins (lowest market cap) carry the biggest trades.
+		const big = new Set(mints.slice(14));
+		fetchDexPairsByMint.mockResolvedValue(
+			new Map(mints.map((m) => [m, pairFor(m, big.has(m) ? 2000 : 20)])),
+		);
+		await scanMarketWhales({ minSol: 5, limit: 10 });
+		const read = new Set(fetchPumpTrades.mock.calls.map(([mint]) => mint));
+		expect(read).toEqual(big);
+	});
+
+	it('falls back to board order when the snapshot is empty', async () => {
+		await scanMarketWhales({ minSol: 5, limit: 10 });
+		expect(fetchPumpTrades.mock.calls.map(([mint]) => mint)).toEqual(mints.slice(0, 6));
 	});
 });
