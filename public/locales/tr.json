@@ -10041,93 +10041,93 @@
 			},
 			"stylize_status_failed": {
 				"title": "Stylize takibi kaybedildi",
-				"todo": "",
-				"what": ""
+				"todo": "Bir süre bekleyin ve aracı tekrar çalıştırın.",
+				"what": "Forge bu stilize işinin durumunu alamadı. Orijinal modeliniz değiştirilmedi."
 			},
 			"three_hold_required": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Yüksek kalite $THREE sahiplerine özel bir avantajdır",
+				"todo": "$THREE tutun, bu tek üretim için ödeyin veya Taslak/Standart moduna geçin.",
+				"what": "Yüksek kaliteli üretim $THREE sahiplerine açık veya kullanım başına ödeme ile yapılabilir."
 			},
 			"timeout": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bu çok uzun sürdü",
+				"todo": "Tekrar deneyin. Daha kısa talimatlar daha hızlı biter.",
+				"what": "Motor zamanında yanıt vermedi. Orijinal modeliniz değiştirilmedi."
 			},
 			"too_long": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bu satırı kısaltın",
+				"todo": "1000 karakterle sınırlı tutun.",
+				"what": "Açıklama Forge'ın kabul ettiğinden uzun."
 			},
 			"too_many_items": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Çok fazla istem (prompt)",
+				"todo": "En fazla 8'erli daha küçük gruplara bölün.",
+				"what": "Toplu iş, tek bir çalıştırmada kabul edilen istem sayısından fazla içeriyor."
 			},
 			"too_many_links": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Çok fazla bağlantı",
+				"todo": "Bir iki bağlantıyı kaldırın, sonra tekrar gönderin.",
+				"what": "Bir yorum en fazla 3 bağlantı tutabilir."
 			},
 			"too_many_objects": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Çok fazla nesne",
+				"todo": "Daha az nesne seçin ve tekrar çalıştırın.",
+				"what": "Bu istek, aracın tek seferde işleyebileceğinden daha fazla nesne istiyor."
 			},
 			"too_short": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Birkaç kelime daha ekleyin",
+				"todo": "Konuyu en az 3 karakterle tanımlayın.",
+				"what": "Açıklama model oluşturmak için çok kısa."
 			},
 			"triposplat_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat işlemi tamamlanamadı",
+				"todo": "Tekrar deneyin. İki kez başarısız olursa, daha basit bir model veya farklı bir araç deneyin.",
+				"what": "Splat motoru bu modeli bitiremedi. Orijinal modeliniz değiştirilmedi."
 			},
 			"triposplat_status_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Splat işleminin takibi kaybedildi",
+				"todo": "Bir süre bekleyin ve aracı tekrar çalıştırın.",
+				"what": "Forge bu splat işinin durumunu alamadı. Orijinal modeliniz değiştirilmedi."
 			},
 			"unavailable_in_region": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bölgenizde kullanılamıyor",
+				"todo": "Başka bir araç kullanın. Modeliniz değiştirilmedi.",
+				"what": "Bu aracın model lisansı bölgenizi kapsamıyor."
 			},
 			"unconfigured": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bu sitede şu an kullanılamıyor",
+				"todo": "Farklı bir motor veya araç kullanın. Ekip bunu açana kadar bu geri gelmeyecek.",
+				"what": "Bu motor veya araç bu dağıtımda kapalı."
 			},
 			"unknown_error": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bir hata oluştu",
+				"todo": "Tekrar deneyin. Devam ederse, aşağıdaki referansı vererek destekle iletişime geçin.",
+				"what": "Forge henüz açıklaması olmayan bir hatayla karşılaştı."
 			},
 			"unknown_event": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Böyle bir etkinlik yok",
+				"todo": "Etkinlikler listesini açın ve oradan birini seçin.",
+				"what": "Forge'da bu isimde bir etkinlik yok."
 			},
 			"unsupported_mesh_format": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Bu araç modeli okuyamadı",
+				"todo": "Modeli galerinizden tekrar açın, sonra aracı tekrar çalıştırın.",
+				"what": "Bu araca verilen model dosyası, açabileceği türden biri değil."
 			},
 			"update_failed": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Değişiklik kaydedilemedi",
+				"todo": "Bir süre sonra tekrar deneyin.",
+				"what": "Değişiklik kaydedilmedi. Hiçbir şey değişmedi."
 			},
 			"upload_rejected": {
-				"title": "",
-				"todo": "",
-				"what": ""
+				"title": "Yükleme tamamlanamadı",
+				"todo": "Fotografta Yeniden Dene'ye basın. Fotoğraf saklandığı için tekrar eklemenize gerek yok.",
+				"what": "Fotoğraf depolama alanımıza ulaşılamadı. Bağlantı kesilmiş olabilir veya depolama reddetti."
 			},
 			"upload_short": {
-				"network": "",
-				"payload_too_large": "",
-				"presign_failed": "",
+				"network": "Bağlantı yok. Çevrimiçi olduğunuzda Yeniden Dene'ye basın.",
+				"payload_too_large": "Yüklemek için çok büyük. Daha küçük bir fotoğraf kullanın.",
+				"presign_failed": "Yükleme başlamadı. Yeniden Dene'ye basın.",
 				"rate_limited": "Çok fazla yükleme. Biraz bekle.",
 				"storage_unavailable": "Yüklemeler duraklatıldı. Biraz sonra tekrar dene.",
 				"unconfigured": "Bu sitede yüklemeler kapalı.",
