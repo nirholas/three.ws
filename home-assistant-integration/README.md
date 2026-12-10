@@ -163,10 +163,15 @@ integration is for the installs that have no public address at all.
 
 ### What happens if three.ws itself is compromised?
 
-The [threat model](https://github.com/nirholas/three.ws/blob/main/docs/home-relay-threat-model.md)
-answers that in detail. The allowlist is enforced on your machine, independently of three.ws, so
-a compromised relay still cannot run code on the host, administer Home Assistant or reach
-anything else on your network.
+An attacker who controls the relay could read the state of every home connected at that moment
+and call device services in it, including unlocking locks and disarming alarms, because the human
+approval step lives on the three.ws side. They still could not run code on the host, restart or
+reconfigure Home Assistant, read any Home Assistant credential or reach anything else on your
+network, because the allowlist is enforced again on your machine. Service calls are capped at 60 a
+minute and every one is recorded in your own logbook. The
+[threat model](https://github.com/nirholas/three.ws/blob/main/docs/home-relay-threat-model.md)
+covers this in full. If that trade is not acceptable, use a remote https address instead of this
+integration.
 
 ## Developing on it
 

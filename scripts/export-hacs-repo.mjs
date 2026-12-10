@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds the exact standalone-repository tree that nirholas/three-ws-home-assistant
-// needs: the integration itself, README, LICENSE, hacs.json and the two GitHub
+// needs: the integration itself, README, SECURITY, AGENTS, LICENSE, hacs.json and the two GitHub
 // Actions workflows HACS and hassfest run in that repository's own CI.
 //
 //   node scripts/export-hacs-repo.mjs                build the tree under dist/hacs-export
@@ -43,7 +43,7 @@ cpSync(join(SOURCE, 'tests'), join(OUT, 'tests'), {
 
 // Repository-root files the standalone repo needs that already live next to
 // the integration in this monorepo.
-for (const file of ['hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore', 'pyproject.toml']) {
+for (const file of ['hacs.json', 'README.md', 'info.md', 'LICENSE', 'SECURITY.md', 'AGENTS.md', '.gitignore', 'pyproject.toml']) {
 	cpSync(join(SOURCE, file), join(OUT, file));
 }
 
@@ -114,7 +114,7 @@ const report = {
 	domain: manifest.domain,
 	version: manifest.version,
 	homeassistantMinimum: hacsManifest.homeassistant,
-	files: ['custom_components/three_ws/**', 'tests/**', 'pyproject.toml', 'hacs.json', 'README.md', 'info.md', 'LICENSE', '.gitignore', '.github/workflows/hassfest.yml', '.github/workflows/hacs.yml'],
+	files: ['custom_components/three_ws/**', 'tests/**', 'pyproject.toml', 'hacs.json', 'README.md', 'info.md', 'LICENSE', 'SECURITY.md', 'AGENTS.md', '.gitignore', '.github/workflows/hassfest.yml', '.github/workflows/hacs.yml'],
 };
 console.log(`Exported ${manifest.name} v${manifest.version} to ${OUT}`);
 console.log(JSON.stringify(report, null, 2));
