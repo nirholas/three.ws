@@ -72,6 +72,27 @@ describe('auditSource', () => {
 		expect(rulesOf('src/a.js', '// was: renderer.toneMappingExposure = 1.05;\n/* controls.dampingFactor = 0.06; */\nconst x = renderer.toneMappingExposure;')).toEqual([]);
 	});
 
+	it('keeps reading after a line comment that mentions a path ending in /*', () => {
+		const src = '// Reads /api/twin/:id/*; this page only draws it.\nrenderer.toneMappingExposure = 1.3;\nconst renderer = new WebGLRenderer();\nrenderer.setPixelRatio(1);';
+		expect(rulesOf('src/a.js', src)).toEqual(['exposure', 'unguarded-renderer']);
+	});
+
+	it('does not take a comment opener inside a string or a regex for a comment', () => {
+		expect(rulesOf('src/a.js', "const files = glob('src/**/*.js');\nrenderer.toneMappingExposure = 1.3;")).toEqual(['exposure']);
+		expect(rulesOf('src/a.js', 'const bare = text.replace(/\\/\\*.*$/, "");\nrenderer.toneMappingExposure = 1.3;')).toEqual(['exposure']);
+		expect(rulesOf('src/a.js', "const docs = 'https://three.ws/docs'; renderer.toneMappingExposure = 1.3;")).toEqual(['exposure']);
+	});
+
+	it('still hides a value inside a block comment that runs over several lines', () => {
+		const src = '/*\n * renderer.toneMappingExposure = 1.3;\n */\nconst x = renderer.toneMappingExposure;';
+		expect(rulesOf('src/a.js', src)).toEqual([]);
+	});
+
+	it('reads a script block that is not JavaScript without losing the comment rules', () => {
+		const html = '<script type="x-shader/x-fragment">\n@group(0) @binding(0) var<uniform> u: f32; // see shaders/*\n</script>\n<script type="module">\n// was: controls.dampingFactor = 0.06;\ncontrols.dampingFactor = 0.06;\n</script>';
+		expect(auditSource('pages/a.html', html)).toEqual([{ rule: 'damping', line: 6, text: 'controls.dampingFactor = 0.06;' }]);
+	});
+
 	it('holds a static public page to the ladder values, since it cannot import the names', () => {
 		const onLadder = 'const renderer = new THREE.WebGLRenderer();\nrenderer.setPixelRatio(Math.min(devicePixelRatio, 2));\nrenderer.toneMappingExposure = 1.1;\nconst camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);\ncontrols.dampingFactor = 0.08;\nrenderer.setClearColor(0x0a0a0a, 1);';
 		expect(rulesOf('public/demo.js', onLadder)).toEqual([]);

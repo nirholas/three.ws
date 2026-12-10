@@ -1,10 +1,10 @@
 {
-	"total": 101,
+	"total": 102,
 	"rules": {
 		"unguarded-renderer": 0,
 		"pixel-ratio": 0,
 		"exposure": 6,
-		"lens": 68,
+		"lens": 69,
 		"stage": 27,
 		"damping": 0,
 		"idle-motion": 0
@@ -225,6 +225,9 @@
 		},
 		"src/twin/view3d.js": {
 			"stage": 1,
+			"lens": 1
+		},
+		"src/twin-page.js": {
 			"lens": 1
 		},
 		"src/viewer.js": {

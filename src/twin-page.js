@@ -17,11 +17,11 @@ import {
 	Scene,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
+import { createRenderer } from './webgl-support.js';
 import { ALARM_LEVEL, evaluateBinding, validateBinding, validateBindings, worstAlarm } from './twin/bindings.js';
 
 const $ = (id) => document.getElementById(id);
@@ -122,7 +122,9 @@ let renders = 0;
 
 function initScene() {
 	const canvas = $('tw-canvas');
-	renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+	// No fallback target: this page has its own no-WebGL state (see startScene),
+	// which keeps the live tag list, so the factory mounts no panel over it.
+	renderer = createRenderer({ canvas, antialias: true, alpha: false });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 	scene = new Scene();
 	scene.background = new Color(getComputedStyle(document.body).backgroundColor || '#0b0d12');
@@ -612,14 +614,13 @@ async function boot() {
 	document.title = `${twin.label || 'Live twin'} · three.ws`;
 	$('tw-edit').hidden = false;
 
-	if (!webglOk()) {
+	if (!startScene()) {
 		$('tw-skeleton').hidden = true;
 		showState('This browser cannot draw the 3D view', 'The tag list on the right still updates live. Try a current Chrome, Safari or Firefox for the 3D scene.');
 		renderTags();
 		await openStream();
 		return;
 	}
-	initScene();
 	const url = twin.scene?.glb_url || twin.scene?.usd_url;
 	if (!url) {
 		$('tw-skeleton').hidden = true;
@@ -645,12 +646,15 @@ async function boot() {
 	await openStream();
 }
 
-function webglOk() {
+// Start the 3D scene. False when this device cannot start WebGL, whether the
+// probe says so or the driver refuses the context after the probe passed.
+function startScene() {
 	try {
-		const c = document.createElement('canvas');
-		return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
-	} catch {
-		return false;
+		initScene();
+		return true;
+	} catch (err) {
+		if (err?.webglUnavailable) return false;
+		throw err;
 	}
 }
 

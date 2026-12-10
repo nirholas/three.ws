@@ -49,6 +49,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { tokenizer, tokTypes } from 'acorn';
 import { EXPOSURE, LENS, ORBIT, STAGE } from '../src/render/standards.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -153,47 +154,105 @@ export function scriptLinesOf(html) {
 }
 
 /**
- * Split source into lines of code and lines of comment text. A `//` only opens
- * a comment at the start of a line or after whitespace, so `https://` inside a
- * string is left alone.
+ * Where the comments are, exactly: `[start, end)` offsets from acorn's
+ * tokenizer, which knows that a comment opener inside a string, a regex or
+ * another comment opens nothing. Null when the text does not tokenise (a
+ * shader in a script block, a template language), so the caller can fall back.
  */
-function splitCodeAndComments(lines) {
+function commentRanges(text) {
+	const ranges = [];
+	try {
+		const tokens = tokenizer(text, {
+			ecmaVersion: 'latest',
+			sourceType: 'module',
+			allowHashBang: true,
+			onComment: (_block, _body, start, end) => ranges.push([start, end]),
+		});
+		while (tokens.getToken().type !== tokTypes.eof);
+	} catch {
+		return null;
+	}
+	return ranges;
+}
+
+/** Cut `lines` into code and comment text, line for line, at the given ranges. */
+function splitAtRanges(lines, ranges) {
+	const code = [];
+	const comments = [];
+	let offset = 0;
+	let r = 0;
+	for (const line of lines) {
+		const lineEnd = offset + line.length;
+		let kept = '';
+		let comment = '';
+		let at = offset;
+		while (r < ranges.length && ranges[r][0] < lineEnd) {
+			const [start, end] = ranges[r];
+			if (start > at) kept += line.slice(at - offset, start - offset);
+			at = Math.min(end, lineEnd);
+			comment += ` ${line.slice(Math.max(start, offset) - offset, at - offset)}`;
+			if (end > lineEnd) break; // a block comment that runs on to the next line
+			r++;
+		}
+		code.push(kept + line.slice(at - offset));
+		comments.push(comment);
+		offset = lineEnd + 1;
+	}
+	return { code, comments };
+}
+
+/**
+ * The same split for text that is not JavaScript. One pass per line, so
+ * whichever opener comes first wins: a `/*` inside a `//` comment or inside
+ * quotes opens nothing. A `//` only opens a comment at the start of a line or
+ * after whitespace, which leaves a URL alone.
+ */
+function splitByScanning(lines) {
 	const code = [];
 	const comments = [];
 	let inBlock = false;
-	for (const raw of lines) {
-		let line = raw;
+	for (const line of lines) {
+		let kept = '';
 		let comment = '';
-		if (inBlock) {
-			const end = line.indexOf('*/');
-			if (end === -1) {
-				code.push('');
-				comments.push(line);
-				continue;
-			}
-			comment += line.slice(0, end);
-			line = line.slice(end + 2);
-			inBlock = false;
+		let quote = '';
+		for (let i = 0; i < line.length; i++) {
+			const ch = line[i];
+			const two = line.slice(i, i + 2);
+			if (inBlock) {
+				if (two === '*/') {
+					inBlock = false;
+					i++;
+				} else comment += ch;
+			} else if (quote) {
+				kept += ch;
+				if (ch === '\\') kept += line[++i] ?? '';
+				else if (ch === quote) quote = '';
+			} else if (ch === '"' || ch === "'" || ch === '`') {
+				quote = ch;
+				kept += ch;
+			} else if (two === '/*') {
+				inBlock = true;
+				comment += ' ';
+				i++;
+			} else if (two === '//' && (i === 0 || /\s/.test(line[i - 1]))) {
+				comment += line.slice(i);
+				break;
+			} else kept += ch;
 		}
-		line = line.replace(/\/\*[\s\S]*?\*\//g, (m) => {
-			comment += ` ${m}`;
-			return '';
-		});
-		const open = line.indexOf('/*');
-		if (open !== -1) {
-			comment += line.slice(open);
-			line = line.slice(0, open);
-			inBlock = true;
-		}
-		const slash = line.search(/(^|\s)\/\//);
-		if (slash !== -1) {
-			comment += line.slice(slash);
-			line = line.slice(0, slash);
-		}
-		code.push(line);
+		code.push(kept);
 		comments.push(comment);
 	}
 	return { code, comments };
+}
+
+/**
+ * Split source into lines of code and lines of comment text. Getting this
+ * wrong is not cosmetic: a comment that is taken to run on swallows the rest of
+ * the file, and every finding below it goes unseen.
+ */
+function splitCodeAndComments(lines) {
+	const ranges = commentRanges(lines.join('\n'));
+	return ranges ? splitAtRanges(lines, ranges) : splitByScanning(lines);
 }
 
 /**

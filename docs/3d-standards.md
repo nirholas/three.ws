@@ -196,15 +196,15 @@ It reads every script under `src/`, the inline scripts of `pages/` and the stati
 
 | Rule | Finds | Fix | 2026-12-10 sweep | Baseline |
 | ---- | ----- | --- | ---------------- | -------- |
-| `unguarded-renderer` | `new WebGLRenderer()` outside the factory | `createRenderer()` | 110 | 0 |
+| `unguarded-renderer` | `new WebGLRenderer()` outside the factory | `createRenderer()` | 111 | 0 |
 | `pixel-ratio` | An uncapped `setPixelRatio`, or a renderer that never sets one | `cappedPixelRatio()` or a pipeline | 3 | 0 |
 | `exposure` | A literal `toneMappingExposure` | `EXPOSURE.*` | 52 | 6 |
-| `lens` | A literal `PerspectiveCamera` field of view | `LENS.*` | 104 | 68 |
+| `lens` | A literal `PerspectiveCamera` field of view | `LENS.*` | 105 | 69 |
 | `stage` | A hand-typed near-black clear colour or background | `STAGE.*` | 46 | 27 |
 | `damping` | A literal `dampingFactor` | `ORBIT.dampingFactor` | 40 | 0 |
 | `idle-motion` | `.autoRotate = true` in a file that never consults reduced motion | `bindAutoRotate()` | 17 | 0 |
 
-What is left in the baseline is the part that needs an eye, not a codemod: 68 cameras whose field of view sits between rungs (42, 40, 58 and 50 are the common ones), where moving to a rung means reframing the shot; 27 backdrops that carry a tint; and 6 exposures that are grades. Take one when you are in the file: move it to a rung and check the framing in a browser, or keep it and write the `3d-ok:` note. Then run `--update`.
+What is left in the baseline is the part that needs an eye, not a codemod: 69 cameras whose field of view sits between rungs (42, 40, 58 and 50 are the common ones), where moving to a rung means reframing the shot; 27 backdrops that carry a tint; and 6 exposures that are grades. Take one when you are in the file: move it to a rung and check the framing in a browser, or keep it and write the `3d-ok:` note. Then run `--update`.
 
 When migrating a literal, move to the nearest rung rather than adding one:
 
