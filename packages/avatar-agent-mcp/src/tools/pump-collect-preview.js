@@ -16,7 +16,7 @@ export const def = {
 		creatorSecret: z.string().describe('Base58 secret of the coin creator (only its public key is read).'),
 		destination: z.string().min(32).max(64).describe('Where the collected SOL would go (base58).'),
 		jitoTipSol: z.number().min(0).optional().describe('Jito tip in SOL (default 0.005).'),
-		bufferLamports: z.number().int().min(0).optional().describe('Lamports left on the creator (floored at rent-exempt).'),
+		bufferLamports: z.number().int().min(0).optional().describe('Lamports left on the creator (default and floor: the live rent-exempt minimum, 329600 since the 2026-12-09 rent cut).'),
 		minVaultSol: z.number().min(0).optional().describe('Skip when the vault holds less than this (default 0.001).'),
 	},
 	async handler(args) {

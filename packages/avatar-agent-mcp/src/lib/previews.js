@@ -15,10 +15,10 @@ import { fetchJupiterQuote } from './jupiter-buy.js';
 import {
 	MAX_SOL_PER_TX,
 	RECIPIENT_ALLOWLIST,
-	RENT_EXEMPT_LAMPORTS,
 	clampJitoTipSol,
 	clampPriorityMicroLamports,
 	enforceMinBuffer,
+	systemRentExemptLamports,
 } from './spend-policy.js';
 
 // Base fee per signature plus the compute-unit price the tools pay. The unit
@@ -174,7 +174,7 @@ export async function previewPumpLaunch({ name, symbol, funderSecret, creatorSec
 }
 
 /** pump_collect_fees: the vault balance and exactly what lands at the destination. */
-export async function previewPumpCollect({ funderSecret, creatorSecret, destination, jitoTipSol = 0.005, bufferLamports = RENT_EXEMPT_LAMPORTS, minVaultSol = 0.001 }) {
+export async function previewPumpCollect({ funderSecret, creatorSecret, destination, jitoTipSol = 0.005, bufferLamports, minVaultSol = 0.001 }) {
 	const blockers = [];
 	if (!isValidPubkey(destination)) {
 		blockers.push({ code: 'invalid_destination', message: `Not a valid Solana pubkey: ${destination}` });
@@ -186,12 +186,12 @@ export async function previewPumpCollect({ funderSecret, creatorSecret, destinat
 	const creatorKp = keypairFromSecret(creatorSecret);
 	const creator = creatorKp.publicKey.toBase58();
 	const tip = clampJitoTipSol(jitoTipSol);
-	const buffer = enforceMinBuffer(bufferLamports);
 
 	const pumpSdkPkg = await import('@nirholas/pump-sdk');
 	const OnlinePumpSdk = pumpSdkPkg.OnlinePumpSdk || pumpSdkPkg.default?.OnlinePumpSdk;
 	if (!OnlinePumpSdk) throw Object.assign(new Error('@nirholas/pump-sdk: OnlinePumpSdk export missing'), { code: 'sdk_missing' });
 	const conn = getConnection();
+	const buffer = enforceMinBuffer(bufferLamports, await systemRentExemptLamports(conn));
 	const vaultLamports = Number(await new OnlinePumpSdk(conn).getCreatorVaultBalance(creatorKp.publicKey));
 	const [creatorBal, funderBal] = await Promise.all([balanceLamports(creator), balanceLamports(funder)]);
 	const drain = creatorBal + vaultLamports - buffer;

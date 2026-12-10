@@ -26,7 +26,7 @@ import {
 	clampJitoTipSol,
 	clampPriorityMicroLamports,
 	enforceMinBuffer,
-	RENT_EXEMPT_LAMPORTS,
+	systemRentExemptLamports,
 } from './spend-policy.js';
 
 export async function atomicCollect({
@@ -35,15 +35,15 @@ export async function atomicCollect({
 	destination,
 	jitoTipSol = 0.005,
 	priorityMicroLamports = 3_000_000,
-	bufferLamports = RENT_EXEMPT_LAMPORTS,
+	bufferLamports,
 	minVaultSol = 0.001,
 }) {
 	if (!destination) throw new Error('atomicCollect: destination is required');
-	// Clamp the tip + priority to policy ceilings and floor the buffer to the
-	// rent-exempt minimum so a typo can't burn SOL on a tip or close the creator.
+	// Clamp the tip + priority to policy ceilings so a typo can't burn SOL on a
+	// tip. The buffer is floored at the live rent-exempt minimum further down,
+	// once a connection exists, so the drain can't close the creator.
 	jitoTipSol = clampJitoTipSol(jitoTipSol);
 	priorityMicroLamports = clampPriorityMicroLamports(priorityMicroLamports);
-	bufferLamports = enforceMinBuffer(bufferLamports);
 	const destinationPk = new PublicKey(destination);
 	const funder = keypairFromSecret(funderSecret);
 	const creator = keypairFromSecret(creatorSecret);
@@ -55,6 +55,7 @@ export async function atomicCollect({
 	}
 	const conn = getConnection();
 	const sdk = new OnlinePumpSdk(conn);
+	bufferLamports = enforceMinBuffer(bufferLamports, await systemRentExemptLamports(conn));
 
 	const vaultBalance = await sdk.getCreatorVaultBalance(creator.publicKey);
 	const vaultLamports = Number(vaultBalance);

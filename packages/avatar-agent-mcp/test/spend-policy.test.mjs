@@ -15,6 +15,7 @@ import {
 	clampJitoTipSol,
 	clampPriorityMicroLamports,
 	enforceMinBuffer,
+	systemRentExemptLamports,
 	RENT_EXEMPT_LAMPORTS,
 	MAX_JITO_TIP_SOL,
 	MAX_PRIORITY_MICRO_LAMPORTS,
@@ -74,5 +75,35 @@ test('clampPriorityMicroLamports caps the priority price', () => {
 
 test('enforceMinBuffer floors the buffer at the rent-exempt minimum', () => {
 	assert.equal(enforceMinBuffer(0), RENT_EXEMPT_LAMPORTS);
+	assert.equal(enforceMinBuffer(undefined), RENT_EXEMPT_LAMPORTS);
 	assert.equal(enforceMinBuffer(RENT_EXEMPT_LAMPORTS + 100), RENT_EXEMPT_LAMPORTS + 100);
+});
+
+// SIMD-0437 step 3 (mainnet 2026-12-09) cut rent to 2,575 lamports per byte, so
+// a bare system account is rent-exempt at (0 + 128) x 2,575 = 329,600 lamports.
+// The pre-cut 890,880 floor left 561,280 lamports on the creator that the
+// collect could have sent to the destination, and overrode any smaller buffer
+// the caller asked for.
+test('the rent-exempt floor is the post-SIMD-0437 value for a system account', () => {
+	assert.equal(RENT_EXEMPT_LAMPORTS, 329_600);
+	assert.equal(enforceMinBuffer(400_000), 400_000);
+});
+
+test('enforceMinBuffer floors at the live reading when one is passed', () => {
+	assert.equal(enforceMinBuffer(0, 350_000), 350_000);
+	assert.equal(enforceMinBuffer(340_000, 350_000), 350_000);
+	assert.equal(enforceMinBuffer(360_000, 350_000), 360_000);
+});
+
+test('systemRentExemptLamports reads the chain for a 0-byte account', async () => {
+	const asked = [];
+	const conn = { getMinimumBalanceForRentExemption: async (space) => { asked.push(space); return 329_600; } };
+	assert.equal(await systemRentExemptLamports(conn), 329_600);
+	assert.deepEqual(asked, [0]);
+});
+
+test('systemRentExemptLamports falls back to the pinned value when RPC fails or answers nonsense', async () => {
+	assert.equal(await systemRentExemptLamports({ getMinimumBalanceForRentExemption: async () => { throw new Error('rpc down'); } }), 329_600);
+	assert.equal(await systemRentExemptLamports({ getMinimumBalanceForRentExemption: async () => 0 }), 329_600);
+	assert.equal(await systemRentExemptLamports(null), 329_600);
 });

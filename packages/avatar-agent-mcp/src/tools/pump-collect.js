@@ -29,7 +29,7 @@ export const def = {
 		priorityMicroLamports: z.number().int().min(0).max(20_000_000).optional()
 			.describe('Compute-unit priority price (default 3_000_000).'),
 		bufferLamports: z.number().int().min(0).optional()
-			.describe('Lamports to leave in the creator wallet (default 890880, rent-exempt minimum).'),
+			.describe('Lamports to leave in the creator wallet (default and floor: the live rent-exempt minimum for a system account, 329600 since the 2026-12-09 rent cut).'),
 		minVaultSol: z.number().min(0).optional()
 			.describe('Abort if the vault holds less than this (default 0.001).'),
 		confirm: z.boolean().optional().describe('Must be true to execute this irreversible collect+drain (when REQUIRE_CONFIRM is on).'),

@@ -70,9 +70,32 @@ export const MAX_JITO_TIP_SOL = envNumber('MAX_JITO_TIP_SOL', 0.02);
 // at the small unit limits these txs use stays well under 0.01 SOL of priority.
 export const MAX_PRIORITY_MICRO_LAMPORTS = envNumber('MAX_PRIORITY_MICRO_LAMPORTS', 50_000_000);
 
-// Rent-exempt minimum for a bare system account. The collect drain must leave
-// at least this so the creator account isn't closed out from under pump.fun.
-export const RENT_EXEMPT_LAMPORTS = 890_880;
+// Rent-exempt minimum for a bare (0-byte) system account. The collect drain
+// must leave at least this so the creator account isn't closed out from under
+// pump.fun. (0 + 128) x 2,575 lamports per byte since SIMD-0437 step 3 went live
+// on mainnet on 2026-12-09; it was 890,880 at the old 6,960 rate. The signing
+// paths read the live value with systemRentExemptLamports() and use this only
+// when the RPC cannot answer.
+export const RENT_EXEMPT_LAMPORTS = 329_600;
+
+/**
+ * Live rent-exempt minimum for a 0-byte system account, from the connection.
+ * Falls back to RENT_EXEMPT_LAMPORTS on an RPC failure or a nonsense answer;
+ * if rent had risen meanwhile the bundled drain would fail atomically rather
+ * than strand the creator below rent.
+ * @param {{ getMinimumBalanceForRentExemption: (space: number) => Promise<number> } | null} conn
+ */
+export async function systemRentExemptLamports(conn) {
+	if (conn && typeof conn.getMinimumBalanceForRentExemption === 'function') {
+		try {
+			const v = Number(await conn.getMinimumBalanceForRentExemption(0));
+			if (Number.isFinite(v) && v > 0) return v;
+		} catch {
+			// RPC failure: use the pinned value.
+		}
+	}
+	return RENT_EXEMPT_LAMPORTS;
+}
 
 /**
  * Assert a SOL amount is within MAX_SOL_PER_TX. Throws `over_spend_cap` with a
@@ -183,12 +206,13 @@ export function clampPriorityMicroLamports(micros) {
 
 /**
  * Enforce a floor on the collect drain buffer so the creator account stays
- * rent-exempt. Returns the larger of the requested buffer and the rent-exempt
- * minimum.
- * @param {number|bigint} bufferLamports
+ * rent-exempt. Returns the larger of the requested buffer and the floor; a
+ * missing buffer means the floor itself.
+ * @param {number|bigint|undefined} bufferLamports
+ * @param {number} [floorLamports] live rent from systemRentExemptLamports()
  */
-export function enforceMinBuffer(bufferLamports) {
+export function enforceMinBuffer(bufferLamports, floorLamports = RENT_EXEMPT_LAMPORTS) {
 	const n = typeof bufferLamports === 'bigint' ? Number(bufferLamports) : Math.floor(Number(bufferLamports));
-	if (!Number.isFinite(n) || n < RENT_EXEMPT_LAMPORTS) return RENT_EXEMPT_LAMPORTS;
+	if (!Number.isFinite(n) || n < floorLamports) return floorLamports;
 	return n;
 }
