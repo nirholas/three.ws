@@ -31,6 +31,7 @@ const {
 	markPlanLaunched,
 	upsertPlan,
 	FIXED_LAUNCH_TOTAL_SOL,
+	FIXED_LAUNCH_COST_SOL,
 } = await import('../api/_lib/agent-token-plan.js');
 
 const AGENT_ID = '11111111-1111-4111-8111-111111111111';
@@ -123,6 +124,32 @@ describe('planReadiness', () => {
 	});
 });
 
+describe('fixed launch cost after SIMD-0437', () => {
+	// What a real create_v2 creates, measured from mainnet launches on
+	// 2026-12-10: a Token-2022 mint holding its own metadata (318 bytes plus
+	// name, symbol and URI; 399-411 bytes in practice), a 206-byte bonding curve
+	// and the curve's 170-byte Token-2022 token account. No Metaplex metadata
+	// account is created. Rent is (space + 128) x 2,575 lamports since the
+	// 2026-12-09 cut, so the quote was ~2.7x high and refused wallets that could
+	// afford a launch.
+	const rent = (space) => (space + 128) * 2_575 / 1e9;
+
+	it('prices the accounts create_v2 makes at current rent', () => {
+		expect(FIXED_LAUNCH_COST_SOL.mintRent).toBeCloseTo(rent(318 + 32 + 10 + 200), 9);
+		expect(FIXED_LAUNCH_COST_SOL.bondingCurveRent).toBeCloseTo(rent(206), 9);
+		expect(FIXED_LAUNCH_COST_SOL.bondingCurveTokenAccountRent).toBeCloseTo(rent(170), 9);
+		expect(FIXED_LAUNCH_COST_SOL).not.toHaveProperty('metadataRent');
+	});
+
+	it('pays two signatures: the payer and the new mint', () => {
+		expect(FIXED_LAUNCH_COST_SOL.txFee).toBeCloseTo(0.00001, 9);
+	});
+
+	it('totals 0.003409 SOL, not the pre-cut 0.0091', () => {
+		expect(FIXED_LAUNCH_TOTAL_SOL).toBeCloseTo(0.003409, 9);
+	});
+});
+
 describe('estimateLaunchCost', () => {
 	it('quotes rent and fees alone when there is no dev buy', () => {
 		const c = estimateLaunchCost({ quote_currency: 'sol', sol_buy_in: 0 });
@@ -130,11 +157,21 @@ describe('estimateLaunchCost', () => {
 		expect(c.dev_buy_sol).toBe(0);
 	});
 
-	it('adds the dev buy and its protocol fee on a SOL-paired coin', () => {
+	it('adds the dev buy, its protocol fee and the creator token account on a SOL-paired coin', () => {
 		const c = estimateLaunchCost({ quote_currency: 'sol', sol_buy_in: 1 });
 		expect(c.dev_buy_sol).toBe(1);
 		expect(c.protocol_fee_sol).toBeCloseTo(0.01, 9);
-		expect(c.total_sol).toBeCloseTo(FIXED_LAUNCH_TOTAL_SOL + 1.01, 9);
+		// The dev buy lands in a new 170-byte Token-2022 account: 767,350 lamports.
+		expect(c.creator_token_account_rent_sol).toBeCloseTo(0.00076735, 9);
+		expect(c.total_sol).toBeCloseTo(FIXED_LAUNCH_TOTAL_SOL + 1.01 + 0.00076735, 9);
+	});
+
+	it('adds the mayhem state account and its token account on a mayhem coin', () => {
+		const c = estimateLaunchCost({ quote_currency: 'sol', sol_buy_in: 0, coin_type: 'mayhem' });
+		// (106 + 128) x 2,575 + (170 + 128) x 2,575 = 602,550 + 767,350.
+		expect(c.mayhem_accounts_rent_sol).toBeCloseTo(0.0013699, 9);
+		expect(c.total_sol).toBeCloseTo(FIXED_LAUNCH_TOTAL_SOL + 0.0013699, 9);
+		expect(estimateLaunchCost({ coin_type: 'regular' }).mayhem_accounts_rent_sol).toBe(0);
 	});
 
 	it('keeps a USDC dev buy off the SOL total', () => {
@@ -143,7 +180,8 @@ describe('estimateLaunchCost', () => {
 		const c = estimateLaunchCost({ quote_currency: 'usdc', usdc_buy_in: 100 });
 		expect(c.dev_buy_usdc).toBe(100);
 		expect(c.dev_buy_sol).toBe(0);
-		expect(c.total_sol).toBeCloseTo(FIXED_LAUNCH_TOTAL_SOL, 9);
+		// The coin still lands in a new token account, whose rent is paid in SOL.
+		expect(c.total_sol).toBeCloseTo(FIXED_LAUNCH_TOTAL_SOL + 0.00076735, 9);
 	});
 });
 

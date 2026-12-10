@@ -39,7 +39,7 @@ import { findLaunchPair, earningsProjection } from './pump-launch-pairs.js';
 import { getPumpSdk, solanaPubkey, verifySignature, getConnection } from './pump.js';
 import { WSOL_MINT, walletQuoteDeltaAtomics } from './pump-quote.js';
 import { pumpLaunchFeeBps, pumpFeeAtomics, pumpFeeRecipient, buildPlatformFeeInstructions } from './pump-platform-fee.js';
-import { FIXED_LAUNCH_COST_SOL } from './agent-token-plan.js';
+import { CREATOR_TOKEN_ACCOUNT_RENT_SOL, FIXED_LAUNCH_COST_SOL } from './agent-token-plan.js';
 import { getOrCreateAgentSolanaWallet, getSolanaAddressBalances } from './agent-wallet.js';
 import { createApprovalRequest } from './approvals.js';
 import { solPriceUsd } from './sol-price.js';
@@ -148,10 +148,9 @@ export async function buildLaunchQuote({ pair, network, initialBuy, creatorFee }
 		const atomics = BigInt(Math.round(sol * LAMPORTS));
 		lines.push({ id, label, asset: 'SOL', amount: ui(atomics, 9), atomics: atomics.toString(), payee: 'pump.fun program (rent)', included: false, note });
 	};
-	solLine('mint_rent', 'Mint account rent', FIXED_LAUNCH_COST_SOL.mintRent, 'Refundable only if the account closes; it does not.');
+	solLine('mint_rent', 'Mint account rent', FIXED_LAUNCH_COST_SOL.mintRent, 'The Token-2022 mint also stores the coin name, symbol and image link. Quoted at the longest name and link allowed, so the real figure is at or below this.');
 	solLine('bonding_curve_rent', 'Bonding curve rent', FIXED_LAUNCH_COST_SOL.bondingCurveRent, 'Held by the curve account for its lifetime.');
-	solLine('metadata_rent', 'Metadata account rent', FIXED_LAUNCH_COST_SOL.metadataRent, 'Stores the coin name, symbol and image link on-chain.');
-	lines[lines.length - 1].payee = 'Metaplex token metadata (rent)';
+	solLine('bonding_curve_token_account_rent', 'Bonding curve token account rent', FIXED_LAUNCH_COST_SOL.bondingCurveTokenAccountRent, 'Holds the coins the curve sells.');
 	lines.push({
 		id: 'network_fee',
 		label: 'Network fee',
@@ -160,9 +159,11 @@ export async function buildLaunchQuote({ pair, network, initialBuy, creatorFee }
 		atomics: String(Math.round(FIXED_LAUNCH_COST_SOL.txFee * LAMPORTS)),
 		payee: 'Solana validators',
 		included: false,
-		note: 'Base signature fee. A priority fee is added at send time from live fee markets and is bounded by the compute budget.',
+		note: 'Base fee for two signatures: yours and the new mint\'s. A priority fee is added at send time from live fee markets and is bounded by the compute budget.',
 	});
 	if (buy > 0n) {
+		solLine('creator_token_account_rent', 'Your token account rent', CREATOR_TOKEN_ACCOUNT_RENT_SOL, 'Holds the coins your opening buy receives. Yours: closing it once empty returns the rent.');
+		lines[lines.length - 1].payee = 'Your token account (rent)';
 		lines.push({ id: 'initial_buy', label: `Initial buy`, asset: pair.symbol, amount: ui(buy, dec), atomics: buy.toString(), payee: 'Your coin\'s bonding curve', included: false, note: 'Your opening position. The fee lines below come out of this amount.' });
 		if (pair.fees) {
 			const protocol = bpsOf(buy, pair.fees.protocol_bps);

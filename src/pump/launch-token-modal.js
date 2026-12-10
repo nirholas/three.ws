@@ -671,6 +671,8 @@ export class LaunchTokenModal {
 				rows.push(['Dev buy', this._solFmtWithUsd(data.initial_buy.sol)]);
 				if (data.initial_buy.protocol_fee_sol > 0)
 					rows.push(['Protocol fee (~1%)', this._solFmtWithUsd(data.initial_buy.protocol_fee_sol)]);
+				if (data.creator_token_account_rent_sol > 0)
+					rows.push(['Your token account rent', this._solFmtWithUsd(data.creator_token_account_rent_sol)]);
 				if (data.initial_buy.tokens_out) {
 					const n = Number(data.initial_buy.tokens_out).toLocaleString();
 					rows.push([`Tokens you receive`, `${n} ${this._d.symbol}`]);

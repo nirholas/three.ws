@@ -45,6 +45,7 @@ import {
 	planReadiness,
 	estimateLaunchCost,
 	normalizePlanInput,
+	CREATOR_TOKEN_ACCOUNT_RENT_SOL,
 	FIXED_LAUNCH_COST_SOL,
 	FIXED_LAUNCH_TOTAL_SOL,
 	PLAN_LIMITS,
@@ -942,10 +943,10 @@ const launchQuoteSchema = z.object({
 	cluster: z.enum(['mainnet', 'devnet']).default('mainnet'),
 });
 
-// Conservative upper bounds, in SOL. These live in api/_lib/agent-token-plan.js
-// so this quote and the cost estimate a saved plan reports are the same numbers:
-// an owner who reads "0.0091 SOL" on the plan card must be quoted the same thing
-// at launch time.
+// Rent and fees of a create_v2 launch, in SOL, at the post-SIMD-0437 rent rate.
+// These live in api/_lib/agent-token-plan.js so this quote and the cost estimate
+// a saved plan reports are the same numbers: an owner who reads "0.0034 SOL" on
+// the plan card must be quoted the same thing at launch time.
 const FIXED_LAUNCH_COST = FIXED_LAUNCH_COST_SOL;
 const FIXED_LAUNCH_TOTAL = FIXED_LAUNCH_TOTAL_SOL;
 
@@ -994,13 +995,16 @@ async function handleLaunchQuote(req, res) {
 		}
 	}
 
-	const totalSol = FIXED_LAUNCH_TOTAL + q.initial_buy_sol + (buyEstimate?.protocol_fee_sol || 0);
+	// A dev buy lands in a new token account the creator pays rent for.
+	const creatorTokenAccountRentSol = q.initial_buy_sol > 0 ? CREATOR_TOKEN_ACCOUNT_RENT_SOL : 0;
+	const totalSol = FIXED_LAUNCH_TOTAL + q.initial_buy_sol + (buyEstimate?.protocol_fee_sol || 0) + creatorTokenAccountRentSol;
 
 	return json(res, 200, {
 		cluster: q.cluster,
 		fixed: FIXED_LAUNCH_COST,
 		fixed_total_sol: FIXED_LAUNCH_TOTAL,
 		initial_buy: buyEstimate,
+		creator_token_account_rent_sol: creatorTokenAccountRentSol,
 		total_sol: totalSol,
 	});
 }

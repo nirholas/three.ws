@@ -69,10 +69,12 @@ curl -X PUT https://three.ws/api/agents/tokens/plan \
     "mint": null,
     "readiness": { "ready": true, "blockers": [], "warnings": [] },
     "cost_estimate": {
-      "fixed_total_sol": 0.009105,
+      "fixed_total_sol": 0.003409,
       "dev_buy_sol": 0.5,
       "protocol_fee_sol": 0.005,
-      "total_sol": 0.514105,
+      "creator_token_account_rent_sol": 0.00076735,
+      "mayhem_accounts_rent_sol": 0,
+      "total_sol": 0.50917635,
       "dev_buy_usdc": 0
     }
   },
@@ -91,6 +93,7 @@ curl -X PUT https://three.ws/api/agents/tokens/plan \
 | `quote_currency` | `sol` or `usdc`. A USDC-paired curve lets a USDC-funded buyback swap natively. |
 | `buyback_bps` | Share of what the agent earns that buys its own coin back. Only meaningful on `coin_type: "agent"`; saved as 0 on the others, because the other types create no on-chain agent to enforce it. |
 | `sol_buy_in` / `usdc_buy_in` | The dev buy, denominated in the quote currency. The inactive one is stored as 0 so flipping the pairing can never spend a stale amount. |
+| `cost_estimate` | What the launch costs in SOL at current Solana rent (the 2026-12-09 SIMD-0437 rate). `fixed_total_sol` is the rent for the accounts a pump.fun create_v2 opens (the Token-2022 mint, which holds the coin metadata, priced at the longest name and link allowed; the bonding curve; the curve's token account) plus two signature fees. A dev buy adds its protocol fee and the rent for your new token account; a mayhem coin adds the mayhem accounts. `/api/agents/tokens/launch-quote` quotes the same numbers. |
 
 `status` is derived on every save: `ready` when the plan passes the readiness
 check, `draft` when it does not, `launched` once a coin minted from it.

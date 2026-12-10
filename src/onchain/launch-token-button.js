@@ -157,12 +157,14 @@ export class LaunchTokenButton {
 				);
 				if (!res.ok) throw new Error(`quote ${res.status}`);
 				const q = await res.json();
-				const fixed = q.fixed_total_sol.toFixed(5);
+				// Everything that is not the buy itself: rent, network fees, the
+				// protocol fee and the rent for the token account the buy lands in.
+				const fixed = (q.total_sol - sol).toFixed(5);
 				const total = q.total_sol.toFixed(5);
 				const tokensOut = q.initial_buy?.tokens_out
 					? ` &middot; ~${Number(q.initial_buy.tokens_out).toLocaleString()} tokens`
 					: '';
-				quoteEl.innerHTML = `Estimated cost: <strong>${total} SOL</strong> (launch fees ${fixed} + buy ${sol})${tokensOut}`;
+				quoteEl.innerHTML = `Estimated cost: <strong>${total} SOL</strong> (launch rent and fees ${fixed} + buy ${sol})${tokensOut}`;
 			} catch {
 				quoteEl.textContent = 'Cost estimate unavailable.';
 			}

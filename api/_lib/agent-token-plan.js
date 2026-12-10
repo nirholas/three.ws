@@ -21,6 +21,7 @@
 
 import { sql } from './db.js';
 import { recordFunnelStep } from './launch-funnel.js';
+import { rentLamports, TOKEN_2022_ACCOUNT_SPACE } from './solana/rent.js';
 
 /** Hard bounds, mirrored by the zod schema on the API and by the SQL checks. */
 export const PLAN_LIMITS = {
@@ -37,23 +38,52 @@ export const COIN_TYPES = ['regular', 'mayhem', 'agent'];
 export const QUOTE_CURRENCIES = ['sol', 'usdc'];
 export const NETWORKS = ['mainnet', 'devnet'];
 
-// Conservative upper bounds for a pump.fun create, in SOL. These are the rents
-// and fees the launch transaction pays regardless of any dev buy: they are the
-// same numbers the /api/agents/tokens/launch-quote endpoint quotes, exported
-// from here so the quote and the plan can never disagree about what a launch
-// costs.
-export const FIXED_LAUNCH_COST_SOL = {
-	mintRent: 0.00146,
-	bondingCurveRent: 0.00203,
-	metadataRent: 0.00561,
-	txFee: 0.000005,
-};
+// What a pump.fun create_v2 transaction pays regardless of any dev buy, in SOL.
+// These are the same numbers the /api/agents/tokens/launch-quote endpoint
+// quotes, exported from here so the quote and the plan can never disagree about
+// what a launch costs.
+//
+// Accounts measured from real create_v2 launches on mainnet on 2026-12-10:
+//   - the Token-2022 mint, which carries its own metadata (MetadataPointer +
+//     TokenMetadata extensions): 318 bytes plus the name, symbol and URI. Priced
+//     at the longest name (32) and symbol (10) the plan allows and a 200-byte
+//     URI, so the quote is an upper bound (a typical mint is 400-411 bytes).
+//   - the 206-byte bonding curve.
+//   - the curve's 170-byte Token-2022 token account.
+// create_v2 makes no Metaplex metadata account. Rent is the pinned post-SIMD-0437
+// rate (api/_lib/solana/rent.js). Two signatures pay the base fee: the payer and
+// the new mint keypair.
+const MAX_METADATA_URI_BYTES = 200;
+export const PUMP_CREATE_V2_SPACE = Object.freeze({
+	mint: 318 + PLAN_LIMITS.nameMax + PLAN_LIMITS.symbolMax + MAX_METADATA_URI_BYTES,
+	bondingCurve: 206,
+	tokenAccount: TOKEN_2022_ACCOUNT_SPACE,
+	mayhemState: 106,
+});
+const BASE_FEE_LAMPORTS_PER_SIGNATURE = 5_000;
+const sol = (lamports) => lamports / 1e9;
 
-export const FIXED_LAUNCH_TOTAL_SOL =
-	FIXED_LAUNCH_COST_SOL.mintRent +
-	FIXED_LAUNCH_COST_SOL.bondingCurveRent +
-	FIXED_LAUNCH_COST_SOL.metadataRent +
-	FIXED_LAUNCH_COST_SOL.txFee;
+export const FIXED_LAUNCH_COST_SOL = Object.freeze({
+	mintRent: sol(rentLamports(PUMP_CREATE_V2_SPACE.mint)),
+	bondingCurveRent: sol(rentLamports(PUMP_CREATE_V2_SPACE.bondingCurve)),
+	bondingCurveTokenAccountRent: sol(rentLamports(PUMP_CREATE_V2_SPACE.tokenAccount)),
+	txFee: sol(2 * BASE_FEE_LAMPORTS_PER_SIGNATURE),
+});
+
+export const FIXED_LAUNCH_TOTAL_SOL = sol(
+	rentLamports(PUMP_CREATE_V2_SPACE.mint) +
+		rentLamports(PUMP_CREATE_V2_SPACE.bondingCurve) +
+		rentLamports(PUMP_CREATE_V2_SPACE.tokenAccount) +
+		2 * BASE_FEE_LAMPORTS_PER_SIGNATURE,
+);
+
+// A dev buy lands the coin in a new Token-2022 account the creator pays for.
+export const CREATOR_TOKEN_ACCOUNT_RENT_SOL = sol(rentLamports(PUMP_CREATE_V2_SPACE.tokenAccount));
+
+// A mayhem-mode create also opens the mayhem state account and its token account.
+export const MAYHEM_ACCOUNTS_RENT_SOL = sol(
+	rentLamports(PUMP_CREATE_V2_SPACE.mayhemState) + rentLamports(PUMP_CREATE_V2_SPACE.tokenAccount),
+);
 
 // pump.fun takes ~1% of an initial buy as protocol fee.
 const PROTOCOL_FEE_RATE = 0.01;
@@ -185,7 +215,8 @@ export function planReadiness(plan = {}) {
  * @param {object} plan A normalized plan (or a stored row).
  * @returns {{
  *   fixed: typeof FIXED_LAUNCH_COST_SOL, fixed_total_sol: number,
- *   dev_buy_sol: number, protocol_fee_sol: number, total_sol: number,
+ *   dev_buy_sol: number, protocol_fee_sol: number,
+ *   creator_token_account_rent_sol: number, mayhem_accounts_rent_sol: number, total_sol: number,
  *   dev_buy_usdc: number, quote_currency: string
  * }}
  */
@@ -194,13 +225,17 @@ export function estimateLaunchCost(plan = {}) {
 	const devBuySol = quoteCurrency === 'sol' ? Math.max(0, num(plan.sol_buy_in)) : 0;
 	const devBuyUsdc = quoteCurrency === 'usdc' ? Math.max(0, num(plan.usdc_buy_in)) : 0;
 	const protocolFeeSol = devBuySol * PROTOCOL_FEE_RATE;
+	const creatorTokenAccountRentSol = devBuySol > 0 || devBuyUsdc > 0 ? CREATOR_TOKEN_ACCOUNT_RENT_SOL : 0;
+	const mayhemAccountsRentSol = plan.coin_type === 'mayhem' ? MAYHEM_ACCOUNTS_RENT_SOL : 0;
 
 	return {
 		fixed: { ...FIXED_LAUNCH_COST_SOL },
 		fixed_total_sol: FIXED_LAUNCH_TOTAL_SOL,
 		dev_buy_sol: devBuySol,
 		protocol_fee_sol: protocolFeeSol,
-		total_sol: FIXED_LAUNCH_TOTAL_SOL + devBuySol + protocolFeeSol,
+		creator_token_account_rent_sol: creatorTokenAccountRentSol,
+		mayhem_accounts_rent_sol: mayhemAccountsRentSol,
+		total_sol: FIXED_LAUNCH_TOTAL_SOL + devBuySol + protocolFeeSol + creatorTokenAccountRentSol + mayhemAccountsRentSol,
 		dev_buy_usdc: devBuyUsdc,
 		quote_currency: quoteCurrency,
 	};
