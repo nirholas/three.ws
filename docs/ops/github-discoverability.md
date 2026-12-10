@@ -100,6 +100,61 @@ and `three-ws-viewer-presets`/`viewer-presets`. To keep the other name, change t
 | 3 | [three-ws-walk-sdk](https://github.com/nirholas/three-ws-walk-sdk) | Description and homepage now point to [3d-avatar-companion](https://github.com/nirholas/3d-avatar-companion); Wiki and Projects off; listed for retirement | A duplicate of `walk-sdk`'s real mirror (see Duplicate repos above), so it gets no full pass. 3d-avatar-companion gets it when its star count comes up. License conflict for the owner: every LICENSE copy (monorepo, both repos, the npm tarball) says all rights reserved; `walk-sdk/package.json` and the npm metadata say Apache-2.0; the duplicate's package.json says UNLICENSED |
 | 3 | [agenc](https://github.com/nirholas/agenc) | Rewrote the description; topics 8 to 18; private vulnerability reporting on (Wiki and Projects were already off). README rewritten: definition sentence, correct Node range, the real task states, full error table, 10-question FAQ. Re-rendered the GitHub Pages site from it with heading ids (every in-page link was dead) and fixed its title, meta, Open Graph and JSON-LD; llms.txt, llms-full.txt, AGENTS.md (said Node 20) and CITATION.cff brought in line | Source is `packages/agenc/`. The pass found six bugs, each fixed test-first here: (1) the SDK, README and MCP tools named states the protocol does not have (Claimed, Expired); (2) the bridge sent no CORS header to other sites, so the SDK failed in any browser outside three.ws; (3) devnet task lists returned 500 because Alchemy's free tier refuses `getProgramAccounts` with a 400 the RPC rotation did not recognize; (4) mainnet `list-tasks` took 17 to 60 seconds because web3.js retried each 429 for about 7.5 s before rotating (now about 2 s); (5) the MCP tools derived PDAs under the old program `6UcJz...` while reading from the IDL's `HJsZ5...`, so get-task by id and get-agent by id could never find an account, and list-tasks returned no task PDA; (6) get-task answered 500 for the 2026-08-06 devnet tasks the platform's feed lists, which program `GN69CoBM...` wrote in an older layout (now 404). The API fixes need a deploy; `@three-ws/agenc` 0.1.3 (npm has 0.1.2), `@three-ws/solana-agent` (new `connectionConfig`) and `@three-ws/mcp-server` need npm releases. The recent-tasks feed still lists those older devnet tasks; the ledger stores no program id, so hiding them needs an ownership check or a cutoff, which is the owner's call. The repo was created by `scripts/publish-standalone.mjs` with a docs site and llms files, but `data/standalone-mirrors.json` assigns it to `sync-standalone-repos.mjs`, whose force-push would delete them: one exporter must own it |
 
+## Mirror README pass (2026-12-10)
+
+The package READMEs in this monorepo are the source of each public mirror's README, so the pass
+was done here: every README was read against its package's code, given a one-sentence definition
+and a code-checked FAQ, and corrected where it promised something the code does not do (wrong
+Node ranges, options the code ignores, tool counts, an account requirement that was missing).
+
+A mirror's README was then updated through the GitHub contents API (one ordinary commit, no force
+push) only when both of these held:
+
+1. The live README, minus the generated `three.ws:badges`, `three.ws:growth` and
+   `three.ws:ecosystem` blocks, equalled the monorepo README before the edit, so nobody had
+   hand-edited the mirror and it was not behind.
+2. The mirror's source matched the monorepo, or the difference was read and was internal only
+   (a version constant, a lint comment, a test file).
+
+The generated blocks were carried over from the live README byte for byte.
+
+**Updated (54):** activity-mcp, agent-glance, agent-payments-sdk, agent-runtime, agent-vitals,
+agentcore-payments-mcp, ai-tutor-mcp, alibaba-cloud-mcp, assistant-mcp, audio-mcp,
+avatar-agent-mcp, avatar-cli, avatar-schema, billing-mcp, brain-mcp, clash-mcp, concierge-mcp,
+copy-mcp, crypto-portfolio-mcp, crypto-signals-mcp, glb-quality-gate, herald-mcp, ibm-watsonx-mcp,
+ibm-x402-mcp, knock-mcp, kol-mcp, loom-mcp, mcp-policy, nft-marketplace-mcp, onchain-agent-wallets,
+oracle-model, provenance-mcp, push-notifications-mcp, sign-language, solana-vanity-mcp,
+spatial-mcp, three-token-mcp, three-ws-assistant, three-ws-guardian, three-ws-intel, three-ws-irl,
+three-ws-knock, three-ws-mocap, three-ws-pose, three-ws-react, three-ws-render,
+three-ws-reputation, three-ws-retarget, three-ws-see, three-ws-shipfeed, three-ws-witness,
+token-naming-mcp, tty-avatar, viewer-presets.
+
+**Not updated, and why:**
+
+- **x402-fetch.** The mirror and npm 1.0.4 lack the pinned-USDC check that
+  `packages/x402-fetch/src/parse-challenge.js` has here. In 1.0.4 the price is computed from the
+  decimals the server declares, so a hostile 402 can understate the price against
+  `maxPaymentUsd`. The README here describes the fixed behaviour, so the mirror keeps its old
+  README until 1.0.5 is released and the mirror is synced. This is the one security-relevant
+  release in the list.
+- **Eleven mirrors whose code is behind this monorepo or was edited by hand** keep their previous
+  README: 3d-agent-mcp, 3d-avatar-companion, 3D-AR-Studio, 3d-scene-mcp, alerts-mcp,
+  autopilot-mcp, image-analysis-mcp, intel-mcp, solana-sniper-mcp, x402-bridge, and the launchpad
+  MCP mirror. They need a full sync (`scripts/sync-standalone-repos.mjs`, owner step) first.
+- **Six package READMEs are edited but not committed**, because their new lines name a
+  third-party project and that needs the owner's approval under the commit gate.
+- **Mirrors that are a release behind.** The monorepo is one version ahead of npm and the mirrors
+  for most packages. Their READMEs are corrected here and reach the mirrors with the next sync.
+
+Rules that came out of this pass, for the next one:
+
+- Never replace a mirror README with the monorepo file as it is: the publish pipeline adds the
+  three generated blocks to the mirror copy, and a plain overwrite deletes them.
+- Check for source drift before describing behaviour on a mirror. A README that is true here can
+  be false for the code a reader of the mirror installs.
+- A changed line counts as an added line at commit time. Leave an existing line that names a
+  third-party project byte for byte and write the new sentence beside it.
+
 ## Research sources
 
 - Topics: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics
