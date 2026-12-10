@@ -1337,7 +1337,7 @@
 			"script": "scripts/check-deps.mjs",
 			"npm": "audit:deps",
 			"title": "Python worker dependencies",
-			"protects": "No pinned Python dependency in workers/, services/ or packages/ carries a known vulnerability in the OSV database.",
+			"protects": "No pinned Python dependency in workers/, services/ or packages/ carries an open vulnerability in the OSV database. An advisory with no published fix and no reachable code path is recorded with its reason in scripts/check-deps.accepted.json, tied to one exact version and advisory id.",
 			"why": "npm audit covers the JavaScript tree and nothing covered the other half of the platform. Twenty requirements files pin the runtime of every GPU and CPU worker, and a pinned version never gets a security bump unless somebody goes looking. The workers that decode caller-supplied images and meshes are exactly where an image-parsing overflow matters.",
 			"stages": [
 				"manual"

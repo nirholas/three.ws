@@ -11,7 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseRequirements, publicVersion } from '../scripts/check-deps.mjs';
+import { parseRequirements, publicVersion, splitAccepted, loadAccepted } from '../scripts/check-deps.mjs';
 
 describe('parseRequirements', () => {
 	it('reads a plain pin', () => {
@@ -134,5 +134,81 @@ describe('the real requirements files', () => {
 		expect(names).toContain('pillow');
 		expect(names).toContain('rembg');
 		expect(names).toContain('onnxruntime');
+	});
+});
+
+// An advisory with no published fix cannot be cleared by bumping a pin, and a
+// check that fails forever gets ignored. Acceptance must stay exact, or one
+// waiver would quietly cover the next advisory on the same package.
+describe('accepted advisories', () => {
+	const accepted = [
+		{ package: 'basicsr', version: '1.4.2', ids: ['GHSA-86w8-vhw6-q9qq'], reason: 'SLURM launcher never runs' },
+	];
+
+	it('waives a listed advisory on the exact pinned version, with its reason', () => {
+		const { open, waived } = splitAccepted('basicsr@1.4.2', [{ id: 'GHSA-86w8-vhw6-q9qq' }], accepted);
+		expect(open).toEqual([]);
+		expect(waived).toEqual([{ id: 'GHSA-86w8-vhw6-q9qq', reason: 'SLURM launcher never runs' }]);
+	});
+
+	it('keeps a new advisory on an accepted package open', () => {
+		const { open, waived } = splitAccepted(
+			'basicsr@1.4.2',
+			[{ id: 'GHSA-86w8-vhw6-q9qq' }, { id: 'GHSA-new0-new0-new0' }],
+			accepted,
+		);
+		expect(open).toEqual([{ id: 'GHSA-new0-new0-new0' }]);
+		expect(waived).toHaveLength(1);
+	});
+
+	it('does not carry a waiver over to a different version of the package', () => {
+		const { open, waived } = splitAccepted('basicsr@1.4.3', [{ id: 'GHSA-86w8-vhw6-q9qq' }], accepted);
+		expect(open).toEqual([{ id: 'GHSA-86w8-vhw6-q9qq' }]);
+		expect(waived).toEqual([]);
+	});
+
+	it('does not waive the same advisory id on another package', () => {
+		const { open } = splitAccepted('realesrgan@1.4.2', [{ id: 'GHSA-86w8-vhw6-q9qq' }], accepted);
+		expect(open).toHaveLength(1);
+	});
+
+	it('matches the package name without regard to case', () => {
+		const { open } = splitAccepted('BasicSR@1.4.2', [{ id: 'GHSA-86w8-vhw6-q9qq' }], accepted);
+		expect(open).toEqual([]);
+	});
+
+	it('treats a missing accepted file as nothing accepted', () => {
+		expect(loadAccepted(join('/nonexistent', 'check-deps.accepted.json'))).toEqual([]);
+	});
+
+	it('ships an accepted list where every entry is exact and says why', () => {
+		const entries = loadAccepted();
+		for (const entry of entries) {
+			expect(entry.package, 'package').toBeTruthy();
+			expect(entry.version, `${entry.package} version`).toMatch(/^[0-9]/);
+			expect(entry.ids?.length, `${entry.package} ids`).toBeGreaterThan(0);
+			expect(entry.reason?.length, `${entry.package} reason`).toBeGreaterThan(40);
+			expect(entry.reviewed, `${entry.package} reviewed`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		}
+	});
+
+	it('only accepts versions that are still pinned somewhere, so stale waivers get removed', () => {
+		const pins = new Set();
+		for (const dir of ['workers', 'services', 'packages']) {
+			if (!existsSync(dir)) continue;
+			for (const entry of readdirSync(dir)) {
+				const child = join(dir, entry);
+				if (!statSync(child).isDirectory()) continue;
+				for (const file of readdirSync(child)) {
+					if (!/^requirements.*\.txt$/.test(file)) continue;
+					for (const p of parseRequirements(readFileSync(join(child, file), 'utf8')).pinned) {
+						pins.add(`${p.name.toLowerCase()}@${p.version}`);
+					}
+				}
+			}
+		}
+		for (const entry of loadAccepted()) {
+			expect(pins.has(`${entry.package.toLowerCase()}@${entry.version}`), `${entry.package}@${entry.version} is no longer pinned`).toBe(true);
+		}
 	});
 });

@@ -1,0 +1,12 @@
+{
+	"$comment": "Advisories scripts/check-deps.mjs has reviewed and cannot fix by bumping a pin. Each entry is tied to one exact package version and a list of advisory ids: a new pin, or an advisory id not listed here, fails the check again. Add an entry only when no fixed version is published and the vulnerable code path is not reachable in the worker; say why in `reason`.",
+	"accepted": [
+		{
+			"package": "basicsr",
+			"version": "1.4.2",
+			"ids": ["GHSA-86w8-vhw6-q9qq", "PYSEC-2026-1215"],
+			"reason": "Shell injection through SLURM_NODELIST in the distributed-training init. 1.4.2 is the newest release and no fix is published. The Hunyuan3D 2.1 paint pass only imports the RRDBNet arch for RealESRGAN inference and never runs the SLURM launcher.",
+			"reviewed": "2026-12-10"
+		}
+	]
+}

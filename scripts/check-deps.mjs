@@ -32,6 +32,9 @@
  *   node scripts/check-deps.mjs --advisory   # always exit 0
  *   node scripts/check-deps.mjs --unpinned   # also list what cannot be scanned
  *
+ * Advisories with no published fix and no reachable code path are recorded, with
+ * the reason, in scripts/check-deps.accepted.json and stop failing the check.
+ *
  * Needs network. Deliberately NOT wired into `npm run gate` or the deploy path:
  * a build must not fail because api.osv.dev is having a bad afternoon.
  */
@@ -180,6 +183,47 @@ function fixedVersions(vuln) {
 	return [...out];
 }
 
+// ── Accepted advisories ──────────────────────────────────────────────────────
+//
+// Some advisories cannot be fixed by bumping a pin: no fixed version exists and
+// the vulnerable path is not reachable in the worker. Failing forever on those
+// trains everyone to ignore the check, so they are recorded with a reason in
+// check-deps.accepted.json. Acceptance is exact: one package version and a list
+// of advisory ids. A new pin or a newly published advisory fails again.
+
+const ACCEPTED_FILE = join(root, 'scripts', 'check-deps.accepted.json');
+
+/** Read the accepted list; a missing file means nothing is accepted. */
+export function loadAccepted(file = ACCEPTED_FILE) {
+	if (!existsSync(file)) return [];
+	const parsed = JSON.parse(readFileSync(file, 'utf8'));
+	return Array.isArray(parsed.accepted) ? parsed.accepted : [];
+}
+
+/**
+ * Split one package's live advisories into those still open and those accepted.
+ * @param {string} key  "name@version" as pinned
+ * @param {Array<{id: string}>} vulns
+ * @param {Array<{package: string, version: string, ids: string[], reason: string}>} accepted
+ */
+export function splitAccepted(key, vulns, accepted) {
+	const at = key.lastIndexOf('@');
+	const name = key.slice(0, at).toLowerCase();
+	const version = key.slice(at + 1);
+	const reasons = new Map();
+	for (const entry of accepted) {
+		if (String(entry.package).toLowerCase() !== name || entry.version !== version) continue;
+		for (const id of entry.ids || []) reasons.set(id, entry.reason || '');
+	}
+	const open = [];
+	const waived = [];
+	for (const v of vulns) {
+		if (reasons.has(v.id)) waived.push({ ...v, reason: reasons.get(v.id) });
+		else open.push(v);
+	}
+	return { open, waived };
+}
+
 // ── Report ───────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -221,19 +265,27 @@ async function main() {
 	const allIds = [...new Set([...hits.values()].flat())];
 	const described = await describeVulns(allIds);
 
+	const accepted = loadAccepted();
 	let findings = 0;
+	let waivedCount = 0;
 	for (const [key, ids] of [...hits.entries()].sort()) {
 		const live = ids.map((id) => described.get(id)).filter((v) => v && !v.withdrawn);
 		if (!live.length) continue;
-		findings += live.length;
+		const { open, waived } = splitAccepted(key, live, accepted);
+		findings += open.length;
+		waivedCount += waived.length;
 		const where = [...byPackage.get(key)].join(', ');
 		console.log(`${key}`);
 		console.log(`  in: ${where}`);
-		for (const v of live) {
+		for (const v of open) {
 			const sev = v.severity ? ` [${v.severity}]` : '';
 			const fix = v.fixed.length ? `  fixed in ${v.fixed.join(', ')}` : '  no fixed version published';
 			console.log(`  ${v.id}${sev}  ${v.summary}`);
 			console.log(`   ${fix}`);
+		}
+		for (const v of waived) {
+			console.log(`  ${v.id}  accepted (scripts/check-deps.accepted.json)`);
+			console.log(`     ${v.reason}`);
 		}
 		console.log('');
 	}
@@ -251,11 +303,13 @@ async function main() {
 	}
 
 	if (!findings) {
-		console.log(`check-deps: no known vulnerabilities in ${packages.length} pinned package(s).`);
+		const note = waivedCount ? ` (${waivedCount} accepted with a recorded reason)` : '';
+		console.log(`check-deps: no open vulnerabilities in ${packages.length} pinned package(s)${note}.`);
 		return 0;
 	}
-	console.log(`check-deps: ${findings} advisory/advisories across ${hits.size} package version(s).`);
-	console.log('Bump the pin in the requirements file, then rebuild that worker image.');
+	console.log(`check-deps: ${findings} open advisory/advisories across ${hits.size} package version(s).`);
+	console.log('Bump the pin in the requirements file, then rebuild that worker image. If no fixed');
+	console.log('version exists and the code path is unreachable, record it in scripts/check-deps.accepted.json.');
 	return ADVISORY ? 0 : 1;
 }
 
