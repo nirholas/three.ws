@@ -223,7 +223,7 @@ evaluated against the same numbers. Policy is pure and tested:
 
 | Code | What it means | Fix |
 | --- | --- | --- |
-| `wallet_dry` | Balance is under `MIN_OPERATIONAL_WALLET_SOL` (0.012), so the arm cannot even pay for the firewall's simulated round-trip, let alone the buy. | Fund the wallet. |
+| `wallet_dry` | Balance is under `MIN_OPERATIONAL_WALLET_SOL` (0.0095 since the SIMD-0437 rent cut; it was 0.012), so the arm cannot even pay for the firewall's simulated round-trip, let alone the buy. | Fund the wallet. |
 | `mcap_band_unreachable` | The arm uses a create-event trigger (`new_mint`) with a market-cap floor above what a launch is worth at creation. Sampled live: 40 of 40 fresh pump.fun mints priced $0.1k–$5.8k, median $2.1k, so a $10k floor can never clear. | Move to `intel_confirmed` / `oracle_crossing`, which score a coin *after* it has traded into the band, or lower the floor. |
 | `mcap_band_tight` | Floor is above the typical launch price but under $5k: reachable, but only for the small minority of launches that open unusually high. Non-blocking. | Widen the band or accept the low fill rate. |
 | `strict_model_offline` | A `llm_strict_model` arm whose named model answered none of its recent verdicts: the failover chain answered for it, and a strict arm refuses to trade on a fallback's judgment. | Restore that model's route (provider key/credits). The worker also pages the ops channel hourly per model. |

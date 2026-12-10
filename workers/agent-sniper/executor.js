@@ -902,9 +902,9 @@ export async function executeSell({ cfg, position, reason, fraction = 1, recover
 			);
 			notifySell({ agentName: position.agent_name || position.agent_id, symbol: position.symbol, mint: position.mint, pnlSol, pnlPct, exitReason: reason, mode: cfg.mode, sig, chatId: position.telegram_chat_id || null });
 			// A full exit leaves the coin's token account empty; close it so its rent
-			// (~0.0015-0.002 SOL, as much as a whole small position) returns to the
-			// wallet. Separate tx, not awaited: the exit is already booked and a failed
-			// close must never hold the agent lock or touch the sell.
+			// (~0.00077 SOL since SIMD-0437, still a real slice of a small position)
+			// returns to the wallet. Separate tx, not awaited: the exit is already
+			// booked and a failed close must never hold the agent lock or touch the sell.
 			if (cfg.mode === 'live' && !retainsMoonbag) {
 				void reclaimMintRent({
 					ctx, keypair, mint: position.mint, tag,

@@ -161,7 +161,7 @@ function cmdPlan(flags) {
 	console.log(`  Funder:            ${keys.funder.address}`);
 	console.log(`  Per-trade size:    ${perTrade} SOL   (${lamports(perTrade)} lamports)`);
 	console.log(`  Daily budget/agent:${daily} SOL   (${Math.round(daily / perTrade)} snipes/day/agent max)`);
-	console.log(`  Fee headroom kept: ~0.012 SOL/wallet (engine guard) + ~0.002 SOL rent per open position\n`);
+	console.log(`  Fee headroom kept: 0.0095 SOL/wallet (engine guard) + ~0.00077 SOL rent per open position\n`);
 	console.log(`  Archetype spread:`);
 	for (const [k, v] of Object.entries(counts)) console.log(`    ${k.padEnd(10)} ${v} agents`);
 	const perAgent = flags.per ? Number(flags.per) : null;

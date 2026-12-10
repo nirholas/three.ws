@@ -22,7 +22,7 @@ vi.mock('../api/_lib/db.js', () => {
 import { parseAgentIds } from '../workers/agent-sniper/config.js';
 import { mayhemVerdict, mayhemGate } from '../workers/agent-sniper/mayhem-gate.js';
 import { marketCapBandReason, scoreMint } from '../workers/agent-sniper/scorer.js';
-import { checkDailyLoss } from '../api/_lib/agent-trade-guards.js';
+import { checkDailyLoss, PROBE_RESERVE_LAMPORTS } from '../api/_lib/agent-trade-guards.js';
 import { effectiveDailyLossLimitLamports } from '../workers/agent-sniper/strategy-store.js';
 import { criticalFirewallReason, classifyRoundTripRevert, probeQuoteLamports } from '../api/_lib/trade-firewall.js';
 import { withinMasterDailyCap, masterDailyOutflowSol } from '../api/_lib/launcher-funding.js';
@@ -156,11 +156,12 @@ describe('probeQuoteLamports (a honeypot traps any size — probe what the walle
 	// luna's exact production shape: 0.2 SOL configured, 0.0153 SOL in the wallet.
 	it('shrinks the probe to what a thin wallet can simulate', () => {
 		const probe = probeQuoteLamports(SOL(0.2), SOL(0.0153));
-		expect(probe).toBe(SOL(0.0153) - SOL(0.006));
+		expect(probe).toBe(SOL(0.0153) - PROBE_RESERVE_LAMPORTS);
 		expect(probe).toBeLessThan(SOL(0.2));
 	});
 	it('returns null when even a minimum probe is unaffordable', () => {
-		expect(probeQuoteLamports(SOL(0.2), SOL(0.006))).toBeNull();
+		expect(probeQuoteLamports(SOL(0.2), PROBE_RESERVE_LAMPORTS + SOL(0.001) - 1n)).toBeNull();
+		expect(probeQuoteLamports(SOL(0.2), PROBE_RESERVE_LAMPORTS + SOL(0.001))).toBe(SOL(0.001));
 		expect(probeQuoteLamports(SOL(0.2), 0n)).toBeNull();
 	});
 	it('never probes larger than the real entry', () => {

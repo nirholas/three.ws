@@ -5,8 +5,12 @@
 // so call sites read as `const x = check(...); if (x) return skip(x.reason)`.
 
 // Leave this much SOL in the wallet for fees + rent so a snipe can't drain the
-// account to a state where the very next sell can't pay its own fee. ~0.012 SOL.
-export const SOL_FEE_HEADROOM_LAMPORTS = 12_000_000n;
+// account to a state where the very next sell can't pay its own fee: both legs'
+// network and priority fees, an MEV tip, and the rent of the Token-2022 account
+// the buy opens, with room for a safety hook to simulate a round trip first.
+// 0.0095 SOL. It was 0.012 before SIMD-0437 (mainnet 2026-12-09) cut that
+// account's rent from 2,074,080 to 767,350 lamports.
+export const SOL_FEE_HEADROOM_LAMPORTS = 9_500_000n;
 
 /** @returns {{ reason: string }|null} */
 export function checkConcurrency(openCount, maxConcurrent) {

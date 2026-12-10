@@ -15,7 +15,11 @@ import {
 	resolveEntrySize,
 	ENTRY_HEADROOM_LAMPORTS,
 	MIN_OPERATIONAL_WALLET_SOL,
+	ATA_RENT_LAMPORTS,
+	PROBE_RESERVE_LAMPORTS,
+	SOL_FEE_HEADROOM_LAMPORTS,
 } from '../api/_lib/agent-trade-guards.js';
+import { rentLamports, TOKEN_2022_ACCOUNT_SPACE } from '../api/_lib/solana/rent.js';
 
 const MIN_TRADE = 10_000n; // SNIPER_MIN_TRADE_LAMPORTS default
 const OPERATIONAL = BigInt(Math.round(MIN_OPERATIONAL_WALLET_SOL * 1e9));
@@ -61,9 +65,10 @@ describe('resolveEntrySize', () => {
 	});
 
 	it('sits out below the operational floor even when the size itself fits', () => {
-		// The production case: a 0.002 SOL arm on a 0.00999 SOL wallet covers size +
-		// headroom, but cannot afford the firewall round-trip and CU simulation.
-		const got = resolveEntrySize(sol(0.00999497), sol(0.002), MIN_TRADE);
+		// The production shape: a 0.002 SOL arm on a wallet just under the floor
+		// covers size + headroom, but cannot afford the firewall round-trip and the
+		// CU simulation as well.
+		const got = resolveEntrySize(OPERATIONAL - 1n, sol(0.002), MIN_TRADE);
 		expect(got.skip).toBe('insufficient_sol');
 		expect(resolveEntrySize(OPERATIONAL, sol(0.002), MIN_TRADE).sizeLamports).toBe(sol(0.002));
 	});
@@ -81,5 +86,34 @@ describe('resolveEntrySize', () => {
 			if (got.skip) continue;
 			expect(got.sizeLamports + ENTRY_HEADROOM_LAMPORTS).toBeLessThanOrEqual(BigInt(balance));
 		}
+	});
+});
+
+// SIMD-0437 (mainnet 2026-12-09) cut the rent a buy's token account locks from
+// 2,074,080 to 767,350 lamports. The floors were hardcoded at the old rate, so a
+// sniper wallet holding 0.0105 SOL, enough for a full entry plus both safety
+// simulations at today's rent, sat out every candidate as "insufficient_sol".
+describe('trade floors at post-SIMD-0437 rent', () => {
+	it('reserves the rent of the Token-2022 account a pump.fun buy opens', () => {
+		expect(ATA_RENT_LAMPORTS).toBe(BigInt(rentLamports(TOKEN_2022_ACCOUNT_SPACE)));
+		expect(ATA_RENT_LAMPORTS).toBe(767_350n);
+		expect(ENTRY_HEADROOM_LAMPORTS).toBe(SOL_FEE_HEADROOM_LAMPORTS + ATA_RENT_LAMPORTS + 1_000_000n);
+	});
+
+	it('keeps the probe reserve at both legs of fees plus the token account rent', () => {
+		expect(PROBE_RESERVE_LAMPORTS).toBe(3_960_720n + ATA_RENT_LAMPORTS);
+	});
+
+	it('sets the operational floor to entry headroom + probe reserve, rounded up to 0.0001 SOL', () => {
+		const need = ENTRY_HEADROOM_LAMPORTS + PROBE_RESERVE_LAMPORTS;
+		expect(OPERATIONAL).toBeGreaterThanOrEqual(need);
+		expect(OPERATIONAL - need).toBeLessThan(100_000n);
+		expect(MIN_OPERATIONAL_WALLET_SOL).toBe(0.0095);
+	});
+
+	it('trades from a wallet that can afford one entry and both simulations at current rent', () => {
+		const got = resolveEntrySize(sol(0.0105), sol(0.001), MIN_TRADE);
+		expect(got.skip).toBeUndefined();
+		expect(got.sizeLamports).toBe(sol(0.001));
 	});
 });

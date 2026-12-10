@@ -1,7 +1,8 @@
 // agent-sniper: recover the rent a trade's token account locks up.
 //
-// Every buy opens an associated token account for the coin (~0.0015-0.002 SOL of
-// rent) and the sell path never closed it. Measured on 2026-10-01 across the 11
+// Every buy opens an associated token account for the coin (767,350 lamports of
+// rent for a 170-byte Token-2022 account since SIMD-0437 cut the rate on
+// 2026-12-09; about 0.002 SOL before) and the sell path never closed it. Measured on 2026-10-01 across the 11
 // sniper wallets: 1,377 token accounts holding 2.61 SOL of rent, 1,162 of them
 // already empty (2.20 SOL), against a realized trading loss of 0.54 SOL. At
 // 0.002 SOL per trade the unclosed rent alone needed a ~79% move to break even,

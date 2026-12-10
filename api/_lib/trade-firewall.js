@@ -22,7 +22,7 @@ import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web
 import { unpackMint, NATIVE_MINT } from '@solana/spl-token';
 import { sql } from './db.js';
 import { getPumpTradeClient, getAmmPoolState, getConnection } from './pump.js';
-import { checkPriceImpact } from './agent-trade-guards.js';
+import { checkPriceImpact, PROBE_RESERVE_LAMPORTS } from './agent-trade-guards.js';
 import { getSmartMoneyForMint } from './smart-money.js';
 
 const LINKAGE_BAND_ORDER = ['none', 'weak', 'moderate', 'strong', 'confirmed'];
@@ -219,7 +219,8 @@ const FUNDING_SHAPED_ERR = /insufficient (lamports|funds)|InsufficientFunds(ForF
 // underfunded arm produced 336 consecutive false honeypot verdicts on ordinary
 // bonding-curve launches. When the payer's balance is known, the probe shrinks to
 // fit it and the honeypot signal stays intact.
-const PROBE_RESERVE_LAMPORTS = 6_000_000n; // ~0.006 SOL: token ATA rent + fees, both legs
+// PROBE_RESERVE_LAMPORTS (fees for both legs + the token account rent) comes
+// from agent-trade-guards so the wallet floor and this reserve cannot disagree.
 const MIN_PROBE_LAMPORTS = 1_000_000n; // 0.001 SOL — under this the quote rounds to noise
 
 /**

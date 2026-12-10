@@ -395,8 +395,10 @@ overrides passed to `createSniper`/`loadConfig` always win.
 - **Daily budget + concurrency caps.** Per-agent `daily_budget_lamports` and
   `max_concurrent_positions` are enforced before any transaction is built
   (`checkDailyBudgetLamports`, `checkConcurrency`).
-- **SOL fee headroom.** `checkSolHeadroom` keeps ~0.012 SOL in the wallet so a
-  snipe can't drain the account below the cost of the very next sell's fee.
+- **SOL fee headroom.** `checkSolHeadroom` keeps 0.0095 SOL in the wallet (fees
+  for both legs, an MEV tip, and the token account's rent at the post-SIMD-0437
+  rate) so a snipe can't drain the account below the cost of the very next
+  sell's fee.
 - **Price-impact circuit breaker.** `max_price_impact_pct` (default 10) skips a
   buy whose quote impact is too high (`checkPriceImpact`; unset ⇒ no gate).
 - **Live-RPC refusal.** Live mode refuses to start on a public RPC — it requires

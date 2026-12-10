@@ -25,6 +25,7 @@
 // spend, so we never block the owner from sweeping their own funds out.
 
 import { PublicKey } from '@solana/web3.js';
+import { rentLamports, TOKEN_2022_ACCOUNT_SPACE } from './solana/rent.js';
 import { sql } from './db.js';
 import { runLocked } from './locked-sql.js';
 import { solUsdPrice } from './avatar-wallet.js';
@@ -73,27 +74,45 @@ const MAX_ALLOWLIST = 50;
 // agent-wallet trade endpoint import this rather than redefining it.
 export const SOL_FEE_HEADROOM_LAMPORTS = 3_000_000n; // ~0.003 SOL
 
-// Rent-exempt minimum of the SPL token account a buy opens. Not optional and not
-// recoverable until the position closes, so any floor that ignores it is wrong.
-export const ATA_RENT_LAMPORTS = 2_039_280n;
+// Rent-exempt minimum of the token account a buy opens. pump.fun coins are
+// Token-2022, whose associated accounts are 170 bytes (ImmutableOwner), the
+// larger of the two token account sizes, so this also covers a classic SPL
+// account. Not optional and not recoverable until the position closes, so any
+// floor that ignores it is wrong. Pinned to the post-SIMD-0437 rate (the cut
+// took it from 2,074,080 to 767,350); the x402 fee-audit cron alerts if the
+// chain ever charges more. Pinned, not read live: the economy reclaim (API) and
+// the sniper (worker) must agree on these floors to the lamport.
+export const ATA_RENT_LAMPORTS = BigInt(rentLamports(TOKEN_2022_ACCOUNT_SPACE));
 
 // What an entry costs BESIDES the buy itself: fee headroom + the token ATA's rent
 // + room for a priority fee and an MEV tip. A wallet holding only `size` cannot
 // actually buy `size`.
 export const ENTRY_HEADROOM_LAMPORTS = SOL_FEE_HEADROOM_LAMPORTS + ATA_RENT_LAMPORTS + 1_000_000n;
 
+// What the firewall's round-trip probe keeps back from the payer's balance
+// before sizing its simulated buy: the network and priority fees of both legs
+// plus the token account the simulated buy opens. Lives here, beside the other
+// floors, so the operational minimum below is derived from the same number the
+// firewall actually reserves.
+export const PROBE_RESERVE_LAMPORTS = 3_960_720n + ATA_RENT_LAMPORTS;
+
 // The least SOL an agent wallet can hold and still complete ONE trade end to end:
-// the entry overhead above, plus the firewall's round-trip probe reserve (it
-// simulates a real buy AND sell from this wallet), plus a minimum entry. Below
-// this a wallet looks funded and is operationally dead — every buy aborts at the
-// safety simulation it cannot afford to run.
+// the entry overhead above plus the firewall's round-trip probe reserve (it
+// simulates a real buy AND sell from this wallet), rounded up to 0.0001 SOL.
+// Below this a wallet looks funded and is operationally dead: every buy aborts
+// at the safety simulation it cannot afford to run.
 //
 // This is the number every system that MOVES SOL OUT of a trading wallet must
 // respect. It exists because two subsystems disagreed about it: the economy's
 // idle-capital reclaim kept `per_trade × 2` (as little as 0.004 SOL) while the
-// executor needed ~0.012 to place that same trade, so reclaim could strip an
-// enabled arm to a balance that could never buy anything.
-export const MIN_OPERATIONAL_WALLET_SOL = 0.012;
+// executor needed more to place that same trade, so reclaim could strip an
+// enabled arm to a balance that could never buy anything. Derived, never typed
+// in: it was 0.012 when rent was 6,960 lamports per byte and fell to 0.0095
+// when SIMD-0437 cut the rate to 2,575.
+const OPERATIONAL_STEP_LAMPORTS = 100_000n;
+const OPERATIONAL_LAMPORTS = ((ENTRY_HEADROOM_LAMPORTS + PROBE_RESERVE_LAMPORTS + OPERATIONAL_STEP_LAMPORTS - 1n)
+	/ OPERATIONAL_STEP_LAMPORTS) * OPERATIONAL_STEP_LAMPORTS;
+export const MIN_OPERATIONAL_WALLET_SOL = Number(OPERATIONAL_LAMPORTS) / 1e9;
 
 export const SPEND_LIMIT_DEFAULTS = Object.freeze({
 	daily_usd: null,
@@ -630,7 +649,7 @@ export function resolveEntrySize(walletLamports, wantLamports, minTradeLamports)
 	// under the floor through at full size: a 0.002 SOL arm on a 0.00999 SOL wallet
 	// read "funded" on /api/sniper/status while /api/sniper/experiments (and every
 	// real attempt) found it dry.
-	if (wallet < BigInt(Math.round(MIN_OPERATIONAL_WALLET_SOL * 1e9))) {
+	if (wallet < OPERATIONAL_LAMPORTS) {
 		return { skip: 'insufficient_sol' };
 	}
 	const headroom = checkSolHeadroom(wallet, want, ENTRY_HEADROOM_LAMPORTS);
