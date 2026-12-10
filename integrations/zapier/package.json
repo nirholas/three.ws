@@ -15,9 +15,14 @@
     "live": "ZAPIER_LIVE=1 node --test test/*.test.js"
   },
   "dependencies": {
-    "zapier-platform-core": "19.3.0"
+    "zapier-platform-core": "19.4.0"
   },
   "devDependencies": {
-    "zapier-platform-cli": "19.3.0"
+    "zapier-platform-cli": "19.4.0"
+  },
+  "overrides": {
+    "tmp": "^0.2.7",
+    "glob": "^14.0.9",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.12"
   }
 }
