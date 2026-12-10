@@ -39,7 +39,6 @@ import { SPONSOR_SOL_FLOOR_LAMPORTS } from '../self-facilitator.js';
 import { resolveQueuedJobs } from '../pipelines/forge-content.js';
 import { ensureVolumeSchema, upsertVolumeMetric } from '../pipelines/volume-shared.js';
 import {
-	ATA_RENT_LAMPORTS,
 	freshWorkersConfig,
 	planTickJobs,
 	fitJobsToBudget,
@@ -55,7 +54,7 @@ import {
 	claimReclaimable, dailySpentAtomic,
 } from './wallets.js';
 import {
-	rentExemptLamports, fundWallets, sweepWallet, readSolLamports, readUsdc, confirmSignature, usdcAtaOf,
+	rentExemptLamports, tokenAccountRentLamports, fundWallets, sweepWallet, readSolLamports, readUsdc, confirmSignature, usdcAtaOf,
 } from './chain.js';
 
 const log = logger('x402-fresh-workers');
@@ -274,9 +273,9 @@ export async function run(ctx = {}) {
 	}
 
 	// ── 3. Can the funders afford it without touching the sponsor floor? ──────
-	const rentExempt = await rentExemptLamports(conn);
+	const [rentExempt, ataRent] = await Promise.all([rentExemptLamports(conn), tokenAccountRentLamports(conn)]);
 	const solPerWallet = walletSolLamports({ rentExemptLamports: rentExempt, maxPayFeeLamports: cfg.maxPayFeeLamports });
-	const need = fundingRequirement({ jobs: fit.kept, priceOf: (j) => j.priceAtomic, solPerWalletLamports: solPerWallet, ataRentLamports: ATA_RENT_LAMPORTS });
+	const need = fundingRequirement({ jobs: fit.kept, priceOf: (j) => j.priceAtomic, solPerWalletLamports: solPerWallet, ataRentLamports: ataRent });
 	const [funderSol, treasuryUsdc] = await Promise.all([
 		readSolLamports(conn, funders.solFunder.publicKey),
 		readUsdc(conn, usdcAtaOf(funders.treasury.publicKey, mint)),

@@ -60,9 +60,16 @@ import { loadSeedKeypair, USDC_MINT, SIGNATURE_FEE_LAMPORTS, RING_CU_LIMIT, ring
 
 const log = logger('x402-fee-audit');
 
-// One-time ATA rent (lamports) reclaimed per closed account. Matches the
-// facilitator's ATA_RENT_LAMPORTS — the same rent the create locked up.
+// Pre-SIMD-0437 rent ceiling for one classic token account, reported in the
+// audit config. A close books the lamports the account actually held
+// (reclaimedRentLamports), since accounts opened after the cut hold less.
 export const ATA_RENT_LAMPORTS = 2_039_280;
+
+/** Lamports a close returned: the account's own balance as enumerated. */
+export function reclaimedRentLamports(acc) {
+	const n = Number(acc?.lamports);
+	return Number.isFinite(n) && n > 0 ? n : 0;
+}
 
 // The 1-signature self-pay floor. lamports-per-settlement above 1.5× this is a
 // fee-floor regression worth an alert.
@@ -229,7 +236,7 @@ async function readDailyTotals(sql) {
 // { owner, ownerKp, pubkey, amount, mint } rows — every USDC account each role
 // wallet owns, with its live balance. Best-effort per owner: an RPC hiccup on
 // one owner skips that owner, never the whole reclaim.
-async function enumerateRingUsdcAccounts(conn, mint, roleWallets) {
+export async function enumerateRingUsdcAccounts(conn, mint, roleWallets) {
 	const rows = [];
 	const mintPk = new PublicKey(mint);
 	for (const { role, kp } of roleWallets) {
@@ -244,6 +251,7 @@ async function enumerateRingUsdcAccounts(conn, mint, roleWallets) {
 					owner: kp.publicKey.toBase58(),
 					pubkey: pubkey.toBase58(),
 					amount,
+					lamports: Number(account?.lamports ?? 0),
 					mint,
 				});
 			}
@@ -398,7 +406,7 @@ export async function run(ctx = {}) {
 					const res = await closeEmptyAta(conn, acc);
 					if (res.ok) {
 						closedCount += 1;
-						reclaimedLamports += ATA_RENT_LAMPORTS;
+						reclaimedLamports += reclaimedRentLamports(acc);
 						closedSigs.push(res.signature);
 						log.info('ata_rent_reclaimed', {
 							run_id: runId, role: acc.role, ata: acc.pubkey, tx: res.signature,

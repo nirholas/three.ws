@@ -57,7 +57,9 @@ export function poolFundMaxPerRun() { return Math.max(1, num(process.env.X402_RI
  */
 export function funderReserveLamports() { return num(process.env.X402_SPONSOR_SOL_FLOOR_LAMPORTS, 20_000_000); }
 
-const ATA_RENT_LAMPORTS = 2_039_280;  // rent-exempt minimum for a new SPL token account
+// Pre-SIMD-0437 rent ceiling for a new SPL token account. The live figure is read
+// each run (754,475 on 2026-12-10); this is only the fallback when RPC fails.
+const ATA_RENT_LAMPORTS = 2_039_280;
 const TRANSFER_FEE_LAMPORTS = 5_000;  // one signature's base fee, budgeted per transfer
 
 const SOL_TRANSFERS_PER_TX = 14;   // System transfers batched per funding tx
@@ -277,9 +279,15 @@ export async function run(ctx = {}) {
 		const info = await conn.getAccountInfo(treasuryAta, 'confirmed');
 		treasuryUsdcAtomic = info ? tokenAmountFromAccountData(info.data) : 0n;
 	} catch { treasuryUsdcAtomic = 0n; }
+	let ataRentLamports = ATA_RENT_LAMPORTS;
+	try {
+		const live = Number(await conn.getMinimumBalanceForRentExemption(165));
+		if (Number.isFinite(live) && live > 0) ataRentLamports = live;
+	} catch { /* keep the ceiling */ }
 	const { solNeed, usdcNeed, skipped } = trimToFunderCapacity({
 		solNeed: planned.solNeed, usdcNeed: planned.usdcNeed, ataExists,
 		funderLamports, treasuryUsdcAtomic, reserveLamports: funderReserveLamports(),
+		ataRentLamports,
 	});
 	const usdcSweep = planned.usdcSweep;
 	if (skipped.sol || skipped.usdc) {
