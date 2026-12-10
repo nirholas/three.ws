@@ -14,7 +14,7 @@ Character counts treat every link as 23 characters, as X does. Every claim was c
 
 **Head (card attached)**
 
-> Our post-quantum migration, on the IBM Community: hybrid ML-KEM TLS at the edge, keys sealed in a hardware security module, and ML-DSA-87 required on every record the platform signs. Mapped to IBM's three waves, with a command to check each claim.
+> Our post-quantum field guide is up on the IBM Community: every 2026 government and big-tech deadline, IBM's three waves, the open tooling, and one live platform's migration with a command to check each claim. 98 sources linked.
 >
 > https://community.ibm.com/community/user/blogs/10058/2026/12/10/post-quantum-cryptography-in-production
 
@@ -42,9 +42,15 @@ Character counts treat every link as 23 characters, as X does. Every claim was c
 
 > The co-signature scheme, a verifier of about twenty lines and the pinned key list are all public: three.ws/docs/post-quantum
 
+**Reply 5: what is still classical**
+
+> What is still classical, listed plainly: GPU worker images on OpenSSL 3.0, a TLS 1.2 fallback, ML-KEM-768 rather than 1024, and an RSA certificate, like every public web certificate today.
+>
+> Each one is a row in our public inventory with its exit condition.
+
 ## Optional: quote IBM instead of a plain head
 
-Quote [IBM's post backing the NSA directive](https://x.com/IBM/status/2130707938721300873) ("The work to replace vulnerable cryptography must start now."), card attached, then use replies 1 to 4 under it.
+Quote [IBM's post backing the NSA directive](https://x.com/IBM/status/2130707938721300873) ("The work to replace vulnerable cryptography must start now."), card attached, then use replies 1 to 5 under it.
 
 > Agreed. Here is one migration done in the open, wave by wave against IBM's plan, with a command to check every claim and the list of what is still classical.
 >
@@ -85,6 +91,7 @@ Space these out from the thread and from each other. Each stands alone.
 | Chrome P-256 CA rule, 15 March 2027 | [CCADB announcement](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o) | Chrome 164, CA certificates only, "an interim step" |
 | Reply 2 command | Run against three.ws with OpenSSL 3.0.13 | Prints `rsaEncryption, 2048` (leaf), `rsaEncryption, 2048` (WR3), `rsaEncryption, 4096` (GTS Root R1); OpenSSL 3.0 and later print the `a:PKEY` lines |
 | Reply 3, signed records pass Canada's test | Verifier reason `pq_required` in [post-quantum.md](../post-quantum.md) | A platform-held record without a valid co-signature is rejected |
+| Reply 5, still classical | "What is still classical" in the IBM post and [crypto-inventory.md](../security/crypto-inventory.md) | GPU images on OpenSSL 3.0, TLS 1.2 kept, ML-KEM-768 at the edge, RSA-2048 leaf, all listed |
 | Reply 3, what is next | [crypto-inventory.md](../security/crypto-inventory.md) gap rows | TLS 1.2 fallback and OpenSSL 3.0 GPU images are both listed |
 | Follow-up 1, Apple default | [Apple support 122756](https://support.apple.com/en-us/122756) | "TLS-protected connections will automatically advertise support for hybrid, quantum-secure key exchange in TLS 1.3" |
 | Follow-up 2, Google's order | [Google, 25 March 2026](https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/) | Threat model adjusted to prioritise authentication; store-now-decrypt-later is a threat today |
