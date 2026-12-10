@@ -27,10 +27,10 @@
 			"note": "Checked tier prices and tier table against api/_lib/forge-tiers.js, the 5-entry 3D catalog, 32 MiB inspect cap, generate error shapes and Solana-only x402 forge; drift commits (A2A, AR counters, region and world limits) do not change the documented behavior."
 		},
 		"docs/3d-asset-pipeline.md": {
-			"commit": "4cf6b20f3",
+			"commit": "62accb5ce",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Clip loading now goes through parseClipJSON (userData tolerant) and retarget gate passes on overall or body coverage; updated both rows."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/3d-pipeline.md": {
 			"commit": "4cf6b20f3",
@@ -1644,6 +1644,12 @@
 			"by": "agent",
 			"note": "Finalizer grace, TTL, batch, concurrency, cron schedules, resume window and health thresholds match source; gcp.js and forge.js drift added unrelated lanes and tracing."
 		},
+		"docs/forge-input-security.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/forge-off.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -1661,6 +1667,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Limits (1000 chars, 12 photos, 50 prompts, 200 nodes, 600 links), templates, storage key and 760px breakpoint match source; the api/forge.js drift (territory, funnel, attribution) does not change the described node behavior."
+		},
+		"docs/forge.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/forged.md": {
 			"commit": "4cf6b20f3",
@@ -1687,10 +1699,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/generation-watch.md": {
-			"commit": "4cf6b20f3",
+			"commit": "62accb5ce",
 			"kind": "verified",
 			"by": "agent",
-			"note": "corner-stack.js commits only hide widgets behind the open nav drawer; polling clamp 4 to 10 s, 6 s retry, 40 minute stop and the free retry label match public/watch.html."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/genesis.md": {
 			"commit": "4cf6b20f3",
@@ -2440,6 +2452,12 @@
 			"by": "agent",
 			"note": "Export manifest (2 agents, 9 embeds, 3 tutorials, held-out examples), npm script, forge-embed-snippets vendoring, site.examples in pages.json and the LICENSE copy still match; model-viewer bumps do not affect the doc."
 		},
+		"docs/ops/forge-caches.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/forge-desktop-release.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2464,6 +2482,18 @@
 			"by": "agent",
 			"note": "Point-in-time A3 hand-off for the June 2026 forge multi-view migrations, already labelled historical."
 		},
+		"docs/ops/forge-storage-failover.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/ops/forge-walkthrough.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/gcp-credits.md": {
 			"commit": "5c826cca9",
 			"kind": "snapshot",
@@ -2476,10 +2506,10 @@
 			"note": "Checked npm scripts, log flags, nine deep probes, exit codes, KNOWN_SIGNATURES and linked files against scripts/gcp-logs.mjs and gcp-triage.mjs; drift commits only added classifiers."
 		},
 		"docs/ops/gcp-model-workers.md": {
-			"commit": "4cf6b20f3",
+			"commit": "62accb5ce",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Hunyuan3d cloudbuild default is now min 0 max 1; added the trellis liveness probe change (120s/90s/5) and the GET /api/forge?territory endpoint."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/gcp-production.md": {
 			"commit": "4cf6b20f3",
@@ -3362,6 +3392,12 @@
 			"by": "agent",
 			"note": "Rig stage still reads back via analyzeGlb in run-receipt-store.js, 2.5s write and 10s inspect budgets unchanged; rig-report.js drift is a grammar fix and gate/collision work that keeps the documented behavior."
 		},
+		"docs/scene-forge.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/scene-kit.md": {
 			"commit": "02616ba92",
 			"kind": "verified",
@@ -3782,6 +3818,12 @@
 			"by": "agent",
 			"note": "Added the retry and late-landing behavior (earlier attempt that confirmed is returned as late_confirm) from the 2026-11-05 execution-engine fix."
 		},
+		"docs/trellis2-lab.md": {
+			"commit": "62accb5ce",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/trenches.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -4125,10 +4167,10 @@
 			"note": "Drift is only vercel.json route additions (play lite, human tasks) unrelated to the onboarding flows; audit-ux-flows still resolves every cited route and file."
 		},
 		"docs/ux-flows/02-forge-text-to-3d.md": {
-			"commit": "9c9d80bcc",
+			"commit": "62accb5ce",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/03-3d-editing-viewer.md": {
 			"commit": "02616ba92",

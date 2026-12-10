@@ -32,6 +32,8 @@ The lab runs Microsoft Research's open [TRELLIS.2](https://github.com/microsoft/
 
 The sampler defaults are upstream's `pipeline.json` values. The API validates `sampler` in `api/_lib/forge-options.js` (only `steps` and `guidance_strength` per stage; anything else returns 422). The worker applies them in `workers/model-trellis2/request_policy.py`. The request builder (`src/lab-trellis2/params.js`) is unit tested against that same validator in `tests/lab-trellis2-params.test.js`.
 
+The same validator rejects a control the named lane cannot honor with a 422 naming the field (an unknown `tier` or `backend`, or a `tier` or `seed` on a lane that ignores it, per `api/_lib/forge-controls.js`). The `trellis2` lane honors both, which is why the lab can send `tier` and `seed`.
+
 The API caps `target_polycount` at 500,000. The 1M and 1.5M face budgets at 1024 and 1536 therefore apply only when the face budget is left at its default.
 
 ## Benchmark

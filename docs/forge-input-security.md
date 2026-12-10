@@ -19,7 +19,7 @@ Guarded before any worker or fetch (each runs the full hostile table in the test
 
 - `POST /api/forge` and `POST /api/gpt-forge`: `image_urls`, `image_url`, and the rig `glb_url`.
 - `POST /api/forge-rembg`, `forge-remesh`, `forge-segment`, `forge-stylize`, `forge-holopart`, `forge-gameready`, `forge-splat`, `forge-scene-objects` (`image_url` and `mask_urls`).
-- `POST /api/forge-nim`: the reference image and the artifact URL a NIM returns go through `fetchSafePublicUrl`; a caller-pointed NIM host goes through the pinned fetch.
+- `POST /api/forge-nim`: the reference image and the artifact URL a NIM returns go through `fetchSafePublicUrl`; a caller-pointed NIM host goes through the pinned fetch. The demo endpoints (`api/forge-nim.js`, `api/nim-forge.js`) also scrub the NIM address and bearer out of every response (`api/_lib/nim-demo.js`), name connection failures in fixed words, and refuse bytes that are not a glTF binary.
 - `POST /api/forge-upload` with `source_url`: the link importer in `api/_lib/forge-image-import.js`.
 - The vision precheck (`api/_lib/vision.js`): image fetch via `fetchSafePublicUrl`.
 
@@ -39,6 +39,8 @@ A presigned PUT cannot pin its own size or type (signing `Content-Length` breaks
 - a file over the 8 MB upload ceiling (413 `image_too_large`),
 - a file whose header claims more than 8192 pixels on a side (422 `invalid_image_dimensions`), which stops a small file that expands to gigapixels.
 
+When a job carries several photos, the refusal names the one at fault (`Photo 2 of 3: ...`); a single photo gets the bare message.
+
 If storage is down or the object is not there yet, the job still goes (the worker re-validates what it downloads); only a definite bad verdict refuses.
 
 ## Model files
@@ -47,7 +49,7 @@ If storage is down or the object is not there yet, the job still goes (the worke
 
 ## Open: worker DNS rebinding
 
-Workers fetch the address they are given using `workers/*/worker_security.py` (vendored byte-identical into 36 workers, checked by `npm run check:vendored`). It validates the DNS answer and then lets httpx resolve the name again to connect, so a host whose DNS answers public once and `127.0.0.1` the next time passes the check and is connected to. Workers only ever fetch `https://`, so an attacker needs an internal service that speaks TLS on the address.
+Workers fetch the address they are given using `workers/*/worker_security.py` (vendored byte-identical into 46 workers, checked by `npm run check:vendored`). It validates the DNS answer and then lets httpx resolve the name again to connect, so a host whose DNS answers public once and `127.0.0.1` the next time passes the check and is connected to. Workers only ever fetch `https://`, so an attacker needs an internal service that speaks TLS on the address.
 
 Reproduce: `python3 -I scripts/forge-worker-rebind-repro.py`. While the gap is open it prints `RESULT: fetched b'INTERNAL-SECRET'` and exits 1; once the worker pins the validated address it prints `blocked` and exits 0.
 

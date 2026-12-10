@@ -215,6 +215,7 @@ There is **no rig allowlist**. [src/glb-canonicalize.js](../src/glb-canonicalize
 | SMPL / SMPL-X (research, mocap) | `left_hip`, `left_knee`, `left_ankle`, `left_elbow`, `left_collar` |
 | Roblox R15 / R6 | `LowerTorso`, `UpperTorso`, `LeftUpperArm`, `Left Arm` |
 | Second Life / OpenSim | `mPelvis`, `mChest`, `mCollarLeft`, `mShoulderLeft`, `mKneeRight` |
+| Auto-Rig Pro (Blender) deform skeleton | `root.x` (pelvis, maps to `Hips`), `spine_01.x`, `neck.x`, `head.x`, `arm_stretch.l`, `thigh_stretch.r`, `toes_01.l`, `c_index1.l` |
 | Simple / generic rigs | `shoulderL`, `elbowL`, `wristL`, `hipL`, `kneeL`, `ankleL`, `chest` |
 | snake / kebab / lowercase | `left_arm`, `Left-Arm`, `leftarm` |
 
@@ -226,7 +227,7 @@ Vendor prefixes (`mixamorig:`, `CC_Base_`, `Bip01 `, `j_`, Maya namespaces) and 
 - **End effectors and leaf tips** (`HeadTop_End`, `LeftToe_End`, `LeftHandIndex4`) — the clip library drives no such bone.
 - **Metacarpals** (`Palm1.L`) — the canonical set has no metacarpal.
 - **MMD IK targets and twist bones** (`左足ＩＫ`, `左つま先ＩＫ`, `左腕捩`, `左手捩`). MMD drives the leg chain from the IK target, so binding a clip to it would fight the chain it solves, and the twist bones are secondary deformers that tear the mesh when rotated as a limb.
-- **Constraint-driven control rigs** (Auto-Rig-Pro / `cwf_` + `def_` + tracker families). Their deform bones are *leaves* hanging off tracker nodes — `def_arm_1.R` is not a child of `def_arm_0.R` — and glTF has no constraint system, so the Copy-Rotation/Damped-Track constraints that made the rig work in Blender are dropped at export. Rotating a mapped `def_` bone would move its own skin while the next segment stayed put, tearing the limb apart. These fall back to the default rig; the remedy is re-rigging through [workers/rig](../workers/rig), not name mapping.
+- **Constraint-driven control rigs** (the Auto-Rig-Pro `cwf_` + `def_` + tracker families). Their deform bones are *leaves* hanging off tracker nodes. `def_arm_1.R` is not a child of `def_arm_0.R`, and glTF has no constraint system, so the Copy-Rotation/Damped-Track constraints that made the rig work in Blender are dropped at export. Rotating a mapped `def_` bone would move its own skin while the next segment stayed put, tearing the limb apart. These fall back to the default rig; the remedy is re-rigging through [workers/rig](../workers/rig), not name mapping. (Auto-Rig Pro's own `.x` / `_stretch` deform skeleton is a different layout and does map, see the table above. Its `*_twist` bones and `c_<finger>1_base` metacarpals stay unmapped.)
 
 ### Measuring coverage against real avatars
 
@@ -242,7 +243,7 @@ node scripts/audit-rig-coverage.mjs --failing        # dump every rig that does 
 node scripts/audit-rig-coverage.mjs --limit 2000 --json report.json
 ```
 
-Needs `DATABASE_URL` and `S3_PUBLIC_DOMAIN` (both in `.env`). Output reports the share of skinned rigs that animate, the share with a complete leg chain, a per-ingest-lane breakdown, and the top unmapped joint names with a sample avatar for each. The Advanced Skeleton, Sketchfab `j_`, side-suffix leg, and Blender finger-chain mappings above were all found this way rather than guessed.
+Needs `DATABASE_URL` (`.env.local`). Avatars are read through the first-party `/cdn/<key>` proxy on `APP_ORIGIN` (default `https://three.ws`), because the raw bucket domain answers 404 for objects held in the GCS fallback bucket. Output reports the share of skinned rigs that animate, the share with a complete leg chain, a per-ingest-lane breakdown, and the top unmapped joint names with a sample avatar for each. The Advanced Skeleton, Sketchfab `j_`, side-suffix leg, and Blender finger-chain mappings above were all found this way rather than guessed.
 
 ---
 
@@ -262,7 +263,7 @@ The same FBX/GLB/JSON plumbing is the foundation for the platform's generative 3
 
 - **Auto-rig a static mesh**: the `rig_mesh` MCP tool (the Make-It-Animatable engine in [workers/rig](../workers/rig/README.md)) turns a rig-less GLB into an animation-ready one with a 52-bone Mixamo-convention skeleton and skin weights.
 - **Retarget any humanoid rig** — drop in a Mixamo, Blender, Rigify, Unreal, or other standard humanoid GLB and the canonicalizer + retargeter let it play every library clip. No manual bone mapping.
-- **Text → motion** — the pose studio generates brand-new clips from a text prompt (`/api/forge-motion`), not just presets.
+- **Text → motion**: the pose studio generates brand-new clips from a text prompt (`/api/forge-motion`), not just presets. A prompt that is not a movement is refused before any charge, and with `GCP_KIMODO_URL` set a request the primary engine fails is retried on NVIDIA Kimodo (`workers/model-kimodo`).
 - **Author by hand** — pose with FK/IK gizmos on the `/pose` timeline and export a JSON clip or an animated GLB.
 
 **The full composition chain** — every arrow below is wired:

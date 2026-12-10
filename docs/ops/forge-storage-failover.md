@@ -58,6 +58,11 @@ cooling-down window and goes straight to the fallback bucket. Objects served
 through that degraded path carry a 60 second cache lifetime instead of the usual
 day, so the CDN picks the R2 copy back up soon after the credential is restored.
 
+A fallback call that GCS refuses with 401 (a lapsed cached Google token) drops
+that token and is sent once more with a fresh one; a second 401 still fails, and
+a streamed upload body is not retried (`signedFetch` in
+[api/_lib/storage-fallback.js](../../api/_lib/storage-fallback.js)).
+
 "Storage infrastructure fault" is `isStorageInfrastructureError` in
 [api/_lib/r2.js](../../api/_lib/r2.js): a rejected or revoked credential, a
 missing bucket, an account not entitled to R2 (`NotEntitled`), an unreachable
@@ -131,6 +136,9 @@ cannot be rendered shows the designed gradient card built from its prompt. The
 backfill shares the API container, so its sizes are clamped (24 models, 3 parallel
 renders, 100 legacy re-encodes per tick) and each tick stops starting renders at a
 deadline that keeps the last one inside its time budget.
+Each tick also renders a few agent-bought `/forged` props to a 512px thumbnail
+(served as `thumb_url`) and yields to people through the shared background
+budget (`api/_lib/forge-background-budget.js`, `FORGE_BACKGROUND=off` stops it).
 
 ## What deletes Forge files, and what never does
 
@@ -204,7 +212,7 @@ listed in `/.well-known/x402.json`.
 
 ## Related
 
-- Daily automated version of the same bar: [api/cron/forge-smoke.js](../../api/cron/forge-smoke.js), 09:30 UTC, alerts through the ops alert channels (the dashboard always, Telegram and email when configured; `api/_lib/alert-channels.js`). Critical alerts push at once, warnings arrive as an hourly digest, and `/api/healthz` flags production degraded when no push channel is wired.
+- Automated version of the same bar: [api/cron/forge-smoke.js](../../api/cron/forge-smoke.js), twice a day (09:30 UTC runs the text leg and the checks, 21:30 UTC alternates the photo and editing legs; write-up in [forge-smoke.md](./forge-smoke.md)). A text prompt answered without a reference image is a failure at the reference step even when a GLB came back, which is the shape of this incident's cousin on 2026-11-26. Each run stores one outcome, shown to operators at `GET /api/ops/forge-smoke`, and alerts through the ops alert channels (the dashboard always, Telegram and email when configured; `api/_lib/alert-channels.js`). Critical alerts push at once, warnings arrive as an hourly digest, and `/api/healthz` flags production degraded when no push channel is wired.
 - Which failure classes recur, from the outcome ledger: [forge-error-triage.md](./forge-error-triage.md).
 - The credential's own health signal: [api/_lib/ops/object-storage-health.js](../../api/_lib/ops/object-storage-health.js). It retries the signed list once after a 300 ms backoff before classifying the bucket down (`metrics.retried`), so a one-off network blip does not page, while two consecutive failures still do.
 - Worker URLs and env: [gcp-model-workers.md](./gcp-model-workers.md).

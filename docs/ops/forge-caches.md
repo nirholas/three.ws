@@ -84,7 +84,10 @@ Related: [docs/forge.md](../forge.md) (the endpoint),
 - **Stores:** a request fingerprint mapped to the live job that is already
   making it, so identical requests made while that job runs poll the same job.
 - **Key:** `fc:inflight:<forgeRequestHash>`. The hash uses the same identity as
-  the result key, plus a digest of any input images.
+  the result key, plus a digest of any input images, and the requester: a
+  request that did not ask for `public` visibility is keyed to its owner
+  (`user:<id>`, else the browser or IP), so a private job's handle is never
+  handed to another person. Only the first writer's handle is kept (SET NX).
 - **Lifetime:** 360 seconds, about the longest a generation stays pollable.
 - **Writers:** both handlers, as soon as an asynchronous lane returns a job
   handle (`registerInFlight`).
@@ -132,6 +135,21 @@ Related: [docs/forge.md](../forge.md) (the endpoint),
     releases the claim. Waiters then re-check the result cache and the
     in-flight record before generating.
   - Release only removes the owner's own pending claim, never a newer one.
+
+### Not a cache: repeated-submit records
+
+A repeated create call is answered from a record too, but that record holds the
+first call's answer, not a model, and it is not one of the five caches above.
+`api/_lib/forge-idempotency.js` honors `Idempotency-Key` on `POST /api/forge`
+and the rig action: a repeat of a finished call gets the stored answer with
+`Idempotent-Replayed: true`, a repeat of a running one gets `409
+idempotency_in_progress`, and a different body under the same key gets `422
+idempotency_key_reused`. The record lives 24 hours, scoped to the action and
+the caller. The tool endpoints (`forge-rembg`, `forge-remesh`, `forge-segment`,
+`forge-stylize`, `forge-motion` and the others, scoped per tool) and the
+ChatGPT clone (`api/gpt-forge.js`, scopes `gpt-generate` and `gpt-rig`) apply
+the same rule, so a resent request returns the first job instead of starting a
+second GPU job.
 
 ## Decisions
 

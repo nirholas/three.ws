@@ -15,7 +15,10 @@ The page is a single self-contained file,
 
 Watch links are minted by the 3D Studio Actions surface, `POST /api/3d/studio`
 ([api/3d/studio.js](../api/3d/studio.js)), the REST contract behind the
-[three.ws 3D Studio custom GPT](./chatgpt-3d-studio-gpt.md). Fast generations
+[three.ws 3D Studio custom GPT](./chatgpt-3d-studio-gpt.md). Making a model
+needs a three.ws account (the GPT signs its user in with OAuth or a free API
+key; an anonymous submit gets `401 sign_in_required`), while polling and the
+watch page itself stay open to anyone holding the job link. Fast generations
 return `status: "done"` with the model URLs directly and never need a watch
 page. When a job cannot finish inside the request window, the response is
 `status: "pending"` and carries three handles:

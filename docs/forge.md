@@ -239,7 +239,12 @@ that fails too, it probes the file and says what actually went wrong: the file
 is not there, it is not a 3D model, it is corrupt or cut short, a decoder could
 not run, the WebGL context was lost, or the device has no WebGL. Each message
 offers a retry and the GLB download where they can help, with the preview
-still behind it.
+still behind it. Retry really refetches: model-viewer caches a failed load under
+its URL, so the guard drops that cached failure (and the scene's remembered URL)
+before putting the same `src` back, and the `src` attribute the Forge panels
+watch stays the plain URL. If a later model-viewer hides those internals, the
+retry goes out under a `#viewer-retry=<n>` fragment instead, which fetch never
+sends, so servers and signed URLs see the same request.
 
 The finished-model moments wait for the same answer. `whenModelShown(viewer)`
 resolves true only once the model has loaded and passed the truncation check,
@@ -252,6 +257,11 @@ the failure message, never a celebration over it.
 
 The finished model can be inspected without a mouse. Logic:
 `src/forge-a11y.js`, end-to-end checks: `tests/e2e/forge-a11y.spec.js`.
+
+Every word in this section's controls and the screen-reader description goes
+through the Forge i18n bridge (`forge.ui.viewer_*` keys), the proportions are
+formatted with `Intl.NumberFormat` for the active locale, and both are rewritten
+when the reader changes language.
 
 - **Keys.** A line under the viewer names them: select the model (Tab to it,
   just before the control row), then the arrow keys orbit, **+** and **-**
