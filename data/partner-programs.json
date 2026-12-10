@@ -763,33 +763,33 @@
 		{
 			"id": "microsoft-microsoft-isv-success",
 			"company": "Microsoft",
-			"program": "Microsoft ISV Success",
+			"program": "Microsoft Frontier Accelerate for Marketplace (replaced ISV Success)",
 			"kind": "partner-network",
 			"status": "eligible",
-			"url": "https://learn.microsoft.com/en-us/partner-center/membership/isv-success",
-			"apply": "Partner Center (we already publish on Microsoft Marketplace)",
-			"value": "Core: USD 5,000 Azure credits per year; Expanded: USD 25,000 or 50,000 (per Partner Center benefits guide)",
+			"url": "https://learn.microsoft.com/en-us/partner-center/frontier-accelerate-marketplace/faq",
+			"apply": "Partner Center enrolment flow, signed in with the company global admin account; legal vetting follows",
+			"value": "No-cost path: App Advisor listing optimization, Marketplace go-to-market benefits and milestone-based Azure sponsorship for trials. Premium: USD 30,000 Azure dev/test internal-use rights for new Premium partners, technical consultations, a named engagement manager",
 			"benefits": [
-				"Azure credits per year",
-				"1:1 technical consults",
-				"GitHub Enterprise and Visual Studio seats",
-				"Path to Marketplace Rewards and co-sell"
+				"App Advisor listing optimization",
+				"Azure sponsorship for free trials once the first Marketplace sale lands",
+				"Baseline eligibility for partner incentives and co-sell",
+				"Premium only: technical consultations, named engagement manager, dev sandboxes (M365 E5 Dev, GitHub Enterprise Cloud and Copilot, Visual Studio Enterprise)"
 			],
-			"eligibility": "B2B app on or integrated with Microsoft Cloud, externally available, intended for repeat sales, at least one developer, HQ not on embargo list",
-			"cost": "free first 12 months, then reported USD 1,500 per year (third-party, unverified)",
-			"cadence": "rolling; Microsoft announced a unified App Accelerate program for 2026 that may replace it",
+			"eligibility": "Active AI Cloud Partner Program member; B2B solution for repeatable sales, built on a Microsoft Cloud platform, intended for Microsoft Marketplace",
+			"cost": "no-cost path free; Premium list price USD 1,550 per year",
+			"cadence": "rolling since general availability on 2026-09-04; 12-month term, no-cost path auto-renews after one USD 0 renewal",
 			"fit": 4,
 			"reach": 3,
 			"access": 4,
 			"wave": 1,
-			"next": "Enrol in ISV Success from Partner Center; it is the next Microsoft enrolment after the publisher profile",
-			"why": "We already have a Marketplace publisher account, so this is the natural next enrolment.",
+			"next": "Owner: publish the Partner Center business profile, then enrol in the no-cost path of Frontier Accelerate for Marketplace with the answers in marketing/growth/submissions/programs/microsoft-partner-profile-and-frontier-accelerate.md; Premium (USD 1,550 per year) is a separate owner spend decision",
+			"why": "ISV Success closed to new partners when this unified offer launched; enrolment is now the baseline for Microsoft partner incentives, co-sell and certified software designations.",
 			"promo": [
 				"co-marketing"
 			],
-			"promo_note": "Enrolled ISVs get marketing assistance and Marketplace listing optimization once they publish an app to Microsoft Marketplace.",
-			"source": "https://learn.microsoft.com/en-us/partner-center/benefits/benefits-at-a-glance",
-			"checked": "2026-11-06"
+			"promo_note": "Grow-stage go-to-market benefits unlock with the first Marketplace sale; Premium adds demand-generation channels and one enhanced marketing package per solution.",
+			"source": "https://learn.microsoft.com/en-us/partner-center/frontier-accelerate-marketplace/benefits",
+			"checked": "2026-12-10"
 		},
 		{
 			"id": "microsoft-mcp-server-certification",

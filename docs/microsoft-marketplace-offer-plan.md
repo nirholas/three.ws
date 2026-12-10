@@ -12,7 +12,7 @@ Ranked by payoff against effort. "Owner" marks steps that need Partner Center or
 
 | # | Opportunity | Surface | Effort | What exists today | Payoff |
 |---|---|---|---|---|---|
-| 1 | **SaaS offer, transactable** | Microsoft Marketplace | High | Plans in [`api/subscriptions/plans.js`](../api/subscriptions/plans.js), OAuth server | Enterprises buy on their Microsoft invoice. Unlocks Marketplace Rewards |
+| 1 | **SaaS offer, transactable** | Microsoft Marketplace | High | Plans in [`api/subscriptions/plans.js`](../api/subscriptions/plans.js), OAuth server | Enterprises buy on their Microsoft invoice. Unlocks the Grow stage of Frontier Accelerate for Marketplace (formerly Marketplace Rewards) |
 | 2 | **Apps and Agents for M365 and Copilot** (MCP certification) | Copilot Studio, Microsoft 365 Copilot, Foundry | Medium | Package drafted: [`microsoft-copilot-mcp-certification.md`](../marketing/growth/submissions/programs/microsoft-copilot-mcp-certification.md) | three.ws tools inside Copilot for every M365 tenant |
 | 3 | **Professional service offers** | Microsoft Marketplace | Low | Nothing to build | Free listing, inbound enterprise leads |
 | 4 | **Power Platform certified connector** | Power Automate, Power Apps, Copilot Studio, Logic Apps | Medium | REST API and OpenAPI-shaped handlers | Low-code makers call generation and agents without code |
@@ -23,7 +23,7 @@ Ranked by payoff against effort. "Owner" marks steps that need Partner Center or
 | 9 | **GitHub MCP Registry and Technology Partner Program** | GitHub (Microsoft) | Low | Form drafted: [`github-technology-partner.md`](../marketing/growth/submissions/programs/github-technology-partner.md) | MCP discovery inside Copilot in VS Code and GitHub |
 | 10 | **Foundry agent tools** | Azure AI Foundry Agent Service | Low | MCP endpoints live | Foundry builders attach three.ws MCP as a tool. Covered by #2 certification |
 | 11 | **Microsoft 365 Certification / Publisher Attestation** | Microsoft 365 App Compliance | Medium | Security docs, OAuth | Trust badge for #2 and #5; enterprise IT reviewers check it |
-| 12 | **Partner programmes and benefits** | AI Cloud Partner Program, ISV Success, Marketplace Rewards, Microsoft for Startups | Owner | Publisher account | Credits, technical support, co-marketing |
+| 12 | **Partner programmes and benefits** | AI Cloud Partner Program, Frontier Accelerate for Marketplace, Microsoft for Startups | Owner | Publisher account | Credits, technical support, co-marketing |
 | 13 | **Bing and Copilot search visibility** | Bing Webmaster Tools, IndexNow | Low | [`api/_lib/indexnow.js`](../api/_lib/indexnow.js) already pings IndexNow | Pages indexed fast for Bing and Copilot answers |
 | 14 | **Co-marketing** | Microsoft Tech Community, partner blog, Reactor events | Owner | Announcement and coverage live | Reach through Microsoft's own channels |
 | 15 | **Azure Container offer** | Microsoft Marketplace | High | Worker images | Self-hosted runtime for regulated enterprises. Only on demand |
@@ -127,9 +127,8 @@ All owner-side enrollments. Verify current terms in Partner Center before relyin
 
 | Programme | What it brings | Trigger |
 |---|---|---|
-| Microsoft AI Cloud Partner Program | Partner Center, benefits packages, partner tooling | Enrolled; Microsoft's welcome email confirmed membership on 2026-12-09. Next owner steps: complete the Partner Center business profile (partner directory and referrals), then enrol in ISV Success. The paid benefits packages are skipped while ISV Success covers the same credits and tools |
-| ISV Success | Cloud credits, developer tools, technical consults, marketplace onboarding help | Building or publishing a marketplace offer |
-| Marketplace Rewards | Go-to-market benefits and co-marketing that scale with marketplace sales | First transactable sale through #1 |
+| Microsoft AI Cloud Partner Program | Partner Center, benefits packages, partner tooling | Enrolled; Microsoft's welcome email confirmed membership on 2026-12-09. Next owner step: publish the Partner Center business profile (partner directory and referrals). Answers drafted in [`microsoft-partner-profile-and-frontier-accelerate.md`](../marketing/growth/submissions/programs/microsoft-partner-profile-and-frontier-accelerate.md). The paid benefits packages the welcome email promotes are skipped |
+| Frontier Accelerate for Marketplace | Replaced ISV Success, Marketplace Rewards and Azure IP co-sell on 2026-09-04. No-cost path: App Advisor listing optimization, partner incentive eligibility, and Grow-stage go-to-market benefits and Azure trial sponsorship after the first sale. Premium (USD 1,550 per year): technical consults, a named engagement manager, USD 30,000 Azure dev/test credits | Enrol on the no-cost path now (answers in the same draft); Premium is an owner spend decision |
 | Microsoft for Startups | Azure credits and startup tooling | Startup application |
 
 Azure credits are useful for the Microsoft-specific pieces only (Key Vault for #2, preview tenants, container offer testing). They are not a reason to move production off Google Cloud.
@@ -155,7 +154,7 @@ Package the agent runtime and, separately, a GPU worker image. Needs a versioned
 1. **Now, no build:** professional service offers (#3), Publisher Attestation prep (#11), Bing Webmaster verification (#13), programme enrollments (#12).
 2. **This sprint:** VS Code, Edge and Microsoft Store listings (#6 to #8), and the #2 OAuth client and Key Vault so the certification can be submitted.
 3. **Next:** SaaS fulfillment, webhook and metering (#1), then the Teams package (#5) and the Power Platform connector (#4).
-4. **After first sale:** Marketplace Rewards, co-marketing (#14), and the Power BI visual or container offer only if customers ask.
+4. **After first sale:** Frontier Accelerate Grow-stage benefits, co-marketing (#14), and the Power BI visual or container offer only if customers ask.
 
 ## What is built in the repo
 
@@ -175,7 +174,7 @@ Every remaining step needs Partner Center, the owner's own Azure login or a prod
 **Account and programmes**
 
 1. Partner Center: complete business verification of the publisher account (needed for #2 and for the Store publisher name).
-2. Partner Center: enroll in the Microsoft 365 and Copilot program and in ISV Success. Confirm in writing any partner tier before it appears anywhere.
+2. Partner Center: enroll in the Microsoft 365 and Copilot program and in Frontier Accelerate for Marketplace (no-cost path; it replaced ISV Success). Confirm in writing any partner tier before it appears anywhere.
 3. Bing Webmaster Tools: verify `https://three.ws` and submit the sitemaps listed in [`bing-webmaster-tools.md`](../marketing/growth/submissions/programs/bing-webmaster-tools.md).
 
 **Entra and Azure (the values every later step uses)**

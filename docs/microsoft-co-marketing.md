@@ -1,6 +1,6 @@
 # Microsoft co-marketing kit
 
-What three.ws offers each Microsoft audience, the proof behind it, and the plan for getting three.ws onto Microsoft-owned channels: the Tech Community, GitHub, Microsoft Research, Reactor, Marketplace Rewards, and the Microsoft X accounts. It covers item #14 of the [Microsoft distribution and offer plan](./microsoft-marketplace-offer-plan.md). The public post drafts are in [Microsoft channel drafts](./microsoft-channel-drafts.md). The rules for describing the relationship are in [three.ws and Microsoft](./microsoft.md#saying-it-correctly). Written 2026-11-11.
+What three.ws offers each Microsoft audience, the proof behind it, and the plan for getting three.ws onto Microsoft-owned channels: the Tech Community, GitHub, Microsoft Research, Reactor, Frontier Accelerate for Marketplace (formerly Marketplace Rewards), and the Microsoft X accounts. It covers item #14 of the [Microsoft distribution and offer plan](./microsoft-marketplace-offer-plan.md). The public post drafts are in [Microsoft channel drafts](./microsoft-channel-drafts.md). The rules for describing the relationship are in [three.ws and Microsoft](./microsoft.md#saying-it-correctly). Written 2026-11-11.
 
 Nothing in this kit has been sent or posted. Every outreach email and public post is an owner step (CLAUDE.md gate 2).
 
@@ -17,7 +17,7 @@ Microsoft does not amplify a partner because the partner exists. It amplifies a 
 | 1 | **TRELLIS.2 in production.** Microsoft Research's image-to-3D model is the default image-to-3D lane of a Forge that has generated 53,860 models. It is also the only default lane that serves the EU, the UK and South Korea, where the alternative model's license does not apply. | A research release that runs as real production infrastructure, with engineering notes others can learn from, is a story research labs like to retell. | Microsoft Research, the TRELLIS.2 authors, @MSFTResearch |
 | 2 | **A visual MCP server for Copilot Studio.** 16 tools that return 3D models, rigs and avatars. The usual MCP demo is a text lookup; this one generates 3D models in chat. | Microsoft is pushing MCP in Copilot Studio and Foundry and needs demos that show it off. | Copilot Studio and Foundry DevRel, Reactor, @MSFTCopilot |
 | 3 | **Agents as Adaptive Cards.** Glance renders a live agent as an Adaptive Card for Teams and chat. | A new use of Adaptive Cards beyond forms and approvals. | Adaptive Cards and Teams platform DevRel, @MicrosoftTeams |
-| 4 | **A Marketplace ISV with a working SaaS integration.** Fulfillment v2, Entra SSO and hourly metering are built and deployed. | Marketplace Rewards spotlights ISVs that transact. This story starts once one buyer exists. | Partner manager, Marketplace Rewards |
+| 4 | **A Marketplace ISV with a working SaaS integration.** Fulfillment v2, Entra SSO and hourly metering are built and deployed. | Frontier Accelerate for Marketplace (formerly Marketplace Rewards) spotlights ISVs that transact. This story starts once one buyer exists. | Partner manager, Marketplace Rewards |
 
 ### By Microsoft audience
 
@@ -73,16 +73,16 @@ Ranked by what we can do first. "Owner" means it needs the owner's account, sign
 | GitHub MCP Registry and Technology Partner Program | Medium | Form drafted in [`github-technology-partner.md`](../marketing/growth/submissions/programs/github-technology-partner.md) | Owner submits |
 | Copilot Studio or Foundry DevRel demo | Medium | MCP certification submitted | Owner sends the [DevRel note](#2-copilot-studio-and-foundry-devrel) |
 | Microsoft Reactor session | Medium after certification | Certification submitted, a 30-minute demo | Owner sends the [Reactor proposal](#3-reactor-session-proposal) |
-| Marketplace Rewards co-marketing (partner blog, social) | Medium after first sale | SaaS offer live and one transaction | Owner finishes [checklist steps 4, 5, 10 to 13](./microsoft-marketplace-offer-plan.md#owner-checklist-in-order) |
-| ISV Success partner contact | Medium | Enrollment in ISV Success | Owner enrolls, then sends the [partner manager email](#1-partner-manager-or-isv-success-contact) |
+| Frontier Accelerate Grow-stage co-marketing (partner blog, social) | Medium after first sale | SaaS offer live and one transaction | Owner finishes [checklist steps 4, 5, 10 to 13](./microsoft-marketplace-offer-plan.md#owner-checklist-in-order) |
+| Frontier Accelerate engagement manager | Medium | Frontier Accelerate Premium (the no-cost path has no named contact) | Owner enrols, then sends the [partner manager email](#1-partner-manager-or-isv-success-contact) |
 | Official Microsoft blog or @Microsoft, @Azure, @MSFTCopilot posting about us unprompted | Very low today | A certified app, real enterprise traction and an internal sponsor | Comes after the rows above, not instead of them |
 
 ### Sequence
 
 1. **This week, no Microsoft approval needed:** publish the TRELLIS.2 article on three.ws and dev.to, post Tech Community post 1, open the TRELLIS.2 Show and tell, post the X thread. Each one points back to the next, so whichever lands first gets traffic.
-2. **Owner Partner Center and Entra steps:** the five `MS_*` values, the Copilot app submission, ISV Success enrollment. These unlock the second wave.
+2. **Owner Partner Center and Entra steps:** the five `MS_*` values, the Copilot app submission, Frontier Accelerate for Marketplace enrolment. These unlock the second wave.
 3. **After certification is submitted:** Tech Community post 2, the DevRel note, the Reactor proposal.
-4. **After the first Marketplace sale:** ask the partner manager for Marketplace Rewards co-marketing with the buyer's permission for a customer story.
+4. **After the first Marketplace sale:** ask the partner manager for Frontier Accelerate Grow-stage co-marketing with the buyer's permission for a customer story.
 
 ---
 
@@ -106,7 +106,7 @@ Each email is ready to send once the bracketed fields are filled. Send from the 
 >
 > Microsoft Research's TRELLIS.2 is the default image-to-3D lane of our Forge, which has generated 53,860 models.
 >
-> Two questions. Which Marketplace Rewards and co-marketing benefits do we qualify for now, and which once the SaaS offer transacts? And is there a Copilot Studio or Foundry team that features partner MCP servers we should talk to?
+> Two questions. Which Frontier Accelerate for Marketplace and co-marketing benefits do we qualify for now, and which once the SaaS offer transacts? And is there a Copilot Studio or Foundry team that features partner MCP servers we should talk to?
 >
 > Happy to demo in 20 minutes. Docs: https://three.ws/docs
 >
