@@ -51,10 +51,10 @@
 			"note": "Font family stacks now include the metric-matched Fallback faces and the doc notes the preload; other token values match public/tokens.css."
 		},
 		"docs/PROTOCOL-vanity.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Clarified that VANITY_SERVICE_KEY holds the seed, as a secret-box ciphertext in production, matching api/_lib/vanity-service-key.js; protocol tags and endpoints verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/README.md": {
 			"commit": "4cf6b20f3",
@@ -1056,16 +1056,16 @@
 			"note": "Leaderboard commit only excludes self-follows from follower counts; settled_min usage and follower-count grounding are unchanged."
 		},
 		"docs/coin-control.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift is a CSS-only token and hover change; routes, rules and file list still match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/coin-launches.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Replaced six em-dashes; launcher-tick cron, launch-receipt cache headers, variant=receipt and MARK_ENFORCE verified, the Origin fix is internal."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/coin-pages.md": {
 			"commit": "9c9d80bcc",
@@ -1172,6 +1172,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "api/3d/generate.js still returns pending with retryAfter on NVIDIA TRELLIS and the poll constants and /api/ar route are unchanged."
+		},
+		"docs/copy-coach.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/copy-trading.md": {
 			"commit": "4cf6b20f3",
@@ -1396,10 +1402,10 @@
 			"note": "ssrf-guard change only added an optional hopHeaders hook; fetchSafePublicUrlPinned, error codes, evmFallbackProvider, scripts and file table all still match, agent-detail still mounts the badge."
 		},
 		"docs/event-markets-staking.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-markets.md": {
 			"commit": "4cf6b20f3",
@@ -1687,10 +1693,10 @@
 			"note": "Read against src/fork-trade.js exports and the coin-buy.js commits, which only changed play network-error copy, share sheet modal routing and render tier, so the documented API, 10 SOL clamp and amount option still hold."
 		},
 		"docs/free-crypto-apis.md": {
-			"commit": "53f2a200f",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/galaxy.md": {
 			"commit": "02616ba92",
@@ -1831,10 +1837,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/hold-to-access.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The api/forge.js commits add a ?territory report and campaign conversion recording; freeLaneMultiplier, requireFeatureAccess and the forge.high gate the doc cites are unchanged and all linked files exist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/home-households.md": {
 			"commit": "9c9d80bcc",
@@ -2440,6 +2446,12 @@
 			"by": "agent",
 			"note": "Registry migration, economy-wallets script commands, 4 character vanity cap, alias sets and signer roles in solana-signers.js match; sponsor-runway changes only touched alert wording."
 		},
+		"docs/ops/event-markets-stake-launch.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/evolve.md": {
 			"commit": "03b956211",
 			"kind": "verified",
@@ -2758,10 +2770,10 @@
 			"note": "freshness sweep: checked against the drifted commits"
 		},
 		"docs/paired-coins.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "api/mcp.js and api/agents.js drift commits do not touch paired code; checked the seven MCP tool names, tiers and scopes, route table, launchpad default address, error codes and every referenced file exist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/papertrade.md": {
 			"commit": "4cf6b20f3",
@@ -3620,6 +3632,12 @@
 			"by": "agent",
 			"note": "Added QA/e2e account exclusion on the unified leaderboard and the category-driven /notifications tabs; other claims match current source."
 		},
+		"docs/solana-actions.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/solana-agent-registry.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3987,10 +4005,10 @@
 			"note": "Extended scopes_supported and documented per-server RFC 9728 protected resources and the WWW-Authenticate challenge."
 		},
 		"docs/tutorials/mine-vanity-address.md": {
-			"commit": "53f2a200f",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/tutorials/mint-pumpfun-token.md": {
 			"commit": "4cf6b20f3",

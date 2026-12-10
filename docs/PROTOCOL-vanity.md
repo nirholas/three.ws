@@ -15,7 +15,9 @@ open-source tooling, that:
    the output;
 3. the address actually derives from the revealed seed, matches the pattern, and
    the difficulty claim is the honest probability model;
-4. the receipt was **signed by the three.ws service key**, not an impostor;
+4. the receipt was **signed by the three.ws service key**, not an impostor,
+   and (when present) co-signed with a post-quantum ML-DSA-87 key so it stays
+   unforgeable even if Ed25519 is broken;
 5. (optionally) the key the buyer recovered from the sealed envelope is
    byte-for-byte the key the receipt describes, so **the buyer alone holds it**.
 
@@ -37,6 +39,7 @@ in any language. The reference implementations are
 | Candidate stream   | HMAC-SHA256                                  | `@noble/hashes`       |
 | Keypair            | Ed25519 (Solana address = public key)       | `@noble/curves`       |
 | Receipt signature  | Ed25519                                      | `@noble/curves`       |
+| Post-quantum co-signature | ML-DSA-87 (`three.ws/pq-cosign/v1`)   | `api/_lib/pq-attester.js` |
 | Sealed delivery    | `x25519-hkdf-sha256-aes256gcm/v1` (ECIES)   | `sealed-envelope.js`  |
 
 All byte strings below are concatenated left-to-right. `uint64_be(n)` is the
@@ -243,6 +246,36 @@ The receipt carries `signature`, `servicePublicKey` (Base58), and
 signature, so a UI or transport may add/strip them without invalidating it; the
 verifier re-projects to the signed fields before checking.
 
+### 6.1 Post-quantum co-signature
+
+An Ed25519 signature is only as strong as the discrete-log problem on Curve25519.
+So that a broken Ed25519 key cannot forge a provably-fair grind, the service also
+co-signs the receipt with **ML-DSA-87** (FIPS 204) under the platform scheme
+`three.ws/pq-cosign/v1`, documented in [post-quantum.md](post-quantum.md). The
+co-signature is issued once the server has a post-quantum signing seed
+(`PQ_ATTEST_SEED`); until then, and for every receipt issued before it was bound,
+a receipt carries the Ed25519 signature alone.
+
+- **Field.** The receipt gains a `pq` object (with a `kid` naming the signing key).
+  It sits **outside** the signed fields, so it never changes the Ed25519 message
+  and verifiers that predate it keep passing.
+- **Signed bytes.** The co-signature covers the exact canonical bytes of §6 (the
+  `message` the Ed25519 signature covers), with purpose `vanity-receipt` and the
+  Ed25519 `servicePublicKey` as issuer. The proof-of-grind certificate from
+  `/api/x402/vanity` is co-signed the same way under purpose `vanity-certificate`.
+- **Keys.** The ML-DSA-87 verification keys are published in the `pqCosign` block of
+  `/.well-known/three-vanity.json` (`scheme`, `alg`, `purposes`, `keysUrl`,
+  `required`, `keys`) and at `/.well-known/three-ws-pq-keys`.
+- **Policy.** A co-signature that is present MUST verify, whatever the policy. An
+  absent one fails only when the verifier requires it (the downgrade defence).
+  Receipts and certificates live only with the buyer: the server never keeps a
+  receipt (its `serverSeed` is key-equivalent), so those issued before the key
+  was bound can never be backfilled. The platform-wide `PQ_COSIGN_REQUIRED` switch
+  therefore does not cover them (the key document lists them under
+  `notRequiredFor`), the well-known `pqCosign.required` is always `false`, and the
+  gallery and the `/vanity/verify` page check a co-signature when it is there.
+  Use `--require-pq` (below) to insist on one for a receipt you just bought.
+
 ---
 
 ## Verification algorithm
@@ -269,6 +302,12 @@ recompute (never trust) each of the following. All must pass.
    cases: with the buyer's X25519 key for a sealed receipt, and with no key at
    all for an unsealed one.
 
+8. **pqCosign** *(when a co-signature is present, or required)*: verify the `pq`
+   object over the canonical bytes of §6 against the published ML-DSA-87 keys
+   (§6.1). A present-but-bad co-signature always fails. A missing one fails only
+   when the verifier requires it. With no keys supplied, a present co-signature is
+   reported but not counted toward validity, like an unpinned Ed25519 key.
+
 A single failing check means the receipt is not trustworthy. The negative test in
 [`tests/vanity-verifiable-grind.test.js`](../tests/vanity-verifiable-grind.test.js)
 pins that a tampered address, swapped `serverSeed`, wrong `winningIndex`, inflated
@@ -285,6 +324,7 @@ difficulty, impostor signing key, or mismatched opened secret each FAIL.
   "protocol": "three-vanity/v1",
   "serviceKey": { "curve": "ed25519", "keyId": "…", "publicKeyBase58": "…", "publicKeyHex": "…", "use": "receipt-signing" },
   "schemes": { … },
+  "pqCosign": { "scheme": "three.ws/pq-cosign/v1", "alg": "ML-DSA-87", "purposes": ["vanity-receipt", "vanity-certificate"], "keysUrl": "https://three.ws/.well-known/three-ws-pq-keys", "required": false, "keys": [ … ] },
   "endpoints": {
     "grind": "https://three.ws/api/x402/vanity",
     "verifiableGrind": "https://three.ws/api/x402/vanity-verifiable",
@@ -304,7 +344,12 @@ the web page does this automatically). On key rotation, update the well-known
 document and the pinned SDK constant; receipts signed under the previous key
 remain verifiable against that key but new pins should track the current one.
 
+The CLI [`verify-vanity-receipt.mjs`](../scripts/verify-vanity-receipt.mjs) checks
+the co-signature against `data/pq-attest-keys.json` by default, or against the live
+`pqCosign.keys` list with `--fetch-key`. `--pq-keys <file>` supplies another key
+list, and `--require-pq` fails a receipt that carries no co-signature.
+
 The signing **secret** is custodial: `VANITY_SERVICE_KEY` holds the seed, and
 production keeps it as a [`secret-box.js`](../api/_lib/secret-box.js) ciphertext
-(encrypted at rest under the wallet encryption key) rather than a raw seed. It is
+(encrypted at rest under the wallet encryption key, or a Cloud KMS envelope when the deployment seals with KMS) rather than a raw seed. It is
 never logged and never returned.

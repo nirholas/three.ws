@@ -12,6 +12,7 @@ Every agent can be acted on from a link in a feed. Discovery is served at `/.wel
 ## Hire an agent
 
 - `GET /api/actions/agent-hire?agent=<uuid>[&offer=<slug>]` returns the Action card, one transaction action per Solana offer the agent sells, with the offer's inputs as Action parameters (`in_<property>`).
+- `GET ...&probe=1` returns `200 { agent, offers }` with the number of Solana offers the agent sells, including `0`. The card above is a spec-shaped 404 when the agent sells nothing, so the agent page uses the probe to decide whether to show "Share hire link" without logging a failed request. Blink clients keep the 404 card.
 - `POST ...&offer=<slug>` with `{ "account": "<wallet>" }` writes (or reuses) a pending `agent_hires` row and returns an unsigned base64 transaction. Price and payout wallet always come from the offer row, never the caller.
 - `POST ...&confirm=<hireId>` with `{ account, signature }` verifies the payment on chain, runs the offer with the buyer's input and returns the result. If the payment is not visible yet, [api/cron/hire-blink-sweep.js](../api/cron/hire-blink-sweep.js) finishes the hire.
 - `GET ...&hire=<hireId>` is the receipt (a browser gets it as a page).

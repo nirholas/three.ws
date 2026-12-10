@@ -485,7 +485,7 @@ Errors use the standard `{ "error", "error_description" }` shape.
 | 403 | `risk_ack_required` | On `launch`: sign the real-funds agreements at [/legal/agreements](https://three.ws/legal/agreements) first. |
 | 404 | `not_found` | Unknown agent, or an unknown action. |
 | 409 | `launch_blocked` | The wallet cannot cover the launch. `detail.blockers` says what is missing. |
-| 409 | `platform_signing_disabled` | The agent is in external or session signing mode, so three.ws will not sign for it. |
+| 409 | `platform_signing_disabled` | The agent is in external or session signing mode, so three.ws will not sign for it. Agents of accounts opened on or after 2 December 2026 default to external signing, because the platform no longer holds keys for those accounts (see [custody](custody.md#new-accounts-hold-their-own-keys)). |
 | 409 | `nothing_to_claim`, `needs_gas` | No fees have accrued yet, or the wallet cannot pay the claim's gas. |
 | 400 | `invalid_idempotency_key` | The `Idempotency-Key` header is not 8 to 128 printable ASCII characters. |
 | 422 | `idempotency_key_reused` | That key already launched a different coin. `detail.launch_id` names the original. |

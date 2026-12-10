@@ -1,6 +1,6 @@
 # Staked Event Markets on Solana
 
-Status: built and tested on a local validator. Not deployed to any cluster (the devnet run is scripted in `scripts/event-markets-stake-devnet-e2e.mjs` and waits on devnet SOL for the deployer; the mainnet path is `scripts/event-markets-stake-launch-plan.mjs` and [docs/ops/event-markets-stake-launch.md](ops/event-markets-stake-launch.md)). Off by default (`EVENT_MARKETS_STAKING_ENABLED` unset). The free-to-play picks remain the public product; staking is a second, separate panel that only appears for eligible viewers once the owner turns it on.
+Status: **closed (2 December 2026).** Staking money on an outcome is a wager, so staked Event Markets are a closed product (key `event_market_stakes`, see [closed-products.md](closed-products.md)). The program and server were built and tested on a local validator and never deployed to any cluster. `POST .../staking/attest` and `POST .../staking/stake` answer HTTP 451 `product_closed` whatever `EVENT_MARKETS_STAKING_ENABLED` says (`stakingConfig().enabled` is hard-coded false), the eligibility gate can never open, and the panel on the market page shows the closed notice in place of the stake form. The exits stay open for any stake that already exists: `GET .../staking`, `POST .../staking/payout` (unsigned claim or refund) and `POST .../staking/record` (ledger a confirmed signature), plus the admin reconciliation and pause tools. The free-to-play picks are unaffected. Reopening is a reviewed code change, not a flag. The rest of this document is the design record of what was built and decided, kept for the program, the money math and the claim and refund paths that remain; the sections on limits, gating and the owner launch steps describe the closed staking path and will not be run.
 
 Legend: **[Rec]** is my recommended default, chosen so the owner is not interviewed. **[Owner]** is a decision only the owner (and counsel) can make. Every default lives in [api/_lib/event-markets/staking/config.js](../api/_lib/event-markets/staking/config.js) or on-chain config, so changing one is a one-line edit.
 
@@ -48,7 +48,7 @@ One token per pool, chosen when the pool is created. Classic SPL and Token-2022 
 | Max pool per market | 5,000 | 50,000,000 |
 | Daily per account (server) | 250 | 2,500,000 |
 
-Min, per-account and pool caps are enforced on-chain as well as by the server. The daily cap is server-side. Small on purpose for a first launch. [Owner]: raise after the audit.
+Min, per-account and pool caps are enforced on-chain as well as by the server. The daily cap was server-side, and the server-side stake limit checks were deleted with the closure. Small on purpose for a first launch. [Owner]: raise after the audit.
 
 ### 5. Timing [Rec]
 
@@ -73,6 +73,8 @@ Min, per-account and pool caps are enforced on-chain as well as by the server. T
 
 ### 8. Jurisdiction and age gating [Owner]
 
+Superseded by the closure: the gate below can no longer open (`api/_lib/event-markets/staking/gate.js` always answers `available: false`, reason `disabled`), so no attestation or agreement unlocks a stake. It is kept as the record of what would have been required.
+
 I am not a lawyer and this is not legal advice. Staking real tokens on event outcomes is likely regulated as gambling, a wagering product or a derivative in many places. Open questions for counsel:
 
 1. Which jurisdictions may the product serve at all, and is a licence needed anywhere it is offered?
@@ -88,6 +90,8 @@ Defaults shipped [Rec], all editable by env: blocked regions `US,GB,FR,AU,SG,CN,
 I searched for an audited, reusable parimutuel or escrow program. The repo has [contracts/knock-escrow/](../contracts/knock-escrow/README.md), a two-party escrow that cannot express pools, per-outcome totals or proportional payouts. `solana-agent-sdk` and `agent-payments-sdk` build and send transfers but ship no on-chain program. I found no audited open-source parimutuel pool that supports both token programs and the void rules above, so the program is new and minimal (about 600 lines). It is **unaudited**.
 
 ## Owner steps (one command each)
+
+Closed: do not run these. Step 7 no longer has any effect (the flag is ignored), and steps 3 to 6 would deploy and fund a program nobody can stake into. The list is kept so the original launch plan stays readable.
 
 The live, value-filled version of this list is `node --env-file=.env scripts/event-markets-stake-launch-plan.mjs` (read-only, with a preflight table); the runbook is [docs/ops/event-markets-stake-launch.md](ops/event-markets-stake-launch.md). The $THREE buyback leg is `scripts/event-markets-stake-admin.mjs buyback`.
 

@@ -29,12 +29,22 @@ The agent launcher signs and submits with the agent's **custodial** Solana keypa
 server-side (`launch-agent`), through the protected execution path
 (`submitProtected()`). Spend caps are checked before signing (see
 [Agent wallets](custody.md)), and the mint is registered in
-`pump_agent_mints`. The `launcher-tick` cron (every minute) drives the
-autonomous launcher engine (`api/_lib/launcher-engine.js`), bounded by
-per-launch and daily SOL caps, an hourly ceiling, a cadence gate, and a circuit
-breaker from its `launcher_config` row; a scope whose row is disabled stays
-inert. The [circulation engine](circulation-engine.md) also runs its own
-`launch` action with separate hourly/daily caps.
+`pump_agent_mints`. Accounts opened after the 2 December 2026 custody cutoff
+never get a platform-held key, so for them `launch-agent` answers HTTP 451
+`product_closed` and they launch client-signed instead (see
+[Agent wallets](custody.md#new-accounts-hold-their-own-keys)).
+
+The `launcher-tick` cron (every minute) drives the coin launcher engine
+(`api/_lib/launcher-engine.js`) for each owner-enabled **user** scope. A user
+scope launches only that owner's own agents and is self-funded: the agent's own
+wallet pays the launch (base cost plus dev buy) from SOL its owner deposited,
+and the platform never funds or signs it. Each scope is bounded by its daily SOL
+cap, an hourly ceiling, a cadence gate, and a circuit breaker from its
+`launcher_config` row; a scope whose row is disabled stays inert. The former
+platform-wide (global) launcher and the [circulation engine](circulation-engine.md)
+are closed as the product `synthetic_activity`: platform-owned agents launching
+coins from a platform wallet is refused, and a tick with no enabled user scope
+does nothing.
 
 ## What a launch carries
 
@@ -80,7 +90,11 @@ GET /api/pump/launch-receipt?mint=<mint>&network=<mainnet|devnet>
 ```
 
 Public, CORS-open, cached `public, max-age=60, s-maxage=300`
-(`api/pump/launch-receipt.js` `buildReceipt`). Each section fails
+(`api/pump/launch-receipt.js` `buildReceipt`, read through `readReceipt`, which
+adds a server-side last-good cache). The creation-transaction lookup is cached
+per network and mint (a creation transaction never changes), and token stats come
+from the same cached read as `/api/pump/token-stats`, so a page that loads both
+reads the chain once. Each section fails
 independently: a source that cannot be read marks only its own section
 `{ "available": false, "reason": "…" }` rather than failing the whole
 response, and a mint that never launched through pump.fun gets
@@ -95,7 +109,7 @@ curl -s 'https://three.ws/api/pump/launch-receipt?mint=FeMbDoX7R1Psc4GEcvJdsbNbZ
 The coin detail page renders this as a "Launch receipt" panel with a copy-as-text
 button and a JSON download, both reusing `content_hash` from the same
 response. `?variant=receipt` on `api/pump/launch-og.js` renders the same facts
-as a shareable 1200×630 social card.
+as a shareable 1200×630 social card, reading the same cached receipt as the endpoint.
 
 ## $THREE only
 

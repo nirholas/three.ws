@@ -172,6 +172,7 @@ The page runs every check locally and shows a pass/fail line for each:
 - **pattern**: the address actually satisfies the requested prefix/suffix.
 - **difficulty**, `difficulty.expectedAttempts` equals the honest rounded value under the model named in `difficulty.model` (`base58-exact/v2` for anything issued since 2026-07-25).
 - **signature**: the Ed25519 signature verifies, **and** the receipt's signing key matches the one pinned from the well-known document (impostors who self-sign under a different key fail here).
+- **pqCosign** *(if the receipt carries a `pq` field)*: the ML-DSA-87 post-quantum co-signature verifies against the keys published in the well-known document, so the receipt stays unforgeable even if Ed25519 is broken. Receipts issued before co-signing began have no `pq` field and simply skip this line. A co-signature that is present but wrong fails the receipt.
 - **custody** *(if you opened the seal)*: the decrypted seed's public key equals `receipt.address`.
 
 Before you even paste anything, the page fetches the live service key from [/.well-known/three-vanity.json](/.well-known/three-vanity.json) and pins it, so a forged receipt signed under a different key is caught. The verification logic is the open-source [src/solana/vanity/verifiable-grind.js](../../src/solana/vanity/verifiable-grind.js) (its `verifyVanityReceipt()` function), the same code the CLI and SDK use.
@@ -182,7 +183,7 @@ Prefer the command line? Run the open-source verifier:
 node scripts/verify-vanity-receipt.mjs ./receipt.json --fetch-key
 ```
 
-`--fetch-key` cross-checks the signature against the live well-known service key instead of the value pinned in the script. A single failing check means the receipt is not trustworthy.
+`--fetch-key` cross-checks the signature against the live well-known service key instead of the value pinned in the script, and also loads the live ML-DSA-87 co-signing keys. Without it the co-signature is checked against `data/pq-attest-keys.json`; pass `--pq-keys <file>` to use another key list, and `--require-pq` to fail a receipt that has no co-signature (use it on a grind you just bought). A single failing check means the receipt is not trustworthy.
 
 ---
 
@@ -199,7 +200,7 @@ Two things you can do there without publishing anything:
 To **publish** one of your own (it's opt-in):
 
 1. From the verify page, after a green verdict, click **Publish to the rarity gallery →** (or open the gallery's Publish tab directly).
-2. The gallery submits your **receipt** to `/api/vanity/gallery`. The server re-verifies it against the live service key before storing anything.
+2. The gallery submits your **receipt** to `/api/vanity/gallery`. The server re-verifies it against the live service key before storing anything. If the receipt carries a post-quantum co-signature, that must verify too. A receipt without one is still accepted, because receipts issued before co-signing began can never be backfilled.
 3. Only public, secret-free metadata is kept, address, pattern, rarity, optional label. Secret fields (`secretKey`, `seed`, `sealedSecret`) are stripped client-side and rejected server-side, so there's no way to leak a key by publishing.
 
 You can un-publish later by proving control of the key with an Ed25519 signature. Publishing is purely a flex, it never exposes anything that could spend your funds.

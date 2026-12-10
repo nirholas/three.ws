@@ -333,6 +333,10 @@ permanent paywall on scarce supply.
 - **Names (`names.first_dibs`, Genesis).** While `THREEWS_RARE_NAMES_PUBLIC_AT` (an ISO
   instant) is in the future, `POST /api/threews/subdomain` for any label above Common
   rarity (`priceName(label).free === false`) needs Genesis. Common labels are never gated.
+  The name is minted to the request's `owner_wallet`, else the account's oldest agent with a
+  Solana wallet, else a Solana wallet linked to the account (primary first). Accounts opened
+  after the 2 December 2026 custody cutoff have no agent wallet, so they need a linked wallet;
+  with none the call answers `409 no_wallet`.
   Unset the variable, or let the instant pass, and rare names are open to all.
   `GET /api/threews/subdomain?label=` reports `rarity` (`{ tier, label, free }`) and
   `holder_window` (`{ feature, public_opens_at, required }`, or `null` when the label is

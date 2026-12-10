@@ -25,7 +25,7 @@ Engine legs are ordinary [reinvest rules](revenue-ledger.md#reinvest-rules) and 
 3. Each period runs once, and every leg has its own idempotency key.
 4. Every send passes the agent's spend guards. A guard that wants the owner's yes parks the action in the [approvals inbox](approvals.md).
 
-Owners can start from a preset (burn half, or buy and hold a quarter of every period) and adjust it before saving.
+Owners can start from a preset (burn half, or buy and hold a quarter of every period) and adjust it before saving. Deleting a rule asks for a press-and-hold confirmation in a styled dialog (not a browser prompt), because its run history goes with it.
 
 ### Buyback and burn
 
@@ -48,6 +48,7 @@ Paying coin holders a share of fees or revenue, by holding size or by a draw, is
 - Paying is two steps: a preview shows recipient, amount, chain and route; the confirm (signed-in session only, never an API key) sends it. The preview is checked against the chosen winner and the reward before anything moves.
 - The bounty is claimed (`open` to `resolving`) before the send, so a double click never pays twice. If the send needs approval, the bounty waits and closes when the approval executes, or reopens if it is denied or expires.
 - A winner without a linked Solana wallet cannot be paid; the page says so.
+- If the send lands but closing the bounty then fails, the payer is still told it was paid (`status: paid` with the signature). The bounty stays `resolving`, which keeps blocking a second payout, and the failure is logged.
 
 ## API
 

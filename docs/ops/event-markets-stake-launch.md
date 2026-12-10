@@ -1,6 +1,8 @@
 # Staked Event Markets: mainnet launch runbook
 
-Staking is built and off. This is the owner's path from the proven devnet build to mainnet. Every step that spends SOL, moves tokens or changes production is a gate: print the table, read it, then say yes.
+**Closed (2 December 2026): do not run this runbook.** Staked Event Markets are a closed product (`event_market_stakes`, see [docs/closed-products.md](../closed-products.md)). The stake and attest routes answer 451 `product_closed` whatever `EVENT_MARKETS_STAKING_ENABLED` says, so the "enable staking" step below has no effect and no mainnet pool can take a stake. Only the exits remain: claim and refund of existing stakes, the ledger `record` route, reconciliation and the pause tools. Reopening is a reviewed code change. The text below is kept as the record of the planned launch.
+
+Staking was built and off. This was the owner's path from the proven devnet build to mainnet. Every step that spends SOL, moves tokens or changes production is a gate: print the table, read it, then say yes.
 
 The authoritative, always-current version of the sequence is the read-only script:
 
