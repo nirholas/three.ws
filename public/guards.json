@@ -1,5 +1,5 @@
 {
-	"updated": "2026-10-23",
+	"updated": "2026-12-10",
 	"summary": "Every mechanical guard that protects this repository, and the stage each one runs in. This file is the single source of truth: scripts/audit-guards.mjs proves every entry is real and every stage claim is true, docs/guards.md explains them, and /guards renders them.",
 	"stages": [
 		{
@@ -818,6 +818,27 @@
 					}
 				},
 				"expect": "design-token drift increased"
+			}
+		},
+		{
+			"id": "audit-3d-drift",
+			"script": "scripts/audit-3d-drift.mjs",
+			"npm": "audit:3d",
+			"title": "3D standards ratchet",
+			"protects": "A WebGL view cannot build its renderer outside the guarded factory, skip the pixel-ratio cap, ignore reduced motion on a turntable, or spell its exposure, lens, stage colour or damping as a literal past a committed baseline.",
+			"why": "public/tokens.css cannot reach a render loop, so 123 renderers answered the same questions separately: 110 constructed WebGLRenderer unguarded (a device without WebGL got a blank page), and between them they used 10 exposures, 19 fields of view, about 30 hand-typed near-blacks and 6 damping factors that meant the same handful of things. src/render/standards.js now names those values and src/webgl-support.js owns renderer construction. Each rule is counted against its own baseline and fails only when its count rises, so an improvement in one rule cannot pay for a regression in another, and a deliberate off-ladder value passes with a `3d-ok:` note that states its reason. The written standard is docs/3d-standards.md.",
+			"stages": [
+				"gate"
+			],
+			"needs": "none",
+			"proof": {
+				"summary": "A module that constructs WebGLRenderer directly, never caps its pixel ratio and types an off-ladder exposure.",
+				"violation": {
+					"write": {
+						"src/guard-proof-3d.js": "import { WebGLRenderer } from 'three';\n\nexport const proofRenderer = new WebGLRenderer({ antialias: true });\nproofRenderer.toneMappingExposure = 1.37;\n"
+					}
+				},
+				"expect": "3D drift increased"
 			}
 		},
 		{
