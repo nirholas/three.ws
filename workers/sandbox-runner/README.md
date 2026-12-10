@@ -3,7 +3,17 @@
 Cloud Run service that runs one untrusted program per request for the agent
 sandbox (`execute_code`, `terminal`, `read_file`, `write_file`). The API side is
 `api/_lib/sandbox/backends.js` (backend `cloudrun`); this is the other end of
-its `POST /exec` call.
+its `POST /exec` call. The same image is also the E2B template the `e2b`
+backend boots, one microVM per execution (see "E2B" below).
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `server.mjs` | The Cloud Run HTTP server: auth, one job at a time, NDJSON streaming. |
+| `execute.mjs` | One execution: workspace in, bridge socket, `exec-core.js`, changed files out. Shared by both entry points. |
+| `exec-cli.mjs` | The entry point inside an E2B microVM: `node exec-cli.mjs <job.json> <result.json>`. |
+| `Dockerfile` | The runner image, the docker backend's program image and the E2B template. |
 
 ## Contract
 
@@ -65,3 +75,32 @@ on the runner.
 
 The same image is the docker backend's program image
 (`docker build -t three-ws-sandbox -f workers/sandbox-runner/Dockerfile .`).
+
+## E2B
+
+`scripts/build-e2b-sandbox-template.mjs` turns this Dockerfile into the E2B
+templates `three-ws-sandbox-s`, `-m` and `-l`. It drops `CMD`, `ENTRYPOINT` and
+`EXPOSE`, because a microVM runs one command and no server, and gives each
+size the CPU and memory of `JOB_SIZES`. The API then works one execution like
+this:
+
+1. Create the sandbox. Egress is denied except to the bridge host.
+2. Write the workspace under `/tmp/three-ws-input` and the job to
+   `/tmp/three-ws-job.json`.
+3. Run `exec-cli.mjs` as root and read its NDJSON events: `started`,
+   `stdout`, `stderr`, then `done` or `error`.
+4. Read `/tmp/three-ws-result.json` and kill the sandbox.
+
+`exec-cli.mjs` deletes the job file, which holds the bridge token, and the
+inputs before the program starts. The program then runs under `exec-core.js`
+exactly as it does on Cloud Run.
+
+```
+E2B_API_KEY=... npm run sandbox:e2b:template            # build s, m, l and smoke-test each
+E2B_API_KEY=... npm run sandbox:e2b:template -- --smoke  # smoke-test only
+```
+
+Rebuild the templates after any change to this image or the files it copies.
+Tests: `npx vitest run tests/sandbox-e2b.test.js` drives the real
+`exec-cli.mjs` through the backend with only the VM faked. Grant and ops:
+[docs/ops/e2b-credits.md](../../docs/ops/e2b-credits.md).

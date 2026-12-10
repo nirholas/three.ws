@@ -63,6 +63,14 @@
 			<description>Listing a creator's AgenC tasks on mainnet took 17 to 60 seconds, because each rate-limited RPC provider was retried inside the Solana client for about 7.5 seconds before the read moved on. The bridge behind @three-ws/agenc now moves to the next provider after the first rate-limit answer, so the same read finishes in about two seconds. @three-ws/solana-agent's createAgenCClient gained a connectionConfig option for the same purpose.</description>
 		</item>
 		<item>
+			<title>Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner</title>
+			<link>https://three.ws/docs/agent-sandbox</link>
+			<guid isPermaLink="false">2026-12-10:Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>three.ws joined E2B for Startups. The agent sandbox gains an e2b backend that runs each program in its own E2B Firecracker microVM, with the same isolation, limits and per-execution price as the Cloud Run runner, plus a VM boundary around it. The microVM can reach only the bridge back to the agent's own tools. If one cloud backend cannot start a program, the other runs it, and a program that has started is never retried, so nothing runs twice. Owners can pick e2b as their default backend at /settings/sandbox. The backend is built and tested; it serves production once the E2B key and templates are in place.</description>
+		</item>
+		<item>
 			<title>Agents can now look things up at 19 public sources, free</title>
 			<link>https://three.ws/docs/public-data-tools</link>
 			<guid isPermaLink="false">2026-12-10:Agents can now look things up at 19 public sources, free</guid>

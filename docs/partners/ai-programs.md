@@ -8,7 +8,7 @@ It is the wide net. The narrower docs stay authoritative for what they cover: [p
 
 Sibling pages: [big-tech partner programs](./big-tech-programs.md), [motion partner programs](./motion-programs.md), [global brand partner programs](./brand-programs.md), [crypto ecosystem partner programs](./crypto-programs.md), plus [who promotes partners](./promotion-programs.md) and [moonshots](./moonshots.md) across every sector.
 
-**105 programs across 77 companies.** 4 member / live, 1 submitted, waiting, 56 eligible, not started, 40 verify fit first, 4 retired or closed. We hold at least one membership at 4 of the 77 companies, and 34 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
+**105 programs across 77 companies.** 5 member / live, 1 submitted, waiting, 55 eligible, not started, 40 verify fit first, 4 retired or closed. We hold at least one membership at 5 of the 77 companies, and 34 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
 
 ## Using this page
 
@@ -27,7 +27,11 @@ npm run programs:build                    # regenerate this page after editing d
 
 ## Closing windows
 
-No dated deadline inside the next 90 days.
+Dated within 90 days of the last sweep. Miss these and the opportunity is gone for a cycle.
+
+| Deadline | Program | Company | Status | Next action |
+|---|---|---|---|---|
+| **2026-12-17** | [E2B for Startups](https://e2b.dev/startups) | E2B | Member / live | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. |
 
 ## The plan
 
@@ -35,11 +39,12 @@ Every active program sits in exactly one wave. Work the waves in order; inside a
 
 ### Wave 0: activate what we already hold
 
-Memberships we already have where a benefit sits unclaimed or a next step is open. Zero acquisition cost, so this always goes first. 1 program.
+Memberships we already have where a benefit sits unclaimed or a next step is open. Zero acquisition cost, so this always goes first. 2 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
 | 1 | [Glama connector (claim and verify)](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Glama | 13 | Claim the connector and supply test credentials via /.well-known/glama.json so the failing health check turns green |
+| 2 | [E2B for Startups](https://e2b.dev/startups) | E2B | 12 | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. |
 
 ### Wave 1: finish what is built
 
@@ -76,7 +81,7 @@ Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an 
 
 ### Wave 4: open, lower priority
 
-Open to us today but a weaker fit, a smaller audience, or more paperwork (score under 11). Cheap ones are worth an afternoon once waves 0 to 2 are clear. 22 programs.
+Open to us today but a weaker fit, a smaller audience, or more paperwork (score under 11). Cheap ones are worth an afternoon once waves 0 to 2 are clear. 21 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
@@ -88,20 +93,19 @@ Open to us today but a weaker fit, a smaller audience, or more paperwork (score 
 | 6 | [Mistral AI Ambassadors](https://docs.mistral.ai/resources/ambassadors) | Mistral AI | 10 | Application form linked from the docs Ambassadors page; rolling review, possible interview |
 | 7 | [Runpod Startup Program](https://www.runpod.io/startup-program) | RunPod | 10 | Online application form; no Runpod account needed |
 | 8 | [Runway Builders Program](https://runway.com/product/builders) | Runway | 10 | Apply Now form on the page; questions to runway-builders@runwayml.com |
-| 9 | [E2B for Startups](https://e2b.dev/startups) | E2B | 9 | Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals |
-| 10 | [Luma Creative Partner Program (CPP)](https://lumalabs.ai/creative-partner-program) | Luma AI | 9 | Online application form on the page; asks whether you want API usage; next cohort under review |
-| 11 | [Meshy Affiliate Program](https://affiliates.meshy.ai/) | Meshy | 9 | Sign up at the affiliate portal (PromoteKit) |
-| 12 | [Pinecone for Startups](https://www.pinecone.io/startup-program/) | Pinecone | 9 | Join the Program button or Become a partner form; startups@pinecone.io |
-| 13 | [Runpod Referral, Affiliate and Creator Program](https://www.runpod.io/referral-and-affiliate-program) | RunPod | 9 | Self-serve referral link; affiliate tier unlocks after paying referrals |
-| 14 | [Spline Affiliate Program](https://spline.design/affiliate) | Spline | 9 | Application at partners.dub.co/spline/apply; questions to affiliates@spline.design |
-| 15 | [Build with Bolt events program](https://bolt.new/build-with-bolt) | StackBlitz (Bolt) | 9 | Application form on bolt.new/build-with-bolt; target review within a week |
-| 16 | [Z.ai as a Hugging Face Inference Provider](https://huggingface.co/docs/inference-providers/providers/zai-org) | Z.ai (Zhipu) | 9 | Not applicable to us; listed to record that GLM is reachable through HF Inference Providers |
-| 17 | [Manus Fellow Program](https://manus.im/fellows) | Manus | 8 | Apply now button on the page; no deadline listed |
-| 18 | [Meshy Contributor Program](https://www.meshy.ai/creators) | Meshy | 8 | Apply through the Meshy Discord Contributor Program channel (Meshy's community bot DMs for project links); reviews usually 2-3 days |
-| 19 | [Genspark Affiliate Program](https://x.com/genspark_ai/status/1962619722413023278) | Genspark | 7 | Genspark.ai/affiliate (migrating to Impact); existing affiliates re-register |
-| 20 | [Kling Elite Creators Program](https://kling.ai/app/creator-apply) | Kling AI (Kuaishou) | 7 | Application page kling.ai/app/creator-apply (page body did not render for our fetch tool); reviews take about one month |
-| 21 | [Synthesia Affiliate and Creator Program](https://www.synthesia.io/partners/affiliates) | Synthesia | 7 | Form on the affiliate page |
-| 22 | [Cohere Labs Catalyst Grants](https://cohere.com/research/grants) | Cohere | 6 | Application on cohere.com/research/grants, rolling |
+| 9 | [Luma Creative Partner Program (CPP)](https://lumalabs.ai/creative-partner-program) | Luma AI | 9 | Online application form on the page; asks whether you want API usage; next cohort under review |
+| 10 | [Meshy Affiliate Program](https://affiliates.meshy.ai/) | Meshy | 9 | Sign up at the affiliate portal (PromoteKit) |
+| 11 | [Pinecone for Startups](https://www.pinecone.io/startup-program/) | Pinecone | 9 | Join the Program button or Become a partner form; startups@pinecone.io |
+| 12 | [Runpod Referral, Affiliate and Creator Program](https://www.runpod.io/referral-and-affiliate-program) | RunPod | 9 | Self-serve referral link; affiliate tier unlocks after paying referrals |
+| 13 | [Spline Affiliate Program](https://spline.design/affiliate) | Spline | 9 | Application at partners.dub.co/spline/apply; questions to affiliates@spline.design |
+| 14 | [Build with Bolt events program](https://bolt.new/build-with-bolt) | StackBlitz (Bolt) | 9 | Application form on bolt.new/build-with-bolt; target review within a week |
+| 15 | [Z.ai as a Hugging Face Inference Provider](https://huggingface.co/docs/inference-providers/providers/zai-org) | Z.ai (Zhipu) | 9 | Not applicable to us; listed to record that GLM is reachable through HF Inference Providers |
+| 16 | [Manus Fellow Program](https://manus.im/fellows) | Manus | 8 | Apply now button on the page; no deadline listed |
+| 17 | [Meshy Contributor Program](https://www.meshy.ai/creators) | Meshy | 8 | Apply through the Meshy Discord Contributor Program channel (Meshy's community bot DMs for project links); reviews usually 2-3 days |
+| 18 | [Genspark Affiliate Program](https://x.com/genspark_ai/status/1962619722413023278) | Genspark | 7 | Genspark.ai/affiliate (migrating to Impact); existing affiliates re-register |
+| 19 | [Kling Elite Creators Program](https://kling.ai/app/creator-apply) | Kling AI (Kuaishou) | 7 | Application page kling.ai/app/creator-apply (page body did not render for our fetch tool); reviews take about one month |
+| 20 | [Synthesia Affiliate and Creator Program](https://www.synthesia.io/partners/affiliates) | Synthesia | 7 | Form on the affiliate page |
+| 21 | [Cohere Labs Catalyst Grants](https://cohere.com/research/grants) | Cohere | 6 | Application on cohere.com/research/grants, rolling |
 
 ### Wave 5: watch and verify
 
@@ -218,7 +222,9 @@ The open programs on this page that will put three.ws in front of their audience
 
 What we hold, what we are entitled to and have not claimed, and when each expires. Credit amounts appear here because this is the internal record; never copy them onto a public page ([partner-benefits.md](../partner-benefits.md#editing-rules)). Organization, workspace, and account IDs never go in this file at all.
 
-No benefits recorded yet.
+| State | Benefit | Value | Program | Received | Expires | Note |
+|---|---|---|---|---|---|---|
+| Received, in use | E2B credits + Pro tier | USD 20,000 | [E2B for Startups](https://e2b.dev/startups) | 2026-12-10 | **2027-12-10** | One year after redemption; Pro fee USD 150/month draws from it. Burn: npm run sandbox:e2b:usage. See docs/ops/e2b-credits.md. |
 
 ## Submissions log
 
@@ -226,6 +232,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 | Date | Program | Company | What happened | Reference |
 |---|---|---|---|---|
+| 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Accepted into E2B for Startups: USD 20,000 credits and Pro tier on our team. Built the sandbox e2b backend the same day. (now: Member / live) | [link](https://e2b.dev/startups) |
 | 2026-11-06 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | E2B | Recorded the open listing PR from data/listings.json | [link](https://github.com/e2b-dev/awesome-ai-agents/pull/1714) |
 
 ## Company by company
@@ -342,15 +349,15 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 ### E2B
 
-**How we partner with E2B:** Submit the drafted awesome-ai-agents entry; apply for credits only if we add sandboxed execution.
+**How we partner with E2B:** Member of E2B for Startups since 2026-12-10 (USD 20,000 credits, Pro tier) powering the sandbox e2b backend; post the announcement by 2026-12-17 and submit the drafted awesome-ai-agents entry.
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
+| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier |  | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Member / live | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. Apply: Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals. Cadence: rolling. [kit](../../docs/ops/e2b-credits.md) [kit](../../docs/partners/e2b-startups-announcement.md) [kit](../../docs/agent-sandbox.md) | 5·3·4 = **12** |
 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | Store or directory | Listing in a 30K-star agents list (per repo submission doc) | Featured placement | Open submission Cost: free. | Submitted, waiting | Chase the maintainer on PR #1714 or fix review feedback Apply: Google Form submission drafted in the repo. Cadence: rolling. [kit](../../marketing/growth/submissions/e2b-awesome-ai-agents.md) | 4·3·5 = **12** |
-| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier |  | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Eligible, not started | Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals Cadence: rolling. [kit](../../marketing/growth/submissions/e2b-awesome-ai-agents.md) | 2·3·4 = **9** |
 
+- **E2B for Startups.** Accepted 2026-12-10. The agent sandbox now has an e2b backend that runs each program in an E2B Firecracker microVM and fails over with the Cloud Run runner, so the credits pay for real agent code execution and keep it running while GCP is unavailable. Keep at least one E2B badge displayed (README, docs/agent-sandbox.md, docs/ops/e2b-credits.md); never resell or expose raw E2B access.
 - **E2B awesome-ai-agents list.** Already drafted and ready; costs nothing.
-- **E2B for Startups.** E2B sandboxes run agent-generated code; we have a pending listing in E2B's awesome-ai-agents list, and credits would only matter if the platform adds sandboxed code execution.
 
 ### Pipecat (Daily)
 

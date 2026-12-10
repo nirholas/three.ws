@@ -43,7 +43,7 @@
 		},
 		{
 			"name": "E2B",
-			"angle": "Submit the drafted awesome-ai-agents entry; apply for credits only if we add sandboxed execution."
+			"angle": "Member of E2B for Startups since 2026-12-10 (USD 20,000 credits, Pro tier) powering the sandbox e2b backend; post the announcement by 2026-12-17 and submit the drafted awesome-ai-agents entry."
 		},
 		{
 			"name": "Pipecat (Daily)",
@@ -873,7 +873,7 @@
 			"company": "E2B",
 			"program": "E2B for Startups",
 			"kind": "credits",
-			"status": "eligible",
+			"status": "member",
 			"url": "https://e2b.dev/startups",
 			"apply": "Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals",
 			"value": "$20,000 credits (per E2B)",
@@ -883,16 +883,37 @@
 			"eligibility": "Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months",
 			"cost": "free",
 			"cadence": "rolling",
-			"fit": 2,
+			"fit": 5,
 			"reach": 3,
 			"access": 4,
-			"next": "Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals",
-			"why": "E2B sandboxes run agent-generated code; we have a pending listing in E2B's awesome-ai-agents list, and credits would only matter if the platform adds sandboxed code execution.",
+			"next": "Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars.",
+			"why": "Accepted 2026-12-10. The agent sandbox now has an e2b backend that runs each program in an E2B Firecracker microVM and fails over with the Cloud Run runner, so the credits pay for real agent code execution and keep it running while GCP is unavailable. Keep at least one E2B badge displayed (README, docs/agent-sandbox.md, docs/ops/e2b-credits.md); never resell or expose raw E2B access.",
 			"assets": [
-				"marketing/growth/submissions/e2b-awesome-ai-agents.md"
+				"docs/ops/e2b-credits.md",
+				"docs/partners/e2b-startups-announcement.md",
+				"docs/agent-sandbox.md"
 			],
 			"source": "https://e2b.dev/startups",
-			"checked": "2026-11-06"
+			"checked": "2026-12-10",
+			"log": [
+				{
+					"date": "2026-12-10",
+					"action": "Accepted into E2B for Startups: USD 20,000 credits and Pro tier on our team. Built the sandbox e2b backend the same day.",
+					"status": "member",
+					"ref": "https://e2b.dev/startups"
+				}
+			],
+			"received": [
+				{
+					"benefit": "E2B credits + Pro tier",
+					"state": "received",
+					"value": "USD 20,000",
+					"received": "2026-12-10",
+					"expires": "2027-12-10",
+					"note": "One year after redemption; Pro fee USD 150/month draws from it. Burn: npm run sandbox:e2b:usage. See docs/ops/e2b-credits.md."
+				}
+			],
+			"deadline": "2026-12-17"
 		},
 		{
 			"id": "pipecat-pipecat-community-integrations",

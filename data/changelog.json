@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner",
+			"summary": "three.ws joined E2B for Startups. The agent sandbox gains an e2b backend that runs each program in its own E2B Firecracker microVM, with the same isolation, limits and per-execution price as the Cloud Run runner, plus a VM boundary around it. The microVM can reach only the bridge back to the agent's own tools. If one cloud backend cannot start a program, the other runs it, and a program that has started is never retried, so nothing runs twice. Owners can pick e2b as their default backend at /settings/sandbox. The backend is built and tested; it serves production once the E2B key and templates are in place.",
+			"tags": [
+				"feature",
+				"infra"
+			],
+			"link": "/docs/agent-sandbox"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Launch quotes, wallet sends, claims and agent tools count Solana rent at today's lower rate",
 			"summary": "Solana's rent cut on 2026-12-09 (SIMD-0437) made a new token account cost about 0.00075 SOL instead of 0.002, and an empty wallet's minimum about 0.00033 SOL instead of 0.00089. Everything that still used the old figures now uses the new ones. A pump.fun launch quote now prices the accounts a launch really opens, so it is several times lower than before. Creator and social fee claims show the amount a claim actually pays out. A sniper wallet holding 0.0095 SOL can trade. Agent and wallet token sends set aside rent only when the recipient has no token account yet, and price a Token-2022 account at its real size. The avatar MCP fee collect leaves only the live minimum on the creator. The portfolio MCP transfer preview warns before a SOL send would leave the wallet below the minimum. Oracle Desk paper trades charge the rent a live buy would lock up. The repo-launch tool now funds each wallet with 0.011 SOL instead of 0.027. A daily check alerts if rent ever rises above these values.",
 			"tags": [

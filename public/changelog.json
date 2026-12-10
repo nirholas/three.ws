@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T19:42:48.202Z",
+	"generated_at": "2026-12-10T21:48:42.462Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -75,6 +75,17 @@
 			"tags": [
 				"fix",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner",
+			"summary": "three.ws joined E2B for Startups. The agent sandbox gains an e2b backend that runs each program in its own E2B Firecracker microVM, with the same isolation, limits and per-execution price as the Cloud Run runner, plus a VM boundary around it. The microVM can reach only the bridge back to the agent's own tools. If one cloud backend cannot start a program, the other runs it, and a program that has started is never retried, so nothing runs twice. Owners can pick e2b as their default backend at /settings/sandbox. The backend is built and tested; it serves production once the E2B key and templates are in place.",
+			"link": "/docs/agent-sandbox",
+			"tags": [
+				"feature",
+				"infra"
 			]
 		},
 		{
