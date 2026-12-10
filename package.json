@@ -818,7 +818,7 @@
 		"@metaplex-foundation/umi-bundle-defaults": "^1.6.0",
 		"@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.0",
 		"@microsoft/live-share": "^1.4.3",
-		"@microsoft/teams-js": "^2.59.0",
+		"@microsoft/teams-js": "^2.60.0",
 		"@modelcontextprotocol/sdk": "^1.29.0",
 		"@napi-rs/canvas": "1.2.1",
 		"@neondatabase/serverless": "^1.2.2",
