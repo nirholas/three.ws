@@ -10,6 +10,9 @@
 //   * The leaf certificate's key type, size and remaining validity are
 //     reported. Signatures cannot be harvested now and broken later, so an
 //     RSA-2048 leaf is informational, not a failure.
+//   * No CA in the served chain may hold an ECDSA P-256 key. Chrome (Chrome
+//     Root Program, 2026-12-03) and Edge (2026-12-04) stop trusting any chain
+//     through a P-256 CA from 2027-03-15. A P-256 leaf is still allowed.
 //
 // probeTlsPosture() does the network work; evaluateTlsPosture() is pure so
 // tests/tls-posture.test.js can pin the verdicts. Used by
@@ -19,6 +22,8 @@
 import tls from 'node:tls';
 
 export const PQ_GROUP = 'X25519MLKEM768';
+export const P256_CA_CUTOFF = '2027-03-15';
+const P256 = new Set(['prime256v1', 'P-256', 'secp256r1']);
 // Offering the legacy protocols needs OpenSSL security level 0 on the client;
 // without it Node refuses to even send the ClientHello and every probe would
 // look "refused" for the wrong reason.
@@ -29,6 +34,25 @@ const CBC_ONLY_TLS12 = [
 	'AES128-SHA', 'AES256-SHA', 'AES128-SHA256', 'AES256-SHA256',
 ].join(':') + ':@SECLEVEL=0';
 const AEAD = /GCM|CHACHA20|POLY1305/i;
+
+function keyOf(cert) {
+	const curve = cert.asn1Curve || cert.nistCurve || null;
+	return { keyType: curve ? 'EC' : cert.modulus ? 'RSA' : 'unknown', curve, bits: cert.bits || null };
+}
+
+// The CA certificates above the leaf, in chain order, as OpenSSL built the
+// path (served intermediates, then the trust anchor when one is found). A
+// self-issued leaf has no CAs.
+function caChain(leaf) {
+	const out = [];
+	const seen = new Set([leaf.fingerprint256]);
+	for (let c = leaf.issuerCertificate; c && !seen.has(c.fingerprint256); c = c.issuerCertificate) {
+		seen.add(c.fingerprint256);
+		const { keyType, curve, bits } = keyOf(c);
+		out.push({ subject: c.subject?.CN || c.subject?.O || null, keyType, curve, bits });
+	}
+	return out;
+}
 
 /**
  * One handshake. Resolves (never rejects) with what was negotiated.
@@ -43,16 +67,15 @@ export function handshake({ servername, connectTo, port = 443, timeoutMs = 10000
 		const done = (r) => { if (!settled) { settled = true; resolve(r); } };
 		const sock = tls.connect({ host: connectTo || servername, port, servername, rejectUnauthorized: false, ...tlsOpts }, () => {
 			const eph = sock.getEphemeralKeyInfo() || {};
-			const cert = sock.getPeerCertificate() || {};
+			const cert = sock.getPeerCertificate(true) || {};
 			done({
 				ok: true,
 				protocol: sock.getProtocol(),
 				cipher: sock.getCipher()?.name || null,
 				group: eph.name || eph.type || null,
+				chain: cert.valid_to ? caChain(cert) : [],
 				cert: cert.valid_to ? {
-					keyType: cert.asn1Curve || cert.nistCurve ? 'EC' : cert.modulus ? 'RSA' : 'unknown',
-					bits: cert.bits || null,
-					curve: cert.asn1Curve || cert.nistCurve || null,
+					...keyOf(cert),
 					validTo: cert.valid_to,
 					issuer: cert.issuer?.CN || cert.issuer?.O || null,
 					issuerOrg: cert.issuer?.O || null,
@@ -110,6 +133,20 @@ export function evaluateTlsPosture(r, { now = Date.now() } = {}) {
 		const desc = cert.keyType === 'EC' ? `EC ${cert.curve}` : `${cert.keyType} ${cert.bits || '?'}`;
 		findings.push({ level: 'info', check: 'cert', message: `leaf ${desc}, ${days} days left, issuer ${cert.issuer || '?'}` });
 		if (days < 21) findings.push({ level: 'warn', check: 'cert', message: `certificate expires in ${days} days`, action: 'Google-managed certs renew about 30 days out; under 21 days means renewal is stuck (domain authorization or DNS). gcloud compute ssl-certificates list.' });
+	}
+	const chain = r.tls13?.chain?.length ? r.tls13.chain : r.tls12?.chain || [];
+	if (chain.length) {
+		const desc = (c) => `${c.subject || '?'} (${c.keyType === 'EC' ? `EC ${c.curve}` : `${c.keyType} ${c.bits || '?'}`})`;
+		findings.push({ level: 'info', check: 'chain', message: `CA chain ${chain.map(desc).join(' > ')}` });
+		const weak = chain.filter((c) => c.keyType === 'EC' && P256.has(c.curve));
+		if (weak.length) {
+			findings.push({
+				level: 'fail',
+				check: 'chain',
+				message: `chain runs through a P-256 CA (${weak.map((c) => c.subject || '?').join(', ')}); Chrome and Edge block it from ${P256_CA_CUTOFF}`,
+				action: 'Reissue under a P-384 or RSA CA chain before the cutoff (Google Trust Services WR-series, Let\'s Encrypt YE/YR or E7+). For a Google-managed certificate, recreate it; for Cloudflare, pick a CA or chain with a P-384 or RSA intermediate.',
+			});
+		}
 	}
 	return { pass: !findings.some((f) => f.level === 'fail'), findings };
 }

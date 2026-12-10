@@ -47,6 +47,28 @@ describe('evaluateTlsPosture', () => {
 		expect(fails({ ...good, tls12: { ...good.tls12, cipher: 'ECDHE-RSA-AES256-SHA384' } })).toEqual(['tls12']);
 	});
 
+	it('fails a chain that runs through a P-256 CA, which Chrome and Edge block from 2027-03-15', () => {
+		const chain = [
+			{ subject: 'WE1', keyType: 'EC', curve: 'prime256v1', bits: 256 },
+			{ subject: 'GTS Root R4', keyType: 'EC', curve: 'secp384r1', bits: 384 },
+		];
+		const r = { ...good, tls13: { ...good.tls13, chain } };
+		expect(fails(r)).toEqual(['chain']);
+		const f = evaluateTlsPosture(r, { now: NOW }).findings.find((x) => x.check === 'chain' && x.level === 'fail');
+		expect(f.message).toContain('WE1');
+		expect(f.message).toContain('2027-03-15');
+	});
+
+	it('passes RSA and P-384 CA chains and lists them as info', () => {
+		const chain = [
+			{ subject: 'WR3', keyType: 'RSA', curve: null, bits: 2048 },
+			{ subject: 'GTS Root R1', keyType: 'RSA', curve: null, bits: 4096 },
+		];
+		const v = evaluateTlsPosture({ ...good, tls13: { ...good.tls13, chain } }, { now: NOW });
+		expect(v.pass).toBe(true);
+		expect(v.findings).toContainEqual(expect.objectContaining({ level: 'info', check: 'chain', message: 'CA chain WR3 (RSA 2048) > GTS Root R1 (RSA 4096)' }));
+	});
+
 	it('warns, without failing, when the certificate is close to expiry', () => {
 		const soon = { ...cert, validTo: 'Dec 10 00:00:00 2026 GMT' };
 		const v = evaluateTlsPosture({ ...good, tls13: { ...good.tls13, cert: soon } }, { now: NOW });
@@ -98,5 +120,27 @@ describe('probeTlsPosture against real local servers', () => {
 		expect(r.tls13.group).toBe(PQ_GROUP);
 		expect(r.tls13.cert).toMatchObject({ keyType: 'RSA', bits: 2048 });
 		expect(evaluateTlsPosture(r).pass).toBe(true);
+	});
+
+	it('reads the served CA chain and flags a P-256 intermediate', async () => {
+		const ca = (f) => join(dir, f);
+		execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2',
+			'-subj', '/CN=Test P-256 CA', '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'keyUsage=critical,keyCertSign,cRLSign',
+			'-keyout', ca('ca-key.pem'), '-out', ca('ca.pem')], { stdio: 'ignore' });
+		execFileSync('openssl', ['req', '-new', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=localhost',
+			'-keyout', ca('leaf-key.pem'), '-out', ca('leaf.csr')], { stdio: 'ignore' });
+		execFileSync('openssl', ['x509', '-req', '-in', ca('leaf.csr'), '-CA', ca('ca.pem'), '-CAkey', ca('ca-key.pem'), '-CAcreateserial',
+			'-days', '2', '-out', ca('leaf.pem')], { stdio: 'ignore' });
+		const port = await listen({
+			key: readFileSync(ca('leaf-key.pem')),
+			cert: readFileSync(ca('leaf.pem'), 'utf8') + readFileSync(ca('ca.pem'), 'utf8'),
+			minVersion: 'TLSv1.2',
+			ciphers: 'ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384',
+			ecdhCurve: `${PQ_GROUP}:X25519`,
+		});
+		const r = await probeTlsPosture('localhost', { connectTo: '127.0.0.1', port, timeoutMs: 5000 });
+		expect(r.tls13.chain).toEqual([{ subject: 'Test P-256 CA', keyType: 'EC', curve: 'prime256v1', bits: 256 }]);
+		const v = evaluateTlsPosture(r);
+		expect(v.findings.filter((f) => f.level === 'fail').map((f) => f.check)).toEqual(['chain']);
 	});
 });

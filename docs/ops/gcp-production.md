@@ -903,7 +903,11 @@ minimum TLS 1.2. On TLS 1.2 that leaves only ECDHE with AES-GCM or
 ChaCha20-Poly1305; TLS 1.3 is untouched, and Google Front End negotiates the
 hybrid post-quantum group `X25519MLKEM768` with every client that offers it
 (current Chrome, Edge, Firefox, Safari, and our own Node 24 / OpenSSL 3.5
-callers).
+callers). The policy's post-quantum key exchange field is pinned to `ENABLED`
+(set 2026-12-10): Google's `DEFAULT` follows Google's own rollout and
+`DEFERRED` switches it off, so pinning keeps the hybrid group on whatever
+Google changes. `PQ_KEX=DEFAULT ./scripts/gcp/tls-policy.sh` hands control
+back to Google.
 
 - **Why it exists.** With no policy attached the LB serves Google's
   `COMPATIBLE` default. On 2026-12-03 both the live LB (136.68.246.178) and the
@@ -918,8 +922,11 @@ callers).
   136.68.246.178). Any new HTTPS proxy needs the same policy.
 - **Verify** from anywhere: `npm run check:tls` (apex and www), or
   `npm run check:tls -- three.ws --connect <LB IP>` for an LB DNS does not point
-  at yet. It exits 1 on any legacy protocol, any CBC suite, or a TLS 1.3
-  handshake that does not land on `X25519MLKEM768`. The deep sweep
+  at yet. It exits 1 on any legacy protocol, any CBC suite, a TLS 1.3
+  handshake that does not land on `X25519MLKEM768`, or a served chain that
+  runs through an ECDSA P-256 CA (Chrome and Edge block those from
+  2027-03-15; three.ws chains through RSA `WR3` and `GTS Root R1`, so it
+  passes). The deep sweep
   (`npm run triage:gcp:deep`) runs the same probe.
 - **Rollback:** `gcloud compute target-https-proxies update three-ws-https-proxy --clear-ssl-policy --global --project <P>`.
 - **Out of scope:** the `*.run.app` URL is terminated by Cloud Run's own

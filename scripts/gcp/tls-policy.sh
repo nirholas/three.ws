@@ -9,9 +9,11 @@
 # 136.82.11.20). The NSA advisory "Immediate Actions to Push Toward
 # Post-Quantum" (Dec 2026, section 2) and RFC 8996 call for removing them.
 # RESTRICTED keeps only ECDHE with AES-GCM or ChaCha20-Poly1305 on TLS 1.2 and
-# every TLS 1.3 suite. It does not touch TLS 1.3 group selection, so the hybrid
-# post-quantum X25519MLKEM768 key exchange Google Front End already negotiates
-# stays on. Clients cut off: those from before about 2014 (Android 4.3, IE 10).
+# every TLS 1.3 suite. The policy also sets post-quantum key exchange to
+# ENABLED. Google's DEFAULT value tracks Google's rollout and DEFERRED turns it
+# off; ENABLED pins hybrid X25519MLKEM768 on regardless (NSA PP-26-4956
+# action 2; set live 2026-12-10). Clients cut off: those from before about 2014
+# (Android 4.3, IE 10).
 #
 # Idempotent: creates or updates the policy, attaches it, then polls
 # `npm run check:tls` against the LB's own IP until the edge passes (policy
@@ -29,6 +31,7 @@
 #   RULE         HTTPS forwarding rule whose IP is verified, default three-ws-https
 #   PROFILE      default RESTRICTED
 #   MIN_TLS      default 1.2
+#   PQ_KEX       post-quantum key exchange: ENABLED (default), DEFAULT or DEFERRED
 #   VERIFY_MINUTES  how long to wait for the edge to pass, default 10
 #
 # Rollback (back to Google's default COMPATIBLE behaviour):
@@ -44,20 +47,22 @@ PROXY="${PROXY:-three-ws-https-proxy}"
 RULE="${RULE:-three-ws-https}"
 PROFILE="${PROFILE:-RESTRICTED}"
 MIN_TLS="${MIN_TLS:-1.2}"
+PQ_KEX="${PQ_KEX:-ENABLED}"
 VERIFY_MINUTES="${VERIFY_MINUTES:-10}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 G=(--project "$PROJECT_ID" --quiet)
 [[ -n "${ACCOUNT:-}" ]] && G+=(--account "$ACCOUNT")
 
-echo "== project $PROJECT_ID: policy $POLICY ($PROFILE, TLS >= $MIN_TLS) on proxy $PROXY"
+echo "== project $PROJECT_ID: policy $POLICY ($PROFILE, TLS >= $MIN_TLS, post-quantum $PQ_KEX) on proxy $PROXY"
 
 if gcloud compute ssl-policies describe "$POLICY" --global "${G[@]}" >/dev/null 2>&1; then
-	gcloud compute ssl-policies update "$POLICY" --global --profile "$PROFILE" --min-tls-version "$MIN_TLS" "${G[@]}"
+	gcloud compute ssl-policies update "$POLICY" --global --profile "$PROFILE" --min-tls-version "$MIN_TLS" \
+		--post-quantum-key-exchange "$PQ_KEX" "${G[@]}"
 	echo "   updated ssl-policy $POLICY"
 else
 	gcloud compute ssl-policies create "$POLICY" --global --profile "$PROFILE" --min-tls-version "$MIN_TLS" \
-		--description "three.ws edge: TLS 1.2+, AEAD only (scripts/gcp/tls-policy.sh)" "${G[@]}"
+		--post-quantum-key-exchange "$PQ_KEX" --description "three.ws edge: TLS 1.2+, AEAD only (scripts/gcp/tls-policy.sh)" "${G[@]}"
 	echo "   created ssl-policy $POLICY"
 fi
 
