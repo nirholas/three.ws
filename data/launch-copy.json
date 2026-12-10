@@ -1,0 +1,39 @@
+{
+	"$comment": "Copy that scripts/launch-submit.mjs pastes into launch-board and directory forms. It mirrors the shared profile in marketing/review-sites/README.md and the copy section of docs/launch-directories-kit.md: change all three together. {models} is replaced at run time with the live forge_models count from /api/home-stats, rounded down to the thousand.",
+	"name": "three.ws",
+	"company": "three.ws LLC",
+	"website": "https://three.ws/",
+	"utm": "utm_source={id}&utm_medium=directory&utm_campaign=launch-2026-12",
+	"email": "support@three.ws",
+	"github": "https://github.com/nirholas/three.ws",
+	"x": "https://x.com/trythreews",
+	"x_handle": "@trythreews",
+	"docs": "https://three.ws/docs",
+	"pricing_model": "Freemium",
+	"pricing": "Free plan at $0 with no credit card. Pro is $49 a month or $480 a year. Enterprise is custom.",
+	"taglines": {
+		"40": "3D AI agents for any website",
+		"60": "Give your AI a body: 3D AI agents for any website.",
+		"80": "Prompt to rigged 3D avatar with a voice and a brain, embedded with one tag"
+	},
+	"one_sentence": "three.ws turns a text prompt into a textured 3D model or a rigged, talking avatar, and puts it on any website with one script tag.",
+	"short": "three.ws turns a text prompt, photo or sketch into a textured 3D model or a rigged avatar, then gives it an AI brain and voice and embeds it on any website.",
+	"long": "three.ws is an open-source (Apache-2.0), browser-native platform for building 3D AI agents. Type a prompt in Forge and get a textured, downloadable 3D model (GLB) in a few minutes, or start from a photo or a sketch. Avatar Studio builds rigged, animation-ready characters with a full skeleton and facial blendshapes. Give the avatar a persona, an LLM brain, a voice with lip-sync and its own skills, then put it on any website with one script tag: no plugins, no installs.\n\nGeneration runs on a self-hosted GPU fleet on Google Cloud. Phones can place any model in the room through AR with one tap. Developers get an MCP server that brings free text-to-3D and rigged avatars into Claude Code, Claude Desktop, Cursor, VS Code, Codex and Gemini CLI, plus open npm SDKs and a REST API.\n\nMore than {models} 3D models have been generated on three.ws, and the free tier needs only a free account.",
+	"developer": {
+		"tagline": "Text-to-3D and talking avatars as one web component and MCP",
+		"one_sentence": "three.ws gives any site or coding agent a text-to-3D pipeline and rigged, talking avatars, through one <agent-3d> tag, an SDK, a CLI and an MCP server, with the runtime open source under Apache-2.0."
+	},
+	"tags": ["3d", "ai", "text-to-3d", "avatar", "ai-agents", "3d-modeling", "developer-tools", "open-source", "mcp", "webxr", "no-code", "generative-ai"],
+	"categories": ["3D", "3D modeling", "AI avatars", "Avatar", "AI agents", "Developer tools", "Design", "Generative AI"],
+	"maker_comment": "Hi, I build three.ws. It started as a way to give an AI assistant a body you can see: you type a prompt, get a textured 3D model or a rigged avatar a few minutes later, give it a persona and a voice with lip-sync, and drop it on a page with one <agent-3d> tag.\n\nText-to-3D is free on a free account, and the viewer, runtime and web component are open source (Apache-2.0) at github.com/nirholas/three.ws. Coding agents can use the same tools through our MCP server.\n\nWhat I would love feedback on: how quickly the first avatar feels like yours, and what you would want it to do once it is on your site.",
+	"logo": "public/brand/three-ws-app-icon-512.png",
+	"logo_large": "public/brand/three-ws-app-icon-1024.png",
+	"screenshots": [
+		"marketing/review-sites/screenshots/home-1920x1080.png",
+		"marketing/review-sites/screenshots/forge-1920x1080.png",
+		"marketing/review-sites/screenshots/avatar-studio-1920x1080.png",
+		"marketing/review-sites/screenshots/discover-1920x1080.png",
+		"marketing/review-sites/screenshots/ar-1920x1080.png",
+		"marketing/review-sites/screenshots/enterprise-1920x1080.png"
+	]
+}

@@ -7,9 +7,11 @@ directory asks for, so this kit points to it and adds only what launch boards ne
 A second 50-site list went round on 2026-12-09. Its new sites, plus two suggested in the replies, are
 triaged in [Second list](#second-list-2026-12-09) below. The rest overlap with existing kits.
 
-**Status (2026-12-05): nothing here is submitted.** Every submission creates an account and
-publishes under the company name, so the owner sends each one (external-channel gate in
-`CLAUDE.md`). The copy, the order, the tracking links and the registry entries are all ready.
+**Status (2026-12-10): nothing here is submitted.** Every submission creates an account and
+publishes under the company name, so a person sends each one, through the
+[submission runner](#the-submission-runner), which fills the forms but never presses submit.
+Production was down on 2026-12-10 (the GCP billing account was closed), and the runner refuses
+to start until the site answers again.
 
 Every directory is tracked in [`data/listings.json`](../data/listings.json) (rendered at
 [listings-registry.md](./listings-registry.md)): 36 new entries are marked "ready to submit",
@@ -33,6 +35,35 @@ Every directory is tracked in [`data/listings.json`](../data/listings.json) (ren
 7. **Record it the day it goes live.** Set the entry to `live` in `data/listings.json` with the
    public URL only after opening the page and seeing three.ws on it, then run
    `node scripts/listings.mjs --verify --id <id>` and `npm run listings:build`.
+
+## The submission runner
+
+[`scripts/launch-submit.mjs`](../scripts/launch-submit.mjs) does the typing. It opens every entry
+in [`data/listings.json`](../data/listings.json) that has a `submit_url` and is not yet submitted,
+tier 1 first, and fills each form from [`data/launch-copy.json`](../data/launch-copy.json):
+name, tracking link, the tagline that fits the field's length limit, descriptions, tags,
+pricing, category, contact email, GitHub, X, logo and screenshots. It leaves the person's own
+name, passwords, and questions it cannot answer for you. It skips newsletter boxes and site
+search, and unticks any newsletter opt-in a site has pre-ticked.
+
+It never presses submit. You sign in (the browser profile keeps sign-ins between runs, so one
+Google or GitHub sign-in covers every board that offers it), read the form, and send it. Then
+press Enter (submitted, awaiting review) or paste the public listing URL. The runner records the
+entry as `pending`, or as `live` if the pasted page already shows three.ws, and rebuilds the
+registry page when you quit.
+
+```sh
+node scripts/launch-submit.mjs --list               # the queue
+npm run launch:submit                               # run it, on a machine with a desktop
+node scripts/launch-submit.mjs --id devhunt,uneed   # only these
+node scripts/launch-submit.mjs --tier 2             # only tier 2
+node scripts/launch-submit.mjs --check --verbose    # headless dry run: fill, screenshot, list the
+                                                    # fields it left, submit nothing
+```
+
+A real run refuses to start unless https://three.ws/ and `/api/home-stats` answer 200, because
+reviewers open the site before approving. It also writes the live model count into the long
+description. Show HN and Product Hunt are not in the queue: they are launch days, not forms.
 
 ## Which ones send real users
 
@@ -123,23 +154,24 @@ Real audiences who try products. Space these out and be present on launch day.
 | 7 | AlternativeTo | alternativeto.net | The account must be 7 days old before it can add software. Create it now. |
 | 8 | SaaSHub | saashub.com/services/submit | Free. Verify ownership after it is approved. |
 | 9 | There's an AI for That | theresanaiforthat.com/submit | Paid listing. Owner decides the spend. |
-| 10 | Futurepedia | form linked from futurepedia.io | Large AI-tool audience. |
+| 10 | Futurepedia | futurepedia.io/contact | No public submit form since October 2026 (the old form and the paid /enhanced page both 404). Ask for a listing through the contact page. |
 | 11 | Future Tools | futuretools.io/submit-a-tool | Free. Submit Forge, which has no waitlist. Waitlisted tools are rejected. |
 | 12 | Toolify | toolify.ai/submit | Paid listing. Owner decides the spend. |
 
 ## Tier 2: batch for backlinks and indexing
 
 Sites that showed a $0 tier on their submit or pricing page on 2026-12-05 are marked "$0 seen".
-The rest still need their terms checked at submission.
+The 2026-12-10 dry run rechecked every one: rows marked "skip" now need a badge or a payment
+(see [Skip](#skip)), and the runner's queue holds only the rest.
 
 | # | Directory | Submit at | Free path |
 |---|---|---|---|
-| 13 | Fazier | fazier.com/submit | check |
-| 14 | Twelve Tools | twelve.tools/submit | $0 seen |
-| 15 | Dang AI | dang.ai/submit | $0 seen |
+| 13 | Fazier | fazier.com/submit | skip: free tier now needs a backlink |
+| 14 | Twelve Tools | twelve.tools/submit | skip: free tier now needs a backlink |
+| 15 | Dang AI | dang.ai/submit | skip: free tier now needs backlink verification |
 | 16 | Startup Fame | startupfa.me/submit | check |
 | 17 | Smol Launch | smollaunch.com/submit | check |
-| 18 | TinyLaunch | tinylaunch.com/submit | check |
+| 18 | TinyLaunch | tinylaunch.com/dashboard/products/new | $0 standard queue (the old /submit is 404) |
 | 19 | PeerPush | peerpush.com/submit | $0 seen |
 | 20 | OpenHunts | openhunts.com/projects/submit | $0 seen |
 | 21 | StartupBase | startupbase.io/launch | $0 seen |
@@ -148,17 +180,17 @@ The rest still need their terms checked at submission.
 | 24 | Turbo0 | turbo0.com/submit | $0 seen |
 | 25 | LaunchIgniter | launchigniter.com/submit | $0 seen |
 | 26 | Findly Tools | findly.tools/submit | $0 seen |
-| 27 | ToolPilot | toolpilot.ai/pages/submit-your-ai-tool | check |
+| 27 | ToolPilot | toolpilot.ai/pages/submit-your-ai-tool | skip: a backlink is now mandatory |
 | 28 | ToolFame | toolfame.com/submit | $0 seen |
-| 29 | ShowMeBest.ai | showmebest.ai/submit | $0 seen |
-| 30 | Neeed Directory | neeed.directory/submit | $0 seen |
+| 29 | ShowMeBest.ai | showmebest.ai/submit | $0, 10 free slots a day, reset at midnight UTC |
+| 30 | Neeed Directory | neeed.directory/submit | skip: $0 tier needs their badge |
 | 31 | Aura++ | auraplusplus.com/projects/submit | check |
 | 32 | Tiny Startups | tinystartups.com/submit | check |
 | 33 | FoundrList | foundrlist.com | check |
 | 34 | ScrollLaunch | scrolllaunch.com/dashboard/products/new | $0 seen |
-| 35 | Startup Fast | startupfa.st/submit | $0 seen |
-| 36 | NxGn Tools | nxgntools.com/launching | check |
-| 37 | OpenTools | opentools.ai/friends/launch-tool | check |
+| 35 | Startup Fast | startupfa.st/submit | skip: free launch needs their badge |
+| 36 | NxGn Tools | nxgntools.com/tools/launch | $0 Basic Launch, behind a queue of about 6,945 |
+| 37 | OpenTools | opentools.ai/friends/launch-tool | skip: paid subscription required |
 | 38 | MagicBox.tools | magicbox.tools/submit | check |
 | 39 | PitchWall | pitchwall.co/submit | check |
 | 40 | Versily | versily.com (sign up, then add a product) | check |
@@ -180,6 +212,10 @@ playbook in [marketing/review-sites/README.md](../marketing/review-sites/README.
 Not a fit for three.ws, so not worth an account:
 
 - **BetaList (46):** pre-launch early access, and three.ws is live.
+- **Fazier, Twelve Tools, Dang AI, Neeed, Startup Fast, ToolPilot (rechecked 2026-12-10):** their
+  free tiers now need a badge or backlink on three.ws (rule 4 above). Their paid no-badge paths
+  ($25 to $49) are an owner spend decision.
+- **OpenTools (rechecked 2026-12-10):** launching now needs a paid subscription.
 - **TrustMRR (47):** a marketplace for buying and selling startups on verified revenue.
 - **SideProjectors (48):** a marketplace for selling side projects.
 - **StartupBlink (49):** a startup-ecosystem ranking map, not a place people find products.
@@ -198,7 +234,8 @@ patterns probed. None had a three.ws page. Nothing is submitted. The same owner 
 - **This kit, tier 1:** Hacker News, Product Hunt, Indie Hackers, Peerlist, Uneed, AlternativeTo,
   SaaSHub, There's an AI for That, Futurepedia, Future Tools.
 - **This kit, tier 2:** Launch Llama Tools, TinyLaunch, StartupBase, FoundrList, PeerPush,
-  Twelve Tools, Tiny Startups, Nick Launches, Fazier, Startup Fame, PitchWall.
+  Twelve Tools, Tiny Startups, Nick Launches, Fazier, Startup Fame, PitchWall. (Twelve Tools and
+  Fazier have since moved to the skip list.)
 - **Review-site kit:** G2 and Capterra (one G2 profile covers both), SourceForge.
 - **Already skipped:** BetaList, SideProjectors.
 - **Other kits:** Reddit and LinkedIn are drafted in

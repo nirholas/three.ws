@@ -81,6 +81,10 @@ export function validate(db) {
 		if (!e.evidence) errs.push(`${at}: evidence required (what was seen, or why the status holds)`);
 		if (e.same_as !== undefined && e.same_as !== true && !/^https:\/\//.test(String(e.same_as))) errs.push(`${at}: same_as must be true or an https url`);
 		if (e.same_as === true && !/^https:\/\//.test(e.url || '')) errs.push(`${at}: same_as needs an https url`);
+		// Read by scripts/launch-submit.mjs.
+		if (e.submit_url !== undefined && !/^https:\/\//.test(String(e.submit_url))) errs.push(`${at}: submit_url must be an https url`);
+		if (e.tier !== undefined && ![1, 2].includes(e.tier)) errs.push(`${at}: tier must be 1 or 2`);
+		if (e.copy_variant !== undefined && e.copy_variant !== 'developer') errs.push(`${at}: copy_variant must be "developer"`);
 		for (const k of ['name', 'evidence', 'next']) {
 			if (e[k] && /[\u2013\u2014]/.test(e[k])) errs.push(`${at}: ${k} contains a dash glyph`);
 		}
