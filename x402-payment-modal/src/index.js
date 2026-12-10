@@ -250,6 +250,15 @@ function explorerUrl(net, tx) {
 	return meta ? `${meta.explorer}${tx}` : null;
 }
 
+// ─────────────────────────────────────────────── request method ──────────
+// The paid call's HTTP method: an explicit `method` always wins; otherwise a
+// request that carries a body is a POST and one without is a GET. fetch()
+// refuses a GET with a body before the endpoint is contacted, so defaulting a
+// body-carrying call to GET made discovery fail with no request ever sent.
+export function requestMethod(opts) {
+	return opts?.method || (opts?.body ? 'POST' : 'GET');
+}
+
 // ─────────────────────────────────────────────── receipt tx row ──────────
 // The settlement response (X-PAYMENT-RESPONSE) is supplied by the merchant, so
 // the transaction id is untrusted: it is validated against the two id shapes the
@@ -1654,7 +1663,7 @@ class CheckoutModal {
 		if (!this.idempotencyKey) this.idempotencyKey = `x402-${randomHex(16)}`;
 		try {
 			const res = await fetch(this.opts.endpoint, {
-				method: this.opts.method || 'GET',
+				method: requestMethod(this.opts),
 				headers: {
 					...(this.opts.headers || {}),
 					...(this.opts.body && !this.opts.headers?.['content-type'] ? { 'content-type': 'application/json' } : {}),
@@ -1809,7 +1818,7 @@ class CheckoutModal {
 		let res;
 		try {
 			res = await fetch(this.opts.endpoint, {
-				method: this.opts.method || 'GET',
+				method: requestMethod(this.opts),
 				headers: {
 					...(this.opts.headers || {}),
 					...(this.opts.body && !this.opts.headers?.['content-type'] ? { 'content-type': 'application/json' } : {}),
@@ -2008,7 +2017,7 @@ async function postJson(url, body) {
 async function discoverChallenge(opts) {
 	const headers = { ...(opts.headers || {}) };
 	const init = {
-		method: opts.method || 'GET',
+		method: requestMethod(opts),
 		headers,
 		body: opts.body ? (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body)) : undefined,
 	};

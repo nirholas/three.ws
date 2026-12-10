@@ -3,6 +3,39 @@
 All notable changes to `@three-ws/x402-payment-modal` are documented here. This
 project adheres to [Semantic Versioning](https://semver.org).
 
+## 1.3.0
+
+Not yet published. The newest build on npm is 1.2.1.
+
+### Security
+
+- **The receipt no longer trusts the merchant's transaction id.** The settlement
+  response (`X-PAYMENT-RESPONSE`) is supplied by the paid endpoint, and its
+  `transaction` field was written into the receipt's HTML and its explorer link
+  unescaped. A hostile endpoint could inject markup into the page hosting the
+  modal. The id is now checked against the two shapes the modal can pay on (a
+  Solana signature or an EVM transaction hash), linked only when it matches, and
+  HTML-escaped in every case.
+
+### Fixed
+
+- **`pay({ endpoint, body })` without a `method` is sent as POST.** The docs
+  promised "GET, or POST when body is set", but only the HTML attribute path did
+  that. The programmatic call went out as GET with a body, which `fetch` refuses
+  before the endpoint is contacted, so the modal stopped at "Couldn't confirm
+  the price". An explicit `method` still always wins.
+- **A merchant's "payment rejected" is no longer shown as the buyer cancelling.**
+  Any error containing the word "reject" was reported as "cancelled in wallet",
+  so a server-side verify failure looked like the buyer had backed out of a
+  transaction they had just signed. Only a wallet's own refusal (EIP-1193 code
+  4001, `ACTION_REJECTED`, or the wallet's own phrasing) counts as a cancel now.
+
+### Changed
+
+- **Newer pinned crypto helpers.** The lazily loaded CDN modules moved to
+  `@solana/web3.js` 1.99.0 and `@noble/hashes` 2.4.0 (`sha3.js` entry), with
+  jsDelivr and unpkg fallbacks.
+
 ## 1.2.1
 
 ### Added

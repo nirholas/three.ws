@@ -196,3 +196,70 @@ test('the receipt tx row links a well-formed Solana signature and EVM hash', asy
 	assert.match(receiptTxRowHtml(evmHash, `https://basescan.org/tx/${evmHash}`), /<a href="https:\/\/basescan\.org\/tx\/0x/);
 	assert.equal(receiptTxRowHtml('', null), '');
 });
+
+// README: `method` is "GET, or POST when body is set". pay({ endpoint, body })
+// without a method used to reach fetch() as GET with a body, which fetch refuses
+// before the endpoint is ever contacted, so the modal could not read the price.
+test('a body without an explicit method is sent as POST', async (t) => {
+	const { requestMethod } = await import('../src/index.js');
+	assert.equal(typeof requestMethod, 'function', 'requestMethod is not exported');
+	assert.equal(requestMethod({ endpoint: '/api/paid', body: { text: 'hi' } }), 'POST');
+	assert.equal(requestMethod({ endpoint: '/api/paid', body: '{"text":"hi"}' }), 'POST');
+	assert.equal(requestMethod({ endpoint: '/api/paid' }), 'GET');
+	assert.equal(requestMethod({ endpoint: '/api/paid', method: 'PUT', body: '{}' }), 'PUT');
+	assert.equal(requestMethod({ endpoint: '/api/paid', method: 'POST' }), 'POST');
+});
+
+test('pay({ endpoint, body }) reaches the endpoint as a POST in a browser', async (t) => {
+	const chromium = await loadChromium();
+	if (!chromium) return t.skip('playwright is not installed');
+
+	const bundle = await readFile(bundlePath(), 'utf8');
+	const challenge = {
+		x402Version: 2,
+		error: 'Payment required',
+		resource: { url: 'http://127.0.0.1/api/paid/echo', description: 'Echo.', mimeType: 'application/json' },
+		accepts: [solanaAccept({ token: 'usdc', uiAmount: 0.25, payTo: ADDR, feePayer: ADDR, maxTimeoutSeconds: 60 })],
+	};
+	const seen = [];
+
+	const server = createServer((req, res) => {
+		const url = new URL(req.url, 'http://127.0.0.1');
+		if (url.pathname === '/x402.js') {
+			res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+			return res.end(bundle);
+		}
+		if (url.pathname === '/api/paid/echo') {
+			const chunks = [];
+			req.on('data', (c) => chunks.push(c));
+			req.on('end', () => {
+				seen.push({ method: req.method, body: Buffer.concat(chunks).toString('utf8') });
+				res.writeHead(402, { 'content-type': 'application/json' });
+				res.end(JSON.stringify(challenge));
+			});
+			return;
+		}
+		res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+		res.end('<!doctype html><html><head><meta charset="utf-8"><title>x402 method</title></head><body><script type="module" src="/x402.js"></script></body></html>');
+	});
+	await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const base = `http://127.0.0.1:${server.address().port}`;
+
+	const browser = await chromium.launch();
+	try {
+		const page = await browser.newPage();
+		await page.goto(`${base}/`, { waitUntil: 'load' });
+		await page.waitForFunction(() => Boolean(window.X402));
+		await page.evaluate(() => {
+			window.X402.pay({ endpoint: '/api/paid/echo', body: { text: 'hi' } }).catch(() => {});
+		});
+		await page.waitForFunction(() => document.querySelector('[data-price]')?.textContent?.includes('0.25'), null, { timeout: 10_000 });
+		assert.equal(seen.length > 0, true, 'the endpoint was never contacted');
+		assert.equal(seen[0].method, 'POST');
+		assert.equal(seen[0].body, '{"text":"hi"}');
+		await page.keyboard.press('Escape');
+	} finally {
+		await browser.close();
+		await new Promise((resolve) => server.close(resolve));
+	}
+});
