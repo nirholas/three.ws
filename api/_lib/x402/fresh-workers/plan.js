@@ -16,7 +16,10 @@
 // read live at runtime (getMinimumBalanceForRentExemption(0)); this is the
 // mainnet value it has returned since 2021 and the fallback when RPC is dark.
 export const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880;
-// Rent locked by a classic SPL token account (matches self-facilitator.js).
+// Rent ceiling for a classic 165-byte SPL token account, the pre-SIMD-0437
+// figure. Live rent is read at runtime (tokenAccountRentLamports, 754,475 on
+// 2026-12-10); this is only the fallback when the RPC cannot answer.
+export const TOKEN_ACCOUNT_SPACE = 165;
 export const ATA_RENT_LAMPORTS = 2_039_280;
 // One signature at the base fee. The sweep transaction sets a zero priority
 // price so its fee is exactly this, which is what makes an exact drain possible.

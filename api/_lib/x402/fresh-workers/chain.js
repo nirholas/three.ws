@@ -23,7 +23,7 @@ import {
 import { env } from '../../env.js';
 import { blockhashKey, getRecentBlockhashInfo, readAccountInfoOrNull } from '../../solana/read-guards.js';
 import { tokenAmountFromAccountData } from '../pipelines/ring-pool-fund.js';
-import { ATA_RENT_LAMPORTS, BASE_FEE_LAMPORTS, RENT_EXEMPT_FALLBACK_LAMPORTS, chunkForFunding, fundComputeUnits, sweepAmountLamports } from './plan.js';
+import { ATA_RENT_LAMPORTS, BASE_FEE_LAMPORTS, RENT_EXEMPT_FALLBACK_LAMPORTS, TOKEN_ACCOUNT_SPACE, chunkForFunding, fundComputeUnits, sweepAmountLamports } from './plan.js';
 
 // Compute-unit ceiling for the sweep (one transfer, one close, one system
 // transfer); the funding tx's limit scales with its wallet count (fundComputeUnits).
@@ -48,6 +48,20 @@ export async function rentExemptLamports(conn, now = Date.now()) {
 		}
 	} catch { /* fall through to the constant */ }
 	return _rentExempt.value || RENT_EXEMPT_FALLBACK_LAMPORTS;
+}
+
+let _tokenRent = { value: 0, at: 0 };
+/** Live rent-exempt minimum for a classic token account; last good value, then the ceiling, when RPC fails. */
+export async function tokenAccountRentLamports(conn, now = Date.now()) {
+	if (_tokenRent.value && now - _tokenRent.at < 3_600_000) return _tokenRent.value;
+	try {
+		const v = Number(await conn.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SPACE));
+		if (Number.isFinite(v) && v > 0) {
+			_tokenRent = { value: v, at: now };
+			return v;
+		}
+	} catch { /* fall through to the last good value */ }
+	return _tokenRent.value || ATA_RENT_LAMPORTS;
 }
 
 export async function confirmSignature(conn, signature, timeoutMs = 30_000) {
@@ -84,12 +98,12 @@ export async function readSolLamports(conn, pubkey) {
 	return Number(info.lamports || 0);
 }
 
-/** USDC held by an owner's ATA: { exists, atomic } or null when unreadable. */
+/** USDC held by an owner's ATA: { exists, atomic, lamports } or null when unreadable. */
 export async function readUsdc(conn, ata) {
 	const { info, cause } = await readAccountInfoOrNull(conn, ata, { commitment: 'confirmed', withCause: true });
 	if (cause) return null;
-	if (!info) return { exists: false, atomic: 0n };
-	return { exists: true, atomic: tokenAmountFromAccountData(info.data) };
+	if (!info) return { exists: false, atomic: 0n, lamports: 0 };
+	return { exists: true, atomic: tokenAmountFromAccountData(info.data), lamports: Number(info.lamports) || 0 };
 }
 
 /**
@@ -175,9 +189,9 @@ export async function sweepWallet({ conn, wallet, solFunder, treasury, mint, dec
 		signature: res.signature,
 		solLamports: send,
 		usdcAtomic: usdc.exists ? usdc.atomic : 0n,
-		// USDC is a classic SPL account, so its rent is the fixed classic figure
-		// (the same constant the facilitator books when it creates one).
-		rentLamports: usdc.exists ? ATA_RENT_LAMPORTS : 0,
+		// closeAccount returns every lamport the account held, which is the rent
+		// at the rate in force when it was opened (SIMD-0437 lowered it).
+		rentLamports: usdc.exists ? usdc.lamports : 0,
 	};
 }
 

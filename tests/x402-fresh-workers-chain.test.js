@@ -12,7 +12,8 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-import { readSolLamports, readUsdc } from '../api/_lib/x402/fresh-workers/chain.js';
+import { readSolLamports, readUsdc, tokenAccountRentLamports } from '../api/_lib/x402/fresh-workers/chain.js';
+import { ATA_RENT_LAMPORTS } from '../api/_lib/x402/fresh-workers/plan.js';
 
 const PUBKEY = 'WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW';
 
@@ -42,16 +43,38 @@ describe('readSolLamports', () => {
 });
 
 describe('readUsdc', () => {
-	it('returns the atomic amount held by an existing token account', async () => {
-		expect(await readUsdc(connReturning({ lamports: 2_039_280, data: tokenAccountData(2_587_000) }), PUBKEY))
-			.toEqual({ exists: true, atomic: 2_587_000n });
+	it('returns the atomic amount and the rent lamports an existing token account holds', async () => {
+		expect(await readUsdc(connReturning({ lamports: 754_475, data: tokenAccountData(2_587_000) }), PUBKEY))
+			.toEqual({ exists: true, atomic: 2_587_000n, lamports: 754_475 });
 	});
 
 	it('reports a missing token account as not existing', async () => {
-		expect(await readUsdc(connReturning(null), PUBKEY)).toEqual({ exists: false, atomic: 0n });
+		expect(await readUsdc(connReturning(null), PUBKEY)).toEqual({ exists: false, atomic: 0n, lamports: 0 });
 	});
 
 	it('returns null when the RPC is unreachable', async () => {
 		expect(await readUsdc(connFailing(), PUBKEY)).toBeNull();
+	});
+});
+
+// SIMD-0437 cut token-account rent from 2,039,280 to 754,475 lamports. The
+// funding plan budgets one ATA per wallet, so a stale constant over-reserves
+// 2.7x and trims jobs the funder could pay for.
+describe('tokenAccountRentLamports', () => {
+	it('reads the live rent-exempt minimum for a 165-byte token account', async () => {
+		const conn = { getMinimumBalanceForRentExemption: vi.fn(async () => 754_475) };
+		expect(await tokenAccountRentLamports(conn, 1_000)).toBe(754_475);
+		expect(conn.getMinimumBalanceForRentExemption).toHaveBeenCalledWith(165);
+	});
+
+	it('serves the last good value when the RPC fails, and the constant before any read', async () => {
+		const failing = { getMinimumBalanceForRentExemption: vi.fn(async () => { throw new Error('fetch failed'); }) };
+		expect(await tokenAccountRentLamports(failing, 10_000_000)).toBe(754_475);
+	});
+});
+
+describe('ATA_RENT_LAMPORTS fallback', () => {
+	it('is a ceiling, never below the live mainnet figure', () => {
+		expect(ATA_RENT_LAMPORTS).toBeGreaterThanOrEqual(754_475);
 	});
 });
