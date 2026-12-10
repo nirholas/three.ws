@@ -25562,6 +25562,153 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "e2b-startups-hype",
+			"status": "review",
+			"kind": "post",
+			"tier": 2,
+			"lane": "developer",
+			"pattern": "milestone",
+			"notBefore": "2026-12-10T00:00:00Z",
+			"source": {
+				"path": "docs/partners/e2b-startups-announcement.md"
+			},
+			"covers": [
+				"docs/ops/e2b-credits.md"
+			],
+			"posts": [
+				{
+					"text": "We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nWhy this matters: our agents don't just chat. They write code and run it, and we built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own.\n\nPro Tier gives us 100 sandboxes at once and sessions up to 24 hours. That is headroom for bigger jobs, longer jobs, and more agents working side by side.\n\nAll of it goes back into the platform and the people building on it.\n\nFor $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nThank you @mlejva and the E2B team.",
+					"media": [
+						{
+							"path": "public/x-media/e2b-startups/hype.png",
+							"alt": "Black card with the three.ws logo beside the name E2B in bold type. A large $20,000, then: in compute, plus E2B Pro Tier, in orange. Three orange-outlined chips: 100 sandboxes at once, 24-hour sessions, a microVM per program. At the bottom, an orange Sponsored by E2B for Startups badge."
+						}
+					]
+				}
+			],
+			"claims": [
+				{
+					"says": "$20,000 in compute plus E2B Pro Tier",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/ops/e2b-credits.md",
+							"contains": "$20,000 one-time usage credit"
+						}
+					]
+				},
+				{
+					"says": "the sandbox platform Hugging Face and Manus run on",
+					"evidence": [
+						{
+							"type": "page",
+							"url": "https://e2b.dev/customers/how-hugging-face-is-using-e2b-to-replicate-deepseek-r1",
+							"contains": "Hugging Face"
+						},
+						{
+							"type": "page",
+							"url": "https://e2b.dev/customers/how-manus-uses-e2b-to-provide-agents-with-virtual-computers",
+							"contains": "Manus"
+						}
+					]
+				},
+				{
+					"says": "3B+ sandboxes started",
+					"evidence": [
+						{
+							"type": "page",
+							"url": "https://e2b.dev",
+							"contains": "3B+"
+						}
+					]
+				},
+				{
+					"says": "94 of the Fortune 100 signed up",
+					"evidence": [
+						{
+							"type": "page",
+							"url": "https://e2b.dev",
+							"contains": "94 of the Fortune 100 signed up"
+						}
+					]
+				},
+				{
+					"says": "each program gets its own isolated microVM",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "Firecracker microVM per execution"
+						}
+					]
+				},
+				{
+					"says": "100 sandboxes at once and sessions up to 24 hours",
+					"evidence": [
+						{
+							"type": "page",
+							"url": "https://e2b.dev/startups",
+							"contains": "100 concurrent sandboxes"
+						},
+						{
+							"type": "page",
+							"url": "https://e2b.dev/startups",
+							"contains": "Sessions up to 24 hours"
+						}
+					]
+				},
+				{
+					"says": "All of it goes back into the platform",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/ops/e2b-credits.md",
+							"contains": "The credit is non-transferable and non-refundable"
+						},
+						{
+							"type": "file",
+							"path": "docs/ops/e2b-credits.md",
+							"contains": "Our agents running their own code inside our product"
+						}
+					]
+				},
+				{
+					"says": "sandbox runs are paid from the same credit balance you top up with your tokens",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "api/_lib/credits.js",
+							"contains": "Top up by depositing SOL or $THREE"
+						},
+						{
+							"type": "file",
+							"path": "api/_lib/sandbox/execute.js",
+							"contains": "action: 'sandbox_execution'"
+						}
+					]
+				}
+			],
+			"probes": [
+				{
+					"type": "command",
+					"name": "the E2B backend, its network lock to the bridge, failover with no double run, and the real E2B SDK loading",
+					"argv": [
+						"npx",
+						"vitest",
+						"run",
+						"tests/sandbox-e2b.test.js",
+						"tests/sandbox-execute.test.js",
+						"tests/sandbox-e2b-sdk.test.js"
+					]
+				}
+			],
+			"mentions": {
+				"@e2b": "E2B for Startups terms section 6 ask for public positive words about the program and E2B",
+				"@mlejva": "Vasek Mlejnsky, E2B co-founder and CEO; @e2b reposts him more than any other account (10 of 26 reposts, Sep 30 to Dec 10 2026)"
+			},
+			"note": "Follow-up to the 2026-12-10 thread (e2b-startups): 374 impressions on its head, about 45 on each reply, so this is one long post (long posts measured about twice the likes). Positive only: no expiry, no one-time wording. $THREE is named as what pays for agent compute, never as a token whose price the grant moves."
 		}
 	]
 }
