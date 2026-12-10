@@ -23,6 +23,14 @@
 			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
 		</item>
 		<item>
+			<title>The three.ws plugin for Cursor answers the common questions in its README</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:The three.ws plugin for Cursor answers the common questions in its README</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>docs</category>
+			<description>Version 1.4.1 of the Cursor plugin opens with a one-sentence definition and adds an FAQ: how to generate a 3D model in Cursor, cost and quotas, the GLB format, rigging your own model, sign-in without an API key, what runs locally, and who can see the models you make. Every exported plugin repository (Cursor, Grok Build, Hermes, Gemini CLI) now also ships an AGENTS.md that tells coding agents where the plugin is really edited, and a SECURITY.md with the private reporting channels.</description>
+		</item>
+		<item>
 			<title>x402 receipts and inference-node work receipts get a post-quantum co-signature</title>
 			<link>https://three.ws/docs/post-quantum</link>
 			<guid isPermaLink="false">2026-12-10:x402 receipts and inference-node work receipts get a post-quantum co-signature</guid>

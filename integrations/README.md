@@ -12,7 +12,12 @@ generated without leaving the DCC.
 | Omniverse Kit extension (`threews.forge`: generate or import into the open USD stage, axes and units corrected) | [`nvidia/omniverse-kit-extension/`](nvidia/omniverse-kit-extension/) (Exchange steps in its `PUBLISHING.md`) | NVIDIA Omniverse Kit 110 apps (USD Composer, kit-app-template) |
 
 Agent harnesses get plugin folders of their own, which connect a hosted MCP
-server and bundle skills rather than calling `/api/forge` directly:
+server and bundle skills rather than calling `/api/forge` directly. Those that
+need a standalone repository are exported by `scripts/export-plugin-repo.mjs`,
+which adds a CHANGELOG built from git history, plus an AGENTS.md (where the
+plugin is really edited, its layout, how to validate) and a SECURITY.md
+(private reporting channels, scoped to whether the plugin runs anything locally)
+unless the folder ships its own:
 
 | Plugin | Folder | Host |
 |---|---|---|

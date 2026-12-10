@@ -5,7 +5,7 @@
 // broken plugin must not produce an export at all.
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,9 +51,32 @@ describe('export-plugin-repo on the Cursor plugin', () => {
 		expect(second.sha).toBe(first.sha);
 	});
 
+	it('ships SECURITY.md and AGENTS.md that describe this plugin', () => {
+		const security = readFileSync(join(first.out, 'SECURITY.md'), 'utf8');
+		// Its only server is the remote studio URL and it has no hooks.
+		expect(security).toContain('has no local code');
+		const agents = readFileSync(join(first.out, 'AGENTS.md'), 'utf8');
+		expect(agents).toContain('Cursor plugin');
+		expect(agents).toContain('`rules/`');
+		expect(agents).toContain('node scripts/validate-cursor-plugin.mjs integrations/cursor/three-ws');
+	});
+
 	it('records every commit that touched the plugin in CHANGELOG.md', () => {
 		const changelog = readFileSync(join(first.out, 'CHANGELOG.md'), 'utf8');
 		for (const sha of git(ROOT, ['log', '--format=%H', '--', SRC]).split('\n').filter(Boolean)) expect(changelog, sha).toContain(`/commit/${sha}`);
+	});
+});
+
+describe('export-plugin-repo keeps repository files a plugin ships itself', () => {
+	it('copies a SECURITY.md and AGENTS.md the plugin ships instead of generating them', () => {
+		mkdirSync(IN_REPO_TMP, { recursive: true });
+		const src = join(IN_REPO_TMP, 'own-files');
+		cpSync(join(ROOT, SRC), src, { recursive: true });
+		writeFileSync(join(src, 'SECURITY.md'), '# Security policy\n\nOwn policy.\n');
+		writeFileSync(join(src, 'AGENTS.md'), '# AGENTS.md\n\nOwn guidance.\n');
+		const res = exportPluginRepo({ src, out: join(TMP, 'own-out'), log: quiet });
+		expect(readFileSync(join(res.out, 'SECURITY.md'), 'utf8')).toBe('# Security policy\n\nOwn policy.\n');
+		expect(readFileSync(join(res.out, 'AGENTS.md'), 'utf8')).toBe('# AGENTS.md\n\nOwn guidance.\n');
 	});
 });
 

@@ -16,7 +16,11 @@
 //   - .gitignore (the plugin's own, or one that ignores node_modules and
 //     .DS_Store);
 //   - CHANGELOG.md, built from this repository's git history of the plugin
-//     directory and grouped by the manifest version each commit shipped.
+//     directory and grouped by the manifest version each commit shipped;
+//   - AGENTS.md (for coding agents: what the repository is, that changes are
+//     made here and re-exported, the layout, how to validate) and SECURITY.md
+//     (private reporting channels and what is in scope), each generated from the
+//     manifest and the tree unless the plugin ships its own.
 // Then it validates the tree (the manifest rules Grok Build enforces, plus the
 // component layout; a tree with .cursor-plugin/plugin.json must also pass
 // scripts/validate-cursor-plugin.mjs, the Cursor Marketplace gate, and a tree
@@ -45,7 +49,7 @@ const MANIFEST_PATHS = ['plugin.json', '.grok-plugin/plugin.json', '.claude-plug
 const PLUGIN_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', '.gitignore']);
+const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', 'AGENTS.md', 'SECURITY.md', '.gitignore']);
 const GITIGNORE = 'node_modules/\n.DS_Store\n';
 
 function git(args, opts = {}) {
@@ -205,6 +209,145 @@ export function buildChangelog({ srcRel, manifest, manifestPath, repoUrl, dirty,
 	return lines.join('\n').replace(/\n+$/, '\n');
 }
 
+// What each manifest makes the repository, for the generated AGENTS.md.
+const KINDS = {
+	'.cursor-plugin/plugin.json': { kind: 'a Cursor plugin', validate: (srcRel) => [`node scripts/validate-cursor-plugin.mjs ${srcRel}`] },
+	'.grok-plugin/plugin.json': { kind: 'a Grok Build plugin', validate: () => ['grok plugin validate <dir>   # with the Grok CLI, on an export'] },
+	'.claude-plugin/plugin.json': { kind: 'a Claude Code plugin', validate: () => [] },
+	'plugin.json': { kind: 'an agent plugin in the Open Plugins format (`plugin.json` at the root)', validate: () => [] },
+	[GEMINI_MANIFEST]: { kind: 'a Gemini CLI extension', validate: (srcRel) => [`node scripts/validate-gemini-extension.mjs ${srcRel}`] },
+};
+
+// One line per top-level entry an exported tree can hold.
+const ENTRIES = {
+	'.cursor-plugin/': 'the plugin manifest',
+	'.grok-plugin/': 'the plugin manifest',
+	'.claude-plugin/': 'the plugin manifest',
+	'plugin.json': 'the plugin manifest',
+	[GEMINI_MANIFEST]: 'the extension manifest',
+	'.mcp.json': 'the MCP server configuration',
+	'mcp.json': 'the MCP server configuration',
+	'.lsp.json': 'the language server configuration',
+	'skills/': 'agent skills, one folder per skill, each with a SKILL.md',
+	'commands/': 'slash commands',
+	'agents/': 'subagents',
+	'hooks/': 'hooks',
+	'rules/': 'rules the client attaches when their description matches the task',
+	'templates/': 'files the commands write into a project',
+	'policies/': 'policies',
+	'assets/': 'logo and screenshots',
+	'GEMINI.md': 'the context file the extension loads',
+	'README.md': 'what users read: install, tools, disclosures',
+	'REVIEWING.md': 'the marketplace reviewer test plan',
+	'LICENSE': 'the license',
+	'CHANGELOG.md': 'generated from the three.ws git history of the plugin folder',
+	'AGENTS.md': 'this file',
+	'SECURITY.md': 'how to report a vulnerability',
+};
+
+function isDir(p) {
+	return statSync(p).isDirectory();
+}
+
+/** Every MCP server the tree declares, from mcp.json, .mcp.json and the manifest. */
+function declaredServers(dir, manifest) {
+	const servers = [];
+	for (const f of ['.mcp.json', 'mcp.json']) {
+		const p = join(dir, f);
+		if (existsSync(p)) servers.push(...Object.values(JSON.parse(readFileSync(p, 'utf8')).mcpServers || {}));
+	}
+	if (manifest.mcpServers && typeof manifest.mcpServers === 'object') servers.push(...Object.values(manifest.mcpServers));
+	return servers;
+}
+
+/**
+ * SECURITY.md for an exported plugin: the private channels, what to include,
+ * and an honest scope line (a plugin that starts a local process or runs hooks
+ * does not get the "no local code" sentence).
+ */
+export function buildSecurityMd({ manifest, servers, hasHooks }) {
+	const remote = servers.length > 0 && servers.every((s) => typeof s.url === 'string' && !s.command);
+	const local = servers.find((s) => s.command);
+	let scope;
+	if (remote && !hasHooks) {
+		scope = `This plugin has no local code: it is configuration and Markdown that point the client at the hosted three.ws MCP server (${[...new Set(servers.map((s) => `\`${s.url}\``))].join(', ')}). A report about it is most likely about that server.`;
+	} else if (local) {
+		scope = `This plugin starts a local process (\`${[local.command, ...(local.args || []).slice(0, 2)].join(' ')}\`) that connects the client to the hosted three.ws MCP server. How that process stores and sends credentials on your machine is in scope.`;
+	} else {
+		scope = 'This plugin runs hooks on your machine. What they read, write or send is in scope.';
+	}
+	return [
+		'# Security policy',
+		'',
+		'Do not open a public issue for a vulnerability. Report it privately, either way:',
+		'',
+		'- GitHub: **Security, Report a vulnerability** on this repository.',
+		'- Email: [security@three.ws](mailto:security@three.ws). The disclosure policy is at',
+		'  [three.ws/trust](https://three.ws/trust#disclosure).',
+		'',
+		`Include the \`${manifest.name}\` version you have installed, the client and its version, and the steps to reproduce.`,
+		'',
+		'## Scope',
+		'',
+		scope,
+		'',
+		'The MCP server, the three.ws sign-in and the files it generates are run by three.ws, and reports about them use the same channels. Only the latest version receives fixes.',
+		'',
+	].join('\n');
+}
+
+/** Skills in the plugin that are byte-identical copies of this repository's .agents/skills pack. */
+function sharedSkills(srcDir) {
+	const skills = join(srcDir, 'skills');
+	if (!existsSync(skills)) return { all: [], shared: [] };
+	const all = readdirSync(skills).filter((s) => isDir(join(skills, s))).sort();
+	const shared = all.filter((s) => {
+		const source = join(REPO, '.agents/skills', s);
+		if (!existsSync(source)) return false;
+		const mine = walk(join(skills, s)).map((f) => relative(join(skills, s), f));
+		const theirs = walk(source).map((f) => relative(source, f));
+		return mine.join('\n') === theirs.join('\n') && mine.every((f) => readFileSync(join(skills, s, f)).equals(readFileSync(join(source, f))));
+	});
+	return { all, shared };
+}
+
+/**
+ * AGENTS.md for an exported plugin repository: what it is, where changes are
+ * really made, the layout as exported, and the commands that validate it.
+ */
+export function buildAgentsMd({ manifest, manifestPath, srcRel, repoUrl, outDir, srcDir }) {
+	const { kind, validate } = KINDS[manifestPath];
+	const top = readdirSync(outDir).filter((f) => f !== '.git' && f !== '.gitignore').sort();
+	if (!top.includes('AGENTS.md')) top.push('AGENTS.md');
+	if (!top.includes('SECURITY.md')) top.push('SECURITY.md');
+	const names = top.sort().map((f) => (existsSync(join(outDir, f)) && isDir(join(outDir, f)) ? `${f}/` : f));
+	const layout = names.map((n) => `| \`${n}\` | ${ENTRIES[n] || 'declared by the manifest'} |`);
+	const { all, shared } = sharedSkills(srcDir);
+	const lines = [
+		'# AGENTS.md',
+		'',
+		'Guidance for AI coding agents working in this repository.',
+		'',
+		'## What this is',
+		'',
+		`This is \`${manifest.name}\`${manifest.version ? ` ${manifest.version}` : ''}, ${kind}. ${String(manifest.description || '').trim()}`,
+		'',
+		'## Source of truth',
+		'',
+		`This repository is exported from the three.ws monorepo ([${repoUrl.replace('https://github.com/', '')}](${repoUrl}), folder \`${srcRel}\`) by \`scripts/export-plugin-repo.mjs\`. Make changes there, then re-export. An edit made only here is overwritten by the next export. The export writes \`CHANGELOG.md\`, and writes \`AGENTS.md\` and \`SECURITY.md\` when the folder has none of its own.`,
+		'',
+	];
+	if (shared.length) {
+		const which = shared.length === all.length ? 'Every skill here is' : `These skills are: ${shared.map((s) => `\`${s}\``).join(', ')}. Each is`;
+		lines.push(`${which} a byte-identical copy of the shared skill pack in \`.agents/skills/\` of the monorepo. Edit the pack, then copy it in; the monorepo's tests fail on drift.`, '');
+	}
+	lines.push('## Layout', '', '| Path | What it is |', '|---|---|', ...layout, '', '## Validate', '', 'From the root of the monorepo:', '', '```sh');
+	lines.push(...validate(srcRel));
+	lines.push(`node scripts/export-plugin-repo.mjs --src ${srcRel} --out <dir>   # validates, then exports one reproducible commit`, '```', '');
+	lines.push('## Rules', '', `- Bump \`version\` in \`${manifestPath}\` for every release, and tag the release \`v<version>\`.`, '- The MCP server URL is the hosted three.ws studio. Never point it anywhere else, and never commit a key or token.', '');
+	return lines.join('\n');
+}
+
 /**
  * Rewrite Markdown links that leave the plugin directory into absolute links on
  * the source repository, so the standalone README has no dead relative links.
@@ -254,6 +397,12 @@ export function exportPluginRepo({ src, out, grokBin = null, log = console.log }
 	const headSha = git(['rev-parse', 'HEAD']);
 	const dirty = git(['status', '--porcelain', '--', srcRel]).length > 0;
 	writeFileSync(join(OUT, 'CHANGELOG.md'), buildChangelog({ srcRel, manifest, manifestPath, repoUrl, dirty, headSha }));
+	// Last, so the AGENTS.md layout lists every file the export holds.
+	if (!existsSync(join(OUT, 'SECURITY.md'))) {
+		const hasHooks = existsSync(join(OUT, 'hooks')) || Boolean(manifest.hooks);
+		writeFileSync(join(OUT, 'SECURITY.md'), buildSecurityMd({ manifest, servers: declaredServers(OUT, manifest), hasHooks }));
+	}
+	if (!existsSync(join(OUT, 'AGENTS.md'))) writeFileSync(join(OUT, 'AGENTS.md'), buildAgentsMd({ manifest, manifestPath, srcRel, repoUrl, outDir: OUT, srcDir: SRC }));
 
 	const problems = validatePluginTree(OUT);
 	if (problems.length) throw new Error(`exported tree is invalid:\n  ${problems.join('\n  ')}`);

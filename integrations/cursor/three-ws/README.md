@@ -1,6 +1,10 @@
 # three.ws plugin for Cursor
 
-Free text-to-3D for [Cursor](https://cursor.com).
+**The three.ws plugin for Cursor is a free text-to-3D plugin that lets the
+[Cursor](https://cursor.com) agent generate textured 3D models (GLB), create
+rigged avatars, auto-rig a GLB you already have, and search a CC0 3D asset
+catalog, through the hosted three.ws MCP server.**
+
 Ask the agent for "a 3D model of a brass telescope" or "a rigged astronaut I can
 animate" and it returns a real, downloadable GLB plus a browser viewer link.
 There is no payment. Making or rigging a model needs a free three.ws account,
@@ -138,6 +142,55 @@ Read this before you install.
 Privacy policy: <https://three.ws/legal/privacy> (section 10 covers MCP
 connectors). Terms of service: <https://three.ws/legal/tos>. Questions or
 removal requests: privacy@three.ws.
+
+## FAQ
+
+### How do I generate a 3D model in Cursor?
+
+Install the plugin, then ask the agent for the model in plain words ("a 3D model
+of a brass telescope"), or run `/make-3d <description>`. It checks the CC0
+catalog first, generates with `forge_free`, renders the result to check it, and
+returns the GLB URL, a browser viewer link, the run receipt and embed code.
+
+### Is it free?
+
+Yes. Nothing on the studio server costs money. Making or rigging a model needs a
+free three.ws account, and generations are capped per account per hour; a refused
+call says when the quota resets. Catalog search needs no account.
+
+### What file format do I get?
+
+GLB, the binary form of glTF 2.0. It loads in three.js, `<model-viewer>` and
+Blender, and `/embed` turns it into paste-ready HTML.
+
+### Can it rig a model I already have?
+
+Yes, if it is a humanoid. Run `/rig <GLB URL>`: it checks the model is a
+humanoid, adds a skeleton and skin weights with `rig_mesh`, and returns the
+rigged GLB and a pose-studio link.
+
+### Do I need an API key?
+
+No. On first connect Cursor runs the three.ws sign-in (MCP OAuth) and stores the
+token. An API key from <https://three.ws/dashboard/api> works too, as an
+`Authorization: Bearer` header.
+
+### Does the plugin run anything on my machine?
+
+No. It is configuration plus Markdown: no shell commands, hooks, background
+processes or telemetry. Every tool call is an HTTPS request to three.ws.
+
+### Are the models I make public?
+
+They are filed under your account and stay out of the public gallery until you
+publish them. The GLB is stored at an unguessable URL that anyone with the link
+can open, until you delete it.
+
+### Can I use the server without the plugin?
+
+Yes. Add `https://three.ws/api/mcp-studio?auth=oauth` to `~/.cursor/mcp.json`
+(see [Install](#install)). The plugin adds the rules, skills and commands that
+teach the agent when to use which tool.
 
 ## Links
 

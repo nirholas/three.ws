@@ -1,7 +1,7 @@
 {
   "name": "three-ws",
   "displayName": "three.ws",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Generate textured 3D models and rigged avatars, auto-rig a GLB, and search a free CC0 asset catalog.",
   "author": {
     "name": "three.ws"

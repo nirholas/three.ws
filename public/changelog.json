@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T06:06:31.397Z",
+	"generated_at": "2026-12-10T06:12:16.869Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -26,6 +26,17 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The three.ws plugin for Cursor answers the common questions in its README",
+			"summary": "Version 1.4.1 of the Cursor plugin opens with a one-sentence definition and adds an FAQ: how to generate a 3D model in Cursor, cost and quotas, the GLB format, rigging your own model, sign-in without an API key, what runs locally, and who can see the models you make. Every exported plugin repository (Cursor, Grok Build, Hermes, Gemini CLI) now also ships an AGENTS.md that tells coding agents where the plugin is really edited, and a SECURITY.md with the private reporting channels.",
+			"link": null,
+			"tags": [
+				"docs",
+				"improvement"
 			]
 		},
 		{

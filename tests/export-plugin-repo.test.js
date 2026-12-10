@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { exportPluginRepo, findManifest, rewriteEscapingLinks, validatePluginTree } from '../scripts/export-plugin-repo.mjs';
+import { buildSecurityMd, exportPluginRepo, findManifest, rewriteEscapingLinks, validatePluginTree } from '../scripts/export-plugin-repo.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SRC = 'integrations/grok/three-ws';
@@ -35,6 +35,29 @@ describe('export-plugin-repo on the Grok Build plugin', () => {
 		expect(existsSync(join(first.out, '.grok-plugin/plugin.json'))).toBe(true);
 		expect(findManifest(first.out).manifest.name).toBe('three-ws');
 		for (const f of readdirSync(join(ROOT, SRC))) expect(top, f).toContain(f);
+	});
+
+	it('ships AGENTS.md naming the monorepo folder as the place to make changes', () => {
+		const agents = readFileSync(join(first.out, 'AGENTS.md'), 'utf8');
+		expect(agents).toMatch(/^# AGENTS\.md\n/);
+		expect(agents).toContain(`folder \`${SRC}\``);
+		expect(agents).toContain('scripts/export-plugin-repo.mjs');
+		expect(agents).toContain(`node scripts/export-plugin-repo.mjs --src ${SRC} --out <dir>`);
+		// Every top-level entry of the export is described, and nothing that is not there.
+		const rows = agents.split('\n').filter((l) => /^\| `[^`]+` \|/.test(l)).map((l) => l.match(/^\| `([^`]+)`/)[1]);
+		const expected = readdirSync(first.out).filter((f) => f !== '.git' && f !== '.gitignore').map((f) => `${f}${statSync(join(first.out, f)).isDirectory() ? '/' : ''}`);
+		expect(rows.sort()).toEqual(expected.sort());
+		expect(agents).not.toMatch(/^`(?!``)/m);
+		// The skills that are copies of the shared pack say so; Grok's are.
+		expect(agents).toContain('.agents/skills/');
+	});
+
+	it('ships SECURITY.md with the private reporting channels', () => {
+		const security = readFileSync(join(first.out, 'SECURITY.md'), 'utf8');
+		expect(security).toMatch(/^# Security policy\n/);
+		expect(security).toContain('mailto:security@three.ws');
+		expect(security).toContain('https://three.ws/trust#disclosure');
+		expect(security).toContain('Report a vulnerability');
 	});
 
 	it('copies every plugin file byte for byte (README aside, whose links are rewritten)', () => {
@@ -95,6 +118,18 @@ describe('rewriteEscapingLinks', () => {
 	});
 });
 
+describe('buildSecurityMd', () => {
+	it('says a plugin has no local code only when every server is remote and there are no hooks', () => {
+		const remote = buildSecurityMd({ manifest: { name: 'p' }, servers: [{ url: 'https://three.ws/api/mcp-studio' }], hasHooks: false });
+		expect(remote).toContain('has no local code');
+		const stdio = buildSecurityMd({ manifest: { name: 'p' }, servers: [{ command: 'npx', args: ['-y', 'mcp-remote'] }], hasHooks: false });
+		expect(stdio).not.toContain('has no local code');
+		expect(stdio).toContain('starts a local process');
+		const hooks = buildSecurityMd({ manifest: { name: 'p' }, servers: [{ url: 'https://three.ws/api/mcp-studio' }], hasHooks: true });
+		expect(hooks).not.toContain('has no local code');
+	});
+});
+
 describe('validatePluginTree', () => {
 	function fixture(mutate) {
 		const dir = mkdtempSync(join(TMP, 'fx-'));
@@ -134,6 +169,14 @@ describe('validatePluginTree', () => {
 		const problems = validatePluginTree(dir).join('\n');
 		expect(problems).toMatch(/may not declare hooks/);
 		expect(problems).toMatch(/may not declare mcpServers/);
+	});
+
+	it('accepts AGENTS.md and SECURITY.md as repository files', () => {
+		const dir = fixture((d) => {
+			writeFileSync(join(d, 'AGENTS.md'), '# AGENTS.md\n');
+			writeFileSync(join(d, 'SECURITY.md'), '# Security policy\n');
+		});
+		expect(validatePluginTree(dir)).toEqual([]);
 	});
 
 	it('rejects a tree with no manifest', () => {
