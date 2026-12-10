@@ -7,14 +7,23 @@
 //   balance()             -> trading wallet balance in lamports
 
 import { SystemProgram, PublicKey } from '@solana/web3.js';
-import { createCloseAccountInstruction, getAssociatedTokenAddressSync } from '@solana/spl-token';
+import { createCloseAccountInstruction, getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import { readFill, sendInstructions } from './chain/send.js';
 
 // What a live trade really costs beyond the quote, charged to paper fills so
 // paper P&L is not flattered: the base fee plus a typical priority fee, and the
 // rent a first buy locks in the token account (returned when it is closed).
 export const PAPER_TX_FEE_LAMPORTS = 105_000;
-export const TOKEN_ACCOUNT_RENT_LAMPORTS = 2_039_280;
+
+// Token account sizes as the associated token account program creates them:
+// classic SPL, and Token-2022 with its ImmutableOwner extension.
+const TOKEN_ACCOUNT_SPACE = 165;
+const TOKEN_2022_ACCOUNT_SPACE = 170;
+// Rent is (space + 128) x the per-byte rate, 2,575 lamports since SIMD-0437
+// step 3 went live on mainnet on 2026-12-09 (it was 6,960). Used only when the
+// RPC cannot answer; otherwise the paper fill charges what the chain charges.
+const RENT_LAMPORTS_PER_BYTE = 2_575;
+export const pinnedTokenAccountRent = (space) => (space + 128) * RENT_LAMPORTS_PER_BYTE;
 
 export class PaperBroker {
 	constructor({ venue, ledger, slippagePct }) {
@@ -23,6 +32,28 @@ export class PaperBroker {
 		this.slippagePct = slippagePct;
 		this.mode = 'paper';
 		this.payer = null;
+		// Rent each open paper position locked, so a full exit returns exactly
+		// that, as closing a real account returns the lamports it holds.
+		this.lockedRent = new Map();
+		this.rentBySpace = new Map();
+	}
+
+	/** The rent a live buy of `mint` would lock in a new token account right now. */
+	async tokenAccountRent(mint) {
+		const program = await this.venue.baseTokenProgram(new PublicKey(String(mint)));
+		const space = program.equals(TOKEN_2022_PROGRAM_ID) ? TOKEN_2022_ACCOUNT_SPACE : TOKEN_ACCOUNT_SPACE;
+		if (this.rentBySpace.has(space)) return this.rentBySpace.get(space);
+		let rent = pinnedTokenAccountRent(space);
+		try {
+			const live = Number(await this.venue.connection.getMinimumBalanceForRentExemption(space));
+			if (Number.isFinite(live) && live > 0) {
+				rent = live;
+				this.rentBySpace.set(space, live);
+			}
+		} catch {
+			// RPC failure: charge the pinned post-cut rent and try again next buy.
+		}
+		return rent;
 	}
 
 	async balance() {
@@ -35,13 +66,29 @@ export class PaperBroker {
 
 	async buy(mint, lamports, quote) {
 		const q = quote || (await this.venue.quoteBuy(mint, lamports, this.slippagePct));
-		const cost = Number(q.costLamports) + PAPER_TX_FEE_LAMPORTS + TOKEN_ACCOUNT_RENT_LAMPORTS;
+		const key = String(mint);
+		// Only the first buy opens the account; a top-up into an open position
+		// pays no rent, as live.
+		let rent = 0;
+		if (!this.lockedRent.has(key)) {
+			rent = await this.tokenAccountRent(mint);
+			this.lockedRent.set(key, rent);
+		}
+		const cost = Number(q.costLamports) + PAPER_TX_FEE_LAMPORTS + rent;
 		return { tokens: q.tokens, costLamports: cost, venue: q.venue, sig: null };
 	}
 
 	async sell(mint, tokens, { closeAccount = false } = {}) {
 		const q = await this.venue.quoteSell(mint, tokens, this.slippagePct);
-		const proceeds = Number(q.lamports) - PAPER_TX_FEE_LAMPORTS + (closeAccount ? TOKEN_ACCOUNT_RENT_LAMPORTS : 0);
+		let refund = 0;
+		if (closeAccount) {
+			const key = String(mint);
+			// A position opened before a restart has no record here: its account
+			// was opened at the rent of its size, which is what it returns.
+			refund = this.lockedRent.has(key) ? this.lockedRent.get(key) : await this.tokenAccountRent(mint);
+			this.lockedRent.delete(key);
+		}
+		const proceeds = Number(q.lamports) - PAPER_TX_FEE_LAMPORTS + refund;
 		return { soldTokens: BigInt(tokens), proceedsLamports: proceeds, venue: q.venue, sig: null };
 	}
 
