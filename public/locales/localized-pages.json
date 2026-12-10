@@ -1,6 +1,6 @@
 {
 	"generated": true,
-	"count": 325,
+	"count": 326,
 	"paths": [
 		"/",
 		"/3d",
@@ -56,6 +56,7 @@
 		"/character-library",
 		"/characters",
 		"/choreograph",
+		"/city",
 		"/claim-wallet",
 		"/clash",
 		"/clip-director",

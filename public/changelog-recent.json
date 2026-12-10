@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-10T09:41:42.167Z",
+	"generated_at": "2026-12-10T18:57:45.127Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5103,
+	"total": 5115,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "City",
+			"summary": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
+			"link": "/city",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "launch",
@@ -83,6 +93,38 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "create-agent: a photo with --object now says why it cannot work",
+			"summary": "Running the create-agent command with both --photo and --object used to drop the photo without a word, or send an empty request when no description was given. The object lane takes a text description only, so the command now stops straight away with a clear message telling you to drop --object or describe the object in words.",
+			"link": null,
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Dependency security patches across the app and integrations",
+			"summary": "All 39 open dependency security alerts are cleared in the root app and the Zapier, n8n, SharePoint, React viewer and emdash integrations. The Zapier tooling moved to 19.4.0, which drops a whole vulnerable install-time dependency tree. A wider audit of every lockfile in the repository also patched a critical command-injection advisory in cross-spawn and a memory exhaustion advisory in ws.",
+			"link": null,
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Docs and skill files: making a 3D model needs a free account, and they now say so",
+			"summary": "The API reference, the CLI and MCP guides, the .NET quickstart, two tutorials, the public skill files that assistants read, and a few page descriptions still said the free 3D lanes worked with no account or key. They now say what the service does: searching the catalog, reading docs and checking a job are open to everyone, and making, rigging or rendering a model needs a free three.ws account (sign in, or send an API key). The curl and .NET examples carry the key so they run as written.",
+			"link": "/docs/api-reference",
+			"tags": [
+				"fix",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "Every 3D view on three.ws now behaves like one product",
 			"summary": "The 3D side of the site now has the same kind of design standard the flat interface has. Every 3D view starts through one guarded path, so a phone or browser that cannot run WebGL shows a clear, designed message where the model would be instead of a blank page. Twelve pages that used to sit on a loading spinner forever on those devices, among them the city, the XR view and the trading theater, now say what is missing, and the galaxy hands you its agents as a list. Dragging a model coasts to rest the same way in every viewer. Models that turn on their own stay still when your system is set to reduce motion. The lip-sync demos render at full sharpness on high-density screens. The standard is written down for anyone building on the viewer.",
 			"link": "/docs/3d-standards",
@@ -116,11 +158,43 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "IBM partnership page: links preview as the right page, and the free generators ask you to sign in",
+			"summary": "Sharing three.ws/ibm/hello showed the title, description and address of the x402 demo page instead of the partnership page, and the Agent Economy demo pointed its share address at a page that does not exist. Both now describe themselves, and a new check keeps every page's canonical address, share address and structured data in agreement. On the IBM pages, pressing Generate free while signed out used to end in a \"briefly unreachable\" message after several retries. It now tells you a free account is needed and gives a sign-in link that brings you back to the demo.",
+			"link": "/ibm/hello",
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "Older AgenC devnet tasks answer not found instead of a server error",
 			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
 			"link": "/docs/agenc",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Paying in $THREE works again",
+			"summary": "Every purchase priced in $THREE (Forge High, spins, scarcity mints) was refusing to issue a payment quote, because the platform treasury address was never configured in production. The treasury is now set, so /api/token/quote signs quotes again and the platform's share of each purchase lands in the platform treasury.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Prompt library: the model-making prompts now tell your assistant to sign in",
+			"summary": "Several prompts in the prompt library still said the free 3D lanes needed no account and no key. Making a model has needed a free three.ws account for a while, so an assistant following those prompts ran into a sign-in refusal. The prompts, the setup steps and the plain-text feed now connect the 3D Studio with sign-in, say where the free API key comes from, and tell the assistant to stop and hand you the sign-in link instead of retrying.",
+			"link": "/prompts",
+			"tags": [
+				"fix",
+				"docs"
 			]
 		},
 		{
@@ -157,6 +231,16 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "The sitemap stays translated after every rebuild",
+			"summary": "Rebuilding the page index dropped about 40 translation tags from /sitemap (its title, section names, section descriptions and empty-state text), so visitors reading in another language saw parts of it fall back to English until a separate pass put the tags back. The generator now writes the tags itself, so every rebuild keeps the page translated. Running the test suite also no longer rewrites the public changelog and feature index as a side effect.",
+			"link": "/sitemap",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "The three.ws 3D Skills repo says which skills need a free account, and answers the common questions",
 			"summary": "Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with \"no account, no key\". The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.",
 			"link": null,
@@ -179,6 +263,16 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "The web desktop and the city now show up in search as themselves",
+			"summary": "The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.",
+			"link": "/desktop",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "three.ws for Zapier: 3D models and agents in your Zaps",
 			"summary": "three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.",
 			"link": "/docs/zapier",
@@ -189,11 +283,44 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "Unity, Godot and Unreal bridges: paste your API key and generating works again",
+			"summary": "The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.",
+			"link": "/docs/engine-bridges",
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "x402 payments book Solana account rent at the rate the chain charges today",
+			"summary": "Solana lowered the rent a new token account locks up (SIMD-0437 took it from 2,039,280 to 754,475 lamports), but the self-hosted x402 rail still counted the old figure. A settle now reports what it actually cost the fee payer, the ring-pool and fresh-wallet funders read the live rent instead of reserving the old amount (which made them drop jobs they could pay for), and the fee audit books what each closed account really returned.",
+			"link": null,
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "x402 receipts and inference-node work receipts get a post-quantum co-signature",
 			"summary": "The last two classical-only signers now have an ML-DSA-87 backstop. The x402 receipts three.ws stores (served at /api/x402/my-receipts) carry a co-signature that /api/x402/verify-receipt checks, and the post-quantum keys are published in the did:web document at /.well-known/did.json. The receipt in the payment response header stays classical, because a post-quantum signature is too large for a header. Operators of inference nodes get their own post-quantum key: the client creates it on first start, registers it, and co-signs every work receipt. Once a node has registered a key the platform rejects its receipts without a valid co-signature, so the node cannot be downgraded to Ed25519 alone. Nodes that have not upgraded keep working. A bug that made receipts signed in the JWS format fail every verifier is fixed too.",
 			"link": "/docs/post-quantum",
 			"tags": [
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "x402-server: one paid route can now offer $THREE next to USDC",
+			"summary": "The paid() route wrapper in the x402 server SDK ignored its acceptThree, threeAmount and mimeType settings, so a route that asked to accept $THREE as well as USDC still advertised USDC only. paid() now passes all three through to the payment challenge it builds, the same way buildChallenge() already did. USDC stays first in the list, so a client that takes the first option still pays in USDC.",
+			"link": null,
+			"tags": [
+				"fix",
+				"sdk"
 			]
 		},
 		{
@@ -1428,135 +1555,6 @@
 			"title": "Forge Studio stops offering quality levels its engine ignores, and every Forge page starts on the same settings the server uses",
 			"summary": "Forge Studio used to start on an engine production does not run, and let you pick Draft or High on engines that build the same model at every level, which the server then refused. It now starts on the same default engine as the Forge page, locks Draft and High with a one-line reason when the engine you picked cannot use them, and the photo guidance box says whether the engine reads your words at all. The Forge page, Forge Studio and the home composer all start on Standard and 1:1, read from the same record the server uses, so a model built with no options matches what the page showed. Photos sent through Replicate no longer carry a text prompt that TRELLIS has no way to read.",
 			"link": "/forge-studio",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge Studio tells the same truth as Forge when a generation is refused",
-			"summary": "Forge Studio now reads every refused generation exactly the way the main Forge page does. An engine that is offline offers one-click switches to engines that are up, instead of claiming the site is not set up. Storage being down gets its own honest screen with a retry countdown and a way to open the models you already made. A session that ended mid-visit says so and brings you back after sign-in. Throttles, the daily limit and failed generations use the same wording on both pages. On a phone, the error scrolls into view and keyboard focus lands on Try again. Studio also now loads the main Forge tools directly (reveal, refine, game-ready, AR, enhance, embed, the showcase and prompt chips), so a fix to one page reaches both. Avatar build errors on Studio and on Create from a prompt now always show server messages as plain text.",
-			"link": "/forge-studio",
-			"tags": [
-				"fix",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge Workflows keeps your place in line, says which step a skipped step was waiting on, and works on a tablet",
-			"summary": "When a step fails, every step after it now says which one it was waiting on and offers a button that jumps there, instead of a bare Skipped. When the image step is busy, a Generate step now keeps its place in line like the main Forge page, shows your position and the wait, and starts the moment it is your turn, instead of giving up. A step the engine provider is pacing waits out the stated time once by itself, with a live countdown, and is never blamed on you; your own allowance, the daily cap, an offline engine and an engine at capacity each get the same plain wording the main Forge page uses, with the right next step (sign in, switch engine, or a stated wait). Server text that names a host or a vendor no longer reaches the card. Cancelling a run and pressing Run again picks up where it stopped. On a tablet the palette moves above the canvas so the canvas keeps the full width, and two fingers pinch to zoom. On a phone, the stray word null under the step list is gone. Imported workflow files are screened harder: an oversized link id is replaced instead of being saved.",
-			"link": "/forge/workflows",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge's health and lane stats say why, and count every lane the same way",
-			"summary": "When /api/forge?health=1 reads degraded or down, it now lists each reason: which part is failing (a named engine, an editing worker, the language models, an image step) and the evidence, such as an engine cooling because it was unreachable. Down now means no engine can make a model at all. It also shows requests that failed before a job existed and the health of each reference-image step, and says how fresh the answer is. /api/nvidia/stats now lists every engine that can serve under its own name, counts the last day, week and month the same way, leaves jobs still running out of the success rate, counts jobs stuck past every time limit as failed, marks an engine that is set up but made nothing as idle rather than healthy, and flags a live check that stopped running. A database error says so instead of showing zeros.",
-			"link": "/nvidia",
-			"tags": [
-				"improvement",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Iterate in Forge Studio now keeps your shape, your versions and your place",
-			"summary": "The Iterate panel in Forge Studio now works like the one on /forge. A colour or material change such as \"make it gold\" restyles the surface and keeps the exact shape instead of generating a new model, and the hint tells you which kind of change you typed before you press Apply. More like this makes another take on the same subject with a new seed. Every result is a version with its parent recorded: pick any version to view it or branch from it, see the seed, engine and prompt that made it, run Try again, or compare two versions side by side. If a step fails, the last good version stays on screen with Retry, and a change that describes a different object offers to generate it as a new model. Both pages share one history per model, so a chain started on one is there on the other. The engine buttons in the Studio sidebar also wrap now, so they no longer spill over the result column and catch clicks meant for it.",
-			"link": "/forge-studio",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Making a 3D model in Microsoft Teams always ends with a model or a clear message",
-			"summary": "A Create a 3D model card in Teams no longer sits on \"working\" forever. When the generator is busy for a short while, the card says when the model will start and starts it on its own. When the free daily limit is used up, the card says when it resets and links to plans. If three.ws cannot confirm the account, the card shows how to link Teams in Settings. A model that takes more than 30 minutes ends on a clear timed-out card. If the server running a job stops partway, the job is picked up again within a few minutes and everyone in the chat sees the finished card. A message Teams delivers twice no longer gets a second reply, and prompts with links or formatting show exactly as typed.",
-			"link": "/docs/microsoft-teams-forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Optimize and Split into parts stop on a lost status check instead of looking busy for minutes",
-			"summary": "When Forge could not get the status of an Optimize or Split into parts job (the server erred, the connection dropped, or the job no longer existed), the panel kept showing Queued or a ticking timer for up to eight minutes while nothing was running. It now rides out a single dropped check, waits as long as a busy server asks, and otherwise stops within a few checks with a plain message: your original model is unchanged, and you can run the tool again. A job the server no longer has stops at once.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Pose Studio says plainly when the motion generator is offline or waking up",
-			"summary": "When the text to motion GPU cannot take a job, Describe a motion now tells you which case you are in. If the generator is offline it says so and no longer offers a Try again button that cannot work yet. If the GPU is waking up it asks you to try again in a minute and keeps the button. Either way nothing is taken from your hourly allowance.",
-			"link": "/pose",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Print it: sizes in inches or millimetres, honest refusals for models no printer can fill, and clear Craftcloud quotes",
-			"summary": "Printing a Forge model now leads to something that can actually be printed. The printability check names each real defect: holes, faces wound backwards, a model turned inside out, and a flat surface with no thickness. Two overlapping parts are counted once, so the price is no longer charged for material that does not exist. Repair fixes what it safely can (closing holes, turning inside-out models the right way). It refuses, with the exact reason and what to do in a 3D editor, any model that would print as nothing, and it no longer claims that repair thickens thin walls. You can set the print size in millimetres or inches; a 2 inch print arrives at exactly 50.8 mm, and the volume and price follow the size. Get it printed now asks for a size and a country to ship to, labels every Craftcloud price as an estimate in its currency, says so when no shop ships to your country, and explains timeouts and outages in plain words, with the sized STL to download instead.",
-			"link": "/materialize",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Rig reads what your model is, and says plainly when it is offline",
-			"summary": "The Rig button now reads the model's description the way a person would. A knight holding a sword and a shield, a surgeon in scrubs or a dog walker gets a human skeleton instead of being refused for the props they carry, an elephant figurine goes to the creature rigger, and a plain object such as a pair of headphones or a trumpet is turned away straight away with its own name and what to do instead. When the rigging worker cannot be reached at all, Rig now says it is offline and that trying again will not help, instead of asking you to retry, and the attempt does not count against your allowance.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Shared Forge links show a real preview card and open as a fast page of their own",
-			"summary": "Pasting a Forge share link into X, Discord, Slack or LinkedIn now unfurls a true 1200x630 image of the model, or a designed text card when there is no render yet, instead of a square image the apps crop or an SVG they refuse. Opening the link shows the render at once and the 3D model over it, with Make your own, Open in Forge and Download GLB under it; no account is needed. A link to a model that is missing, private or removed gets a clear page that says so and offers a way on, instead of quietly landing on the Forge. The Embed panel lets you pick a dark, light or transparent background, and a transparent embed now really shows your page through. Every snippet keeps working whatever the prompt said (quotes, newlines, markup, emoji), the <agent-3d> snippet loads a version that exists, the <model-viewer> snippet's lighting loads on other sites, and an embed whose model cannot load says so with a Try again button.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Stylize keeps a history, downloads what you see, and tells you plainly when it cannot run",
-			"summary": "Every voxel, brick, Voronoi or low-poly look you make on a Forge model is now a step you can click back to, along with the original, without running the filter again. The page's main Download saves the look on screen and goes back to the source file when you return to the original. When Stylize is switched off, a job fails, or the worker stops answering, Forge says so in plain words, confirms your model is unchanged, and offers Restyle materials instead, which now also sits in Forge Studio.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Talking avatars keep moving their mouths when NVIDIA's face animation is down",
-			"summary": "When NVIDIA Audio2Face fails, times out or sends back an unusable animation, the avatar no longer goes quiet or freezes: it still speaks, and its mouth follows the voice using a simpler animation worked out from the audio itself. A face animation is never allowed to hold up speech for long, and after repeated failures the service is skipped for a short while and then tried again. Bad audio (the wrong format, too long, an odd sample rate) now gets a clear message saying what to send instead.",
-			"link": null,
 			"tags": [
 				"fix",
 				"improvement"

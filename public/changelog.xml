@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>City</title>
+			<link>https://three.ws/city</link>
+			<guid isPermaLink="false">2026-12-10:City</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.</description>
+		</item>
+		<item>
 			<title>Docs · Public data tools</title>
 			<link>https://three.ws/docs/public-data-tools</link>
 			<guid isPermaLink="false">2026-12-10:Docs · Public data tools</guid>
@@ -63,6 +71,30 @@
 			<description>Accept, Reject and Customize on the cookie banner were 40 pixels tall, a little under the 44 pixel size that phone guidelines ask for. They are now 44 pixels, so the first tap on a small screen lands where you meant it to.</description>
 		</item>
 		<item>
+			<title>create-agent: a photo with --object now says why it cannot work</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:create-agent: a photo with --object now says why it cannot work</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Running the create-agent command with both --photo and --object used to drop the photo without a word, or send an empty request when no description was given. The object lane takes a text description only, so the command now stops straight away with a clear message telling you to drop --object or describe the object in words.</description>
+		</item>
+		<item>
+			<title>Dependency security patches across the app and integrations</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:Dependency security patches across the app and integrations</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>All 39 open dependency security alerts are cleared in the root app and the Zapier, n8n, SharePoint, React viewer and emdash integrations. The Zapier tooling moved to 19.4.0, which drops a whole vulnerable install-time dependency tree. A wider audit of every lockfile in the repository also patched a critical command-injection advisory in cross-spawn and a memory exhaustion advisory in ws.</description>
+		</item>
+		<item>
+			<title>Docs and skill files: making a 3D model needs a free account, and they now say so</title>
+			<link>https://three.ws/docs/api-reference</link>
+			<guid isPermaLink="false">2026-12-10:Docs and skill files: making a 3D model needs a free account, and they now say so</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The API reference, the CLI and MCP guides, the .NET quickstart, two tutorials, the public skill files that assistants read, and a few page descriptions still said the free 3D lanes worked with no account or key. They now say what the service does: searching the catalog, reading docs and checking a job are open to everyone, and making, rigging or rendering a model needs a free three.ws account (sign in, or send an API key). The curl and .NET examples carry the key so they run as written.</description>
+		</item>
+		<item>
 			<title>Every 3D view on three.ws now behaves like one product</title>
 			<link>https://three.ws/docs/3d-standards</link>
 			<guid isPermaLink="false">2026-12-10:Every 3D view on three.ws now behaves like one product</guid>
@@ -87,12 +119,36 @@
 			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
 		</item>
 		<item>
+			<title>IBM partnership page: links preview as the right page, and the free generators ask you to sign in</title>
+			<link>https://three.ws/ibm/hello</link>
+			<guid isPermaLink="false">2026-12-10:IBM partnership page: links preview as the right page, and the free generators ask you to sign in</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Sharing three.ws/ibm/hello showed the title, description and address of the x402 demo page instead of the partnership page, and the Agent Economy demo pointed its share address at a page that does not exist. Both now describe themselves, and a new check keeps every page's canonical address, share address and structured data in agreement. On the IBM pages, pressing Generate free while signed out used to end in a &quot;briefly unreachable&quot; message after several retries. It now tells you a free account is needed and gives a sign-in link that brings you back to the demo.</description>
+		</item>
+		<item>
 			<title>Older AgenC devnet tasks answer not found instead of a server error</title>
 			<link>https://three.ws/docs/agenc</link>
 			<guid isPermaLink="false">2026-12-10:Older AgenC devnet tasks answer not found instead of a server error</guid>
 			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.</description>
+		</item>
+		<item>
+			<title>Paying in $THREE works again</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:Paying in $THREE works again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Every purchase priced in $THREE (Forge High, spins, scarcity mints) was refusing to issue a payment quote, because the platform treasury address was never configured in production. The treasury is now set, so /api/token/quote signs quotes again and the platform's share of each purchase lands in the platform treasury.</description>
+		</item>
+		<item>
+			<title>Prompt library: the model-making prompts now tell your assistant to sign in</title>
+			<link>https://three.ws/prompts</link>
+			<guid isPermaLink="false">2026-12-10:Prompt library: the model-making prompts now tell your assistant to sign in</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Several prompts in the prompt library still said the free 3D lanes needed no account and no key. Making a model has needed a free three.ws account for a while, so an assistant following those prompts ran into a sign-in refusal. The prompts, the setup steps and the plain-text feed now connect the 3D Studio with sign-in, say where the free API key comes from, and tell the assistant to stop and hand you the sign-in link instead of retrying.</description>
 		</item>
 		<item>
 			<title>Socket and Asana connect again from the integrations catalog</title>
@@ -119,6 +175,14 @@
 			<description>agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.</description>
 		</item>
 		<item>
+			<title>The sitemap stays translated after every rebuild</title>
+			<link>https://three.ws/sitemap</link>
+			<guid isPermaLink="false">2026-12-10:The sitemap stays translated after every rebuild</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Rebuilding the page index dropped about 40 translation tags from /sitemap (its title, section names, section descriptions and empty-state text), so visitors reading in another language saw parts of it fall back to English until a separate pass put the tags back. The generator now writes the tags itself, so every rebuild keeps the page translated. Running the test suite also no longer rewrites the public changelog and feature index as a side effect.</description>
+		</item>
+		<item>
 			<title>The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</guid>
@@ -135,6 +199,14 @@
 			<description>Version 1.4.1 of the Cursor plugin opens with a one-sentence definition and adds an FAQ: how to generate a 3D model in Cursor, cost and quotas, the GLB format, rigging your own model, sign-in without an API key, what runs locally, and who can see the models you make. Every exported plugin repository (Cursor, Grok Build, Hermes, Gemini CLI) now also ships an AGENTS.md that tells coding agents where the plugin is really edited, and a SECURITY.md with the private reporting channels.</description>
 		</item>
 		<item>
+			<title>The web desktop and the city now show up in search as themselves</title>
+			<link>https://three.ws/desktop</link>
+			<guid isPermaLink="false">2026-12-10:The web desktop and the city now show up in search as themselves</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.</description>
+		</item>
+		<item>
 			<title>three.ws for Zapier: 3D models and agents in your Zaps</title>
 			<link>https://three.ws/docs/zapier</link>
 			<guid isPermaLink="false">2026-12-10:three.ws for Zapier: 3D models and agents in your Zaps</guid>
@@ -143,12 +215,36 @@
 			<description>three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.</description>
 		</item>
 		<item>
+			<title>Unity, Godot and Unreal bridges: paste your API key and generating works again</title>
+			<link>https://three.ws/docs/engine-bridges</link>
+			<guid isPermaLink="false">2026-12-10:Unity, Godot and Unreal bridges: paste your API key and generating works again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.</description>
+		</item>
+		<item>
+			<title>x402 payments book Solana account rent at the rate the chain charges today</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:x402 payments book Solana account rent at the rate the chain charges today</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Solana lowered the rent a new token account locks up (SIMD-0437 took it from 2,039,280 to 754,475 lamports), but the self-hosted x402 rail still counted the old figure. A settle now reports what it actually cost the fee payer, the ring-pool and fresh-wallet funders read the live rent instead of reserving the old amount (which made them drop jobs they could pay for), and the fee audit books what each closed account really returned.</description>
+		</item>
+		<item>
 			<title>x402 receipts and inference-node work receipts get a post-quantum co-signature</title>
 			<link>https://three.ws/docs/post-quantum</link>
 			<guid isPermaLink="false">2026-12-10:x402 receipts and inference-node work receipts get a post-quantum co-signature</guid>
 			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>The last two classical-only signers now have an ML-DSA-87 backstop. The x402 receipts three.ws stores (served at /api/x402/my-receipts) carry a co-signature that /api/x402/verify-receipt checks, and the post-quantum keys are published in the did:web document at /.well-known/did.json. The receipt in the payment response header stays classical, because a post-quantum signature is too large for a header. Operators of inference nodes get their own post-quantum key: the client creates it on first start, registers it, and co-signs every work receipt. Once a node has registered a key the platform rejects its receipts without a valid co-signature, so the node cannot be downgraded to Ed25519 alone. Nodes that have not upgraded keep working. A bug that made receipts signed in the JWS format fail every verifier is fixed too.</description>
+		</item>
+		<item>
+			<title>x402-server: one paid route can now offer $THREE next to USDC</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:x402-server: one paid route can now offer $THREE next to USDC</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The paid() route wrapper in the x402 server SDK ignored its acceptThree, threeAmount and mimeType settings, so a route that asked to accept $THREE as well as USDC still advertised USDC only. paid() now passes all three through to the payment challenge it builds, the same way buildChallenge() already did. USDC stays first in the list, so a client that takes the first option still pays in USDC.</description>
 		</item>
 		<item>
 			<title>Instant Agent: One Sentence to a Live 3D Agent</title>
@@ -21924,7 +22020,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-07-30:Recipe: text to 3D from the command line</guid>
 			<pubDate>Thu, 30 Jul 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. No API key.</description>
+			<description>A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. Standard library only, with a free three.ws API key.</description>
 		</item>
 		<item>
 			<title>Repository guards</title>
@@ -22044,7 +22140,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-07-30:Tutorial: build a 3D asset pipeline</guid>
 			<pubDate>Thu, 30 Jul 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, no API key.</description>
+			<description>Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, with a free three.ws API key.</description>
 		</item>
 		<item>
 			<title>Tutorial: Make Your Avatar Sign (ASL)</title>
@@ -24732,7 +24828,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 			<guid isPermaLink="false">2026-07-18:Docs · Daily Forge</guid>
 			<pubDate>Sat, 18 Jul 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>A new 3D creative challenge every day: a deterministic theme, the free no-signup forge lane, a localStorage streak with milestones, a community strip, and an AR handoff.</description>
+			<description>A new 3D creative challenge every day: a deterministic theme, the free forge lane (free with a three.ws account), a localStorage streak with milestones, a community strip, and an AR handoff.</description>
 		</item>
 		<item>
 			<title>Docs · Diorama (text to world)</title>

@@ -44,6 +44,12 @@ URL: https://three.ws/desktop
 
 The three.ws web desktop: a taskbar, Start menu and windows that open every part of the platform, with a 3D campus to walk in as your avatar.
 
+### City
+
+URL: https://three.ws/city
+
+A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.
+
 ### Discover
 
 URL: https://three.ws/discover

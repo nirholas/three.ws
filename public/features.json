@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T09:41:41.864Z",
+	"generated_at": "2026-12-10T18:57:45.075Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -147,6 +147,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
+					"job": "explore"
+				},
+				{
+					"path": "/city",
+					"title": "City",
+					"description": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
+					"added": "2026-12-10",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
 					"job": "explore"
 				},
 				{
@@ -7190,7 +7202,7 @@
 				{
 					"path": "/docs/daily-forge",
 					"title": "Docs · Daily Forge",
-					"description": "A new 3D creative challenge every day: a deterministic theme, the free no-signup forge lane, a localStorage streak with milestones, a community strip, and an AR handoff.",
+					"description": "A new 3D creative challenge every day: a deterministic theme, the free forge lane (free with a three.ws account), a localStorage streak with milestones, a community strip, and an AR handoff.",
 					"added": "2026-07-18",
 					"auth": null,
 					"indexable": true,
@@ -8450,7 +8462,7 @@
 				{
 					"path": "/tutorials/build-a-3d-asset-pipeline",
 					"title": "Tutorial: build a 3D asset pipeline",
-					"description": "Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, no API key.",
+					"description": "Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, with a free three.ws API key.",
 					"added": "2026-07-30",
 					"auth": null,
 					"indexable": true,
@@ -9254,7 +9266,7 @@
 				{
 					"path": "/cookbook/text-to-3d-cli",
 					"title": "Recipe: text to 3D from the command line",
-					"description": "A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. No API key.",
+					"description": "A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. Standard library only, with a free three.ws API key.",
 					"added": "2026-07-30",
 					"auth": null,
 					"indexable": true,
