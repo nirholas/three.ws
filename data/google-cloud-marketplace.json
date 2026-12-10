@@ -1,0 +1,27 @@
+{
+	"$comment": "Google Cloud Marketplace SaaS product configuration. Plan ids are the ids entered for each pricing plan in Producer Portal and map onto the purchasable plans in data/plans.json. Dimensions are the usage-based metrics declared on the product (optional; metering stays off until GCM_SERVICE_NAME is set); metric_env names the env var holding the exact metric name Producer Portal shows for that dimension, and each dimension counts real usage_events rows for the linked account. Read by api/_lib/google-cloud-marketplace.js.",
+	"landing_path": "/google-cloud/activate",
+	"signup_path": "/api/google-cloud-marketplace/signup",
+	"pubsub_path": "/api/google-cloud-marketplace/pubsub",
+	"plans": {
+		"pro": "pro",
+		"team": "team",
+		"enterprise": "enterprise"
+	},
+	"dimensions": [
+		{
+			"id": "mcp_tool_calls",
+			"display_name": "MCP tool calls",
+			"unit": "per call",
+			"usage_kind": "tool_call",
+			"metric_env": "GCM_METRIC_MCP_TOOL_CALLS"
+		},
+		{
+			"id": "agent_messages",
+			"display_name": "Agent messages",
+			"unit": "per message",
+			"usage_kind": "llm",
+			"metric_env": "GCM_METRIC_AGENT_MESSAGES"
+		}
+	]
+}

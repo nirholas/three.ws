@@ -41,6 +41,7 @@ import { fetchUpstream } from './upstream-fetch.js';
 import { randomToken, sha256Base64Url } from './crypto.js';
 import { assertEmulatorModeAllowed, emulatorMode, emulatorLoginBase } from './microsoft-marketplace-emulator.js';
 import { syncTrialState, publicTrial } from './microsoft-trial.js';
+import { googleGrantedPlans } from './google-cloud-plans.js';
 
 assertEmulatorModeAllowed();
 
@@ -564,8 +565,9 @@ export async function findSubscription(id) {
  * Returns the new plan.
  */
 export async function recomputeUserPlan(userId) {
-	const [chain, ms] = await Promise.all([
+	const [chain, google, ms] = await Promise.all([
 		sql`select plan from subscriptions where user_id = ${userId} and status = 'active' and active_until > now()`,
+		googleGrantedPlans(userId),
 		sql`
 			select s.plan_id, s.saas_status, s.quantity, s.user_id,
 			       (seat.user_id is not null and ${eligibleSeatSql(sql`s`, sql`seat`)}) as holds_seat
@@ -576,6 +578,7 @@ export async function recomputeUserPlan(userId) {
 	]);
 	const plan = highestPlan([
 		...chain.map((r) => r.plan),
+		...google,
 		...ms.filter((r) => grantsMicrosoftPlan(r, userId)).map((r) => planForMicrosoftPlan(r.plan_id)),
 	]);
 	await sql`update users set plan = ${plan} where id = ${userId} and plan is distinct from ${plan}`;
