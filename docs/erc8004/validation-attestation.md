@@ -128,7 +128,8 @@ Until the key is configured on a chain whose ValidationRegistry is deployed,
 silent skip. **Testnet** (Base Sepolia 84532 and six sibling testnets) has the
 registry deployed and is the first end-to-end target; **mainnet** has no reference
 deployment yet, so `VALIDATION_REGISTRY_MAINNET` stays empty and the badge renders
-nothing there.
+nothing there. Elysium (chain 99901, which runs the immutable Identity and Reputation
+ports) has no ValidationRegistry either, so agents there show no badge.
 
 Before trusting any address in that table, run:
 

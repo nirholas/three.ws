@@ -77,7 +77,7 @@ The `ReputationPanel` class ([src/erc8004/reputation-panel.js](../src/erc8004/re
 
 On the canonical (reference) registries, recent vouches are read straight from registry state with no log scan: the latest feedback of each of the 20 most recent reviewers from `getClients`, fetched through Multicall3 so the whole list costs three `eth_call`s on a keyless public RPC. Those entries carry no transaction hash, so they render without an explorer link, and revoked feedback is skipped. On a legacy-dialect registry they come from `FeedbackSubmitted` event logs for the last ~50,000 blocks (~7 days on most L2s). If the RPC rejects that read (common on free-tier endpoints), the panel degrades gracefully: it still shows the aggregate stats but omits the individual review list.
 
-Reads go through `readProvider(chainId)` from [src/erc8004/chain-meta.js](../src/erc8004/chain-meta.js): every keyless public node listed for the chain becomes a pinned provider and they are combined in an ethers `FallbackProvider` with quorum 1, so the first healthy node answers and a stalled or rate-limited one is passed over after four seconds instead of blanking the panel. The USD figure printed beside a stake amount comes from `getEthPriceUsd()` ([src/shared/usd-price.js](../src/shared/usd-price.js)), which walks four price feeds with per-provider cooldowns; a throttled feed leaves the ETH amount in place and only drops the USD hint.
+Reads go through `readProvider(chainId)` from [src/erc8004/chain-meta.js](../src/erc8004/chain-meta.js) (the chain table itself, `CHAIN_META`, lives in the ethers-free [src/erc8004/chain-meta-data.js](../src/erc8004/chain-meta-data.js), which chain-meta.js re-exports): every keyless public node listed for the chain becomes a pinned provider and they are combined in an ethers `FallbackProvider` with quorum 1, so the first healthy node answers and a stalled or rate-limited one is passed over after four seconds instead of blanking the panel. The USD figure printed beside a stake amount comes from `getEthPriceUsd()` ([src/shared/usd-price.js](../src/shared/usd-price.js)), which walks four price feeds with per-provider cooldowns; a throttled feed leaves the ETH amount in place and only drops the USD hint.
 
 ### The Reputation Explorer page
 
@@ -201,12 +201,15 @@ Useful for checking in advance whether a given wallet has already reviewed an ag
 
 ### Deployed addresses
 
-Contract addresses are the same on every supported EVM chain (CREATE2 deterministic deployment). They are listed in [src/erc8004/abi.js](../src/erc8004/abi.js) under `REGISTRY_DEPLOYMENTS`.
+Contract addresses are the same on every supported EVM chain except Elysium (CREATE2 deterministic deployment). They are listed in [src/erc8004/abi.js](../src/erc8004/abi.js) under `REGISTRY_DEPLOYMENTS`.
 
 | Network | ReputationRegistry |
 |---|---|
 | Mainnet (Base, Arbitrum, Optimism, Ethereum, Polygon, and more) | `0x8004BAa17C55a88189AE136b182e5fdA19dE9b63` |
 | Testnet (Base Sepolia, Arbitrum Sepolia, Optimism Sepolia, and more) | `0x8004B663056A597Dffe9eCcC1965A193B7388713` |
+| Elysium (chain 99901, immutable port) | `0x4E6b3A3e4832fb2678F6A1d23E9a80Af8C6C958A` |
+
+Elysium has no canonical deployment and the canonical addresses cannot be created there, so it runs a non-upgradeable port of the same reference contracts (same interface, events and EIP-712 domain, no owner, no proxy, no payable function) at addresses fixed by CREATE2 through the Arachnid factory. It speaks the reference dialect, so everything above that says "reference" applies, and the browser refuses to send a write on any chain whose registry bytecode is not live yet. Details in [elysium-agents.md](./elysium-agents.md).
 
 One caveat, recorded in the comments of `abi.js`: the canonical addresses run the ERC-8004 reference implementation, not the three.ws source above, and revert on every selector in `contracts/src/ReputationRegistry.sol` (`submitFeedback`, `getReputation`, `getFeedbackRange`, and the stake functions). Calling the legacy ABI directly therefore only works against an instance you deploy from `contracts/src` yourself. The SDK helpers in `src/erc8004/reputation.js`, the reputation panel, the passport widget, and the server-side trust readers all go through the dialect-aware reader, so they work against both.
 

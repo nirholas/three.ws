@@ -14,7 +14,7 @@ Page source: [`pages/partners.html`](../pages/partners.html). Partnership enquir
 |---|---|---|---|
 | OpenAI | Select Partner | `/openai` | [MCP 3D Studio (free)](./mcp-studio.md), [3D Studio (paid)](./mcp-3d-studio.md), [Custom GPT config](./chatgpt-3d-studio-gpt.md), [AR in ChatGPT](./chatgpt-ar.md), [Spatial MCP](./spatial-mcp.md) |
 | IBM | Strategic | `/blog/three-ws-ibm-business-partner` | [IBM watsonx and Granite](./ibm.md), [IBM Granite x402 MCP](./ibm-x402-mcp.md), [IBM visibility map](./ibm-visibility-map.md) |
-| Microsoft | Marketplace | `/blog/three-ws-microsoft-partnership` | [three.ws and Microsoft](./microsoft.md), [Listings and distribution](./listings.md) |
+| Microsoft | Marketplace | `/microsoft` | [three.ws and Microsoft](./microsoft.md), [Listings and distribution](./listings.md) |
 | Amazon Web Services | Cloud | `/aws` | [AWS Marketplace](./aws-marketplace.md), [listing kit](./aws-marketplace-listing-kit.md), [partner spotlight](./aws-partner-spotlight.md) |
 | Google Cloud | Cloud | `/blog/three-ws-google-cloud-partnership` | [Production runbook](./ops/gcp-production.md), [credits plan](./ops/gcp-credits-plan.md), [model workers](./ops/gcp-model-workers.md) |
 | Alibaba Cloud | Cloud | `/blog/three-ws-alibaba-cloud-partnership` | [Listings and distribution](./listings.md), [the model router](./brain.md) |
@@ -23,11 +23,11 @@ Page source: [`pages/partners.html`](../pages/partners.html). Partnership enquir
 | HackerNoon | Media | `/blog/three-ws-hackernoon-partnership` | [Syndication](./syndication.md), [Listings and distribution](./listings.md) |
 | Quicknode | Infrastructure | `/blog/three-ws-quicknode-startup-program` | [Solana integration](./solana.md), [Listings and distribution](./listings.md) |
 
-The page's stat bar reads 10 partners, 22 chains, and an infinity glyph for scale. It is a `<dl>` and is read out to screen readers like any other content, so the two numbers have to stay true: the partner count is reconciled against the number of cards in the DOM on load, and 22 is the number of chains in `REGISTRY_DEPLOYMENTS` in [`src/erc8004/abi.js`](../src/erc8004/abi.js). The infinity glyph is framing, not a metric; it is announced as "Unbounded".
+The page's stat bar reads 10 partners, 22 chains, and an infinity glyph for scale. It is a `<dl>` and is read out to screen readers like any other content, so the two numbers have to stay true: the partner count is reconciled against the number of cards in the DOM on load, and the chain figure is hard-coded in the markup and meant to match the number of chains in `REGISTRY_DEPLOYMENTS` in [`src/erc8004/abi.js`](../src/erc8004/abi.js). Check the two when either changes: the registry reached 23 chains on 2026-12-02 (Elysium, chain 99901, added as an immutable port) while the page still reads 22. The infinity glyph is framing, not a metric; it is announced as "Unbounded".
 
 ## The footer row
 
-The shared site footer ([`public/footer.html`](../public/footer.html), styles in [`public/footer.css`](../public/footer.css)) carries a **Partners and programs** row with the same ten partners, in the same order, each linking to the same destination as its `/partners` card, plus an "All partners" link to `/partners`. Adding or removing a card means updating this row too.
+The shared site footer ([`public/footer.html`](../public/footer.html), styles in [`public/footer.css`](../public/footer.css)) carries a **Partners and programs** row with the same ten partners, in the same order, each linking to the same destination as its `/partners` card (one exception today: Microsoft links to its announcement post in the footer and to `/microsoft` on the card), plus an "All partners" link to `/partners`. Adding or removing a card means updating this row too.
 
 - **Marks are monochrome by design.** Each logo is a CSS mask filled solid `#fff`; only the text labels are muted at rest and brighten on hover. Never fade the marks themselves to a translucent grey: OpenAI's logomark may appear only in solid black or solid white, and every mark in the row shares one treatment. The footer is always dark, so white is the only fill.
 - **Where the files come from.** OpenAI uses the verbatim logomark at [`public/partners/openai/openai-logomark.svg`](../public/partners/openai/openai-logomark.svg) (see [badge usage](../marketing/openai-select-partner/badge-usage.md)). Quicknode's wordmark is the path Quicknode serves on its own site header. IBM and AWS come from Simple Icons 11.15.0 and 13.21.0 (both marks were later withdrawn from the set at the brands' request, so do not "update" them from a newer release). NVIDIA, Microsoft, Google Cloud, Alibaba Cloud and HackerNoon come from Simple Icons. All live in [`public/partners/logos/`](../public/partners/logos/) with the viewBox cropped to the painted glyph, so each mark's `--h` (optical height) and `--ar` (aspect ratio) in the markup size it correctly.
@@ -41,14 +41,14 @@ The shared site footer ([`public/footer.html`](../public/footer.html), styles in
 
 ## OpenAI
 
-**What the page claims.** three.ws is an OpenAI Select Partner in the OpenAI Partner Network. The free three.ws 3D Studio connector gives ChatGPT eleven keyless 3D tools: text to model, rigged avatars, conversational refinement, model inspection, and a living agent body, all rendered interactively inline in the conversation. Card tags: Apps SDK, MCP, Custom GPT, Spatial MCP.
+**What the page claims.** three.ws is an OpenAI Select Partner in the OpenAI Partner Network. The free three.ws 3D Studio connector gives ChatGPT eleven 3D tools: text to model, rigged avatars, conversational refinement, a look at the finished model from several angles, and a living agent body, all rendered interactively inline in the conversation. Making a model needs a free three.ws account. Card tags: Apps SDK, MCP, Custom GPT, Spatial MCP.
 
 **What the integration is.**
 
-- **The keyless connector** at `https://three.ws/api/mcp-studio` is a free MCP server exposing only 3D generation tools: no account, no payment, no API key, no wallet, no token. That is the surface submitted to the ChatGPT App Directory. See [MCP 3D Studio](./mcp-studio.md).
-- **The paid sibling** at `https://three.ws/api/mcp-3d` is a separate server with rigging, animation, retexturing, and analysis, authenticated by OAuth 2.1 or paid per call over x402. It shares none of the keyless server's surface. See [3D Studio MCP](./mcp-3d-studio.md).
+- **The free connector** at `https://three.ws/api/mcp-studio` is a free MCP server exposing only 3D generation tools: no payment, no wallet, no token. Making, rigging, refining or rendering a model needs a free three.ws account (OAuth sign-in or an API key); status lookups, the asset catalog and docs search stay open. `/api/mcp-chatgpt` is the ChatGPT-specific front door over the same handler. That is the surface submitted to the ChatGPT App Directory. See [MCP 3D Studio](./mcp-studio.md).
+- **The paid sibling** at `https://three.ws/api/mcp-3d` is a separate server with rigging, animation, retexturing, and analysis, authenticated by OAuth 2.1 or paid per call over x402. It shares none of the free server's surface. See [3D Studio MCP](./mcp-3d-studio.md).
 - **The custom GPT** in the GPT Store calls an Actions contract served from `/.well-known/3d-studio-openapi.yaml`. Its builder configuration is checked in, because the GPT itself is configured by hand: [Custom GPT config](./chatgpt-3d-studio-gpt.md).
-- **AR handoff** works from any of these: every generation carries a place-in-your-room link, and the whole pipeline is public and keyless rather than ChatGPT-exclusive. See [AR in ChatGPT](./chatgpt-ar.md).
+- **AR handoff** works from any of these: every generation carries a place-in-your-room link, and the place-in-your-room page opens for anyone with the link, so it is not ChatGPT-exclusive. See [AR in ChatGPT](./chatgpt-ar.md).
 - **Spatial MCP** is the open, CC0 response shape that makes a 3D scene a native MCP result instead of a URL in text. three.ws is the reference implementation; the shape is renderer-agnostic and carries no payment, wallet, or coin surface. See [Spatial MCP](./spatial-mcp.md).
 
 **2026 program year.** API and ChatGPT/Codex benefits are provisioned through 2027-06-30 and are restricted to approved partner activities: [openai-partner-benefits-2026.md](./partners/openai-partner-benefits-2026.md).
@@ -71,7 +71,7 @@ Live product surfaces: `three.ws/ibm/hello` (the partnership page) and `three.ws
 
 ## Microsoft
 
-**What the page claims.** three.ws and Microsoft have announced a partnership, and three.ws is live on Microsoft Marketplace. Microsoft customers can find and procure open-source 3D AI agents through the storefront they already use, and TRELLIS.2 from Microsoft Research already powers the default image-to-3D lane. Card tags: Marketplace, TRELLIS.2, ONNX Runtime, Enterprise.
+**What the page claims.** three.ws is available on Microsoft Marketplace (the card no longer says "partnership"; the announcement lives in the blog post and [three.ws and Microsoft](./microsoft.md)). Microsoft customers can find and procure open-source 3D AI agents through the storefront they already use, and TRELLIS.2 from Microsoft Research already powers the default image-to-3D lane. Card tags: Marketplace, TRELLIS.2, ONNX Runtime, Enterprise.
 
 **What the integration is.** Two things, kept apart the same way the NVIDIA section keeps membership and the hosted lane apart:
 
@@ -84,13 +84,13 @@ The full record, coverage links, and what is still in flight (the Copilot MCP ce
 
 ## Amazon Web Services
 
-**What the page claims.** Deployed on AWS infrastructure with Marketplace availability. Enterprises can provision three.ws agent capabilities directly through their existing AWS billing, with support for VPC deployment and IAM-integrated access control. Card tags: Marketplace, EC2, IAM. The card's link label reads "How we run on AWS" and points at `/aws`, the internal partner page. It used to read "View on AWS Marketplace", which promised an external listing the link never opened; the Marketplace listing itself is covered in [AWS Marketplace](./aws-marketplace.md).
+**What the page claims.** Deployed on AWS infrastructure as an AWS Partner, and the card says plainly that the AWS Marketplace listing is in preparation and not yet published. Card tags: AWS Partner, EC2. The card's link label reads "How we run on AWS" and points at `/aws`, the internal partner page. It used to read "View on AWS Marketplace", which promised an external listing the link never opened; the Marketplace listing itself is covered in [AWS Marketplace](./aws-marketplace.md).
 
 **What the integration is.** The AWS Marketplace SaaS contract is implemented and deployed: a fulfillment endpoint that exchanges the marketplace token for a customer identifier via `ResolveCustomer`, a signature-verified SNS webhook for subscribe and unsubscribe lifecycle events, account linking after the post-subscribe redirect, and daily metering plus entitlement checks. The subscription itself is a free front door: it links an AWS account to a three.ws account and issues an x402 access key, and usage is then paid per call in stablecoin over x402. AWS Marketplace does not meter or bill the usage. Code lives in `api/aws-marketplace/` and `api/_lib/aws-marketplace.js`; the reference is [AWS Marketplace](./aws-marketplace.md).
 
 **Status wording differs across surfaces, so quote the surface you are on.**
 
-- The `/partners` card says "Marketplace availability".
+- The `/partners` card says three.ws is an AWS Partner whose production stack uses AWS services, and that the Marketplace listing is in preparation and not yet published.
 - The `/aws` page badge says "AWS Partner, Software Path" and its hero says "Marketplace listing coming soon".
 - [`docs/listings.md`](./listings.md) records three.ws as an AWS Partner and the Marketplace listing as not yet created. On 2026-09-16 AWS Marketplace search returned no three.ws product and production `POST /api/aws-marketplace/subscription` answered `503 not_configured`.
 - [`docs/aws-marketplace-listing-kit.md`](./aws-marketplace-listing-kit.md) says the backend integration is built and deployed but the listing itself has not yet been created in the AWS Marketplace Management Portal.
@@ -103,17 +103,17 @@ Do not resolve that spread by picking the strongest claim. If you need one sente
 
 ## Google Cloud
 
-**What the page claims.** Google Cloud powers three.ws inference, storage, and real-time serving at global scale. Vertex AI integration lets agents leverage Gemini models alongside the three.ws identity and payment layer. Card tags: Vertex AI, Gemini, Cloud Run.
+**What the page claims.** three.ws is a member of the Google Cloud for Web3 Startups program. Production runs on Google Cloud, and Vertex AI lets agents use Gemini models alongside the three.ws identity and payment layer. Card tags: Vertex AI, Gemini, Cloud Run.
 
 **What the integration is.** Production runs on Google Cloud: one Cloud Run service serves the static frontend, the route table, and every API handler, with the crons on Cloud Scheduler and the GPU model workers on their own services. Vertex AI provides the Gemini and image lanes. The operational detail is in [production runbook](./ops/gcp-production.md), [fleet and quota plan](./ops/gcp-credits-plan.md), and [model workers](./ops/gcp-model-workers.md).
 
-**Programme status.** [`docs/listings.md`](./listings.md) records three.ws as a **member of Google Cloud for Web3 Startups**, with the programme backing compute and Vertex AI usage, and records Google Cloud Marketplace separately as **open to partnership** (no listing yet). The page card describes the technical dependency, not a marketplace listing; keep those two apart.
+**Programme status.** [`docs/listings.md`](./listings.md) records three.ws as a **member of Google Cloud for Web3 Startups**, with the programme backing compute and Vertex AI usage, and records Google Cloud Marketplace separately as **open to partnership** (no listing yet). The page card states the programme membership and the technical dependency, not a marketplace listing; keep those apart.
 
 ---
 
 ## Alibaba Cloud
 
-**What the page claims.** Alibaba Cloud extends three.ws into APAC markets with Qwen model integration and regional MCP server deployment. three.ws agents reach global audiences with low-latency inference close to users in Asia. Card tags: Qwen, MCP, APAC.
+**What the page claims.** three.ws is available on Alibaba Cloud Marketplace, and Qwen models are a lane in the three.ws multi-model brain router, reached through DashScope. Card tags: Qwen, MCP, APAC.
 
 **What the integration is.** Qwen models are first-class lanes in the platform's multi-model brain router (`/api/brain/chat`), reached through DashScope alongside the other providers, so an agent can be pointed at a Qwen model the same way it is pointed at any other. See [the agent brain](./brain.md) for the router and the model ids.
 
@@ -140,7 +140,7 @@ Do not resolve that spread by picking the strongest claim. If you need one sente
 
 **What the integration is.** Two distinct things, kept distinct the same way as NVIDIA:
 
-- **Grok for Startups membership**, admitted 2026-11-20. The program grants credits across the Grok API, Grok and Grok Build, released 20% on approval and 80% after onboarding, and they expire six months after issue. The tracker row (`xai-grok-for-startups` in [`data/partner-programs.json`](../data/partner-programs.json), rendered in [big-tech programs](./partners/big-tech-programs.md)) holds the dates and the benefit ledger. Do not publish the credit amount or the team ID.
+- **Grok for Startups membership**, admitted 2026-11-20. The program grants credits across the Grok API, Grok and Grok Build, released 20% on approval and 80% after onboarding, and they expire six months after they are applied unless the approval email says otherwise. The tracker row (`xai-grok-for-startups` in [`data/partner-programs.json`](../data/partner-programs.json), rendered in [big-tech programs](./partners/big-tech-programs.md)) holds the dates and the benefit ledger. Do not publish the credit amount or the team ID.
 - **The Grok surfaces three.ws already ships.** The remote MCP server at `https://three.ws/api/mcp-grok`, the Grok Build plugin and the Grok skill file are documented in [three.ws for Grok](./grok.md) and the [Grok Bot connector reference](./grok-bot.md). The Grok brain rung and its key handling are in [LLM lanes](./ops/llm-lanes.md); membership credits are what fund the platform rung there, which a caller's or agent owner's own xAI key still leads.
 - **Co-marketing.** Who on X amplifies third-party Grok builds, the startups-team emails, the case study and one post draft per build are in the [xAI co-marketing kit](./partners/xai-comarketing-kit.md).
 
@@ -148,7 +148,7 @@ Do not resolve that spread by picking the strongest claim. If you need one sente
 
 ## HackerNoon
 
-**What the page claims.** A builder-focused publishing partnership: feature articles, tutorials, and developer guides for people shipping with AI, published to HackerNoon's developer audience. Card tags: Publishing, Developer content.
+**What the page claims.** three.ws syndicates its posts to HackerNoon: tutorials, deep-dives and developer guides published to HackerNoon's audience with canonical links back to three.ws. Card tags: Publishing, Developer content.
 
 **What the integration is.** Mechanical, and worth knowing if you write posts here: HackerNoon auto-imports from `https://three.ws/rss/announcements.xml`, polls roughly hourly, pulls every new item into the drafts queue, and publishes with canonical URLs pointing back to three.ws. There is no per-post action. Setup steps and the author-profile claim flow are in [Syndication](./syndication.md); the listing row is in [Listings and distribution](./listings.md).
 
