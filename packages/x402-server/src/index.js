@@ -565,9 +565,12 @@ function buildPaidHandler({ buildChallenge, verifyPayment, settlePayment }, opts
 		feeBps = 0,
 		feeTo,
 		feePayer,
+		acceptThree,
+		threeAmount,
 		facilitator,
 		maxTimeoutSeconds,
 		description,
+		mimeType,
 		serviceName,
 		tags,
 		iconUrl,
@@ -606,8 +609,8 @@ function buildPaidHandler({ buildChallenge, verifyPayment, settlePayment }, opts
 	return async function paidHandler(...args) {
 		const ctx = adapter.read(...args);
 		const challengeBody = buildChallenge({
-			price, asset, payTo, network, feePayer, maxTimeoutSeconds,
-			resourceUrl: ctx.url, description, serviceName, tags, iconUrl, feeBps, feeTo,
+			price, asset, payTo, network, feePayer, acceptThree, threeAmount, maxTimeoutSeconds,
+			resourceUrl: ctx.url, description, mimeType, serviceName, tags, iconUrl, feeBps, feeTo,
 		});
 		const accepts = challengeBody.accepts;
 

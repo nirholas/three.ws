@@ -324,6 +324,42 @@ test('paid() returns a 402 challenge when no X-PAYMENT header is present', async
 	assert.equal(body.accepts[0].network, NETWORK_BASE_MAINNET);
 });
 
+test('paid() forwards acceptThree, threeAmount and mimeType into its 402 challenge', async () => {
+	const { fetch } = stubFetch([]);
+	const server = createX402Server({ fetch });
+	const handler = server.paid(
+		{
+			price: '10000',
+			payTo: { solana: SYNTH_SOLANA_PAYTO, base: SYNTH_BASE_PAYTO },
+			feePayer: SYNTH_SOLANA_FEEPAYER,
+			acceptThree: true,
+			threeAmount: '10000000',
+			mimeType: 'model/gltf-binary',
+		},
+		async (_req, res) => res.end('should not run'),
+	);
+
+	const captured = { headers: {}, body: null };
+	const req = { url: '/api/model', headers: { host: 'three.ws' } };
+	const res = {
+		statusCode: 200,
+		writableEnded: false,
+		setHeader(k, v) { captured.headers[k] = v; },
+		end(b) { captured.body = b; this.writableEnded = true; },
+	};
+	await handler(req, res);
+
+	assert.equal(res.statusCode, 402);
+	const body = JSON.parse(captured.body);
+	// Same order buildChallenge gives: USDC on Solana, $THREE on Solana, then Base.
+	assert.equal(body.accepts.length, 3);
+	const three = body.accepts.find((a) => a.asset === THREE_MINT);
+	assert.ok(three, 'the route advertises a $THREE accept');
+	assert.equal(three.network, NETWORK_SOLANA_MAINNET);
+	assert.equal(three.amount, '10000000');
+	assert.equal(body.resource.mimeType, 'model/gltf-binary');
+});
+
 test('paid() verifies, runs the handler, then settles on a paid call', async () => {
 	const { fetch, calls } = stubFetch([
 		{ body: { isValid: true, payer: SYNTH_BASE_PAYTO } },
