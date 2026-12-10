@@ -31,6 +31,23 @@ describe('desktop page', () => {
 		expect(html).toContain('<link rel="canonical" href="https://three.ws/desktop" />');
 	});
 
+	it('describes itself instead of repeating the homepage title, heading and summary', () => {
+		const home = read('pages/home.html');
+		const pick = (doc, re) => (doc.match(re) || [])[1];
+		const title = /<title[^>]*>([^<]*)<\/title>/;
+		const ogTitle = /property="og:title" content="([^"]*)"/;
+		const twTitle = /name="twitter:title" content="([^"]*)"/;
+		const desc = /<meta name="description" content="([^"]*)"/;
+		expect(pick(html, title)).not.toBe(pick(home, title));
+		expect(pick(html, title)).toMatch(/desktop/i);
+		expect(pick(html, ogTitle)).toBe(pick(html, title));
+		expect(pick(html, twTitle)).toBe(pick(html, title));
+		expect(pick(html, desc)).not.toBe(pick(home, desc));
+		expect(pick(html, desc)).toMatch(/desktop/i);
+		expect(pick(html, /<h1>([^<]*)<\/h1>/)).toMatch(/desktop/i);
+		expect(html).not.toContain('content="Home - three.ws"');
+	});
+
 	it('honours the saved classic-view preference', () => {
 		expect(html).toContain("localStorage.getItem('tws:view')==='classic'");
 		expect(html).toContain("localStorage.setItem('tws:view','desktop')");

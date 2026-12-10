@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The web desktop and the city now show up in search as themselves",
+			"summary": "The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.",
+			"tags": ["seo", "fix"],
+			"link": "/desktop"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "IBM partnership page: links preview as the right page, and the free generators ask you to sign in",
 			"summary": "Sharing three.ws/ibm/hello showed the title, description and address of the x402 demo page instead of the partnership page, and the Agent Economy demo pointed its share address at a page that does not exist. Both now describe themselves, and a new check keeps every page's canonical address, share address and structured data in agreement. On the IBM pages, pressing Generate free while signed out used to end in a \"briefly unreachable\" message after several retries. It now tells you a free account is needed and gives a sign-in link that brings you back to the demo.",
 			"tags": [

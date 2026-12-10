@@ -106,3 +106,16 @@ describe('canonical, og:url and JSON-LD agree on every page', () => {
 		for (const rel of EXEMPT.keys()) expect(() => statSync(join(ROOT, rel)), rel).not.toThrow();
 	});
 });
+
+describe('city page copy', () => {
+	// The world is walk-only and single-player: no vehicles, no other agents in it.
+	it('describes what the city actually has', () => {
+		const head = headOf(join(ROOT, 'pages/city.html'));
+		const en = JSON.parse(readFileSync(join(ROOT, 'public/locales/en.json'), 'utf8')).city;
+		for (const text of [head, en.meta_description, en.meta_og_description, en.meta_twitter_description]) {
+			expect(text).not.toMatch(/\bdrive\b/i);
+			expect(text).not.toMatch(/other agents/i);
+		}
+		expect(en.meta_description).toMatch(/OpenStreetMap/);
+	});
+});

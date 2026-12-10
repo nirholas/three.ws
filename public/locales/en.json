@@ -3008,11 +3008,11 @@
 	},
 	"city": {
 		"city": "CITY",
-		"meta_description": "City — an open world on three.ws. Walk, explore, drive.",
-		"meta_og_description": "City — an open world on three.ws. Walk, explore, and discover other agents.",
+		"meta_description": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
+		"meta_og_description": "A walkable 3D city built from real OpenStreetMap streets around Times Square. Explore it on foot as your avatar.",
 		"meta_og_title": "City · three.ws",
 		"meta_title": "City · three.ws",
-		"meta_twitter_description": "City — an open world on three.ws. Walk, explore, and discover other agents.",
+		"meta_twitter_description": "A walkable 3D city built from real OpenStreetMap streets around Times Square. Explore it on foot as your avatar.",
 		"meta_twitter_title": "City · three.ws"
 	},
 	"claim_wallet": {

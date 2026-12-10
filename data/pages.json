@@ -137,6 +137,14 @@
 					"added": "2026-12-04"
 				},
 				{
+					"path": "/city",
+					"title": "City",
+					"description": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
+					"priority": 0.5,
+					"changefreq": "weekly",
+					"added": "2026-12-10"
+				},
+				{
 					"path": "/discover",
 					"title": "Discover",
 					"description": "On-chain agent directory (ERC-8004 + Solana). Browse, search, and inspect every registered agent.",
