@@ -15,10 +15,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"STRUCTURE.md": {
-			"commit": "03b956211",
+			"commit": "8f52a311a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/3d-api.md": {
 			"commit": "4cf6b20f3",
@@ -4698,6 +4698,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Registry names, npx package, smoke:mcp script, plan doc and /oracle/docs route all resolve, the draft is still gated on deploy, and I removed one stray emoji to match the folder rule."
+		},
+		"docs/x-posts/post-quantum-five-layers-x-post.md": {
+			"commit": "8f52a311a",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
 		},
 		"docs/x-posts/universal-retargeting-thread.md": {
 			"commit": "cbf104bcd",
