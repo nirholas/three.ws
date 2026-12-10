@@ -256,6 +256,6 @@ Note the namespace: this lane is `/api/native-launch/*`. The unrelated `/api/lau
 
 Stated plainly, because a half-built feature that claims to be finished is worse than one that names its edges:
 
-- **No custodial launch path.** The pump.fun lane can launch from an agent's own server-signed wallet; the native lane is always signed by the launcher's connected wallet. The lane toggle switches the signer back to the connected wallet automatically rather than offering an option that would fail.
+- **No custodial launch path.** The pump.fun lane can launch from an agent's own server-signed wallet (for accounts opened before the 2 December 2026 custody cutoff; newer accounts hold no platform key and launch client-signed on both lanes); the native lane is always signed by the launcher's connected wallet. The lane toggle switches the signer back to the connected wallet automatically rather than offering an option that would fail.
 - **No coin variants.** Mayhem, USDC pairing, buyback binding, and delegated reward splits are pump.fun program features. The native lane is $THREE-quoted and variant-free, so that picker is withheld on this lane rather than shown with dead options.
 - **Thin $THREE liquidity cuts both ways.** A graduation needs about 12.3M $THREE bought through the curve. That is the point, and it also means early curves fill slowly until $THREE's own liquidity deepens.

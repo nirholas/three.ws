@@ -55,4 +55,4 @@ Both runtimes import the tool definitions and name aliases from `src/pump/mcp-to
 - No IP rate limiting (handled at the Cloudflare edge layer instead).
 - Env vars come from Workers secrets (`env` binding) rather than `process.env`.
 - Only the tool subset above. The `kol_*`, SNS, social, claims, vanity and other auth-gated tools depend on three.ws backend modules (bearer auth, x402 settlement, the per-tool enablement policy in `api/_mcp/policy.js`, per-client call tracking) that live in the Cloud Run deployment, so none of that plumbing exists in the worker.
-- `get_token_trades` is indexer-only here; the Cloud Run handler can also decode trades from chain.
+- `get_token_trades` is indexer-only here; the Cloud Run handler can also decode trades from chain (`api/_lib/pump-chain-trades.js`, up to 50 signatures per call).

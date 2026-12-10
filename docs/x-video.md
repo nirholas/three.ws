@@ -14,7 +14,7 @@ Errors: `XPostError` with `status` 400 (not a post URL), 404 `PostUnavailableErr
 
 ## Callers
 
-- `pumpfun_social_x_post_impact` in `api/pump-fun-mcp.js` and `correlateXPost` in `src/social/x-post-impact.js` return `post` with `metrics` and a media summary. When the reader is unavailable the post is omitted and the price analysis continues.
+- `social_x_post_impact` (the handler in `api/pump-fun-mcp.js`, also published by the `@three-ws/pumpfun-mcp` package) and `correlateXPost` in `src/social/x-post-impact.js` return `post` with `metrics` and a media summary. When the reader is unavailable the post is omitted and the price analysis continues. `correlateXPost` reads posts only server-side, since the credentials live there: in a browser `post` stays `null`.
 
 ## Removed
 

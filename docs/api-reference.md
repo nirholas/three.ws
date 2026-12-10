@@ -1571,7 +1571,7 @@ Send a message to an agent's LLM runtime and stream the reply. Auth is optional:
 	"message": "What animations do you have?",
 	"agentId": "b7a2c1e4-0000-4000-8000-000000000001",
 	"history": [{ "role": "user", "content": "Hi" }, { "role": "assistant", "content": "Hello!" }],
-	"context": { "model_name": "avatar.glb", "animations": ["wave", "idle", "dance"] }
+	"context": { "modelName": "avatar.glb", "animations": 3 }
 }
 ```
 
@@ -1580,9 +1580,12 @@ Send a message to an agent's LLM runtime and stream the reply. Auth is optional:
 | `message` | Required, 1 to 4000 characters |
 | `agentId` | Optional agent UUID; loads that agent's persona, memory and skills |
 | `history` | Up to 20 prior turns, each `{ role: "user" \| "assistant", content }` |
-| `context` | Optional viewer state included in the system prompt |
+| `context` | Optional viewer state included in the system prompt: `modelName`, `vertices`, `triangles`, `materials`, `animations` (a count), `validationErrors`, `validationWarnings`, `currentEnvironment`, `wireframe`, `skeleton`, `grid`, `autoRotate`, `transparentBg`, `bgColor` |
 | `provider`, `model` | Optional; anonymous callers may only pick a free provider |
 | `system_prompt` | Optional extra system instructions, up to 2000 characters |
+| `speech_only` | Optional boolean. For a surface that speaks the reply and has no viewer or tool runner (the `/audio2face` digital human): the prompt is the caller's persona plus a spoken-reply rule (memories and knowledge kept), with no platform pitch and no action tools on any route or retry |
+| `suggestReplies` | Optional integer 0 to 3: also return that many short next-reply options in the same completion |
+| `persona_override` | Optional, up to 16000 characters. Owner-only candidate persona for previewing an unsaved persona against `agentId`; ignored unless the caller owns the agent |
 
 **Available action tools**
 
@@ -2065,7 +2068,7 @@ Responses are cached in R2 by `sha256(voiceId + text + modelId)` for 30 days —
 ## AI API — text→3D
 
 The only text→mesh lane in the x402 / agent-payments ecosystem. Turn a text
-prompt into a textured, downloadable GLB — no key, no wallet. The draft tier runs
+prompt into a textured, downloadable GLB. No wallet, and a free account is enough. The draft tier runs
 free on the Microsoft TRELLIS draft lane (NVIDIA NIM first, our own GPU worker as the fallback) (the same free-lane family as the `forge_free`
 MCP tool and [/forge](https://three.ws/forge)). Higher quality/volume lives on
 the paid [x402 forge tiers](#x402-paid-endpoints--sign-in-with-x-siwx).
@@ -2187,20 +2190,32 @@ POST /api/3d/studio
 GET  /api/3d/studio?job=<id>
 ```
 
-Public, CORS-open, no auth. The REST contract behind the **"three.ws 3D Studio"**
-custom GPT (its OpenAPI Actions schema lives at
+CORS-open. Starting a job (`POST`) needs a free three.ws account: send an API
+key as `Authorization: Bearer <key>` (make one at `/dashboard/api-keys`) or call
+it from a signed-in session or OAuth connection. An anonymous `POST` gets
+`401 sign_in_required` with `sign_in_url` and `api_keys_url`, before any body is
+read. Polling (`GET`) stays open. This is the REST contract behind the
+**"three.ws 3D Studio"** custom GPT (its OpenAPI Actions schema lives at
 `prompts/store-submissions/_generated/openai-actions.yaml`). It is a thin shaper
-over the same free Microsoft TRELLIS draft lane (NVIDIA NIM first, our own GPU worker as the fallback) as `/api/v1/ai/text-to-3d` (same
-free lane, no extra capacity), with two store-specific rules:
-responses carry only model URLs and job state (no upsell block, no pricing
-paths, no internal identifiers), and every prompt passes an age-13+
-content-safety gate before any GPU work starts.
+over the ChatGPT clone of the forge, `/api/gpt-forge`, with no pinned backend:
+the free-first router picks the best healthy lane, and the job draws from the
+same per-account quota as `/api/v1/ai/text-to-3d` (no extra capacity). Two
+store-specific rules apply: responses carry only model URLs and job state (no
+upsell block, no pricing paths, no internal identifiers), and every prompt
+passes an age-13+ content-safety gate before any GPU work starts. The Hunyuan3D
+lane is region-gated by the visitor's territory, which is carried through the
+poll as well as the submit.
 
 **Request body**
 
 ```json
-{ "prompt": "a small ceramic robot figurine" }
+{ "prompt": "a small ceramic robot figurine", "tier": "standard" }
 ```
+
+`prompt` is required (3 to 1000 characters). `tier` is optional: `draft`,
+`standard` (the default) or `high`. `high` runs on the async self-host lanes,
+funded by the operator (there is no payment surface here), so it takes longer
+and comes back through the pending/poll contract.
 
 **Response, finished inline**
 
@@ -2220,8 +2235,13 @@ synchronous hold to 30s, so a slow job always returns `pending` plus a poll
 handle before the Action deadline)
 
 ```json
-{ "status": "pending", "job": "f1.<signed-token>", "poll": "/api/3d/studio?job=f1.<signed-token>&title=a%20small%20ceramic%20robot%20figurine", "format": "glb" }
+{ "status": "pending", "job": "f1.<signed-token>", "poll": "/api/3d/studio?job=f1.<signed-token>&title=a%20small%20ceramic%20robot%20figurine", "watchUrl": "https://three.ws/watch?job=f1.<signed-token>&title=a%20small%20ceramic%20robot%20figurine", "format": "glb", "tier": "standard", "etaSeconds": 45 }
 ```
+
+`watchUrl` is a live progress page a person can open in a browser tab instead of
+waiting inside the chat. Every state (pending included) may also carry
+`previewImageUrl`, the painted concept view, once it exists, plus `tier` and, on
+pending, `etaSeconds`.
 
 Poll `GET /api/3d/studio?job=<id>&title=<label>` until `status` is `"done"`
 (same shape as above, `arUrl` included) or `"error"` (`{ "status": "error",
@@ -2234,8 +2254,11 @@ labeled with the prompt.
 
 | Status | Code                             | Meaning                                                              |
 | ------ | -------------------------------- | -------------------------------------------------------------------- |
+| `401`  | `sign_in_required`               | No account on the `POST`; the body carries `sign_in_url` and `api_keys_url` |
 | `400`  | `invalid_prompt` / `bad_request` | `prompt` missing, outside 3-1000 chars, or malformed JSON            |
+| `400`  | `invalid_tier`                   | `tier` is not `draft`, `standard` or `high`                          |
 | `400`  | `prompt_rejected`                | The age-13+ safety gate refused the prompt; `message` says why       |
+| `400`  | `invalid_job` / `missing_job`    | On `GET`: the `job` id is absent or malformed                        |
 | `429`  | `rate_limited`                   | Free lane saturated; retry after `retry_after` seconds               |
 | `502`  | `generation_failed`              | The lane could not start the job; retry is free                      |
 | `503`  | `not_configured` / `lane_timeout`| Lane unavailable on this deployment, or slow to accept; retry later  |
@@ -3883,7 +3906,10 @@ GET /api/v1/token/security?address=<mint>
 ```
 
 Public, CORS-open, no auth. Rate limited to **20 requests/min per IP**; responses
-are edge-cached for 60s. Solana only — an EVM `0x…` address returns `400`.
+are edge-cached for 60s. The mint account and largest-holder reads are shared
+with `GET /api/crypto/security` and held for 120s, so a repeat check can be about
+three minutes old; an answer remembered from a failed RPC lane is never served as
+live (the section nulls instead). Solana only; an EVM `0x…` address returns `400`.
 
 | Query param | Type   | Description                           |
 | ----------- | ------ | ------------------------------------- |
@@ -4517,7 +4543,11 @@ volume-spike signal, and price change across pump.fun, DexScreener, and
 (best-effort) GMGN smart money into one 0–100 score. Same engine as
 [`GET /api/crypto/trending`](crypto-api.md)
 (`api/_lib/crypto-trending.js` `composeTrending`), capped slimmer here (25 vs
-50) to keep this door fast.
+50) to keep this door fast. The pump.fun leg reads windowed volume, buy pressure
+and price change for the whole board from one batched DexScreener snapshot
+(shared, 30s cache), so `change` is filled and the volume is the true window
+volume; only a coin the snapshot misses is scored from its trades decoded from
+Solana.
 
 ```
 GET /api/v1/pump/trending?window=<5m|1h|24h>&limit=<1-25>&source=<pumpfun|all>
@@ -4765,8 +4795,9 @@ GET /api/v1/pump/whales?limit=<1-25>[&mint=<mint>][&minSol=<n>]
 
 Public, CORS-open, no auth, no cost. Rate limited to **60 requests/min per
 IP**. Responses are edge-cached 15s. Omit `mint` for the top whale wallets
-active across pump.fun's top coins right now; pass `mint` to scope to one
-token's whale buys.
+active across pump.fun's board right now (the scan reads the 25 latest trades of
+the 6 board coins with the largest average trade size); pass `mint` to scope to
+one token's whale buys.
 
 | Query param | Type   | Description                                                          |
 | ----------- | ------ | ------------------------------------------------------------------------ |
@@ -7110,8 +7141,9 @@ GET /api/intel/heatmap?limit=<1..48>
 
 The live token field behind the 3D sentiment heatmap on agent screens. `$THREE`
 is always pinned first and flagged `featured`; the rest of the field is the
-pump.fun trending set (`frontend-api-v3.pump.fun/coins`) priced from
-Dexscreener's batch token endpoint. Tiles carry market data only: this endpoint
+pump.fun market-cap board (its live board plus recently traded launches, with a
+last-good copy; the old `frontend-api-v3.pump.fun/coins` listing answers 404
+since 2026-12-08) priced from Dexscreener's batch token endpoint. Tiles carry market data only: this endpoint
 never names or recommends any token beyond the anchor. `limit` defaults to 28.
 
 **Response**

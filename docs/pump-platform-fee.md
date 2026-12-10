@@ -21,9 +21,15 @@ signature.
 Server-signed sells are billed on the **minimum** proceeds the slippage setting guarantees, so a
 sell that fills at its floor always covers its own fee.
 
+The fee rides in the same transaction as the trade, so a trade that reverts on chain pays no fee: the
+agent trade endpoint settles it as failed and answers `422 trade_reverted`, and the owner can quote
+and retry. The server-signed rows above need a platform-held agent wallet, which accounts opened
+after 2 December 2026 do not get (see [custody](custody.md#new-accounts-hold-their-own-keys));
+those accounts trade through the wallet-signed trade modal.
+
 **Not billed:**
 - **Platform-owned agents** (owner account `three-ws@users.three.ws.local` or `@agents.three.ws`,
-  `isPlatformOwnedAgent`): the $THREE circulation desk, house sniper fleets and other three.ws
+  `isPlatformOwnedAgent`): house sniper fleets and other three.ws
   money movements (`isPlatformOwnedUser` in `api/_lib/pump-platform-fee.js`, cached for 10 minutes per account; `isPlatformOwnedAgent` in `api/_lib/custodial-key-health.js` holds the email rule).
 - **Trades made outside three.ws.** A trade on pump.fun, a terminal or another app never touches
   our transaction builders, and the pump.fun program has no third-party fee hook, so there is

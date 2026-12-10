@@ -86,6 +86,7 @@ pump.fun program activity
                    for the requested window; same evidence rules either way)
                   ├── same-tx / fee-history evidence   pump-claims-attribution.js
                   └── GitHub user + coin metadata lookups   pump-claims-github.js
+                       (coin read from pump.fun's search route by exact mint)
         │
         ▼
 pushTelegramLane()           api/_lib/pump-claims-push.js
@@ -95,7 +96,7 @@ pushTelegramLane()           api/_lib/pump-claims-push.js
    └── Telegram sendMessage → TELEGRAM_PUMP_CLAIMS_CHAT_ID
         │
         ▼
-GET /api/cron/pump-claims-push   every 5 minutes (Cloud Scheduler)
+GET /api/cron/pump-claims-push   every 5 minutes (Cloud Scheduler, when the cron profile allows it)
 ```
 
 The same scanner also backs `GET /api/pump/first-claims` and the
@@ -168,6 +169,11 @@ gcloud logging read 'resource.type="cloud_run_revision"
   resource.labels.service_name="three-ws-api"
   textPayload:"pump-claims"' --freshness=1h
 ```
+
+The cron is not in the essentials set, so the default `CRON_PROFILE=essentials`
+production scheduler answers `skipped` for it. To post to the channel, add
+`pump-claims-push` to `CRON_EXTRA` or set `CRON_PROFILE=all` (see
+[api/_lib/cron-profile.js](../api/_lib/cron-profile.js)).
 
 The cron returns its lane result in the response body, so a manual authenticated
 call reports exactly what happened: `{ posted, scanned, backlog }`, or
@@ -261,7 +267,7 @@ built yet.
 - [api/_lib/pump-claims.js](../api/_lib/pump-claims.js) - the shared scanner (wallet claims and GitHub fee-PDA claims)
 - [api/_lib/pump-events.js](../api/_lib/pump-events.js) - typed Pump/PumpFees event decoder (wraps `@nirholas/pump-sdk`)
 - [api/_lib/pump-claims-attribution.js](../api/_lib/pump-claims-attribution.js) - the evidence rules, the seven labels, and the impersonation hold
-- [api/_lib/pump-claims-github.js](../api/_lib/pump-claims-github.js) - GitHub identity and coin-metadata lookups used by attribution
+- [api/_lib/pump-claims-github.js](../api/_lib/pump-claims-github.js) - GitHub identity and coin-metadata lookups used by attribution (the coin comes from pump.fun's search route, since `/coins-v2/<mint>` was retired on 2026-11-25)
 - [api/_lib/pump-claims-push.js](../api/_lib/pump-claims-push.js) - the delivery lane
 - [api/cron/pump-claims-push.js](../api/cron/pump-claims-push.js) - the cron entry point
 - [src/pump/first-claims.js](../src/pump/first-claims.js) - `buildClaimCard`, the shared held/attributed/claimed view model
