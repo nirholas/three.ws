@@ -61,7 +61,7 @@
 		"@solana/web3.js": "^1.98.4",
 		"@tetsuo-ai/protocol": "^0.6.0",
 		"@tetsuo-ai/sdk": "^1.4.0",
-		"@x402/core": "^2.32.0",
+		"@x402/core": "^2.33.0",
 		"@x402/evm": "^2.33.0",
 		"@x402/extensions": "^2.31.0",
 		"@x402/mcp": "^2.33.0",
