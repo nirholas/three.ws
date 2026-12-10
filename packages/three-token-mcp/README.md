@@ -139,7 +139,7 @@ The server pre-checks your $THREE balance and fails fast with a clear error if i
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0 || >=24.5.0`** (the package `engines` range).
 - A Solana mainnet RPC endpoint (the public cluster works for read-only; bring your own — Helius / Quicknode / Triton — for burn traffic). The endpoint must be `https` (only `http://localhost` is accepted, for local dev validators).
 - For burns: a wallet holding $THREE, provided as a base58 `SOLANA_SECRET_KEY` (or a per-call `secret`).
 
@@ -153,6 +153,36 @@ The server pre-checks your $THREE balance and fails fast with a clear error if i
 | `MAX_BURN_USD`       | no             | `100`                                             |
 | `REQUIRE_CONFIRM`    | no             | `true` (set `0`/`false` to skip the confirm gate) |
 | `THREE_BURN_ADDRESS` | no             | the Solana incinerator                            |
+
+## FAQ
+
+### How do I add the $THREE MCP server to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add three-token -- npx -y @three-ws/three-token-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry whose command is `npx` with args `["-y", "@three-ws/three-token-mcp"]`, as shown in Quick start. It speaks MCP over stdio and registers three tools: `three_price`, `three_balance` and `three_burn`.
+
+### Do I need a wallet or key to use it?
+
+Only for `three_burn`. `three_price` and `three_balance` are read-only and need no signer; `three_balance` with no `pubkey` reads the configured signer, so it needs `SOLANA_SECRET_KEY` unless you pass a `pubkey`. The key can be a base58 string or a JSON byte array, set as `SOLANA_SECRET_KEY` or passed per call as `secret`.
+
+### What does it cost to use?
+
+The server itself is free and makes no x402 payments. A burn costs the $THREE you choose to destroy or send to the treasury, plus the Solana network fee and the one-time rent for any token account it has to create. Reads cost nothing beyond RPC and API requests.
+
+### Can an AI agent burn my tokens without asking?
+
+Not by default. `three_burn` is marked `destructiveHint: true`, refuses until the call includes `confirm: true` (`REQUIRE_CONFIRM` is on unless you set it to `0`, `false`, `no` or `off`), and rejects any burn above `MAX_BURN_USD` (default 100). Use a dedicated wallet that holds only what you are prepared to burn, because the signing key is available to the server process.
+
+### Does three_burn buy $THREE for me?
+
+No. It only spends $THREE the signer already holds, and it checks the balance first, failing with `insufficient_balance` instead of sending a doomed transaction. Acquire $THREE separately, then burn.
+
+### Is the burn address or token configurable by the tool caller?
+
+No. The server reads the mint, decimals, burn address and treasury from three.ws at `/api/token/config`, but refuses to sign unless the mint equals the canonical $THREE address (error `mint_mismatch`) and the burn address equals the Solana incinerator (error `burn_address_mismatch`). Only an operator can change the expected burn address, through `THREE_BURN_ADDRESS`.
+
+### What if a burn times out, or I get tx_unconfirmed?
+
+`tx_unconfirmed` means the transaction was submitted and its signature is in the error, but confirmation timed out; it may still land. Look the signature up on a Solana explorer before retrying, so you do not burn twice.
 
 ## Links
 

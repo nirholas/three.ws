@@ -1,9 +1,11 @@
 # @three-ws/react
 
+`@three-ws/react` is a React component library for embedding [three.ws](https://three.ws) 3D AI agents. It is for React developers who want a walking, controllable 3D avatar in their app without adding Three.js or WebGL themselves.
+
 React components for embedding [three.ws](https://three.ws) 3D AI agents. Drop a
 walking 3D avatar into any React app in two lines: no Three.js, no WebGL setup,
 no build config. The 3D runtime lives inside three.ws and renders through a
-sandboxed iframe.
+cross-origin iframe that points at `https://three.ws/walk-embed`.
 
 ```bash
 npm install @three-ws/react
@@ -116,6 +118,36 @@ its own React.
 - Full docs: <https://three.ws/docs>
 - Live embed configurator: <https://three.ws/embed/walk>
 - Live player: <https://three.ws/walk-embed>
+
+## FAQ
+
+### Do I need an API key or account to use @three-ws/react?
+
+The package itself needs no key and makes no network calls: it renders an iframe that loads `https://three.ws/walk-embed` and passes your `agentId` (or `avatarId`) as the `avatar` query parameter. Nothing in the component reads an API key or token.
+
+### How do I use it in Next.js or with server rendering?
+
+`<Agent3D>` renders plain iframe markup, and the `message` listener is attached in `useEffect`, so it renders on the server without touching `window`. The package does not add a `"use client"` directive, so in the Next.js App Router import it from a file that starts with `"use client"`.
+
+### How do I change the avatar, motion or speed after it has loaded?
+
+Pass a `ref` and call the handle methods: `setAvatar(id)`, `setMotion('idle' | 'walk' | 'run')`, `setSpeed(0.3 to 3)`, `setEnvironment(env)`, `narrate(text)` and `resetPose()`. Changing the `agentId`, `avatarId`, `controls`, `background`, `environment`, `autoplay`, `ground` or `orbit` props rebuilds the iframe URL, which reloads the embed. `speed` is sent to the embed once it reports ready.
+
+### How do I know when the avatar has finished loading, or failed?
+
+Use `onLoad`, which fires when the embed posts `walk:ready`, and `onError`, which receives an `Error` when the embed posts `walk:error`. The component only listens to messages from the embed origin and from its own iframe.
+
+### Can I point it at a self-hosted or staging player?
+
+Yes. Set `baseUrl` (default `https://three.ws`); the iframe path stays `/walk-embed`, and only messages from that origin are trusted.
+
+### How is this different from the `<agent-3d>` web component?
+
+`@three-ws/react` is a thin wrapper around the walk embed player: it walks an avatar around inside an iframe and exposes a small ref API. It does not load the agent runtime into your page. Use the three.ws web component docs at <https://three.ws/docs> if you need the full in-page element.
+
+### Why is the avatar not showing up?
+
+Check that `agentId` is set (it is the only required prop), that the container has a non-zero size (the defaults are `100%` wide and `600px` tall, so a parent with no width can collapse it), and that your Content Security Policy allows framing `https://three.ws` (`frame-src`).
 
 ## License
 

@@ -59,7 +59,7 @@ The public surface is organised the way the engine is built; import from any lay
 | speak | `SignSpeaker`, `compileUtterance`, `estimateDuration`, `utteranceWords`, `CHAT_TIMING` | Text in, one continuous signed clip out, with no seam between signed and fingerspelled words |
 | spell | `buildFingerspellingClip`, `letterPose`, `LETTER_SHAPES`, `DEFAULT_TIMING`, `normalizeWord` | The manual alphabet: A-Z, 0-9, the traced J and Z, the double-letter bounce |
 | lexicon | `SIGNS`, `SIGNABLE_WORDS`, `buildSignClip`, `lookupSign`, `signGloss`, `signLookup`, `DEFAULT_SIGN_TIMING` | The sign vocabulary, each entry a set of phases described anatomically |
-| author | `HANDSHAPES`, `applyHandshape`, `SignTimeline`, `place`, `direction`, `poseHand`, `posePhase`, `faceWeights`, `mirrorPhase`, `neutralPose`, `restingPose`, `SIGNING_BONES`, `FACE_MARKERS` | The layer signs are written in: handshapes, body anchors, contact solving, non-manual markers, timelines |
+| author | `HANDSHAPES`, `HANDSHAPE_NAMES`, `applyHandshape`, `handshapeLocals`, `SignTimeline`, `place`, `direction`, `poseHand`, `posePhase`, `faceWeights`, `mirrorPhase`, `neutralPose`, `restingPose`, `SIGNING_BONES`, `FACE_MARKERS` | The layer signs are written in: handshapes, body anchors, contact solving, non-manual markers, timelines |
 | kinematics | `Pose`, `solveArm`, `anchorPoint`, `fingerBones`, `fingerTip`, `wristPosition`, `restWorld`, `ANCHORS`, `FINGERS`, `FINGER_JOINTS` and friends | Canonical-skeleton math: forward kinematics, two-bone arm IK, hand geometry |
 
 Add a word to the vocabulary by authoring phases in the same anatomical vocabulary `SIGNS` uses and passing your extended lookup to `compileUtterance`; nothing else changes.
@@ -105,6 +105,36 @@ Both `npm test` and `npm run example` read `dist/`, so each rebuilds it first
 (`pretest` / `preexample`): a fresh clone runs them with no extra step.
 
 Deep engine coverage lives in the monorepo suite (`tests/sign-rig`, `sign-clip`, `sign-dictionary`, `fingerspelling`, `sign-speech`, `sign-goldens`, `sign-linguistics`).
+
+## FAQ
+
+### How do I turn text into ASL for a 3D avatar?
+
+Install `@three-ws/sign-language` and call `compileUtterance(text, { signs: signLookup({ dominant: 'Right' }) })`. It returns `{ clip, words, signed, spelled, segments, truncated }`, where `clip` is one continuous animation-clip JSON document covering the whole sentence. Play it with `AnimationClip.parse(clip)` in Three.js, or retarget it onto your rig first.
+
+### Why is everything fingerspelled?
+
+`compileUtterance` only signs words when you pass a `signs` lookup. Without `signs` it fingerspells every word, so pass `signLookup({ dominant: 'Right' })` for the built-in vocabulary. Words missing from that lexicon (the default lexicon has 73 entries in `SIGNABLE_WORDS`) always fall back to fingerspelling.
+
+### Is this real ASL, and can I use it as an interpreter?
+
+No. It renders English word order using an ASL lexicon and the manual alphabet, not ASL grammar, and it is assistive presentation rather than a certified interpreter. Show it next to text, never as the only channel for safety, legal or medical information, and have Deaf signers review anything user-facing.
+
+### Does it need an account, API key or network access?
+
+No. The package has zero runtime dependencies and makes no network calls: it needs no three.js, no DOM and no key, and the same module runs in a browser, in Node and in a test runner. Only your own code (loading an avatar, fetching a rig) touches the network.
+
+### Which avatars can play the clips?
+
+Any humanoid rig with finger bones. Track names target the canonical bone set (`Hips`, `RightHand`, `RightHandIndex1` and so on), so a rig with different bone names needs retargeting; `@three-ws/retarget` does that mapping. On three.ws itself every humanoid avatar plays these clips natively.
+
+### What happens with punctuation, accents or very long text?
+
+Text is uppercased and everything except A-Z, 0-9 and spaces is removed (not replaced by a space), so `well-known` becomes one word and an accented letter is dropped. Text with no A-Z or 0-9 character at all throws. `compileUtterance` stops adding words once the clip would pass `maxSeconds` (default 45) and reports `truncated: true`; use `estimateDuration(text)` to check length before compiling.
+
+### How do I sign a chat reply live on an avatar?
+
+Create `new SignSpeaker({ manager })`, where `manager` is any object with `injectClip(name, clip, opts)` and `playOnce(name, opts)` (the three.ws `AnimationManager` has both), then `await speaker.speak(text)`. A newer `speak()` supersedes an older one and `cancel()` abandons the current utterance.
 
 ## Related
 

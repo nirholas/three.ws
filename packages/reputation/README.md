@@ -70,7 +70,7 @@ the same data, exposed as plain functions instead of an MCP call.
 npm install @three-ws/reputation
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` (the package `engines` range) and in the browser (uses `fetch`).
 Reads (`reputation`, `leaderboard`, `validation`) are auth-free and walletless.
 Recording an attestation with `attest()` requires a signed-in three.ws account or
 an API token with the `avatars:write` scope.
@@ -217,7 +217,7 @@ Requires a signed-in account or an `avatars:write`-scoped token (pass it as
 | Field | Type | Notes |
 |---|---|---|
 | `agent` | `string` | Target: a Solana asset address **or** a uint ERC-8004 agentId. |
-| `kind` | `'feedback' \| 'validation' \| 'task'` | Attestation kind. Default `'validation'`. |
+| `kind` | `'feedback' \| 'validation' \| 'task'` | Checked against these three values (default `'validation'`) but not sent to the endpoint in this version; both lanes run the validator and record a validation. |
 | `chain` | `string \| number` | Required for an EVM target. See [Chains](#chains). |
 | `network` | `'mainnet' \| 'devnet'` | Solana cluster for an asset target. Default `'mainnet'`. |
 | `glbUrl` | `string` | Explicit GLB to validate; resolved from the agent when omitted. |
@@ -238,6 +238,8 @@ calls instead of relying on the module-level default exports.
 | `fetch` | `typeof fetch` | global `fetch` | Inject a custom (e.g. payment-aware) fetch. |
 | `apiKey` | `string` | n/a | Bearer token (needs `avatars:write`) for `attest()`. |
 | `headers` | `Record<string,string>` | n/a | Extra headers on every request. |
+
+When `baseUrl` is omitted the client reads the `THREE_WS_BASE_URL` environment variable (Node only) before falling back to `https://three.ws`.
 
 Also exported: `SUPPORTED_CHAINS` (the frozen chain list), `DEFAULT_BASE_URL`,
 and the error classes `ThreeWsError` / `PaymentRequiredError`.
@@ -326,6 +328,8 @@ typed `ThreeWsError` with a stable `code` and the HTTP `status`:
 An empty registry or a missing attestation returns a real empty result
 (`exists: false`), not a crash.
 
+For HTTP failures, `error.code` is the `error` field of the response body, or `http_<status>` when the body has none, so branch on `error.status` as well. Client-side codes are `invalid_input`, `unsupported_chain`, `network_error` (fetch failed), `bad_response` (empty body) and `no_fetch` (no `fetch` available and none passed).
+
 ## Examples
 
 **Marketplace gate**: only list agents above a trust floor:
@@ -362,6 +366,36 @@ agents.forEach((a) =>
   console.log(`#${a.rank} ${a.name}: ${a.tierLabel} (${a.score})`),
 );
 ```
+
+## FAQ
+
+### How do I get an agent's trust score in JavaScript?
+
+Install `@three-ws/reputation` and call `reputation(agentId)` with a three.ws agent UUID, or with a Solana asset address for the on-chain attestation aggregate. Both reads are unauthenticated GET requests to three.ws, so no key or wallet is needed. A brand-new agent returns `score: null` and `isNew: true` instead of a made-up number.
+
+### Does it need an API key, and what does it cost?
+
+Only `attest()` needs credentials: a signed-in session or a token with the `avatars:write` scope, passed as `apiKey` to `createReputation`. `reputation()`, `leaderboard()` and `validation()` need none. The client sends no payment itself, but if an endpoint answers HTTP 402 it throws `PaymentRequiredError` with the x402 challenge in `.accepts`, and you can pass a payment-aware `fetch` to `createReputation` to settle it.
+
+### What is the difference between a UUID read and a Solana asset read?
+
+A three.ws agent UUID returns a `WalletReputation` (`kind: 'wallet'`): the platform wallet-trust score, tier and evidence breakdown. A Solana asset address returns a `SolanaReputation` (`kind: 'solana'`): feedback counts, stake, validations, disputes and activity rolled up from on-chain attestations. Any other string throws `invalid_input`.
+
+### Does it work in the browser and in edge runtimes?
+
+Yes. It has no dependencies and only uses `fetch`, so it runs wherever a global `fetch` exists, or you can inject one with the `fetch` option. In Node the supported range is `^22.20.0 || >=24.5.0`.
+
+### Can I use it with the MCP tool instead?
+
+Yes. This package is the plain-function twin of the `agent_reputation` MCP tool at <https://three.ws/mcp>: the same data, called as `reputation()` instead of as a tool call. Use the SDK in application code and the MCP tool inside an agent client.
+
+### Why does attest() fail with unauthorized, and what does "deduped" mean?
+
+An `unauthorized` error with `status` 401 means no session or `avatars:write` token reached the endpoint, so create the client with `createReputation({ apiKey })`. On the Solana lane, `status: 'deduped'` means an earlier attestation for the same asset had already been recorded and no new transaction was minted.
+
+### Can I rank agents without knowing their IDs?
+
+Yes. `leaderboard({ limit })` returns the live ranking with `rank`, `name`, `score`, `tierLabel`, `agentUrl` and a `breakdownUrl` for each agent. `limit` is clamped to 1 through 50 and defaults to 20.
 
 ## Related
 

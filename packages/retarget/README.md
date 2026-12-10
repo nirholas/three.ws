@@ -115,6 +115,36 @@ Hit a skeleton convention it doesn't know? Add the bone-name mapping to the cano
 - [`@three-ws/tour`](https://www.npmjs.com/package/@three-ws/tour): guided site tours with a walking narrator
 - [`@three-ws/page-agent`](https://www.npmjs.com/package/@three-ws/page-agent): a docked, talking page narrator
 
+## FAQ
+
+### Why is my avatar stuck in a T-pose, or why is `result.clip` null?
+
+`retargetClipToObject` returns `clip: null` when too few of the clip's tracks bind to the rig: the gate is `MIN_COVERAGE` (0.5), applied to whichever is higher of overall coverage and body-only coverage, so missing fingers alone never fail it. Inspect `result.coverage` and `result.dropped` to see which canonical bones the rig lacks. With `AnimationManager`, `clipGate()` returns the verdict and its `why` (`no-skin`, `too-few-bones` or `low-coverage`), and `relaxUndrivenArms()` lowers arms the clip cannot drive.
+
+### Which rigs does it support, and do I need a rig allowlist?
+
+No allowlist: `canonicalizeBoneName` maps bone names from the conventions listed at the top of this README (and casing or separator variants) onto the 52 canonical bones. A rig needs at least 8 canonical bones to count as a humanoid at all. If your rig uses a naming scheme it does not recognise, add the mapping to the canonicalizer rather than renaming bones by hand.
+
+### Do I have to call `canonicalizeGLBBones` before retargeting?
+
+No. `retargetClipToObject` resolves each bone's canonical name itself and writes tracks against the rig's real node names. `canonicalizeGLBBones(arrayBuffer)` is the separate step that rewrites the joint names inside a GLB so the file itself carries canonical names; it returns the original buffer untouched when nothing needs renaming and throws on a malformed GLB.
+
+### What format do the clips need to be in?
+
+Canonical-space `AnimationClip` JSON, as written by `AnimationClip.toJSON`. Pass the parsed JSON to `parseClipJSON(json, name)` to get a Three.js `AnimationClip`, then retarget it. `AnimationManager.setAnimationDefs` takes `{ name, url, loop }` entries that point at such JSON files.
+
+### Is it free, and does it call any service?
+
+It is an Apache-2.0 client-side library with no account, key or API. The only network requests are the ones you make yourself: your GLB and clip fetches (the examples above use clips served by three.ws with open CORS), or `AnimationManager` loading the clip URLs you give it.
+
+### How do I switch animations smoothly at runtime?
+
+Create an `AnimationManager`, call `attach(gltf.scene)`, register clips with `setAnimationDefs` and `loadAll()`, then call `crossfadeTo(name, seconds)` and `update(deltaSeconds)` every frame. `playOverlay(name)` layers a one-shot such as a wave over the base loop, and `stopOverlay()` removes it.
+
+### How is this different from @three-ws/walk?
+
+`@three-ws/retarget` is the animation engine: bone-name mapping, clip retargeting and the `AnimationManager` runtime for your own Three.js scene. `@three-ws/walk` is a walking avatar companion for a website that is built on this engine, so use it when you want the finished widget rather than the building blocks.
+
 ## License
 
 Apache-2.0. See [LICENSE](./LICENSE).

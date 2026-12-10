@@ -156,9 +156,39 @@ with Forge's `seed` semantics so a variant set is shareable by number.
 
 ## Requirements
 
-- Node `>=18`.
+- Node `^22.20.0 || >=24.5.0` (the package `engines` range) to run the tests or use it in a Node toolchain; the presets themselves are plain ES modules that also run in the browser.
 - Optional peer dependency: `three` `>=0.150.0` (only for `buildLightRig`; passed in, not imported).
 - Run the test suite with `npm test` (Node's built-in `node:test`).
+
+## FAQ
+
+### How do I add the three.ws avatar lighting to my own Three.js scene?
+
+Install `@three-ws/viewer-presets`, then call `buildLightRig(THREE)` and add the returned `group` to your scene: `const { group } = buildLightRig(THREE); scene.add(group);`. It builds five spotlights (fill, back, key, lift, silhouette) aimed at a head target and a shoe target, positioned for an avatar standing at the origin. Pass an overrides object such as `{ keyLightIntensity: 1.2 }` to change the `defaults` block.
+
+### Does it depend on Three.js, React or a post-processing library?
+
+No hard dependencies. `three` is an optional peer dependency, and the package never imports it: you pass your own `THREE` namespace to `buildLightRig` and `applyMaterialPreset`. `floorReflectionConfig`, `bloomConfig` and `materialVariants` return plain objects, so you feed them to the reflector or bloom effect of your choice.
+
+### Why does floorReflectionConfig throw?
+
+It throws when `color` is missing or not a string, because the reflective floor only blends in when its color matches your canvas background. Call it as `floorReflectionConfig({ color: '#0b0b12' })` with your real background color.
+
+### Why is the bloom barely visible?
+
+The defaults come from the reference viewer: `luminanceThreshold` is `1` and `intensity` is `0.1`, so only very bright (HDR) pixels glow, and only slightly. Pass overrides such as `bloomConfig({ luminanceThreshold: 0.6, intensity: 0.4 })` to make it stronger.
+
+### How do I re-skin a loaded GLB with chrome or gold and undo it?
+
+`const handle = applyMaterialPreset(THREE, gltf.scene, 'chrome')` changes every material under the root that exposes the standard PBR fields (`metalness`, `roughness` and a `color`), and `handle.count` says how many it touched. `handle.restore()` puts the captured original values back. Basic, sprite and line materials are skipped, and physical-only fields (clearcoat, transmission, sheen, anisotropy) are skipped on materials that do not have them.
+
+### Can I generate several colorways of one material?
+
+Yes. `materialVariants('gold', { seed: 42, count: 6 })` returns six `{ label, seed, config }` entries by rotating hue and jittering saturation, lightness, roughness and metalness. It is deterministic: the same base, seed and options always return the same set.
+
+### Is it a replacement for Ready Player Me's visage viewer?
+
+No. It only carries over the lighting, floor reflection and bloom values from visage (MIT licensed, credited in `NOTICE`), re-tuned for three.ws, as plain data. It does not load avatars or render anything by itself.
 
 ## Attribution
 
