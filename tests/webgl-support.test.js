@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 // The real constructor needs a GPU. The factory's job is everything around it:
 // the probe, the designed panel and the typed error.
@@ -283,6 +285,23 @@ describe('mountWebglFallback', () => {
 		mountWebglFallback(host, { title: 'The club needs 3D', hint: 'Open it on a desktop browser.' });
 		expect(host.textContent).toContain('The club needs 3D');
 		expect(host.textContent).toContain('Open it on a desktop browser.');
+	});
+
+	it('annotates its own copy for the translation runtime, in English that matches the catalog', async () => {
+		const { mountWebglFallback } = await freshModule();
+		mountWebglFallback(host);
+		const catalog = JSON.parse(readFileSync(resolve(process.cwd(), 'public/locales/en.json'), 'utf8'));
+		for (const key of ['webgl_unavailable_title', 'webgl_unavailable_hint']) {
+			const el = host.querySelector(`[data-i18n="common.${key}"]`);
+			expect(el, key).not.toBeNull();
+			expect(catalog.common[key], key).toBe(el.textContent);
+		}
+	});
+
+	it('leaves caller copy unannotated, so the runtime cannot replace it with the generic line', async () => {
+		const { mountWebglFallback } = await freshModule();
+		mountWebglFallback(host, { title: 'The club needs 3D', hint: 'Open it on a desktop browser.' });
+		expect(host.querySelector('[data-i18n]')).toBeNull();
 	});
 
 	it('is a no-op without a target', async () => {

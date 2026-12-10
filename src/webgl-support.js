@@ -155,6 +155,27 @@ function dismissLoaders(dismiss) {
 	}
 }
 
+// The panel's own copy. Each line is annotated with its key in the `common`
+// section of public/locales/en.json, which every page loads, so the site's
+// translation runtime (src/i18n.js watches for injected `data-i18n` nodes) puts
+// it in the visitor's language. Where no runtime is on the page (the <agent-3d>
+// embed, a standalone demo) the English below is what shows. Copy a caller
+// passes in is the caller's to translate and carries no key, or the runtime
+// would replace it with the generic line. tests/webgl-support.test.js fails if
+// this English and the catalog drift apart.
+// i18n-exempt: the English source of the two keys above, translated on the page through data-i18n
+const OWN_COPY = {
+	title: {
+		attr: ' data-i18n="common.webgl_unavailable_title"',
+		english: '3D preview unavailable',
+	},
+	hint: {
+		attr: ' data-i18n="common.webgl_unavailable_hint"',
+		english:
+			"This browser or device couldn't start a 3D (WebGL) view. Try reloading, or open three.ws on a device with hardware graphics enabled.",
+	},
+};
+
 // Mount a designed, dependency-free "3D unavailable" panel for `target`: an
 // element to mount into, or a canvas whose place the panel takes. Idempotent: it
 // won't stack multiple panels, and it hides the dead canvas so the layout doesn't
@@ -186,6 +207,7 @@ export function mountWebglFallback(target, { title, hint } = {}) {
 			'padding:var(--space-lg,26px) var(--space-md,16px)', 'box-sizing:border-box', 'text-align:center',
 			"font-family:var(--font-body,'Inter',system-ui,sans-serif)", 'color:var(--on-scrim,rgba(255,255,255,.82))',
 			'background:radial-gradient(120% 120% at 50% 0%,var(--stage-glow,#242424) 0%,var(--stage,#0a0a0a) 70%)',
+			// i18n-exempt: a CSS declaration, which the Forge copy scanner reads as a sentence
 			'border:1px solid var(--on-scrim-stroke,rgba(255,255,255,.16))',
 			'border-radius:var(--radius-lg,14px)',
 		];
@@ -197,12 +219,11 @@ export function mountWebglFallback(target, { title, hint } = {}) {
 		panel.style.cssText = declarations.concat(takenBox || []).join(';');
 		panel.innerHTML = `
 			<div aria-hidden="true" style="font-size:var(--text-xl,26px);line-height:1;color:var(--on-scrim-dim,rgba(255,255,255,.64))">◆</div>
-			<div style="font-size:var(--text-ui,14px);font-weight:var(--weight-semibold,600);color:var(--on-scrim-bright,#fff)">${
-				title || '3D preview unavailable'
+			<div${title ? '' : OWN_COPY.title.attr} style="font-size:var(--text-ui,14px);font-weight:var(--weight-semibold,600);color:var(--on-scrim-bright,#fff)">${
+				title || OWN_COPY.title.english
 			}</div>
-			<div style="font-size:var(--text-sm,12px);line-height:var(--leading-normal,1.6);max-width:340px;color:var(--on-scrim-dim,rgba(255,255,255,.64))">${
-				hint ||
-				"This browser or device couldn't start a 3D (WebGL) view. Try reloading, or open three.ws on a device with hardware graphics enabled."
+			<div${hint ? '' : OWN_COPY.hint.attr} style="font-size:var(--text-sm,12px);line-height:var(--leading-normal,1.6);max-width:340px;color:var(--on-scrim-dim,rgba(255,255,255,.64))">${
+				hint || OWN_COPY.hint.english
 			}</div>`;
 		// Beside the canvas, not at the end of its parent: the panel keeps the
 		// canvas's place in the stacking order, under the page's own overlays.

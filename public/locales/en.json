@@ -3240,7 +3240,9 @@
 	},
 	"common": {
 		"language": "Language",
-		"take_tour": "Take the tour"
+		"take_tour": "Take the tour",
+		"webgl_unavailable_hint": "This browser or device couldn't start a 3D (WebGL) view. Try reloading, or open three.ws on a device with hardware graphics enabled.",
+		"webgl_unavailable_title": "3D preview unavailable"
 	},
 	"communities": {
 		"1_pick_your_avatar": "<b>1.</b> Pick your avatar",
