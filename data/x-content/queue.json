@@ -25431,6 +25431,137 @@
 				"@NVIDIAAIDev": "NVIDIA's developer account reshares Inception member milestones; docs/nvidia-visibility-map.md names it as the handle to tag"
 			},
 			"note": "Owner approves and posts (external-channel gate). Say \"submitted\" about the GTC poster only if the owner submitted it by the 2026-11-10 deadline. The pack prefers a 10 to 15 second /demos/audio2face capture as the head media with the poster second; the poster ships here because it is committed and captioned."
+		},
+		{
+			"id": "e2b-startups",
+			"status": "posted",
+			"kind": "post",
+			"tier": 2,
+			"lane": "developer",
+			"pattern": "mechanism",
+			"notBefore": "2026-12-10T00:00:00.000Z",
+			"source": {
+				"path": "docs/partners/e2b-startups-announcement.md"
+			},
+			"covers": [
+				"docs/agent-sandbox.md",
+				"api/_lib/sandbox/backends.js"
+			],
+			"posts": [
+				{
+					"text": "We were accepted into the @e2b for Startups program: $20K in E2B credits plus E2B Pro Tier.\n\nWe are putting it to work in our agent sandbox, where agents write and run their own code.",
+					"media": [
+						{
+							"path": "public/x-media/e2b-startups/card.png",
+							"alt": "Black card with the three.ws logo beside the name E2B in bold type. Headline: Accepted into E2B for Startups. Below it: $20K in E2B credits and Pro Tier for the three.ws agent sandbox, and an orange Sponsored by E2B for Startups badge."
+						}
+					]
+				},
+				{
+					"text": "We built an E2B backend for the sandbox. Each program an agent runs gets its own E2B Firecracker microVM and runs as an unprivileged user with no network. Its only way out is our bridge, which reaches the agent's own tools and the hosts its owner allows."
+				},
+				{
+					"text": "E2B and our own Cloud Run runner back each other up. If one cannot start a program, the other runs it, and a program never runs twice.\n\nFiles a program writes come back to the agent's workspace, and the owner sees every program, its output and its cost."
+				},
+				{
+					"text": "Thanks to @e2b for handling the sandbox infrastructure so we can focus on agents.\n\nEarly-stage startups can check whether they qualify: https://e2b.dev/startups"
+				}
+			],
+			"claims": [
+				{
+					"says": "$20K in E2B credits plus E2B Pro Tier",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/ops/e2b-credits.md",
+							"contains": "$20,000 one-time usage credit"
+						}
+					]
+				},
+				{
+					"says": "its own E2B Firecracker microVM",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "api/_lib/sandbox/backends.js",
+							"contains": "e2b"
+						},
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "Firecracker microVM"
+						}
+					]
+				},
+				{
+					"says": "a program never runs twice",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "tests/sandbox-execute.test.js",
+							"contains": "e2b backend and cloud failover"
+						}
+					]
+				},
+				{
+					"says": "Its only way out is our bridge",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "Its only way out is the bridge"
+						},
+						{
+							"type": "file",
+							"path": "api/_lib/sandbox/backends.js",
+							"contains": "ALL_TRAFFIC"
+						}
+					]
+				},
+				{
+					"says": "the owner sees every program, its output and its cost",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "each program's source, output, exit code, duration and cost"
+						}
+					]
+				},
+				{
+					"says": "runs as an unprivileged user with no network",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "so the program gets the same namespaces, uid and limits inside a VM"
+						},
+						{
+							"type": "file",
+							"path": "docs/agent-sandbox.md",
+							"contains": "as an unprivileged user"
+						}
+					]
+				}
+			],
+			"mentions": {
+				"@e2b": "E2B for Startups program terms (section 6) ask accepted teams to post about the program and tag @e2b within 7 days of approval"
+			},
+			"note": "E2B for Startups acceptance, 2026-12-10. Terms require a post by 2026-12-17. Card: node scripts/e2b-startups-card.mjs. Posted 2026-12-10 by hand from the operator machine (thread head https://x.com/trythreews/status/2131156045049610682) because the AI editor and the production ledger were unreachable while GCP billing was closed; every fact, probe, link and mention check passed in data/x-content/reviews/e2b-startups.json.",
+			"probes": [
+				{
+					"type": "command",
+					"name": "the E2B backend, its network lock to the bridge, failover with no double run, and the real E2B SDK loading",
+					"argv": [
+						"npx",
+						"vitest",
+						"run",
+						"tests/sandbox-e2b.test.js",
+						"tests/sandbox-execute.test.js",
+						"tests/sandbox-e2b-sdk.test.js"
+					]
+				}
+			]
 		}
 	]
 }

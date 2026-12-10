@@ -27,11 +27,7 @@ npm run programs:build                    # regenerate this page after editing d
 
 ## Closing windows
 
-Dated within 90 days of the last sweep. Miss these and the opportunity is gone for a cycle.
-
-| Deadline | Program | Company | Status | Next action |
-|---|---|---|---|---|
-| **2026-12-17** | [E2B for Startups](https://e2b.dev/startups) | E2B | Member / live | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. |
+No dated deadline inside the next 90 days.
 
 ## The plan
 
@@ -44,7 +40,7 @@ Memberships we already have where a benefit sits unclaimed or a next step is ope
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
 | 1 | [Glama connector (claim and verify)](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Glama | 13 | Claim the connector and supply test credentials via /.well-known/glama.json so the failing health check turns green |
-| 2 | [E2B for Startups](https://e2b.dev/startups) | E2B | 12 | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. |
+| 2 | [E2B for Startups](https://e2b.dev/startups) | E2B | 12 | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. |
 
 ### Wave 1: finish what is built
 
@@ -233,6 +229,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 | Date | Program | Company | What happened | Reference |
 |---|---|---|---|---|
 | 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Accepted into E2B for Startups: USD 20,000 credits and Pro tier on our team. Built the sandbox e2b backend the same day. (now: Member / live) | [link](https://e2b.dev/startups) |
+| 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Posted the required public announcement tagging @e2b (terms section 6) as a 4-post thread on @trythreews with the badge card | [link](https://x.com/trythreews/status/2131156045049610682) |
 | 2026-11-06 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | E2B | Recorded the open listing PR from data/listings.json | [link](https://github.com/e2b-dev/awesome-ai-agents/pull/1714) |
 
 ## Company by company
@@ -353,7 +350,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
-| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier |  | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Member / live | Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars. Apply: Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals. Cadence: rolling. [kit](../../docs/ops/e2b-credits.md) [kit](../../docs/partners/e2b-startups-announcement.md) [kit](../../docs/agent-sandbox.md) | 5·3·4 = **12** |
+| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier |  | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Member / live | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. Apply: Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals. Cadence: rolling. [kit](../../docs/ops/e2b-credits.md) [kit](../../docs/partners/e2b-startups-announcement.md) [kit](../../docs/agent-sandbox.md) | 5·3·4 = **12** |
 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | Store or directory | Listing in a 30K-star agents list (per repo submission doc) | Featured placement | Open submission Cost: free. | Submitted, waiting | Chase the maintainer on PR #1714 or fix review feedback Apply: Google Form submission drafted in the repo. Cadence: rolling. [kit](../../marketing/growth/submissions/e2b-awesome-ai-agents.md) | 4·3·5 = **12** |
 
 - **E2B for Startups.** Accepted 2026-12-10. The agent sandbox now has an e2b backend that runs each program in an E2B Firecracker microVM and fails over with the Cloud Run runner, so the credits pay for real agent code execution and keep it running while GCP is unavailable. Keep at least one E2B badge displayed (README, docs/agent-sandbox.md, docs/ops/e2b-credits.md); never resell or expose raw E2B access.

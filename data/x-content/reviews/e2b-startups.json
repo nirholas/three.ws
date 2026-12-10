@@ -1,0 +1,90 @@
+{
+	"id": "e2b-startups",
+	"contentHash": "ae9422484b937642daf37c6687873ee861fb1ebba7c7c1480a442e39d811e849",
+	"reviewedAt": "2026-12-10T22:35:15.278Z",
+	"passed": false,
+	"blockers": [
+		"the AI editor did not run"
+	],
+	"texts": [
+		"We were accepted into the @e2b for Startups program: $20K in E2B credits plus E2B Pro Tier.\n\nWe are putting it to work in our agent sandbox, where agents write and run their own code.",
+		"We built an E2B backend for the sandbox. Each program an agent runs gets its own E2B Firecracker microVM and runs as an unprivileged user with no network. Its only way out is our bridge, which reaches the agent's own tools and the hosts its owner allows.",
+		"E2B and our own Cloud Run runner back each other up. If one cannot start a program, the other runs it, and a program never runs twice.\n\nFiles a program writes come back to the agent's workspace, and the owner sees every program, its output and its cost.",
+		"Thanks to @e2b for handling the sandbox infrastructure so we can focus on agents.\n\nEarly-stage startups can check whether they qualify: https://e2b.dev/startups"
+	],
+	"lint": [],
+	"verification": {
+		"ok": true,
+		"checks": [
+			{
+				"claim": "$20K in E2B credits plus E2B Pro Tier",
+				"kind": "evidence:file",
+				"target": "docs/ops/e2b-credits.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "its own E2B Firecracker microVM",
+				"kind": "evidence:file",
+				"target": "api/_lib/sandbox/backends.js",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "its own E2B Firecracker microVM",
+				"kind": "evidence:file",
+				"target": "docs/agent-sandbox.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "a program never runs twice",
+				"kind": "evidence:file",
+				"target": "tests/sandbox-execute.test.js",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Its only way out is our bridge",
+				"kind": "evidence:file",
+				"target": "docs/agent-sandbox.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Its only way out is our bridge",
+				"kind": "evidence:file",
+				"target": "api/_lib/sandbox/backends.js",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the owner sees every program, its output and its cost",
+				"kind": "evidence:file",
+				"target": "docs/agent-sandbox.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"kind": "probe:command",
+				"target": "the E2B backend, its network lock to the bridge, failover with no double run, and the real E2B SDK loading",
+				"ok": true,
+				"detail": "exit 0"
+			},
+			{
+				"kind": "link",
+				"target": "https://e2b.dev/startups",
+				"ok": true,
+				"detail": "HTTP 200"
+			},
+			{
+				"kind": "mention",
+				"target": "@e2b",
+				"ok": true,
+				"detail": "E2B (business verified)"
+			}
+		]
+	},
+	"editor": null,
+	"editorError": null
+}

@@ -886,7 +886,7 @@
 			"fit": 5,
 			"reach": 3,
 			"access": 4,
-			"next": "Post the drafted announcement tagging @e2b by 2026-12-17 (required by terms section 6), then create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars.",
+			"next": "Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened.",
 			"why": "Accepted 2026-12-10. The agent sandbox now has an e2b backend that runs each program in an E2B Firecracker microVM and fails over with the Cloud Run runner, so the credits pay for real agent code execution and keep it running while GCP is unavailable. Keep at least one E2B badge displayed (README, docs/agent-sandbox.md, docs/ops/e2b-credits.md); never resell or expose raw E2B access.",
 			"assets": [
 				"docs/ops/e2b-credits.md",
@@ -901,6 +901,11 @@
 					"action": "Accepted into E2B for Startups: USD 20,000 credits and Pro tier on our team. Built the sandbox e2b backend the same day.",
 					"status": "member",
 					"ref": "https://e2b.dev/startups"
+				},
+				{
+					"date": "2026-12-10",
+					"action": "Posted the required public announcement tagging @e2b (terms section 6) as a 4-post thread on @trythreews with the badge card",
+					"ref": "https://x.com/trythreews/status/2131156045049610682"
 				}
 			],
 			"received": [
@@ -912,8 +917,7 @@
 					"expires": "2027-12-10",
 					"note": "One year after redemption; Pro fee USD 150/month draws from it. Burn: npm run sandbox:e2b:usage. See docs/ops/e2b-credits.md."
 				}
-			],
-			"deadline": "2026-12-17"
+			]
 		},
 		{
 			"id": "pipecat-pipecat-community-integrations",
