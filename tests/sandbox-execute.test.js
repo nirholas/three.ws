@@ -19,10 +19,17 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPgliteSql } from './_helpers/pglite-sql.js';
 
-const holder = vi.hoisted(() => ({ db: null }));
+const holder = vi.hoisted(() => ({ db: null, e2b: null }));
+
+// The E2B SDK, as a fake microVM that answers like exec-cli.mjs does
+// (tests/sandbox-e2b.test.js drives the real exec-cli through the backend).
+vi.mock('e2b', () => ({
+	ALL_TRAFFIC: '0.0.0.0/0',
+	Sandbox: { create: (...args) => holder.e2b(...args) },
+}));
 
 vi.mock('../api/_lib/db.js', async (importActual) => {
 	const actual = await importActual();
@@ -50,7 +57,7 @@ const { workspaceStore } = await import('../api/_lib/sandbox/workspace.js');
 const USER = '11111111-1111-4111-8111-111111111111';
 const PRO_USER = '22222222-2222-4222-8222-222222222222';
 const OTHER = '33333333-3333-4333-8333-333333333333';
-const MIGRATIONS = ['20260621200000_credits.sql', '20260922220000_agent_sandbox.sql'].map((f) =>
+const MIGRATIONS = ['20260621200000_credits.sql', '20260922220000_agent_sandbox.sql', '20261210210000_sandbox_e2b_backend.sql'].map((f) =>
 	fs.readFileSync(path.resolve(__dirname, '../api/_lib/migrations', f), 'utf8'),
 );
 const ISOLATION = process.platform === 'linux' ? detectIsolation() : { mode: null, tried: [] };
@@ -360,5 +367,140 @@ describe('cloud backend over the runner protocol', () => {
 		const run = await store.getSandboxRun(runId);
 		expect(run.backend).toBe('cloudrun');
 		expect(Number(run.cost_usd)).toBeCloseTo(r.cost_usd, 6);
+	});
+});
+
+function fakeE2b() {
+	const vms = [];
+	const create = async (template, opts) => {
+		const files = new Map();
+		const vm = {
+			template,
+			opts,
+			killed: 0,
+			files: {
+				async write(a, b) {
+					for (const f of Array.isArray(a) ? a : [{ path: a, data: b }]) {
+						files.set(f.path, typeof f.data === 'string' ? Buffer.from(f.data) : Buffer.from(await f.data.arrayBuffer()));
+					}
+				},
+				async read(p) {
+					return new Uint8Array(files.get(p));
+				},
+			},
+			commands: {
+				async run(cmd, o) {
+					const job = JSON.parse(files.get('/tmp/three-ws-job.json').toString());
+					vm.job = job;
+					vm.inputs = [...files.keys()].filter((k) => k.startsWith('/tmp/three-ws-input/')).map((k) => k.slice('/tmp/three-ws-input/'.length));
+					const result = {
+						type: 'result',
+						exitCode: 0,
+						signal: null,
+						timedOut: false,
+						killed: false,
+						outputFlood: false,
+						wallMs: 2000,
+						cpuMs: 30,
+						peakMemoryMb: 10,
+						stdout: { text: '45\n', truncated: false, bytes: 3 },
+						stderr: { text: '', truncated: false, bytes: 0 },
+						files: [{ path: 'from-e2b.txt', data_base64: Buffer.from('microvm').toString('base64') }],
+						deleted: [],
+						skipped: [],
+						isolation: 'root',
+					};
+					files.set('/tmp/three-ws-result.json', Buffer.from(JSON.stringify(result)));
+					o.onStdout(`${JSON.stringify({ type: 'started', isolation: 'root' })}\n${JSON.stringify({ type: 'stdout', data: '45\n' })}\n`);
+					o.onStdout(`${JSON.stringify({ type: 'done', result: '/tmp/three-ws-result.json' })}\n`);
+					return { exitCode: 0 };
+				},
+			},
+			async kill() {
+				vm.killed++;
+			},
+		};
+		vms.push(vm);
+		return vm;
+	};
+	return { vms, create };
+}
+
+describe('e2b backend and cloud failover', () => {
+	let e2b;
+	let dead;
+	beforeAll(async () => {
+		// A runner URL that refuses connections: the cloud runner is down.
+		dead = http.createServer();
+		await new Promise((r) => dead.listen(0, '127.0.0.1', r));
+		const port = dead.address().port;
+		await new Promise((r) => dead.close(r));
+		process.env.SANDBOX_RUNNER_URL = `http://127.0.0.1:${port}/{size}`;
+		process.env.SANDBOX_RUNNER_TOKEN = 'runner-secret';
+		process.env.E2B_API_KEY = 'e2b_test_key';
+		await holder.db.sql`insert into credit_accounts (user_id, balance_usd) values (${PRO_USER}, 5) on conflict (user_id) do update set balance_usd = 5`;
+	});
+	beforeEach(() => {
+		e2b = fakeE2b();
+		holder.e2b = e2b.create;
+	});
+	afterAll(() => {
+		delete process.env.SANDBOX_RUNNER_URL;
+		delete process.env.SANDBOX_RUNNER_TOKEN;
+		delete process.env.E2B_API_KEY;
+	});
+
+	it('runs an execution on E2B when the cloud runner is unreachable, and meters it once', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const runId = newRun();
+		const r = await executeInSandbox({
+			userId: PRO_USER,
+			runId,
+			files: [{ path: 'data.csv', content: 'a\n1\n' }],
+			job: { language: 'python', code: 'print(sum(range(10)))' },
+		});
+		expect(warn).toHaveBeenCalledWith(expect.stringMatching(/cloudrun failed before starting .* retrying on e2b/));
+		warn.mockRestore();
+		expect(r).toMatchObject({ status: 'succeeded', backend: 'e2b', isolation: 'e2b+root', stdout: '45\n' });
+		expect(r.cost_usd).toBeGreaterThan(0);
+		const [vm] = e2b.vms;
+		expect(vm.template).toBe('three-ws-sandbox-m');
+		expect(vm.opts.network).toEqual({ allowOut: ['three.ws'], denyOut: ['0.0.0.0/0'] });
+		expect(vm.inputs).toEqual(['data.csv']);
+		expect(vm.job.bridge.token).toMatch(/^v1\./);
+		expect(vm.killed).toBe(1);
+
+		const exec = await store.getExecution(r.execution_id);
+		expect(exec.backend).toBe('e2b');
+		const saved = await readWorkspaceFile({ userId: PRO_USER, runId, path: 'from-e2b.txt' });
+		expect(saved.content).toBe('microvm');
+		const ledger = await holder.db.sql`select * from credit_ledger where ref_id = ${r.execution_id}`;
+		expect(ledger).toHaveLength(1);
+	});
+
+	it('pins a run to e2b when the account default is e2b', async () => {
+		await store.saveSandboxSettings(PRO_USER, { default_backend: 'e2b' });
+		const runId = newRun();
+		const r = await executeInSandbox({ userId: PRO_USER, runId, job: { language: 'python', code: 'print(sum(range(10)))' } });
+		expect(r.backend).toBe('e2b');
+		expect((await store.getSandboxRun(runId)).backend).toBe('e2b');
+		await store.saveSandboxSettings(PRO_USER, { default_backend: 'cloudrun' });
+	});
+
+	it('does not retry elsewhere once the program may have started', async () => {
+		holder.e2b = async (...args) => {
+			const vm = await e2b.create(...args);
+			vm.commands.run = async (_cmd, o) => {
+				o.onStdout(`${JSON.stringify({ type: 'started', isolation: 'root' })}\n`);
+				throw Object.assign(new Error('connection reset'), { name: 'SandboxError' });
+			};
+			return vm;
+		};
+		await store.saveSandboxSettings(PRO_USER, { default_backend: 'e2b' });
+		const runId = newRun();
+		await expect(executeInSandbox({ userId: PRO_USER, runId, job: { language: 'python', code: 'print(1)' } })).rejects.toMatchObject({ code: 'runner_stream' });
+		await store.saveSandboxSettings(PRO_USER, { default_backend: 'cloudrun' });
+		const [exec] = await store.listExecutions(runId);
+		expect(exec).toMatchObject({ status: 'error', backend: 'e2b' });
 	});
 });

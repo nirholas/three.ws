@@ -3,6 +3,11 @@
 //   cloudrun  the runner service (workers/sandbox-runner) on Cloud Run gen2,
 //             one request per instance, the program in its own network, PID
 //             and user namespace as nobody. The production backend.
+//   e2b       an E2B Firecracker microVM per execution, booted from a template
+//             built from the runner image (scripts/build-e2b-sandbox-template.mjs).
+//             Inside it the runner's own exec-cli.mjs applies the same
+//             namespaces, uid and limits; the microVM's egress is limited to the
+//             bridge host. The second production backend: it needs no GCP.
 //   docker    a throwaway container per execution on a host with a docker
 //             daemon: no network, read-only root, every capability dropped,
 //             memory, CPU and PID caps. For self-hosters.
@@ -49,6 +54,7 @@ import {
 	terminalScript,
 	withLimits,
 } from './exec-core.js';
+import { normalizeWorkspacePath } from './paths.js';
 import { SandboxError } from './store.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -347,6 +353,26 @@ async function runnerWorkspace(workspace) {
 	return { files: files.map((f) => ({ path: f.path, data_base64: f.data.toString('base64') })) };
 }
 
+/** A runner `result` event (server.mjs, exec-cli.mjs) as a backend result. */
+export function resultFromWire(ev, isolation = null) {
+	return {
+		exitCode: ev.exitCode,
+		signal: ev.signal,
+		timedOut: ev.timedOut,
+		killed: ev.killed,
+		outputFlood: ev.outputFlood,
+		wallMs: ev.wallMs,
+		cpuMs: ev.cpuMs,
+		peakMemoryMb: ev.peakMemoryMb,
+		stdout: ev.stdout,
+		stderr: ev.stderr,
+		files: (ev.files || []).map((f) => ({ path: f.path, data: Buffer.from(f.data_base64, 'base64') })),
+		deleted: ev.deleted || [],
+		skipped: ev.skipped || [],
+		isolation: ev.isolation || isolation,
+	};
+}
+
 const cloudrun = {
 	id: 'cloudrun',
 	label: 'three.ws cloud',
@@ -391,7 +417,9 @@ const cloudrun = {
 			if (res.status === 429) throw new SandboxError(503, 'runner_busy', 'every sandbox runner is busy; try again in a moment');
 			if (!res.ok) {
 				const text = await res.text().catch(() => '');
-				throw new SandboxError(502, 'runner_error', `the sandbox runner answered ${res.status}: ${text.slice(0, 300)}`);
+				// A 5xx here (an unbilled or crashed service) comes before the program starts.
+				const code = res.status >= 500 ? 'runner_unavailable' : 'runner_error';
+				throw new SandboxError(502, code, `the sandbox runner answered ${res.status}: ${text.slice(0, 300)}`);
 			}
 			let isolation = null;
 			try {
@@ -399,24 +427,7 @@ const cloudrun = {
 					if (ev.type === 'started') isolation = ev.isolation;
 					else if ((ev.type === 'stdout' || ev.type === 'stderr') && onOutput) onOutput(ev.type, Buffer.from(ev.data));
 					else if (ev.type === 'error') throw new SandboxError(ev.status || 502, ev.code || 'runner_error', ev.message || 'the runner failed');
-					else if (ev.type === 'result') {
-						return {
-							exitCode: ev.exitCode,
-							signal: ev.signal,
-							timedOut: ev.timedOut,
-							killed: ev.killed,
-							outputFlood: ev.outputFlood,
-							wallMs: ev.wallMs,
-							cpuMs: ev.cpuMs,
-							peakMemoryMb: ev.peakMemoryMb,
-							stdout: ev.stdout,
-							stderr: ev.stderr,
-							files: (ev.files || []).map((f) => ({ path: f.path, data: Buffer.from(f.data_base64, 'base64') })),
-							deleted: ev.deleted || [],
-							skipped: ev.skipped || [],
-							isolation: ev.isolation || isolation,
-						};
-					}
+					else if (ev.type === 'result') return resultFromWire(ev, isolation);
 				}
 			} catch (err) {
 				if (signal?.aborted) return killedResult();
@@ -428,6 +439,192 @@ const cloudrun = {
 		} finally {
 			clearTimeout(deadline);
 			signal?.removeEventListener('abort', onAbort);
+		}
+	},
+};
+
+// ── e2b (a Firecracker microVM per execution) ────────────────────────────────
+
+// Microvm boot, the workspace upload and the result download, on top of the
+// program's wall cap.
+const E2B_GRACE_MS = 90_000;
+const E2B_APP_DIR = '/app';
+const E2B_JOB_FILE = '/tmp/three-ws-job.json';
+const E2B_RESULT_FILE = '/tmp/three-ws-result.json';
+const E2B_INPUT_DIR = '/tmp/three-ws-input';
+const E2B_UPLOAD_BATCH = 64;
+const E2B_STDERR_KEEP = 4096;
+
+/** The SDK, loaded on first use so an API instance that never runs E2B jobs never pays for it. */
+let _e2bSdk = null;
+async function e2bSdk() {
+	_e2bSdk ||= import('e2b');
+	return _e2bSdk;
+}
+
+/** Why the bridge origin cannot be reached from inside a microVM, or null when it can. */
+export function e2bBridgeOriginProblem(origin) {
+	let u;
+	try {
+		u = new URL(origin);
+	} catch {
+		return `SANDBOX_BRIDGE_ORIGIN is not a URL: ${origin}`;
+	}
+	if (u.protocol !== 'https:') return `the bridge origin must be https for a microVM to call it (got ${u.origin})`;
+	const h = u.hostname;
+	if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local') || /^(127|10|192\.168|169\.254)\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h === '[::1]') {
+		return `the bridge origin ${u.origin} is not reachable from an E2B microVM; set SANDBOX_BRIDGE_ORIGIN to the public origin`;
+	}
+	return null;
+}
+
+/**
+ * The E2B create options for one execution (exported for tests). Egress is
+ * denied except to the bridge host: the program itself has no network (its
+ * namespace has none), and this keeps the runner process that forwards bridge
+ * calls from reaching anything else either.
+ */
+export function e2bCreateOptions({ limits, bridgeUrl, apiKey, allTraffic = '0.0.0.0/0' }) {
+	return {
+		apiKey,
+		timeoutMs: limits.wallSeconds * 1000 + E2B_GRACE_MS,
+		metadata: { service: 'three-ws-sandbox', size: String(limits.size), plan: String(limits.plan || '') },
+		secure: true,
+		network: { allowOut: [new URL(bridgeUrl).hostname], denyOut: [allTraffic] },
+	};
+}
+
+/** Map an SDK failure to the SandboxError the platform reports. */
+export function e2bFailure(err, template) {
+	const name = err?.name || '';
+	const msg = String(err?.message || err).slice(0, 300);
+	if (name === 'AuthenticationError') return new SandboxError(503, 'e2b_auth', `E2B refused the API key: ${msg}`);
+	if (name === 'RateLimitError' || name === 'ServiceBusyError') return new SandboxError(503, 'runner_busy', 'every E2B sandbox slot is busy; try again in a moment');
+	if (name === 'TemplateNotFoundError' || (name === 'NotFoundError' && /template/i.test(msg))) {
+		return new SandboxError(503, 'e2b_template', `the E2B template ${template} does not exist on this team: build it with npm run sandbox:e2b:template`);
+	}
+	if (name === 'NotEnoughSpaceError') return new SandboxError(507, 'e2b_space', `the E2B sandbox ran out of disk: ${msg}`);
+	return new SandboxError(502, 'runner_unreachable', `E2B did not start the sandbox: ${msg}`);
+}
+
+/** Split a stream of text chunks into complete lines. */
+export function lineSplitter(onLine) {
+	let buf = '';
+	return {
+		push(chunk) {
+			buf += chunk;
+			let nl;
+			while ((nl = buf.indexOf('\n')) >= 0) {
+				const line = buf.slice(0, nl).trim();
+				buf = buf.slice(nl + 1);
+				if (line) onLine(line);
+			}
+		},
+		flush() {
+			const line = buf.trim();
+			buf = '';
+			if (line) onLine(line);
+		},
+	};
+}
+
+async function uploadWorkspace(sbx, files) {
+	for (let i = 0; i < files.length; i += E2B_UPLOAD_BATCH) {
+		const batch = files.slice(i, i + E2B_UPLOAD_BATCH).map((f) => ({
+			path: `${E2B_INPUT_DIR}/${normalizeWorkspacePath(f.path)}`,
+			data: new Blob([f.data]),
+		}));
+		await sbx.files.write(batch, { user: 'root' });
+	}
+}
+
+const e2b = {
+	id: 'e2b',
+	label: 'E2B microVM',
+	available() {
+		return Boolean(sandboxConfig.e2bApiKey) && !e2bBridgeOriginProblem(sandboxConfig.bridgeOrigin);
+	},
+	unavailableReason() {
+		if (!sandboxConfig.e2bApiKey) return 'E2B_API_KEY is not set';
+		return e2bBridgeOriginProblem(sandboxConfig.bridgeOrigin);
+	},
+	async run({ job, workspace, limits, bridge, signal, onOutput }) {
+		if (!this.available()) throw new SandboxError(503, 'runner_unconfigured', this.unavailableReason());
+		if (signal?.aborted) return killedResult();
+		const sdk = await e2bSdk();
+		const template = sandboxConfig.e2bTemplateFor(limits.size);
+		let sbx;
+		try {
+			sbx = await sdk.Sandbox.create(template, e2bCreateOptions({ limits, bridgeUrl: bridge.url, apiKey: sandboxConfig.e2bApiKey, allTraffic: sdk.ALL_TRAFFIC }));
+		} catch (err) {
+			if (signal?.aborted) return killedResult();
+			throw e2bFailure(err, template);
+		}
+		let aborted = false;
+		const onAbort = () => {
+			aborted = true;
+			sbx.kill().catch(() => {});
+		};
+		signal?.addEventListener('abort', onAbort, { once: true });
+		try {
+			const files = await workspace.load();
+			if (files.length) await uploadWorkspace(sbx, files);
+			await sbx.files.write(
+				E2B_JOB_FILE,
+				JSON.stringify({ job, limits, bridge: { url: bridge.url, token: bridge.token }, inputDir: files.length ? E2B_INPUT_DIR : null }),
+				{ user: 'root' },
+			);
+
+			let isolation = null;
+			let failure = null;
+			let done = false;
+			const lines = lineSplitter((line) => {
+				let ev;
+				try {
+					ev = JSON.parse(line);
+				} catch {
+					return;
+				}
+				if (ev.type === 'started') isolation = ev.isolation ? `e2b+${ev.isolation}` : 'e2b';
+				else if ((ev.type === 'stdout' || ev.type === 'stderr') && onOutput) onOutput(ev.type, Buffer.from(ev.data));
+				else if (ev.type === 'error') failure = new SandboxError(ev.status || 502, ev.code || 'runner_error', ev.message || 'the runner failed in the E2B sandbox');
+				else if (ev.type === 'done') done = true;
+			});
+			let runnerStderr = '';
+			try {
+				await sbx.commands.run(`node ${E2B_APP_DIR}/workers/sandbox-runner/exec-cli.mjs ${E2B_JOB_FILE} ${E2B_RESULT_FILE}`, {
+					user: 'root',
+					cwd: E2B_APP_DIR,
+					timeoutMs: limits.wallSeconds * 1000 + E2B_GRACE_MS,
+					onStdout: (chunk) => lines.push(chunk),
+					onStderr: (chunk) => {
+						if (runnerStderr.length < E2B_STDERR_KEEP) runnerStderr += chunk;
+					},
+				});
+			} catch (err) {
+				if (aborted || signal?.aborted) return killedResult();
+				// A non-zero exit is the runner crashing outside execute(); anything
+				// else is the sandbox connection breaking.
+				if (err?.name !== 'CommandExitError') throw new SandboxError(502, 'runner_stream', `the E2B sandbox stopped answering: ${String(err?.message || err).slice(0, 300)}`);
+			}
+			lines.flush();
+			if (aborted || signal?.aborted) return killedResult();
+			if (failure) throw failure;
+			if (!done) {
+				const tail = runnerStderr.trim().slice(-300);
+				throw new SandboxError(502, 'runner_stream', `the runner in the E2B sandbox exited without a result${tail ? `: ${tail}` : ''}`);
+			}
+			const raw = await sbx.files.read(E2B_RESULT_FILE, { format: 'bytes', user: 'root' });
+			const wire = JSON.parse(Buffer.from(raw).toString('utf8'));
+			// The runner reports its own namespace mode; the record says it ran in a microVM too.
+			return resultFromWire({ ...wire, isolation: wire.isolation ? `e2b+${wire.isolation}` : isolation }, isolation);
+		} catch (err) {
+			if (aborted || signal?.aborted) return killedResult();
+			if (err instanceof SandboxError) throw err;
+			throw new SandboxError(502, 'runner_stream', `the E2B sandbox failed: ${String(err?.message || err).slice(0, 300)}`);
+		} finally {
+			signal?.removeEventListener('abort', onAbort);
+			if (!aborted) await sbx.kill().catch(() => {});
 		}
 	},
 };
@@ -454,8 +651,31 @@ function killedResult() {
 
 // ── registry ─────────────────────────────────────────────────────────────────
 
-export const BACKENDS = Object.freeze({ cloudrun, docker, local });
-export const BACKEND_ORDER = Object.freeze(['cloudrun', 'docker', 'local']);
+export const BACKENDS = Object.freeze({ cloudrun, e2b, docker, local });
+export const BACKEND_ORDER = Object.freeze(['cloudrun', 'e2b', 'docker', 'local']);
+
+/**
+ * Backends the platform runs and pays for. Both read the workspace from the
+ * same store and are priced the same, so an execution can move between them
+ * without the owner noticing anything but the backend name on the record.
+ */
+export const CLOUD_BACKENDS = Object.freeze(['cloudrun', 'e2b']);
+
+// Failures that happen before the program starts, so running the execution on
+// the other cloud backend can never run a program twice.
+const PRESTART_FAILURES = new Set(['runner_unreachable', 'runner_unavailable', 'runner_busy', 'runner_auth', 'runner_unconfigured', 'e2b_auth', 'e2b_template']);
+
+/**
+ * The cloud backend to retry an execution on after `backend` failed with err
+ * before starting it, or null when there is none (or the failure is not one
+ * a retry elsewhere can fix).
+ */
+export function failoverFor(backend, err) {
+	if (!backend || !CLOUD_BACKENDS.includes(backend.id)) return null;
+	if (!(err instanceof SandboxError) || !PRESTART_FAILURES.has(err.code)) return null;
+	const alt = CLOUD_BACKENDS.find((id) => id !== backend.id && BACKENDS[id].available());
+	return alt ? BACKENDS[alt] : null;
+}
 
 export function backendById(id) {
 	return Object.hasOwn(BACKENDS, id) ? BACKENDS[id] : null;
@@ -475,15 +695,19 @@ export function anyBackendAvailable() {
 }
 
 /**
- * The backend an execution uses: the one the run is pinned to, else the
- * account default, else the first available. Never one that cannot run here.
+ * The backend an execution uses: the one the run is pinned to (or, for a
+ * cloud backend that is down, the other cloud backend), else the account
+ * default, else the first available. Never one that cannot run here.
  */
 export function chooseBackend({ pinned = null, preferred = null } = {}) {
 	if (pinned) {
 		const b = backendById(pinned);
 		if (!b) throw new SandboxError(500, 'bad_backend', `unknown backend ${pinned}`);
-		if (!b.available()) throw new SandboxError(503, 'backend_unavailable', `this run is pinned to the ${b.label} backend, which is unavailable: ${b.unavailableReason()}`);
-		return b;
+		if (b.available()) return b;
+		// A cloud run can continue on the other cloud backend: same store, same price.
+		const alt = CLOUD_BACKENDS.includes(b.id) && CLOUD_BACKENDS.find((id) => id !== b.id && BACKENDS[id].available());
+		if (alt) return BACKENDS[alt];
+		throw new SandboxError(503, 'backend_unavailable', `this run is pinned to the ${b.label} backend, which is unavailable: ${b.unavailableReason()}`);
 	}
 	if (preferred) {
 		const b = backendById(preferred);

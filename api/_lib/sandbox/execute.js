@@ -5,7 +5,9 @@
 // enforced in exactly one place.
 //
 //   1. limits from the account's plan; the backend the run is pinned to, else
-//      the account default, else the first one available
+//      the account default, else the first one available. A cloud backend
+//      that fails before the program starts (cloudrun down, E2B refusing) hands
+//      the execution to the other cloud backend once
 //   2. refuse when the run is killed, and kill it first when it looks like a
 //      runaway: a long failure streak, a burst of executions, or repeated
 //      refused bridge calls
@@ -17,7 +19,7 @@
 //   7. record the outcome, meter it, and fold it into the run totals
 
 import { debitCredits, getCreditAccount } from '../credits.js';
-import { chooseBackend } from './backends.js';
+import { chooseBackend, failoverFor } from './backends.js';
 import { bridgeContext, handleBridge, signBridgeToken } from './bridge.js';
 import { sandboxConfig } from './config.js';
 import { LANGUAGE_IDS, limitsFor, maxExecutionCost, priceExecution } from './limits.js';
@@ -140,7 +142,7 @@ export async function executeInSandbox({ userId, agentId = null, runId, title = 
 		if (existing.status === 'killed') throw killed(existing);
 		await guardRun(existing, limits);
 	}
-	const backend = chooseBackend({ pinned: existing?.backend || null, preferred: settings?.default_backend || null });
+	let backend = chooseBackend({ pinned: existing?.backend || null, preferred: settings?.default_backend || null });
 
 	const run = await ensureSandboxRun({ runId, userId, agentId, backend: backend.id, title, toolsAllowed });
 	// Re-checked on the row we now hold: another request may have stopped the run
@@ -197,18 +199,28 @@ export async function executeInSandbox({ userId, agentId = null, runId, title = 
 			gcs: store.kind === 'gcs' ? { bucket: sandboxConfig.bucket, prefix: `runs/${runId}/` } : null,
 			load: () => Promise.all(listing.map(async (f) => ({ path: f.path, data: (await store.read(runId, f.path)) || Buffer.alloc(0) }))),
 		};
-		result = await backend.run({
-			job,
-			workspace,
-			limits,
-			bridge: {
-				handle: (msg) => handleBridge(ctx, msg),
-				url: `${sandboxConfig.bridgeOrigin}/api/sandbox/bridge`,
-				token: signBridgeToken(exec.id, limits.wallSeconds + 180),
-			},
-			signal: ac.signal,
-			onOutput,
-		});
+		const runOn = (b) =>
+			b.run({
+				job,
+				workspace,
+				limits,
+				bridge: {
+					handle: (msg) => handleBridge(ctx, msg),
+					url: `${sandboxConfig.bridgeOrigin}/api/sandbox/bridge`,
+					token: signBridgeToken(exec.id, limits.wallSeconds + 180),
+				},
+				signal: ac.signal,
+				onOutput,
+			});
+		try {
+			result = await runOn(backend);
+		} catch (err) {
+			const alt = ac.signal.aborted ? null : failoverFor(backend, err);
+			if (!alt) throw err;
+			console.warn(`[sandbox] ${backend.id} failed before starting execution ${exec.id} (${err.code}: ${err.message}); retrying on ${alt.id}`);
+			backend = alt;
+			result = await runOn(backend);
+		}
 	} catch (err) {
 		failure = err;
 	} finally {
@@ -217,7 +229,7 @@ export async function executeInSandbox({ userId, agentId = null, runId, title = 
 	}
 
 	if (failure) {
-		const finished = await finishExecution(exec.id, { status: 'error', error: failure.message || String(failure) });
+		const finished = await finishExecution(exec.id, { status: 'error', error: failure.message || String(failure), backend: backend.id });
 		await recordRunTotals(runId, { costUsd: 0, wallMs: 0, failed: true });
 		if (failure instanceof SandboxError) throw failure;
 		throw new SandboxError(502, 'sandbox_error', `the sandbox failed: ${failure.message || failure}`, { execution_id: finished?.id || exec.id });
@@ -260,6 +272,7 @@ export async function executeInSandbox({ userId, agentId = null, runId, title = 
 		cpuMs: result.cpuMs,
 		peakMemoryMb: result.peakMemoryMb,
 		error: errorText,
+		backend: backend.id,
 	});
 
 	const costUsd = priceExecution({ backend: backend.id, wallMs: result.wallMs, limits });

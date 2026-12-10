@@ -150,6 +150,7 @@ export async function finishExecution(id, r) {
 			cpu_ms = ${r.cpuMs ?? null},
 			peak_memory_mb = ${r.peakMemoryMb ?? null},
 			error = ${r.error ? String(r.error).slice(0, 2000) : null},
+			backend = coalesce(${r.backend ?? null}, backend),
 			finished_at = now()
 		where id = ${id} and status in ('queued', 'running')
 		returning *

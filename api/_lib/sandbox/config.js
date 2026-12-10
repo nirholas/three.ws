@@ -15,6 +15,13 @@
 //                           every size goes to the one URL. Unset: the cloudrun backend
 //                           is unavailable.
 //   SANDBOX_RUNNER_TOKEN    bearer the API presents to the runner (shared secret)
+//   E2B_API_KEY             E2B team API key. Set: the e2b backend (a Firecracker
+//                           microVM per execution) is available. It also needs
+//                           SANDBOX_BRIDGE_ORIGIN (or the app origin) to be a
+//                           public https origin the microVM can call back to.
+//   SANDBOX_E2B_TEMPLATE    E2B template name, `{size}` replaced by s, m or l
+//                           (default three-ws-sandbox-{size}; built by
+//                           npm run sandbox:e2b:template)
 //   SANDBOX_GCP_PROJECT     project of the bucket
 //   SANDBOX_BRIDGE_ORIGIN   origin the runner calls back to (default the app origin)
 //   SANDBOX_BRIDGE_SECRET   HMAC key for bridge tokens (default: derived from JWT_SECRET)
@@ -61,6 +68,13 @@ export const sandboxConfig = {
 	},
 	get runnerToken() {
 		return e('SANDBOX_RUNNER_TOKEN');
+	},
+	get e2bApiKey() {
+		return e('E2B_API_KEY');
+	},
+	/** The E2B template for one job size. */
+	e2bTemplateFor(size) {
+		return (e('SANDBOX_E2B_TEMPLATE') || 'three-ws-sandbox-{size}').replace(/\{size\}/g, size);
 	},
 	get gcpProject() {
 		return e('SANDBOX_GCP_PROJECT') || e('GOOGLE_CLOUD_PROJECT') || e('GCP_PROJECT_ID') || 'aerial-vehicle-466722-p5';

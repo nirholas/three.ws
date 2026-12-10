@@ -9,10 +9,10 @@
 // `egress: 'none'` refuses every fetch. The plan comes from users.plan; a
 // request can ask for less wall time than its plan allows, never more.
 //
-// Pricing follows what the compute costs the platform: a Cloud Run execution is
-// billed per allocated vCPU-second and GiB-second for its whole wall time, so
-// that is exactly what is metered, at a published rate, with a floor per
-// execution that covers the instance start. Backends that run on the user's own
+// Pricing follows what the compute costs the platform: a Cloud Run execution or
+// an E2B microVM is billed per allocated vCPU-second and GiB-second for its
+// whole wall time, so that is exactly what is metered, at one published rate,
+// with a floor per execution that covers the instance start. Backends that run on the user's own
 // machine (local, docker) cost the platform nothing and are recorded at
 // zero, so every execution still shows up with its usage.
 
@@ -27,7 +27,8 @@ export const LANGUAGE_IDS = Object.freeze(Object.keys(LANGUAGES));
  * Runner machine sizes. A Cloud Run service's CPU and memory are fixed at
  * deploy time, so each size is its own runner service
  * (three-ws-sandbox-runner-s, -m, -l), and SANDBOX_RUNNER_URL names them with
- * a `{size}` placeholder.
+ * a `{size}` placeholder. E2B templates are sized the same way
+ * (three-ws-sandbox-s, -m, -l, SANDBOX_E2B_TEMPLATE).
  */
 export const JOB_SIZES = Object.freeze({
 	s: { cpu: 1, memoryMb: 1024 },
@@ -78,6 +79,13 @@ export const PLAN_LIMITS = Object.freeze({
 	},
 });
 
+/**
+ * Backends whose compute the platform pays for: the Cloud Run runner and E2B
+ * microVMs. One published rate for both, so a run that moves between them
+ * (failover) costs the owner the same.
+ */
+export const PLATFORM_PAID_BACKENDS = new Set(['cloudrun', 'e2b']);
+
 /** Published rates, in USD. */
 export const SANDBOX_PRICING = Object.freeze({
 	vcpuSecondUsd: 0.000036,
@@ -126,7 +134,7 @@ function round6(n) {
  * @param {{ backend: string, wallMs: number, limits: ReturnType<typeof limitsFor> }} o
  */
 export function priceExecution({ backend, wallMs, limits }) {
-	if (backend !== 'cloudrun') return 0;
+	if (!PLATFORM_PAID_BACKENDS.has(backend)) return 0;
 	const seconds = Math.max(0, Number(wallMs) || 0) / 1000;
 	const usd =
 		seconds * limits.cpu * SANDBOX_PRICING.vcpuSecondUsd +

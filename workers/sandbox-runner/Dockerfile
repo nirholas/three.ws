@@ -1,4 +1,6 @@
-# The sandbox runner image. Build context is the REPOSITORY ROOT, because the
+# The sandbox runner image, and the E2B template the `e2b` backend boots
+# (scripts/build-e2b-sandbox-template.mjs builds it from this file with CMD
+# dropped). Build context is the REPOSITORY ROOT, because the
 # runner imports the same exec-core.js the API's local and docker backends use
 # (one isolation implementation, not a copy):
 #
@@ -21,6 +23,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 COPY workers/sandbox-runner/server.mjs workers/sandbox-runner/server.mjs
+COPY workers/sandbox-runner/execute.mjs workers/sandbox-runner/execute.mjs
+COPY workers/sandbox-runner/exec-cli.mjs workers/sandbox-runner/exec-cli.mjs
 COPY api/_lib/sandbox/exec-core.js api/_lib/sandbox/exec-core.js
 COPY api/_lib/sandbox/paths.js api/_lib/sandbox/paths.js
 COPY api/_lib/sandbox/clients api/_lib/sandbox/clients

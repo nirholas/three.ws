@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { limitsFor } from '../api/_lib/sandbox/limits.js';
 
-const KEYS = ['SANDBOX_RUNNER_URL', 'SANDBOX_RUNNER_TOKEN', 'SANDBOX_LOCAL', 'SANDBOX_DOCKER'];
+const KEYS = ['SANDBOX_RUNNER_URL', 'SANDBOX_RUNNER_TOKEN', 'SANDBOX_LOCAL', 'SANDBOX_DOCKER', 'E2B_API_KEY'];
 let saved;
 beforeEach(() => {
 	saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -26,7 +26,8 @@ describe('chooseBackend', () => {
 		expect(anyBackendAvailable()).toBe(false);
 		expect(() => chooseBackend()).toThrow(expect.objectContaining({ status: 503, code: 'sandbox_unavailable' }));
 		const status = backendStatus();
-		expect(status.map((s) => s.id)).toEqual(['cloudrun', 'docker', 'local']);
+		expect(status.map((s) => s.id)).toEqual(['cloudrun', 'e2b', 'docker', 'local']);
+		expect(status.find((s) => s.id === 'e2b').reason).toMatch(/E2B_API_KEY/);
 		expect(status.find((s) => s.id === 'cloudrun').reason).toMatch(/SANDBOX_RUNNER_URL/);
 		expect(status.find((s) => s.id === 'docker').reason).toMatch(/SANDBOX_DOCKER/);
 	});
