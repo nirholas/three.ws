@@ -109,8 +109,12 @@ gcloud run services update three-ws-api --region us-central1 \
 npm run x402:wallet-custody -- --prod-env                   # audit, prints pubkeys and statuses
 npm run x402:wallet-custody -- --prod-env --backfill        # also write missing KMS copies
 npm run x402:wallet-custody -- --prod-env --reseal-primary  # primary lost (env key rotated): re-seal it from the KMS copy
+npm run x402:wallet-custody -- --prod-env --rotate-backup           # dry run: backups sealed under any key but the configured one
+npm run x402:wallet-custody -- --prod-env --rotate-backup --apply   # move them onto X402_WALLET_BACKUP_KMS_KEY
 node scripts/x402-custody-live-check.mjs                    # proves the whole chain against the real KMS key on a throwaway DB
 ```
+
+`--rotate-backup` moves every backup sealed under another KMS key (a rotation, or a move to a new project) onto the configured one. Per wallet it opens the old copy, proves it is that wallet's key, seals it under the new key, reopens and proves it again, then swaps it in with a compare-and-swap on the old value. When the old key cannot be reached at all (the original backup key sat in a project that lost billing on 2026-12-07), it rebuilds the new copy from the primary instead, proves it against the wallet's pubkey the same way, and counts it as `from_primary`. Either way the replaced copy is archived in `x402_wallet_key_history`. Rows that fail a check are reported and left untouched, and a rerun skips rows already on the target.
 
 The CLI calls KMS as your own gcloud login, which needs
 `cloudkms.cryptoKeyEncrypterDecrypter` on the key. It exits 2 when anything

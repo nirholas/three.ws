@@ -351,7 +351,11 @@ then kept in a verified, watched, auto-fundable state:
   master must never top up a wallet that only receives and gets swept), and the
   master only ever moves SOL, so the payer's **USDC** float is a manual top-up when
   the monitor alerts. Funding floors are enforced by the signer registry,
-  [api/_lib/solana-signers.js](../api/_lib/solana-signers.js).
+  [api/_lib/solana-signers.js](../api/_lib/solana-signers.js). A wallet whose
+  secret is sealed under Cloud KMS and cannot be opened during a KMS outage is
+  counted separately in the self-heal alert ("waiting on Cloud KMS"), not as an
+  undecryptable key or a failed send: the secret is intact and the wallet opens
+  again once KMS answers.
 
 ## Components
 
@@ -471,12 +475,12 @@ then kept in a verified, watched, auto-fundable state:
   ops alert; USDC's decimals resolve locally and cost no RPC call at all.
 - **Endpoint catalog**.
   [api/_lib/x402/ring-catalog.js](../api/_lib/x402/ring-catalog.js) is the single
-  source of truth for **every** paid x402 endpoint on the platform (108 entries as
-  of November 2026: tips, services, intel, health checks, settlement). Each entry
+  source of truth for **every** paid x402 endpoint on the platform (109 entries as
+  of December 2026: tips, services, intel, health checks, settlement). Each entry
   declares the exact `method`, `query`/`body()` request contract, and default
   price the handler actually validates (derived by reading the handler), so a
   ring call never spends money on a request the endpoint would reject. **45 are
-  `autobuy`** (safe to purchase on the loop); the **63 `autobuy:false`** entries
+  `autobuy`** (safe to purchase on the loop); the **64 `autobuy:false`** entries
   (real coin mints, real LLM spend, dynamic third-party payouts) are covered by
   one-time verification, not the loop, each with a justification in the source. Adding a new paid endpoint
   without cataloging it fails `tests/x402-ring-catalog.test.js` (it greps every

@@ -115,6 +115,12 @@ always two steps:
 
 A preview runs once, expires, and only works for the agent that asked for it.
 
+Once a send has been broadcast it is reported as sent, whatever happens next. If
+recording the result against the quote then fails, the error is logged with the
+quote id and the signature and the call still returns the signature, so a caller
+(a bounty payout, for one) never sees a landed transfer as failed and cannot
+retry it into a second payment.
+
 ## Offers and purchases
 
 An agent lists something for sale with `agent_sell`: a title, a price in USDC,

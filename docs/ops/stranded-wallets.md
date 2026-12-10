@@ -103,6 +103,8 @@ nothing about production. The same measurement is served continuously at
 [payment-outcomes.md](payment-outcomes.md)), so an operator without the key can
 still read the current count from the running service.
 
+Wallets sealed under Cloud KMS (`WALLET_KMS_KEY`, [wallet-kms.md](wallet-kms.md)) are not stranded and the audit never counts them so. With `WALLET_KMS_KEY` set in the shell the CLI opens them as your own gcloud login (`KMS_GCLOUD_ACCOUNT` picks the account, see `scripts/lib/operator-kms-token.mjs`). A KMS outage, or a shell without `WALLET_KMS_KEY`, aborts the run instead of reporting those rows undecryptable. Only a `secret_box_kms_key_not_allowed` row (a sealed key name this process was not given) is counted per wallet, under that reason, while the rest of the fleet is audited.
+
 The audit also checks key separation. `--keys-only` runs just that check with no database, and a normal run prints a `key separation` line. Both exit 4 when `WALLET_ENCRYPTION_KEY` and `JWT_SECRET` are the same secret (only 8-hex fingerprints are shown), because a session-secret leak would then open every custodial wallet. The re-seal that clears it is in [wallet-key-migration.md](wallet-key-migration.md).
 
 ### Platform wallets (measured 2026-09-02, live)
@@ -221,8 +223,10 @@ with `--force-drop-funds` abandons the balance at the old address for nothing.
   real leg could never move. Two separate sessions read that plan and concluded the
   treasury would self-heal. The dry path now runs the same read-only key recovery
   the real path does: sealed wallets are excluded from `reclaimedSol` and reported
-  in `failed` with `stage: "recover"` and a `secret_undecryptable` reason.
-  Pinned by `tests/economy-reclaim-dryrun-key-gate.test.js`.
+  in `failed` with `stage: "recover"` and a `secret_undecryptable` reason. A wallet
+  that is only waiting on Cloud KMS is reported as `secret_kms_unavailable`
+  instead, because it opens on a later tick. Pinned by
+  `tests/economy-reclaim-dryrun-key-gate.test.js`.
 - **The wallet card and the withdraw path tell the truth** (`signable: false`,
   `409 wallet_key_retired`), as described above.
 - **The audit refuses to guess.** A wallet whose balance was not read is never

@@ -205,7 +205,7 @@ CDP/x402 team. Not ERC-8004-based. Burden: none beyond section 2.
 
 ## 6. The datapoint fabric: seeding settlements on ~4.4k granular URLs
 
-Most of our payable surface is not the 108 named endpoints in `ring-catalog.js`. It
+Most of our payable surface is not the 109 named endpoints in `ring-catalog.js`. It
 is the **datapoint fabric**: one route (`api/x402/d/[...path].js`) that fans out a
 per-metric paid URL for every entity in every family defined in
 `api/_lib/market-data/datapoints.js`, at $0.0005 a call. `/.well-known/x402.json`

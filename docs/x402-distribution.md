@@ -1,6 +1,6 @@
 # x402 Distribution — getting listed and ranked everywhere
 
-three.ws sells 90+ pay-per-call services over [x402](x402.md). Building them is
+three.ws sells 130+ pay-per-call services over [x402](x402.md). Building them is
 half the job; the other half is making sure every x402 directory, crawler, and
 agent marketplace can find them — and ranks us at the top. This page is the
 operating playbook for that distribution: how each surface indexes providers,
@@ -29,6 +29,12 @@ facilitator on Base. But that is an *additional* listing, not the goal, and a
 Base blocker (missing CDP creds, an unfunded EVM buyer) must never stall or
 re-scope Solana work. Treat everything below about CDP/Base as a nice-to-have
 distribution channel. See the Solana-first rule in `CLAUDE.md`.
+
+On Solana routes that declare `batch`, the 402 can also carry a
+`batch-settlement` accept beside `exact` (off by default; on only when
+`X402_BATCH_ENABLED=true` and the sponsor key is present, otherwise the
+challenge is unchanged). Directories and probes that read `accepts[]` will see
+the extra scheme. How it works: [x402 batch-settlement](x402-batch-settlement.md).
 
 ## The one rule of ranking
 
@@ -213,7 +219,9 @@ home-chain rail.
   `/api/agents/a2a-paid` and declares the a2a-x402 extension URI under
   `capabilities.extensions` as optional (only the paid inspector uses it).
   The card carries the generated `x402-service-catalog` skill beside the free
-  3D skills. Reference: [the A2A agent](a2a-agent.md). Google Cloud
+  3D skills (making a 3D model needs a three.ws API key, sent as a Bearer or
+  `X-API-Key` header; an anonymous call is rejected before any spend) and
+  advertises streaming (`message/stream`, `tasks/resubscribe`). Reference: [the A2A agent](a2a-agent.md). Google Cloud
   Marketplace takes a separate copy from Cloud Storage
   ([runbook](ops/google-marketplace-agent-card.md)).
 

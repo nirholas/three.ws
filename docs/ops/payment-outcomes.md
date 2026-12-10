@@ -171,6 +171,15 @@ readings. The measurement itself is shared with that script
   - `unknown` / `no_decryption_key`: this process holds no custodial key at all
     (only possible outside production, where secret-box fails closed).
   - `clear`: nothing funded is sealed.
+- A Cloud KMS outage is not custody loss. Wallets sealed with Cloud KMS
+  (`WALLET_KMS_KEY`, see [wallet-kms.md](wallet-kms.md)) cannot be opened while KMS
+  is down or refusing this identity, and the audit says nothing about them, so
+  the scan aborts: the panel becomes `{ "error": "…" }`, `stranded_custody` is
+  named in `degraded`, and the status is 207. Never read that as stranded SOL.
+  The one KMS refusal that is counted per wallet is
+  `secret_box_kms_key_not_allowed` (a sealed key name this process was not
+  given): that row is reported undecryptable under its own reason and the rest of
+  the fleet is still audited.
 - Under either `unknown` key verdict the SOL fields are `null` rather than a
   number with a caveat attached. An unattributable total is exactly the phantom
   figure this surface exists to stop publishing.
@@ -277,7 +286,10 @@ surface.
    **Read `agent_reclaim.failed` in the dry plan before you trust its total.**
    The plan-only run opens each wallet's key exactly as the real run does, so a
    wallet whose secret does not decrypt is listed there at stage `recover` with
-   reason `secret_undecryptable` instead of being counted as reclaimable. That
+   reason `secret_undecryptable` instead of being counted as reclaimable.
+   A wallet that is only waiting on Cloud KMS is different: it is recorded as
+   `secret_kms_unavailable`, opens on a later tick, and the self-heal alert counts
+   it separately ("waiting on Cloud KMS") from send failures. That
    SOL is real, visible on chain, and unreachable: it is encrypted under a key
    this deploy does not hold, and no cron run, RPC tier, or deposit moves it
    (see [wallet-key-migration.md](wallet-key-migration.md) for the recovery

@@ -309,16 +309,16 @@
 			"note": "api/agents.js drift is unrelated to allowances; the solana-allowance routes and recurring flag still match api/agents/solana-allowance.js."
 		},
 		"docs/agent-commerce.md": {
-			"commit": "9c9d80bcc",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-economy-volume.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Documented wallet hires from the hire Blink (null hirer agent, unique_hirers counts payer wallets, excluded from top_hirers, Wallet label in feed) and fixed profile urls to /agents/<uuid>."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-identities.md": {
 			"commit": "4cf6b20f3",
@@ -435,10 +435,16 @@
 			"note": "Checked vital thresholds (30 min feed, 7 day image), llm=1 opt-in on /api/agents/vitals, authorizeOps gate, CLI flags and npm scripts, and that solvency still calls resolveEntrySize; the llm.js and solvency drift is JSDoc and provider chain only."
 		},
 		"docs/agent-wallet-api.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked the eight surface routes in the [id].js dispatcher, rate limit bucket description, guard policy fields and scope gate against drifted commits; they only exported a sweep helper, added fee-event recording and new unrelated wallet export and signer routes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/agent-wallets.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agents-vs-avatars.md": {
 			"commit": "4cf6b20f3",
@@ -972,10 +978,10 @@
 			"note": "Updated build:gcp chain (tdz-bootstrap, docs:freshness, avatar-sdk), build script tail (inject-inline-behaviors), deploy:gcp gates (deploy:gcp:submit, cron sync) and audit:deploy's new pinned-npm ci dry-run."
 		},
 		"docs/ca2x402.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked x402-paid-endpoint auth-hints gating change, wk.js discovery changes, rate limiter publicIp, 15 minute market cache and token-intel price against current source; the 402 and bypass description is still correct."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/cad-forge.md": {
 			"commit": "4cf6b20f3",
@@ -1372,16 +1378,16 @@
 			"note": "Cron count updated from 154 to 165 to match vercel.json; dispatcher targets and sniper self-heal checked."
 		},
 		"docs/economy-master.md": {
-			"commit": "9c9d80bcc",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/economy-solver.md": {
-			"commit": "1396077cf",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "read against code drift; fixed where it differed"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/embedding.md": {
 			"commit": "4cf6b20f3",
@@ -2746,10 +2752,10 @@
 			"note": "Checked flags, 1440x900 and iPhone 13 viewports, 25s and 60s budgets, reverify cap 60, AUTHED_ROUTES derivation, npm scripts and linked files against page-audit.mjs and audit-routes.mjs; pages.json and vercel.json drift is unrelated."
 		},
 		"docs/ops/payment-outcomes.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked panels, authedReadIp 300/5m, runway defaults 3 and 7 days, 6h stranded cache and 207 semantics against code; money-health now also returns an audit_ledger dead-letter panel, so the related-board sentence was updated."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/play-store-developer-page.md": {
 			"commit": "4cf6b20f3",
@@ -2811,6 +2817,12 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
+		"docs/ops/stranded-wallets.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/swarm-100-audit.md": {
 			"commit": "4cf6b20f3",
 			"kind": "snapshot",
@@ -2824,10 +2836,10 @@
 			"note": "Added the 2026-11-05 submitProtected late-landing change to the since-last-review list; SIM_FAILED and other claims still match source."
 		},
 		"docs/ops/wallet-key-migration.md": {
-			"commit": "53f2a200f",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/wallet-rescue.md": {
 			"commit": "4cf6b20f3",
@@ -2854,10 +2866,10 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/ops/x402-discovery-listings.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Ring catalog now holds 108 entries not 84 and the self-facilitator is now a thin adapter over @three-ws/x402-server/facilitator; sendAuthChallenge behavior, openapi catalogPaidPaths, PRIVATE_DOCS and 4,419 datapoints verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/x402-loop-failure-baseline-2026-11-04.md": {
 			"commit": "4cf6b20f3",
@@ -4682,10 +4694,10 @@
 			"note": "30/min limiter x402DevToolIp, $0.001 probe prices, and the metered-route rule for rate-limit-probe still match source; drift commits were SSRF and path hardening."
 		},
 		"docs/x402-distribution.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The new node-inference ring catalog entry is autobuy false, so the statement that the loop buys every autobuy true entry stays correct."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x402-fresh-workers.md": {
 			"commit": "4cf6b20f3",
@@ -4693,11 +4705,17 @@
 			"by": "agent",
 			"note": "The 18 DATA_JOBS and their ring-catalog contract are unchanged; the new node-inference entry is autobuy false and not a fresh-worker dataset."
 		},
-		"docs/x402-ring-economy.md": {
-			"commit": "9c9d80bcc",
+		"docs/x402-paid-data-and-custody.md": {
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/x402-ring-economy.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x402-settlement-pending.md": {
 			"commit": "4cf6b20f3",

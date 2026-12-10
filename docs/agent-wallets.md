@@ -87,6 +87,8 @@ Key endpoints:
 - `GET /api/agents/:id/solana/activity`: parsed transaction feed (owner only)
 - `GET`/`PUT /api/agents/:id/solana/limits`: read and set the spend policy
 - `POST /api/agents/:id/solana/withdraw`: sweep an asset out
+- `DELETE /api/agents/:id/solana`: remove the agent's Solana wallet. A wallet that still holds SOL or tokens is refused with `409 wallet_has_funds`, and so is one whose balance cannot be read right now. Withdraw first, or replace the wallet through `/solana/vanity`, which sweeps the old balance before it swaps the key. The removed address is kept in the agent's wallet history
+- `GET`/`POST /api/agents/:id/solana/key-protection`: report where each signing key is held (`server` or `hsm`), or seal them under Cloud KMS (owner only, CSRF required). See [Wallet KMS](ops/wallet-kms.md)
 - `GET /api/agents/:id/solana/guard` — anomaly guard state and flagged activity
 - `GET`/`POST /api/agents/:id/solana/delegation`: read, or verify-and-store, an owner-signed [spend delegation](agent-wallet-api.md#signed-spend-delegation-a-portable-offline-verifiable-cap)
 
@@ -125,7 +127,7 @@ The address is created with the agent. An agent made before the EVM leg existed 
 
   It returns `201` when confirmed, `202` when submitted but not yet included, `200` for a replay, and `502` if it reverted. A retry with the same key returns the first transfer and never sends twice. The key of a failed transfer cannot be reused. Every transfer is a row on the custody ledger and counts toward the chain's daily ceiling while pending.
 
-Transfers are checked the same way as EVM launches: the freeze switch, the Allowlist, and the per-chain USD ceilings from the agent's EVM spend limits. With no ceiling set, the Allowlist is the gate.
+Transfers are checked the same way as EVM launches: the freeze switch, the Allowlist, and the per-chain USD ceilings from the agent's EVM spend limits. With no ceiling set, the Allowlist is the gate. The daily ceiling is enforced when the pending custody row is reserved, under a per-agent, per-chain advisory lock, so parallel sends with different idempotency keys cannot all clear the same headroom.
 
 **In the hub.** The **EVM chains** tab (`/agents/:id/wallet#chains`) shows the address with a copy button and a card per chain. The agent's owner also gets a send form: review the quote, then confirm. Send stays disabled while the quote lists blockers. Visitors see the balances only. Source: [src/agent-wallet-hub/tabs/chains.js](../src/agent-wallet-hub/tabs/chains.js).
 
@@ -154,6 +156,10 @@ The confirm-flag rule applies to the custodial path only. The external path is c
 ### Exporting the key
 
 The Custody tab can export the wallet's private key. The ceremony is: re-authenticate (password, emailed code or a wallet signature, single-use grant valid five minutes), the server seals the key to an ephemeral browser key, and the browser re-encrypts it to a passphrase you type (PBKDF2 and AES-GCM, `src/wallet/export.js`). The server never sees the passphrase or returns the plaintext, shows it once, and records a `kind=export` event in the custody ledger. Only a browser session can export, never an API key. **Rotate after export** previews, then moves every balance to a freshly generated platform key so the exported key controls an empty wallet. Decrypt an export offline with `scripts/decrypt-wallet-export.mjs`.
+
+### Key protection
+
+The **Key protection** tab shows, for each key the agent signs with, whether it is held as an app-encrypted secret (`server`) or sealed under a Cloud KMS HSM key (`hsm`). The owner can seal them in one action; replacement keys then stay sealed. Sealing is permanent from the product (no undo), and signing pauses while Cloud KMS is down. The tab is [src/agent-wallet-hub/tabs/keyseal.js](../src/agent-wallet-hub/tabs/keyseal.js), and sealing needs `WALLET_KMS_KEY` on the service. Details and the switchover plan are in [Wallet KMS](ops/wallet-kms.md).
 
 ### Balance history
 

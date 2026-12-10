@@ -107,7 +107,7 @@ every lamport cycles master → engines → work → master:
   float — the same `refillTo` the topup refills to, so the two crons never
   oscillate — and consolidates stray token balances from signers that don't
   operationally hold tokens. Signers flagged `holdsTokens` in the registry
-  (buyback USDC revenue, payout floats, the NFT collection authority) keep their
+  (x402 USDC revenue, payout floats, the NFT collection authority) keep their
   token balances untouched.
 - **Drain mode (on demand).** `POST /api/cron/treasury-sweepback?mode=drain&confirm=drain`
   is the full-consolidation lever: every token balance transferred, every emptied
@@ -149,7 +149,7 @@ the return.
 ## Agent-wallet reclaim: the other half of the fleet's SOL
 
 Sweepback and `reclaimIdleSol` both walk the **`SOLANA_SIGNERS` registry**, the
-eighteen engine signers. That is not where most of the platform's SOL lives.
+seventeen engine signers. That is not where most of the platform's SOL lives.
 `fundAgentForLaunch` ([`api/_lib/launcher-funding.js`](../api/_lib/launcher-funding.js))
 moves SOL master → **agent custody wallet** one way, and nothing ever moved it
 back: snipes recycle ~97 % of their capital, but the proceeds settle into the
@@ -205,6 +205,15 @@ Three more guards bound what it takes:
 - **Bounded and non-oscillating.** At most `AGENT_RECLAIM_MAX_WALLETS` (default
   40) wallets per run, biggest balances first, and each sweep is sized by the same
   `reclaimableSol()` invariant the engine reclaim uses.
+
+Balances are read 100 wallets per RPC call (`readCustodialBalances()` in
+`api/_lib/custodial-key-health.js`), not one `getBalance` each. A wallet whose balance
+could not be read lands in `readErrors`, never as a confirmed zero, so it cannot pass
+for "nothing to reclaim". A wallet whose secret will not open is listed in `failed` at
+stage `recover`: `secret_undecryptable` when the key is lost, `secret_kms_unavailable`
+when its Cloud KMS envelope is only waiting on KMS and will open on a later tick (see
+[ops/wallet-kms.md](ops/wallet-kms.md)). The self-heal alert counts the second kind
+separately ("waiting on Cloud KMS") so a KMS wait is not read as a send failure.
 
 ### The anti-oscillation invariant (learned the expensive way)
 
@@ -623,7 +632,12 @@ responder each ask:
 Non-reconciled findings are upserted into the **shared** `payment_reconciliation`
 table (the same finance-integrity surface x402 revenue reconciliation writes to),
 so `WHERE reconciled = false` on the ops board shows master discrepancies next to
-everything else. The monitor is **read-only on-chain** — it never moves funds.
+everything else. The monitor is **read-only on-chain**: it never moves funds. To spare RPC quota it
+does not re-fetch what it has already explained: a signature a previous run classified
+as inbound funding or a fee-only transaction is stored as a reconciled
+`economy_master_onchain` row and skipped on later runs (`skipped_known_benign` in the
+summary), while an unrecorded outbound debit stays unreconciled and is re-checked every
+run, and an unreadable transaction is never recorded, so it retries.
 The route is also one of the `economy-tick` fan-out targets, so each run takes a
 25-minute lease (`cron:economy-reconcile:lease`, never released: its TTL is the
 cadence). Whoever calls it inside that window gets `200 { skipped: true,
@@ -680,7 +694,7 @@ a third-party-verifiable timestamp of the books.
 The 2026-07-02 wiring gaps this section used to track are closed. Current state
 of the tree the master feeds:
 
-- **The registry defines the master plus eighteen engine signers** (relayers,
+- **The registry defines the master plus seventeen engine signers** (relayers,
   launcher master, treasuries, marketplace payer, gasless launch sponsor, a2a
   payer, ring sponsor/payer, circulation treasury, NFT collection authority). An engine whose secret env is
   unset simply never resolves and is skipped by the sweep; set each engine's

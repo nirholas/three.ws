@@ -412,7 +412,12 @@ stored public address the decrypted secret must derive before a row is rewritten
 Sealed outside SQL columns, so not in the script, with the reason each is safe to leave:
 `api/vanity/drops.js` `encryptedAtRest` and `api/bnb/vault-upload.js` `contentKeyCiphertext`
 live in the TTL'd drop and key caches (they expire; both still open through `_PREVIOUS`
-during the 30-day window). `api/_lib/health-probes.js` seals a throwaway canary. Rows with
+during the 30-day window). Since 2026-12-02 no new drop is written (creation answers
+`451 product_closed`, `sealed_drops`); only claim, reveal and reclaim of existing drops
+still open the sealed bundle. `api/_lib/health-probes.js` seals a throwaway canary, and
+with `WALLET_KMS_KEY` set it also seals and opens one through Cloud KMS (cached for a
+minute) so a missing IAM grant shows on the health board before an owner-sealed agent
+fails to sign. Rows with
 `secret_scheme = 'gcp-kms+aes-256-gcm'` are KMS envelopes and are not secret-box values.
 
 ### Dry-run counts against production (read-only, 2026-11-04)
@@ -455,6 +460,19 @@ How to read it:
   stay readable through `WALLET_ENCRYPTION_KEY_PREVIOUS`) and reseal everything else.
 
 ### Runbook (owner-gated: steps 3 to 6 change production)
+
+**Update 2026-12-02: the custody move now goes to Cloud KMS.** The same tool seals under
+a Cloud KMS key instead of a new env key (`RESEAL_NEW_KMS_KEY=... node
+scripts/reseal-custodial-wallets.mjs [--apply]`), and the runbook for that path is
+[wallet-kms.md](wallet-kms.md). In KMS mode the backup row's old ciphertext is itself
+sealed under the KMS key (`kmsbak1:`), `--seal-backups` lifts backup rows left by
+earlier env-key runs, and `--rollback` of those rows needs `WALLET_KMS_KEY` (or
+`WALLET_KMS_KEY_PREVIOUS`) in the shell. A KMS outage never counts a wallet as lost:
+the re-seal, the audit and `scripts/rekey-stale-launch-wallets.mjs` stop and report it
+as retryable. The steps below remain the procedure for rotating the env key itself,
+which still opens every row that has not been lifted into KMS. Re-measure with
+`node scripts/audit-custodial-key-health.mjs --keys-only` before relying on the
+2026-11-04 key-separation finding above.
 
 All values go through files in the gitignored `.deploy/` at mode 600 and shell variables.
 Never paste a key into argv, a ticket or chat; the scripts print fingerprints and counts only.
@@ -553,5 +571,6 @@ wallet is a separate owner-approved transfer.
 - `scripts/reseal-custodial-wallets.mjs`: verified, resumable re-seal of every sealed column under a new key.
 - `scripts/audit-custodial-key-health.mjs`: read-only sweep of every custodial wallet,
   how many still decrypt, how much SOL sits behind the ones that do not, and which
-  addresses they are. Needs `DATABASE_URL` and `WALLET_ENCRYPTION_KEY`; it exits 3 rather
+  addresses they are. Needs `DATABASE_URL` and `WALLET_ENCRYPTION_KEY` (plus `WALLET_KMS_KEY`
+  and `KMS_GCLOUD_ACCOUNT` once rows are sealed under Cloud KMS); it exits 3 rather
   than reporting a stranded total when no decryption key is configured.
