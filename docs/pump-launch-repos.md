@@ -65,10 +65,16 @@ Flags: `--network mainnet|devnet` · `--rpc <url>` · `--github-user` ·
 
 ## Cost
 
-Per coin (SOL): create rent `~0.020` + fee-sharing config rent `~0.0025` + tx
-fees `~0.0003` + your dev buy. Default fund-per-wallet ≈ `0.027`. For 146 repos
-that's ≈ **3.9 SOL** to the master. The dev buy dominates nothing — a minimal or
-zero buy is cheapest and cleanest (`--dev-buy 0` uses the plain create path).
+Per coin (SOL), at the post-SIMD-0437 rent rate (2,575 lamports per byte since
+2026-12-09): create rent `~0.0034` (Token-2022 mint with metadata, bonding curve,
+curve token account; an upper bound) + fee-sharing config rent `0.0029664` (a
+1,024-byte account) + tx fees `~0.0003` + your dev buy. A dev buy also opens the
+wallet's own token account (`0.00076735`). Default fund-per-wallet is `0.011`
+with no dev buy, which includes a `0.004` buffer. For 146 repos that is
+**1.606 SOL** to the master, of which about 0.97 SOL is actually spent. A minimal
+or zero buy is cheapest and cleanest (`--dev-buy 0` uses the plain create path).
+The numbers come from `COST` in `scripts/lib/pump-launch-core.mjs`, which reads
+the shared rent module, so `generate` and the control panel always print the current figure.
 
 For an exact figure, run one launch on `--network devnet` and read the measured
 lamport delta before committing mainnet SOL.

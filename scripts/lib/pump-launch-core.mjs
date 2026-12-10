@@ -41,14 +41,34 @@ import {
 import bs58 from 'bs58';
 import BN from 'bn.js';
 
+import { rentLamports } from '../../api/_lib/solana/rent.js';
+import { PUMP_CREATE_V2_SPACE, CREATOR_TOKEN_ACCOUNT_RENT_SOL } from '../../api/_lib/agent-token-plan.js';
+
 export const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 export const PLATFORM_GITHUB = 2;
 
 // Cost model (SOL). pump.fun account rents are non-recoverable by the launcher.
+//
+// create: the rent of the three accounts create_v2 opens (the Token-2022 mint
+// with its metadata, the bonding curve, the curve's token account), sized by
+// agent-token-plan.js so this budget and the launch quote agree. The mint is
+// priced at the longest name, symbol and URI allowed, so it is an upper bound.
+//
+// feeConfigRent: the fee-sharing config is always 1,024 bytes. A survey of all
+// 943,272 configs on mainnet on 2026-12-10 found every one created since the
+// SIMD-0437 rent cut (2026-12-09) holding exactly the 1,024-byte rent, 2,966,400
+// lamports (older ones hold 8,017,920 at the pre-cut rate).
+//
+// creatorTokenAccountRent: a dev buy lands the coin in a new Token-2022 account
+// the repo wallet pays for; counted only when devBuySol > 0.
+const FEE_SHARING_CONFIG_SPACE = 1_024;
+const rentSol = (space) => rentLamports(space) / LAMPORTS_PER_SOL;
 export const COST = {
-	create: 0.02, // mint + bonding-curve + metadata rent, baked into the create tx
-	feeConfigRent: 0.0025, // rent for the fee-sharing config PDA
-	txFees: 0.0003, // ~4 txs incl. priority fee + the master→wallet transfer
+	create: rentSol(PUMP_CREATE_V2_SPACE.mint) + rentSol(PUMP_CREATE_V2_SPACE.bondingCurve)
+		+ rentSol(PUMP_CREATE_V2_SPACE.tokenAccount),
+	feeConfigRent: rentSol(FEE_SHARING_CONFIG_SPACE),
+	creatorTokenAccountRent: CREATOR_TOKEN_ACCOUNT_RENT_SOL,
+	txFees: 0.0003, // ~4 txs incl. priority fee + the master->wallet transfer
 	buffer: 0.004, // headroom so a wallet never underfunds mid-launch
 };
 
@@ -67,7 +87,8 @@ export function makeConfig(overrides = {}) {
 	const githubUser = overrides.githubUser || 'nirholas';
 	const githubId = String(overrides.githubId || '');
 	const devBuySol = Number(overrides.devBuySol ?? 0);
-	const perCoin = COST.create + COST.feeConfigRent + COST.txFees + devBuySol;
+	const creatorAccount = devBuySol > 0 ? COST.creatorTokenAccountRent : 0;
+	const perCoin = COST.create + COST.feeConfigRent + creatorAccount + COST.txFees + devBuySol;
 	const cfg = {
 		network,
 		rpcUrl: overrides.rpcUrl || process.env.SOLANA_RPC_URL || DEFAULT_RPC[network],
@@ -288,7 +309,14 @@ export function estimateCost(cfg, count) {
 		count,
 		fundingTotalSol: +(cfg.fundPerWalletSol * count).toFixed(6),
 		minSpendSol: +(perCoin * count).toFixed(6),
-		breakdown: { ...COST, devBuySol: cfg.devBuySol },
+		breakdown: {
+			create: COST.create,
+			feeConfigRent: COST.feeConfigRent,
+			creatorTokenAccountRent: cfg.devBuySol > 0 ? COST.creatorTokenAccountRent : 0,
+			txFees: COST.txFees,
+			buffer: COST.buffer,
+			devBuySol: cfg.devBuySol,
+		},
 	};
 }
 
