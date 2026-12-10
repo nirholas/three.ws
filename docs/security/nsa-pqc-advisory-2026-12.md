@@ -344,3 +344,75 @@ chains themselves.
 Still unresolved: Anthropic's own write-up of the 2026-11-30 lattice papers.
 Section 4 relies on the CIRG assessment, the linked GitHub formalization and
 secondary coverage.
+
+## 7. Guidance since 2026-12-03, and where three.ws stands against all of it
+
+Collected 2026-12-10. Each source was opened on that date.
+
+### What the agencies said after the advisory
+
+- **ONCD, NSA and CISA joint statement, 2026-12-02**
+  ([Encryption-Statement.pdf](https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf)).
+  Frontier models found weaknesses in some cryptography in use. The threat is
+  not immediate, but upgrades should move expeditiously under
+  [EO 14412](https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/).
+  It adds no action beyond the six in PP-26-4956 (section 2).
+- **NIST statement, 2026-12-03**
+  ([nist.gov](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)).
+  NIST stays confident in FIPS 203, 204 and 205. It will publish a revised,
+  more aggressive deprecation timeline for classical public-key algorithms
+  than [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (2030 deprecate, 2035
+  disallow). Prioritize high-risk systems now rather than wait for it.
+- **Anthropic and OpenAI joint statement, 2026-12-05**
+  ([anthropic.com](https://www.anthropic.com/news/joint-statement-cryptography)).
+  The findings do not affect the NIST PQC standards. Both companies move their
+  own migration to the first half of 2027.
+- **CISA product categories list**
+  ([cisa.gov](https://www.cisa.gov/resources-tools/resources/product-categories-technologies-use-post-quantum-cryptography-standards)).
+  PQC is widely available in cloud PaaS and IaaS, browsers, web servers,
+  messaging and full-disk encryption. In those categories, buy only products
+  that already support it.
+- **NIST SP 800-227 (final)**
+  ([PDF](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-227.pdf)).
+  How to use a KEM: hybrid combiners, key confirmation, and keeping the shared
+  secret out of logs and reuse.
+- **EU Coordinated Implementation Roadmap**
+  ([digital-strategy.ec.europa.eu](https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography)).
+  Start by 2026-12-31. High-risk systems migrate by 2030-12-31; after that,
+  classical public-key cryptography must not be used on its own for high-risk
+  uses. Everything feasible migrates by 2035.
+- **Germany, BSI TR-02102-1 (2026-01)**
+  ([bsi.bund.de](https://www.bsi.bund.de/EN/Themen/Unternehmen-und-Organisationen/Informationen-und-Empfehlungen/Quantentechnologien-und-Post-Quanten-Kryptografie/quantentechnologien-und-post-quanten-kryptografie_node.html)).
+  Hybrid ML-KEM-768 or ML-KEM-1024 for key exchange. Classic McEliece has been
+  advised against since 2026-10-01. France's ANSSI requires hybrids and extends
+  that to signatures. A joint statement by 21 European states strongly
+  recommends hybrids and sets end of 2030 for the most sensitive uses
+  (secondary coverage; no primary copy opened).
+- **Canada, ITSM.40.001**
+  ([cyber.gc.ca](https://www.cyber.gc.ca/sites/default/files/itsm.40.001-e.pdf)).
+  High-priority systems by end of 2031, everything by 2035. A system counts as
+  migrated only once the classical algorithms are switched off, not when PQC
+  is merely added beside them.
+- **UK NCSC**
+  ([ncsc.gov.uk](https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography)).
+  Urgent action; discovery and planning first.
+- **Not quantum, but in the same review: CISA BOD 18-01.** Mail domains publish
+  SPF and DMARC at `p=reject`; web hosts send HSTS. Cheap, and its absence is
+  what lets someone spoof `@three.ws` mail today.
+
+### Requirement to status
+
+Status as of 2026-12-10. "Done" means live in production and checked, not
+merely merged.
+
+| Requirement (source) | three.ws status |
+|---|---|
+| Inventory every use of cryptography (NSA 1, CISA, EU, NCSC, Canada) | **Done.** [crypto-inventory.md](crypto-inventory.md), kept true by `pq-scan` inside `check:rules`. |
+| Hybrid ML-KEM key exchange on public TLS (NSA 2, BSI, ANSSI, EU, CISA) | **Done.** The edge lands on X25519MLKEM768 with TLS 1.2 minimum; `npm run check:tls`. ML-KEM-1024 waits on Google Front End offering it. |
+| Hybrid ML-KEM on outbound service TLS | **Done** for Node services (Node 24, OpenSSL 3.5). **Open** for 27 Python GPU worker images (OpenSSL 3.0). The TRELLIS lane is protected; each other lane needs re-measuring after a base image swap. |
+| PQ signatures on what we sign (NSA 3, ANSSI hybrid signatures) | **Done** for platform attestations (ML-DSA-87 co-sign, required since 2026-12-09) and hosted CLI scripts. **In progress:** x402 offer receipts and did:web, node-operator receipts. **Open:** Persona OIDC ES256 (relying parties cannot verify ML-DSA yet; ES384 is the interim). |
+| Protect data at rest and keys in hardware (NSA 4, CNSA 2.0 AES-256) | **Done** for AES-256-GCM everywhere. Custodial wallet secrets: Cloud KMS HSM envelopes; new writes are still opt-in (see `docs/ops/wallet-kms.md`). |
+| Never downgrade (NSA 5, Canada "switch off") | **Done** as a guard: `check:rules` refuses a commit that adds a classical-only primitive, drops a hybrid group or moves a container to a runtime without ML-KEM. Classical algorithms stay on beside PQ where the chain or the client requires them (Solana and EVM keys, old TLS clients), so by Canada's definition those parts are not yet migrated. |
+| Buy PQC-capable only (CISA list, NSA 6) | **Done** for current vendors: Google Front End, Cloud KMS, Node 24, Caddy 2.11, OpenSSH 9.6 all negotiate PQ. New vendors are checked against the CISA list before adoption. |
+| High-risk systems first, by 2030 (EU, NIST) | Highest-risk channels (edge TLS, the devbox editor and SSH, attestations, custody) are done or in their last step. Wallet keys can only move when the chains do. |
+| DMARC `p=reject`, SPF, CAA, HSTS preload (BOD 18-01) | **Open, owner action.** `three.ws` publishes no SPF, DMARC, CAA, MTA-STS or TLS-RPT. The plan is in `docs/ops/dns-plans/three.ws.hardening.json` (apply with `scripts/namecheap-dns.mjs`, DMARC at `p=none` first). HSTS already sends `includeSubDomains; preload`, but the domain has not been submitted to the preload list. |
