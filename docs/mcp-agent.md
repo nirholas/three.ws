@@ -10,7 +10,7 @@ call behind a preview and a named confirm flag.
 Registered with the MCP Registry as **`io.github.nirholas/threews-agent`**.
 
 - **Endpoint:** `https://three.ws/api/mcp-agent`
-- **Transport:** Streamable HTTP (MCP `2025-06-18`)
+- **Transport:** Streamable HTTP (MCP `2025-06-18`). A POST that carries only notifications (such as `notifications/initialized`) is answered with `202` and an empty body; requests get `200` JSON
 - **Auth:** OAuth 2.1 (same three.ws authorization server as `/api/mcp`), plus the wallet scopes below
 - **Money rail:** Solana USDC via the x402 `exact` scheme (`@x402/svm`)
 
@@ -23,7 +23,7 @@ Registered with the MCP Registry as **`io.github.nirholas/threews-agent`**.
 | `find_services(query, type?, network?, max_price_usdc?, limit?)` | none beyond sign-in | Search the live x402 facilitator network for paid services to call. `max_price_usdc` accepts 0 to 1,000,000. |
 | `pay_quote(resource_url, method?, body?, max_usd?)` | none (reads the wallet with `wallet:read`) | Price a paid endpoint without paying: the confirmation table `pay_and_call` would settle (recipient, amount, token, chain), the per-call limit, the wallet balance, and anything that would block the payment. Returns the `quote_id` `pay_and_call` needs. |
 | `pay_and_call(resource_url, method?, body?, max_usd?, quote_id, confirm_payment)` | `wallet:write` | Financial tier. Call a paid x402 endpoint and auto-settle the USDC payment from the user's wallet, within caps. Needs the `quote_id` from `pay_quote` for the same `resource_url` and `confirm_payment: true`. Returns the service response. |
-| `provision_wallet(agent_id, cluster?, airdrop?)` | `wallet:write` | Create (or return) the custodial Solana wallet for one of your own agents. Idempotent. `airdrop` is devnet only and never fires on mainnet. |
+| `provision_wallet(agent_id, cluster?, airdrop?)` | `wallet:write` | Create (or return) the custodial Solana wallet for one of your own agents. Idempotent. Accounts opened on or after 2026-12-02 are never issued a platform-held key, so for them this answers 451 `product_closed` (see [closed products](./closed-products.md)); an agent bought through the marketplace without its wallet balance arrives walletless. `airdrop` is devnet only and never fires on mainnet. |
 | `monetize_endpoint(agent_id, name, description, price_usdc, target_url, method?, input_schema?, network?)` | `services:write` | Publish an upstream API you already serve as a priced x402 endpoint. Buyers' USDC settles to your agent's own wallet. |
 | `read_resource(uri?, format?)` | the resource's own scope | Read a `three://` resource (account, agents, wallets, launches, marketplace, x402 catalog) as a tool call, for clients that do not render MCP resources. Omit `uri` to list what you can read. |
 
@@ -43,6 +43,12 @@ the REST API and the `/marketplace/agents` pages use.
 | `create_marketplace_listing` / `delist_marketplace_listing` / `accept_marketplace_bid` | financial | `agents:write` | Confirm flags `confirm_listing`, `confirm_delist`, `confirm_accept`. |
 | `place_bid` / `buy_now` / `withdraw_marketplace_bid` | financial | `wallet:write` | Confirm flags `confirm_bid`, `confirm_payment`, `confirm_withdraw`. Pay from one of your agents (`funding_source: agent_wallet`) or get a transaction to sign in a browser wallet (`connected_wallet`). |
 
+A `place_bid` or `buy_now` on a listing that includes the agent's wallet balance
+needs an account that may hold a platform-held wallet (opened before
+2026-12-02); otherwise it is refused with 451 `product_closed` before any money
+moves. The same account can still buy a listing that leaves the balance with the
+seller.
+
 Every financial marketplace call needs its confirm flag set to `true` and the
 `preview_id` that `preview_marketplace_action` issued to the same user for the
 same action and arguments; different terms than the preview are refused.
@@ -51,6 +57,11 @@ same action and arguments; different terms than the preview are refused.
 
 USDC prediction markets on Solana, over the same engine (`api/_lib/predictions/`)
 as the `/api/v1/agents/:id/predictions/*` routes and the `/predictions` pages.
+
+**Buying outcome shares is closed.** `predictions_open_preview` and
+`predictions_open` answer 451 `product_closed`. Selling (`predictions_close`),
+redeeming (`predictions_redeem`), the read tools and shadow mode still work. See
+[closed products](./closed-products.md).
 
 | Tool | Tier | Scope | What it does |
 |------|------|-------|--------------|
@@ -66,7 +77,13 @@ Long or short perpetual futures with USDC collateral from an agent's own Solana
 wallet, over the same service (`api/_lib/perps/service.js`) as the
 `/api/v1/agents/:id/perps/*` routes and the `/agents/:id/perps` desk. Every
 agent starts in paper mode (live prices, no funds moved); live mode stays off
-until the owner turns it on, signed in. Guide: [Agent Perps](./perps.md).
+until the owner turns it on, signed in. **Live perps is closed to new
+positions and deposits** (since 2026-12-02): turning live mode on, opening or
+increasing a live position, and a live `perps_collateral_deposit` answer 451
+`product_closed`. Closing or reducing a position, take-profit and stop-loss on an
+existing position, `perps_flatten`, withdrawals and switching live off still
+work, and so does paper mode (where a deposit credits paper collateral). Guide:
+[Agent Perps](./perps.md).
 
 | Tool | Tier | Scope | What it does |
 |------|------|-------|--------------|

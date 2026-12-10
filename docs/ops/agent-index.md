@@ -100,7 +100,7 @@ gcloud logging read 'resource.type="cloud_run_revision" resource.labels.service_
 | Class (from the grouped read above) | Meaning | Action |
 |---|---|---|
 | `failed to get signatures for address: Transaction <sig> not found` / `solana rpc history not on node @ <host>` | The answering lane cannot resolve the stored cursor, either because it pruned the signature or because it never held it. | Self-healing. If a block of agents is already stuck, drain it with the recovery script below instead of waiting a full sweep cycle. |
-| `solana rpc 429 @ <host>` | That lane is rate-limited. | Transient. The router cools the lane and retries; see [solana-rpc-lanes.md](solana-rpc-lanes.md) if it persists. |
+| `solana rpc 429 @ <host>` | That lane is rate-limited. | Transient. The router cools the lane and retries; see [solana-rpc-lanes.md](solana-rpc-lanes.md) if it persists. The sweep leaves the agent's cursor unstamped for any transient RPC error, so this class should not accumulate on `agent_event_cursor` rows; if it does, the error came from a non-sweep caller. |
 | `solana rpc provider error -16401 @ <host>` | The lane gates this method behind a paid tier. | Per-method capability routing in `api/_lib/solana/connection.js`. Add the method to that lane's blocked set. |
 | `fetch failed (…) @ <host>` | Transport fault on one lane. | Transient. Persistent means the lane is dead: drop it. |
 | `fetch failed (ERR_SSL_…) @ <host>` | The lane refused the TLS handshake. It was the last lane tried because every other lane was cooling. | The lane itself is dead (a disabled QuickNode endpoint does exactly this). Remove or replace it in `SOLANA_RPC_LAST_RESORT_URLS` / `SOLANA_RPC_FALLBACK_URLS`; the router now parks it for 30 minutes on its own. The error landing on many cursors in one tick means the paid lanes were over quota at the same moment. |
@@ -131,7 +131,8 @@ that is months behind changes nothing they can see.
 
 | Signal | Degraded | Down |
 |---|---|---|
-| Solana median cursor age | `SOLANA_LAG_DEGRADED_MIN` | `SOLANA_LAG_DOWN_MIN` |
+| Solana worst overdue (`overdueMin`, live sweep candidates only) | `SOLANA_OVERDUE_DEGRADED_MIN` | `SOLANA_OVERDUE_DOWN_MIN` |
+| Solana median cursor age (only when `overdueMin` is absent) | `SOLANA_LAG_DEGRADED_MIN` | `SOLANA_LAG_DOWN_MIN` |
 | Solana cursors carrying an error | `SOLANA_ERROR_RATE_DEGRADED` | `SOLANA_ERROR_RATE_DOWN` |
 | EVM worst cursor age | `EVM_LAG_DEGRADED_MIN` | `EVM_LAG_DOWN_MIN` |
 | EVM worst backlog | `EVM_BLOCKS_BEHIND_DEGRADED` | `EVM_BLOCKS_BEHIND_DOWN` |
@@ -144,10 +145,17 @@ them. Two rules shape the verdict:
   leg is anything short of `down` (fresh, or merely degraded). Letting a stale
   secondary cursor drive the whole subsystem to `down` reports an outage no user
   is having, and it buries the Solana leg's real state.
-- **The Solana error rate is scored, not just the cursor age.** The sweep stamps
-  `last_indexed_at` on the failure path too (deliberately, so one unreadable
-  account cannot hold the oldest-first queue head forever), which means a wedged
-  agent looks exactly as fresh as a healthy one. Age alone cannot see this class.
+- **The Solana error rate is scored, not just the schedule lag.** The sweep
+  stamps `last_indexed_at` when an agent-specific read fails (deliberately, so
+  one unreadable account cannot hold the head of the due queue forever), which
+  means a wedged agent looks exactly as fresh as a healthy one. Age alone cannot
+  see this class. Transient RPC errors are the exception: they leave the cursor
+  unstamped, because a provider failure says nothing about the agent.
+- **Orphan cursors are not scored.** The Solana aggregate counts only cursors
+  whose agent is still in the sweep's candidate set. A cursor for a deactivated
+  or deleted agent is never crawled again, so its age grows forever; on
+  2026-11-14 three such rows reported a 502-hour worst overdue and held the leg
+  at `down` while every live agent was within schedule.
 
 `indexLagVerdict()` is pure and takes the metrics shape directly, so the
 thresholds are exercised on synthetic metrics in `tests/agent-index.test.js`
@@ -219,8 +227,12 @@ The sweep also carries a breaker. After `SOLANA_SWEEP_RPC_BREAKER` consecutive
 RPC-fabric failures (exhausted chain, 429, transport, TLS; never an agent-level
 error), it stops dispatching for the rest of the tick and reports
 `stoppedOnRpc: true` with the last `rpcError`. The undispatched agents keep their
-old cursors, which leaves them at the head of the oldest-first queue for the next
-tick. Without it, one tick during a full-fabric brownout (2026-10-08 04:00, every
+old cursors, so they stay due on the next tick. The due batch is dispatched in
+random order rather than oldest-first: a transient failure leaves the cursor
+untouched, so an account whose reads always time out would otherwise stay the
+oldest cursor, be dispatched first every tick, and trip the breaker before one
+healthy agent was read. Order inside the batch carries no priority, since the
+batch is already the oldest-due slice. Without it, one tick during a full-fabric brownout (2026-10-08 04:00, every
 paid lane over quota and every free lane 429-cooling) stamped the same error onto
 126 cursors and moved the error rate past its degraded line on its own, while
 spending a request per agent against lanes that were already benched.

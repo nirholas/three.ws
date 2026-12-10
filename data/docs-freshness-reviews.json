@@ -63,10 +63,10 @@
 			"note": "Corrected the CLAUDE.md section name; all linked files and subdirectories resolve and the private-tree exclusion still matches vite.config.js and combine-docs.mjs."
 		},
 		"docs/a2a-agent.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked card url, version 1.5.2 from package.json, build:discovery and validate:a2a-card scripts still exist, 120 per minute limit and A2A_TASK_TTL_SECONDS unchanged."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/a2a-payments.md": {
 			"commit": "4cf6b20f3",
@@ -105,10 +105,10 @@
 			"note": "Chat provider chain (six free lanes, 503 with Retry-After), persona_override owner-only and POST /api/agents claims still match api/chat.js and api/agents.js; drift commits do not change them."
 		},
 		"docs/agent-abilities/chapters/04-the-mind.md": {
-			"commit": "0a10f48c2",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-abilities/chapters/05-the-voice.md": {
 			"commit": "4cf6b20f3",
@@ -321,16 +321,22 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-identities.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "View in 3D now loads model-viewer via the shared loader and shows a retry alert after errors or a 30 second timeout instead of a bare fallback link."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-index.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "healthz change only adds email alert channel info; the agent_index subsystem still comes from api/_lib/ops/index-lag.js as described."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/agent-knowledge.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-mail.md": {
 			"commit": "9c9d80bcc",
@@ -339,10 +345,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/agent-manifest.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "api/agents.js commits (avatar ownership check, bearer spend scope on money meta, learning routes, conversion hook) do not touch the manifest routes or fields the doc describes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-reputation.md": {
 			"commit": "4cf6b20f3",
@@ -693,10 +699,10 @@
 			"note": "Prices, schema and live challenge match; fixed the tier table to the pbr and hd flags and documented that extra.feePayer is dropped when the sponsor is self-pay-only."
 		},
 		"docs/approvals.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Read against the drifted commits and current source, behavior and routes unchanged."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/apps.md": {
 			"commit": "f5343a137",
@@ -1240,10 +1246,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/crews.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Budget 6, 20s presence poll, reserved tags, endpoints and files verified; drift is i18n, an export and an unrelated conversion hook."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/crypto-api.md": {
 			"commit": "9e63a890b",
@@ -1867,10 +1873,10 @@
 			"note": "recovery-inbox response shape (data.items, actionable) and the recovery request verbs and inheritance arm route match api/agents/recovery-inbox.js and recovery.js; agents.js drift is unrelated."
 		},
 		"docs/guards.md": {
-			"commit": "0a10f48c2",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/haunted-graveyard.md": {
 			"commit": "9c9d80bcc",
@@ -2219,10 +2225,10 @@
 			"note": "Drift was the Oracle publish script, forge tier and region detection changes; tool names, pricing and tiers in api/_mcp3d still match the doc."
 		},
 		"docs/mcp-agent.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added a More tool groups section naming the human task, order and DCA, lending, event market, agent screen, integration, account and X posting tools the server now exposes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/mcp-integrations.md": {
 			"commit": "cbf104bcd",
@@ -2543,10 +2549,10 @@
 			"note": "All linked runbooks and scripts resolve and the alert-channel section matches alert-channels.js; added share-link conversion to the forge-funnel row since the funnel report now has a Shares section."
 		},
 		"docs/ops/agent-index.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked sweep constants, breaker, cursor recovery, 30 minute TLS lane park and index-lag exports against current source; connection.js read-coalescing commits do not change any stated behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/avatar-asset-orphans.md": {
 			"commit": "4cf6b20f3",
@@ -3902,6 +3908,12 @@
 			"by": "agent",
 			"note": "/api/dca-strategies is now a facade over the unified DCA order store (api/_lib/dca-unified.js); noted that and the unified /api/agents/:id/orders/dca route."
 		},
+		"docs/swarms.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/syndicates.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -4353,10 +4365,10 @@
 			"note": "Attribute list now includes editor, poster, ar, skill-trust and the renderer webgpu note."
 		},
 		"docs/tutorials/write-a-guard.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Guards schema, audit and prove verdicts and proof file match current data/guards.json and scripts."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ui-juice.md": {
 			"commit": "02616ba92",
@@ -4419,10 +4431,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/06-marketplace-skills.md": {
-			"commit": "a3524e6f6",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/07-crypto-trading-analytics.md": {
 			"commit": "4cf6b20f3",
@@ -4443,10 +4455,10 @@
 			"note": "Drift is route table, vite inputs and unrelated server/agents.js changes; chat suggestReplies is opt-in and x402 pay, shopper and live economy descriptions still match source."
 		},
 		"docs/ux-flows/10-chat-brain-labs.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Only pages.json drift from registering other docs; chat flow claims unchanged and audit-ux-flows passes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/11-account-dashboard.md": {
 			"commit": "9c9d80bcc",

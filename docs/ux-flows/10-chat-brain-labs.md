@@ -7,7 +7,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Conversational AI Chat (3D talking agent) — `/chat`
-- **Source:** `/workspaces/three.ws/chat/` (a standalone Svelte app, separate Vite build). Entry `/workspaces/three.ws/chat/index.html` → `/workspaces/three.ws/chat/src/main.js` → `/workspaces/three.ws/chat/src/App.svelte`. Key modules: `chat/src/providers.js` (LLM providers), `chat/src/convo.js` (streaming completion pipeline), `chat/src/AgentPicker.svelte`, `chat/src/ModelSelector.svelte`, `chat/src/stores.js`, `chat/src/walletAuth.js` (SIWE/SIWS), `chat/src/tools.js`, `chat/src/sync.js`, `chat/src/SkillsMarketplaceModal.svelte`, `chat/src/TxApprovalModal.svelte`.
+- **Source:** `chat/` (a standalone Svelte app, separate Vite build). Entry `chat/index.html` → `chat/src/main.js` → `chat/src/App.svelte`. Key modules: `chat/src/providers.js` (LLM providers), `chat/src/convo.js` (streaming completion pipeline), `chat/src/AgentPicker.svelte`, `chat/src/ModelSelector.svelte`, `chat/src/stores.js`, `chat/src/walletAuth.js` (SIWE/SIWS), `chat/src/tools.js`, `chat/src/sync.js`, `chat/src/SkillsMarketplaceModal.svelte`, `chat/src/TxApprovalModal.svelte`.
 - **Entry point:** `/chat` → `chat/index.html` (`<div id="app">` mounted by `main.js`).
 - **Prerequisites / gates:** None to start chatting: free built-in models stream through the server proxy with no key. Optional gates: user-supplied API key (Anthropic/OpenAI/Groq/Mistral/Ollama/OpenRouter) stored locally for non-built-in models; sign-in only for cross-device sync + on-chain tool calls, either by wallet (SIWE/SIWS via `/api/auth/*`, `chat/src/walletAuth.js`) or by email/password on the platform's own cookie session (`chat/src/passwordAuth.js` POSTs `/api/auth/login` / `/api/auth/register`, with the Terms clickwrap gating the submit); `TxApprovalModal` requires a connected wallet for wallet/pump tool transactions. No $THREE gate. Voice output is opt-in (off by default).
 - **Steps (6):**
@@ -18,7 +18,7 @@ modules. Routes resolved via `vercel.json` rewrites.
   5. `convo.complete()` POSTs to the provider's completion URL (built-in → `/api/chat/proxy`; Anthropic → `/v1/messages`; others → `/v1/chat/completions`) and streams tokens back into the assistant bubble (markdown + KaTeX rendered live).
   6. On reply completion: if an agent is loaded, its `<agent-3d>` avatar plays the talk animation (`agentEl.speak(...)`) and expresses the classified emotion (`agentEl.expressEmotion(...)`); those two calls are animation only and carry no audio. With voice output enabled, browser `speechSynthesis` reads the reply aloud, agent or not. Payoff: a 3D agent that answers in voice with mood animation.
 - **Decision points / branches:** model/provider choice (free built-in vs keyed provider vs OpenRouter "all models" vs local Ollama); text vs voice output (agent-3d speech vs browser speechSynthesis vs silent); persona/agent loaded vs raw model; tool-calling on/off (16 curated tool packs in `tools.js` `curatedToolPacks`, surfaced via `ToolPackModal`: wallet-transactions, x402-pay, tradingview, price-chart-3d, token-price, token-ticker-3d, web-search, date-time, pump-launch, tx-explain, mint-scene-nft, nft-3d-import, forge-text-to-3d, forge-avatar, wallet-balances, token-gate-scene; the built-in wallet/agent/pump/payments tool schemas back them); every generated 3D model card carries "View in AR ↗" (`/ar?src=<glb>`), "Download GLB", and "Viewer ↗" actions; regenerate / edit / branch a message; share conversation (compressed link via `share.js`).
-- **External calls / dependencies:** `/api/chat/models` (free model list, OpenRouter-proxied), `/api/chat/proxy` (built-in completions; every OpenRouter call it makes carries the shared app-attribution headers from `api/_lib/openrouter-attribution.js`; when the shared free OpenRouter quota answers 429 it retries on Vertex Gemini (response header `x-chat-lane: vertex-gemini`, the client's tools and stream format kept) and then on the agent provider chain, and only surfaces the 429 if both fail; the body forwarded upstream is an allowlist of fields), `/api/chat/config`, `/api/mcp` + `/api/pump-fun-mcp` (skills marketplace / pump tools), `/api/agents` + `/api/marketplace/agents` (agent picker), `/api/auth/{me,logout,siwe/nonce,siwe/verify,siws/nonce,siws/verify}` (wallet auth), `/api/auth/{login,register}` (email/password auth), agent-library `index.en-US.json`. Direct provider APIs (api.anthropic.com, api.openai.com, api.groq.com, api.mistral.ai, openrouter.ai, local Ollama) when a user key is set.
+- **External calls / dependencies:** `/api/chat/models` (free model list, OpenRouter-proxied), `/api/chat/proxy` (built-in completions; every OpenRouter call it makes carries the shared app-attribution headers from `api/_lib/openrouter-attribution.js`; when the shared free OpenRouter quota answers 429 it retries on Vertex Gemini (response header `x-chat-lane: vertex-gemini`, the client's tools and stream format kept) and then on the agent provider chain, and only surfaces the 429 if both fail; the body forwarded upstream is an allowlist of fields), `/api/chat/config` (brand config: name, accent, tagline, default model, system prompt; the default model is swapped for a live free one when the stored id has been retired; writes need the admin key, which is stored as a scrypt hash with plaintext rows upgraded on first use, wrong guesses are rate-limited per IP, and `logo_url` must be https), `/api/mcp` + `/api/pump-fun-mcp` (skills marketplace / pump tools), `/api/agents` + `/api/marketplace/agents` (agent picker), `/api/auth/{me,logout,siwe/nonce,siwe/verify,siws/nonce,siws/verify}` (wallet auth), `/api/auth/{login,register}` (email/password auth), agent-library `index.en-US.json`. Direct provider APIs (api.anthropic.com, api.openai.com, api.groq.com, api.mistral.ai, openrouter.ai, local Ollama) when a user key is set.
 - **Success state:** Streamed assistant message rendered; with voice enabled the reply is read aloud once per message (a repeated end-of-stream chunk cannot double-speak it), and a loaded agent mouths along with mood animation; conversation persisted to IndexedDB / optional E2E-encrypted sync.
 - **Empty / error states:** Empty state with brand tagline + suggestion chips when no messages. Provider/network errors surface as inline notices: a request that never left the device is tagged `code: 'network'` in `convo.js` and renders "Could not reach the model. The request never left this device, so nothing was sent…" with a hover-refresh hint, and a stream that dies mid-reply renders "The reply stopped early because the connection dropped…" instead of the transport's own wording; the built-in proxy waits at most 25s for OpenRouter to start answering, rotates keys and models on a timeout, and reports a clean 504 when every route hangs. Abortable generation via `controller`. Missing API key → model marked unavailable in selector. Avatar GLB load failure falls back to default avatar; speech failure degrades silently to text.
 - **Step count:** 6 required (+4 optional)
@@ -27,7 +27,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Agent Profile / Directory — `/agent`
-- **Source:** `/agent` is a **301 redirect to `/agents`** (`vercel.json`). The directory `/agents` → `/workspaces/three.ws/pages/agents/index.html`; a single agent `/agents/:id` → `/workspaces/three.ws/pages/agent-detail.html` → `/workspaces/three.ws/src/agent-detail.js`. Supporting: `src/shared/agent-3d.js` (`seeInWorldHref`, `agentAvatarGlb`), `src/shared/agent-wallet-chip.js`, `src/shared/agent-coin.js`, `src/agent-detail-market.js`. (`src/agent-home.js` is a related presence component used by `/app` + `/app-demo`, not by `/agents/:id`.)
+- **Source:** `/agent` is a **301 redirect to `/agents`** (`vercel.json`). The directory `/agents` → `pages/agents/index.html`; a single agent `/agents/:id` → `pages/agent-detail.html` → `src/agent-detail.js`. Supporting: `src/shared/agent-3d.js` (`seeInWorldHref`, `agentAvatarGlb`), `src/shared/agent-wallet-chip.js`, `src/shared/agent-coin.js`, `src/agent-detail-market.js`. (`src/agent-home.js` is a related presence component used by `/app` + `/app-demo`, not by `/agents/:id`.)
 - **Entry point:** `/agent` (redirect) → `/agents` directory grid → click an agent → `/agents/:id` profile.
 - **Prerequisites / gates:** None to view. Editing (`/agents/:id/edit` → `agent-edit.html`; the older `/agent/:id/…` subroutes still resolve but every link now uses the canonical `/agents/:id/…` form) and owner actions require wallet/owner auth. No $THREE gate to browse.
 - **Steps (4):**
@@ -45,9 +45,9 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Brain — Persona Builder + Multi-LLM Playground — `/brain`
-- **Source:** `/workspaces/three.ws/pages/brain.html` → `/workspaces/three.ws/src/brain.js`.
+- **Source:** `pages/brain.html` → `src/brain.js`.
 - **Entry point:** `/brain` → `brain.html` (H1 "Pick a vibe", sub-copy "One tap gives your agent a personality. No extra steps."; "Build Persona" is a sidebar button), two tabs: Persona + Playground.
-- **Prerequisites / gates:** None to open the playground, but signed-out callers are limited to the free-model set (`ANON_BRAIN_PROVIDERS` in `api/brain/chat.js`: the platform default under the historical key `gpt-oss-120b`, today labelled "Gemma 4 31B", the three NVIDIA Nemotron models, and every open-model roster row marked `free` in `api/_lib/model-roster.js`); every paid first-party model returns `401 "sign in to use this model"`, and anonymous traffic is rate limited. Each message on a free roster model draws one unit from a daily free-tier allowance (`api/_lib/free-tier.js`, stored in `app_settings['free_tier']`, defaults 100 a day signed in and 20 a day anonymous, reset at 00:00 UTC); a spent allowance answers `429 free_tier_exhausted` with `Retry-After`, `retry_after_seconds` and a `choices` list (wait for the reset, top up credits via `/api/credits`, bring your own key via `PATCH /api/user/provider-keys`, or resend the same request with `paid_fallback: true` to bill it to credits for a signed-in caller), and successful turns carry `x-free-tier-remaining`. `GET /api/brain/chat` reports `requiresAuth` per model alongside `available`, so the page suffixes those chips "(sign in)" for a signed-out visitor and answers a click with the notice "<model> needs an account." plus a Sign in link (`/login?redirect=/brain`) instead of failing after Send. Freeform persona extraction (`POST /api/persona/extract`) also requires sign-in (`401 "Sign in to build your persona."`; the Persona tab shows a "Sign in to build your persona" gate that clears once you sign in and return) and is metered at 5 extractions per user per day. Saving a persona as a deployed agent requires sign-in (auth-hint check + `/api/agents` with credentials). No $THREE gate.
+- **Prerequisites / gates:** None to open the playground, but signed-out callers are limited to the free-model set (`ANON_BRAIN_PROVIDERS` in `api/brain/chat.js`: the platform default under the historical key `gpt-oss-120b`, today labelled "Gemma 4 31B", the three NVIDIA Nemotron models, the self-hosted "Phi-4 mini" lane once `PHI_WORKER_URL` is set, and every open-model roster row marked `free` in `api/_lib/model-roster.js`); every paid first-party model returns `401 "sign in to use this model"`, and anonymous traffic is rate limited. Each message on a free roster model draws one unit from a daily free-tier allowance (`api/_lib/free-tier.js`, stored in `app_settings['free_tier']`, defaults 100 a day signed in and 20 a day anonymous, reset at 00:00 UTC); a spent allowance answers `429 free_tier_exhausted` with `Retry-After`, `retry_after_seconds` and a `choices` list (wait for the reset, top up credits via `/api/credits`, bring your own key via `PATCH /api/user/provider-keys`, or resend the same request with `paid_fallback: true` to bill it to credits for a signed-in caller), and successful turns carry `x-free-tier-remaining`. `GET /api/brain/chat` reports `requiresAuth` per model alongside `available`, so the page suffixes those chips "(sign in)" for a signed-out visitor and answers a click with the notice "<model> needs an account." plus a Sign in link (`/login?redirect=/brain`) instead of failing after Send. Freeform persona extraction (`POST /api/persona/extract`) also requires sign-in (`401 "Sign in to build your persona."`; the Persona tab shows a "Sign in to build your persona" gate that clears once you sign in and return) and is metered at 5 extractions per user per day. Saving a persona as a deployed agent requires sign-in (auth-hint check + `/api/agents` with credentials). No $THREE gate.
 - **Steps (6):**
   1. Open `/brain`; Persona tab active, archetype presets rendered.
   2. (optional) Apply an archetype preset or type freeform persona text → `/api/persona/extract` structures it into a persona object (tone, vocabulary, interests, communication_style, dont_say, sample_greeting); the body is validated before the daily limiter is charged, and an empty model reply comes back as a retryable `502` rather than a blank card.
@@ -56,7 +56,7 @@ modules. Routes resolved via `vercel.json` rewrites.
   5. Type a prompt and run; `streamProvider()` POSTs to `/api/brain/chat` per model and streams responses side-by-side, each prefixed with the effective persona system prompt.
   6. (optional) Save the persona as an agent → POST `/api/agents` (or PATCH `/api/agents/:id`) with the built `system_prompt`.
 - **Decision points / branches:** Compare (multi-model fan-out) vs Focus (single model); persona enabled/disabled (`personaEnabled` toggle injects/omits the system prompt); archetype preset vs freeform extraction; model availability (unavailable models disabled in selector); save-as-agent (gated by auth).
-- **External calls / dependencies:** `GET /api/brain/chat` (provider availability), `POST /api/brain/chat` (per-model streaming completions), `/api/persona/extract` (structure persona), `/api/agents` + `/api/agents/:id` (load/save agent). Models span Anthropic (via Google Vertex), OpenAI (via OpenRouter), xAI Grok, DeepSeek, Qwen/DashScope, IBM watsonx, NVIDIA NIM, and Google Vertex Gemini tiers, plus the open-model roster (`api/_lib/model-roster.js`: Meta Llama, DeepSeek, Moonshot Kimi, Mistral, Qwen, Google Gemini), whose rows stream through their own ordered routes (free lanes, then Vertex AI Model Garden) before the free safety net.
+- **External calls / dependencies:** `GET /api/brain/chat` (provider availability), `POST /api/brain/chat` (per-model streaming completions), `/api/persona/extract` (structure persona), `/api/agents` + `/api/agents/:id` (load/save agent). Models span Anthropic (via Google Vertex), OpenAI (via OpenRouter), xAI Grok, DeepSeek, Qwen/DashScope, IBM watsonx, NVIDIA NIM, Google Vertex Gemini tiers, and Microsoft Phi-4 mini (self-hosted on our own GPU, `api/_lib/phi-lane.js`), plus the open-model roster (`api/_lib/model-roster.js`: Meta Llama, DeepSeek, Moonshot Kimi, Mistral, Qwen, Google Gemini), whose rows stream through their own ordered routes (free lanes, then Vertex AI Model Garden) before the free safety net.
 - **Success state:** Multiple model responses stream into the compare grid (or one in focus); persona optionally persisted locally and/or saved as a deployable agent.
 - **Empty / error states:** "Select at least one model" notice; provider-availability fetch failure is non-fatal (all models treated available); upstream stream error surfaces per-model, and when every rung of a model's fallback chain fails the column shows a plain-language verdict (rate limited: try again or pick another model; no working route on this deployment; no longer served upstream; took too long) with the precise upstream reason alongside as `reason`; signed-out use of a paid model errors with a sign-in prompt; a spent free-tier allowance errors with the reset time and a suggestion to sign in or pick a paid model; auth gate shown when saving while signed out; sessions/persona persisted to localStorage.
 - **Step count:** 6 required (+2 optional)
@@ -64,7 +64,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### GLB Playground / Embed Generator — `/playground`
-- **Source:** `/workspaces/three.ws/pages/playground.html` — **self-contained** (inline `<script>` IIFE, no `/src` module). Uses Google `<model-viewer>` (CDN) for rendering.
+- **Source:** `pages/playground.html` - **self-contained** (inline `<script>` IIFE, no `/src` module). Uses Google `<model-viewer>` (CDN) for rendering.
 - **Entry point:** `/playground` → `playground.html` (H1 "Playground"), drag-drop GLB viewer + embed-code generator.
 - **Prerequisites / gates:** None. No auth, no wallet, no $THREE. Files stay client-side.
 - **Steps (5):**
@@ -83,7 +83,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Labs — Feature Gallery — `/labs`
-- **Source:** `/workspaces/three.ws/pages/labs.html` → `/workspaces/three.ws/src/labs.js`. Data: `/features.json` (generated by `scripts/build-page-index.mjs` from `data/pages.json`; `labs.js` flattens its `sections[].pages` and shows only pages flagged `showcase: true`).
+- **Source:** `pages/labs.html` → `src/labs.js`. Data: `/features.json` (generated by `scripts/build-page-index.mjs` from `data/pages.json`; `labs.js` flattens its `sections[].pages` and shows only pages flagged `showcase: true`).
 - **Entry point:** `/labs` → `labs.html`; grid of "gem" cards.
 - **Prerequisites / gates:** None. Pure discovery surface.
 - **Steps (3):**
@@ -99,7 +99,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Launchpad Studio — `/launchpad`
-- **Source:** `/workspaces/three.ws/pages/launchpad.html` → `mountLaunchpadLanding` from `/workspaces/three.ws/src/launchpad/landing.js` (a discovery front door), which lazy-imports `mountLaunchpadStudio` from `/workspaces/three.ws/src/editor/launchpad-studio.js` only when the URL deep-links the editor.
+- **Source:** `pages/launchpad.html` → `mountLaunchpadLanding` from `src/launchpad/landing.js` (a discovery front door), which lazy-imports `mountLaunchpadStudio` from `src/editor/launchpad-studio.js` only when the URL deep-links the editor.
 - **Entry point:** Bare `/launchpad` renders the landing page; a URL carrying `?slug=`, `?template=`, `?wallet=`, `?avatar=`, `?build`, or `?studio` mounts the studio into `#root` (3-pane: sidebar / live-preview stage / config rail).
 - **Prerequisites / gates:** Building/previewing is open, and so is a first publish: anonymous publishing is allowed by design. **Publishing requires a payout wallet address** (throws "Add your payout wallet address." otherwise, validated against the selected chain server-side) and writes via `/api/launchpad/publish`; editing an existing published page (`?slug=`) hydrates via the public `/api/launchpad/get` read, and re-publishing it requires the `ownerSecret` the first publish stored in localStorage or a signed-in session matching the page's owner (anything else answers `409 slug_taken`). A bearer API key may edit a page's copy, scene and skills, but changing its payout wallet or pricing needs the `wallet:write` spend scope (`assertBearerMaySpend`); a session or the owner secret passes. Templates include a Token Launchpad (one-click Pump.fun mint with creator-fee split; generic runtime mint, $THREE-compliant). No $THREE gate to use the editor.
 - **Steps (6):**
@@ -118,7 +118,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Lip-Sync (TTS-driven) — `/lipsync`
-- **Source:** `/workspaces/three.ws/public/demos/lipsync-tts.html` (vercel rewrite target `demos/lipsync-tts.html`; resolves under `public/demos/`). Inline `<script type="module">`; uses Three.js + GLTFLoader (importmap) and the `wawa-lipsync` library for viseme detection.
+- **Source:** `public/demos/lipsync-tts.html` (vercel rewrite target `demos/lipsync-tts.html`; resolves under `public/demos/`). Inline `<script type="module">`; uses Three.js + GLTFLoader (importmap) and the `wawa-lipsync` library for viseme detection.
 - **Entry point:** `/lipsync` → `lipsync-tts.html`; 3D avatar viewer (left) + text/voice controls (right).
 - **Prerequisites / gates:** None client-side (no auth, wallet, mic, or $THREE). Requires WebGL; TTS is served by `/api/tts/speak`, which tries the free NVIDIA NIM Magpie lane first and falls back to OpenAI.
 - **Steps (6):**
@@ -137,7 +137,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Lip-Sync (Microphone-driven) — `/lipsync/mic`
-- **Source:** `/workspaces/three.ws/public/demos/lipsync-mic.html` → imports `/workspaces/three.ws/src/lip-sync-analyser.js` (`LipSyncAnalyser`). Three.js + GLTFLoader (importmap).
+- **Source:** `public/demos/lipsync-mic.html` → imports `src/lip-sync-analyser.js` (`LipSyncAnalyser`). Three.js + GLTFLoader (importmap).
 - **Entry point:** `/lipsync/mic` → `lipsync-mic.html`; avatar viewer + mic controls, meter bars, viseme readout.
 - **Prerequisites / gates:** **Microphone permission** (getUserMedia) and a secure HTTPS context. No auth, wallet, or $THREE. Audio never leaves the browser.
 - **Steps (6):**
@@ -156,9 +156,9 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Club — 3D Pole-Stage Venue (x402) — `/club`
-- **Source:** `/workspaces/three.ws/pages/club.html` → scripts: `/x402.js` (wallet/payment modal), `/workspaces/three.ws/src/club-entrance.js` (walk-in alley scene), `/workspaces/three.ws/src/club-gate.js` (cover-charge bouncer), `/workspaces/three.ws/src/club.js` (main pole stage). Supporting modules in `src/`: `club-venue.js`, `club-audio.js`, `club-camera.js`, `club-crowd.js`, `club-queue.js`, `club-bouncer.js`, `club-floor-crowd.js` (the crowd standing around the stages), `club-money.js` (the bills on each stage), `club-tip-hud.js` (the in-room tip picker), `club-perf.js`, `club-sequence.js`, `animation-manager.js`.
+- **Source:** `pages/club.html` → scripts: `/x402.js` (wallet/payment modal), `src/club-entrance.js` (walk-in alley scene), `src/club-gate.js` (cover-charge bouncer), `src/club.js` (main pole stage). Supporting modules in `src/`: `club-venue.js`, `club-audio.js`, `club-camera.js`, `club-crowd.js`, `club-queue.js`, `club-bouncer.js`, `club-floor-crowd.js` (the crowd standing around the stages), `club-money.js` (the bills on each stage), `club-tip-hud.js` (the in-room tip picker), `club-perf.js`, `club-sequence.js`, `animation-manager.js`.
 - **Entry point:** `/club` → `club.html`; entrance scene + door gate + pole stage boot in parallel behind a loading screen.
-- **Entrances:** the same page is served at more than one path, and the path picks the walk-in (`src/club-variant.js`). `/club` opens on the neon alley; `/stripclub` opens on a brick back alley (a CC BY 4.0 Sketchfab model by anthonydpc, credited on screen while it is visible and in `public/club/venue/LICENSES.md`). The cover charge, the pass, the gallery and clubhouse that follow, and the pole stage are shared, so a cover paid at one door is good at the other. An "Entrance" switcher under the agent picker links between them. If an entrance's own alley model cannot be loaded, the walk-in opens on the neon alley instead of failing.
+- **Entrances:** `src/club-variant.js` picks the walk-in from the URL path. There is one entrance now: `/club` opens on the neon alley, then the gallery, then the procedural club floor (CC0, `scripts/build-club-venue.mjs`). The older `/stripclub` link still routes to the same page (`vercel.json`) and resolves to the neon alley, so shared links keep working; its brick back-alley model and the clubhouse model were removed on 2026-11-26 because their licences did not allow commercial use. Where a venue model's licence requires attribution (the CC BY alley and gallery), the credit is shown on screen while it is visible (`setVenueCredit` in `src/club-entrance.js`) and listed in `public/club/venue/LICENSES.md`. The "Entrance" switcher under the agent picker renders from `listClubEntrances()`, so it lists whatever entrances exist. If a venue's model cannot be loaded, the walk-in falls back to the next venue instead of failing.
 - **Prerequisites / gates:** **x402 wallet payment**: a cover charge settled on-chain via `/api/x402/club-cover`; wallet (Phantom / EVM) connected through `x402.js`. The one door's 402 quotes both USDC and $THREE on Solana (while `X402_ACCEPT_THREE_SOLANA` is on, the default), so the checkout shows a token chooser with each token's real price and either token issues the same pass. Paying in $THREE is optional, not a gate. WebGL required.
 - **Steps (7):**
   1. Open `/club`; loading screen with real GLB byte-count progress; avatar picker populates (bundled + gallery avatars via `/api/avatars/` and `/api/explore`).
@@ -178,7 +178,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Feature Landing — Play — `/features/play`
-- **Source:** `/workspaces/three.ws/pages/features/play.html` (static marketing). Shared loaders: `public/nav.js`, `public/footer.js`; inline FAQ-accordion script.
+- **Source:** `pages/features/play.html` (static marketing). Shared loaders: `public/nav.js`, `public/footer.js`; inline FAQ-accordion script.
 - **Entry point:** `/features/play` → `features/play.html`.
 - **Prerequisites / gates:** None — explicitly "No wallet needed to explore".
 - **Steps (2):**
@@ -193,7 +193,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Feature Landing — AR — `/features/ar`
-- **Source:** `/workspaces/three.ws/pages/features/ar.html` (static marketing with an embedded `<model-viewer>` AR preview). Shared `nav.js`/`footer.js`; model-viewer via Google CDN; inline FAQ script.
+- **Source:** `pages/features/ar.html` (static marketing with an embedded `<model-viewer>` AR preview). Shared `nav.js`/`footer.js`; model-viewer via Google CDN; inline FAQ script.
 - **Entry point:** `/features/ar` → `features/ar.html`.
 - **Prerequisites / gates:** None to view. The embedded model-viewer offers WebXR / Scene Viewer / Quick Look AR (uses device camera if the user taps the AR button).
 - **Steps (3):**
@@ -209,7 +209,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Feature Landing — Walk — `/features/walk`
-- **Source:** `/workspaces/three.ws/pages/features/walk.html` (static marketing with `<model-viewer>` auto-rotate preview). Shared `nav.js`/`footer.js`; model-viewer CDN; inline FAQ script.
+- **Source:** `pages/features/walk.html` (static marketing with `<model-viewer>` auto-rotate preview). Shared `nav.js`/`footer.js`; model-viewer CDN; inline FAQ script.
 - **Entry point:** `/features/walk` → `features/walk.html`.
 - **Prerequisites / gates:** None.
 - **Steps (2):**
@@ -224,7 +224,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Feature Landing — Deploy — `/features/deploy`
-- **Source:** `/workspaces/three.ws/pages/features/deploy.html` (static marketing; no 3D viewer). Shared `nav.js`/`footer.js`; inline FAQ + static deploy-chain visualization.
+- **Source:** `pages/features/deploy.html` (static marketing; no 3D viewer). Shared `nav.js`/`footer.js`; inline FAQ + static deploy-chain visualization.
 - **Entry point:** `/features/deploy` → `features/deploy.html`.
 - **Prerequisites / gates:** Landing is public. The actual deploy action (on the destination `/deploy` page) requires a Solana wallet to sign the on-chain transaction — the page describes "the UI previews the transaction and metadata before you sign".
 - **Steps (2):**

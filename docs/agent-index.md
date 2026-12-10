@@ -128,11 +128,15 @@ rather than a green dot, on [/status](https://three.ws/status) and
 
 The monitor reports both legs. Read them differently:
 
-- **Solana** is per-agent, so the honest measure is the **median cursor age**
-  plus the **full sweep cycle**: agents divided by the per-tick batch, times the
-  cron period. A queue drained oldest-first sits at half its cycle time, so a
-  growing directory raises the floor until someone changes the batch. The cycle
-  is published for exactly that reason.
+- **Solana** is per-agent and scheduled: active agents are re-read every 20
+  minutes and dormant ones every 240 (see the dormancy schedule in
+  [ops/agent-index.md](ops/agent-index.md)), so a multi-hour median cursor age
+  is healthy by design. The honest measure is **`overdueMin`**: how many minutes
+  the most overdue agent is past its own due time, scored `degraded` at 60 and
+  `down` at 240. It counts only agents the sweep can still reach, so a cursor
+  whose agent was deactivated or deleted cannot hold the leg down. The median
+  cursor age and the **full sweep cycle** (agents divided by the per-tick batch,
+  times the cron period) stay in the detail line as context.
 - **EVM** is per-chain block ranges, so cursor age is the wrong measure on its
   own: it proves the cron ran, not that the index caught up. A chain producing
   blocks faster than the crawl consumes them keeps a fresh cursor forever while
@@ -163,17 +167,22 @@ as fresh. That shape (every cursor current, zero events) is what a crashing
 crawler looks like from the outside, and it is invisible to any check that only
 asks whether the job ran.
 
-Cursor age is blind to a second shape, because the Solana sweep stamps its
-`last_indexed_at` on the failure path too (deliberately, so one unreadable
-account cannot hold the oldest-first queue head forever). A wedged agent then
-looks exactly as fresh as a healthy one. So the monitor also scores the **share
-of Solana cursors carrying an error**: 5% reads as `degraded`, 25% as `down`
-(`SOLANA_ERROR_RATE_DEGRADED` and `SOLANA_ERROR_RATE_DOWN`). A provider
-brownout must not read as hundreds of broken agents, so the sweep carries a
-breaker: after `SOLANA_SWEEP_RPC_BREAKER` (5) consecutive RPC-fabric failures it
-stops dispatching for the tick and leaves the rest of the batch untouched at the
-head of the oldest-first queue for the next one. Any success resets the count,
-and errors that are about the agent itself never count toward it.
+Schedule lag is blind to a second shape, because the Solana sweep stamps its
+`last_indexed_at` when an agent-specific read fails (deliberately, so one
+unreadable account cannot hold the head of the due queue forever). A wedged agent
+then looks exactly as fresh as a healthy one. So the monitor also scores the
+**share of Solana cursors carrying an error**: 5% reads as `degraded`, 25% as
+`down` (`SOLANA_ERROR_RATE_DEGRADED` and `SOLANA_ERROR_RATE_DOWN`). A provider
+failure says nothing about the agent, so a transient RPC error (429, transport,
+TLS, exhausted lanes) leaves the cursor unstamped: the agent stays due and is
+never marked as erroring because a lane was down. To keep a provider brownout
+from costing a request per agent, the sweep carries a breaker: after
+`SOLANA_SWEEP_RPC_BREAKER` (5) consecutive RPC-fabric failures it stops
+dispatching for the tick, and the undispatched agents keep their old cursors for
+the next one. The batch is dispatched in random order, so a run of accounts
+whose reads always time out cannot sit at the head and trip the breaker before a
+healthy agent is read. Any success resets the count, and errors that are about
+the agent itself never count toward it.
 
 The failure those thresholds were built for is the retention wall. Each leg
 resumes from the last signature or block it recorded; when the RPC answering the

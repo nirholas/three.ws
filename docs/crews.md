@@ -34,6 +34,12 @@ A crew's colour is derived from its tag (an FNV-1a hash to a hue), so the same
 crew looks the same in the room, the directory, and the share card without
 anyone uploading art or storing a palette.
 
+Leaving and removing members ask first in a styled confirm dialog (not the
+browser's native prompt). Removing a member is a plain confirm; leaving as the
+last member disbands the crew, so that one is a press-and-hold confirm
+(`src/shared/confirm-action.js`), and an owner who leaves is told ownership
+passes to the longest-standing member.
+
 ### Rendering budget
 
 Browsers cap live WebGL contexts at roughly 16, and a large crew asking for one

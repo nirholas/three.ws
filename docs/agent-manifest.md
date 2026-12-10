@@ -668,11 +668,16 @@ three.ws signs and pins an agent's manifest automatically on every persona save.
   "signedAt": "2026-08-11T12:00:00.000Z",
   "digest": "3f9c...",
   "algorithm": "ed25519",
-  "signature": "5Kd..."
+  "signature": "5Kd...",
+  "pq": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:4e1c...", "sig": "Zm9v..." }
 }
 ```
 
+`pq` is the post-quantum co-signature and is present when the platform has a PQ key installed (`PQ_ATTEST_SEED`). It is not part of the digest, so adding it never changes what the ed25519 signature attests to, and an envelope signed before co-signing existed can be backfilled without changing its digest or signature.
+
 The signature covers a canonical statement built from `manifest`, `issuer`, and `signedAt` — not the file as written — so key order, whitespace, and any field added after signing cannot change the result. The full byte-level definition is in the [Agent Manifest Spec](../specs/AGENT_MANIFEST.md#signed-envelope-v03).
+
+The co-signature is an ML-DSA-87 (FIPS 204) signature over the exact bytes the ed25519 signature covers, bound to the purpose `agent-manifest` and to the ed25519 issuer, so it cannot be lifted onto another document or another signer. The construction (`three.ws/pq-cosign/v1`) is in `src/shared/pq-cosign.js`. It keeps the manifest unforgeable as long as either ed25519 or ML-DSA-87 holds. The envelope carries only a key id (`kid`); verifiers resolve it against the pinned public keys in `data/pq-attest-keys.json`, also served at `/.well-known/three-ws-pq-keys`. See [Post-quantum](post-quantum.md).
 
 ### Endpoints
 
@@ -690,6 +695,8 @@ curl -s "https://three.ws/api/manifest-verify?cid=<cid>"
 curl -s -X POST https://three.ws/api/agents/<agent-id>/manifest/publish \
   -H "Authorization: Bearer $THREEWS_TOKEN"
 ```
+
+The `/api/manifest-verify` response includes a `pq` object (`present`, `verified`, `reason`, `kid`) beside `signature_valid`.
 
 `/api/manifest-verify` also accepts `?agent=<uuid>` (verify whatever that agent has pinned) and `?digest=<sha256>` (verify a specific publish).
 
@@ -709,10 +716,11 @@ signed at     2026-08-11T12:00:00.000Z
 digest        3f9c...
 prompt        412 chars, sha256 9ab1...
 prompt hash   matches
+post-quantum  ML-DSA-87 co-signature valid (mldsa87:4e1c...)
 result        VERIFIED (ok)
 ```
 
-Add `--issuer <base58>` to require a specific signing identity, `--json` for machine-readable output, or `--file ./envelope.json` to check a local copy. Exit code is 0 when verified, 1 when verification fails, 2 when the document could not be fetched.
+Add `--issuer <base58>` to require a specific signing identity, `--require-pq` to fail unless the envelope carries a valid ML-DSA-87 co-signature, `--json` for machine-readable output, or `--file ./envelope.json` to check a local copy. Exit code is 0 when verified, 1 when verification fails, 2 when the document could not be fetched.
 
 The script queries `ipfs.io`, `dweb.link`, `w3s.link`, and `gateway.pinata.cloud` at the same time and uses whichever answers first, which is safe precisely because the gateway only supplies bytes: the signature check that follows is what establishes trust. The `source` line names the gateway that served your copy. For a manifest published in the last few hours, expect that to be the pinning provider's gateway. A new CID takes minutes to hours to propagate across the DHT, and until it does the other gateways answer 504 for a document that is genuinely pinned.
 
@@ -726,7 +734,7 @@ const { valid, reason, issuer } = verifyAgentManifest(envelope);
 // valid: true, reason: 'ok', issuer: '6Yb...'
 ```
 
-Pass `{ issuer }` as the second argument to reject anything not signed by the identity you expect. A valid signature from an unknown key proves only that *someone* signed the document.
+Pass `{ issuer }` as the second argument to reject anything not signed by the identity you expect, and `{ pq: { keys, require: true } }` (keys from `data/pq-attest-keys.json`) to also demand the ML-DSA-87 co-signature. A co-signature that is present but invalid, malformed, or under an unknown key always fails verification; a missing one fails only when `require` is set, which is the defence against a downgrade. A valid signature from an unknown key proves only that *someone* signed the document.
 
 ### Drift: is the live agent still what you verified?
 
@@ -763,6 +771,8 @@ A pinned manifest describes one moment. `/api/manifest-verify` rebuilds the mani
 | Variable | Purpose |
 |----------|---------|
 | `ATTEST_AGENT_SECRET_KEY` | The ed25519 signing identity. Without it manifests are not signed and the publish reports `signer_unavailable`. |
+| `PQ_ATTEST_SEED` | 32-byte ML-DSA-87 seed (base64url), independent of every classical key. Without it manifests ship ed25519-only and verification reports `no co-signature`. |
+| `PQ_COSIGN_REQUIRED` | `1` makes the server-side verifiers (`/api/manifest-verify`) reject an envelope with no co-signature. Leave unset until every stored envelope is backfilled. |
 | `PINATA_JWT` | Preferred IPFS pinning provider. |
 | `WEB3_STORAGE_TOKEN` | Fallback pinning provider, used when `PINATA_JWT` is absent. |
 

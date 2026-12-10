@@ -3,8 +3,9 @@
 three.ws is an [A2A](https://a2a-protocol.org/) agent. Any A2A client can read
 its Agent Card, see the skills, and call them over JSON-RPC: generate a 3D model
 from text, validate and inspect a glTF/GLB file, search the public avatar
-gallery, and read the paid service catalog. The free skills need no account,
-no key and no extension.
+gallery, and read the paid service catalog. The validator, gallery search and
+catalog skills need no account, no key and no extension. Generating a 3D model
+is free but needs a free three.ws account: send an API key.
 
 > Source: the endpoint [`api/agents/a2a-paid.js`](../api/agents/a2a-paid.js),
 > the dispatcher [`api/_lib/a2a/service.js`](../api/_lib/a2a/service.js), the
@@ -54,7 +55,7 @@ optional extension fails locally.
 
 | Skill id | What it does | Cost |
 |---|---|---|
-| `generate-3d-model` | Text (3 to 1000 characters) to a textured GLB. The task starts `working` and completes with the GLB, a viewer link and an AR link; poll it with `GetTask`. Optional `tier`: `draft`, `standard` (default) or `high`. | Free, rate-limited per caller |
+| `generate-3d-model` | Text (3 to 1000 characters) to a textured GLB. The task starts `working` and completes with the GLB, a viewer link and an AR link; poll it with `GetTask`. Optional `tier`: `draft`, `standard` (default) or `high`. | Free with a three.ws API key (Bearer or `X-API-Key`), rate-limited per caller. The model is made under the key's account. An anonymous call is answered with a `rejected` task that says where to create a key, before any quota or GPU spend |
 | `validate-model` | Fetches a public glTF/GLB URL, runs the Khronos glTF-Validator, and returns the error, warning, info and hint counts, structural stats and optimization advice. | Free |
 | `search-avatars` | Keyword or tag search over the public avatar gallery. Up to 10 results anonymously, 50 with a bearer key. | Free |
 | `x402-service-catalog` | The live paid service catalog by category, with the discovery document URL. | Free |
@@ -113,13 +114,18 @@ server; knowing it is the capability to read that task.
 
 ## Auth
 
-Anonymous calls work. `Authorization: Bearer <three.ws API key or session
+Anonymous calls work for every skill except `generate-3d-model`, which needs a
+key. `Authorization: Bearer <three.ws API key or session
 token>` is optional, as is the same key in an `X-API-Key` header (what Copilot
 Studio and Foundry send for an API key connection) or an OAuth 2.0 access token
 from `https://three.ws/oauth/authorize` and `/api/oauth/token`. Every caller gets 120 requests per minute; an anonymous
 caller is counted per IP, a keyed caller per account, so a key moves you off a
 shared IP's bucket and raises the avatar search cap from 10 to 50. Generation
-has its own tighter per-caller bucket on top. An invalid, expired or revoked key
+has its own tighter per-caller bucket on top. The verified key is forwarded to
+the forge (as a Bearer header, whichever header carried it) so the model lands in
+the caller's own account, and the call also carries the caller's region as a
+signed relay so the forge's region-based licence gate decides the engine for the
+caller's territory rather than for the server's. An invalid, expired or revoked key
 is rejected with HTTP 401 and `WWW-Authenticate: Bearer error="invalid_token"`
 instead of being silently treated as anonymous; if the key cannot be checked
 right now the answer is HTTP 503 with `Retry-After: 5`.
@@ -158,9 +164,10 @@ curl -s https://three.ws/api/agents/a2a-paid -H 'content-type: application/json'
 curl -s https://three.ws/api/agents/a2a-paid -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":3,"method":"tasks/get","params":{"id":"<task id from the send>"}}'
 
-# 1.0: generate, then poll until TASK_STATE_COMPLETED
+# 1.0: generate (needs an API key), then poll until TASK_STATE_COMPLETED
 curl -s https://three.ws/api/agents/a2a-paid \
   -H 'content-type: application/json' -H 'A2A-Version: 1.0' \
+  -H "Authorization: Bearer $THREEWS_API_KEY" \
   -d '{"jsonrpc":"2.0","id":4,"method":"SendMessage","params":{"message":{"messageId":"m4","role":"ROLE_USER","parts":[{"text":"Generate a 3D model of a small ceramic robot figurine"}]}}}'
 ```
 

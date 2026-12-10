@@ -37,6 +37,13 @@ it goes out, instead of an amount and recipient, and the inbox renders the
 thread as it will appear on X. Approving releases the post to the queue's
 schedule; see [Approving from the inbox](./x-content-pipeline.md#approving-from-the-inbox).
 
+A digital twin raises one too: a setpoint change on a live plant tag
+(`POST /api/twin/:id/write`, or the MCP tool `twin_propose_setpoint`) parks a
+`twin_write` request (venue `twin_write`, "Plant setpoint changes", never
+auto-approvable). It moves no funds but can move a valve, so every one is
+answered by hand, and nothing reaches the plant until you approve. See
+[Industrial twin](./industrial-twin.md).
+
 Each request stores:
 
 - the **payload**: the exact action the executor will run, nothing more;
@@ -346,7 +353,7 @@ The default is that every gated action asks you. An auto-approve rule is an
 explicit exception you create:
 
 - **venues**: which kinds of action it covers. `jupiter` (token swaps) and
-  `wallet_transfer` (transfers). A rule for swaps never covers transfers. Payout wallet changes are also gated by an approval but can never be auto-approved: the request shows the old and new address, and the new wallet takes effect 24 hours after approval.
+  `wallet_transfer` (transfers). A rule for swaps never covers transfers. Payout wallet changes and plant setpoint changes are also gated by an approval but can never be auto-approved: the request shows the old and new address, and the new wallet takes effect 24 hours after approval.
 - **max_usd**: the largest single action it covers, capped at $1,000 per
   action. Anything larger always asks.
 - **agent_id** (optional): limit it to one agent. **team_id** (optional):
