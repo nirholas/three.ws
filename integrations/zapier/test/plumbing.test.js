@@ -52,7 +52,7 @@ describe('request plumbing', () => {
 		assert.deepEqual(list(' a, b ,,c'), ['a', 'b', 'c']);
 		assert.deepEqual(list(['x ', ' y']), ['x', 'y']);
 		assert.equal(viewerUrl(null), null);
-		assert.equal(viewerUrl('https://cdn.three.ws/a b.glb'), 'https://three.ws/viewer?src=https%3A%2F%2Fcdn.three.ws%2Fa%20b.glb');
+		assert.equal(viewerUrl('https://three.ws/cdn/a b.glb'), 'https://three.ws/viewer?src=https%3A%2F%2Fthree.ws%2Fcdn%2Fa%20b.glb');
 	});
 });
 
