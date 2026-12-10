@@ -333,6 +333,43 @@ remaining literals stayed dark, which is worse than either theme. Importing the
 sheet is also how these pages get the platform floors (focus ring, disabled
 affordance, reduced motion) for the first time.
 
+## 3D: the same idea for a WebGL scene
+
+A scene cannot read a CSS custom property per frame, so the values a 3D surface
+chooses have their own named vocabulary in
+[src/render/standards.js](src/render/standards.js). The full standard, with the
+reasoning behind each rung, the viewport states and the migration table, is
+[docs/3d-standards.md](docs/3d-standards.md).
+
+| Vocabulary | Rungs | Replaces |
+|------------|-------|----------|
+| `STAGE` | `black` · `deep` · `base` · `lift` · `glow` (the hex mirror of `--stage-*`) | a hand-typed near-black `setClearColor` or `scene.background` |
+| `EXPOSURE` | `neutral` 1.0 · `stage` 1.1 · `world` 1.15 | a literal `toneMappingExposure` |
+| `LENS` | `tele` 28 · `portrait` 35 · `standard` 45 · `wide` 55 · `immersive` 75 | a literal `PerspectiveCamera` field of view |
+| `PIXEL_RATIO` | `high` 2 · `medium` 1.5 · `low` 1, through `cappedPixelRatio()` | `setPixelRatio(devicePixelRatio)` with no cap, or none at all |
+| `ORBIT` | `dampingFactor` 0.08 · `autoRotateSpeed` 0.5 | a literal damping factor |
+
+Three rules sit beside the values:
+
+- **Every renderer comes from `createRenderer()`**
+  ([src/webgl-support.js](src/webgl-support.js)). A device without WebGL gets a
+  designed panel painted from the stage and on-scrim tokens, never a blank page.
+- **Idle motion asks first.** The reduced-motion floor zeroes CSS transitions but
+  cannot reach a render loop, so a turntable, a camera drift or an attract loop is
+  gated on `idleMotionAllowed()` or bound with `bindAutoRotate()`.
+- **Chrome over a canvas uses the scrim family** (`--scrim*`, `--on-scrim*`). The
+  stage does not flip with the theme, so ink that flips would go dark on dark.
+
+**Enforced by `npm run audit:3d`**
+([scripts/audit-3d-drift.mjs](scripts/audit-3d-drift.mjs), part of
+`npm run gate`). It counts unguarded renderers, uncapped pixel ratios, literal
+exposures, lenses, stage colours and damping factors, and turntables that ignore
+reduced motion, in every script under `src/`, the inline scripts of `pages/` and
+the static scripts under `public/`. Each rule is ratcheted on its own and may
+only go down. A deliberate off-ladder value (a daylit world graded darker, a
+night sky that is blue on purpose) stays, with a `// 3d-ok: <reason>` note on
+the line. Lock in an improvement with `node scripts/audit-3d-drift.mjs --update`.
+
 ## Brand themes
 
 A surface needing a distinct brand accent (e.g. IBM Carbon blue at `/ibm/*`)

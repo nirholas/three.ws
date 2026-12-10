@@ -6681,6 +6681,13 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/docs/3d-standards",
+					"title": "Docs · 3D standards",
+					"description": "The design standard for every WebGL view on three.ws: named stage colours, exposure, lens, pixel ratio and orbit feel, the guarded renderer factory, what a viewport shows when WebGL is unavailable or the context is lost, the reduced-motion rule for idle motion, and the audit that holds it.",
+					"priority": 0.6,
+					"changefreq": "monthly"
+				},
+				{
 					"path": "/docs/liquid-glass",
 					"title": "Docs · Liquid glass, the visual direction",
 					"description": "The design brief for the liquid-glass look on three.ws grids and panels: real refraction instead of blur, the squircle and material recipe, the two lanes (CSS glass for chrome, three.js transmission for tiles), the open-source references, and the performance and accessibility budget.",
@@ -7864,13 +7871,6 @@
 					"added": "2026-11-04"
 				},
 				{
-					"path": "/docs/mcp-integrations",
-					"title": "Docs · MCP integrations",
-					"description": "How an agent connects third-party MCP servers: the catalog, OAuth and token sign-in, tool tiers and acknowledgements, custom-server review, the HTTP API, the three-ws mcp install CLI, and how to add a server to the catalog.",
-					"priority": 0.6,
-					"changefreq": "monthly",
-					"added": "2026-11-04"
-				{
 					"path": "/docs/public-data-tools",
 					"title": "Docs · Public data tools",
 					"description": "Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.",
@@ -7878,6 +7878,13 @@
 					"changefreq": "monthly",
 					"added": "2026-12-10"
 				},
+				{
+					"path": "/docs/mcp-integrations",
+					"title": "Docs · MCP integrations",
+					"description": "How an agent connects third-party MCP servers: the catalog, OAuth and token sign-in, tool tiers and acknowledgements, custom-server review, the HTTP API, the three-ws mcp install CLI, and how to add a server to the catalog.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-11-04"
 				},
 				{
 					"path": "/docs/agent-knowledge",

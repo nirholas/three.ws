@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T07:15:15.195Z",
+	"generated_at": "2026-12-10T09:27:22.123Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -10140,6 +10140,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/3d-standards",
+					"title": "Docs · 3D standards",
+					"description": "The design standard for every WebGL view on three.ws: named stage colours, exposure, lens, pixel ratio and orbit feel, the guarded renderer factory, what a viewport shows when WebGL is unavailable or the context is lost, the reduced-motion rule for idle motion, and the audit that holds it.",
+					"added": null,
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
 					"path": "/docs/liquid-glass",
 					"title": "Docs · Liquid glass, the visual direction",
 					"description": "The design brief for the liquid-glass look on three.ws grids and panels: real refraction instead of blur, the squircle and material recipe, the two lanes (CSS glass for chrome, three.js transmission for tiles), the open-source references, and the performance and accessibility budget.",
@@ -12057,6 +12069,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/public-data-tools",
+					"title": "Docs · Public data tools",
+					"description": "Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.",
+					"added": "2026-12-10",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
 					"job": null
 				},
 				{

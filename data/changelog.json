@@ -30,6 +30,13 @@
 		},
 		{
 			"date": "2026-12-10",
+			"title": "Every 3D view on three.ws now behaves like one product",
+			"summary": "The 3D side of the site now has the same kind of design standard the flat interface has. Every 3D view starts through one guarded path, so a phone or browser that cannot run WebGL shows a clear, designed message where the model would be instead of a blank page. Twelve pages that used to sit on a loading spinner forever on those devices, among them the city, the XR view and the trading theater, now say what is missing, and the galaxy hands you its agents as a list. Dragging a model coasts to rest the same way in every viewer. Models that turn on their own stay still when your system is set to reduce motion. The lip-sync demos render at full sharpness on high-density screens. The standard is written down for anyone building on the viewer.",
+			"tags": ["improvement", "docs"],
+			"link": "/docs/3d-standards"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "three.ws for Zapier: 3D models and agents in your Zaps",
 			"summary": "three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.",
 			"tags": ["feature"],

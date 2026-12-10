@@ -114,6 +114,13 @@ Buttons (`--btn-*`), cards (`--card-*`), badges/pills (`--badge-*`), modals
 derived from the primitives above. Downstream components consume **only** these
 component tokens — never reach past them to a raw rgba/hex.
 
+## 3D
+
+A WebGL scene cannot read a CSS custom property per frame, so its values (stage
+colour, exposure, lens, pixel ratio, orbit feel) have their own named vocabulary
+in [`src/render/standards.js`](../src/render/standards.js). The standard is
+[3D standards](./3d-standards.md).
+
 ---
 
 _Maintained as part of the B-series UI uniformity work. Add new rungs/tokens

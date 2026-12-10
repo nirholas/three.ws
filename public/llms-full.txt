@@ -5107,6 +5107,12 @@ URL: https://three.ws/docs/DESIGN-TOKENS
 
 The canonical design vocabulary every three.ws surface builds from: colour, spacing, type scale, radii, and motion primitives, with the source-of-truth stylesheet each token lives in and how component tokens layer on top.
 
+### Docs · 3D standards
+
+URL: https://three.ws/docs/3d-standards
+
+The design standard for every WebGL view on three.ws: named stage colours, exposure, lens, pixel ratio and orbit feel, the guarded renderer factory, what a viewport shows when WebGL is unavailable or the context is lost, the reduced-motion rule for idle motion, and the audit that holds it.
+
 ### Docs · Liquid glass, the visual direction
 
 URL: https://three.ws/docs/liquid-glass
@@ -6072,6 +6078,12 @@ Connect your agent to third-party MCP servers: a vetted catalog of 80+ servers (
 URL: https://three.ws/docs/tool-gateway
 
 Metered web search, page fetch, document parsing, speech and image tools on one credit balance: prices, the REST and MCP contracts, refunds, idempotency and the SSRF guard.
+
+### Docs · Public data tools
+
+URL: https://three.ws/docs/public-data-tools
+
+Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.
 
 ### Docs · MCP integrations
 

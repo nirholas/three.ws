@@ -43,6 +43,15 @@ We are not consumers extracting value from open source, we are participants grow
 - **Microinteractions signal quality.** Hover states, active states, focus rings, subtle animations on state change. These are not polish, they are the product.
 - **Consistent spacing and typography.** Use the existing design tokens / CSS variables. If none exist, establish them and use them everywhere.
 
+### 3D standards
+The flat UI has tokens; a WebGL scene has `src/render/standards.js`. Full standard: `docs/3d-standards.md`. Before building or touching a 3D surface:
+- **Build the renderer with `createRenderer()`** from `src/webgl-support.js`, never `new WebGLRenderer()`. Pass `{ fallback: canvas }` when the canvas is the main thing on screen, add `dismiss: loadingEl` when the stage has a loading overlay (so the panel is not left under a spinner), and pass no fallback when the surface already has its own no-WebGL view.
+- **Pick one of the two looks.** `applyStudioLook()` (`src/render/`) for one model on the stage; `applyCinematicDefaults()` (`src/shared/cinematic-render.js`) for a world. Do not assemble a third by hand.
+- **Name the values.** `STAGE.*` for the backdrop, `EXPOSURE.*`, `LENS.*` for the field of view, `cappedPixelRatio()` for sharpness, `ORBIT.dampingFactor` for the drag feel.
+- **Idle motion asks first.** A turntable, a camera drift or an attract loop is gated on `idleMotionAllowed()` or bound with `bindAutoRotate()`. Motion the visitor caused, or that is the content, does not ask.
+- **Design the viewport states:** loading, empty, WebGL unavailable, context lost (`createRenderLoop` or `handleContextLoss`), load error. Chrome over the canvas uses the `--scrim*` / `--on-scrim*` tokens.
+- **A deliberate off-ladder value stays, with `// 3d-ok: <reason>` on the line.** `npm run audit:3d` counts everything else and the count may only go down; after an improvement run `node scripts/audit-3d-drift.mjs --update`.
+
 ### Innovation standard
 - **Don't just implement the feature. Improve the platform.** If you're adding a list view and notice the existing list views lack sorting, add sorting to yours and note the gap. Think about what features *should* exist adjacent to what you're building.
 - **Cross-pollinate.** When building feature A, consider: does this data/capability unlock something in feature B? Wire the connection. The best platforms feel like everything is linked.

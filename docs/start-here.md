@@ -246,6 +246,7 @@ Deeper references that don't fit a track above but answer real questions:
 - [Agent Spotlight](./spotlight.md): the community showcase at [/spotlight](https://three.ws/spotlight), what an entry stores versus what it reads live off the agent, the trending decay formula, and the full showcase API
 - [How three.ws is served to search engines](./seo.md): the four server-side render paths behind a JavaScript site, the two contracts that keep a page and its sitemap entry agreeing, and how to audit the live origin
 - [Design tokens](./DESIGN-TOKENS.md): the canonical design vocabulary (colors, spacing, type, motion) every surface builds from
+- [3D standards](./3d-standards.md): the same vocabulary for a WebGL scene: stage, exposure, lens, pixel ratio and orbit feel by name, the guarded renderer factory, what a viewport shows when WebGL is unavailable or the context is lost, the reduced-motion rule for idle motion, and the `npm run audit:3d` ratchet that holds it
 - [NVIDIA models on three.ws](./nvidia-models.md): the free hosted inference layer model by model, one key behind text-to-3D, chat, vision, embeddings, safety, and speech
 - [Run an inference node](./inference-node-operator.md): join the supply side of the open inference network with your own hardware, from clone to a signed, verified result, on CPU or an NVIDIA GPU
 - [three.ws on Solana Seeker](./seeker-app.md): the Android app for Seeker and Saga, and what it adds on top of the website (Seed Vault sign-in, share-sheet capture, offline shell, Seeker verification)

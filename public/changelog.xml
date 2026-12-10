@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Public data tools</title>
+			<link>https://three.ws/docs/public-data-tools</link>
+			<guid isPermaLink="false">2026-12-10:Docs · Public data tools</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.</description>
+		</item>
+		<item>
 			<title>Docs · three.ws for Zapier</title>
 			<link>https://three.ws/docs/zapier</link>
 			<guid isPermaLink="false">2026-12-10:Docs · three.ws for Zapier</guid>
@@ -31,6 +39,38 @@
 			<description>Listing a creator's AgenC tasks on mainnet took 17 to 60 seconds, because each rate-limited RPC provider was retried inside the Solana client for about 7.5 seconds before the read moved on. The bridge behind @three-ws/agenc now moves to the next provider after the first rate-limit answer, so the same read finishes in about two seconds. @three-ws/solana-agent's createAgenCClient gained a connectionConfig option for the same purpose.</description>
 		</item>
 		<item>
+			<title>Agents can now look things up at 19 public sources, free</title>
+			<link>https://three.ws/docs/public-data-tools</link>
+			<guid isPermaLink="false">2026-12-10:Agents can now look things up at 19 public sources, free</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Every three.ws agent can now check facts at the source instead of guessing. Ask about a GitHub repository, an npm or Python package, a Docker image, a security advisory or CVE, a domain's DNS, a Wikipedia topic, a medical paper on PubMed, an FDA drug label, a NASA photo, a country statistic from the World Bank, the US national debt, an exchange rate, or an app on the App Store, and the agent reads the answer from the organisation that publishes it. All 19 lookups are free and need no key. They are also on the three.ws MCP server, where any client can call them without an account. Nine more keyless servers joined the integrations catalog as well, including the official documentation servers from the Solana Foundation, OpenAI, Anthropic, xAI and LangChain.</description>
+		</item>
+		<item>
+			<title>Avatars from a text prompt reach the self-hosted 3D engines again</title>
+			<link>https://three.ws/create/prompt</link>
+			<guid isPermaLink="false">2026-12-10:Avatars from a text prompt reach the self-hosted 3D engines again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Describing an avatar in words on the create page was failing for most people. The request was only being offered to one outside image-to-3D lane, because the platform's own 3D engines were wrongly skipped whenever the separate face-scan pipeline was offline. Each engine is now used whenever it is itself reachable, so a text avatar goes to the self-hosted engine first and falls back from there. Photo avatars are unchanged and still wait for the face-scan pipeline.</description>
+		</item>
+		<item>
+			<title>Cookie banner buttons are easier to tap on a phone</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:Cookie banner buttons are easier to tap on a phone</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Accept, Reject and Customize on the cookie banner were 40 pixels tall, a little under the 44 pixel size that phone guidelines ask for. They are now 44 pixels, so the first tap on a small screen lands where you meant it to.</description>
+		</item>
+		<item>
+			<title>Every 3D view on three.ws now behaves like one product</title>
+			<link>https://three.ws/docs/3d-standards</link>
+			<guid isPermaLink="false">2026-12-10:Every 3D view on three.ws now behaves like one product</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The 3D side of the site now has the same kind of design standard the flat interface has. Every 3D view starts through one guarded path, so a phone or browser that cannot run WebGL shows a clear, designed message where the model would be instead of a blank page. Twelve pages that used to sit on a loading spinner forever on those devices, among them the city, the XR view and the trading theater, now say what is missing, and the galaxy hands you its agents as a list. Dragging a model coasts to rest the same way in every viewer. Models that turn on their own stay still when your system is set to reduce motion. The lip-sync demos render at full sharpness on high-density screens. The standard is written down for anyone building on the viewer.</description>
+		</item>
+		<item>
 			<title>Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map</guid>
@@ -53,6 +93,14 @@
 			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.</description>
+		</item>
+		<item>
+			<title>Socket and Asana connect again from the integrations catalog</title>
+			<link>https://three.ws/mcp-integrations</link>
+			<guid isPermaLink="false">2026-12-10:Socket and Asana connect again from the integrations catalog</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Two servers in the MCP integrations catalog had changed on the vendor's side and no longer connected. Socket's package-safety server now asks you to sign in with your Socket account, so the catalog offers that sign-in instead of a one-click connect that failed. Asana retired its old address, so the catalog now points at Asana's current server, which becomes connectable once three.ws holds an Asana app. Both entries pass the live check that every catalog server is vetted with.</description>
 		</item>
 		<item>
 			<title>The AgenC client works from any website and reports task states correctly</title>

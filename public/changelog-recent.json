@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-10T07:15:15.273Z",
+	"generated_at": "2026-12-10T09:27:22.206Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5097,
+	"total": 5103,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "Docs · Public data tools",
+			"summary": "Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.",
+			"link": "/docs/public-data-tools",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "launch",
@@ -43,6 +53,47 @@
 		{
 			"date": "2026-12-10",
 			"type": "update",
+			"title": "Agents can now look things up at 19 public sources, free",
+			"summary": "Every three.ws agent can now check facts at the source instead of guessing. Ask about a GitHub repository, an npm or Python package, a Docker image, a security advisory or CVE, a domain's DNS, a Wikipedia topic, a medical paper on PubMed, an FDA drug label, a NASA photo, a country statistic from the World Bank, the US national debt, an exchange rate, or an app on the App Store, and the agent reads the answer from the organisation that publishes it. All 19 lookups are free and need no key. They are also on the three.ws MCP server, where any client can call them without an account. Nine more keyless servers joined the integrations catalog as well, including the official documentation servers from the Solana Foundation, OpenAI, Anthropic, xAI and LangChain.",
+			"link": "/docs/public-data-tools",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Avatars from a text prompt reach the self-hosted 3D engines again",
+			"summary": "Describing an avatar in words on the create page was failing for most people. The request was only being offered to one outside image-to-3D lane, because the platform's own 3D engines were wrongly skipped whenever the separate face-scan pipeline was offline. Each engine is now used whenever it is itself reachable, so a text avatar goes to the self-hosted engine first and falls back from there. Photo avatars are unchanged and still wait for the face-scan pipeline.",
+			"link": "/create/prompt",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Cookie banner buttons are easier to tap on a phone",
+			"summary": "Accept, Reject and Customize on the cookie banner were 40 pixels tall, a little under the 44 pixel size that phone guidelines ask for. They are now 44 pixels, so the first tap on a small screen lands where you meant it to.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Every 3D view on three.ws now behaves like one product",
+			"summary": "The 3D side of the site now has the same kind of design standard the flat interface has. Every 3D view starts through one guarded path, so a phone or browser that cannot run WebGL shows a clear, designed message where the model would be instead of a blank page. Twelve pages that used to sit on a loading spinner forever on those devices, among them the city, the XR view and the trading theater, now say what is missing, and the galaxy hands you its agents as a list. Dragging a model coasts to rest the same way in every viewer. Models that turn on their own stay still when your system is set to reduce motion. The lip-sync demos render at full sharpness on high-density screens. The standard is written down for anyone building on the viewer.",
+			"link": "/docs/3d-standards",
+			"tags": [
+				"improvement",
+				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
 			"title": "Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map",
 			"summary": "All published packages and SDKs now declare Node ^22.20.0 or >=24.5.0, the releases whose bundled OpenSSL 3.5 offers the hybrid X25519MLKEM768 key exchange (ML-KEM-768, FIPS 203); Node 18 and 20 are end of life and cannot negotiate it. Each standalone mirror repository now carries a SECURITY.md with a Cryptography and post-quantum readiness section generated from a scan of its own code: transport, wallet keys, signatures it issues or only verifies, post-quantum algorithms already in use, and the NIST IR 8547 and CNSA 2.0 dates that apply. The pq-scan source scanner also recognises signatures made through tweetnacl and @noble/curves, viem subpath imports, Python EVM and Solana libraries, and BIP-39 wallet seeds.",
 			"link": null,
@@ -68,6 +119,16 @@
 			"title": "Older AgenC devnet tasks answer not found instead of a server error",
 			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
 			"link": "/docs/agenc",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Socket and Asana connect again from the integrations catalog",
+			"summary": "Two servers in the MCP integrations catalog had changed on the vendor's side and no longer connected. Socket's package-safety server now asks you to sign in with your Socket account, so the catalog offers that sign-in instead of a one-click connect that failed. Asana retired its old address, so the catalog now points at Asana's current server, which becomes connectable once three.ws holds an Asana app. Both entries pass the live check that every catalog server is vetted with.",
+			"link": "/mcp-integrations",
 			"tags": [
 				"fix"
 			]
@@ -1499,73 +1560,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Texture edits are checked before you get them, and tell you how long they take",
-			"summary": "A retexture or Magic Brush edit is no longer handed over on the worker's word. The finished model is compared with yours first: the mesh, UVs and skeleton must be unchanged and the texture must be the size you asked for. A result that fails is not used, you are told why, and your model stays as it was so you can try again. Before you start, Magic Brush and the texture tools for AI assistants now say how long recent edits on this server took, start-ups included, or say plainly that none has been timed yet. AI assistants polling a texture job also no longer depend on the 3D reconstruction worker being up.",
-			"link": "/docs/mcp-3d-studio",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "The 3D generation API is documented to the field and harder to misuse",
-			"summary": "POST /api/3d/generate now takes an Idempotency-Key header: send the same key again, even at the same moment, and you get the first job back instead of a second generation. Every failure answers JSON with a stable error code and a plain sentence, never a stack trace or an upstream detail, and every 429 carries a Retry-After header that matches retry_after in the body. Unknown fields, wrong types, oversized prompts and malformed JSON each get a 400 that names the field. Polling now tells queued from running, reports elapsed and remaining seconds when known, and answers 404 for a job id that is unknown or not yours. Browser calls from any site work, and no credentials are ever exposed to other origins. The OpenAPI document now describes the poll (GET), every error code and every header, and a test keeps it in step with the code. The same pass fixed /api/v1/ai/text-to-3d (its quota is per account, not per IP, and its busy answer now says when to retry), gave /api/v1/ai/image a Retry-After on every 429, and stopped the paid forge from echoing payment network errors to buyers.",
-			"link": "/docs/3d-api",
-			"tags": [
-				"fix",
-				"docs",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "The Splat Viewer shows download progress, refuses scenes too big for your device, works without WebGL2, and can be steered from the keyboard",
-			"summary": "Loading a splat scene by link now shows the megabytes received against the file's size with a progress bar. A scene too big for your device to decode is refused before it downloads, with its size stated and a Load it anyway button, so a phone no longer crashes the tab on a huge capture. Browsers without WebGL2 get a still preview of the scene, a note on how to turn 3D on, and the download, instead of being told the file is broken. The scene can be orbited with the arrow keys, panned with Shift and the arrows, zoomed with plus and minus and reset with R, and a controls button lists them. Downloads are named and typed for their real format. Generating a splat from a photo now quotes an honest wait (about five minutes when the GPU is starting, under a minute when warm), says plainly when the GPU is down without using up your hourly allowance, links you to sign in when you are signed out, and checks the finished file is a real splat before showing it.",
-			"link": "/splat",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "The TRELLIS NIM demo says plainly what it needs, and handles a busy NIM",
-			"summary": "The two pages that demo a self-hosted Microsoft TRELLIS NIM are now one: /nim-forge takes you to /forge-nim. When no NIM is connected, the page says so, explains what it shows once one is, and points you to the Forge to make a model now. When a NIM is connected and busy, the page says how long to wait and holds the retry button until then, instead of letting you hammer it. The wait shows a real timer with no invented progress steps, the high quality option now names the 50 steps it really runs, and a result that is not a real 3D model is caught before it reaches the viewer. No answer from the demo reveals where the NIM runs or the key it uses.",
-			"link": "/forge-nim",
-			"tags": [
-				"fix",
-				"security"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "View in your room now works from a scanned QR code on Android, stands the model on the floor on iPhone, and explains itself when AR cannot open",
-			"summary": "Scanning a Forge QR code on an Android phone used to land on a blank stop, because Chrome blocks opening the AR viewer straight from a link; it now opens a page with a Place in your space button that starts AR in one tap, using the Google app so phones without AR still get a 3D view. Android is always handed the full model file rather than the compressed preview copy its viewer cannot read. On iPhone the model now stands on the floor instead of sinking halfway into it, and a model saved in the wrong units is brought to a believable size; the page says how big it will appear before you open the camera. The page shows real download progress, and gives clear next steps inside Instagram, TikTok and other in-app browsers, on iPhones older than iOS 12, on phones without AR support, for files over the 15 MB Android limit, and when AR fails to start. The Forge AR panel points every QR code and link at this page and no longer offers a code for an edited copy that only exists in your browser tab.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Workbench batches run one at a time, show every item, and pick up where you left off",
-			"summary": "A Forge batch of up to 8 ideas now goes to the GPU one item at a time, so it never crowds anyone else off the shared GPU, and it stops at your generation allowance instead of spending past it. The Workbench Batch drawer checks every line before anything starts (empty, too short, too long, duplicate, past the 8th, or refused by the content check) and points at the line to fix. While it runs, each item shows its own state, including a countdown when a busy provider asks it to wait, with Cancel for items not started and Retry for one that failed. Finished models collect in one place with Open, GLB and a Download all zip. Close the page and come back within 24 hours: the drawer picks the batch up again.",
-			"link": "/workbench",
-			"tags": [
-				"improvement",
-				"fix"
 			]
 		}
 	]
