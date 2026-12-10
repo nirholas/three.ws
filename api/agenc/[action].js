@@ -123,7 +123,15 @@ export function taskStateLabel(state) {
 // the wrapper then answered an opaque 500 for what is really "no such task on
 // this cluster": the single most likely thing a visitor gets wrong, reported as
 // though the platform were broken. Classify it and reuse the handler's own 404.
+//
+// An account in an OLDER layout fails one step later: the discriminator matches,
+// then the decoder reads past the end of the shorter buffer and Node throws
+// ERR_OUT_OF_RANGE. The 2026-08-06 devnet tasks the platform's own feed lists
+// (written by AgenC program GN69CoBM..., before the IDL moved) are exactly that,
+// and each answered a 500. It is just as deterministic: no task this program
+// can read lives there.
 function isWrongAccount(err) {
+	if (err?.code === 'ERR_OUT_OF_RANGE') return true;
 	return /invalid account discriminator|account does not exist|could not find account|failed to deserialize/i.test(
 		String(err?.message || err),
 	);
@@ -131,7 +139,7 @@ function isWrongAccount(err) {
 
 // Read an AgenC account, turning "that address holds no such account" into null
 // so callers render the honest 404 instead of a server error.
-async function readAccount(read) {
+export async function readAccount(read) {
 	try {
 		return await read();
 	} catch (err) {

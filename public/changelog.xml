@@ -39,6 +39,14 @@
 			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
 		</item>
 		<item>
+			<title>Older AgenC devnet tasks answer not found instead of a server error</title>
+			<link>https://three.ws/docs/agenc</link>
+			<guid isPermaLink="false">2026-12-10:Older AgenC devnet tasks answer not found instead of a server error</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.</description>
+		</item>
+		<item>
 			<title>The AgenC client works from any website and reports task states correctly</title>
 			<link>https://three.ws/docs/agenc</link>
 			<guid isPermaLink="false">2026-12-10:The AgenC client works from any website and reports task states correctly</guid>

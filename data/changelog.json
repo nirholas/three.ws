@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Older AgenC devnet tasks answer not found instead of a server error",
+			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
+			"tags": ["fix"],
+			"link": "/docs/agenc"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The AgenC MCP tools find tasks and agents by id again",
 			"summary": "agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.",
 			"tags": ["fix"],
