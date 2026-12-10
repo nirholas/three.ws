@@ -1100,6 +1100,10 @@
 					"path": "mcp-tools"
 				},
 				{
+					"label": "Public data tools",
+					"path": "public-data-tools"
+				},
+				{
 					"label": "CLI (npx three-ws)",
 					"path": "cli"
 				},

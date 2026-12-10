@@ -39,6 +39,7 @@ import { toolDefs as tokenDueDiligenceDefs } from './tools/token-due-diligence.j
 import { toolDefs as docsDefs } from './tools/docs.js';
 import { toolDefs as expandDefs } from './tools/expand.js';
 import { toolDefs as gatewayDefs } from './tools/gateway.js';
+import { toolDefs as publicDataDefs } from './tools/public-data.js';
 
 const baseDefs = [
 	...libraryDefs,
@@ -77,6 +78,7 @@ const baseDefs = [
 	...docsDefs,
 	...expandDefs,
 	...gatewayDefs,
+	...publicDataDefs,
 ];
 
 // Free, public entry point — listed first so discovery clients see it up top.

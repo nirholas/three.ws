@@ -4,7 +4,11 @@
 // Every tool here is READ-ONLY and runs entirely server-side over surfaces the
 // platform already operates: CoinGecko through the cached geckoFetch lane,
 // public Solana RPC through the failover connection, the trade firewall, the
-// smart-money index, and SNS resolution. Nothing signs, sends, or mutates;
+// smart-money index, and SNS resolution. The keyless public-data family
+// (api/_lib/public-data: GitHub, npm, PyPI, Hugging Face, Docker Hub, Stack
+// Overflow, Hacker News, OSV.dev, the NVD, DNS, Wikipedia, PubMed, the FDA,
+// NASA, the World Bank, the US Treasury, ECB exchange rates and the App Store)
+// is spread in at the end of the registry. Nothing signs, sends, or mutates;
 // fund-moving actions live client-side behind the wallet-approval modal and
 // the /api/agent/guard preflight, and are deliberately NOT represented here.
 //
@@ -18,6 +22,7 @@ import { assessTradeSafety } from './trade-firewall.js';
 import { getSmartMoneyForMint } from './smart-money.js';
 import { resolveSnsName } from '../../src/solana/sns.js';
 import { fetchUpstreamJson } from './upstream-fetch.js';
+import { publicDataAgentTools } from './public-data/index.js';
 
 const LAMPORTS_PER_SOL = 1_000_000_000;
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -195,6 +200,10 @@ export const AGENT_TOOLS = {
 			return { name, address: address || null, resolved: Boolean(address) };
 		},
 	},
+
+	// Free public APIs from large organisations, no key needed. Defined once in
+	// api/_lib/public-data and also served on the hosted MCP server.
+	...publicDataAgentTools(),
 };
 
 /** OpenAI function-calling schema array for the whole registry. */

@@ -1071,6 +1071,10 @@ export const limits = {
 		getLimiter('memory:rank:user', { limit: 120, window: '1 m', local: true }).limit(userId),
 	mcpUser: (userId) => getLimiter('mcp:user', { limit: 1200, window: '1 m', local: true }).limit(userId),
 	mcpIp: (ip) => getLimiter('mcp:ip', { limit: 600, window: '1 m', local: true }).limit(ip),
+	// The keyless public-data tools (api/_lib/public-data) spend nothing of ours,
+	// but every source is a free public API that throttles by our egress address.
+	// One caller gets a minute budget so a loop cannot exhaust it for everyone.
+	publicData: (key) => getLimiter('public-data', { limit: 60, window: '1 m', local: true }).limit(key),
 	// Generic per-IP bucket for authenticated app endpoints (agent screen feed,
 	// task queue, etc.). Callers pass an override to size the bucket to their
 	// traffic shape — a screenshot push stream needs hundreds/min, a roster poll

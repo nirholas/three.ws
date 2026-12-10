@@ -7870,6 +7870,14 @@
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-04"
+				{
+					"path": "/docs/public-data-tools",
+					"title": "Docs · Public data tools",
+					"description": "Nineteen free, keyless lookups every three.ws agent can call and any MCP client can use without an account: GitHub, npm, PyPI, Docker Hub, Hugging Face, CVE records, package vulnerabilities, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, exchange rates and the App Store.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-10"
+				},
 				},
 				{
 					"path": "/docs/agent-knowledge",

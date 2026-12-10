@@ -129,7 +129,12 @@ on the platform instead of a single model call. Per message it can:
 - run the **trade-firewall safety verdict** on a mint (rug/honeypot checks with a simulated
   buy+sell round trip),
 - check **smart-money activity** on a mint,
-- resolve **.sol names**.
+- resolve **.sol names**,
+- look things up at **19 free public sources**: GitHub, npm, PyPI, Docker Hub, Hugging Face,
+  Stack Overflow, Hacker News, package vulnerabilities (Google OSV.dev), CVE records (NIST),
+  DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US
+  national debt, exchange rates and the App Store. The full list, with what each returns, is
+  in [Public data tools](./public-data-tools.md).
 
 Every tool is read-only and every planned call is preflighted through the GuardChain in
 headless mode before it executes; a blacklisted call is fed back to the model as a blocked
@@ -138,7 +143,9 @@ swaps, or signs, and the wallet tools stay client-side behind the approval modal
 that throws ends the agent's turn, so the keyless upstreams behind these tools are called
 through the shared retrying fetch (`api/_lib/upstream-fetch.js`); web search in particular
 retries once and then returns an empty result with an `unavailable` note the model can
-narrate around, rather than costing the whole answer.
+narrate around, rather than costing the whole answer. The public-data tools never throw at
+all: bad arguments come back as `{ error }` and a source that is down as `{ unavailable }`,
+so the model can correct itself or say which source did not answer.
 
 For developers the endpoint speaks the **OpenAI chat-completions wire format** in both
 directions, so any OpenAI-compatible client can point at it:

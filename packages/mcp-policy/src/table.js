@@ -77,6 +77,27 @@ export const POLICY = {
 		crypto_data: r('intelligence'),
 		search_docs: r('utility'),
 		expand: r('utility'),
+		// Keyless public-data lookups (api/_lib/public-data): each reads a third
+		// party's free public API. Read tier, no account, nothing about the caller.
+		github_repo: r('utility'),
+		github_search: r('utility'),
+		npm_package: r('utility'),
+		pypi_package: r('utility'),
+		huggingface_models: r('utility'),
+		docker_image: r('utility'),
+		stack_overflow_search: r('utility'),
+		hacker_news: r('utility'),
+		package_vulnerabilities: r('utility'),
+		cve_lookup: r('utility'),
+		dns_lookup: r('utility'),
+		wikipedia: r('utility'),
+		pubmed_search: r('utility'),
+		drug_label: r('utility'),
+		nasa_images: r('utility'),
+		world_bank_indicator: r('utility'),
+		us_national_debt: r('utility'),
+		fx_rates: r('utility'),
+		app_store_search: r('utility'),
 		// Tool gateway (api/_mcp/tools/gateway.js). Each call spends a few cents of
 		// account credits (the price is in the description) and is refunded when it
 		// fails, so they are write tier; none moves funds out of the account.

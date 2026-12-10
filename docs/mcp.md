@@ -10,7 +10,7 @@ This document covers the MCP server's tools, authentication, client configuratio
 
 ## One endpoint for every tool
 
-`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->442<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->371<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
+`https://three.ws/mcp` is the default install target: one Streamable HTTP server, one sign-in, <!-- mcp-count:unified.tools -->461<!-- /mcp-count --> tools in <!-- mcp-count:unified.groups -->22<!-- /mcp-count --> groups. It merges the main, 3D, studio, agent, bazaar, partner and launch servers. A key or session lists the read and write tiers of every group by default (<!-- mcp-count:unified.defaultTools -->390<!-- /mcp-count --> tools); financial tiers are opt-in. The route behind it is `/api/mcp/all`, and the seven per-server endpoints below keep working unchanged.
 
 For a stdio client, `npx -y @three-ws/mcp` proxies to the same endpoint using `THREE_WS_API_KEY` ([packages/mcp](../packages/mcp)). The live tool and group list is on [/mcp-tools](/mcp-tools).
 
@@ -756,6 +756,21 @@ Search the three.ws documentation for the section that answers a question. Free,
 Returns `query`, `count` and `results[]`, each with `title` (page and heading), `url` (opens the docs reader at that heading), `snippet` (the start of the matching section) and `doc` (the page slug). A query that matches nothing returns `count: 0` and a text hint, not an error.
 
 It is the same index, tokenizer and ranking as the search field on the docs site and the Cmd-K palette: [`scripts/build-docs-search-index.mjs`](../scripts/build-docs-search-index.mjs) builds the index from `docs/`, [`public/docs-search.js`](../public/docs-search.js) ranks it, and [`api/_lib/docs-search.js`](../api/_lib/docs-search.js) loads it on the server. The server reads `dist/docs-search-index.json`, then `public/docs-search-index.json`, and if neither exists it builds the index in memory from `docs/` on first use.
+
+---
+
+### Public data lookups: `github_repo`, `npm_package`, `cve_lookup`, `wikipedia` and 15 more
+
+Nineteen read-only lookups against public sources that need no key: GitHub, npm, PyPI, Docker Hub, Hugging Face, Stack Overflow, Hacker News, Google OSV.dev, the NIST vulnerability database, DNS, Wikipedia, PubMed, the FDA, NASA, the World Bank, the US Treasury, the European Central Bank and the App Store. Free, no account or payment, on this server and on the unified endpoint.
+
+```bash
+curl -s https://three.ws/api/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"package_vulnerabilities","arguments":{"name":"django","ecosystem":"pypi","version":"5.2.0"}}}'
+```
+
+A lookup that finds nothing returns `found: false` (or an empty `results` list) as a normal result. Bad arguments return `isError: true` with `error: "invalid_arguments"`, a source that did not answer returns `error: "upstream_unavailable"`, and a caller past 60 calls a minute gets `error: "rate_limited"` with `retryAfterSeconds`. Every tool, what it returns, and how to add one: [Public data tools](./public-data-tools.md).
 
 ---
 

@@ -1396,6 +1396,38 @@
 				"removed": 0,
 				"total": 846
 			}
+		},
+		{
+			"date": "2026-12-10",
+			"added": {
+				"mcp": [
+					"app_store_search",
+					"cve_lookup",
+					"dns_lookup",
+					"docker_image",
+					"drug_label",
+					"fx_rates",
+					"github_repo",
+					"github_search",
+					"hacker_news",
+					"huggingface_models",
+					"nasa_images",
+					"npm_package",
+					"package_vulnerabilities",
+					"pubmed_search",
+					"pypi_package",
+					"stack_overflow_search",
+					"us_national_debt",
+					"wikipedia",
+					"world_bank_indicator"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 19,
+				"removed": 0,
+				"total": 865
+			}
 		}
 	]
 }

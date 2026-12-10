@@ -21,7 +21,8 @@ const guardChain = new GuardChain({ defiGuard: new TradeGuard() });
 
 export const AGENT_SYSTEM_NOTE = [
 	'You have server-side tools: live token prices and trends, web search, Solana balances, a rug/honeypot safety verdict, smart-money activity, and .sol name resolution.',
-	'Use them instead of guessing; never invent prices, balances, or safety verdicts. If a tool returns no data, say so plainly.',
+	'You also have free lookups against public sources: GitHub repositories, npm, PyPI and Docker Hub packages, Hugging Face models, Stack Overflow, Hacker News, package vulnerabilities and CVE records, DNS, Wikipedia, PubMed, FDA drug labels, NASA images, World Bank statistics, the US national debt, currency exchange rates, and the App Store.',
+	'Use them instead of guessing; never invent prices, balances, safety verdicts, version numbers, or statistics. If a tool returns no data, or reports that its source is unavailable, say so plainly.',
 	'You cannot move funds: no tool here transfers, swaps, or signs anything.',
 ].join(' ');
 

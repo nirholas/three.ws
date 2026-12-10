@@ -18,6 +18,7 @@ const POLICY_SERVER = 'three.ws';
 const CATALOG_BY_NAME = new Map(TOOL_CATALOG.map((t) => [t.name, t]));
 import { handleResourceMethod, RESOURCE_CAPABILITIES } from './resources.js';
 import { handlePromptMethod, PROMPT_CAPABILITIES } from './prompts.js';
+import { PUBLIC_DATA_TOOL_NAMES } from '../_lib/public-data/index.js';
 
 // Tools any caller may invoke with no OAuth token and no x402 payment.
 //
@@ -51,6 +52,11 @@ const PUBLIC_TOOLS = new Set([
 	'launch_lanes',
 	// Documentation search reads published docs and nothing about the caller.
 	'search_docs',
+	// The keyless public-data family (GitHub, npm, the NVD, Wikipedia, the World
+	// Bank and the rest): each reads a third party's free public API and nothing
+	// about the caller. A per-caller minute limit protects the shared upstream
+	// quotas (api/_mcp/tools/public-data.js).
+	...PUBLIC_DATA_TOOL_NAMES,
 	// expand takes a signed, account-bound handle. It is listed here only so a
 	// signed-in caller's bare request is not sent through the payment challenge;
 	// an anonymous call gets a designed sign-in message, never data.

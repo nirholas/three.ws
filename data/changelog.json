@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Agents can now look things up at 19 public sources, free",
+			"summary": "Every three.ws agent can now check facts at the source instead of guessing. Ask about a GitHub repository, an npm or Python package, a Docker image, a security advisory or CVE, a domain's DNS, a Wikipedia topic, a medical paper on PubMed, an FDA drug label, a NASA photo, a country statistic from the World Bank, the US national debt, an exchange rate, or an app on the App Store, and the agent reads the answer from the organisation that publishes it. All 19 lookups are free and need no key. They are also on the three.ws MCP server, where any client can call them without an account. Nine more keyless servers joined the integrations catalog as well, including the official documentation servers from the Solana Foundation, OpenAI, Anthropic, xAI and LangChain.",
+			"tags": ["feature"],
+			"link": "/docs/public-data-tools"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Avatars from a text prompt reach the self-hosted 3D engines again",
 			"summary": "Describing an avatar in words on the create page was failing for most people. The request was only being offered to one outside image-to-3D lane, because the platform's own 3D engines were wrongly skipped whenever the separate face-scan pipeline was offline. Each engine is now used whenever it is itself reachable, so a text avatar goes to the self-hosted engine first and falls back from there. Photo avatars are unchanged and still wait for the face-scan pipeline.",
 			"tags": ["fix"],
