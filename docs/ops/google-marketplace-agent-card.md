@@ -16,7 +16,7 @@ is; the Marketplace copy is derived from it by
 | | Public card | Marketplace card |
 |---|---|---|
 | File | `public/.well-known/agent-card.json` | `dist/marketplace/agent-card.json` (built, not committed) |
-| Endpoint, protocol versions, interfaces, security, modes, version | same | same |
+| Endpoint, protocol versions, interfaces, security, modes, version | same | same (both advertise streaming over `message/stream` and `tasks/resubscribe`, and the apiKey, bearer and OAuth2 security schemes) |
 | Name and description | platform wording | enterprise wording about the 3D skills |
 | Skills | every routed skill | `generate-3d-model`, `validate-model`, `search-avatars` (the registry entries marked `marketplace`) |
 | Extensions | the a2a-x402 payment extension, optional | none for payment; one optional listing extension `https://three.ws/a2a/extensions/marketplace-listing/v1` |
@@ -113,4 +113,10 @@ curl -s https://three.ws/api/agents/a2a-paid -H 'content-type: application/json'
 ```
 
 Generation counts come from the production database (`forge_creations`):
-started and completed since launch, and completed in the last 30 days.
+started and completed since launch, and completed in the last 30 days. Count
+people's jobs only: since 2026-12-02 `/api/platform/stats` leaves out
+platform-operated agents and wallets, and the same rule applies to any figure
+that goes on a listing form (platform background jobs such as showcase seeds
+are not people's generations). Note that `generate-3d-model` needs a free
+three.ws account or API key, so do not describe it on the forms as
+no-account.

@@ -2,13 +2,15 @@
 
 Every Forge model that appears on a public page (gallery, feeds, search, sitemaps, `/m/:id` indexing) passes a screen first. The screen gates LISTING only. What a person asks for or generates is never refused here (owner directive 2026-08-07); a model stays viewable by its maker and shareable by link whatever the verdict.
 
-Code: `api/_lib/content-safety.js` (verdicts), `content-safety-store.js` (state changes and the publish gate), `content-safety-sweep.js` (recurring work), `api/cron/content-safety-sweep.js` (cron, every 5 minutes), `scripts/forge-safety.mjs` (the review CLI, `npm run forge:safety`). Schema: `api/_lib/migrations/20261120140000_content_safety.sql`.
+Code: `api/_lib/content-safety.js` (verdicts), `content-safety-store.js` (state changes and the publish gate), `content-safety-sweep.js` (recurring work), `api/cron/content-safety-sweep.js` (cron, every 5 minutes, 300 second budget wired into `wrapCron`, one of the essential crons that run under the default cron profile), `scripts/forge-safety.mjs` (the review CLI, `npm run forge:safety`). Schema: `api/_lib/migrations/20261120140000_content_safety.sql`.
 
 ## How it decides
 
 Two signals run on the model: NemoGuard on the prompt text, and the platform vision chain on the preview render, which must answer a strict five-key boolean rubric (`sexual_explicit`, `sexual_minors`, `graphic_violence`, `hate_symbols`, `self_harm`). A reply missing any key fails that lane.
 
-The verdict is `clear`, `blocked` or `undecided`. This gate fails closed: `undecided` (outage, timeout, unparseable reply, missing key) is never treated as clear. This is the opposite of `publish-safety.js`, which fails open on purpose.
+The same rubric also screens images that only exist as bytes: `screenImageData` in `api/_lib/content-safety.js` takes the renders a browser makes for a rigged scan, and `api/_lib/splat-avatar-store.js` uses it for the consented `splat_avatar` upload (anything not cleanly screened stays private, a `sexual_minors` hit pages as `CSAM screen hit on a scanned splat avatar`).
+
+The verdict is `clear`, `blocked` or `undecided`. This gate fails closed: `undecided` (outage, timeout, unparseable reply, missing key, or every vision model refusing the image, which `describeImage` raises as a 422 `image_rejected`) is never treated as clear. This is the opposite of `publish-safety.js`, which fails open on purpose.
 
 ## States (`forge_creations.safety_status`)
 
@@ -81,7 +83,7 @@ No new env vars. The text signal uses the existing publish-safety config (`NVIDI
 
 ## Rollout
 
-Apply migration `20261120140000` before the new code serves traffic. Read `npm run db:status` first; `npm run db:migrate` applies immediately. The new cron needs a Cloud Scheduler sync after deploy (`scripts/create-gcp-scheduler.mjs`).
+Apply migration `20261120140000` before the new code serves traffic. Read `npm run db:status` first; `npm run db:migrate` applies immediately. The cron needs no Cloud Scheduler sync: the single `three-ws-scheduler-tick` job reads `vercel.json` every minute and fires it, and `content-safety-sweep` is in `ESSENTIAL_CRONS` (`api/_lib/cron-profile.js`), so it runs under the default essentials profile.
 
 ## Tests
 

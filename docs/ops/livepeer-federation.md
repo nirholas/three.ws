@@ -20,15 +20,21 @@ routes exactly that class:
 - `api/_providers/livepeer.js`: the adapter. Accepts the same
   `(prompt, { aspectRatio, seed })` envelope as the platform's own image lanes
   and returns the same `{ imageUrl, model, lane }` envelope, with `imageUrl`
-  persisted to R2 exactly like the NIM FLUX and Vertex lanes. Verification
+  persisted to R2 (handed on as a `/cdn/` URL, which also reads through the
+  fallback bucket) exactly like the NIM FLUX and Vertex lanes. A valid uint32
+  seed is forwarded in the request body. Verification
   before persistence: gateway `safety_check` screening honored, artifact bytes
   must carry a real PNG/JPEG signature and clear a 1 KB floor. Dark unless
   `LIVEPEER_FEDERATION_ENABLED` is truthy.
 - Chain position in `api/_mcp3d/text-to-image.js`: after the first-party
   lanes (Vertex, which leads by default when configured unless
-  `VERTEX_IMAGEN_FIRST=0`, then NIM) and the HF-routed FLUX rungs (fal-ai, then nscale, when
-  `HF_TOKEN` is set), before the keyless Pollinations rung and the paid
-  Replicate backstop ($0.003/image). Like every rung, it runs under the
+  `VERTEX_IMAGEN_FIRST=0`, then NIM FLUX.2 klein) and the HF-routed FLUX rungs
+  (fal-ai, then WaveSpeed, when `HF_TOKEN` is set; nscale was dropped when the
+  HF router stopped serving it), before the keyless Pollinations rung and the
+  paid Replicate backstop ($0.003/image). Behind all of those sits our own
+  NVIDIA L4 image engine (`MODEL_IMAGE_URL`, `workers/model-image`), which
+  does not exist unless that variable is set. Each keyed rung also sits behind
+  a circuit breaker (`api/_lib/image-rung-breaker.js`). Like every rung, it runs under the
   ladder's one shared budget (`TEXT_TO_IMAGE_BUDGET_MS`, default 60s), so its
   own 90s ceiling is capped by whatever is left and a stalled gateway hands
   off instead of hanging the submit.
@@ -86,17 +92,15 @@ gateway unusable, and the LLM comparison lane acts on it: with no key and no
 override, `/api/inference/livepeer` returns
 `livepeer.error: "gateway_unavailable"` without dialing.
 
-**That guard is in the tree but not yet in production.** The live revision at
-the time of writing was built from commit `6839844cc` (2026-08-12T18:37Z),
-which predates it, which is why the re-confirmation above shows the endpoint
-still dialing the host and reporting `network_error` rather than refusing up
-front. The next deploy of `api/inference/livepeer.js` closes it; deploys are
-owner-gated, so this note records the gap rather than assuming it away. The
-point is not the failed request, it is that a POST there hands the user's
-prompt text to whoever now answers for that hostname, and production is still
-doing that on every run of the demo until the deploy lands. Point
-`LIVEPEER_GATEWAY_URL` at the host to dial it again if the record is ever
-repointed at a real gateway.
+**That guard is now in production.** On 2026-08-13 the live revision was built
+from commit `6839844cc`, which predated it, so the re-confirmation above shows the
+endpoint still dialing the host and reporting `network_error`. The revision
+serving on 2026-12-10 (`70f0ace09`, built 2026-12-09) contains the guard, so with
+no key and no override the endpoint now answers `gateway_unavailable` without
+dialing and no prompt text goes to whoever answers for that hostname. The
+`network_error` reading above is therefore the historical one, kept as the
+evidence for why the guard exists. Point `LIVEPEER_GATEWAY_URL` at the host to
+dial it again if the record is ever repointed at a real gateway.
 
 Since 2026-11-03 the anonymous `/api/inference/livepeer` endpoint also answers
 with codes only: a failed leg reports `upstream_error` or `no_provider_configured`
@@ -148,7 +152,8 @@ certificate fault from a DNS miss or a refused connection. Covered by
 Because the free path cannot execute the job class, the work order's dry-run
 branch applies. The adapter is proven to the request boundary: the exact POST
 body (`{ prompt, model_id: "ByteDance/SDXL-Lightning", width, height,
-num_images_per_prompt: 1, safety_check: true }`), the exact headers (bearer
+num_images_per_prompt: 1, safety_check: true }`, plus `seed` when the caller
+passes a valid one), the exact headers (bearer
 present only when keyed), and the exact upstream response are all recorded
 above and reproducible with the bench script.
 

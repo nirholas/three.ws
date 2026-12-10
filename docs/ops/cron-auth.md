@@ -1,9 +1,19 @@
 # Cron authentication: the two locks on `/api/cron/*`
 
-The Cloud Scheduler jobs declared in `vercel.json` (its `crons` array is the
-source of truth for how many) drive handlers that move real money: custody attestation, buybacks, treasury top-ups, payouts, wallet
-intents, the dead-man switch. Anything that can invoke those can spend from
-them, so the gate is layered and both layers fail closed.
+The crons declared in `vercel.json` (its `crons` array is the source of truth
+for how many) drive handlers that move real money: custody attestation,
+buybacks, treasury top-ups, payouts, wallet intents, the dead-man switch.
+Anything that can invoke those can spend from them, so the gate is layered and
+both layers fail closed.
+
+Since 2026-11-26 one Cloud Scheduler job, `three-ws-scheduler-tick`, calls
+`/api/cron/scheduler-tick` every minute with the secret
+(`api/_lib/cron-tick.js`). The tick fires each due cron with a loopback GET to
+its own path carrying `Authorization: Bearer $CRON_SECRET`, so every child goes
+through both locks exactly as a direct Scheduler call would. The tick handler
+itself opens with `requireCron` like any other. The legacy per-cron jobs
+(`cron--api-cron-*`) still exist in project `aerial-vehicle-466722-p5` but are
+paused; if they were resumed beside the tick, each cron would fire twice.
 
 ## Lock 1: the handler gate (`api/_lib/cron-auth.js`)
 
@@ -61,10 +71,19 @@ secret is accepted.
 | `CRON_OIDC_AUDIENCE` | the Cloud Run service URL | audiences the edge will accept, comma-separated |
 | `CRON_OIDC_SERVICE_ACCOUNT` | `three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com` | service-account emails the edge will accept, comma-separated |
 
-Neither var is set on `three-ws-api` today, so the OIDC path is currently off and
-the edge accepts only `CRON_SECRET`; the live Cloud Scheduler jobs still
-authenticate with `Authorization: Bearer $CRON_SECRET`. The runbook below is the
-step that turns the second credential on, and it has not been run yet.
+Neither var is set on `three-ws-api` today (checked 2026-12-10), so the OIDC
+path is currently off and the edge accepts only `CRON_SECRET`. The live tick job
+still authenticates with `Authorization: Bearer $CRON_SECRET`. The runbook below
+is the step that turns the second credential on for that one job, and it has
+not been run yet. The tick's own loopback children keep sending the Bearer
+secret either way, so the edge accepts `CRON_SECRET` permanently.
+
+After this gate, `server/index.mjs` mounts `cronProfileGate()`
+(`api/_lib/cron-profile.js`). An authenticated hit on a cron the cron profile
+holds off (everything outside `ESSENTIAL_CRONS` unless `CRON_PROFILE=all` or
+`CRON_EXTRA` names it) answers `200 skipped` before the handler is imported.
+That is a cost switch, not a lock: it never lets an unauthenticated request
+through.
 
 The one case where the edge stands aside is "no credential configured at all"
 (no `CRON_SECRET`, no OIDC pair), which is a developer's machine: the request
@@ -81,12 +100,12 @@ path spellings above (doubled slashes, a percent-encoded `cron`) as gated.
 ## Attaching the OIDC token (the fleet-wide step)
 
 **The trap:** Cloud Scheduler puts its OIDC token in the `Authorization` header.
-The jobs today authenticate with `Authorization: Bearer $CRON_SECRET`, so naively
-adding `--oidc-service-account-email` DESTROYS the credential every job runs
-on, and they 401 together. The secret must move to `X-Cron-Secret` in the same
-update. `node scripts/create-gcp-scheduler.mjs --oidc` does exactly that, and
-`tests/cron-scheduler-sync.test.js` pins the pairing so the two can never be
-emitted apart.
+The tick job today authenticates with `Authorization: Bearer $CRON_SECRET`, so
+naively adding `--oidc-service-account-email` DESTROYS the credential it runs
+on, and every cron stops firing. The secret must move to `X-Cron-Secret` in the
+same update. `node scripts/create-gcp-scheduler.mjs --tick --oidc` does exactly
+that, and `tests/cron-scheduler-sync.test.js` pins the pairing so the two can
+never be emitted apart.
 
 Order matters. Attach the token first and require it second, never the reverse:
 
@@ -98,18 +117,16 @@ gcloud run services update three-ws-api \
 CRON_OIDC_AUDIENCE=https://three-ws-api-lp642k3kpa-uc.a.run.app,\
 CRON_OIDC_SERVICE_ACCOUNT=three-ws@aerial-vehicle-466722-p5.iam.gserviceaccount.com
 
-# 2. Migrate ONE job and prove it before touching the fleet.
-node scripts/create-gcp-scheduler.mjs --oidc --only uptime-check
-gcloud scheduler jobs run cron--api-cron-uptime-check \
+# 2. Move the tick job onto the token (updates it in place, pauses any
+#    per-cron job still enabled) and prove it with one forced run.
+node scripts/create-gcp-scheduler.mjs --tick --oidc
+gcloud scheduler jobs run three-ws-scheduler-tick \
   --location us-central1 --project aerial-vehicle-466722-p5
-gcloud scheduler jobs describe cron--api-cron-uptime-check \
+gcloud scheduler jobs describe three-ws-scheduler-tick \
   --location us-central1 --project aerial-vehicle-466722-p5 \
   --format='value(status.code,lastAttemptTime,state)'   # empty code = success
 
-# 3. Migrate the rest.
-node scripts/create-gcp-scheduler.mjs --oidc
-
-# 4. Confirm nothing is failing, over a window that covers the slowest cron.
+# 3. Confirm nothing is failing, over a window that covers the slowest cron.
 gcloud logging read \
   'resource.type="cloud_run_revision"
    resource.labels.service_name="three-ws-api"
@@ -122,29 +139,35 @@ The sync reads `CRON_SECRET` from `--env-file`, then `process.env`, then the
 live Cloud Run service, so on an authenticated machine step 2 needs no argument.
 
 Every deploy also runs `npm run deploy:gcp:sync-crons`
-(`create-gcp-scheduler.mjs --missing-only`), which creates a job for each newly
-declared cron and never touches an existing one. It does not pass `--oidc`, so
-after the migration a cron added later starts on the Bearer secret, which the
-edge still accepts. Re-run step 3 to move it onto the token.
+(`create-gcp-scheduler.mjs --missing-only`). With the tick job present it does
+nothing ("no per-cron job to create"): a newly declared cron starts firing with
+the deploy that ships it, and a per-cron sync (`--only`, or a bare run without
+`--tick`) is refused so no cron fires twice. To go back to per-cron jobs, delete
+the tick job first.
 
 **Rollback** is one command and needs nothing else: `node
-scripts/create-gcp-scheduler.mjs` (no `--oidc`) puts the Bearer secret back on
-every job. The edge keeps accepting it, because it never stopped.
+scripts/create-gcp-scheduler.mjs --tick` (no `--oidc`) puts the Bearer secret
+back on the tick job. The edge keeps accepting it, because it never stopped.
 
 ## Related
 
 - `api/_lib/cron-auth.js`, `server/cron-edge-auth.mjs`,
-  `scripts/create-gcp-scheduler.mjs`
+  `api/cron/scheduler-tick.js`, `api/_lib/cron-tick.js`,
+  `api/_lib/cron-profile.js`, `scripts/create-gcp-scheduler.mjs`
 - [gcp-production.md](gcp-production.md) for the service, env, and deploy story
-- `npm run check:cron-drift` (declared vs live jobs) and
-  `npm run audit:cron-liveness` (jobs that exist but never fire)
+- `npm run check:cron-drift` (declared crons vs the live tick job, and any
+  per-cron job still enabled beside it) and `npm run audit:cron-liveness`
+  (jobs that exist but never fire)
 
-## Anonymous upload size enforcement
+## Upload size enforcement
 
-Anonymous presigned PUTs (`capture/uploads/`, `scene/shares/`,
-`motion-swap/uploads/`, `forge/uploads/`, `print/uploads/`) cannot sign
-`ContentLength` without breaking the browser CORS preflight, so the declared
-size is only checked at presign time. `/api/cron/anon-upload-sweep` (hourly,
+Presigned PUTs (`capture/uploads/`, `scene/shares/`, `motion-swap/uploads/`,
+`forge/uploads/`, `print/uploads/`) cannot sign `ContentLength` without breaking
+the browser CORS preflight, so the declared size is only checked at presign
+time. Since 2026-11-20 these handlers require an account and key each object
+under a per-account folder (`<prefix><owner hash>/<uuid>.<ext>`); the sweep
+still covers every prefix, per-account folders included. The "anon" in the file
+names is historical. `/api/cron/anon-upload-sweep` (hourly,
 `api/cron/anon-upload-sweep.js`, logic in `api/_lib/anon-upload-sweep.js`)
 lists each prefix, HEAD-confirms objects over their ceiling and deletes them.
 Ceilings live in `api/_lib/anon-upload-limits.js`, shared with the presign

@@ -65,12 +65,19 @@ Every NVIDIA lane the product depends on is probed on a schedule, and every GPU 
 | Content safety | NemoGuard | one-sentence safety classification | hourly |
 | Text to speech | Riva (Magpie TTS) | "Hi." synthesized over NVCF gRPC | hourly |
 | Speech to facial animation | Audio2Face-3D | one spoken phrase animated over NVCF gRPC (only the A2F call is timed) | every 3 h |
+| Speech to facial animation, self-hosted | Audio2Face-3D SDK with TensorRT | one spoken phrase animated by our own worker (`workers/model-a2f`), the lane `/api/a2f` takes when the hosted one fails; a probe can include a cold start | every 6 h |
+| Text to image, Forge reference rung | NVIDIA NIM (FLUX.2 klein) | one 512x512 image with the exact request the Forge reference-image rung sends | hourly |
+| Text to image, self-hosted engine | NVIDIA L4 on Cloud Run | `GET /health`, read only while an instance is already running so the probe never starts the scaled-to-zero worker; the real measure is the shadow run (see below) | every 6 h |
 | Text to 3D, hosted TRELLIS | NVCF | authenticated status lookup, so no generation is consumed | hourly |
-| TRELLIS, TRELLIS.2, Hunyuan3D, TripoSG, Pixal3D workers | NVIDIA GPU on Cloud Run | `GET /health`, which reports the GPU name and the loaded model | every 6 h |
+| TRELLIS (self-hosted), TRELLIS.2, Hunyuan3D, TripoSG, Pixal3D workers | NVIDIA GPU on Cloud Run | `GET /health`, which reports the GPU name and the loaded model | every 6 h |
 
 **Pieces.** Lane registry and aggregation: [api/_lib/nvidia-lanes.js](../api/_lib/nvidia-lanes.js). Cron: [api/cron/nvidia-lane-probes.js](../api/cron/nvidia-lane-probes.js) at minute 23 every hour; each run probes only the lanes whose cadence is due (`?force=1` probes all, `?lane=a,b` picks lanes). Rows land in `nvidia_lane_probes`. Public read: `GET /api/nvidia/stats` (JSON, or `?format=csv`), CDN-cached for five minutes, with no keys, internal hostnames, user ids or prompts in the payload. Front end: [src/nvidia-live.js](../src/nvidia-live.js), shared by both pages. Local check against real endpoints on an isolated database: `node scripts/nvidia-lane-probes-check.mjs [lane...]`. Screenshot check: `node scripts/nvidia-live-shots.mjs http://localhost:3251`.
 
-**Rate limits.** At most nine hosted requests an hour, against an NVIDIA free tier of about 40 requests per minute, so the probes never compete with product traffic. A probe that answers HTTP 429 is recorded as `degraded` with the limit in its detail; the response for that lane is to lengthen its `everyMinutes` in the registry. None hit a limit at the cadences above.
+**Rate limits.** At most ten hosted requests an hour, against an NVIDIA free tier of about 40 requests per minute, so the probes never compete with product traffic. A probe that answers HTTP 429 is recorded as `degraded` with the limit in its detail; the response for that lane is to lengthen its `everyMinutes` in the registry. None hit a limit at the cadences above.
+
+**People versus platform jobs.** The job windows (done, failed, success rate, percentiles) count people's jobs only. Showcase seeds and other platform background jobs are shown apart as `background.done` and `background.failed` per window. Beside the per-lane job rate, the payload carries an end-to-end Forge rate for the last 24 hours that also counts requests that ended before a job existed; a place in the image-step waiting line is not counted as a failure.
+
+**Self-hosted image engine.** It is the last reference-image rung, so it rarely serves. To measure it anyway, a sampled share of prompts another rung already served (`IMAGE_ENGINE_SHADOW_RATE`, 5% by default) is also generated on the engine after the caller has its answer, and never served. `/api/nvidia/stats` reports those runs as the lane's `shadow` block: usable images, blank frames, failures, and the engine's own generation p50 and p95.
 
 **GPU attribution.** Each completed forge job now records the worker host that served it (`forge_creations.worker_host`), and each GPU probe records the GPU that host reports. The fleet chart joins the two, so a job is split into L4 or RTX PRO 6000 only when both are known. Attribution started 2026-11-16; earlier jobs count in the lane totals but are never assigned a GPU.
 

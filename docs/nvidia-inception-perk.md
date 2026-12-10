@@ -1,6 +1,6 @@
 # Partner startup-program perks (NVIDIA Inception first)
 
-Members of a partner's startup program can apply for **$25 of prepaid three.ws credit**, and earn **$10 more** for a public post about what they made. The free text-to-3D lane stays open to everyone with no account; the credit is for the metered lanes (high quality, game-ready export, rigging, motion).
+Members of a partner's startup program can apply for **$25 of prepaid three.ws credit**, and earn **$10 more** for a public post about what they made. The free text-to-3D lane costs nothing on a free three.ws account (it needs a sign-in or API key, not a wallet); the credit is for the metered lanes (high quality, game-ready export, rigging, motion).
 
 NVIDIA Inception is live on [/nvidia](https://three.ws/nvidia#inception-perk). Google for Startups, AWS Activate and IBM PartnerPlus are defined in the API and wait only for a form on their partner page (see [Adding a program](#adding-a-program)).
 
@@ -11,7 +11,7 @@ No partner publishes an API or token that proves a company is in its startup pro
 ## The two stages
 
 1. **Application.** The member signs in and submits company, website, contact email, an optional program profile or member ID, and a use case. Approval credits the grant.
-2. **Shoutout.** Once approved, the page offers a pre-filled post (opens X's compose box, the member presses send) and a field for the link to the finished post. A reviewer opens the link logged out, confirms it is public, recent and about three.ws, then pays the bonus. A rejected link comes back with the reviewer's reason and the member can submit another.
+2. **Shoutout.** Once approved, the page offers a pre-filled post (opens X's compose box, the member presses send; the intent URL is built with `xIntentUrl` in `src/shared/share-targets.js` so a long post fits X's weighted limit) and a field for the link to the finished post. A reviewer opens the link logged out, confirms it is public, recent and about three.ws, then pays the bonus. A rejected link comes back with the reviewer's reason and the member can submit another.
 
 Only X and LinkedIn post links are accepted. The link is reduced to a canonical form (no tracking parameters), and one post can back one bonus, ever.
 
@@ -23,7 +23,7 @@ Only X and LinkedIn post links are accepted. The link is reduced to a canonical 
 | `GET/POST /api/inception/apply` | [api/inception/apply.js](../api/inception/apply.js) |
 | `POST /api/inception/shoutout` | [api/inception/shoutout.js](../api/inception/shoutout.js) |
 | Programs, validation, review logic | [api/_lib/inception.js](../api/_lib/inception.js) |
-| Table `inception_applications` | [migration](../api/_lib/migrations/20261103200000_inception_applications.sql) |
+| Table `inception_applications` | [migration](../api/_lib/migrations/20261103200000_inception_applications.sql), plus the program and shoutout columns in [20261104210000_inception_programs_and_shoutouts.sql](../api/_lib/migrations/20261104210000_inception_programs_and_shoutouts.sql) |
 | Owner review queue | [scripts/inception-review.mjs](../scripts/inception-review.mjs) |
 | Tests | [tests/inception.test.js](../tests/inception.test.js) |
 

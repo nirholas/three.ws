@@ -5,6 +5,14 @@ project `aerial-vehicle-466722-p5` (the old project) to project `three-ws` (the
 new project), and leave everything else behind to be retired. This file is the
 single list of both. Update the Status column as each piece lands.
 
+**Reversed on 2026-12-07:** project `three-ws` ran out of trial credit, Google
+disabled its billing, and production moved back to `aerial-vehicle-466722-p5`
+(see [gcp-project-migration.md](gcp-project-migration.md)). Every Status column
+below describes 2026-11-27 to 2026-12-06 and nothing in `three-ws` serves
+traffic now. The rows are kept as the record of what was copied and how, and
+`three-ws` still holds copies of secrets, images and KMS-wrapped data that are
+listed in that file's "What is still stranded" section.
+
 **Superseded in part on 2026-12-03:** the owner cut production to the
 essentials (site, avatars, API, x402, Forge). Which services below still move
 is now decided by the owner's private plan; where the two disagree, that plan
@@ -354,12 +362,16 @@ so Forge never routes to it.
   retired above, except `granite-guardian`, which is checked before this bucket
   goes).
 
-## Code that still names the old project
+## Code that named the old project
 
-These fall back to `aerial-vehicle-466722-p5` when `GOOGLE_CLOUD_PROJECT` is
-unset. The new API sets `GOOGLE_CLOUD_PROJECT=three-ws`, so they resolve to the
-new project in production. The defaults change once the old project holds no
-three.ws service: `api/_lib/cloud-domains.js`, `api/_lib/tracing.js`,
-`api/_lib/sandbox/config.js`, `api/_lib/agent-vitals/sniper-probe.js`, and the
-operator hints in `api/_lib/ops/subsystem-health.js`. `GCP_BILLING_PROJECT`
-stays on the old project until a billing export exists in `three-ws`.
+Until 2026-12-07 these fell back to `aerial-vehicle-466722-p5` when
+`GOOGLE_CLOUD_PROJECT` was unset, and the plan was to change the defaults once
+the old project held no three.ws service: `api/_lib/cloud-domains.js`,
+`api/_lib/tracing.js`, `api/_lib/sandbox/config.js`,
+`api/_lib/agent-vitals/sniper-probe.js`, and the operator hints in
+`api/_lib/ops/subsystem-health.js`. The migration was reversed instead, so those
+defaults stay on `aerial-vehicle-466722-p5` and are now correct. Commit
+`fd73ca23b` also pointed the deploy, CDN purge, scheduler, DB backup and env
+helper defaults back at that project. `three-ws-api` there sets
+`GOOGLE_CLOUD_PROJECT=aerial-vehicle-466722-p5`, so `GCP_BILLING_PROJECT` is no
+longer needed to point at a different project.

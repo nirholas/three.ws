@@ -2362,6 +2362,18 @@
 			"by": "agent",
 			"note": "poster script commits since the edit are chart layout only; rebuild commands still match package.json"
 		},
+		"docs/nvidia-inception-perk.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/nvidia-inception.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/nvidia-models.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2373,6 +2385,30 @@
 			"kind": "snapshot",
 			"by": "agent",
 			"note": "Published NVIDIA Developer Forums article with a fixed URL and date."
+		},
+		"docs/nvidia-ngc-listing.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/nvidia-reply-2026-11-jiyeon.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
+		"docs/nvidia/evals/guardrails-2026-11-16.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
+		"docs/nvidia/evals/vision-2026-11-16.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
 		},
 		"docs/object-library.md": {
 			"commit": "4cf6b20f3",
@@ -2435,10 +2471,10 @@
 			"note": "MCP package count corrected from 37 to 45 (packages/*-mcp) and the OpenAI-in-production claim reworded to match the free-first provider chain where OpenAI is the paid backstop."
 		},
 		"docs/ops/ISSUES.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Drift commits (Pollinations label, funnel counters, healthz alerts) leave the open items true; fixed two dangling item cross-references in the closed list to point at the real entries."
+			"note": "dated record, kept as written"
 		},
 		"docs/ops/README.md": {
 			"commit": "4cf6b20f3",
@@ -2476,11 +2512,17 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
-		"docs/ops/cron-auth.md": {
-			"commit": "4cf6b20f3",
+		"docs/ops/content-safety.md": {
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "cronEdgeAuth is still mounted in server/index.mjs, create-gcp-scheduler flags (--oidc, --only, --missing-only), npm scripts, test files and anon upload ceilings and 26h lookback all match; drift commits were unrelated routes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/ops/cron-auth.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/economy-wallet-rotation.md": {
 			"commit": "4cf6b20f3",
@@ -2559,6 +2601,12 @@
 			"by": "agent",
 			"note": "Checked npm scripts, log flags, nine deep probes, exit codes, KNOWN_SIGNATURES and linked files against scripts/gcp-logs.mjs and gcp-triage.mjs; drift commits only added classifiers."
 		},
+		"docs/ops/gcp-migration-manifest.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/gcp-model-workers.md": {
 			"commit": "62accb5ce",
 			"kind": "verified",
@@ -2570,6 +2618,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Updated route count, build:gcp chain (docs:freshness), submit gates, npm pin dry-run in audit:deploy, prep:worktree vanished-file tolerance, x402 tick budget, and the dropped @vercel/og dependency."
+		},
+		"docs/ops/google-marketplace-agent-card.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/growth-satellite-export.md": {
 			"commit": "4cf6b20f3",
@@ -2608,10 +2662,10 @@
 			"note": "Dated review whose figures were measured from production on 2026-10-09, so it must not track later forge code."
 		},
 		"docs/ops/livepeer-federation.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/llm-lanes.md": {
 			"commit": "4cf6b20f3",
@@ -2630,6 +2684,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "The tracked surfaces list omitted mcp-all, mcp-oracle and ibm-mcp, which now call trackMcp; added them."
+		},
+		"docs/ops/mcp-probe.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/mcp-registry-namespace.md": {
 			"commit": "4cf6b20f3",
@@ -2840,6 +2900,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "read against the drifted commits on 2026-11-06; every claim, script and path still matches the code"
+		},
+		"docs/partners/ai-programs.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/partners/ibm-partner-plus.md": {
 			"commit": "4cf6b20f3",

@@ -12,7 +12,7 @@ Each probe runs these steps over Streamable HTTP (JSON-RPC 2.0 over `POST`). Eac
 |---|---|
 | `initialize` | HTTP 200, a JSON-RPC result with a `protocolVersion` and the `tools` capability. The `Mcp-Session-Id` it issues and the negotiated `MCP-Protocol-Version` are echoed on every later request, as the official SDK transports do. |
 | `notifications/initialized` | Any 2xx. Anything other than 202 with an empty body is recorded as a conformance warning (spec 2025-06-18), not as a failure. |
-| `tools/list` | At least one tool listed. |
+| `tools/list` | At least one tool listed, and no tool breaks a schema rule xAI documents as a 400 (a union root, a nested `items` array, an empty `enum`, a `false` property, a backreference `pattern`). xAI rejects the whole request when one tool breaks a rule, so one bad tool fails the step. The rules and the doc page behind each live in [`api/_lib/tool-schema-portability.js`](../../api/_lib/tool-schema-portability.js), which also holds the OpenAI, Gemini and Anthropic rules that `tests/tool-schema-portability.test.js` sweeps across every published server. |
 | `tools/call` | One read-only call returns content and no `isError`. `search_docs` on `/api/mcp-grok` (an in-process index read, the cheapest tool it lists), `search_catalog` on `/api/mcp-studio`. |
 | `oauth_challenge` | An unauthenticated `initialize` on the `?auth=oauth` sign-in URL answers **401** with a `Bearer` `WWW-Authenticate` challenge naming `resource_metadata`. A 401 here is the healthy answer. |
 | `oauth_metadata` | That protected-resource document answers 200 JSON with a `resource` and at least one `authorization_servers` entry. |
@@ -23,7 +23,7 @@ No tool that writes, generates, spends or touches an account is ever called, and
 
 | Piece | Path |
 |---|---|
-| Probe library | [`api/_lib/mcp-probe.js`](../../api/_lib/mcp-probe.js) |
+| Probe library | [`api/_lib/mcp-probe.js`](../../api/_lib/mcp-probe.js), with the schema rules in [`api/_lib/tool-schema-portability.js`](../../api/_lib/tool-schema-portability.js) |
 | Ledger (insert, prune, uptime aggregates) | [`api/_lib/mcp-probe-store.js`](../../api/_lib/mcp-probe-store.js), migration `20261120205747_mcp_probe_results.sql` |
 | Cron, every 5 minutes | [`api/cron/mcp-probe.js`](../../api/cron/mcp-probe.js), declared in `vercel.json` `crons` |
 | Healthz subsystem `mcp_probe` | [`api/_lib/mcp-probe-health.js`](../../api/_lib/mcp-probe-health.js) |
@@ -42,7 +42,8 @@ The healthz subsystem `mcp_probe` judges each server on its two newest rows, and
 | `ok` | The newest probe passed. |
 | `degraded` | The newest probe failed once. The next run decides. |
 | `down` | Two consecutive failures, or no probe in 15 minutes (the cron stopped). |
-| `unknown` | No probe has ever run (the scheduler job does not exist yet), or the table is missing. |
+| `unknown` | No probe has ever run (the cron is not scheduled yet), or the table is missing. |
+| `held` | Replaces `down` or `unknown` when the cron profile has switched `mcp-probe` off, so no probe is expected. Left out of the healthz roll-up. |
 
 The cron pages ops (`sendOpsAlert`) on the second consecutive failure of a server and again when it recovers. A single failed run pages nobody.
 
@@ -90,5 +91,5 @@ For a broader compatibility sweep of every hosted server (SDK client, SSE fallba
 ## Production setup
 
 1. Apply the migration: `npm run db:status`, then `npm run db:migrate` (it applies at once, no dry run).
-2. Deploy (`npm run deploy:gcp:full`). The post-deploy `deploy:gcp:sync-crons` step creates the missing `cron--api-cron-mcp-probe` Cloud Scheduler job. `npm run check:cron-drift` reports it as MISSING until then.
+2. Deploy (`npm run deploy:gcp:full`). There is no per-cron Cloud Scheduler job to create: the single `three-ws-scheduler-tick` job reads `vercel.json` every minute and fires `mcp-probe` when it is due. The cron profile ([`api/_lib/cron-profile.js`](../../api/_lib/cron-profile.js)) runs only the essential crons by default, and `mcp-probe` is not one of them, so turn it on with `CRON_EXTRA=mcp-probe` (or `CRON_PROFILE=all`) using `gcloud run services update --update-env-vars`. Until then the healthz subsystem reads `held`.
 3. Check: `curl -s https://three.ws/api/healthz | jq '.subsystems.subsystems[] | select(.name=="mcp_probe")'` and `curl -s https://three.ws/api/status/mcp | jq`.
