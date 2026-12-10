@@ -44,6 +44,7 @@
 		"@faker-js/faker": "$@faker-js/faker",
 		"protobufjs": "^7.6.5",
 		"proxy-addr": "^2.0.8",
+		"tar": "^8.1.7",
 		"adm-zip@~0.4": "~0.6.1",
 		"js-yaml@^4": "^4.3.2",
 		"jayson@^4": "^5.0.0",

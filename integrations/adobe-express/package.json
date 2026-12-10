@@ -17,5 +17,16 @@
   "devDependencies": {
     "@adobe/ccweb-add-on-scripts": "3.11.0",
     "@adobe/ccweb-add-on-sdk-types": "1.40.0"
+  },
+  "overrides": {
+    "adm-zip": "^0.6.1",
+    "axios": "^1.22.0",
+    "cross-spawn": "^7.1.1",
+    "express": "^4.22.3",
+    "glob": "^14.0.6",
+    "minimatch@^9": "^11.0.12",
+    "qs": "^6.17.2",
+    "tmp": "^0.2.7",
+    "ws": "^8.23.2"
   }
 }
