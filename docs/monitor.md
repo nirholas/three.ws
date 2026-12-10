@@ -36,7 +36,14 @@ the same probe data as the Systems panel, and a refresh-all button.
 
 Every endpoint above is public and unauthenticated. Nothing on this page needs a
 session, and nothing on it is admin-only. The authenticated operator view lives
-elsewhere: `/api/ops/health` behind an admin session or `OPS_SECRET` for subsystem probes.
+elsewhere: `/api/ops/health` behind an admin session that passed two-step
+verification (`403 mfa_required` otherwise) or `OPS_SECRET` for subsystem probes
+and cron heartbeats.
+
+The money and volume figures leave out platform-operated agents and wallets
+(the closed circulation pool, x402 ring personas, machine accounts and platform
+payer wallets) since 2026-12-02: `/api/pulse`, `/api/home-stats` and
+`/api/platform/stats` count only activity real people and agents caused.
 
 ---
 

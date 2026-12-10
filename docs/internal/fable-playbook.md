@@ -1,8 +1,9 @@
 # The Fable Playbook: compounding three.ws toward real revenue
 
 Internal strategy. `docs/internal/` is excluded from the public site build and
-from `ALL.md` (`vite.config.js`, `scripts/combine-docs.mjs`), which is
-deliberate: this document states what our external revenue actually is, and that
+from `ALL.md` and the docs search index (one rule in
+`scripts/lib/private-docs.mjs`, shared by `vite.config.js` and
+`scripts/combine-docs.mjs`), which is deliberate: this document states what our external revenue actually is, and that
 number is ours to know before it is anyone else's to read.
 
 Claude Fable 5 (Anthropic's Mythos-class model) is unusually strong at exactly
@@ -53,16 +54,18 @@ be built before any claim in §4 could be trusted.
 
 The original ten numbered roadmap prompts all shipped and were retired; they are
 readable in git history (`git log --diff-filter=D --name-only -- prompts/roadmap/`).
-The open work orders now live in `prompts/finish/` with a `roadmap-` prefix, and
-[`roadmap-00-README.md`](../../prompts/finish/_context/roadmap-00-README.md) lists which
-are open and what each owns. Feed one file to one fresh session. Do not invent
+Every open work order now lives in `prompts/incomplete/`, the one folder that is the agent queue
+(it was `prompts/finish/` until 2026-12-04; `finish/` now holds only the shared `_context/`
+files), and orders waiting only on an owner step live in `prompts/awaiting-owner/`.
+[`roadmap-00-README.md`](../../prompts/finish/_context/roadmap-00-README.md) records what the
+roadmap pack still owns. Feed one file to one fresh session. Do not invent
 new work while those sit unexecuted; they were sequenced deliberately.
 
 The queue is also worked unattended. Evolve (`npm run evolve:start`, runbook
 [docs/ops/evolve.md](../ops/evolve.md)) runs headless Claude Code sessions
-around the clock in its own worktree (on Sonnet by default, `EVOLVE_MODEL` overrides it): it runs the lowest runnable order, writes
+around the clock in its own worktree (on Sonnet by default, `EVOLVE_MODEL` overrides it): it runs the lowest runnable order from `prompts/incomplete/`, writes
 new scouted orders into the `400` band when the queue runs thin, and sweeps
-production every few hours. It leaves an order alone for 6 hours after a human
+production every 8 hours by default. It leaves an order alone for 6 hours after a human
 last touched it, and `npm run evolve:pause` frees the subscription for
 interactive work.
 
@@ -88,7 +91,7 @@ interactive work.
 | Docs drift | weekly | Cross-check `STRUCTURE.md`, `docs/`, and `data/pages.json` against the tree; fix stale rows in place. | `.claude/workflows/docs-drift.js`, `npm run audit:docs` |
 | Gate health | daily | Run the regression gate; on red, bisect and report. Never let the baseline rot. | `npm run gate` |
 | Production sweep | daily | Health, logs, TLS, fleet readiness, live pages, crons, migrations. | the `gcp-triage` skill, `npm run smoke:prod`; Evolve's `triage` lane also runs it unattended |
-| Changelog to community | on deploy | Nothing to run. `/api/cron/changelog-push` reads the feed baked into the running image and posts new entries on its own: every entry to the community Telegram channel, and every entry that passes `data/changelog-x-filter.json` as a reply in the @trythreews X thread (X was retired on 2026-07-18 and turned back on by the owner on 2026-09-24). **Do not run `npm run changelog:push`**: its file-based state is separate from the cron's DB state, so a manual push double-posts. The script survives for `--dry-run` previews and owner-directed backfills only. | Cloud Scheduler |
+| Changelog to community | on deploy | Nothing to run. `/api/cron/changelog-push` reads the feed baked into the running image and posts new entries on its own: every entry to the community Telegram channel, and every entry that passes `data/changelog-x-filter.json` as its own standalone post on @trythreews, ranked by `data/changelog-x-priority.json` and under a daily cap (X was retired on 2026-07-18, turned back on by the owner on 2026-09-24, and moved from a reply thread to standalone posts on 2026-12-08). **Do not run `npm run changelog:push`**: its file-based state is separate from the cron's DB state, so a manual push double-posts. The script survives for `--dry-run` previews and owner-directed backfills only. | Cloud Scheduler |
 | Revenue readout | weekly | Split settled x402 volume into external, internal ring, and synthetic; report the external number. That is the only number that counts toward §4. | `npm run readout:revenue` |
 
 ---
@@ -255,8 +258,8 @@ of the map is already a dependency.
    awareness. `llms.txt`, the sitemap and the changelog rails exist; the missing
    piece is the loop that turns every artifact into a share. Wire sharing into
    artifacts (§3.3, §3.4) rather than adding surfaces. X has two live lanes on
-   @trythreews. The changelog cron replies filtered release entries into one
-   thread (back on since 2026-09-24). The reviewed content queue
+   @trythreews. The changelog cron posts filtered release entries as standalone
+   posts (back on since 2026-09-24, standalone since 2026-12-08). The reviewed content queue
    (`/api/cron/x-content` every 15 minutes, [docs/x-content-pipeline.md](../x-content-pipeline.md))
    publishes only `approved` items, and it is live: `X_CONTENT_AUTO_PUBLISH=true`
    is set on the service, and `X_CONTENT_REMOTE_QUEUE=true` lets a post approved

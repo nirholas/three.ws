@@ -9,10 +9,10 @@
 			"note": "Rechecked against a1706ec7f, which makes the evolve queue archive a finished order with git mv instead of deleting it; the doc defers retirement mechanics to prompts/README.md, which states the archive rule."
 		},
 		"README.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added the /play/lite lite client row to the Coin Communities surface table (shipped 2026-11-06 with WebGL-less handoff); prep:worktree, build/deploy chain and npm run names checked against package.json and still correct."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"STRUCTURE.md": {
 			"commit": "03b956211",
@@ -1032,10 +1032,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/checkout-companion.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Auth line now says API key or OAuth callers need the profile scope (403 insufficient_scope otherwise), per the shared companionCaller helper; roles, limits and response shape verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/choreography.md": {
 			"commit": "4cf6b20f3",
@@ -1609,10 +1609,10 @@
 			"note": "Between-events paragraph wrongly said none scheduled; now names Community Meetup #3 from public/event.json and notes seasonal event-tier items."
 		},
 		"docs/everything.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Changed under a dozen tool pages to about a dozen, since the STEPS table has 13 entries."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/examples.md": {
 			"commit": "4cf6b20f3",
@@ -1625,6 +1625,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Added that retained moon bags are now trailed by a separate live sweep the replay does not model; params, defaults, API limits and decideLadderedExit claims checked and correct."
+		},
+		"docs/experiments-agent-launch-funnel.md": {
+			"commit": "4205ba18a",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
 		},
 		"docs/experiments.md": {
 			"commit": "4cf6b20f3",
@@ -2093,10 +2099,10 @@
 			"note": "PRIVATE_DOCS set in vite.config.js and scripts/combine-docs.mjs still excludes internal, ops and security; both listed docs exist."
 		},
 		"docs/internal/fable-playbook.md": {
-			"commit": "03b956211",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against a1706ec7f, which makes the evolve queue archive a finished order with git mv instead of deleting it; the doc defers retirement mechanics to prompts/README.md, which states the archive rule."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/introduction.md": {
 			"commit": "4cf6b20f3",
@@ -2254,6 +2260,12 @@
 			"by": "agent",
 			"note": "Ecosystem counts updated to nine hosted and forty-six npm servers, added the Oracle hosted row and the hq-mcp and knock-mcp packages."
 		},
+		"docs/media-api.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/memetic-launcher.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2339,10 +2351,10 @@
 			"note": "Paid route count corrected from 88 to 97 priced routes per the ring catalog."
 		},
 		"docs/monitor.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Fleet row now says QA and e2e test accounts are excluded from the ranked public agents."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/motion-swap.md": {
 			"commit": "4cf6b20f3",
@@ -2483,10 +2495,10 @@
 			"note": "api/agents.js commits add a campaign conversion hook and a VRoid license gate on avatar_id; the mint and registry flow, env flag and back-fill scripts in the doc still match source."
 		},
 		"docs/open-source-credits.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Pipeline files, REPO_OVERRIDES (only @upstash/ratelimit), prebuild wiring, 91 Kenney models, Poly Haven inline viewer credit and in-surface credits all match current source; dep churn is regenerated data."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/open-source-ecosystem.md": {
 			"commit": "4cf6b20f3",
@@ -3405,6 +3417,12 @@
 			"by": "agent",
 			"note": "Finished work order now archived under event-markets/archive, verified in production."
 		},
+		"docs/provenance.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/pump-fun-mcp-edge.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3625,6 +3643,12 @@
 			"kind": "snapshot",
 			"by": "agent",
 			"note": "Dated audit output from 2026-10-25 listing items pending validation at that time."
+		},
+		"docs/security/dependency-advisories-2026-11-25.md": {
+			"commit": "4205ba18a",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
 		},
 		"docs/security/review-2026-06-24.md": {
 			"commit": "53f2a200f",

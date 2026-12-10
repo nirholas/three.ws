@@ -90,12 +90,17 @@ is a list of the cases someone thought of. Card number, CVV, billing address and
 email all live in inputs, so none of them can be read, so none of them can be
 sent.
 
-Redaction then runs in the browser over the visible text anyway (a confirmation
-step that prints your card's last four is real), stripping Luhn-validated card
-numbers, IBANs, security codes, emails, phone numbers, government ids and long
-opaque tokens. The panel reports the redaction count so the claim is checkable.
+Redaction then runs in the browser over the visible text, title and amount
+labels before the payload exists (a confirmation step that prints your card's
+last four is real), stripping Luhn-validated card numbers, IBANs, security
+codes, emails, phone numbers, government ids and long opaque tokens. The server
+runs the same pass again, and a test pins the two redactors to identical
+output. The panel reports the redaction count (what the browser stripped plus
+anything the server still caught) so the claim is checkable.
 
-Only the **hostname** is sent, never the path or query string.
+Only the page's **origin** (scheme and host, for example `https://shop.example/`)
+is sent, never the path, query string or fragment, which carry order ids and
+cart tokens.
 
 **Nothing about the page is stored.** `POST /api/companion/checkout` writes no
 row. Findings are computed and returned in the same request. The one piece of
@@ -120,7 +125,7 @@ Request:
 
 ```json
 {
-  "url": "https://shop.example/checkout",
+  "url": "https://shop.example/",
   "title": "Checkout",
   "currency": "USD",
   "text": "Order summary. Subtotal $49.99. Service fee $7.50. Order total $62.49. Your plan auto-renews every month.",

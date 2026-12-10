@@ -9218,7 +9218,7 @@ Longer-form architecture and how-to documentation lives under [docs/](docs/): [d
 
 ### 3D asset pipeline: FBX, GLB, JSON
 
-Every avatar the site renders is a **GLB** (binary glTF 2.0 - the body, rig, and textures in one file); every shared gesture and dance is a format-light **clip JSON** (a serialized `THREE.AnimationClip` - motion only, retargeted onto any rig at runtime); and both originate as **FBX** source from Mixamo or a DCC tool. Two conversions come off one FBX - `npm run convert:fbx` for a full character GLB, `npm run build:animations` for a reusable library clip - then `npm run optimize:glb` makes it web-ready (~90% smaller). The full explainer, format specs, runtime modules, and the generate→rig→animate→export capability chain are in **[docs/3d-asset-pipeline.md](docs/3d-asset-pipeline.md)**.
+Every avatar the site renders is a **GLB** (binary glTF 2.0 - the body, rig, and textures in one file); every shared gesture and dance is a format-light **clip JSON** (a serialized `THREE.AnimationClip` - motion only, retargeted onto any rig at runtime); and both originate as **FBX** or GLB source from a DCC tool or a CC0 pack (Quaternius, Mesh2Motion). Two conversions come off one FBX - `npm run convert:fbx` for a full character GLB, `npm run build:animations` for a reusable library clip - then `npm run optimize:glb` makes it web-ready (~90% smaller). The full explainer, format specs, runtime modules, and the generate→rig→animate→export capability chain are in **[docs/3d-asset-pipeline.md](docs/3d-asset-pipeline.md)**.
 
 ---
 
@@ -11042,6 +11042,7 @@ The platform has been hardened against the OWASP top-10 plus a set of issues spe
 | **JWT key rotation**      | `JWT_KID` lets you rotate signing keys without invalidating in-flight sessions                                                           |
 | **Bcrypt cost**           | Tunable via `PASSWORD_ROUNDS` (default 11)                                                                                               |
 | **Audit signing**         | Every agent action is signed with the delegated signer key and chained into a per-agent action log                                       |
+| **Post-quantum co-signing** | Attestations (run receipts, 3D provenance credentials, stored x402 receipts) carry an ML-DSA-87 (FIPS 204) co-signature beside the ed25519 one; keys at `/.well-known/three-ws-pq-keys`, construction in [docs/post-quantum.md](docs/post-quantum.md) |
 
 ---
 

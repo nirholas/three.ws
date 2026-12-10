@@ -10,7 +10,7 @@ Every model three.ws generates, and every GLB sold through the paid asset bazaar
 
 ## Signed by default
 
-Generate a model through Forge (any lane) or buy one through the asset bazaar and the credential already exists by the time you have the file, nobody has to call a tool first. Signing is local (ed25519) and storage is a small JSON object in R2; there's no on-chain write and no spend on this path, so it's safe to run on every single asset. A paid asset-download response includes the hash and a ready-to-share verify link directly:
+Generate a model through Forge (any lane) or buy one through the asset bazaar and the credential already exists by the time you have the file, nobody has to call a tool first. Signing is local (ed25519, plus an ML-DSA-87 post-quantum co-signature when the deployment holds a post-quantum key) and storage is a small JSON object in R2; there's no on-chain write and no spend on this path, so it's safe to run on every single asset. A paid asset-download response includes the hash and a ready-to-share verify link directly:
 
 ```jsonc
 { "ok": true, "slug": "pole-dancer-rumba", "downloadUrl": "…",
@@ -51,15 +51,18 @@ Point it at a model that *has* been anchored and the credential and its on-chain
   "glbSha256": "…",
   "credential": { "creator": "…", "prompt": "…", "model": "TRELLIS", "createdAt": "…" },
   "issuer": "<issuer pubkey>",
+  "postQuantum": { "ok": true, "present": true, "verified": true, "kid": "…" },
   "anchor": { "tx": "…", "cluster": "devnet", "explorerUrl": "https://explorer.solana.com/tx/…", "confirmed": true }
 }
 ```
+
+`postQuantum` is the verdict on the ML-DSA-87 co-signature (`null` when the record is unknown). A credential issued while the deployment held no post-quantum key carries none, which verifies as before unless the server requires one (`PQ_COSIGN_REQUIRED`).
 
 Agents get the same verdict from the `verify_provenance` tool on the [3D Studio MCP server](/docs/mcp). Pass `glb_url` or a known `hash`.
 
 **Verdicts:**
 - `verified` — the signature checks out **and** the model bytes match the signed hash.
-- `tampered` — a credential exists but the bytes changed (even one byte) or the credential was altered.
+- `tampered`: a credential exists but the bytes changed (even one byte), the credential was altered, or its post-quantum co-signature fails (or is missing while the server requires one).
 - `unknown` — no credential is on record for this model.
 
 The 3D viewer (`/viewer?src=…`) and every model page (`/m/:id`) show the result as a badge: **✓ Verified · three.ws** (links to the anchor), **⚠ Tampered**, or **Unverified**.
@@ -76,11 +79,12 @@ The `anchor_provenance` tool signs a credential with the three.ws issuer key, wr
 // → { status: "anchored", glbSha256, credentialHash, issuer, anchor: { tx, cluster, explorerUrl } }
 ```
 
-Real hashing, real ed25519 signature, real on-chain write. Requires the issuer key (`ATTEST_AGENT_SECRET_KEY`) and a funded issuer wallet on the target cluster; absent either, it returns a clear error rather than a fake transaction.
+Real hashing, real ed25519 signature (co-signed with ML-DSA-87 when a post-quantum key is configured), real on-chain write. The response adds `postQuantum: { alg, kid }` when co-signed, and a set-but-malformed `PQ_ATTEST_SEED` makes the tool answer `pq_key_invalid` instead of signing classical-only. Requires the issuer key (`ATTEST_AGENT_SECRET_KEY`) and a funded issuer wallet on the target cluster; absent either, it returns a clear error rather than a fake transaction.
 
 ## Why it's trustworthy
 
 - **Tamper-evident:** the credential is signed over a canonical (key-sorted) form, and it commits to the sha256 of the GLB bytes. One changed byte or one altered field flips the verdict to `tampered`.
+- **Post-quantum co-signed:** the same canonical bytes carry an ML-DSA-87 (FIPS 204) co-signature bound to the issuer, so a credential stays checkable if ed25519 is ever broken. `credentialHash` and the on-chain anchor are unchanged by it. Construction, published keys and rotation: [Post-quantum signatures](/docs/post-quantum).
 - **Independently checkable:** the credential hash is on Solana; the explorer link is in every verified response.
 - **Coin-clean verify:** the free verify path and its response carry no payment, wallet, or token fields — safe to ship in any store.
 

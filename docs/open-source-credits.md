@@ -4,7 +4,7 @@
 
 ## How it works
 
-- `scripts/lib/open-source-credits.mjs` builds the dataset from three sources: every direct dependency in `package.json` (resolved against its own installed `package.json` for version, license, repository, and funding link), the hand-curated `WORKER_MODELS` list (GPU worker models whose license lives in prose in each worker's README, not in machine-readable metadata), and `ASSET_SOURCES` (non-code assets like Poly Haven and the CC0 animation packs, plus vendored/forked source trees already recorded in `NOTICE` and `third_party/README.md`).
+- `scripts/lib/open-source-credits.mjs` builds the dataset from three sources: every direct dependency in `package.json` (resolved against its own installed `package.json` for version, license, repository, and funding link), the hand-curated `WORKER_MODELS` list (GPU worker models whose license lives in prose in each worker's README, not in machine-readable metadata), and `ASSET_SOURCES` (non-code assets like Poly Haven and the CC0 animation packs, every bundled typeface, the CC BY club venue models, plus vendored/forked source trees already recorded in `NOTICE` and `third_party/README.md`).
 - `scripts/build-open-source-credits.mjs` calls `buildCredits()` and writes the result to `data/open-source-credits.json`, wired into `npm run prebuild`'s parallel block so the dataset regenerates on every build.
 - `api/open-source-credits.js` serves that committed JSON at `GET /api/open-source-credits`. `src/open-source.js` renders it on `pages/open-source.html`.
 - `tests/open-source-credits.test.js` runs `buildCredits()` fresh and deep-equals it against the committed `data/open-source-credits.json`. If they differ, either the dataset was edited by hand (don't; it is generated) or a dependency changed without regenerating it.
@@ -15,7 +15,7 @@
 
 **A worker model** (a GPU model a worker under `workers/*` loads): add an entry to `WORKER_MODELS` with the license copied verbatim from the worker's own README or the model's upstream license file, not guessed. If the upstream project declares no license, say so plainly in the `license` field (for example `livepeer`'s entry reads "not declared upstream") rather than defaulting to a permissive label.
 
-**An asset source** (a free asset library, a vendored source tree): add an entry to `ASSET_SOURCES`. Vendored/forked trees use an id prefixed `vendor:`, which routes them into the `vendored` kind on the page.
+**An asset source** (a free asset library, a bundled font, an attribution-required model, a vendored source tree): add an entry to `ASSET_SOURCES`. A bundled font needs a `asset:font-<name>` entry and, for an OFL font, its license text shipped beside the font files (the OFL requires it); a CC BY asset must also be credited on screen wherever it is visible, as the `/club` entrance models are. Never bundle a typeface or model without a license on file (a commercial font was replaced with OFL Space Grotesk on 2026-12-02 for exactly this reason). Vendored/forked trees use an id prefixed `vendor:`, which routes them into the `vendored` kind on the page.
 
 After editing any of the three lists, regenerate the dataset and rerun the guard test:
 

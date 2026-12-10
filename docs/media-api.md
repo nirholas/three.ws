@@ -4,7 +4,7 @@ Free media endpoints for agents and apps built around three.ws 3D assets:
 server-side avatar rendering, runtime GLB optimization, a CORS-open model
 proxy, image understanding, speech-to-text, the curated asset libraries, and
 the photo-input and mesh-processing front doors. Most endpoints here are
-public and keyless; the two that write to an account say so explicitly.
+public and keyless; the ones that write to an account or start GPU work say so explicitly.
 
 This page is the companion to the [3D API](./3d-api.md), which documents the
 core free text-to-3D lane (`/api/3d/generate`), model inspection, and the paid
@@ -27,8 +27,8 @@ Base URL: `https://three.ws`
 | [`/api/avatars/library`](#character-library) | GET | none | Paginated manifest of rigged characters |
 | [`/api/objects/library`](#object-library) | GET | none | Paginated manifest of CC0 props |
 | [`/api/avatars/from-forge`](#save-a-generated-glb-into-your-library) | POST | session or bearer | Save a generated GLB as your avatar |
-| [`/api/forge-segment`](#split-a-glb-into-named-parts) | GET, POST | none | Split a GLB into named parts (async job) |
-| [`/api/forge-rembg`](#background-removal) | GET, POST | none | Image background removal (async job) |
+| [`/api/forge-segment`](#split-a-glb-into-named-parts) | GET, POST | account for `POST`, none to poll | Split a GLB into named parts (async job) |
+| [`/api/forge-rembg`](#background-removal) | GET, POST | account for `POST`, none to poll | Image background removal (async job) |
 
 ---
 
@@ -494,11 +494,12 @@ per IP otherwise; signing in raises the budget.
 | Situation | Response |
 |-----------|----------|
 | No image in the request | `400 bad_request` |
-| Unsupported raw `Content-Type` | `415 unsupported_media_type` |
+| Unsupported raw `Content-Type`, or a JSON data URI / `imageType` that is not jpeg, png, webp or gif (SVG, HEIC and AVIF are refused before any model runs) | `415 unsupported_media_type` |
 | Image over 12 MB | `413 payload_too_large` |
 | Bad `imageUrl` | `400 invalid_image_url` |
 | No vision provider configured | `503 not_configured` |
-| All providers failed | `502` with the upstream code |
+| Every model that looked at the image rejected it (retrying will not help; send a JPEG, PNG, WebP or GIF) | `422 image_rejected` |
+| Other provider failure | `502` with the upstream code |
 
 ### curl
 
@@ -584,15 +585,20 @@ curl -s -X POST 'https://three.ws/api/asr?words=1' \
 ## Character library
 
 **`GET /api/avatars/library`** returns the curated rigged character library:
-professionally rigged humanoid GLBs (Y Bot, X Bot, Warrok, Remy, zombies,
-knights, plus CC0 sets like Quaternius and KayKit). Every GLB carries a
-skeleton, skin weights, and textures, so it drops straight into the pose
-studio, widget studio, or embed viewer and drives the whole canonical
-animation clip library via retargeting. No auth, no key.
+openly licensed (CC0) humanoid GLBs such as the Quaternius base character.
+Every GLB carries a skeleton, skin weights, and textures, so it drops straight
+into the pose studio, widget studio, or embed viewer and drives the whole
+canonical animation clip library via retargeting. No auth, no key. Adobe Mixamo
+characters are not served: the endpoint drops any Mixamo-sourced row from the
+manifest (see [Character Library](./character-library.md)). Treat `total` as the
+authoritative count.
 
 The GLBs live on the CDN; this endpoint serves a small manifest whose entries
-carry absolute CDN URLs the browser loads directly (CDN CORS allows GET from
-web origins).
+carry absolute CDN URLs the browser loads directly. The endpoint itself answers
+CORS for three.ws and its partner origins only, so call it server-side or from a
+three.ws page; a GLB fetched straight from the CDN on a third-party origin may
+carry no allow-origin header, so route third-party embeds through
+[`/api/glb`](#same-origin-glb-proxy).
 
 ### Query parameters
 
@@ -609,18 +615,17 @@ Pagination is opt-in and backward compatible:
 {
   "avatars": [
     {
-      "name": "y-bot",
-      "label": "Y Bot",
-      "url": "https://<cdn>/avatars/mixamo/glb/y-bot.glb",
-      "thumb": "https://<cdn>/avatars/mixamo/thumbs/y-bot.png",
-      "bytes": 3145728,
+      "name": "quaternius-base",
+      "label": "Quaternius Base",
+      "url": "https://<cdn>/avatars/quaternius/glb/quaternius-base.glb",
+      "thumb": "https://<cdn>/avatars/quaternius/thumbs/quaternius-base.png",
+      "bytes": 2206308,
       "skins": 1,
-      "animations": 1,
-      "source": "mixamo",
-      "license": "Mixamo"
+      "source": "quaternius",
+      "license": "CC0"
     }
   ],
-  "total": 107,
+  "total": 1,
   "generated_at": "2026-07-01T00:00:00.000Z"
 }
 ```
@@ -756,8 +761,14 @@ curl -s -X POST https://three.ws/api/avatars/from-forge \
 
 **`POST /api/forge-segment`** splits a 3D model into named, addressable parts
 (an async job: submit, then poll). Useful for turning a monolithic generated
-mesh into components you can recolor, swap, or animate independently. No
-auth; rate-limited per IP.
+mesh into components you can recolor, swap, or animate independently. Starting
+a job needs a free three.ws account: a session, or an API key sent as
+`Authorization: Bearer <key>` (make one at `/dashboard/api-keys`); an anonymous
+`POST` gets `401 sign_in_required` with `sign_in_url` and `api_keys_url`.
+Polling stays open. Jobs draw on the account's hourly generation budget (the
+same one as the other Forge tools), handed back if the request is turned away or
+the job fails. A `POST` carrying an `Idempotency-Key` header returns the first
+job again for a repeated key instead of starting a second GPU job.
 
 ### Request body (JSON)
 
@@ -787,24 +798,29 @@ auth; rate-limited per IP.
   "source_faces": 48210,
   "method": "auto",
   "warnings": null,
+  "single_part": false,
+  "note": null,
   "error": null
 }
 ```
 
 Fields are `null` until the stage that produces them completes; on failure
-`status` reflects it and `error` carries the reason.
+`status` reflects it and `error` carries the reason. `single_part` is `true`
+when the model is one continuous surface with nothing to split, and `note` then
+explains that in plain words (guidance, not a failure).
 
 ### Errors
 
 | Situation | Response |
 |-----------|----------|
+| No account on `POST` | `401 sign_in_required` |
 | Missing/non-public `mesh_url` | `400 invalid_mesh_url` |
 | `mesh_url` names an `.fbx` file | `400 unsupported_mesh_format`; convert it to GLB with [`/api/forge-remesh`](forge.md#download-formats) (`"operation":"convert","output_format":"glb"`) first |
 | Malformed `?job=` | `400 invalid_job` (missing entirely: `400 missing_job`) |
 | Worker not deployed on this environment | `503 unconfigured` |
 | Worker rejected the job | `502 segment_failed` |
 | Worker unreachable while polling | `502 segment_status_failed` |
-| Rate limit | `429` with `Retry-After` |
+| Rate limit | `429 rate_limited` with `Retry-After` |
 
 A poll that answers `502 segment_status_failed` carries no `status` field, so a
 polling client should keep polling: the worker was briefly unreachable, which is
@@ -828,15 +844,19 @@ curl -s 'https://three.ws/api/forge-segment?job=JOB_ID'
 
 **`POST /api/forge-rembg`** removes the background from an image (an async
 job: submit, get `202`, poll). It exists for the forge pipeline (clean
-subject cutouts reconstruct better), but it is a general-purpose endpoint. No
-auth; rate-limited per IP.
+subject cutouts reconstruct better), but it is a general-purpose endpoint.
+Starting a job needs a free three.ws account (a session, or an API key as
+`Authorization: Bearer <key>`); an anonymous `POST` gets `401 sign_in_required`
+with `sign_in_url` and `api_keys_url`. Polling stays open. It shares the account
+hourly generation budget and the `Idempotency-Key` replay described under
+[Split a GLB into named parts](#split-a-glb-into-named-parts).
 
 ### Request body (JSON)
 
 | Field | Type | Default | Notes |
 |-------|------|---------|-------|
 | `image_url` | string | required | Public https URL of the image. SSRF-validated server-side. |
-| `model` | enum | `rmbg2` | `rmbg2`, `u2net`, `isnet`, `u2net_human_seg`, or `silueta`. |
+| `model` | enum | `rmbg2` | `rmbg2`, `birefnet`, `u2net`, `isnet`, `u2net_human_seg`, or `silueta`. |
 
 ### Response
 
@@ -852,12 +872,13 @@ auth; rate-limited per IP.
 
 | Situation | Response |
 |-----------|----------|
+| No account on `POST` | `401 sign_in_required` |
 | Missing/non-public `image_url` | `400 invalid_image_url` |
 | Malformed `?job=` | `400 invalid_job` (missing entirely: `400 missing_job`) |
 | Worker not deployed on this environment | `503 unconfigured` |
 | Worker rejected the job | `502 rembg_failed` |
 | Worker unreachable while polling | `502 rembg_status_failed` |
-| Rate limit | `429` with `Retry-After` |
+| Rate limit | `429 rate_limited` with `Retry-After` |
 
 A poll that answers `502 rembg_status_failed` carries no `status` field, so a
 polling client should keep polling: the worker was briefly unreachable, which is
