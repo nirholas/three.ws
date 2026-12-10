@@ -28,10 +28,11 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { JOBS, PRODUCT_SECTIONS, jobFor } from './lib/feature-jobs.mjs';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadExperiments } from './lib/experiments-index.mjs';
 import { validateChangelogEntries } from './lib/changelog-entries.mjs';
 import { WEBSITE_ID } from '../api/_lib/structured-data.js';
+import { planAnnotations, applyEdits } from './i18n-annotate.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -373,7 +374,14 @@ function buildLlmsFull() {
 // ────────────────────────────────────────────────────────────────────────
 // /sitemap HTML page (human-readable)
 // ────────────────────────────────────────────────────────────────────────
-function buildSitemapHtml() {
+export function buildSitemapHtml() {
+	// Annotate here rather than in a later i18n-annotate pass, so every caller
+	// (build:pages, seo:meta, a bare run) emits a page that stays translated.
+	const html = renderSitemapHtml();
+	return applyEdits(html, planAnnotations(html, resolve(publicDir, 'sitemap/index.html')).edits);
+}
+
+function renderSitemapHtml() {
 	const totalPages = sections.reduce((n, s) => n + s.pages.length, 0);
 
 	// "Newest" strip: the most recently added public pages, so what just
@@ -960,30 +968,36 @@ function buildLocalizedPages() {
 	return JSON.stringify({ generated: true, count: paths.length, paths: paths.sort() }, null, '\t') + '\n';
 }
 
-const outputs = [
-	{ file: resolve(publicDir, 'locales/localized-pages.json'), content: buildLocalizedPages() },
-	{ file: resolve(publicDir, 'llms.txt'), content: buildLlmsTxt() },
-	{ file: resolve(publicDir, 'llms-full.txt'), content: buildLlmsFull() },
-	{ file: resolve(publicDir, 'install.md'), content: buildInstallMd() },
-	{ file: resolve(publicDir, 'sitemap/index.html'), content: buildSitemapHtml() },
-	{ file: resolve(publicDir, 'features.json'), content: buildFeaturesJson() },
-	{ file: resolve(root, 'CHANGELOG.md'), content: buildChangelog() },
-	{ file: resolve(publicDir, 'changelog.json'), content: buildChangelogJson() },
-	{ file: resolve(publicDir, 'changelog-recent.json'), content: buildChangelogRecentJson() },
-	{ file: resolve(publicDir, 'changelog.xml'), content: buildChangelogRss() },
-	{ file: resolve(publicDir, 'experiments.json'), content: experimentsIndex.json },
-];
+// Write only when run as a script. Tests import localizedPageFile and
+// buildSitemapHtml from here, and an import must never restamp the outputs.
+function emit() {
+	const outputs = [
+		{ file: resolve(publicDir, 'locales/localized-pages.json'), content: buildLocalizedPages() },
+		{ file: resolve(publicDir, 'llms.txt'), content: buildLlmsTxt() },
+		{ file: resolve(publicDir, 'llms-full.txt'), content: buildLlmsFull() },
+		{ file: resolve(publicDir, 'install.md'), content: buildInstallMd() },
+		{ file: resolve(publicDir, 'sitemap/index.html'), content: buildSitemapHtml() },
+		{ file: resolve(publicDir, 'features.json'), content: buildFeaturesJson() },
+		{ file: resolve(root, 'CHANGELOG.md'), content: buildChangelog() },
+		{ file: resolve(publicDir, 'changelog.json'), content: buildChangelogJson() },
+		{ file: resolve(publicDir, 'changelog-recent.json'), content: buildChangelogRecentJson() },
+		{ file: resolve(publicDir, 'changelog.xml'), content: buildChangelogRss() },
+		{ file: resolve(publicDir, 'experiments.json'), content: experimentsIndex.json },
+	];
 
-let wrote = 0;
-for (const { file, content } of outputs) {
-	const changed = writeIfChanged(file, content);
-	if (changed) wrote++;
-	const rel = file.slice(root.length + 1);
-	console.log(`${changed ? 'wrote ' : 'same  '} ${rel}`);
+	let wrote = 0;
+	for (const { file, content } of outputs) {
+		const changed = writeIfChanged(file, content);
+		if (changed) wrote++;
+		const rel = file.slice(root.length + 1);
+		console.log(`${changed ? 'wrote ' : 'same  '} ${rel}`);
+	}
+	console.log(`\n${allPages.length} pages across ${sections.length} sections, ${wrote}/${outputs.length} files updated.`);
+	if (dashHits.length) {
+		const bySource = dashHits.reduce((acc, s) => ((acc[s] = (acc[s] || 0) + 1), acc), {});
+		const summary = Object.entries(bySource).map(([s, n]) => `${n} in ${s}`).join(', ');
+		console.log(`normalized ${dashHits.length} em/en-dash to a plain hyphen on the way out (${summary}). Fix them at the source so authored copy matches what ships.`);
+	}
 }
-console.log(`\n${allPages.length} pages across ${sections.length} sections, ${wrote}/${outputs.length} files updated.`);
-if (dashHits.length) {
-	const bySource = dashHits.reduce((acc, s) => ((acc[s] = (acc[s] || 0) + 1), acc), {});
-	const summary = Object.entries(bySource).map(([s, n]) => `${n} in ${s}`).join(', ');
-	console.log(`normalized ${dashHits.length} em/en-dash to a plain hyphen on the way out (${summary}). Fix them at the source so authored copy matches what ships.`);
-}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) emit();
