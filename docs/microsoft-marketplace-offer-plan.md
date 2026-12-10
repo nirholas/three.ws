@@ -127,7 +127,7 @@ All owner-side enrollments. Verify current terms in Partner Center before relyin
 
 | Programme | What it brings | Trigger |
 |---|---|---|
-| Microsoft AI Cloud Partner Program | Partner Center, benefits packages, partner tooling | Already enrolled as a publisher |
+| Microsoft AI Cloud Partner Program | Partner Center, benefits packages, partner tooling | Enrolled; Microsoft's welcome email confirmed membership on 2026-12-09. Next owner steps: complete the Partner Center business profile (partner directory and referrals), then enrol in ISV Success. The paid benefits packages are skipped while ISV Success covers the same credits and tools |
 | ISV Success | Cloud credits, developer tools, technical consults, marketplace onboarding help | Building or publishing a marketplace offer |
 | Marketplace Rewards | Go-to-market benefits and co-marketing that scale with marketplace sales | First transactable sale through #1 |
 | Microsoft for Startups | Azure credits and startup tooling | Startup application |
