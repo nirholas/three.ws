@@ -1,0 +1,86 @@
+# GitHub discoverability pass (all nirholas public repos)
+
+Started 2026-12-10. Every public non-fork repo under `github.com/nirholas` is reviewed by hand, in
+order of stars from fewest to most, and tuned to be found by GitHub search, Google and Bing, and
+AI answer engines (ChatGPT search, Perplexity, Claude, Copilot, Google AI Overviews). Forks are
+skipped: they are other people's projects.
+
+Each repo is read in full before anything changes. Real defects found along the way (dead links,
+unreleased versions, broken builds) are fixed in the same pass.
+
+## The standard
+
+Grounded in primary sources. The research notes and links are below the log.
+
+**Every repo**
+
+1. **Description** (at most 350 characters). One sentence saying what it is and who it is for,
+   with the main search phrase in the first 100 characters. GitHub's default repo search matches
+   only the name, description and topics.
+2. **Topics** (at most 20; lowercase letters, digits and hyphens; 50 characters each). They must be
+   accurate: language, domain, protocol, artifact type. No stuffing. Topics that don't apply
+   (for example `claude-code-plugin` on a repo that is not a plugin) are removed.
+3. **Homepage** set to a URL that loads: the live site, docs page or package page.
+4. **README first screen.** An H1, then one sentence in the form "X is a Y that does Z", then
+   install and a runnable example. Google indexes the repo root page, and github.com's robots.txt
+   blocks `/tree/`, so key facts belong in the root README, not in `docs/`.
+5. **FAQ section** in plain markdown, answering the questions people actually search for. The
+   answers must be accurate and taken from the code or docs, never invented.
+6. **License** that GitHub detects (an SPDX license in a `LICENSE` file).
+7. **Releases** that match the version in the code, with real notes.
+8. **Empty tabs off.** Turn off Wiki and Projects when they are unused.
+9. **SECURITY.md** and private vulnerability reporting, for anything that touches keys, funds,
+   homes or user data.
+10. **AGENTS.md** for coding agents (build, test, layout, rules). It does not affect ranking, but
+    it decides whether an agent can work in the repo correctly.
+11. **Social preview** image (1280x640, under 1 MB). There is no API for this, so it is uploaded
+    by hand in Settings. Coverage is tracked with GraphQL `usesCustomOpenGraphImage`.
+
+**Only where it applies**
+
+- **Live sites:** canonical link, unique title and meta description, Open Graph and Twitter tags
+  with an absolute `og:image`, and `robots.txt` that allows search and AI crawlers. Also
+  `sitemap.xml`, `llms.txt` at the domain root, `/.well-known/security.txt`, and JSON-LD
+  `SoftwareApplication`/`SoftwareSourceCode` that matches the visible content. A robots.txt
+  inside a `nirholas.github.io/<repo>` project site has no effect: it must sit at the host root.
+- **npm packages:** `description`, `keywords`, `homepage`, `repository` (with `directory` in
+  monorepos), `bugs`, `license`.
+- **MCP servers:** the official MCP Registry (`server.json`, `mcpName` in package.json), plus
+  `glama.json` to claim the Glama listing.
+- **Claude Code plugins:** complete `.claude-plugin/plugin.json` and `marketplace.json` metadata
+  (description, category, keywords, homepage, license, author).
+- **CITATION.cff:** research-style repos only.
+
+**Deliberately skipped (no evidence it helps)**
+
+- **llms.txt in a repo root that has no site.** github.com serves no URL that crawlers fetch for
+  it. llms.txt goes on real domains instead.
+- **FAQPage schema.** Google removed FAQ rich results on 2026-05-07. Visible FAQ text still
+  helps.
+- **Badge walls, keyword meta tags, and topic stuffing.**
+
+## Blockers outside the repos
+
+- **GitHub Actions is locked on the account by a billing issue** (seen 2026-12-10). Every
+  workflow run fails before it starts, so the latest commit on every repo with a workflow shows a
+  red X. It also blocks the HACS default-store submission (`scripts/hacs-default-submit.mjs`),
+  which needs green HACS and hassfest runs. Only the account owner can clear it, under GitHub
+  Settings, Billing.
+
+## Log
+
+| Stars | Repo | Changes | Notes |
+|---|---|---|---|
+| 0 | [three-ws-home-assistant](https://github.com/nirholas/three-ws-home-assistant) | Rewrote the description; topics 6 to 16; Wiki and Projects off; private vulnerability reporting on; README definition sentence, My Home Assistant install buttons and FAQ; SECURITY.md; AGENTS.md; cut release v1.0.3 (code was at 1.0.3, latest release was 1.0.2) | Source lives in `home-assistant-integration/` here and is exported by `scripts/export-hacs-repo.mjs`, which now ships SECURITY.md and AGENTS.md. hassfest passes locally (Docker). HACS store listing is blocked by the Actions billing lock |
+
+## Research sources
+
+- Topics: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/classifying-your-repository-with-topics
+- Repo search fields: https://docs.github.com/en/search-github/searching-on-github/searching-for-repositories
+- Social preview: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview
+- Google on AI features (no llms.txt, no special AI optimization): https://developers.google.com/search/docs/appearance/ai-features
+- AGENTS.md: https://agents.md/
+- llms.txt spec: https://llmstxt.org/
+- MCP Registry: https://modelcontextprotocol.io/registry/quickstart
+- Claude Code plugin marketplace: https://code.claude.com/docs/en/plugins/marketplace-reference.md
+- Crawler user agents: https://developers.openai.com/api/docs/bots, https://docs.perplexity.ai/guides/bots, https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler
