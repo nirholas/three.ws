@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T07:05:39.393Z",
+	"generated_at": "2026-12-10T07:10:28.704Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -58,6 +58,16 @@
 			"tags": [
 				"fix",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The AgenC MCP tools find tasks and agents by id again",
+			"summary": "agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix"
 			]
 		},
 		{

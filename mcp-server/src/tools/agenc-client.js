@@ -10,16 +10,9 @@
 import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { AnchorProvider, Program } from '@coral-xyz/anchor';
 import { AGENC_COORDINATION_IDL } from '@tetsuo-ai/protocol';
-import { DEVNET_RPC, MAINNET_RPC, PROGRAM_ID } from '@tetsuo-ai/sdk';
+import { DEVNET_RPC, MAINNET_RPC } from '@tetsuo-ai/sdk';
 
 import { resilientFetch } from '../lib/resilient-fetch.js';
-
-// Devnet program ID validated by the AgenC team on 2026-03-22.
-// Source: https://docs.agenc.tech/docs/runtime/api/.
-export const AGENC_DEVNET_PROGRAM_ID = new PublicKey(
-	'6UcJzbTEemBz3aY5wK5qKHGMD7bdRsmR4smND29gB2ab',
-);
-export const AGENC_MAINNET_PROGRAM_ID = PROGRAM_ID;
 
 function pickRpc(cluster) {
 	const override = (process.env.AGENC_RPC_URL || '').trim();
@@ -76,8 +69,14 @@ export function getAgenCClient(cluster = 'mainnet') {
 		commitment: 'confirmed',
 		preflightCommitment: 'confirmed',
 	});
-	const programId = c === 'devnet' ? AGENC_DEVNET_PROGRAM_ID : AGENC_MAINNET_PROGRAM_ID;
 	const program = new Program(AGENC_COORDINATION_IDL, provider);
+	// Every read runs against the IDL's address, so PDAs must be derived under it
+	// too. `@tetsuo-ai/sdk`'s PROGRAM_ID and the 2026-03-22 devnet id (both
+	// 6UcJz...) name an older deployment: deriving under them sent agenc_get_task
+	// and agenc_get_agent to addresses the read never finds. This matches the
+	// /api/agenc bridge and @three-ws/solana-agent, which take the id from the
+	// program as well.
+	const programId = program.programId;
 	return { connection, program, programId, cluster: c, rpcUrl };
 }
 

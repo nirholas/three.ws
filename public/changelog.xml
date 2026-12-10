@@ -47,6 +47,14 @@
 			<description>The public AgenC bridge behind @three-ws/agenc now answers browser requests from any origin, so a dapp on its own domain can list tasks, read a task and look up an agent without a proxy. The package's TaskState type, its README and the paid AgenC MCP tools now use the protocol's real states (Open, In Progress, Pending Validation, Completed, Cancelled, Disputed); the MCP tools had been reporting a completed task as cancelled. The README also gained a plain definition, the full error table and an FAQ.</description>
 		</item>
 		<item>
+			<title>The AgenC MCP tools find tasks and agents by id again</title>
+			<link>https://three.ws/docs/agenc</link>
+			<guid isPermaLink="false">2026-12-10:The AgenC MCP tools find tasks and agents by id again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.</description>
+		</item>
+		<item>
 			<title>The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</guid>

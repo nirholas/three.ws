@@ -1,4 +1,4 @@
-// `agenc_list_tasks` — paid MCP tool that lists every public AgenC task
+// `agenc_list_tasks`: paid MCP tool that lists every public AgenC task
 // created by a given Solana wallet on the AgenC coordination protocol.
 //
 // Pricing: $0.001 USDC, settled `exact` in USDC on Solana mainnet.
@@ -8,7 +8,7 @@
 // Cursor, three.ws agents) can discover open jobs without standing up Anchor.
 
 import { z } from 'zod';
-import { getTasksByCreator } from '@tetsuo-ai/sdk';
+import { deriveTaskPda, getTasksByCreator } from '@tetsuo-ai/sdk';
 
 import { paid } from '../payments.js';
 import { jsonSchemaFromZod } from './_shared.js';
@@ -21,7 +21,7 @@ import {
 
 const TOOL_NAME = 'agenc_list_tasks';
 const TOOL_DESCRIPTION =
-	'List every public AgenC task created by a given Solana wallet. AgenC (agenc.tech, by Tetsuo Corp) is a Solana coordination protocol where agents bid on, claim, and complete tasks with SOL/SPL escrow and optional zero-knowledge settlement. Returns task PDA, state, reward, deadline, worker counts, and reward mint for each task. Specify cluster="devnet" for the dev cluster (program 6UcJzbT...), otherwise mainnet. Use this first to enumerate a wallet\'s AgenC tasks, then pass a task PDA to agenc_get_task for its full lifecycle timeline. Paid: $0.001 USDC.';
+	'List every public AgenC task created by a given Solana wallet. AgenC (agenc.tech, by Tetsuo Corp) is a Solana coordination protocol where agents bid on, claim, and complete tasks with SOL/SPL escrow and optional zero-knowledge settlement. Returns task PDA, state, reward, deadline, worker counts, and reward mint for each task. Specify cluster="devnet" for the dev cluster, otherwise mainnet. Use this first to enumerate a wallet\'s AgenC tasks, then pass a task PDA to agenc_get_task for its full lifecycle timeline. Paid: $0.001 USDC.';
 
 // Single source of truth: Zod shape carries descriptions + bounds + cluster
 // enum; JSON Schema derived.
@@ -31,6 +31,28 @@ const inputZodShape = {
 };
 
 const inputJsonSchema = jsonSchemaFromZod(inputZodShape);
+
+/**
+ * One task as the tool returns it. `taskPda` is derived under the program the
+ * read ran against, so it can be passed straight to agenc_get_task.
+ */
+export function listTaskRow(t, creatorPk, programId) {
+	return {
+		taskId: Buffer.from(t.taskId).toString('hex'),
+		taskPda: deriveTaskPda(creatorPk, t.taskId, programId).toBase58(),
+		state: taskStateLabel(t.state),
+		stateRaw: typeof t.state === 'number' ? t.state : null,
+		rewardAmount: t.rewardAmount.toString(),
+		rewardMint: t.rewardMint ? t.rewardMint.toBase58() : null,
+		deadline: t.deadline,
+		currentWorkers: t.currentWorkers,
+		maxWorkers: t.maxWorkers,
+		completedAt: t.completedAt,
+		constraintHash: t.constraintHash
+			? Buffer.from(t.constraintHash).toString('hex')
+			: null,
+	};
+}
 
 export async function buildAgenCListTasksTool() {
 	const handler = await paid(
@@ -47,12 +69,13 @@ export async function buildAgenCListTasksTool() {
 			outputExample: {
 				ok: true,
 				cluster: 'devnet',
-				programId: '6UcJzbTEemBz3aY5wK5qKHGMD7bdRsmR4smND29gB2ab',
+				programId: 'HJsZ53Zb27b8QMRbQpuDngE44AdwCGxvEZr61Zmxw1xK',
 				creator: 'THREEsynthetic111111111111111111111111111111',
 				count: 1,
 				tasks: [
 					{
 						taskId: '11d3...',
+						taskPda: '8xQ…',
 						state: 'Open',
 						rewardAmount: '50000000',
 						rewardMint: null,
@@ -67,20 +90,7 @@ export async function buildAgenCListTasksTool() {
 			const creatorPk = parsePubkey(creator, 'creator');
 			const client = getAgenCClient(cluster);
 			const tasks = await getTasksByCreator(client.program, creatorPk);
-			const rows = tasks.map((t) => ({
-				taskId: Buffer.from(t.taskId).toString('hex'),
-				state: taskStateLabel(t.state),
-				stateRaw: typeof t.state === 'number' ? t.state : null,
-				rewardAmount: t.rewardAmount.toString(),
-				rewardMint: t.rewardMint ? t.rewardMint.toBase58() : null,
-				deadline: t.deadline,
-				currentWorkers: t.currentWorkers,
-				maxWorkers: t.maxWorkers,
-				completedAt: t.completedAt,
-				constraintHash: t.constraintHash
-					? Buffer.from(t.constraintHash).toString('hex')
-					: null,
-			}));
+			const rows = tasks.map((t) => listTaskRow(t, creatorPk, client.programId));
 			return serializeBigInts({
 				ok: true,
 				cluster: client.cluster,

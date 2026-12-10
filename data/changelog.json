@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The AgenC MCP tools find tasks and agents by id again",
+			"summary": "agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.",
+			"tags": ["fix"],
+			"link": "/docs/agenc"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "AgenC task lists on mainnet answer in seconds, not up to a minute",
 			"summary": "Listing a creator's AgenC tasks on mainnet took 17 to 60 seconds, because each rate-limited RPC provider was retried inside the Solana client for about 7.5 seconds before the read moved on. The bridge behind @three-ws/agenc now moves to the next provider after the first rate-limit answer, so the same read finishes in about two seconds. @three-ws/solana-agent's createAgenCClient gained a connectionConfig option for the same purpose.",
 			"tags": ["fix", "sdk"],

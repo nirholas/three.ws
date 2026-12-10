@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T07:05:39.435Z",
+	"generated_at": "2026-12-10T07:10:28.753Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5093,
+	"total": 5094,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -61,6 +61,16 @@
 			"tags": [
 				"fix",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The AgenC MCP tools find tasks and agents by id again",
+			"summary": "agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1556,16 +1566,6 @@
 			"link": "/docs/forge",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-06",
-			"type": "update",
-			"title": "Your saved scan avatar now plays as you on its own page",
-			"summary": "A splat avatar made from a phone scan now shows as the scan on its avatar page and on the page of every agent wearing it, with Idle, Walk, Wave and Dance buttons under it. Before, those pages showed a plain grey stand-in body. Links to an avatar from My creations, the sidebar, the field and the creator's Open button now always reach the avatar instead of a \"not found\" page. The creator no longer warns that the preview was lost when it frees that preview itself after rigging, and an agent with no wallet yet no longer fills the browser console with errors while its page is open.",
-			"link": "/splat-avatar",
-			"tags": [
-				"fix"
 			]
 		}
 	]
