@@ -1,18 +1,24 @@
-## Editor dock for the Forge by three.ws bridge: a prompt box, a Generate
-## button, and a status label. Builds the UI in code (no .tscn) so the
-## whole addon is plain-text GDScript.
+## Editor dock for the Forge by three.ws bridge: an API key box, a prompt
+## box, a Generate button, and a status label. Builds the UI in code (no
+## .tscn) so the whole addon is plain-text GDScript. The key is kept in this
+## machine's EditorSettings, never in the project.
 @tool
 extends EditorPlugin
 
 var _client: ThreeWsClient
 var _dock: Control
 var _prompt_edit: LineEdit
+var _api_key_edit: LineEdit
+
+const API_KEY_SETTING := "three_ws/forge_bridge/api_key"
+const API_KEYS_URL := "https://three.ws/dashboard/api-keys"
 var _status_label: Label
 var _generate_button: Button
 
 func _enter_tree() -> void:
 	_client = ThreeWsClient.new()
 	_client.name = "ThreeWsClient"
+	_client.api_key = _load_api_key()
 	add_child(_client)
 
 	_dock = _build_dock()
@@ -33,6 +39,18 @@ func _build_dock() -> Control:
 	title.text = "Forge by three.ws"
 	panel.add_child(title)
 
+	_api_key_edit = LineEdit.new()
+	_api_key_edit.placeholder_text = "three.ws API key"
+	_api_key_edit.secret = true
+	_api_key_edit.text = _client.api_key
+	_api_key_edit.text_changed.connect(_on_api_key_changed)
+	panel.add_child(_api_key_edit)
+
+	var key_link := LinkButton.new()
+	key_link.text = "Get a free API key"
+	key_link.uri = API_KEYS_URL
+	panel.add_child(key_link)
+
 	_prompt_edit = LineEdit.new()
 	_prompt_edit.placeholder_text = "a weathered lighthouse"
 	panel.add_child(_prompt_edit)
@@ -49,7 +67,21 @@ func _build_dock() -> Control:
 
 	return panel
 
+func _load_api_key() -> String:
+	var settings := EditorInterface.get_editor_settings()
+	if settings.has_setting(API_KEY_SETTING):
+		return str(settings.get_setting(API_KEY_SETTING)).strip_edges()
+	return ""
+
+func _on_api_key_changed(text: String) -> void:
+	var key := text.strip_edges()
+	_client.api_key = key
+	EditorInterface.get_editor_settings().set_setting(API_KEY_SETTING, key)
+
 func _on_generate_pressed() -> void:
+	if _client.api_key == "":
+		_status_label.text = "Paste a three.ws API key first. A free account gives you one at %s" % API_KEYS_URL
+		return
 	var prompt := _prompt_edit.text.strip_edges()
 	if prompt == "":
 		_status_label.text = "Type a prompt first."

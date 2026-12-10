@@ -134,6 +134,36 @@ describe('engine bridge store packaging', () => {
 		});
 	});
 
+	// POST /api/forge and /api/forge-upload answer 401 sign_in_required to a call with no account,
+	// so a bridge that cannot carry the account's API key cannot generate anything.
+	describe('account API key', () => {
+		const clients = {
+			unity: ['packages/unity-bridge/Runtime/ThreeWsClient.cs', /public string ApiKey\b/, /SetRequestHeader\("Authorization", "Bearer " \+ ApiKey\)/],
+			godot: ['packages/godot-bridge/addons/three_ws_bridge/three_ws_client.gd', /^var api_key: String\b/m, /"Authorization: Bearer %s" % api_key/],
+			unreal: ['packages/unreal-bridge/Source/ThreeWsBridge/Private/ThreeWsClient.cpp', null, /SetHeader\(TEXT\("Authorization"\), TEXT\("Bearer "\) \+ ApiKey\)/],
+		};
+		for (const [engine, [rel, field, header]] of Object.entries(clients)) {
+			it(`${engine}: the client sends the three.ws API key as a Bearer token on API requests`, () => {
+				const src = readFileSync(join(ROOT, rel), 'utf8');
+				if (field) expect(src).toMatch(field);
+				expect(src).toMatch(header);
+			});
+		}
+
+		it('unreal: the public header declares the ApiKey field', () => {
+			const h = readFileSync(join(ROOT, 'packages/unreal-bridge/Source/ThreeWsBridge/Public/ThreeWsClient.h'), 'utf8');
+			expect(h).toMatch(/FString ApiKey;/);
+		});
+
+		it('no bridge README still calls generation anonymous', () => {
+			for (const engine of ['unity', 'godot', 'unreal']) {
+				const readme = readFileSync(join(ROOT, `packages/${engine}-bridge/README.md`), 'utf8');
+				expect(readme).not.toMatch(/anonymous by default|auth-free|no account/i);
+				expect(readme).toMatch(/dashboard\/api-keys/);
+			}
+		});
+	});
+
 	it('every listing respects the store limits', () => {
 		for (const key of BRIDGE_KEYS) {
 			const l = listing(key);

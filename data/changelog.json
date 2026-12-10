@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Unity, Godot and Unreal bridges: paste your API key and generating works again",
+			"summary": "The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.",
+			"tags": [
+				"fix",
+				"sdk"
+			],
+			"link": "/docs/engine-bridges"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Docs and skill files: making a 3D model needs a free account, and they now say so",
 			"summary": "The API reference, the CLI and MCP guides, the .NET quickstart, two tutorials, the public skill files that assistants read, and a few page descriptions still said the free 3D lanes worked with no account or key. They now say what the service does: searching the catalog, reading docs and checking a job are open to everyone, and making, rigging or rendering a model needs a free three.ws account (sign in, or send an API key). The curl and .NET examples carry the key so they run as written.",
 			"tags": [

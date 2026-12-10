@@ -129,6 +129,10 @@ TSharedRef<IHttpRequest, ESPMode::ThreadSafe> FThreeWsClient::BuildRequest(const
 	Request->SetHeader(TEXT("x-forge-client"), ClientHandle);
 	Request->SetHeader(TEXT("x-engine-bridge"), TEXT("unreal/") + BridgeVersion);
 	Request->SetHeader(TEXT("User-Agent"), TEXT("three-ws-unreal-bridge/") + BridgeVersion);
+	if (!ApiKey.IsEmpty())
+	{
+		Request->SetHeader(TEXT("Authorization"), TEXT("Bearer ") + ApiKey);
+	}
 	if (!ProviderKey.IsEmpty())
 	{
 		Request->SetHeader(TEXT("x-forge-provider-key"), ProviderKey);

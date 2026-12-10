@@ -18,6 +18,10 @@ const POLL_INTERVAL_SEC := 2.5
 const BRIDGE_VERSION := "0.1.0"
 
 var base_url: String = DEFAULT_BASE_URL
+## A three.ws API key (https://three.ws/dashboard/api-keys, free account).
+## Submitting a job and uploading a reference image answer
+## 401 sign_in_required without one. Catalog, health and polling need none.
+var api_key: String = ""
 var provider_key: String = ""
 ## 60s, not 30s: a submit can retry across several lanes server-side
 ## (free-first routing + failover) before it responds.
@@ -45,6 +49,8 @@ func _headers(extra_content_type: bool) -> PackedStringArray:
 		"x-engine-bridge: godot/%s" % BRIDGE_VERSION,
 		"User-Agent: three-ws-godot-bridge/%s" % BRIDGE_VERSION,
 	]
+	if api_key != "":
+		headers.append("Authorization: Bearer %s" % api_key)
 	if provider_key != "":
 		headers.append("x-forge-provider-key: %s" % provider_key)
 	if extra_content_type:
@@ -153,7 +159,8 @@ func submit_image(image_urls: PackedStringArray, prompt: String = "", tier: Stri
 func _submit(body: Dictionary) -> Dictionary:
 	var result := await _request("/api/forge", HTTPClient.METHOD_POST, body)
 	if not result.ok:
-		return {"ok": false, "job_id": "", "status": "failed", "glb_url": "", "error": "submit failed with HTTP %d" % result.status}
+		var message: String = result.body.get("message", "submit failed with HTTP %d" % result.status)
+		return {"ok": false, "job_id": "", "status": "failed", "glb_url": "", "error": message}
 	var data: Dictionary = result.body
 	if data.has("error"):
 		return {"ok": false, "job_id": "", "status": "failed", "glb_url": "", "error": data.get("message", data["error"])}

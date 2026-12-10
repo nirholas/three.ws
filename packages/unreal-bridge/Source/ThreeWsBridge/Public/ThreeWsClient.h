@@ -32,9 +32,12 @@ struct THREEWSBRIDGE_API FForgeDownloadResult
 };
 
 /**
- * One client per logical session. Generation is anonymous by default: an
- * x-forge-client handle is generated per instance. Set ProviderKey to use a
- * BYOK geometry provider key instead of the free-tier lane (spec section 1).
+ * One client per logical session. Set ApiKey to a three.ws API key
+ * (https://three.ws/dashboard/api-keys, free account): submitting a job and
+ * uploading a reference image answer 401 sign_in_required without one, while
+ * catalog, health and polling need none. An x-forge-client handle is generated
+ * per instance and carries no authority. Set ProviderKey to use a BYOK geometry
+ * provider key instead of the free-tier lane (spec section 1).
  */
 class THREEWSBRIDGE_API FThreeWsClient : public TSharedFromThis<FThreeWsClient>
 {
@@ -42,6 +45,7 @@ public:
 	FThreeWsClient();
 
 	FString BaseUrl = TEXT("https://three.ws");
+	FString ApiKey;
 	FString ProviderKey;
 	// 60s, not 30s: a submit can retry across several lanes server-side
 	// (free-first routing + failover) before it responds.

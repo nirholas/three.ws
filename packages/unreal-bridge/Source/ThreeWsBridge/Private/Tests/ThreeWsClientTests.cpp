@@ -15,7 +15,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FThreeWsClientDefaultsTest, "ThreeWsBridge.Clie
 bool FThreeWsClientDefaultsTest::RunTest(const FString& Parameters)
 {
 	const FThreeWsClient Client;
-	TestEqual(TEXT("anonymous generation targets the public site"), Client.BaseUrl, FString(TEXT("https://three.ws")));
+	TestEqual(TEXT("requests target the public site"), Client.BaseUrl, FString(TEXT("https://three.ws")));
+	TestTrue(TEXT("no account API key is set by default"), Client.ApiKey.IsEmpty());
 	TestTrue(TEXT("no BYOK provider key is set by default"), Client.ProviderKey.IsEmpty());
 	TestTrue(TEXT("the request timeout allows server-side lane failover"), Client.RequestTimeoutSeconds >= 60.0f);
 	return true;

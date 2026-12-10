@@ -25,14 +25,18 @@ contract shared with [`packages/unity-bridge`](../unity-bridge) and
 ```sh
 # Editor, interactive:
 godot --path packages/godot-bridge
-# press Play, type a prompt, click Generate.
+# press Play, paste your API key, type a prompt, click Generate.
 
 # Headless, non-interactive smoke test against the live API:
-godot --headless --path packages/godot-bridge --script test/smoke_test.gd
+THREE_WS_API_KEY=<key> godot --headless --path packages/godot-bridge --script test/smoke_test.gd
 ```
 
+Generating needs a free three.ws account: create an API key at
+<https://three.ws/dashboard/api-keys>. The example fills its key box from the
+`THREE_WS_API_KEY` environment variable when it is set.
+
 The example scene (`example/main.gd`) wires a `ThreeWsClient` node to a
-`LineEdit` + `Button` + `Label` UI: typing a prompt and pressing Generate
+key box + `LineEdit` + `Button` + `Label` UI: typing a prompt and pressing Generate
 submits it to `POST /api/forge`, polls `GET /api/forge?job=<id>` until the
 job finishes, downloads the `.glb`, and imports it into the scene with
 collision generated (`generate_colliders: true`).
@@ -57,10 +61,30 @@ download, import, and a printed PASS/FAIL with a process exit code.
   `save_as_resource(node, destination_path)` packs the result into a
   `.tscn` on disk.
 
-Generation is anonymous by default (`ThreeWsClient` generates a random
-`x-forge-client` handle per instance). Set `provider_key` on the client to
-use your own BYOK geometry provider key instead of the free-tier lane; see
-section 1 of the spec.
+## Authentication
+
+Generating a model needs a free three.ws account. Create an API key at
+<https://three.ws/dashboard/api-keys> and set it on the client:
+
+```gdscript
+var client := ThreeWsClient.new()
+client.api_key = OS.get_environment("THREE_WS_API_KEY")
+add_child(client)
+var submitted := await client.submit_text("a weathered lighthouse", "draft")
+```
+
+The client sends it as `Authorization: Bearer <key>`. Without a key,
+`submit_text`, `submit_image` and `upload_reference_image` return
+`ok == false` with the server's sign-in message in `error`. Browsing the
+catalog, reading lane health, polling a job and downloading a finished
+`.glb` need no key. The editor dock keeps the key you paste in this
+machine's `EditorSettings`, never in the project; do not commit a key in
+your own scripts either.
+
+Each `ThreeWsClient` also generates a random `x-forge-client` handle, which
+groups one session's calls for rate limiting and carries no authority. Set
+`provider_key` on the client to use your own BYOK geometry provider key
+instead of the free-tier lane; see section 1 of the spec.
 
 ## License
 

@@ -1,5 +1,9 @@
-## Runnable example for packages/godot-bridge: type a prompt, press Generate,
-## watch a real Forge by three.ws generation land in the scene.
+## Runnable example for packages/godot-bridge: paste an API key, type a prompt,
+## press Generate, watch a real Forge by three.ws generation land in the scene.
+##
+## Generating needs a free three.ws account. Create a key at
+## https://three.ws/dashboard/api-keys and paste it into the key box, or start
+## Godot with THREE_WS_API_KEY set and the box is filled for you.
 ##
 ## Run it: `godot --path packages/godot-bridge` (opens the editor on this
 ## project) then press Play, or headless with
@@ -7,6 +11,7 @@
 extends Node3D
 
 @onready var client: ThreeWsClient = $ThreeWsClient
+@onready var api_key_edit: LineEdit = $UI/Panel/VBox/ApiKeyEdit
 @onready var prompt_edit: LineEdit = $UI/Panel/VBox/PromptEdit
 @onready var generate_button: Button = $UI/Panel/VBox/GenerateButton
 @onready var status_label: Label = $UI/Panel/VBox/StatusLabel
@@ -14,9 +19,14 @@ extends Node3D
 var _imported_root: Node3D
 
 func _ready() -> void:
+	api_key_edit.text = OS.get_environment("THREE_WS_API_KEY").strip_edges()
 	generate_button.pressed.connect(_on_generate_pressed)
 
 func _on_generate_pressed() -> void:
+	client.api_key = api_key_edit.text.strip_edges()
+	if client.api_key == "":
+		status_label.text = "Paste a three.ws API key first. A free account gives you one at https://three.ws/dashboard/api-keys"
+		return
 	var prompt := prompt_edit.text.strip_edges()
 	if prompt == "":
 		status_label.text = "Type a prompt first."

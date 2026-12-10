@@ -44,7 +44,10 @@ Generation needs a free three.ws account: `POST /api/forge` answers
 `401 sign_in_required` to a call with no account, and the account's API key goes
 in an `Authorization: Bearer` header. Polling a job needs none. Each bridge also
 generates a random `x-forge-client` handle per client instance, which carries no
-authority. The bridge clients in this repo send that handle and no API key today.
+authority. Every bridge client has an API key field (`ThreeWsClient.ApiKey` in
+Unity, `api_key` in Godot, `FThreeWsClient::ApiKey` in Unreal) and each editor
+window has a key box that stores it in the engine's per-machine editor settings,
+never in the project. Create a key at <https://three.ws/dashboard/api-keys>.
 Signed-in callers get the same free-first routing
 and lane health every other Forge caller gets (see [the pipeline
 doc](./forge-pipeline.md#4-routing-free-first-subject-aware-health-tempered)

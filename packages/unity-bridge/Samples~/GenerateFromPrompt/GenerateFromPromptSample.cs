@@ -12,13 +12,23 @@ namespace ThreeWs.ForgeBridge.Samples
 		[TextArea]
 		public string Prompt = "a weathered lighthouse";
 		public string Tier = "draft";
+		// A three.ws API key (https://three.ws/dashboard/api-keys). Leave empty to
+		// read the THREE_WS_API_KEY environment variable, so no key is saved in a scene.
+		public string ApiKey = "";
 
 		private ThreeWsClient _client;
 		private bool _busy;
 
 		private void Awake()
 		{
-			_client = new ThreeWsClient();
+			var key = string.IsNullOrWhiteSpace(ApiKey)
+				? System.Environment.GetEnvironmentVariable("THREE_WS_API_KEY") ?? ""
+				: ApiKey;
+			_client = new ThreeWsClient { ApiKey = key.Trim() };
+			if (string.IsNullOrEmpty(_client.ApiKey))
+			{
+				Debug.LogWarning("Forge by three.ws: no API key set. Generating needs a free three.ws account: create a key at https://three.ws/dashboard/api-keys and set it on this component or in THREE_WS_API_KEY.");
+			}
 		}
 
 		private void Update()

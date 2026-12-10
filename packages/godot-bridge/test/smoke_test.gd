@@ -2,7 +2,10 @@
 ## No mock server: this is the exact contract in specs/ENGINE_BRIDGE.md
 ## exercised for real. Run with:
 ##
-##   godot --headless --path packages/godot-bridge --script test/smoke_test.gd
+##   THREE_WS_API_KEY=<key> godot --headless --path packages/godot-bridge --script test/smoke_test.gd
+##
+## Submitting a job needs a free three.ws account, so the test reads an API key
+## (https://three.ws/dashboard/api-keys) from the THREE_WS_API_KEY environment variable.
 ##
 ## Exits 0 and prints PASS on success, exits 1 and prints FAIL on any
 ## failure (network, submit, poll timeout, or a GLTFDocument import error).
@@ -13,6 +16,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var client := ThreeWsClient.new()
+	client.api_key = OS.get_environment("THREE_WS_API_KEY").strip_edges()
+	if client.api_key == "":
+		_fail("THREE_WS_API_KEY is not set. Create a free key at https://three.ws/dashboard/api-keys")
+		return
 	root.add_child(client)
 	await process_frame
 

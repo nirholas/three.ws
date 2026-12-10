@@ -6,6 +6,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "HAL/PlatformFileManager.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 #include "ThreeWsForgeImporter.h"
 #include "Widgets/Input/SButton.h"
@@ -14,13 +15,27 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Text/STextBlock.h"
 
+namespace
+{
+	const TCHAR* ThreeWsConfigSection = TEXT("ThreeWsBridge");
+	const TCHAR* ThreeWsApiKeyName = TEXT("ApiKey");
+	const TCHAR* ThreeWsApiKeysUrl = TEXT("https://three.ws/dashboard/api-keys");
+}
+
 void SThreeWsForgeWindow::Construct(const FArguments& InArgs)
 {
 	Client = MakeShared<FThreeWsClient>();
 	Tiers = { TEXT("draft"), TEXT("standard"), TEXT("high") };
 	SelectedTierIndex = 0;
 
-	TArray<TSharedPtr<FString>> TierOptions;
+	FString SavedApiKey;
+	if (GConfig)
+	{
+		GConfig->GetString(ThreeWsConfigSection, ThreeWsApiKeyName, SavedApiKey, GEditorPerProjectIni);
+	}
+	Client->ApiKey = SavedApiKey.TrimStartAndEnd();
+
+	TierOptions.Reset();
 	for (const FString& Tier : Tiers)
 	{
 		TierOptions.Add(MakeShared<FString>(Tier));
@@ -35,6 +50,26 @@ void SThreeWsForgeWindow::Construct(const FArguments& InArgs)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 			[
 				SNew(STextBlock).Text(FText::FromString(TEXT("Forge by three.ws")))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
+			[
+				SAssignNew(ApiKeyBox, SEditableTextBox)
+				.IsPassword(true)
+				.HintText(FText::FromString(TEXT("three.ws API key (free at three.ws/dashboard/api-keys)")))
+				.Text(FText::FromString(Client->ApiKey))
+				.OnTextChanged_Lambda([this](const FText& Text)
+				{
+					Client->ApiKey = Text.ToString().TrimStartAndEnd();
+				})
+				.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type)
+				{
+					Client->ApiKey = Text.ToString().TrimStartAndEnd();
+					if (GConfig)
+					{
+						GConfig->SetString(ThreeWsConfigSection, ThreeWsApiKeyName, *Client->ApiKey, GEditorPerProjectIni);
+						GConfig->Flush(false, GEditorPerProjectIni);
+					}
+				})
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 			[
@@ -88,6 +123,11 @@ FReply SThreeWsForgeWindow::OnGenerateClicked()
 {
 	if (bBusy || !PromptBox.IsValid())
 	{
+		return FReply::Handled();
+	}
+	if (Client->ApiKey.IsEmpty())
+	{
+		SetStatus(FString::Printf(TEXT("Paste a three.ws API key first. A free account gives you one at %s"), ThreeWsApiKeysUrl));
 		return FReply::Handled();
 	}
 	const FString Prompt = PromptBox->GetText().ToString().TrimStartAndEnd();

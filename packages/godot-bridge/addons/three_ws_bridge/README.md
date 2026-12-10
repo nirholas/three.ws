@@ -10,7 +10,11 @@ import library is needed.
 1. Copy this `three_ws_bridge` folder into your project's `addons/` directory,
    or install it from the Godot Asset Library.
 2. Open **Project > Project Settings > Plugins** and enable **Forge Bridge by three.ws**.
-3. A **Forge by three.ws** dock appears in the editor with a prompt field and a Generate button.
+3. A **Forge by three.ws** dock appears in the editor with an API key field, a prompt field
+   and a Generate button.
+4. Paste your three.ws API key into the key field. Generating needs a free three.ws account:
+   create a key at https://three.ws/dashboard/api-keys. The dock keeps it in this machine's
+   editor settings, never in your project.
 
 ## Use from your own scripts
 
@@ -19,8 +23,12 @@ import library is needed.
 - `forge_importer.gd` (`ThreeWsForgeImporter`): turns the downloaded `.glb` into a node tree
   with collider, material and scale import settings.
 
+In your own scripts, set `api_key` on the `ThreeWsClient` node before you submit a job. Browsing
+the catalog, polling a job and downloading the result need no key.
+
 Every call goes to the live public three.ws API. The bridge sends the prompt or image you
-submit and a random per-install client handle for rate limiting, and nothing else.
+submit, your API key on the calls that need it, and a random per-instance client handle for
+rate limiting, and nothing else.
 
 ## More
 

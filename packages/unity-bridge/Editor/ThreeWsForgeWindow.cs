@@ -1,6 +1,7 @@
-// Editor window: a prompt field, a tier dropdown, and a Generate button
-// that runs a real text-to-3D generation and imports the result into the
-// open scene using glTFast.
+// Editor window: an API key field, a prompt field, a tier dropdown, and a
+// Generate button that runs a real text-to-3D generation and imports the
+// result into the open scene using glTFast. The key is kept in EditorPrefs
+// on this machine, never in the project.
 using System.IO;
 using ThreeWs.ForgeBridge;
 using UnityEditor;
@@ -15,6 +16,14 @@ namespace ThreeWs.ForgeBridge.Editor
 		private static readonly string[] Tiers = { "draft", "standard", "high" };
 		private string _status = "Idle.";
 		private bool _busy;
+		private const string ApiKeyPref = "ThreeWs.ForgeBridge.ApiKey";
+		private const string ApiKeysUrl = "https://three.ws/dashboard/api-keys";
+		private string _apiKey = "";
+
+		private void OnEnable()
+		{
+			_apiKey = EditorPrefs.GetString(ApiKeyPref, "");
+		}
 
 		[MenuItem("Window/three.ws/Forge Bridge")]
 		public static void Open()
@@ -27,11 +36,27 @@ namespace ThreeWs.ForgeBridge.Editor
 			EditorGUILayout.LabelField("Forge by three.ws", EditorStyles.boldLabel);
 			EditorGUILayout.Space();
 
+			EditorGUI.BeginChangeCheck();
+			_apiKey = EditorGUILayout.PasswordField("API key", _apiKey);
+			if (EditorGUI.EndChangeCheck())
+			{
+				EditorPrefs.SetString(ApiKeyPref, _apiKey.Trim());
+			}
+			var hasKey = !string.IsNullOrWhiteSpace(_apiKey);
+			if (!hasKey)
+			{
+				EditorGUILayout.HelpBox("Generating needs a free three.ws account. Create an API key and paste it above.", MessageType.Info);
+				if (GUILayout.Button("Get a free API key"))
+				{
+					Application.OpenURL(ApiKeysUrl);
+				}
+			}
+
 			_prompt = EditorGUILayout.TextField("Prompt", _prompt);
 			_tierIndex = EditorGUILayout.Popup("Tier", _tierIndex, Tiers);
 
 			EditorGUILayout.Space();
-			using (new EditorGUI.DisabledScope(_busy || string.IsNullOrWhiteSpace(_prompt)))
+			using (new EditorGUI.DisabledScope(_busy || !hasKey || string.IsNullOrWhiteSpace(_prompt)))
 			{
 				if (GUILayout.Button("Generate and import"))
 				{
@@ -49,7 +74,7 @@ namespace ThreeWs.ForgeBridge.Editor
 			_status = "Submitting...";
 			Repaint();
 
-			var client = new ThreeWsClient();
+			var client = new ThreeWsClient { ApiKey = _apiKey.Trim() };
 			try
 			{
 				var submitted = await client.SubmitTextAsync(_prompt, Tiers[_tierIndex]);

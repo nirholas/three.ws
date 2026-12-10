@@ -43,6 +43,10 @@ namespace ThreeWs.ForgeBridge
 		private const float PollIntervalSeconds = 2.5f;
 
 		public string BaseUrl = "https://three.ws";
+		// A three.ws API key (https://three.ws/dashboard/api-keys, free account).
+		// Submitting a job and uploading a reference image answer
+		// 401 sign_in_required without one. Catalog, health and polling need none.
+		public string ApiKey = "";
 		public string ProviderKey = "";
 		// 60s, not 30s: a submit can retry across several lanes server-side
 		// (free-first routing + failover) before it responds.
@@ -69,6 +73,10 @@ namespace ThreeWs.ForgeBridge
 			request.SetRequestHeader("x-forge-client", _clientHandle);
 			request.SetRequestHeader("x-engine-bridge", "unity/" + BridgeVersion);
 			request.SetRequestHeader("User-Agent", "three-ws-unity-bridge/" + BridgeVersion);
+			if (!string.IsNullOrEmpty(ApiKey))
+			{
+				request.SetRequestHeader("Authorization", "Bearer " + ApiKey);
+			}
 			if (!string.IsNullOrEmpty(ProviderKey))
 			{
 				request.SetRequestHeader("x-forge-provider-key", ProviderKey);
