@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>three.ws: IBM's three quantum-safe waves mapped to a live platform (1080x1350)</title>
+<!-- Source for docs/x-posts/media/ibm-three-waves.png. Render: node scripts/render-x-card.mjs docs/x-posts/media/ibm-three-waves.html -->
+<style>
+@font-face { font-family: 'Inter'; font-weight: 300 800; src: url('../../../public/fonts/inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; src: url('../../../public/fonts/space-grotesk-latin.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../../public/fonts/jetbrains-mono-latin.woff2') format('woff2'); }
+
+:root {
+	--bg: #07070a;
+	--panel: rgba(255, 255, 255, 0.035);
+	--line: rgba(255, 255, 255, 0.09);
+	--text: #f4f3f8;
+	--text-2: #a9a7b6;
+	--text-3: #74727f;
+	--iri: linear-gradient(100deg, #cbb9ff 0%, #ffa3d8 46%, #9ed2ff 100%);
+	--blue: #9ed2ff;
+	--ok: #8ef0c0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; background: var(--bg); }
+body { position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+.glow {
+	position: absolute; inset: 0; pointer-events: none;
+	background:
+		radial-gradient(560px 420px at 92% 4%, rgba(158, 210, 255, 0.20), transparent 70%),
+		radial-gradient(520px 380px at 2% 46%, rgba(203, 185, 255, 0.10), transparent 70%),
+		radial-gradient(640px 420px at 70% 104%, rgba(142, 240, 192, 0.10), transparent 70%);
+}
+.grid {
+	position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+	background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+	background-size: 54px 54px;
+	mask-image: linear-gradient(180deg, #000 0%, transparent 40%);
+}
+.wrap { position: relative; padding: 60px 72px 0; height: 100%; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 52px; height: 60px; object-fit: contain; }
+.brand span { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.01em; }
+.std { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--text-2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.03); }
+
+h1 { margin-top: 32px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 62px; line-height: 1.03; letter-spacing: -0.035em; }
+h1 em { font-style: normal; display: inline-block; background: var(--iri); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; }
+.lede { margin-top: 16px; font-size: 22px; line-height: 1.42; color: var(--text-2); max-width: 900px; }
+
+.waves { margin-top: 26px; display: flex; flex-direction: column; gap: 12px; }
+.wave {
+	position: relative; display: grid; grid-template-columns: 200px 1fr; column-gap: 24px;
+	padding: 18px 22px 18px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+}
+.wave::before { content: ''; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 4px; border-radius: 3px; background: var(--iri); }
+.wave.zero::before { background: #4a4855; }
+.tag { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.01em; }
+.when { margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--blue); }
+.scope { margin-top: 6px; font-size: 17px; color: var(--text-2); line-height: 1.3; }
+.pair { display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.line { display: grid; grid-template-columns: 96px 1fr; column-gap: 12px; align-items: baseline; font-size: 18px; line-height: 1.38; }
+.line b { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
+.line.us b { color: var(--ok); }
+.line span { color: var(--text-2); }
+.line.us span { color: var(--text); }
+
+.also { margin-top: 22px; padding: 22px 24px; border: 1px solid rgba(158, 210, 255, 0.22); background: rgba(158, 210, 255, 0.04); border-radius: 16px; }
+.also h2 { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); }
+.also ul { margin-top: 14px; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+.also li { font-size: 18px; line-height: 1.38; color: var(--text-2); }
+.also li b { display: block; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px; color: var(--text); letter-spacing: -0.01em; }
+
+footer { margin-top: auto; padding: 20px 0 36px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.cta { font-size: 18px; color: var(--text-2); }
+.date { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<header>
+		<div class="brand"><img src="../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+		<div class="std">IBM's quantum-safe waves &middot; Dec 2026</div>
+	</header>
+
+	<h1>IBM's three waves,<br /><em>mapped to a live platform.</em></h1>
+	<p class="lede">IBM is moving its own systems to post-quantum cryptography in three waves. Here is each one next to what our platform runs today.</p>
+
+	<div class="waves">
+		<div class="wave zero">
+			<div><div class="tag">Step 0</div><div class="when">first</div><div class="scope">Visibility</div></div>
+			<div class="pair">
+				<div class="line"><b>IBM</b><span>Start with an inventory of where cryptography lives</span></div>
+				<div class="line us"><b>Today</b><span>A public inventory: every surface, its algorithm, its code path and a measured status</span></div>
+			</div>
+		</div>
+		<div class="wave">
+			<div><div class="tag">Wave 1</div><div class="when">2027</div><div class="scope">Data in transit</div></div>
+			<div class="pair">
+				<div class="line"><b>IBM</b><span>Post-quantum key exchange in TLS, IPsec and SSH</span></div>
+				<div class="line us"><b>Today</b><span>Hybrid X25519MLKEM768 on TLS 1.3 at the edge; TLS 1.0 and 1.1 refused</span></div>
+			</div>
+		</div>
+		<div class="wave">
+			<div><div class="tag">Wave 2</div><div class="when">through 2028</div><div class="scope">Data at rest</div></div>
+			<div class="pair">
+				<div class="line"><b>IBM</b><span>Strong symmetric encryption and key protection</span></div>
+				<div class="line us"><b>Today</b><span>AES-256-GCM; 2,178 agent keys resealed under a hardware security module, 0 failures</span></div>
+			</div>
+		</div>
+		<div class="wave">
+			<div><div class="tag">Wave 3</div><div class="when">2028 to 2029</div><div class="scope">Trust and identity</div></div>
+			<div class="pair">
+				<div class="line"><b>IBM</b><span>Post-quantum authentication, PKI and digital signatures</span></div>
+				<div class="line us"><b>Today</b><span>Done first: an ML-DSA-87 signature required on every record the platform signs</span></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="also">
+		<h2>Also in the guide: IBM's quantum-safe work in one place</h2>
+		<ul>
+			<li><b>IBM Quantum Safe</b>Cryptography Manager, Explorer and Proxy, launched October 2026</li>
+			<li><b>CBOM and CBOMkit</b>The inventory tools IBM donated to the Linux Foundation; we ran CBOMkit-theia on our keys</li>
+			<li><b>Crypto-agility</b>IBM's architecture, automation and governance pillars, made concrete</li>
+			<li><b>IBM Quantum roadmap</b>Nighthawk and Heron today, the fault-tolerant Starling planned for 2029</li>
+		</ul>
+	</div>
+
+	<footer>
+		<div class="cta">Wave plan from IBM's published migration. Full guide on the IBM Community</div>
+		<div class="date">as of 10 Dec 2026</div>
+	</footer>
+</div>
+</body>
+</html>
