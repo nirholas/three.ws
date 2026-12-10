@@ -1,14 +1,25 @@
 {
-	"generated_at": "2026-12-10T04:47:35.053Z",
+	"generated_at": "2026-12-10T05:48:14.520Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5086,
+	"total": 5087,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map",
+			"summary": "All published packages and SDKs now declare Node ^22.20.0 or >=24.5.0, the releases whose bundled OpenSSL 3.5 offers the hybrid X25519MLKEM768 key exchange (ML-KEM-768, FIPS 203); Node 18 and 20 are end of life and cannot negotiate it. Each standalone mirror repository now carries a SECURITY.md with a Cryptography and post-quantum readiness section generated from a scan of its own code: transport, wallet keys, signatures it issues or only verifies, post-quantum algorithms already in use, and the NIST IR 8547 and CNSA 2.0 dates that apply. The pq-scan source scanner also recognises signatures made through tweetnacl and @noble/curves, viem subpath imports, Python EVM and Solana libraries, and BIP-39 wallet seeds.",
+			"link": null,
+			"tags": [
+				"security",
+				"sdk"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "update",
@@ -1548,16 +1559,6 @@
 			"title": "Model archive",
 			"summary": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
 			"link": "/archive",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Model Archive",
-			"summary": "How the /archive page works: the masonry feed of every public Forge model, category chips and sort as real links, keyset paging, the content screen, and the forwards that keep old homepage links working.",
-			"link": "/docs/front-page",
 			"tags": [
 				"launch"
 			]

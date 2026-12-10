@@ -131,7 +131,7 @@ function boostOne(repo) {
 	const license = meta.license && meta.license.spdx_id && meta.license.spdx_id !== 'NOASSERTION' ? meta.license.spdx_id : null;
 	const description = meta.description || pkg?.description || '';
 	const homepage = meta.homepage || (meta.has_pages ? `https://${OWNER}.github.io/${repo.name}/` : 'https://three.ws');
-	const ctx = { name: repo.name, description, files, readme: original, homepage, pkg, license, language: meta.language };
+	const ctx = { name: repo.name, description, files, readme: original, homepage, pkg, license, language: meta.language, dir };
 
 	const added = missingFiles(ctx);
 	for (const [rel, body] of Object.entries(added)) {

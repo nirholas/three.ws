@@ -14,6 +14,7 @@
 //   - the community and agent discovery files a repo is missing (never overwrites)
 //   - the repository topics and settings that make a repo findable
 import { xIntentUrl } from '../../src/shared/share-targets.js';
+import { pqSecuritySection } from './pq-security-section.mjs';
 
 export const OWNER = 'nirholas';
 const SITE = 'https://three.ws';
@@ -326,8 +327,10 @@ ${license ? `By contributing you agree that your work is licensed under ${licens
 `;
 }
 
-export function securityMd({ name }) {
-	return `# Security Policy
+// With `dir` (the checkout on disk) the policy also carries the generated
+// "Cryptography and post-quantum readiness" section for that tree.
+export function securityMd({ name, dir }) {
+	const policy = `# Security Policy
 
 ## Reporting a vulnerability
 
@@ -345,6 +348,7 @@ In scope: this repository's code and its documented configuration. Out of scope:
 
 The latest release (or the default branch when there are no releases) receives fixes.
 `;
+	return dir ? `${policy}\n${pqSecuritySection(dir)}\n` : policy;
 }
 
 export function codeOfConductMd() {
@@ -458,7 +462,7 @@ export function prTemplate() {
  * Existing files are never replaced. `files` is the root-relative path set.
  */
 export function missingFiles(ctx) {
-	const { name, description, files, readme, homepage, pkg, license, language } = ctx;
+	const { name, description, files, readme, homepage, pkg, license, language, dir } = ctx;
 	const has = (re) => [...files].some((p) => re.test(p));
 	const toolchain = detectToolchain(files, pkg);
 	const out = {};
@@ -471,7 +475,7 @@ export function missingFiles(ctx) {
 	if (!has(/^llms\.txt$/i)) out['llms.txt'] = llmsTxt({ ...base, files: withAgents });
 	if (!has(/^claude\.md$/i)) out['CLAUDE.md'] = claudeMd();
 	if (!has(/^(\.github\/)?contributing/i)) out['CONTRIBUTING.md'] = contributingMd(base);
-	if (!has(/^(\.github\/)?security\.md$/i)) out['SECURITY.md'] = securityMd(base);
+	if (!has(/^(\.github\/)?security\.md$/i)) out['SECURITY.md'] = securityMd({ ...base, dir });
 	if (!has(/^(\.github\/)?code_of_conduct/i)) out['CODE_OF_CONDUCT.md'] = codeOfConductMd();
 	if (!has(/^citation\.cff$/i)) out['CITATION.cff'] = citationCff(base);
 	if (!has(/^\.github\/funding\.yml$/i)) out['.github/FUNDING.yml'] = fundingYml();

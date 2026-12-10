@@ -123,6 +123,19 @@ describe('sym, sig and chain rules', () => {
 		expect(rules('a.ts', "import { Connection } from '@solana/web3.js';")).toContain('chain.solana');
 		expect(rules('a.ts', "import { ethers } from 'ethers';")).toContain('chain.evm');
 	});
+	it('sees signatures and wallet keys made through tweetnacl, @noble and subpath imports', () => {
+		expect(rules('a.js', 'const sig = nacl.sign.detached(msg, secretKey);')).toContain('sig.lib-sign');
+		expect(rules('a.js', 'const sig = ed25519.sign(msg, priv);')).toContain('sig.lib-sign');
+		expect(rules('a.js', 'const sig = await secp256k1.signAsync(hash, priv);')).toContain('sig.lib-sign');
+		// Verifying is not issuing, and a post-quantum signature is the target, not a finding.
+		expect(rules('a.js', 'ed25519.verify(sig, msg, pub)')).toEqual([]);
+		expect(rules('a.js', 'const pq = ml_dsa65.sign(secretKey, msg);')).toEqual([]);
+		expect(rules('a.ts', "import { privateKeyToAccount } from 'viem/accounts';")).toContain('chain.evm');
+		expect(rules('a.py', 'from eth_account import Account')).toContain('chain.evm');
+		expect(rules('a.ts', "import { mnemonicToSeedSync } from '@scure/bip39';")).toContain('chain.hd-wallet');
+		expect(rules('a.js', 'const kp = Keypair.fromSecretKey(bytes);')).toContain('chain.solana');
+		expect(rules('a.py', 'from solders.keypair import Keypair')).toContain('chain.solana');
+	});
 });
 
 describe('pq-allow', () => {

@@ -28,6 +28,8 @@ import { fileURLToPath } from 'node:url';
 import { fixLicenseFooter } from './lib/standalone-kit.mjs';
 import { treeDifference } from './lib/tree-diff.mjs';
 import { SECRET_SHAPES, vendorMonorepoImports } from './lib/standalone-vendor.mjs';
+import { securityMd } from './lib/repo-growth-kit.mjs';
+import { pqSecuritySection, upsertPqSection } from './lib/pq-security-section.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STAGE_ROOT = join(root, 'dist', 'standalone-mirrors');
@@ -117,6 +119,22 @@ function assertNoSecrets(dir) {
 	}
 }
 
+// Every mirror ships a SECURITY.md with the "Cryptography and post-quantum
+// readiness" section generated from a pq-scan of the staged tree. A source
+// directory with its own SECURITY.md keeps it; the section is appended when
+// the file has none, and a hand-written section (markers present) is kept.
+// Without this, a mirror-only SECURITY.md was dropped on every sync.
+function ensureSecurityPolicy(dest, repo) {
+	const existing = ['SECURITY.md', '.github/SECURITY.md'].map((f) => join(dest, f)).find((f) => existsSync(f));
+	if (!existing) {
+		writeFileSync(join(dest, 'SECURITY.md'), securityMd({ name: repo, dir: dest }));
+		return;
+	}
+	const text = readFileSync(existing, 'utf8');
+	const next = upsertPqSection(text, pqSecuritySection(dest));
+	if (next !== text) writeFileSync(existing, next);
+}
+
 // Build one mirror's snapshot as a fresh one-commit git repo at `dest`.
 function stage(entry, sourceSha, dest, monorepoLicense) {
 	rmSync(dest, { recursive: true, force: true });
@@ -132,6 +150,7 @@ function stage(entry, sourceSha, dest, monorepoLicense) {
 		throw new Error(`refusing to stage ${entry.repo}: vendored files import ${unresolvedDeps.join(', ')}, which no package.json in the monorepo pins`);
 	}
 	fixLicense(dest, monorepoLicense);
+	ensureSecurityPolicy(dest, entry.repo);
 	assertNoSecrets(dest);
 
 	const run = (args) => execFileSync('git', args, { cwd: dest, stdio: 'pipe', encoding: 'utf8' });

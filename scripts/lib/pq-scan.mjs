@@ -119,11 +119,13 @@ export const RULES = [
 
 	// ── sig: application-issued signatures (planned migration) ────────────────
 	{ id: 'sig.jwt-asym', cls: 'sig', re: /algorithms?\s*:\s*\[?\s*['"](RS|ES|PS)(256|384|512)['"]|\balg\s*:\s*['"](RS|ES|PS)(256|384|512)|\balg\s*:\s*['"]EdDSA['"]|setProtectedHeader\(\s*\{\s*alg\s*:\s*['"](RS|ES|PS|Ed)/, note: 'JWT / JWS signed with RSA, ECDSA or EdDSA' },
+	{ id: 'sig.lib-sign', cls: 'sig', re: /\bnacl\.sign(?:\.detached)?\s*\(|\b(?:ed25519|ed448|secp256k1|p256|p384|p521)\.sign(?:Async)?\s*\(/, files: /\.(m?[jt]sx?|cjs)$/, note: 'Ed25519 / ECDSA signature through tweetnacl or @noble/curves' },
 	{ id: 'sig.node-sign', cls: 'sig', re: /crypto\.sign\s*\(\s*(null|undefined|['"])|createSign\s*\(|generateKeyPairSync\s*\(\s*['"](ed25519|ec|rsa)['"]|subtle\.sign\s*\(\s*\{?\s*(name\s*:\s*)?['"](ECDSA|Ed25519|RSASSA|RSA-PSS)/, note: 'application signature with ed25519 / ECDSA / RSA' },
 
 	// ── chain: fixed by the protocol, not the app ─────────────────────────────
-	{ id: 'chain.solana', cls: 'chain', re: /@solana\/web3\.js|@solana\/kit|solana_sdk|solana-sdk|anchor_lang|@coral-xyz\/anchor/, note: 'Solana ed25519 keys: post-quantum only through a Solana protocol change' },
-	{ id: 'chain.evm', cls: 'chain', re: /from\s+['"](ethers|viem|web3)['"]|require\(\s*['"](ethers|viem|web3)['"]\s*\)|\bethers\.Wallet\b|privateKeyToAccount\s*\(/, note: 'EVM secp256k1 keys: post-quantum only through a protocol change' },
+	{ id: 'chain.solana', cls: 'chain', re: /@solana\/web3\.js|@solana\/kit|solana_sdk|solana-sdk|anchor_lang|@coral-xyz\/anchor|^\s*from\s+solders[\s.]|\bKeypair\.(?:generate|fromSecretKey|fromSeed)\s*\(/, note: 'Solana ed25519 keys: post-quantum only through a Solana protocol change' },
+	{ id: 'chain.evm', cls: 'chain', re: /from\s+['"](ethers|viem|web3)(\/[\w/-]+)?['"]|require\(\s*['"](ethers|viem|web3)(\/[\w/-]+)?['"]\s*\)|\bethers\.Wallet\b|privateKeyToAccount\s*\(|^\s*from\s+(eth_account|web3)\s+import\b/, note: 'EVM secp256k1 keys: post-quantum only through a protocol change' },
+	{ id: 'chain.hd-wallet', cls: 'chain', re: /from\s+['"](bip39|@scure\/bip39|@scure\/bip32|bip32|ed25519-hd-key|micro-key-producer\/slip10\.js)['"]|require\(\s*['"](bip39|bip32|ed25519-hd-key)['"]\s*\)/, note: 'BIP-39 / BIP-32 / SLIP-10 wallet seed derivation for chain keys' },
 ];
 
 // A deliberate, documented exception: `pq-allow: <reason>` on the line. The
