@@ -70,6 +70,30 @@ Usage notes: `--spec-version 1.6|1.7`; `--bom in.json` enriches an existing CBOM
 
 Gaps, all rows in the inventory: GPU worker images on OpenSSL 3.0, TLS 1.2 classical fallback, RSA-2048 leaf certificate, DNSSEC P-256, OIDC ES256, Ed25519-only node-operator receipts (operator ML-DSA key in progress), chain-fixed wallet signatures, and the classical vault key wrap.
 
+## Beyond IBM: government and big-tech sources used in the post
+
+Each was opened on its primary page on 2026-12-10, and the post quotes them verbatim. Government sources (NSA PP-26-4956, the ONCD/NSA/CISA statement, NIST's 3 December statement and IR 8547, EO 14412, the CNSA 2.0 FAQ, CISA's product list and the ASD/CISA/NSA vendor questions, RFC 10024, SP 800-227, the EU roadmap, BSI, ANSSI, NCSC, Canada ITSM.40.001) are recorded in detail in [nsa-pqc-advisory-2026-12.md](../security/nsa-pqc-advisory-2026-12.md). Industry sources added for the post:
+
+| Source | Date | What it adds |
+|---|---|---|
+| [Nine-company joint statement](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography) (Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI, Oracle) | 2026-12-02 | Backs the US guidance; "accelerate the migration as soon as possible" |
+| [Anthropic and OpenAI](https://www.anthropic.com/news/joint-statement-cryptography) | 2026-12-05 | "These findings do not affect NIST's post-quantum standards"; own migration in the first half of 2027 |
+| [Google, Adkins and Schmieg](https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/) | 2026-03-25 | 2029 target; authentication first in the threat model; Android 17 ML-DSA |
+| [Google, Adkins](https://blog.google/innovation-and-ai/technology/safety-security/post-quantum-cryptography-statement/) | 2026-12-03 | Restates 2029 |
+| [Google Cloud, PQC in Plaintext](https://cloud.google.com/blog/products/identity-security/pqc-in-plaintext-google-clouds-post-quantum-cryptography-roadmap) | 2026-08-11 | Per-service dates: LB and API hybrid TLS done, KMS PQ keys GA, CA Service 2027, GTS Merkle Tree Certificates, IAM and quantum-safe Cloud HSM 2028 |
+| [Google Cloud, Betz](https://cloud.google.com/blog/products/identity-security/moving-to-post-quantum-cryptography-how-enterprises-can-prepare-now) | 2026-12-03 | Customer playbook: CBOM first, TLS 1.3-only org policy, Tink, KMS HPKE import |
+| [Microsoft, Russinovich](https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts/) | 2026-06-30 | 2029 target; TLS 1.3 baseline, data-at-rest agility, trust chains |
+| [AWS KMS ML-KEM](https://aws.amazon.com/about-aws/whats-new/2026/10/kms-ml-kem-post-quantum/) | 2026-10-26 | ML-KEM-512, 768 and 1024 keys in FIPS 140-3 Level 3 HSMs |
+| [Cloudflare, PQ is still safe](https://blog.cloudflare.com/pq-is-still-safe/) | 2026-12-01 | 73% of human traffic post-quantum encrypted; no flaw in ML-KEM or ML-DSA |
+| [Cloudflare, Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/) | 2026-12-03 | Target moved from 2029 to end of 2027 including authentication; mandates PQ from critical vendors |
+| [Apple, TLS note](https://support.apple.com/en-us/122756) | 2026-06-18 | OS 26 clients advertise X25519MLKEM768 by default; `nscurl --tls-diagnostics`; large-ClientHello warning |
+| [Chrome, quantum-safe HTTPS](https://blog.google/security/cultivating-a-robust-and-efficient-quantum-safe-https/) | 2026-02-27 | No PQ X.509 roots; Merkle Tree Certificates; quantum-resistant root store Q3 2027 |
+| [Chrome, P-256 CA block](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o) | 2026-12-03 | From 2027-03-15 (Chrome 164), chains with a P-256 CA key are blocked |
+
+Our chain checked on 2026-12-10: leaf RSA-2048, WR3 RSA-2048, GTS Root R1 RSA-4096, so the Chrome P-256 rule does not affect three.ws.
+
+Seen only in secondary coverage and kept out of the post: Windows CNG/SymCrypt and AD CS dates, the date AWS KMS added ML-DSA, F5 Labs and origin-support statistics, the FBI's 4 December remarks, the FAR rule due date, Microsoft's earlier target year, and the 21-state European statement.
+
 ## Notes for whoever writes the next post
 
 - **IBM Docs is unreachable from GCP addresses.** `ibm.com/docs` answers 403 (Akamai) to curl, browser headers and Playwright from the workstation, and archived copies are JavaScript shells. Product names above come from public product pages and newsroom posts, not IBM Docs. Fetch IBM Docs from a non-GCP network if a post needs it.
