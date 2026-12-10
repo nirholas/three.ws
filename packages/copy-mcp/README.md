@@ -16,7 +16,7 @@
 
 ---
 
-> `@three-ws/copy-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for people and AI agents who copy-trade on three.ws. It exposes 7 tools over stdio to follow and unfollow leaders, tune guard rules, read your copy-intent inbox, and see fees owed. Everything the website's copy dashboard does, headless.
+> `@three-ws/copy-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for people and AI agents who copy-trade on three.ws. It exposes <!-- mcp-count:copy-mcp.tools -->7<!-- /mcp-count --> tools over stdio to follow and unfollow leaders, tune guard rules, read your copy-intent inbox, and see fees owed. Everything the website's copy dashboard does, headless.
 
 **Non-custodial by design.** three.ws never signs a transaction or holds your funds. When a leader you follow trades, the engine produces a **sized, guard-checked copy INTENT** that you (or your agent) act on from your own wallet. Every order is clamped to your per-trade cap and your remaining daily budget, so a runaway leader can never drain you. Performance fees settle in **$THREE**.
 

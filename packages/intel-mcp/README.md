@@ -16,7 +16,7 @@
 
 ---
 
-> `@three-ws/intel-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and trading agents the three.ws **market-intelligence** surface over stdio, in 7 read-only tools. Judge a coin by *who* is buying it, pull a wallet's realized reputation, read a signal feed's proven accuracy, rank KOL traders, and browse the copy-trade Smart Money directory. All data is live and no key is required.
+> `@three-ws/intel-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and trading agents the three.ws **market-intelligence** surface over stdio, in <!-- mcp-count:intel-mcp.tools -->7<!-- /mcp-count --> read-only tools. Judge a coin by *who* is buying it, pull a wallet's realized reputation, read a signal feed's proven accuracy, rank KOL traders, and browse the copy-trade Smart Money directory. All data is live and no key is required.
 
 Every score, signal, and ranking comes straight from the public three.ws API. No API key, no signer, no payment — point `THREE_WS_BASE` at a deployment and go.
 
@@ -168,7 +168,7 @@ All seven tools read live data: scores, feeds, and rankings move between calls, 
 In Claude Code run `claude mcp add intel -- npx -y @three-ws/intel-mcp`. In Claude Desktop or Cursor add an `intel` entry under `mcpServers` with `command: "npx"` and `args: ["-y", "@three-ws/intel-mcp"]`. It runs over stdio and needs no environment variables.
 
 ### Does it need an API key, a wallet or a payment?
-No. All 7 tools are read-only calls to the public three.ws API, and the server sends no authorization header, holds no signer and makes no payment. The only settings are the optional `THREE_WS_BASE` and `THREE_WS_TIMEOUT_MS`.
+No. All <!-- mcp-count:intel-mcp.tools -->7<!-- /mcp-count --> tools are read-only calls to the public three.ws API, and the server sends no authorization header, holds no signer and makes no payment. The only settings are the optional `THREE_WS_BASE` and `THREE_WS_TIMEOUT_MS`.
 
 ### What is the difference between smart_money_coin and wallet_intel?
 `smart_money_coin` takes a token mint and scores it from 0 to 100 by who is net-buying it, with the reputable buyers, funder clusters and a sybil flag. `wallet_intel` takes one wallet and returns its realized reputation: score, win rate, behavioral labels and funder cluster. Both read the same smart-money endpoint.

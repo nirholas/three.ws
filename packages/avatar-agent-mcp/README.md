@@ -215,7 +215,7 @@ Execution errors that occur after broadcast include the transaction `signature` 
 ## FAQ
 
 ### How do I add this MCP server to Claude Code, Claude Desktop or Cursor?
-Run `claude mcp add avatar-agent -- npx -y @three-ws/avatar-agent` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry whose command is `npx` with args `["-y", "@three-ws/avatar-agent"]`, then restart the client. The server runs over stdio and registers all 24 tools.
+Run `claude mcp add avatar-agent -- npx -y @three-ws/avatar-agent` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry whose command is `npx` with args `["-y", "@three-ws/avatar-agent"]`, then restart the client. The server runs over stdio and registers all <!-- mcp-count:avatar-agent-mcp.tools -->24<!-- /mcp-count --> tools.
 
 ### Do I need an account or API key to use it?
 No account is needed, and no tool charges per call. The five 3D tools (`inspect_glb`, `validate_glb`, `optimize_glb`, `thumbnail_glb`, `viewer_url`) and `pump_snapshot` work with no environment variables. Voice, avatar generation and signing tools need the keys listed in the Requirements table (`speak` needs `NVIDIA_API_KEY` or `OPENAI_API_KEY`, `generate_avatar` needs `REPLICATE_API_TOKEN`).

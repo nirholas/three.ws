@@ -16,7 +16,7 @@
 
 ---
 
-> `@three-ws/vision-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and agents **image understanding** over stdio, with 3 read-only tools. Pass an image as a public URL or base64 and the agent can read the text in a screenshot, identify what's in a scene, critique a 3D/avatar render, or write alt-text, all live, read-only, no key required.
+> `@three-ws/vision-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and agents **image understanding** over stdio, with <!-- mcp-count:vision-mcp.tools -->3<!-- /mcp-count --> read-only tools. Pass an image as a public URL or base64 and the agent can read the text in a screenshot, identify what's in a scene, critique a 3D/avatar render, or write alt-text, all live, read-only, no key required.
 
 Every answer comes from the three.ws vision pipeline: **free NVIDIA NIM vision models lead every request**, with an automatic server-side paid backstop behind them. The caller never pays and needs no provider key — point `THREE_WS_BASE` at a deployment and go.
 
