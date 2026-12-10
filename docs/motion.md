@@ -97,5 +97,5 @@ const { clip } = motionFromText('wave hello twice, excitedly');
 ```
 
 The clip plays on any humanoid rig through the one-tag embed and the
-[retargeter](animations.md), which maps Mixamo, Avaturn, VRM, Unreal and Daz
+[retargeter](animations.md), which maps Mixamo, VRM, Unreal and Daz
 bone names onto one canonical set.
