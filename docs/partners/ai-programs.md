@@ -230,6 +230,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 |---|---|---|---|---|
 | 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Accepted into E2B for Startups: USD 20,000 credits and Pro tier on our team. Built the sandbox e2b backend the same day. (now: Member / live) | [link](https://e2b.dev/startups) |
 | 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Posted the required public announcement tagging @e2b (terms section 6) as a 4-post thread on @trythreews with the badge card | [link](https://x.com/trythreews/status/2131156045049610682) |
+| 2026-12-10 | [E2B for Startups](https://e2b.dev/startups) | E2B | Posted a six-post follow-up thread on X (@trythreews) leading with the $20,000 grant and Pro Tier, platform progress, and the programs and platforms that accepted us | [link](https://x.com/trythreews/status/2131164509238919347) |
 | 2026-11-06 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | E2B | Recorded the open listing PR from data/listings.json | [link](https://github.com/e2b-dev/awesome-ai-agents/pull/1714) |
 
 ## Company by company

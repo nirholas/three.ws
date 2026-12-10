@@ -113,7 +113,8 @@
 			"meshopt",
 			"viseme",
 			"visemes",
-			"canonicaliser"
+			"canonicaliser",
+			"Glama"
 		],
 		"maximumLength": 1000
 	},
@@ -25565,7 +25566,7 @@
 		},
 		{
 			"id": "e2b-startups-hype",
-			"status": "review",
+			"status": "posted",
 			"kind": "post",
 			"tier": 2,
 			"lane": "developer",
@@ -25579,13 +25580,28 @@
 			],
 			"posts": [
 				{
-					"text": "We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nWhy this matters: our agents don't just chat. They write code and run it, and we built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own.\n\nPro Tier gives us 100 sandboxes at once and sessions up to 24 hours. That is headroom for bigger jobs, longer jobs, and more agents working side by side.\n\nAll of it goes back into the platform and the people building on it.\n\nFor $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nThank you @mlejva and the E2B team.",
+					"text": "We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nThis is a big one for us. Here is why.",
 					"media": [
 						{
 							"path": "public/x-media/e2b-startups/hype.png",
 							"alt": "Black card with the three.ws logo beside the name E2B in bold type. A large $20,000, then: in compute, plus E2B Pro Tier, in orange. Three orange-outlined chips: 100 sandboxes at once, 24-hour sessions, a microVM per program. At the bottom, an orange Sponsored by E2B for Startups badge."
 						}
 					]
+				},
+				{
+					"text": "Our agents don't just chat. They write code and run it.\n\nWe built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own. Pro Tier gives us 100 sandboxes at once and sessions up to 24 hours: headroom for bigger jobs, longer jobs, and more agents working side by side."
+				},
+				{
+					"text": "It lands on a platform we have built in the open since our first commit on April 14.\n\n19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 72 MCP servers in the official registry. 3,000+ motion-capture animations and 106 rigged characters, so agents get a 3D body that moves.\n\nFollow the build: https://github.com/nirholas/three.ws"
+				},
+				{
+					"text": "E2B joins the programs that have accepted us:\n\nGoogle for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups\n\nEach one adds compute, tools or reach to what our agents can do."
+				},
+				{
+					"text": "We're also live where builders already work: the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama."
+				},
+				{
+					"text": "For $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nAll of it goes back into the platform and the people building on it.\n\nThank you @mlejva and the E2B team."
 				}
 			],
 			"claims": [
@@ -25688,6 +25704,151 @@
 							"contains": "action: 'sandbox_execution'"
 						}
 					]
+				},
+				{
+					"says": "since our first commit on April 14",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/the-first-19-weeks.md",
+							"contains": "since April 14"
+						}
+					]
+				},
+				{
+					"says": "19,878 commits. 4,138 changelog entries. 1,182 pages.",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/partners/e2b-startups-announcement.md",
+							"contains": "19,878 commits"
+						},
+						{
+							"type": "file",
+							"path": "docs/partners/e2b-startups-announcement.md",
+							"contains": "4,138 changelog entries"
+						},
+						{
+							"type": "file",
+							"path": "docs/partners/e2b-startups-announcement.md",
+							"contains": "1,182 pages"
+						}
+					]
+				},
+				{
+					"says": "84 languages",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/i18n.md",
+							"contains": "84 languages"
+						}
+					]
+				},
+				{
+					"says": "72 MCP servers in the official registry",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/the-first-19-weeks.md",
+							"contains": "72 MCP servers in the official registry"
+						}
+					]
+				},
+				{
+					"says": "3,000+ motion-capture animations and 106 rigged characters",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "docs/the-first-19-weeks.md",
+							"contains": "3,000+ motion-capture animations, 500+ CC0 3D props, 106 rigged characters"
+						}
+					]
+				},
+				{
+					"says": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Google for Startups Cloud Program (Web3 tier)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"NVIDIA Inception\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Microsoft AI Cloud Partner Program (MAICPP)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"AWS Partner Network (Software Path)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"IBM Partner Plus (Build track)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Grok for Startups\""
+						}
+					]
+				},
+				{
+					"says": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+					"evidence": [
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Official MCP Registry and GitHub MCP Registry\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Microsoft Marketplace publisher profile\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"Alibaba Cloud Marketplace\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"GPT Store (custom GPT)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs.json",
+							"contains": "\"program\": \"AWS Builder Center (community articles)\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs-ai.json",
+							"contains": "\"program\": \"Hugging Face org, Spaces and community blog\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs-ai.json",
+							"contains": "\"program\": \"PulseMCP listing\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs-ai.json",
+							"contains": "\"program\": \"LobeHub MCP marketplace\""
+						},
+						{
+							"type": "file",
+							"path": "data/partner-programs-ai.json",
+							"contains": "\"program\": \"Glama connector (claim and verify)\""
+						}
+					]
 				}
 			],
 			"probes": [
@@ -25708,7 +25869,7 @@
 				"@e2b": "E2B for Startups terms section 6 ask for public positive words about the program and E2B",
 				"@mlejva": "Vasek Mlejnsky, E2B co-founder and CEO; @e2b reposts him more than any other account (10 of 26 reposts, Sep 30 to Dec 10 2026)"
 			},
-			"note": "Follow-up to the 2026-12-10 thread (e2b-startups): 374 impressions on its head, about 45 on each reply, so this is one long post (long posts measured about twice the likes). Positive only: no expiry, no one-time wording. $THREE is named as what pays for agent compute, never as a token whose price the grant moves."
+			"note": "Posted 2026-12-10 by hand from the operator machine (AI editor blocked by closed GCP billing, every other review check passed): https://x.com/trythreews/status/2131164509238919347. Follow-up thread to the 2026-12-10 thread (e2b-startups), whose head drew 374 impressions. Owner direction: hype the grant, explain why it matters, show platform progress, list the programs that accepted us and where we are live, $THREE only after the head post. Positive only: no expiry, no one-time wording, no pending applications. Crypto-sector programs are left out under the commit gate. $THREE is named as what pays for agent compute, never as a token whose price the grant moves. Platform numbers are the 2026-12-10 snapshot in docs/partners/e2b-startups-announcement.md."
 		}
 	]
 }

@@ -1,6 +1,6 @@
 # E2B for Startups: announcement
 
-Status: X thread posted 2026-12-10 on @trythreews; LinkedIn draft below, not posted.
+Status: two X threads posted 2026-12-10 on @trythreews (the acceptance, then a follow-up on the grant); LinkedIn draft below, not posted.
 
 The [program terms](https://e2b.dev/startups/terms) (section 6) ask accepted teams to "share positive words about the program and E2B within 7 days of being approved". three.ws was approved on 2026-12-10, so the deadline was 2026-12-17; the X thread tagging `@e2b` meets it. Every claim below is true of the shipped code; see [docs/ops/e2b-credits.md](../ops/e2b-credits.md).
 
@@ -21,6 +21,37 @@ The card ([public/x-media/e2b-startups/card.png](../../public/x-media/e2b-startu
 
 The thread carries no three.ws link: production answered 503 while GCP billing was closed, and the queue allows one link per post.
 
+## Follow-up X thread (@trythreews), posted
+
+Thread: https://x.com/trythreews/status/2131164509238919347
+
+The first thread's head drew 374 impressions, so the follow-up leads with the grant amount, explains why the grant matters, shows how far the platform has come, and lists the programs that accepted us and the platforms we are live on. $THREE appears only after the head post. It is the queue item `e2b-startups-hype`, review record [data/x-content/reviews/e2b-startups-hype.json](../../data/x-content/reviews/e2b-startups-hype.json): every claim, the probe, the link, both mentions and the spell check passed, and the AI editor could not run for the same billing reason, so it was posted by hand like the first thread.
+
+Left out on purpose: applications still pending (positive only), and crypto-sector programs, which need owner approval before they appear in a committed post.
+
+![E2B for Startups grant card](../../public/x-media/e2b-startups/hype.png)
+
+The card ([public/x-media/e2b-startups/hype.png](../../public/x-media/e2b-startups/hype.png)) puts the $20,000 front and center with three chips for what Pro Tier unlocks. It comes from the same script as the first card.
+
+1. We're now part of @e2b for Startups. $20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up. This is a big one for us. Here is why. *(card attached)*
+2. Our agents don't just chat. They write code and run it. We built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own. Pro Tier gives us 100 sandboxes at once and sessions up to 24 hours: headroom for bigger jobs, longer jobs, and more agents working side by side.
+3. It lands on a platform we have built in the open since our first commit on April 14. 19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 72 MCP servers in the official registry. 3,000+ motion-capture animations and 106 rigged characters, so agents get a 3D body that moves. Follow the build: https://github.com/nirholas/three.ws
+4. E2B joins the programs that have accepted us: Google for Startups Cloud Program, Web3 tier; NVIDIA Inception; Microsoft AI Cloud Partner Program; AWS Partner Network; IBM Partner Plus; Grok for Startups. Each one adds compute, tools or reach to what our agents can do.
+5. We're also live where builders already work: the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama.
+6. For $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it. All of it goes back into the platform and the people building on it. Thank you @mlejva and the E2B team.
+
+## Platform snapshot, 2026-12-10
+
+The numbers the follow-up thread quotes, counted at commit d9e4664d4e. Re-run the commands to refresh them before reusing the copy.
+
+| Number | What it counts | Command |
+| --- | --- | --- |
+| 19,878 commits | Commits on main since the first commit on April 14, 2026 | `git rev-list --count HEAD` |
+| 4,138 changelog entries | Shipped, user-visible changes | `node -e "console.log(require('./data/changelog.json').entries.length)"` |
+| 1,182 pages | Pages in the site index | sum of `sections[].pages` in `data/pages.json` |
+| 84 languages | Locales the site ships in | `public/locales/manifest.json`, [docs/i18n.md](../i18n.md) |
+| 72 MCP servers | Servers in the official MCP registry under our namespace | [docs/the-first-19-weeks.md](../the-first-19-weeks.md) |
+
 ## LinkedIn
 
 > three.ws has joined the E2B for Startups program.
@@ -40,7 +71,7 @@ The thread carries no three.ws link: production answered 503 while GCP billing w
 ## Notes for whoever posts
 
 - Post from the three.ws accounts, not a personal one, unless the owner decides otherwise.
-- The badge obligation is met (README, docs/agent-sandbox.md). The X thread met the post obligation; LinkedIn is optional.
+- The badge obligation is met (README, docs/agent-sandbox.md). The first X thread met the post obligation; the follow-up and LinkedIn are extra.
 - The copy says the backend is built, not that it is serving: true before `E2B_API_KEY` is set on production.
 - The LinkedIn draft links three.ws/docs/agent-sandbox: check that it answers 200 before posting.
 - Record any further post in the tracker: `node scripts/partner-programs.mjs --log e2b-e2b-for-startups --action "..." --ref <url> --date <day>`, then `npm run programs:build`.

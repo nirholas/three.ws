@@ -1,13 +1,18 @@
 {
 	"id": "e2b-startups-hype",
-	"contentHash": "b616b80f8d61e91455963bc8da6b507b14f42fc871b2c362e729b1ad80f197ed",
-	"reviewedAt": "2026-12-10T22:58:49.281Z",
+	"contentHash": "d992bf128abdc492b3302b741e6d473f80f68f9962b76d31fd5d970e50bc1bba",
+	"reviewedAt": "2026-12-10T23:09:32.451Z",
 	"passed": false,
 	"blockers": [
 		"the AI editor did not run"
 	],
 	"texts": [
-		"We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nWhy this matters: our agents don't just chat. They write code and run it, and we built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own.\n\nPro Tier gives us 100 sandboxes at once and sessions up to 24 hours. That is headroom for bigger jobs, longer jobs, and more agents working side by side.\n\nAll of it goes back into the platform and the people building on it.\n\nFor $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nThank you @mlejva and the E2B team."
+		"We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nThis is a big one for us. Here is why.",
+		"Our agents don't just chat. They write code and run it.\n\nWe built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own. Pro Tier gives us 100 sandboxes at once and sessions up to 24 hours: headroom for bigger jobs, longer jobs, and more agents working side by side.",
+		"It lands on a platform we have built in the open since our first commit on April 14.\n\n19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 72 MCP servers in the official registry. 3,000+ motion-capture animations and 106 rigged characters, so agents get a 3D body that moves.\n\nFollow the build: https://github.com/nirholas/three.ws",
+		"E2B joins the programs that have accepted us:\n\nGoogle for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups\n\nEach one adds compute, tools or reach to what our agents can do.",
+		"We're also live where builders already work: the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama.",
+		"For $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nAll of it goes back into the platform and the people building on it.\n\nThank you @mlejva and the E2B team."
 	],
 	"lint": [],
 	"verification": {
@@ -98,10 +103,170 @@
 				"detail": "file supports the claim"
 			},
 			{
+				"claim": "since our first commit on April 14",
+				"kind": "evidence:file",
+				"target": "docs/the-first-19-weeks.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "19,878 commits. 4,138 changelog entries. 1,182 pages.",
+				"kind": "evidence:file",
+				"target": "docs/partners/e2b-startups-announcement.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "19,878 commits. 4,138 changelog entries. 1,182 pages.",
+				"kind": "evidence:file",
+				"target": "docs/partners/e2b-startups-announcement.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "19,878 commits. 4,138 changelog entries. 1,182 pages.",
+				"kind": "evidence:file",
+				"target": "docs/partners/e2b-startups-announcement.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "84 languages",
+				"kind": "evidence:file",
+				"target": "docs/i18n.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "72 MCP servers in the official registry",
+				"kind": "evidence:file",
+				"target": "docs/the-first-19-weeks.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "3,000+ motion-capture animations and 106 rigged characters",
+				"kind": "evidence:file",
+				"target": "docs/the-first-19-weeks.md",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "Google for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs-ai.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs-ai.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs-ai.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
+				"claim": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+				"kind": "evidence:file",
+				"target": "data/partner-programs-ai.json",
+				"ok": true,
+				"detail": "file supports the claim"
+			},
+			{
 				"kind": "probe:command",
 				"target": "the E2B backend, its network lock to the bridge, failover with no double run, and the real E2B SDK loading",
 				"ok": true,
 				"detail": "exit 0"
+			},
+			{
+				"kind": "link",
+				"target": "https://github.com/nirholas/three.ws",
+				"ok": true,
+				"detail": "HTTP 200"
 			},
 			{
 				"kind": "mention",
