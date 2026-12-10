@@ -10,5 +10,8 @@
     "preview": "bun --cwd=app run preview",
     "test": "bun --cwd=app run test",
     "typecheck": "bun --cwd=app run typecheck"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
   }
 }
