@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged",
+			"summary": "A paid POST made through @three-ws/x402-fetch with a Request object or a streamed body failed right after the payment was signed: the first send used up the body, so the paid retry crashed and never went out. The wrapper now keeps a replayable copy before the first send, so the paid request carries the same bytes. A new getPaymentReceipt helper reads the settlement receipt a seller attaches to a response and returns null when nothing was settled, so you can tell a charged failure from an uncharged one. The package README now explains when a payment is actually charged. Thanks to mithgalalfayez for the report that prompted it.",
+			"tags": [
+				"fix",
+				"sdk"
+			],
+			"link": "/docs/x402"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends",
 			"summary": "The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.",
 			"tags": [

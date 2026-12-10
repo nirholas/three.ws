@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T22:50:05.415Z",
+	"generated_at": "2026-12-10T23:02:15.456Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5123,
+	"total": 5124,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -340,6 +340,17 @@
 			"link": "/desktop",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged",
+			"summary": "A paid POST made through @three-ws/x402-fetch with a Request object or a streamed body failed right after the payment was signed: the first send used up the body, so the paid retry crashed and never went out. The wrapper now keeps a replayable copy before the first send, so the paid request carries the same bytes. A new getPaymentReceipt helper reads the settlement receipt a seller attaches to a response and returns null when nothing was settled, so you can tell a charged failure from an uncharged one. The package README now explains when a payment is actually charged. Thanks to mithgalalfayez for the report that prompted it.",
+			"link": "/docs/x402",
+			"tags": [
+				"fix",
+				"sdk"
 			]
 		},
 		{
@@ -1544,16 +1555,6 @@
 			"title": "A motion with Loop off can be played again in Pose Studio",
 			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
 			"link": "/pose",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge asks a signed-out visitor to sign in with one clear button, and its community strip fits a phone",
-			"summary": "Pressing Generate without an account used to show a greyed-out Try again as the only button, with the way forward buried as a link in the sentence. The panel now has one primary Sign in button that brings you straight back to /forge with your prompt and settings kept, and Try again returns for every other kind of error. On a phone, the Fresh from the Forge header no longer squeezes its title, its Fresh and Top this week toggle and its links into one cramped row: the controls wrap under the title with full-size tap targets.",
-			"link": "/forge",
 			"tags": [
 				"fix"
 			]

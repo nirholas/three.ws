@@ -125,4 +125,19 @@ export function amountToUsd(accept) {
 	return atomic / 10 ** PINNED_DECIMALS;
 }
 
+/**
+ * Decode the settlement receipt a seller attaches to a paid response: the base64
+ * JSON `PAYMENT-RESPONSE` header (x402 v2) or `X-PAYMENT-RESPONSE` (v1). It
+ * carries `{ success, transaction, network, payer }` once the seller settled the
+ * authorization on-chain. Returns null when there is no readable receipt.
+ * @param {Response} response
+ * @returns {{ success?: boolean, transaction?: string, network?: string, payer?: string } | null}
+ */
+export function getPaymentReceipt(response) {
+	const header =
+		response?.headers?.get('payment-response') || response?.headers?.get('x-payment-response');
+	const receipt = b64decodeJson(header);
+	return receipt && typeof receipt === 'object' && !Array.isArray(receipt) ? receipt : null;
+}
+
 export { isEvmNetwork, isEip3009Accept };

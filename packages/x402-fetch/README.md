@@ -77,6 +77,36 @@ withX402(wallet, {
 `maxPaymentUsd` is a hard guard: a challenge above the limit throws rather than
 paying, so a misconfigured or hostile server can never silently overcharge you.
 
+## When is a payment charged?
+
+The wrapper only signs an EIP-3009 authorization. The seller decides whether to
+settle it on-chain. The x402 reference middleware verifies the authorization, runs
+the paid handler, and settles only when that handler answers below 400, so a
+compliant seller does not charge you for its own 5xx. An authorization that is
+never settled expires on its own at `validBefore` (the challenge's
+`maxTimeoutSeconds`, 600 seconds when the challenge omits it).
+
+What a seller sends inside a successful response (a CAPTCHA page, a refusal, a
+wrong answer) is not something a generic `fetch` wrapper can judge. Bound that risk
+with `maxPaymentUsd` and `onPayment`, and check whether a given call was actually
+charged with `getPaymentReceipt`:
+
+```js
+import { withX402, getPaymentReceipt } from '@three-ws/x402-fetch';
+
+const res = await pay(url);
+const receipt = getPaymentReceipt(res); // decoded PAYMENT-RESPONSE / X-PAYMENT-RESPONSE
+if (!res.ok && receipt?.success) {
+	console.warn(`charged for a ${res.status}: tx ${receipt.transaction} on ${receipt.network}`);
+}
+```
+
+`getPaymentReceipt` returns null when the seller attached no settlement receipt.
+
+The paid retry resends the original request body. `Request` objects and streamed
+bodies are copied before the first send, so a paid `POST` delivers the same bytes
+both times.
+
 ## Compatibility alias
 
 For parity with the upstream `x402-fetch` package, `wrapFetchWithPayment` is

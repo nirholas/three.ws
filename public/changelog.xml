@@ -263,6 +263,14 @@
 			<description>The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.</description>
 		</item>
 		<item>
+			<title>The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged</title>
+			<link>https://three.ws/docs/x402</link>
+			<guid isPermaLink="false">2026-12-10:The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>A paid POST made through @three-ws/x402-fetch with a Request object or a streamed body failed right after the payment was signed: the first send used up the body, so the paid retry crashed and never went out. The wrapper now keeps a replayable copy before the first send, so the paid request carries the same bytes. A new getPaymentReceipt helper reads the settlement receipt a seller attaches to a response and returns null when nothing was settled, so you can tell a charged failure from an uncharged one. The package README now explains when a payment is actually charged. Thanks to mithgalalfayez for the report that prompted it.</description>
+		</item>
+		<item>
 			<title>three.ws can be bought through Google Cloud Marketplace</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:three.ws can be bought through Google Cloud Marketplace</guid>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { withX402, wrapFetchWithPayment, privateKeyToWallet } from '../src/index.js';
+import { withX402, wrapFetchWithPayment, privateKeyToWallet, getPaymentReceipt } from '../src/index.js';
 
 // Deterministic Node signer — exercises the real secp256k1 / keccak256 / EIP-712
 // stack on every payment, no mock signatures.
@@ -206,4 +206,80 @@ test('an unpinned asset is refused instead of being signed', async () => {
 	const pay = withX402(fetchMock, { wallet: WALLET, maxPaymentUsd: 1 });
 	await assert.rejects(() => pay('https://three.ws/api/mcp'), /no supported network\/asset/);
 	assert.equal(fetchMock.calls.length, 1);
+});
+
+// A fetch that reads the request body the way a real fetch does: it builds a
+// Request from (input, init) and consumes it, so a body that was already sent
+// once cannot silently be sent again.
+function bodyReadingFetch({ accepts }) {
+	const calls = [];
+	const fn = async (input, init) => {
+		const req = new Request(input, init);
+		const body = await req.text();
+		const xPayment = req.headers.get('X-PAYMENT');
+		calls.push({ method: req.method, body, xPayment });
+		if (xPayment) return new Response(`paid:${req.method}:${body}`, { status: 200 });
+		return challenge402(accepts);
+	};
+	fn.calls = calls;
+	return fn;
+}
+
+test('a paid POST sent as a Request object replays its body on the paid retry', async () => {
+	const fetchMock = bodyReadingFetch({ accepts: [baseAccept(10_000)] });
+	const pay = withX402(fetchMock, { wallet: WALLET, maxPaymentUsd: 1 });
+	const res = await pay(
+		new Request('https://three.ws/api/mcp', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: '{"q":1}',
+		}),
+	);
+	assert.equal(res.status, 200);
+	assert.equal(await res.text(), 'paid:POST:{"q":1}');
+	assert.equal(fetchMock.calls.length, 2);
+	assert.equal(fetchMock.calls[1].body, '{"q":1}');
+});
+
+test('a paid POST with a streamed body replays the same bytes on the paid retry', async () => {
+	const fetchMock = bodyReadingFetch({ accepts: [baseAccept(10_000)] });
+	const pay = withX402(fetchMock, { wallet: WALLET, maxPaymentUsd: 1 });
+	const res = await pay('https://three.ws/api/mcp', {
+		method: 'POST',
+		body: new Blob(['streamed-body']).stream(),
+		duplex: 'half',
+	});
+	assert.equal(res.status, 200);
+	assert.equal(await res.text(), 'paid:POST:streamed-body');
+	assert.equal(fetchMock.calls[0].body, 'streamed-body');
+	assert.equal(fetchMock.calls[1].body, 'streamed-body');
+});
+
+function receiptHeader(obj) {
+	return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64');
+}
+
+test('getPaymentReceipt decodes the settlement receipt from a paid response', async () => {
+	const receipt = { success: true, transaction: '0xabc', network: baseAccept(10_000).network, payer: WALLET.address };
+	for (const name of ['PAYMENT-RESPONSE', 'X-PAYMENT-RESPONSE']) {
+		const fetchMock = mockFetch({
+			accepts: [baseAccept(10_000)],
+			success: () => new Response('{}', { status: 200, headers: { [name]: receiptHeader(receipt) } }),
+		});
+		const pay = withX402(fetchMock, { wallet: WALLET, maxPaymentUsd: 1 });
+		const res = await pay('https://three.ws/api/mcp');
+		assert.deepEqual(getPaymentReceipt(res), receipt, `read from ${name}`);
+	}
+});
+
+test('getPaymentReceipt returns null when the seller settled nothing', async () => {
+	const fetchMock = mockFetch({
+		accepts: [baseAccept(10_000)],
+		success: () => new Response('upstream failed', { status: 502 }),
+	});
+	const pay = withX402(fetchMock, { wallet: WALLET, maxPaymentUsd: 1 });
+	const res = await pay('https://three.ws/api/mcp');
+	assert.equal(res.status, 502);
+	assert.equal(getPaymentReceipt(res), null);
+	assert.equal(getPaymentReceipt(new Response('', { headers: { 'PAYMENT-RESPONSE': 'not base64 json' } })), null);
 });

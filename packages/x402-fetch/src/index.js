@@ -11,7 +11,7 @@
 // inlined (src/crypto/*). See README for wallet forms and options.
 
 import { adaptWallet, privateKeyToWallet } from './wallet.js';
-import { parseChallenge, selectRequirement, amountToUsd } from './parse-challenge.js';
+import { parseChallenge, selectRequirement, amountToUsd, getPaymentReceipt } from './parse-challenge.js';
 import { createPaymentHeader } from './client.js';
 
 const DEFAULT_MAX_PAYMENT_USD = 0.1;
@@ -57,6 +57,22 @@ function withTimeout(promise, ms, label) {
 	});
 }
 
+// A request body can only be read once. The paid retry has to send the same
+// body again, so keep a replayable copy before the first send: an unread clone
+// of a Request input, and a buffered copy of a streamed init.body (a stream is
+// single-use and cannot be rewound). String, Blob, ArrayBuffer, FormData and
+// URLSearchParams bodies are re-readable and pass through untouched.
+async function replayableRequest(input, init) {
+	const firstInput =
+		typeof Request !== 'undefined' && input instanceof Request && input.body && !input.bodyUsed
+			? input.clone()
+			: input;
+	if (init?.body && typeof init.body.getReader === 'function') {
+		init = { ...init, body: await new Response(init.body).arrayBuffer() };
+	}
+	return { firstInput, init };
+}
+
 /**
  * Wrap a wallet (and optionally a base fetch) into a fetch-compatible function
  * that automatically pays x402 challenges.
@@ -76,7 +92,9 @@ export function withX402(arg1, arg2) {
 	const preferNetwork = options.network || options.preferNetwork || null;
 
 	return async function paidFetch(input, init) {
-		const first = await baseFetch(input, init);
+		const replay = await replayableRequest(input, init);
+		init = replay.init;
+		const first = await baseFetch(replay.firstInput, init);
 		if (first.status !== 402) return first;
 
 		const challenge = await parseChallenge(first);
@@ -127,5 +145,5 @@ export function wrapFetchWithPayment(fetchFn, wallet, options) {
 	return withX402(fetchFn, options ? { wallet, ...options } : wallet);
 }
 
-export { privateKeyToWallet };
+export { privateKeyToWallet, getPaymentReceipt };
 export default withX402;

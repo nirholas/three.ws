@@ -59,4 +59,22 @@ export function privateKeyToWallet(pk: string | Uint8Array): {
 	signTypedData(typedData: unknown): Promise<string>;
 };
 
+/** Settlement receipt a seller attaches to a paid response. */
+export interface X402PaymentReceipt {
+	success?: boolean;
+	/** On-chain transaction hash of the settled transfer. */
+	transaction?: string;
+	/** CAIP-2 network the transfer settled on. */
+	network?: string;
+	/** Address that paid. */
+	payer?: string;
+	[key: string]: unknown;
+}
+
+/**
+ * Decode the `PAYMENT-RESPONSE` (v2) or `X-PAYMENT-RESPONSE` (v1) settlement
+ * receipt from a response. Returns null when the seller attached none.
+ */
+export function getPaymentReceipt(response: Response): X402PaymentReceipt | null;
+
 export default withX402;
