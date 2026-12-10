@@ -145,6 +145,14 @@ token-naming-mcp, tty-avatar, viewer-presets.
   third-party project and that needs the owner's approval under the commit gate.
 - **Mirrors that are a release behind.** The monorepo is one version ahead of npm and the mirrors
   for most packages. Their READMEs are corrected here and reach the mirrors with the next sync.
+  A second wave corrected 32 more package READMEs this way (commits `b942e5ffce`, `c8752c7620`,
+  `47d9900921`, `adfd5442ca`): each got a definition sentence, the real Node range, and a FAQ
+  checked against the code. None of the 32 was pushed to its mirror, because every one of those
+  mirrors is behind the monorepo and the README gate held it.
+- **Code defects the README pass found and fixed here**, each with a test written first:
+  `paid()` in x402-server now forwards `acceptThree`, `threeAmount` and `mimeType`
+  (`aa1755d03a`), and create-agent refuses a reference image on an object run instead of
+  dropping it (`413a24a798`). Both reach users with the next npm release of those packages.
 
 Rules that came out of this pass, for the next one:
 
