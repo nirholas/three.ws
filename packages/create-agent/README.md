@@ -99,7 +99,7 @@ made.dir; // absolute path to the project
 | `projectFiles(...)`, `demoPage(...)`, `agentRecord(...)`, `readme(...)`, `embedSnippet(...)` | The scaffold, as pure functions |
 | `slugify(text)`, `titleFrom(text)` | The folder name and display name derived from a description |
 | `FORGE_ORIGIN`, `API_KEYS_URL`, `LOADER_URL` | The default API origin, the key page and the `<agent-3d>` script URL |
-| `ForgeError` | Carries `code`, for example `sign_in_required`, `timeout`, `unreachable`, `no_model`, `tool_error`, `job_failed`, `rpc_error`, `no_input`, `short_prompt`, `bad_image`, `download_failed` or `http_<status>` |
+| `ForgeError` | Carries `code`, for example `sign_in_required`, `timeout`, `unreachable`, `no_model`, `tool_error`, `job_failed`, `rpc_error`, `no_input`, `short_prompt`, `bad_image`, `image_needs_rig`, `download_failed` or `http_<status>` |
 
 Everything takes `{ fetchImpl, signal, origin }`, so it runs against a local three.ws, a proxy, or a test double.
 
@@ -119,7 +119,7 @@ It costs nothing: generation runs on the free lane and the platform's own provid
 The studio endpoint rejected the request because no valid account key came with it. Set `THREE_WS_API_KEY` (or pass `--api-key`) to a key from three.ws/dashboard/api-keys and run again. The environment variable is safer because it keeps the key out of your shell history.
 
 ### Can I use my own photo instead of a description?
-Yes. Pass `--photo https://example.com/me.jpg`, which must be a public https URL (anything else fails with `bad_image`). The tool sends it to the rigged-character pipeline, so it applies to characters and not to `--object` runs.
+Yes. Pass `--photo https://example.com/me.jpg`, which must be a public https URL (anything else fails with `bad_image`). The tool sends it to the rigged-character pipeline, so it applies to characters only. Combining `--photo` with `--object` stops with `image_needs_rig` before any request is sent, because the object lane takes a text description only.
 
 ### How do I get a prop or object instead of a character?
 Add `--object` (alias `--prop`). It calls the mesh-only free lane, which is faster and returns a model without a skeleton. Use the default mode when you need to pose or animate the result.

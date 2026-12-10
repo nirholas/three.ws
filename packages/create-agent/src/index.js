@@ -60,6 +60,14 @@ export async function createAgent({
 	if (imageUrl && !/^https:\/\//i.test(imageUrl)) {
 		throw new ForgeError('a reference image must be a public https url', { code: 'bad_image' });
 	}
+	// The object lane takes a text prompt only, so a reference image would be
+	// dropped (or sent as an empty prompt). Say so before any network call.
+	if (imageUrl && !rig) {
+		throw new ForgeError(
+			'a reference image only works for a rigged character: drop --object, or describe the object in words instead of passing an image',
+			{ code: 'image_needs_rig' },
+		);
+	}
 
 	const displayName = name || titleFrom(prompt || 'agent');
 	const dir = resolve(out || slugify(prompt || 'agent'));

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "create-agent: a photo with --object now says why it cannot work",
+			"summary": "Running the create-agent command with both --photo and --object used to drop the photo without a word, or send an empty request when no description was given. The object lane takes a text description only, so the command now stops straight away with a clear message telling you to drop --object or describe the object in words.",
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "x402-server: one paid route can now offer $THREE next to USDC",
 			"summary": "The paid() route wrapper in the x402 server SDK ignored its acceptThree, threeAmount and mimeType settings, so a route that asked to accept $THREE as well as USDC still advertised USDC only. paid() now passes all three through to the payment challenge it builds, the same way buildChallenge() already did. USDC stays first in the list, so a client that takes the first option still pays in USDC.",
 			"tags": [

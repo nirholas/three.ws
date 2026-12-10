@@ -277,6 +277,21 @@ describe('createAgent', () => {
 		);
 	});
 
+	it('refuses a reference image on an object run instead of dropping it', async () => {
+		// The object lane (forge_free) takes a text prompt only. Before this check an
+		// image-only object run sent `prompt: undefined`, and an image plus a
+		// description silently built from the description alone.
+		const fetchImpl = vi.fn();
+		const imageUrl = 'https://example.com/me.jpg';
+		await expect(createAgent({ imageUrl, rig: false, fetchImpl })).rejects.toMatchObject({
+			code: 'image_needs_rig',
+		});
+		await expect(
+			createAgent({ prompt: 'a ceramic frog', imageUrl, rig: false, fetchImpl }),
+		).rejects.toMatchObject({ code: 'image_needs_rig' });
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
 	it('writes a runnable project, model included', async () => {
 		const out = join(await mkdtemp(join(tmpdir(), 'create-agent-')), 'astro');
 		const glb = Buffer.from('glTF binary bytes');
