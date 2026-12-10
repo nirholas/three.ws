@@ -81,7 +81,9 @@ const mixer = new AnimationMixer(avatar);
 mixer.clipAction(AnimationClip.parse(clip)).play();
 ```
 
-`motionFromText` uses the built-in lane, which recognizes about twenty actions
+`motionFromText` uses the built-in lane, which recognizes 18 actions (`bow`,
+`breathe`, `celebrate`, `clap`, `crouch`, `idle`, `jump`, `nod`, `point`,
+`reach`, `shake`, `shrug`, `sit`, `stand_up`, `think`, `turn`, `walk`, `wave`)
 with their modifiers (side, direction, manner, repetition) and needs no network
 and no API key. It throws `code: 'unrecognized_motion'` for anything outside
 that vocabulary, which is the signal to hand the prompt to a model instead.
@@ -169,8 +171,10 @@ is a bone name.
 and sets how far a limb overshoots before it settles, which is what makes the
 same three shapes read as a wave, a swat, or a salute.
 
-The full field reference is
-[specs/MOTION_SCORE.md](https://github.com/nirholas/three.ws/blob/main/specs/MOTION_SCORE.md).
+The full field reference is the JSON Schema that `scoreSchema()` returns (print
+it with `npx @three-ws/motion --schema`). The studio walkthrough, including how
+a score is edited and recompiled, is in
+[docs/motion.md](https://github.com/nirholas/three.ws/blob/main/docs/motion.md).
 
 ## API
 
@@ -186,7 +190,12 @@ The full field reference is
 | `describeScore(score)`          | one readable line: duration, beats, and what happens                      |
 | `solveBeat(beat)`               | one beat to a solved `Pose`                                               |
 | `buildClip(keys, opts)`         | solved poses to a clip document                                           |
+| `solveScorePoses(score)`        | a normalized score to `{ keys, warnings }`, before clip building          |
+| `restClip(name)`                | an empty clip at the rest pose                                            |
+| `ACTION_NAMES`                  | the actions `motionFromText` recognizes                                   |
+| `LIMITS`, `MOTION_SCORE_VERSION` | the score bounds (such as `maxBeats` and `maxDuration`) and the version this build reads |
 
+`motionFromText` takes the same options plus `loop`, `effort` and `name`.
 `compileScore` options: `idle` (breathing and micro-sway, default on),
 `rootMotion` (the hip translation track, default on, turn off for a clip that
 must play in place), `fingers` (default on).
@@ -211,10 +220,17 @@ import { Pose, solveTwoBone, BODY_FORWARD } from '@three-ws/motion/rig';
 
 ```bash
 npx @three-ws/motion "wave hello twice, excitedly" -o wave.json
-npx @three-ws/motion --score sit.json --no-idle --no-root -o sit.json
+npx @three-ws/motion --score sit.json --no-idle --no-root -o sit-clip.json
 npx @three-ws/motion --schema      # the score schema, for a tool call
 npx @three-ws/motion --actions     # what the model-free lane knows
 ```
+
+Other flags: `--name <name>` sets the clip name, `--loop` closes the last beat
+back into the first, `--effort <name>` overrides the performance quality for
+every beat, `--no-fingers` leaves out the finger bones, `--score-out <file>`
+also writes the Motion Score that produced the clip, and `--quiet` silences the
+summary on stderr. Without `-o` the clip goes to stdout. The binary is also
+installed as `three-ws-motion`.
 
 ## How it works
 
@@ -280,6 +296,36 @@ Daz, MakeHuman and Blender conventions onto the same canonical set.
   static poses, where this package is motion between them.
 - [three.ws/motion](https://three.ws/motion) is the studio: type a sentence,
   watch any avatar perform it, and export the GLB.
+
+## FAQ
+
+### How do I generate a 3D animation from text in JavaScript?
+
+Install `@three-ws/motion` and call `motionFromText('wave hello twice, excitedly')`. It returns `{ clip, score, matched, warnings }`, where `clip` is a three.js `AnimationClip.toJSON()` document you load with `AnimationClip.parse(clip)` and play with an `AnimationMixer`. It runs locally with no network call and no API key.
+
+### Does it need motion capture data, model weights or a GPU?
+
+No. A kinematics solver (forward and inverse kinematics, balance and ground contact) turns a Motion Score into joint rotations in plain JavaScript, with zero dependencies. It runs the same in a browser, in Node and in a serverless function.
+
+### What happens when my prompt is not one of the built-in actions?
+
+`motionFromText` throws an error with `code: 'unrecognized_motion'`, and the message lists the 18 actions it knows. That is the signal to hand the prompt to a language model with `scoreSchema()` as the tool schema and compile the score it writes with `compileScore`. The package never calls a model itself.
+
+### Which rigs can play the clip?
+
+Any humanoid, once its bones match the canonical names the clip uses (`Hips`, `Spine2`, `LeftForeArm` and so on). For a rig with different bone names, run the clip through a retargeter. The retargeter the three.ws `<agent-3d>` element uses maps Mixamo, Avaturn, Unreal, VRM, Daz, MakeHuman and Blender naming onto the canonical set.
+
+### Is the output deterministic?
+
+Yes. The same score and options compile to the same clip document, byte for byte, because the clip's identifiers are derived from the score rather than random. That makes a clip cacheable, diffable and safe to regenerate.
+
+### Can I validate a score a model wrote before compiling it?
+
+Yes. `validateScore(input)` returns `{ ok, score, error }` with the exact path that failed, and `normalizeScore(input)` does the same but throws. `compileScore` also normalizes, and returns non-fatal `warnings` for things the solver had to adjust. Scores are bounded by `LIMITS`, for example at most 64 beats.
+
+### Can I use it from the command line?
+
+Yes: `npx @three-ws/motion "wave hello twice, excitedly" -o wave.json` writes the clip, and `--score file.json` compiles a Motion Score instead of a prompt. `--schema` prints the score JSON Schema and `--actions` lists the built-in actions.
 
 ## License
 

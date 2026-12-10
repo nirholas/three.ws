@@ -63,7 +63,7 @@ as plain functions instead of a UI.
 npm install @three-ws/agent-memory
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in Node.js `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`) and in the browser (uses `fetch`).
 Writes require a signed-in three.ws account or a bearer token (see
 [Auth](#auth--errors)); reads are owner-only.
 
@@ -113,6 +113,10 @@ const { nodes, edges } = await memory.graph();
 | `token` | `string` | — | Bearer token for writes (or use cookie session in-browser). |
 | `baseUrl` | `string` | `https://three.ws` | Override for self-host / preview. |
 | `fetch` | `typeof fetch` | global `fetch` | Inject a custom fetch (e.g. an x402 payer). |
+| `headers` | `Record<string,string>` | none | Extra headers sent on every request. |
+| `apiKey` | `string` | none | Alias for `token`; either is sent as `Authorization: Bearer`. |
+
+When `baseUrl` is omitted the client reads the `THREE_WS_BASE_URL` environment variable before falling back to `https://three.ws`. `createAgentMemory(options)` returns the same methods as a plain object, and `AgentMemory` is a class wrapper over it. Every method also accepts an `AbortSignal` as `signal`.
 
 ### `remember(content, options?) → Promise<Memory>`
 
@@ -225,9 +229,11 @@ await memory.recall('where does Alice live', { asOf: '2025-07-01' }); // Paris
 await memory.recall('where does Alice live', { includeHistory: true }); // Berlin, then Paris
 ```
 
-`validFrom` is inclusive and `validTo` exclusive. Recall and the prompt section return current facts by default. Superseding a memory that is already closed is a `409`; supersede its current version instead. `list()` takes `asOf` or `current: true`. The same arithmetic is exported for memories you hold locally: `isValidAt`, `isCurrent`, `asOf`, `currentFirst` and `supersede` (see `src/temporal.js`). Benchmark scores: [docs/research/memory-bench-results.md](../../docs/research/memory-bench-results.md).
+`validFrom` is inclusive and `validTo` exclusive. Recall and the prompt section return current facts by default. Superseding a memory that is already closed is a `409`; supersede its current version instead. `list()` takes `asOf` or `current: true`. The same arithmetic is exported for memories you hold locally: `isValidAt`, `isCurrent`, `asOf`, `currentFirst` and `supersede` (see `src/temporal.js`). Benchmark scores: [docs/research/memory-bench-results.md](https://github.com/nirholas/three.ws/blob/main/docs/research/memory-bench-results.md).
 
 ### Memory shape
+
+Every memory the client returns also carries `agentId`, `isPublic` and `raw` (the unmodified server row), which are left out of the type below.
 
 ```ts
 type Memory = {
@@ -308,6 +314,9 @@ public embed console. Writes require auth and surface as a thrown
 | `not_found` | 404 | Agent or memory doesn't exist. | Check the id. |
 | `id_conflict` | 409 | Upsert id already used by another agent. | Omit `id` to mint a new one. |
 | `validation_error` | 400 | Missing `agentId` / `content` / bad field. | Fix the input. |
+| `invalid_input` | none | The client rejected the call before any request (empty query, `salience` outside `0..1`, unknown tier). | Fix the argument named in the message. |
+| `network_error` | none | The request could not reach the server. | Retry, or check `baseUrl`. |
+| `payment_required` | 402 | The endpoint wants an x402 payment. The error is a `PaymentRequiredError` whose `accepts` holds the challenge. | Pass a payment-aware `fetch`. |
 
 Browser writes also need a CSRF token (handled automatically by the three.ws
 session cookie flow); server-to-server calls authenticate with a bearer
@@ -350,6 +359,29 @@ if (ctx.overBudget) {
   await memory.retier(weakest.id, 'recall');
 }
 ```
+
+## FAQ
+
+### How do I give an AI agent long-term memory with this package?
+Install `@three-ws/agent-memory`, create `new AgentMemory({ agentId, token })`, call `remember(text)` to store a fact and `recall(query)` to find it again by meaning. The memories live on the three.ws Memory service, so they survive restarts and new sessions. There is nothing to host yourself.
+
+### Do I need a vector database or an embeddings key?
+No. The client has zero dependencies and only calls the three.ws `/api/agent-memory` and `/api/memory/*` endpoints, which embed and index on the server. When no embedding provider is available there, `recall()` falls back to substring and salience matches and returns `score: null` instead of a made-up similarity.
+
+### Does it need an account or a token?
+Writes need authentication, so pass a bearer `token` (or, in a browser, use a signed-in three.ws session). Reads are owner-only: a caller who is not the agent's owner gets an empty result rather than an error. A missing or wrong token on a write throws `unauthorized` (401) or `forbidden` (403).
+
+### What is the difference between working, recall and archival memories?
+They are three tiers. `working` is the pinned, always-in-context core with a 2000 token budget that `context()` reports, `recall` holds recent searchable memories, and `archival` is long-term storage. If you do not set `tier`, a pinned memory goes to `working`, a low-salience `reference` goes to `archival`, and everything else goes to `recall`.
+
+### How do I handle a fact that changes, such as a user who moves city?
+Store the new fact with `supersedes` set to the old memory's id and an optional `validFrom`. The old memory's interval closes and `recall()` returns the current fact by default, `asOf` returns what was true at an earlier date, and `includeHistory: true` returns both. Superseding a memory that is already closed fails with a 409.
+
+### Why does `recall()` return a null score for some results?
+A `null` score with `match: 'lexical'` means that hit came from the substring and salience fallback, not from vector similarity. Semantic hits carry a real cosine score. Vectors are only compared within the same embedding model, so a query never gets a fabricated similarity across models.
+
+### What does it cost, and what happens on an HTTP 402?
+The client itself charges nothing. If an endpoint answers 402 it throws a `PaymentRequiredError` whose `accepts` field holds the x402 challenge. Pass a payment-aware `fetch` in the constructor, such as one from `@three-ws/x402-fetch`, to settle it automatically.
 
 ## Related
 

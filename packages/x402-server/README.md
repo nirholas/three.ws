@@ -74,7 +74,7 @@ This is the same flow that powers paid MCP tools and hosted checkout SKUs on
 npm install @three-ws/x402-server
 ```
 
-Node 18+ (uses the global `fetch` and Web Crypto). Framework-agnostic: works as
+Node `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`; it uses the global `fetch` and Web Crypto). Framework-agnostic: works as
 Express/Connect middleware, a Fastify route handler, or a bare `(req, res)` handler on
 Vercel / Node `http`. For the buyer side of a test, pair with
 [`@three-ws/x402-fetch`](https://www.npmjs.com/package/@three-ws/x402-fetch).
@@ -217,12 +217,15 @@ function — mount it as Express/Connect middleware, a Vercel function, or a Nod
 | `feePayer` | `string` | `X402_FEE_PAYER_SOLANA` | The facilitator's Solana sponsor account, advertised as `extra.feePayer`. **Required for the Solana lane** (option or env), otherwise building the challenge throws `missing_fee_payer`. Ignored on EVM. |
 | `feeBps` | `number` | `0` | Platform fee in basis points, **split out of `price`** (≤ `1000` / 10%). `0` = no fee. |
 | `feeTo` | `string` | — | Fee recipient. Required when `feeBps > 0` — no recipient, no fee. |
-| `facilitator` | `string` | platform default | Override the x402 facilitator base URL used for `/verify` + `/settle`. |
+| `facilitator` | `string` | `DEFAULT_FACILITATOR_URL` | Override the x402 facilitator base URL used for `/verify` + `/settle`. The default is the public facilitator the package exports as `DEFAULT_FACILITATOR_URL`. |
 | `maxTimeoutSeconds` | `number` | `60` | How long the buyer has to land the signed payment. |
 | `description` | `string` | — | Human label for the `resource` in the challenge (shown in wallets/the modal). |
 | `serviceName` / `tags` / `iconUrl` | `string` / `string[]` / `string` | — | Bazaar discovery metadata echoed into the challenge. |
 | `streaming` | `boolean` | `false` | Response ordering. `false` = deliver-then-settle (buffer the response, settle, flush with the receipt header). `true` = settle-then-stream, for self-flushing handlers (binary download, SSE, `res.pipe`). Node adapter only. |
 | `onSettled` | `(receipt) => void` | — | Fired after a successful settlement — record the call, fire a webhook. |
+| `adapter` | `object` | Node `(req, res)` adapter | Request/response adapter. Pass the exported `fetchAdapter` to get a fetch-style `(request) => Response` handler; the handler then receives `(request, payment)`. |
+
+`asset: 'three'` settles in $THREE on the Solana lane (6 decimals, canonical mint built in). It is Solana-only: asking for it on an EVM lane throws `invalid_input`.
 
 **Handler** — `(req, res, payment) => unknown`. `payment` is present only on a
 paid call: `{ payer, network, accept, amount }`. Write your response
@@ -256,6 +259,8 @@ header. Accepts the canonical accept shape:
 { scheme: 'exact', network, asset, payTo, amount, maxTimeoutSeconds,
   extra: { name, decimals, feePayer? } }   // feePayer required on Solana
 ```
+
+`buildChallenge` also accepts `acceptThree: true` (with an optional `threeAmount` in atomic units, defaulting to `price`), which appends a $THREE accept right after the USDC Solana accept so one challenge offers both assets. `paid()` takes the same two options and forwards them, so one route can offer both assets. Set `asset: 'three'` instead to charge in $THREE only.
 
 The Solana `feePayer` comes from the `feePayer` option, or from
 `X402_FEE_PAYER_SOLANA` in the environment when the option is omitted, so a
@@ -311,6 +316,10 @@ message locally (no on-chain tx, no gas) and the facilitator submits it;
 settlement is verified by scanning the mined tx for a USDC `Transfer` to `payTo`
 of at least the expected amount, with a confirmation floor against reorgs.
 
+That verification and confirmation logic belongs to the facilitator you point
+at. This package builds the challenge and calls the facilitator's `/verify` and
+`/settle`; it does not scan chains itself.
+
 ### Lanes
 
 | Lane | Network id | Scheme | Buyer signs | Gas |
@@ -337,9 +346,11 @@ the platform fee is carved *out* of it:
 
 The fee applies **only** when both `feeBps > 0` **and** `feeTo` is set, so an
 unconfigured server charges nothing — the fee feature ships inert and never
-surprise-bills on deploy. On Solana the fee is an extra `transferChecked` in the
-*same* transaction the buyer signs (one signature, no custody, atomic); the
-buyer sees and signs it. The only coin this platform promotes is
+surprise-bills on deploy. The package computes the split and reports it in the
+challenge's top-level `fee` field (`{ price, net, fee, bps, recipient }`) and from
+`feeSplit()`. The `accepts[]` entries still carry the full `price` and your
+`payTo`, so paying the fee share out to `feeTo` is up to your settlement and
+payout flow. The only coin this platform promotes is
 [$THREE](https://three.ws) — settlement runs in USDC, and any mint your server
 names is supplied by you at config time.
 
@@ -352,11 +363,11 @@ payment, and `paid()` maps every state to the right HTTP status:
 |---|---|---|---|
 | `payment_required` | 402 | No `X-PAYMENT`, or the header failed `/verify`. | A fresh challenge — pay and retry. |
 | `invalid_payment` | 402 | The signed tx doesn't pay the declared amount/asset/recipient. | Re-sign against the advertised accept. |
-| `missing_fee_payer` | 422 | A Solana accept omitted `extra.feePayer`. | Server misconfig — set `X402_FEE_PAYER_SOLANA`. |
+| `missing_fee_payer` | none (thrown) | `paid()` or `buildChallenge()` was asked for a Solana accept with no `feePayer` option and no `X402_FEE_PAYER_SOLANA`. It is thrown as a `ThreeWsError` while the challenge is built, so an unhandled throw is a server error, not a `402`. | Server misconfig: set `X402_FEE_PAYER_SOLANA` or pass `feePayer`. |
 | `unsupported_network` | 400 | Buyer paid a network the route doesn't advertise. | Pick an advertised accept. |
 | `facilitator_unreachable` | 502 | The facilitator `/verify` or `/settle` is down. | **No funds moved** — safe to retry. |
 | `settle_uncertain` | 502 | Verified + work ran, but settlement status is unknown. | Check on-chain before retrying to avoid double-pay. |
-| `pending` | — | EVM tx not yet mined / below the confirmation floor. | Confirm again shortly. |
+| `settlement_pending` | none | Answered by a self-hosted facilitator's `/settle` (see below), not by `paid()`: the transaction was broadcast but its confirmation is unknown. | Retry the same payload; the recorded signature is reconciled, so no second transaction is sent. |
 
 Two invariants make these safe: verification runs **before** your handler (a bad
 payment never triggers the work), and settlement runs **after** it (a failed
@@ -438,6 +449,36 @@ npx @three-ws/x402-server attack --facilitator http://localhost:8080
 Solana libraries are optional peer dependencies, only needed for this entry point.
 See [docs/operating-a-facilitator.md](docs/operating-a-facilitator.md) and
 [examples/facilitator](examples/facilitator).
+
+## FAQ
+
+### How do I charge for an API endpoint with x402?
+
+Install `@three-ws/x402-server`, then wrap the route handler with `paid({ price, asset, payTo }, handler)`. An unpaid request gets a `402` challenge listing what the route accepts. A request carrying a valid `X-PAYMENT` header runs your handler and settles afterwards. For the Solana lane also set `X402_FEE_PAYER_SOLANA` (or the `feePayer` option).
+
+### What is the difference between this package and x402-fetch or x402-mcp?
+
+This package is the seller side: it issues the `402` and verifies and settles payments. `@three-ws/x402-fetch` is the buyer-side `fetch` wrapper that pays a `402` automatically, and `@three-ws/x402-mcp` lets an AI agent search for and pay x402 services from its own Solana key. Use this one to get paid, and the others to pay.
+
+### Do I have to run my own facilitator?
+
+No. By default `paid()`, `verifyPayment` and `settlePayment` call the public facilitator in `DEFAULT_FACILITATOR_URL`, and the `facilitator` option points a route at another one. If you want to operate your own for Solana, the `@three-ws/x402-server/facilitator` entry exports `createFacilitator` and `createFacilitatorHandler`, with sponsor guards and an anti-drain gate.
+
+### Is the buyer charged if my handler fails?
+
+No. Verification runs before your handler and settlement runs after it succeeds, so a handler that throws skips settlement, returns a `500`, and moves no funds. The buyer can retry with the same signed payment. With `streaming: true` the order flips to settle-then-stream, so only use that for responses you cannot buffer.
+
+### Can I accept $THREE as well as USDC?
+
+Yes. `asset: 'three'` on `paid()` charges in $THREE on the Solana lane only. `acceptThree: true` on `paid()` or `buildChallenge()` advertises $THREE next to USDC in one challenge, with USDC listed first so a client that takes the first accept still pays in USDC. `threeAmount` sets the $THREE price in atomic units (6 decimals) and defaults to `price`.
+
+### Does it work with Express, Fastify and edge runtimes?
+
+Yes. `paid()` returns a standard `(req, res)` handler for Express, Connect, Vercel and Node `http`, and takes over the response when it detects a Fastify 5 `(request, reply)` pair, so use it as the route handler and not as an `onRequest` hook. Pass `adapter: fetchAdapter` for a fetch-style `(request) => Response` handler.
+
+### Why do I get `missing_fee_payer`?
+
+A Solana accept must name the facilitator's sponsor account in `extra.feePayer`, and none was found. Pass the `feePayer` option on the route or set the `X402_FEE_PAYER_SOLANA` environment variable. The EVM lane does not need it.
 
 ## Related
 

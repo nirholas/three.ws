@@ -16,6 +16,8 @@
 
 ---
 
+`@three-ws/x402-mcp` is a Model Context Protocol (MCP) server that lets an AI agent in Claude Code, Claude Desktop, Cursor or any other MCP client find, price-check and pay x402 services in USDC (or $THREE) from the user's own Solana key. It runs over stdio, needs no account, and is for developers who want an agent to buy API calls without handing a custodian the money.
+
 > A [Model Context Protocol](https://modelcontextprotocol.io) server that turns any AI assistant into an autonomous economic agent on the [x402](https://x402.org) network. Search the live bazaar for paid services, read an endpoint's price **before** committing money, and `pay_and_call` any x402 service in USDC — settled on Solana with **your own key**, never a custodial wallet.
 
 This is the *buyer* side of the three.ws agent economy. The payment dance and Solana `exact`-scheme signing are handled by the real `@x402/*` libraries — nothing is mocked.
@@ -152,7 +154,7 @@ calls `pay_and_call`, so nothing is signed and nothing is spent. See
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - A Solana mainnet RPC endpoint (`https`; only `http://localhost` is allowed for dev). Public cluster works for reads; bring your own for payment traffic.
 - To pay: a Solana wallet holding USDC, as a base58 `SOLANA_SECRET_KEY` (or per-call `secret`).
 
@@ -166,8 +168,42 @@ calls `pay_and_call`, so nothing is signed and nothing is spent. See
 | `REQUIRE_CONFIRM`   | no           | `true`                                |
 | `THREE_WS_BASE`     | no           | `https://three.ws`                    |
 | `X402_MCP_LEDGER_PATH` | no         | `~/.three-ws/x402-mcp-ledger.jsonl`   |
+| `THREE_WS_TIMEOUT_MS`  | no         | `60000`                               |
+| `PAYMENT_SESSION_TOKEN` | no        | unset                                 |
+
+`THREE_WS_TIMEOUT_MS` is the per-request timeout in milliseconds for the three.ws API, the paid call and the session execute. `PAYMENT_SESSION_TOKEN` is used as the `session_token` for `pay_and_call` and the named tools when the call does not pass one.
 
 `X402_MCP_LEDGER_PATH` points at the append-only JSON-lines file every settled payment (`pay_and_call` and the named tools) is recorded to; `spending_report` reads it back.
+
+## FAQ
+
+### How do I add this server to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add x402 --env SOLANA_SECRET_KEY=<base58> -- npx -y @three-ws/x402-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry with `command: "npx"` and `args: ["-y", "@three-ws/x402-mcp"]`, as shown in Quick start. It speaks MCP over stdio, so any other stdio MCP client works the same way.
+
+### Does it need an account or an API key?
+
+No account and no API key. The only secret is `SOLANA_SECRET_KEY`, and only to spend: `find_services`, `inspect_endpoint`, `spending_report` and `x402_wallet` with an explicit `address` work without it. If you would rather not give the server a key at all, pass a three.ws Payment Session token as `session_token` (or set `PAYMENT_SESSION_TOKEN`) and the platform wallet signs within that session's budget.
+
+### What does it cost?
+
+The server is free and Apache-2.0 licensed. Each paid call costs whatever the endpoint charges, settled in USDC from your wallet (or in $THREE with `token: "three"` when the endpoint offers it). The 17 named three.ws tools are priced from $0.001 to $0.01 per call, and `inspect_endpoint` shows the price of any other endpoint before you pay.
+
+### Can the agent spend more than I intended?
+
+Not past the caps. `pay_and_call` probes the 402 first and refuses before any money moves if the USDC price is over `max_usd` or `MAX_PAY_USD` (default $1), and a per-call `max_usd` can only lower that cap. With `REQUIRE_CONFIRM` on (the default) it also refuses until the call is re-issued with `confirm: true`.
+
+### When should I use a named tool instead of `pay_and_call`?
+
+Use a named tool such as `weather_forecast` or `book_read` whenever one covers the endpoint. Each is a fixed-endpoint, fixed-price wrapper around the same payment code, with a schema the model fills in more reliably than a raw URL. Use `pay_and_call` for any other x402 endpoint, ideally after `find_services` and `inspect_endpoint`.
+
+### How do I see what my agent has spent?
+
+Call `spending_report`. It reads the local JSON-lines ledger (`~/.three-ws/x402-mcp-ledger.jsonl`, or `X402_MCP_LEDGER_PATH`) and totals settled payments by merchant hostname and by UTC day, with optional `since` and `merchant` filters. It never touches the network or your key.
+
+### What do `no_signer`, `confirm_required` and `over_cap` mean?
+
+`no_signer` means no `SOLANA_SECRET_KEY`, per-call `secret` or `session_token` was supplied. `confirm_required` is the safety gate: re-issue the call with `confirm: true` once the user has approved the price. `over_cap` means the endpoint's price is above `max_usd` or `MAX_PAY_USD`, so raise the cap deliberately or pick a cheaper endpoint.
 
 ## Links
 
