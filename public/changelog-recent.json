@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T06:55:39.515Z",
+	"generated_at": "2026-12-10T07:05:39.435Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5092,
+	"total": 5093,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -17,6 +17,17 @@
 			"link": "/docs/agenc",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "AgenC task lists on mainnet answer in seconds, not up to a minute",
+			"summary": "Listing a creator's AgenC tasks on mainnet took 17 to 60 seconds, because each rate-limited RPC provider was retried inside the Solana client for about 7.5 seconds before the read moved on. The bridge behind @three-ws/agenc now moves to the next provider after the first rate-limit answer, so the same read finishes in about two seconds. @three-ws/solana-agent's createAgenCClient gained a connectionConfig option for the same purpose.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix",
+				"sdk"
 			]
 		},
 		{
@@ -1555,16 +1566,6 @@
 			"link": "/splat-avatar",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Backtest Battle: 24h paper strategy showdown",
-			"summary": "Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.",
-			"link": "/battle",
-			"tags": [
-				"launch"
 			]
 		}
 	]

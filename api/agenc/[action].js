@@ -267,15 +267,21 @@ export async function rotateRpc({ cluster, endpoints, createClient, run }) {
 	throw new RpcChainExhausted(cluster, endpoints.length, last);
 }
 
+// Build each lane's client with web3.js's own 429 retry switched off. Left on,
+// the Connection retries a rate-limited call for ~7.5s (500/1000/2000/4000ms)
+// before the error reaches `rotateRpc`, which already treats 429 as a reason to
+// move to the next provider. A few quota-dead lanes in a row ran mainnet
+// `list-tasks` to 17-60s in production (2026-12-10); with the retry off a 429
+// costs one round trip and the next lane answers.
+export function agenCClientFactory(cluster, createAgenCClient) {
+	return (rpcUrl) => createAgenCClient({ cluster, rpcUrl, connectionConfig: { disableRetryOnRateLimit: true } });
+}
+
 async function withAgenC(cluster, run) {
 	const { createAgenCClient } = await import('@three-ws/solana-agent');
+	const createClient = agenCClientFactory(cluster, createAgenCClient);
 	const endpoints = await agenCEndpoints(cluster);
-	return rotateRpc({
-		cluster,
-		endpoints,
-		createClient: (rpcUrl) => createAgenCClient({ cluster, rpcUrl }),
-		run,
-	});
+	return rotateRpc({ cluster, endpoints, createClient, run });
 }
 
 async function handleListTasks(req, res) {

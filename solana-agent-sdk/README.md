@@ -199,6 +199,12 @@ import {
 } from '@three-ws/solana-agent';
 ```
 
+`createAgenCClient({ cluster, rpcUrl, signer, programId, connectionConfig })`
+builds the Anchor client. `connectionConfig` is passed to the web3.js
+`Connection`. If you rotate across RPC providers yourself, pass
+`{ disableRetryOnRateLimit: true }`; otherwise web3.js retries a 429 for about
+7.5 seconds before your code sees it.
+
 Also exported: `getAgenCAgent`, `deriveAgenCAgentPda`, the task lifecycle helpers
 (`getAgenCTask`, `getAgenCTaskLifecycle`, `listAgenCTasksByCreator`,
 `generateAgenCTaskId`, `formatTaskState`), the identity bridges

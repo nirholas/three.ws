@@ -5,6 +5,7 @@
 
 import {
   Connection,
+  type ConnectionConfig,
   Keypair,
   PublicKey,
   Transaction,
@@ -57,6 +58,13 @@ export interface AgenCClientOptions {
   signer?: Keypair | string | Uint8Array | number[];
   /** Override the AgenC coordination program ID (advanced; rarely needed). */
   programId?: PublicKey;
+  /**
+   * Extra `Connection` settings, merged over `{ commitment: "confirmed" }`.
+   * A caller that rotates across RPC providers on its own should pass
+   * `{ disableRetryOnRateLimit: true }`: web3.js otherwise retries a 429 inside
+   * the Connection for about 7.5 seconds before the error reaches the caller.
+   */
+  connectionConfig?: ConnectionConfig;
 }
 
 export interface AgenCClient {
@@ -146,7 +154,10 @@ export function createAgenCClient(opts: AgenCClientOptions = {}): AgenCClient {
   const cluster: AgenCCluster = opts.cluster ?? "mainnet";
   const rpcUrl =
     opts.rpcUrl ?? (cluster === "devnet" ? DEVNET_RPC : MAINNET_RPC);
-  const connection = new Connection(rpcUrl, "confirmed");
+  const connection = new Connection(rpcUrl, {
+    ...opts.connectionConfig,
+    commitment: opts.connectionConfig?.commitment ?? "confirmed",
+  });
   const signer = resolveSigner(opts.signer);
   const provider = new AnchorProvider(connection, buildWallet(signer), {
     commitment: "confirmed",
