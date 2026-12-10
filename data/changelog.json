@@ -3,9 +3,41 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The sitemap stays translated after every rebuild",
+			"summary": "Rebuilding the page index dropped about 40 translation tags from /sitemap (its title, section names, section descriptions and empty-state text), so visitors reading in another language saw parts of it fall back to English until a separate pass put the tags back. The generator now writes the tags itself, so every rebuild keeps the page translated. Running the test suite also no longer rewrites the public changelog and feature index as a side effect.",
+			"tags": [
+				"fix"
+			],
+			"link": "/sitemap"
+		},
+		{
+			"date": "2026-12-10",
+			"title": "x402 payments book Solana account rent at the rate the chain charges today",
+			"summary": "Solana lowered the rent a new token account locks up (SIMD-0437 took it from 2,039,280 to 754,475 lamports), but the self-hosted x402 rail still counted the old figure. A settle now reports what it actually cost the fee payer, the ring-pool and fresh-wallet funders read the live rent instead of reserving the old amount (which made them drop jobs they could pay for), and the fee audit books what each closed account really returned.",
+			"tags": [
+				"fix",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"title": "Dependency security patches across the app and integrations",
+			"summary": "All 39 open dependency security alerts are cleared in the root app and the Zapier, n8n, SharePoint, React viewer and emdash integrations. The Zapier tooling moved to 19.4.0, which drops a whole vulnerable install-time dependency tree. A wider audit of every lockfile in the repository also patched a critical command-injection advisory in cross-spawn and a memory exhaustion advisory in ws.",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"title": "Paying in $THREE works again",
+			"summary": "Every purchase priced in $THREE (Forge High, spins, scarcity mints) was refusing to issue a payment quote, because the platform treasury address was never configured in production. The treasury is now set, so /api/token/quote signs quotes again and the platform's share of each purchase lands in the platform treasury.",
+			"tags": ["fix"]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The web desktop and the city now show up in search as themselves",
 			"summary": "The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.",
-			"tags": ["seo", "fix"],
+			"tags": ["fix"],
 			"link": "/desktop"
 		},
 		{
