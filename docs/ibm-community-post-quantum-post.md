@@ -86,6 +86,8 @@ framing_notes: |
   the docs/ibm-community.md catalog entry until it is live.
 ---
 
+# Post-quantum cryptography in production: mapping a live platform to IBM's three quantum-safe waves
+
 _Posted in the [Three.ws User Group](https://community.ibm.com/community/user/groups/community-home?communitykey=e71510cc-d953-408f-9a1c-019f5c0a7016) on IBM Community._
 
 In the first ten days of December, IBM published the clearest public migration plan for post-quantum cryptography that we have read. IBM's CISO laid out [three migration waves](https://newsroom.ibm.com/blog-ibm-advances-post-quantum-protections-for-clients) with a target of resilience by 2029. Marc Stoecklin, Head of IBM Quantum Safe, told [IBM Think](https://www.ibm.com/think/news/ibm-advances-quantum-safe-security-nsa-post-quantum-cryptography) that "migration will be carried out in waves driven by risks and availability," and closed with "Do not wait." Vadim Lyubashevsky, one of the IBM researchers behind the lattice schemes that became ML-KEM and ML-DSA, explained [why new quantum cryptanalysis does not change the advice](https://research.ibm.com/blog/anthropic-pqc-security) and gave four recommendations. IBM Research summed up the playbook on X: "Effective PQC migration starts with visibility and vendor accountability. Audit one high-value environment and align leadership on the risk." In the same weeks, NSA, NIST and the UK's NCSC called for faster migration, on top of deadlines already set by the White House, the EU and Canada, and nine of the largest technology companies signed a joint statement backing the US guidance. Google, Microsoft, Cloudflare, Anthropic and OpenAI have pulled their own deadlines forward this year, and Apple turned hybrid key exchange on by default.
