@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T23:02:15.456Z",
+	"generated_at": "2026-12-10T23:31:55.570Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5124,
+	"total": 5125,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -298,6 +298,16 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The liquidations pulse on /coins gets Binance liquidations again",
+			"summary": "Binance retired its old futures stream addresses, so the liquidation collector's Binance socket opened but never received an event, and the lane showed connected with nothing in it. The collector and its Cloudflare port now subscribe on Binance's current market stream route, which delivers liquidations again. Thanks to harbourlark for the report.",
+			"link": "/coins",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1547,16 +1557,6 @@
 			"link": null,
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "A motion with Loop off can be played again in Pose Studio",
-			"summary": "In Pose Studio, a motion you generated from a description (or any preset) with Loop turned off now stops cleanly on its last frame and the button switches to Play. Pressing Play runs it again from the start. Before, the button kept showing Pause and the figure stayed frozen until you generated the motion again.",
-			"link": "/pose",
-			"tags": [
-				"fix"
 			]
 		}
 	]

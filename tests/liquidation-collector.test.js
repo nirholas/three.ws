@@ -11,8 +11,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 
 import {
+	BINANCE_FORCE_ORDER_WS,
 	TRACKED,
 	MAX_CACHE,
 	MAX_AGE_MS,
@@ -63,6 +65,32 @@ describe('createStore', () => {
 
 	it('defaults the cap to MAX_CACHE', () => {
 		expect(MAX_CACHE).toBe(10_000);
+	});
+});
+
+describe('Binance liquidation stream route', () => {
+	// Binance retired the legacy USD-M futures WebSocket paths: the root /ws
+	// route still accepts the socket but pushes no forceOrder frames, so the
+	// lane looked connected with 0 events (issue #792). Market streams now live
+	// under /market/ws.
+	it('subscribes on the /market/ws route, not the retired root /ws', () => {
+		expect(BINANCE_FORCE_ORDER_WS).toBe('wss://fstream.binance.com/market/ws/!forceOrder@arr');
+	});
+
+	it('is the only Binance stream URL the Node service and the Worker port use', () => {
+		const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+		for (const rel of [
+			'services/liquidation-collector/src/index.js',
+			'cloudflare/liquidation-collector/src/collector-do.js',
+		]) {
+			const src = readFileSync(path.join(root, rel), 'utf8');
+			expect(src, rel).not.toMatch(/fstream\.binance\.com\/ws\//);
+			expect(src, rel).toMatch(/BINANCE_FORCE_ORDER_WS/);
+			// Using the constant without importing it is a ReferenceError the
+			// moment the lane connects, so it must come in through the import.
+			const imports = src.match(/import\s*\{([^}]*)\}\s*from\s*'[^']*collector\.js'/);
+			expect(imports?.[1] ?? '', rel).toMatch(/\bBINANCE_FORCE_ORDER_WS\b/);
+		}
 	});
 });
 

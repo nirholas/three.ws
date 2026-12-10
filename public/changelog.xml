@@ -231,6 +231,14 @@
 			<description>The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.</description>
 		</item>
 		<item>
+			<title>The liquidations pulse on /coins gets Binance liquidations again</title>
+			<link>https://three.ws/coins</link>
+			<guid isPermaLink="false">2026-12-10:The liquidations pulse on /coins gets Binance liquidations again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Binance retired its old futures stream addresses, so the liquidation collector's Binance socket opened but never received an event, and the lane showed connected with nothing in it. The collector and its Cloudflare port now subscribe on Binance's current market stream route, which delivers liquidations again. Thanks to harbourlark for the report.</description>
+		</item>
+		<item>
 			<title>The sitemap stays translated after every rebuild</title>
 			<link>https://three.ws/sitemap</link>
 			<guid isPermaLink="false">2026-12-10:The sitemap stays translated after every rebuild</guid>

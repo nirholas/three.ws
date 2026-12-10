@@ -25,6 +25,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import {
+	BINANCE_FORCE_ORDER_WS,
 	MAX_AGE_MS,
 	TRACKED,
 	buildSnapshot,
@@ -55,7 +56,7 @@ const BINANCE_PING_URL = 'https://fapi.binance.com/fapi/v1/ping';
 // addressed with the https:// form of the endpoint. Port 8443 is on the list
 // of ports Workers may fetch.
 const ENDPOINTS = {
-	Binance: 'https://fstream.binance.com/ws/!forceOrder@arr',
+	Binance: BINANCE_FORCE_ORDER_WS.replace(/^wss:/, 'https:'),
 	Bybit: 'https://stream.bybit.com/v5/public/linear',
 	OKX: 'https://ws.okx.com:8443/ws/v5/public',
 };

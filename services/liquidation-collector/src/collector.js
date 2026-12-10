@@ -50,10 +50,16 @@ function isFinitePositive(n) {
 }
 
 // ---------------------------------------------------------------------------
-// Binance: wss://fstream.binance.com/ws/!forceOrder@arr
+// Binance: wss://fstream.binance.com/market/ws/!forceOrder@arr
+// Binance retired the legacy USD-M futures WebSocket paths: the root /ws route
+// still accepts the socket but pushes no forceOrder frames, so market streams
+// are subscribed under /market/ws. Both the Node service and the Worker port
+// read this one constant.
 // Frame: { e: 'forceOrder', E, o: { s, S, q, p, ap, T, ... } }
 // `S` is the side of the forced ORDER, so a forced SELL closed a long.
 // ---------------------------------------------------------------------------
+
+export const BINANCE_FORCE_ORDER_WS = 'wss://fstream.binance.com/market/ws/!forceOrder@arr';
 
 export function parseBinanceMessage(raw, tracked = TRACKED) {
 	let msg;

@@ -18,6 +18,7 @@ import { createServer } from 'node:http';
 import { WebSocket } from 'ws';
 
 import {
+	BINANCE_FORCE_ORDER_WS,
 	TRACKED,
 	buildSnapshot,
 	bybitTopics,
@@ -74,7 +75,7 @@ function track(ws) {
 }
 
 // ---------------------------------------------------------------------------
-// Binance: wss://fstream.binance.com/ws/!forceOrder@arr
+// Binance: BINANCE_FORCE_ORDER_WS (the /market/ws route, see collector.js)
 //
 // Binance answers 451 "restricted location" to US-hosted callers, and its
 // WebSocket endpoint accepts the connection but never pushes a frame, so an
@@ -111,7 +112,7 @@ async function startBinance() {
 
 function connectBinance() {
 	setState('Binance', 'connecting');
-	const ws = new WebSocket('wss://fstream.binance.com/ws/!forceOrder@arr');
+	const ws = new WebSocket(BINANCE_FORCE_ORDER_WS);
 	track(ws);
 	let ping;
 

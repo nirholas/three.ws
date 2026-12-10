@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The liquidations pulse on /coins gets Binance liquidations again",
+			"summary": "Binance retired its old futures stream addresses, so the liquidation collector's Binance socket opened but never received an event, and the lane showed connected with nothing in it. The collector and its Cloudflare port now subscribe on Binance's current market stream route, which delivers liquidations again. Thanks to harbourlark for the report.",
+			"tags": [
+				"fix"
+			],
+			"link": "/coins"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The x402-fetch buyer resends the request body on a paid retry and tells you whether a call was charged",
 			"summary": "A paid POST made through @three-ws/x402-fetch with a Request object or a streamed body failed right after the payment was signed: the first send used up the body, so the paid retry crashed and never went out. The wrapper now keeps a replayable copy before the first send, so the paid request carries the same bytes. A new getPaymentReceipt helper reads the settlement receipt a seller attaches to a response and returns null when nothing was settled, so you can tell a charged failure from an uncharged one. The package README now explains when a payment is actually charged. Thanks to mithgalalfayez for the report that prompted it.",
 			"tags": [
