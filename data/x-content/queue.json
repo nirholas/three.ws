@@ -25566,7 +25566,7 @@
 		},
 		{
 			"id": "e2b-startups-hype",
-			"status": "posted",
+			"status": "review",
 			"kind": "post",
 			"tier": 2,
 			"lane": "developer",
@@ -25592,13 +25592,13 @@
 					"text": "Our agents don't just chat. They write code and run it.\n\nWe built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own. Pro Tier gives us 100 sandboxes at once and sessions up to 24 hours: headroom for bigger jobs, longer jobs, and more agents working side by side."
 				},
 				{
-					"text": "It lands on a platform we have built in the open since our first commit on April 14.\n\n19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 72 MCP servers in the official registry. 3,000+ motion-capture animations and 106 rigged characters, so agents get a 3D body that moves.\n\nFollow the build: https://github.com/nirholas/three.ws"
+					"text": "It lands on a platform we have been shipping since our first commit on April 14.\n\n19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 70 of our MCP servers in the official registry. 3,000+ animations and 100+ rigged characters, so agents get a 3D body that moves.\n\nFollow the build: https://github.com/nirholas/three.ws"
 				},
 				{
-					"text": "E2B joins the programs that have accepted us:\n\nGoogle for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups\n\nEach one adds compute, tools or reach to what our agents can do."
+					"text": "E2B joins the programs we're part of:\n\nGoogle for Startups Cloud Program, Web3 tier\nNVIDIA Inception\nMicrosoft AI Cloud Partner Program\nAWS Partner Network\nIBM Partner Plus\nGrok for Startups\n\nEach one adds compute, tools or reach to what our agents can do."
 				},
 				{
-					"text": "We're also live where builders already work: the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama."
+					"text": "We're also live where builders already work: the official MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama."
 				},
 				{
 					"text": "For $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it.\n\nAll of it goes back into the platform and the people building on it.\n\nThank you @mlejva and the E2B team."
@@ -25746,22 +25746,32 @@
 					]
 				},
 				{
-					"says": "72 MCP servers in the official registry",
+					"says": "70 of our MCP servers in the official registry",
 					"evidence": [
 						{
 							"type": "file",
-							"path": "docs/the-first-19-weeks.md",
-							"contains": "72 MCP servers in the official registry"
+							"path": "data/partner-programs.json",
+							"contains": "70 servers are active under io.github.nirholas/*"
+						},
+						{
+							"type": "file",
+							"path": "docs/partners/e2b-startups-announcement.md",
+							"contains": "| 70 MCP servers |"
 						}
 					]
 				},
 				{
-					"says": "3,000+ motion-capture animations and 106 rigged characters",
+					"says": "3,000+ animations and 100+ rigged characters",
 					"evidence": [
 						{
 							"type": "file",
-							"path": "docs/the-first-19-weeks.md",
-							"contains": "3,000+ motion-capture animations, 500+ CC0 3D props, 106 rigged characters"
+							"path": "docs/animation-seeding.md",
+							"contains": "| Library total | 3,343 clips"
+						},
+						{
+							"type": "file",
+							"path": "src/character-library.js",
+							"contains": "the 107th character landed on R2"
 						}
 					]
 				},
@@ -25801,12 +25811,12 @@
 					]
 				},
 				{
-					"says": "the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
+					"says": "the official MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama",
 					"evidence": [
 						{
 							"type": "file",
 							"path": "data/partner-programs.json",
-							"contains": "\"program\": \"Official MCP Registry and GitHub MCP Registry\""
+							"contains": "\"program\": \"Official MCP Registry\""
 						},
 						{
 							"type": "file",

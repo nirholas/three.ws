@@ -42,7 +42,7 @@ The card ([public/x-media/e2b-startups/hype.png](../../public/x-media/e2b-startu
 
 ## Platform snapshot, 2026-12-10
 
-The numbers the follow-up thread quotes, counted at commit d9e4664d4e. Re-run the commands to refresh them before reusing the copy.
+The numbers the follow-up thread quotes, counted at commit d9e4664d4e (the registry count from its live API the same day). Re-run the commands to refresh them before reusing the copy.
 
 | Number | What it counts | Command |
 | --- | --- | --- |
@@ -50,7 +50,9 @@ The numbers the follow-up thread quotes, counted at commit d9e4664d4e. Re-run th
 | 4,138 changelog entries | Shipped, user-visible changes | `node -e "console.log(require('./data/changelog.json').entries.length)"` |
 | 1,182 pages | Pages in the site index | sum of `sections[].pages` in `data/pages.json` |
 | 84 languages | Locales the site ships in | `public/locales/manifest.json`, [docs/i18n.md](../i18n.md) |
-| 72 MCP servers | Servers in the official MCP registry under our namespace | [docs/the-first-19-weeks.md](../the-first-19-weeks.md) |
+| 70 MCP servers | Active servers in the official MCP registry under `io.github.nirholas/`, 51 of them from this repo | page through `https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nirholas&limit=100` and count unique names |
+| 3,000+ animations | Clips in the animation library: 3,343 at the last seeding run, of which 469 are generated and the rest motion capture | [docs/animation-seeding.md](../animation-seeding.md) |
+| 100+ rigged characters | Characters in the character library (the 107th landed on R2) | `GET /api/avatars/library`, [src/character-library.js](../../src/character-library.js) |
 
 ## LinkedIn
 
