@@ -1197,6 +1197,12 @@
 			"by": "agent",
 			"note": "Template count 26, tag cap 8, CLI flags, files and tests verified; analytics event registration does not change prose."
 		},
+		"docs/creation-descriptions.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/creator-payouts.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -1204,10 +1210,10 @@
 			"note": "Constants (48h, 0.01 SOL, 5 min), crons, routes, 50/50 claim policy and CREATOR_PAYOUTS_LIVE verified; drift is a nav link and an unrelated signer guard."
 		},
 		"docs/creator-portfolio.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The subdomain.js change gates minting only; the GET availability lookup the doc cites is unchanged."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/crews.md": {
 			"commit": "4cf6b20f3",
@@ -1246,10 +1252,10 @@
 			"note": "Timings, contestant cap, dance floor position, env knobs, aura id and tests match, and the dance-off.js commit only changed error message handling."
 		},
 		"docs/demo-routes.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Every public demo page has a row and the vercel.json rules for /demo, /demos, /coin and /lipsync still exist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/deployment.md": {
 			"commit": "f5343a137",
@@ -1909,10 +1915,10 @@
 			"note": "Living index: all linked docs, drafts, data/rss/items.json, blog press grid, build:news script and source files exist; drift commits are audit script, rules script and animation-retarget fixes that do not alter its claims."
 		},
 		"docs/i18n.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "writeManifest now delegates to buildManifest in i18n-shared.mjs using missingKeys and a completeness threshold (default 1, --manifest-threshold override); doc still described untranslatedCount."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ibm-community-any-skeleton-animation-post.md": {
 			"commit": "4cf6b20f3",
@@ -2434,6 +2440,18 @@
 			"by": "agent",
 			"note": "Added that RECONSTRUCT_DENSE_URL now routes plain face reconstructions to an optional GPU dense-fit service and that the measured numbers describe only the CPU service."
 		},
+		"docs/ops/backlinks.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/ops/bing-and-indexnow.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/ops/cron-auth.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2638,10 +2656,10 @@
 			"note": "Dated 2026-07-29 audit of private GitHub repos, a point-in-time record."
 		},
 		"docs/ops/search-indexing.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked pages.json drift commits against audit:pages duplicate and noindex rules, desktop.html root route, sitemap sub-sitemaps, crawler-page, seo-meta and markNoindex wiring; all still true."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/security-exceptions.md": {
 			"commit": "9c9d80bcc",
@@ -2752,10 +2770,10 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/overlay-audit.md": {
-			"commit": "53f2a200f",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/package-extraction.md": {
 			"commit": "4cf6b20f3",
@@ -2764,10 +2782,10 @@
 			"note": "Refreshed the roster table to current npm and local versions (only x402-server is ahead, vscode-x402 now has a scoped npm copy) and fixed the five-ahead claim."
 		},
 		"docs/page-performance.md": {
-			"commit": "0a10f48c2",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/paired-coins.md": {
 			"commit": "cbf104bcd",
@@ -3507,10 +3525,10 @@
 			"note": "Checked sentiment_scout MCP args, llm_scout_context, 6h paid read age, XAI env vars and default model, 30s cache, Why N? UI; the new paid_intel decision mode does not change the Scout."
 		},
 		"docs/seo.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Page count said 800 others; data/pages.json now lists over 1,000 paths, so it says about a thousand. Render paths, six sitemap types, share-funnel surfaces and npm scripts verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/shared-utilities.md": {
 			"commit": "4cf6b20f3",
@@ -3561,10 +3579,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/site-performance.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/sketchfab.md": {
 			"commit": "4cf6b20f3",
@@ -3627,10 +3645,10 @@
 			"note": "Gates, tier unlocks and bounds still match code; added a note that paid_intel arms get only generic exit and sizing proposals from the optimizer."
 		},
 		"docs/social-layer.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added QA/e2e account exclusion on the unified leaderboard and the category-driven /notifications tabs; other claims match current source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/solana-actions.md": {
 			"commit": "cbf104bcd",
@@ -3681,10 +3699,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/spotlight.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "spotlight-verified.js change was a shortAddress import refactor; routes, limits, ranking constant and file table still match source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/stage.md": {
 			"commit": "4cf6b20f3",
@@ -4203,10 +4221,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/05-discovery-social.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Animations fix only repaired clip userData parsing and preview refit; the 300 community cap, query, sources and modal behavior still match src/animations-gallery.js."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/06-marketplace-skills.md": {
 			"commit": "a3524e6f6",

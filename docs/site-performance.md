@@ -129,7 +129,7 @@ A `renderChunk` pass that runs esbuild with `minifyWhitespace: true` (and identi
 
 Measure the right file. `dist-lib/` also holds `agent-3d.umd.cjs`, which is naturally smaller (2,761,457 bytes) because it is a different format, and quoting it makes the win look better than it is. [scripts/publish-lib.mjs](../scripts/publish-lib.mjs) mirrors the **ES** build, `dist-lib/agent-3d.js`, to the moving channels (`/agent-3d/latest/`, `/agent-3d/<major>/`, `/agent-3d/<major>.<minor>/`), so that is the file a browser downloads. A pinned `/agent-3d/<version>/` directory is never rebuilt: its bytes come from the write-once release archive recorded in `data/agent-3d-releases.json`, so a minifier change reaches pinned embedders only when a new version is cut with `npm run release:lib`.
 
-**Do not "simplify" this away by trusting `build.minify`.** Check the byte count of `dist-lib/agent-3d.js` after any change to the lib config; a jump back over 4 MB means the plugin stopped running.
+**Do not "simplify" this away by trusting `build.minify`.** Check the byte count of `dist-lib/agent-3d.js` after any change to the lib config. The one-file embed is about 5.2 MB today (the figures above predate the OpenUSD, Spark and skin-map assets that the one-file build now keeps out of the bundle), and [tests/lib-bundle-size.test.js](../tests/lib-bundle-size.test.js) fails the build over 5 MiB or on any inlined `data:` asset over 16 KB, so a size jump means either the plugin stopped running or something heavy was inlined.
 
 ## 4. Below-the-fold sections load below the fold
 

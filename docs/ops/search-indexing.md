@@ -16,7 +16,7 @@ Every public URL falls into one of these, and the failure modes are different:
    title, description, canonical, OG/Twitter tags and JSON-LD from
    `data/pages.json`, so the meta a crawler reads matches the catalog. Run it
    with `--write` after adding a page; it never overwrites a tag a page already
-   has. The `/` entry resolves to `pages/desktop.html` (the web desktop home).
+   has. The `/` entry resolves to `pages/home.html` (the landing page); the model archive is `/archive` (`pages/front.html`) and the web desktop is `/desktop` (`pages/desktop.html`).
    `npm run audit:pages` fails on a path listed twice in `data/pages.json` even
    when the rows carry different copy, because each row would submit the same
    URL to the sitemap again, and a page whose own meta says `noindex` does not
@@ -24,8 +24,10 @@ Every public URL falls into one of these, and the failure modes are different:
 
 2. **A server-rendered page** (`api/*-og.js`, `api/news/story-page.js`). The
    handler composes the document per request from the database.
-   `/markets/news/<month>/<id>-<slug>` stories and the crawler pages below are
-   here.
+   `/markets/news/<month>/<id>-<slug>` stories, the crawler pages below and the
+   public profile pages at `/u/:username` (`api/profile-detail-og.js`: title,
+   canonical, a bio-led description and `ProfilePage` JSON-LD with a `Person`
+   main entity) are here.
 
 3. **A single-page-app shell.** One HTML file backs an unbounded URL space:
    `/coin/:id` renders `pages/coin.html`, `/m/:id` renders `pages/model.html`,
@@ -40,13 +42,16 @@ Every public URL falls into one of these, and the failure modes are different:
    image is the PNG render of the model for any GLB up to 25 MB, and `3DModel` JSON-LD), so a reader that
    never runs the page script still gets the creation's own head. Any lookup miss
    or timeout serves the untouched shell, and `src/model-page.js` fills it in as
-   before. Each creation head served is also counted as an aggregate share-funnel page load (no identifier stored). [seo.md](../seo.md) covers that render path in full.
+   before. A model that is unlisted or private is served `noindex, follow`, and a long name is cut on a word boundary in the `<title>` only (the H1 and JSON-LD keep it whole). Each creation head served is also counted as an aggregate share-funnel page load (no identifier stored). [seo.md](../seo.md) covers that render path in full.
 
 `/avatars/:id` and `/agents/:id` are the interesting case: a browser gets the
 SPA shell, and a crawler UA is rewritten by `vercel.json` to a server-rendered
 page instead (`api/avatar-detail-og.js`, `api/agent-detail-og.js`). Those two
-URL spaces are also the largest on the site: the avatars sub-sitemap alone
-submits up to 45,000 URLs.
+URL spaces are also the largest on the site: the avatars sub-sitemap is paged
+at 50,000 URLs per file (`avatars.xml`, `avatars-2.xml`, ...) so none is cut
+off. Where several entities share a name, the head title adds the owner (and,
+for avatars and widgets, the creation date) so default-named pages do not share
+one title.
 
 ---
 
@@ -245,7 +250,7 @@ Sub-sitemap sizes, which is the fastest way to see how much of each space is
 being submitted:
 
 ```bash
-for t in core agents avatars widgets profiles news; do
+for t in core agents avatars creations widgets profiles news; do
   echo "$t: $(curl -sS https://three.ws/sitemap/$t.xml | grep -c '<loc>')"
 done
 ```

@@ -101,11 +101,19 @@ on arrival: that alone was `/forge`'s 1.5 s First Contentful Paint. Use
 (`ensureModelViewer` / `ensureModelViewerOrFallback`) at the moment the page
 actually needs a viewer. It pins one version (4.4.0) and races three CDNs
 (jsDelivr, cdnjs, unpkg), abandoning a host after 12 s, and it registers the
-Meshopt decoder (`/vendor/meshopt_decoder.js`) as the element is defined. Pages
-that load model-viewer with a plain `<script>` tag instead must keep
+Meshopt decoder (`/vendor/meshopt_decoder.js`) as the element is defined. It
+also points the KTX2 transcoder at the same-origin, eval-free copy in
+`/vendor/basis/` (vendored by
+[`scripts/vendor-basis-transcoder.mjs`](../scripts/vendor-basis-transcoder.mjs)),
+because model-viewer's default transcoder calls `new Function`, which the site
+CSP blocks, and a KTX2 model would otherwise sit on its skeleton forever. If the
+decoder script fails to load (a dropped connection), the loader retries with a
+fresh location, up to five times with backoff or when the browser comes back
+online, instead of failing every compressed model until reload. Pages that load
+model-viewer with a plain `<script>` tag instead must keep
 `/model-viewer-meshopt.js` ahead of it as a plain script: it has to register the
-decoder before any viewer starts loading, and nearly every three.ws GLB is
-meshopt-compressed.
+decoder (and the transcoder location) before any viewer starts loading, it
+carries the same retry, and nearly every three.ws GLB is meshopt-compressed.
 
 ## 3. Anything that arrives late needs its box reserved first
 
@@ -172,7 +180,11 @@ flipping `data-theme` and reading a computed style: a full style recalc, twice
 per probe. It used to re-probe on any DOM mutation, which on a JS-rendered page
 became a recalc storm: 8.7 s of main-thread time on `/marketplace` alone, enough
 that Lighthouse gave up on the page. Only a stylesheet can change that verdict,
-so only a stylesheet landing or leaving re-probes. The filter is the whole
+so only a stylesheet landing or leaving re-probes, and only for a visitor whose
+theme resolves to light. A visitor who resolves to dark paints dark whatever the
+verdict says (it only decides whether the nav toggle shows), so for them the
+boot verdict stands until one idle settle probe after load: `/marketplace` went
+from ten probes per load to two. The filter is the whole
 saving, so the probe itself stays synchronous: `nav.js` injects its stylesheet
 long after boot, and a visitor who chose light has to get light in the same turn
 the sheet arrives rather than a frame later.

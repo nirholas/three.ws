@@ -28,7 +28,7 @@ Every snippet now ends with one visible credit line in the host page's normal fl
 <p style="margin:8px 0 0;font-size:13px;line-height:1.4"><a href="https://three.ws/forge/embed?src=...">Red dragon</a>, forged on <a href="https://three.ws/forge">three.ws</a></p>
 ```
 
-- One builder owns it: `buildEmbedCredit` in [api/_lib/embed.js](../../api/_lib/embed.js). Model snippets go through `buildModelCredit` ([src/forge-embed-snippets.js](../../src/forge-embed-snippets.js)), agent snippets through `buildAgentCredit` ([src/share-panel-builders.js](../../src/share-panel-builders.js)).
+- One builder owns it: `buildEmbedCredit` in [src/shared/embed-credit.js](../../src/shared/embed-credit.js), which lives there (not in `api/`) so raw browser modules such as the gallery can load it; [api/_lib/embed.js](../../api/_lib/embed.js) re-exports it for server handlers. Model snippets go through `buildModelCredit` ([src/forge-embed-snippets.js](../../src/forge-embed-snippets.js)), agent snippets through `buildAgentCredit` ([src/share-panel-builders.js](../../src/share-panel-builders.js)).
 - The anchors are the subject's own name and the brand. Never keywords: Google's link-spam policy names keyword-rich links hidden in widgets, and a branded, visible, removable credit is the pattern CodePen, Sketchfab and Spotify ship.
 - The links are followed (no `rel`). The person pasting the code can edit or delete the line.
 - oEmbed responses (`/api/oembed`, `/api/play-oembed`, `/api/widgets/oembed`) stay iframe-only. Consumers size the block from the declared height, and WordPress strips anything but the iframe from discovered providers.

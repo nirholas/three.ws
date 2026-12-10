@@ -349,7 +349,8 @@ be showcased again.
 A crawler that requests `/spotlight/<id>` is rewritten to
 [`api/spotlight-og.js`](../api/spotlight-og.js), which renders the entry's
 headline, one-liner and builder credit as OG, Twitter Card and Farcaster Frame
-meta, with the agent's own live trading card (`/api/og/agent`) as the image. Real
+meta, with the agent's own live trading card as the image (`/api/og/agent?format=png`,
+the rasterized 1200x630 card, since LinkedIn and others do not render SVG). Real
 browsers never touch that route. An unknown or removed entry redirects a crawler
 to `/spotlight` rather than unfurling a 404.
 

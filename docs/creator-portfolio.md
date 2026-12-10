@@ -51,7 +51,9 @@ as a verified pill plus a pay-by-name button: visitors can send the creator a
 stablecoin payment on Solana, resolved from the name on-chain and signed in
 their own wallet ([src/sns/pay-by-name.js](../src/sns/pay-by-name.js)). If
 the name is unclaimed and the viewer owns the profile, a claim CTA appears
-instead.
+instead. A claim mints to the account's oldest agent with a Solana wallet,
+else to a Solana wallet linked to the account (primary first); an account with
+neither gets `409 no_wallet` and has to link one first.
 
 **Walking-avatar hero.** The owner's primary avatar walks live in an embedded
 `/walk-embed` iframe with two real CTAs: "Say hi" opens the avatar's live
@@ -142,7 +144,9 @@ Two card-level actions let a visitor take a copy of what they find:
 - **Fork an avatar** (`POST /api/avatars/fork` with `{ source_avatar_id }`,
   handler [api/avatars/fork.js](../api/avatars/fork.js)): clones the GLB,
   its agent, and a fresh wallet into the viewer's account. The copy lands
-  unlisted. If the lineage carries a fork royalty, the call answers
+  unlisted. An account opened after the custody cutoff (2026-12-02) gets no
+  platform-held wallet: the fork still succeeds, with an agent that has no
+  wallet. If the lineage carries a fork royalty, the call answers
   `409 royalty_consent_required` with the terms until the client re-sends it
   with `accept_royalty: true`. A VRoid Hub license travels with the copy: when
   it bars export the fork lands private instead of unlisted, and when it keeps

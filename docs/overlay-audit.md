@@ -126,6 +126,18 @@ had moved. Measure from `getComputedStyle`, not `getBoundingClientRect`: a
 widget that animates in with a transform reports a short box mid-transition, and
 the stack would settle into it.
 
+The stack's own box is a fixed, invisible, full-height column (pinned top, right
+and bottom) with its members pushed to the bottom, so the box never resizes or
+moves when a member joins or leaves. A box sized to its content did, and a late
+feature-discovery card cost 0.0595 CLS on arrival and again on dismissal. For the
+same reason, a member joining at equal priority goes above the established one,
+so a late arrival never displaces a card the visitor already sees. Because the
+box says nothing about how much screen the helpers cover, a page that keeps its
+own controls clear of the corner reads `window.twsCornerStack.rect()` (the union
+of the members' rects, or `null`) and listens for `tws-corner-stack:change`
+(`CHANGE_EVENT`), which fires when a member joins, leaves or resizes, and not for
+the lift transform, so reserving room in response cannot loop.
+
 If the corner stack has not booted yet when your widget mounts, listen once for
 `tws-corner-stack:ready` and claim then. Load order between these modules is not
 guaranteed.

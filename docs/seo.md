@@ -14,7 +14,7 @@ This page maps those paths, names the file that owns each one, and describes the
 | Forge creation pages (`/m/<id>`) | The model shell with its head rewritten per creation for every User-Agent: title, canonical, a `summary_large_image` card whose image is the PNG render of the model, and `3DModel` JSON-LD | [server/creation-head.mjs](../server/creation-head.mjs) |
 | News permalinks (`/markets/news/<month>/<id>-<slug>`) | A server-rendered story page with `NewsArticle` and `BreadcrumbList` JSON-LD and a bounded excerpt | [api/news/story-page.js](../api/news/story-page.js) |
 
-Sitemaps are generated per entity type by [api/sitemap/[type].js](../api/sitemap/%5Btype%5D.js): `core` reads `data/pages.json`, the entity sitemaps read the database, and `news` reads the archive. `sitemap.xml` is the index over all six.
+Sitemaps are generated per entity type by [api/sitemap/[type].js](../api/sitemap/%5Btype%5D.js): `core` reads `data/pages.json`, the entity sitemaps (`agents`, `avatars`, `creations`, `widgets`, `profiles`) read the database, and `news` reads the archive. `sitemap.xml` is the index over all seven. Each entity type is paged at 50,000 URLs by id cursor (`avatars.xml`, `avatars-2.xml`, ...), and the index carries each page's real `lastmod`. `creations` lists public, finished, non-rejected Forge models, one per distinct prompt (the newest), so the same prompt forged again does not publish a near-duplicate page; unlisted models stay out and are served `noindex, follow`.
 
 The human-readable counterpart is [/sitemap](https://three.ws/sitemap), a fully static page written by [scripts/build-page-index.mjs](../scripts/build-page-index.mjs) from the same `data/pages.json`. It ships every catalogued page as real HTML (no fetch, so a crawler and a reader see the same thing), grouped by section, with a "Newest" strip of the most recently added pages and a client-side filter over titles, paths and descriptions. The filter is token-based, so `studio avatar` and `avatar studio` return the same rows; it mirrors the query into `?q=`, so `/sitemap?q=wallet` is a shareable link, and `Enter` opens the first match. Regenerate it with `npm run build:pages` after any `data/pages.json` edit; the script is idempotent and reports which files it rewrote.
 
@@ -39,12 +39,16 @@ Every page that shows something a person made (a forge creation at `/m/<id>` and
 |---|---|
 | `@type` | `3DModel` for models and avatars; `SoftwareApplication` for an agent, whose body rides along as the encoding |
 | `encoding` | The GLB as a `MediaObject` with `encodingFormat: model/gltf-binary` (only public files) |
-| `thumbnailUrl` | `GET /api/render/glb?glbUrl=<the GLB>&width=1200&height=630`, the PNG render of the model, omitted when the file is past the renderer's 10 MB cap |
+| `thumbnailUrl` | `GET /api/render/glb?glbUrl=<the GLB>&width=1200&height=630`, the PNG render of the model, omitted when the file is past the renderer's 25 MB cap (the light delivery variant is rendered when it exists) |
 | `creator` | The three.ws user who made it, when one is on record; anonymous forges name nobody |
 | `dateCreated` | The creation date |
 | `license` | `/legal/tos`: the creator keeps ownership (section 5) and three.ws displays it under those terms |
 
-`/m/<id>` is rewritten for every User-Agent, not only known crawlers. Grok Bot browses with an ordinary browser and xAI documents no user-agent token to route on (checked against docs.x.ai on 2026-10-08), so a crawler-only branch would miss it. The same reason is recorded in `robots.txt`, which also allows `/api/render/glb` in the default group: that endpoint is the card image and thumbnail on every creation page, and readers without a group of their own (Twitterbot, Grok) are judged by `User-agent: *`. `npm run dev` applies the same rewrite, reading the creation from the dev API upstream. Tests: [tests/legible-to-grok.test.js](../tests/legible-to-grok.test.js).
+The `publisher`, and every other node that names three.ws as an organization, carries `@id: https://three.ws/#organization` (`ORGANIZATION_ID` in [api/_lib/structured-data.js](../api/_lib/structured-data.js)), and every page's `WebSite` node carries `@id: https://three.ws/#website` (`WEBSITE_ID`), because crawlers merge nodes only by `@id`. A node without it describes a second, profile-less three.ws. [tests/seo-jsonld.test.js](../tests/seo-jsonld.test.js) fails on any committed page, generator output or source literal that drops them.
+
+On `/m/<id>` the `<title>` is `<name> · 3D Model · three.ws` with the name cut on a word boundary at 44 characters, so results do not truncate it, while the H1 and the JSON-LD name keep the full name (up to 90 characters). The server also seeds the info column with the H1 and the description, so a fetcher that does not run scripts reads a heading and prose; the page script replaces them on hydrate.
+
+`/m/<id>` is rewritten for every User-Agent, not only known crawlers. Grok Bot browses with an ordinary browser and xAI documents no user-agent token to route on (checked against docs.x.ai on 2026-10-08), so a crawler-only branch would miss it. The same reason is recorded in `robots.txt`, which also allows `/api/render/glb` and `/api/page-og` in the default group: the first is the card image and thumbnail on every creation page, the second is the og:image of catalogued pages, and readers without a group of their own (Twitterbot, Grok) are judged by `User-agent: *`. `npm run dev` applies the same rewrite, reading the creation from the dev API upstream. Tests: [tests/legible-to-grok.test.js](../tests/legible-to-grok.test.js).
 
 ## Contract 2: server content is replaced, never merged
 
@@ -83,8 +87,9 @@ Distribution is built (AR launch, oEmbed, the `/m/:id` creation card, the share 
 | `creation_page` | `cta_click` | "Make your own" on `/m/:id` (beacon) | someone chose to start their own |
 | `diorama_share` | `action` | share sheet copy, X and embed buttons (beacon) | a share action was used |
 | `og_image` | `view` | reserved for OG image endpoints | an unfurl image fetch |
+| `x_share_<kind>`, `grok_ask_<kind>` (`model`, `avatar`, `anatomy`) | `action` | the share panel's "Share on X" and "Ask @grok" buttons (beacon; see [share-to-x.md](./share-to-x.md)) | an X share intent was opened |
 
-Privacy stance: the table has no IP, user id, creation id or URL path column, and the helper accepts only an allowlisted surface and kind, so none can be stored. Counts only. A counter outage never breaks an unfurl: the write fails open with a logged warning. The browser beacon is `POST /api/share-funnel` (rate limited, accepts only `ar`, `creation_page` and `diorama_share` with `action` or `cta_click`).
+Privacy stance: the table has no IP, user id, creation id or URL path column, and the helper accepts only an allowlisted surface and kind, so none can be stored. Counts only. A counter outage never breaks an unfurl: the write fails open with a logged warning. The browser beacon is `POST /api/share-funnel` (rate limited, accepts only `ar`, `creation_page`, `diorama_share`, `x_share_<kind>` and `grok_ask_<kind>` with `action` or `cta_click`).
 
 Conversion: the `/m/:id` call to action links to `/forge?from=share`. The Forge page remembers it for the tab and sends `source: "share"`, stored on `forge_creations.source` (the only value accepted). The funnel report's Shares section gives creations started from a share, their useful rate, and share-to-forge (starts per creation page load).
 

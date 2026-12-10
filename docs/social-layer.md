@@ -136,7 +136,8 @@ companion deliveries, knocks at your door, agent mail, orders, approvals, and
 account & security; channels
 are `in_app`, `push`, `email`, `telegram`, `discord`, and `avatar`. Every channel is a
 per-category toggle (`in_app` defaults on everywhere, and is locked on for
-account & security so the bell record of security events never goes silent),
+account & security and for approvals, so the bell record of security events
+and of a pending yes never goes silent),
 edited from the Notifications panel in `/dashboard/settings`
 ([src/dashboard-next/pages/settings.js](../src/dashboard-next/pages/settings.js)).
 Bell client: [src/notifications.js](../src/notifications.js). The full `/notifications` page builds its tabs from the server's category list ([src/notification-categories.js](../src/notification-categories.js)), so every category, knocks, mail and event markets included, gets its own tab instead of landing under Account.
@@ -260,8 +261,12 @@ then external token search). Ranking is recency first, boosted by follower,
 remix, and view signals. `limit` is 4..48 (default 18); a scoped `type` search
 gives the full limit to that one source.
 
-Model results carry a `remix` block wired to `POST /api/x402/remix-asset`;
-other types deliberately do not get a fake Remix button.
+Model results cover every public finished creation, matched on its prompt,
+its Florence-2 caption, and its tags (not only remixable ones), and open at
+`/m/:id`. A result carries a `remix` block wired to
+`POST /api/x402/remix-asset` only when the creator published the model as
+remixable (otherwise `remix` is `null`); other types deliberately do not get a
+fake Remix button.
 
 > Page: [pages/search.html](../pages/search.html), client
 > [src/search-page.js](../src/search-page.js). Source: [api/search.js](../api/search.js).

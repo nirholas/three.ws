@@ -34,7 +34,7 @@ at the end, which also records what each later pass actually checked.
 | `/demos/` | `public/demos/index.html` | Index of all lab demos. |
 | `/demos/3d-home` | `public/demos/3d-home.html` | "Give your AI a body" homepage demo. |
 | `/demos/404.html` | `public/demos/404.html` | Lost-avatar 404 page: she falls in from off-screen, lands on the `0` with a dust splash, and runs offscreen before the redirect fires. Carries its own card in the `/demos/` index and doubles as the lab's not-found page; `noindex`. |
-| `/demos/audio2face` | `public/demos/audio2face.html` | NVIDIA Audio2Face-3D lipsync: type text, hear it in NVIDIA Magpie's voice, watch the avatar's face animate via ARKit blendshapes. |
+| `/demos/audio2face` | `public/demos/audio2face.html` | NVIDIA Audio2Face-3D lipsync: type text, hear it in NVIDIA Magpie's voice, watch the avatar's face animate via ARKit blendshapes. `?kiosk=1` is the booth mode (tap to start, fullscreen, push-to-talk) and `?drill=asr,model,llm,stream,clip,a2f` rehearses a failing stage. |
 | `/demos/avatar-sdk` | `public/demos/avatar-sdk.html` | `@three-ws/avatar` SDK walkthrough. |
 | `/demos/bonding-curve` | `public/demos/bonding-curve.html` | Bonding curve simulator. |
 | `/demos/brain` | `public/demos/brain.html` | Multi-LLM brain router. |
@@ -52,6 +52,7 @@ at the end, which also records what each later pass actually checked.
 | `/demos/lipsync-tts` | `public/demos/lipsync-tts.html` | TTS-driven lipsync. |
 | `/demos/livepeer-inference` | `public/demos/livepeer-inference.html` | Decentralized inference via Livepeer. |
 | `/demos/memory-seed` | `public/demos/memory-seed.html` | Agent memory seeding flow. |
+| `/demos/multilingual-avatar` | `public/demos/multilingual-avatar.html` | One typed line spoken in nine languages: each translation is checked by back-translation and voiced by an NVIDIA Magpie voice of that language while the mouth follows the audio. Not linked from the `/demos/` index card grid. |
 | `/demos/persona-extract` | `public/demos/persona-extract.html` | Persona extraction from social handles. |
 | `/demos/pricing` | `public/demos/pricing.html` | Plan pricing page demo. |
 | `/demos/react-sdk` | `public/demos/react-sdk.html` | `@three-ws/avatar/react` SDK walkthrough. |

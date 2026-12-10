@@ -35,6 +35,7 @@ All logic lives in `api/_lib/creation-descriptions.js`.
 - **Cron.** `GET /api/cron/creation-describe` runs every 10 minutes (`vercel.json` crons, synced to Cloud Scheduler). Each tick claims up to 48 rows (`CREATION_DESCRIBE_BATCH`), describes them through the worker 4 at a time (`CREATION_DESCRIBE_CONCURRENCY`), and stops at a 90 s deadline. `?dry_run=1` returns coverage only. Without `MODEL_FLORENCE2_URL` and the worker key, it answers `worker_unconfigured` and does nothing.
 - **Claim lease.** `claimDescribeBatch` increments `attempts` and stamps `updated_at`, and a claimed row is re-claimable only after 10 minutes, so overlapping ticks never describe the same row. When the queue holds fewer rows than the batch wants, the newest finished creations with no row yet are inserted already leased. The cron, the bulk script and the GPU export therefore all walk the backlog newest-first through one ledger. If the poster URLs cannot be resolved at all (object storage not configured in that process), the claim gives every lease back before rethrowing (`tests/creation-describe-claim.test.js`).
 - **Store.** `storeDescription` sanitizes the result (caption 200 chars, detailed 1,000, 24 objects, hate-slur filter), normalizes tags and stamps model plus version.
+- **Blank previews.** Some stored previews are an all-black or all-white image, and Florence-2 then answers "unanswerable" or "The image is blank ...". `isBlankDescribeResult` catches that, and `storeDescription` never stores it as `done`: the row goes back to `queued` with the error `blank poster`, released at once, and the next claim describes the GLB render (`/api/render/glb`) instead of the preview. If the render is blank too, the row is `skipped` (`blank poster and blank GLB render`). The generated text is cleared (the page falls back to the prompt) and owner-edited tags are kept. A dark render that still names a subject is a real description and is kept. `requeueBlankDescriptions` sends rows stored before this check back to the queue (`tests/creation-describe-blank.test.js`).
 
 ## Tags
 
@@ -94,4 +95,5 @@ The first backfill wave (the same day, four 1,600-row batch executions) held tho
 - `tests/creation-describe-meta.test.js`: the meta and alt fallback to the prompt.
 - `tests/forge-creation-tags.test.js`: the owner tag PATCH.
 - `tests/creation-describe-claim.test.js`: lease release on a storage error.
+- `tests/creation-describe-blank.test.js`: blank-preview detection, requeue from the GLB render, and the backlog requeue.
 - `workers/model-florence2/test_tags.py`: the Python tag rules.
