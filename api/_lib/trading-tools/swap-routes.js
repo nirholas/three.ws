@@ -39,6 +39,7 @@ import { cacheWrap } from '../cache.js';
 import { resolveTokenProgramForMintOwner } from '../pump-trade-args.js';
 import { LEG_FEE_LAMPORTS } from './arbitrage.js';
 import { ToolInputError, WSOL_MINT } from './market.js';
+import { rentCeilingLamports, TOKEN_ACCOUNT_SPACE } from '../solana/rent.js';
 
 export const SWAP_AGGREGATORS = Object.freeze(['jupiter', 'lifi', 'raydium']);
 export const SWAP_DEX_CHOICES = Object.freeze(['auto', ...SWAP_AGGREGATORS]);
@@ -439,9 +440,12 @@ export function compareRoutes(routes, ctx) {
 
 const SYSTEM_PROGRAM = '11111111111111111111111111111111';
 const TOKEN_PROGRAMS = new Set(['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb']);
-// Rent-exempt minimum for a 165-byte SPL token account, what wrapping SOL into
-// a fresh account costs on top of the amount wrapped (returned when it closes).
-export const TOKEN_ACCOUNT_RENT_LAMPORTS = 2_039_280n;
+// Most a router may fund a fresh 165-byte wrapping account with on top of the
+// amount wrapped. SIMD-0437 cut the real rent to 754,475 lamports on
+// 2026-12-09, but this is a ceiling, not a cost: the SOL stays in the wallet's
+// own account and returns when it closes, and a router still funding at the
+// pre-cut 2,039,280 must not be refused for it. So it stays at the pre-cut rate.
+export const TOKEN_ACCOUNT_RENT_LAMPORTS = BigInt(rentCeilingLamports(TOKEN_ACCOUNT_SPACE));
 
 /**
  * What a route may move out of the wallet besides the swap itself: the
