@@ -153,6 +153,16 @@ token-naming-mcp, tty-avatar, viewer-presets.
   `paid()` in x402-server now forwards `acceptThree`, `threeAmount` and `mimeType`
   (`aa1755d03a`), and create-agent refuses a reference image on an object run instead of
   dropping it (`413a24a798`). Both reach users with the next npm release of those packages.
+- **x402-payment-modal is outside the mirror flow.** `data/standalone-mirrors.json` lists it (and
+  `x402-modal-sdk`) with `"repo": null`, so the sync tooling never touches the public repo. That
+  repo was given a hand pass directly and its source is now 1.3.0, with the same three fixes this
+  copy has: the receipt escapes the merchant-supplied transaction id, `pay({ endpoint, body })`
+  goes out as POST (`b607f5198d` here, test first), and a merchant rejection is no longer shown
+  as a wallet cancel. npm is still 1.2.1, so the fixes reach users with the next release. The two
+  copies are not the same line: the public repo defaults to no brand and no builder code, this
+  copy defaults to the three.ws brand and builder code, and the license fields disagree (the
+  public LICENSE is proprietary, `package.json` here says Apache-2.0). The owner picks the
+  canonical line and license before 1.3.0 is published.
 
 Rules that came out of this pass, for the next one:
 
