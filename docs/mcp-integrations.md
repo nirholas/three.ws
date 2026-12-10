@@ -15,7 +15,9 @@ Page: [/mcp-integrations](https://three.ws/mcp-integrations)
    servers (filesystem, git, and similar stdio servers) are listed with install
    instructions for your own MCP client, because they cannot run on three.ws.
 2. **Sign in.** Each server declares how it authenticates:
-   - **No sign-in** (DeepWiki and most documentation servers): connects at once.
+   - **No sign-in** (DeepWiki and most documentation servers, including the official
+     docs servers from the Solana Foundation, OpenAI, Anthropic, xAI and LangChain,
+     plus Wikidata): connects at once.
    - **OAuth**: you sign in at the vendor and approve access. Servers that support
      dynamic client registration work everywhere; servers that need a platform
      client (GitHub) work when the deployment has `MCP_OAUTH_<VENDOR>_CLIENT_ID`

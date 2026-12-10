@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated": "2026-09-22",
+	"updated": "2026-12-10",
 	"categories": [
 		{
 			"id": "docs",
@@ -249,6 +249,140 @@
 			"tiers": {
 				"read": [
 					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "solana-developer",
+			"name": "Solana Developer",
+			"vendor": "Solana Foundation",
+			"category": "docs",
+			"description": "Search the Solana docs, ask a Solana expert, and lint Anchor and Pinocchio program code for security issues.",
+			"transport": "streamable-http",
+			"url": "https://mcp.solana.com/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 5,
+			"docs": "https://mcp.solana.com",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "openai-docs",
+			"name": "OpenAI Docs",
+			"vendor": "OpenAI",
+			"category": "docs",
+			"description": "Search and read the OpenAI platform and developer documentation, and fetch the OpenAPI spec for any API endpoint.",
+			"transport": "streamable-http",
+			"url": "https://developers.openai.com/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 5,
+			"docs": "https://developers.openai.com/resources/docs-mcp",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "claude-docs",
+			"name": "Claude Docs",
+			"vendor": "Anthropic",
+			"category": "docs",
+			"description": "Search and read the Claude Platform guides and API reference.",
+			"transport": "streamable-http",
+			"url": "https://platform.claude.com/docs/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 4,
+			"docs": "https://platform.claude.com/docs",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "xai-docs",
+			"name": "xAI Docs",
+			"vendor": "xAI",
+			"category": "docs",
+			"description": "Search and read the xAI developer documentation.",
+			"transport": "streamable-http",
+			"url": "https://docs.x.ai/api/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 4,
+			"docs": "https://docs.x.ai",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "mcp-docs",
+			"name": "Model Context Protocol Docs",
+			"vendor": "Model Context Protocol",
+			"category": "docs",
+			"description": "Search and read the Model Context Protocol specification and guides.",
+			"transport": "streamable-http",
+			"url": "https://modelcontextprotocol.io/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 3,
+			"docs": "https://modelcontextprotocol.io",
+			"tiers": {
+				"read": [
+					"search_model_context_protocol",
+					"query_docs_filesystem_model_context_protocol"
+				],
+				"write": [
+					"submit_feedback"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "langchain-docs",
+			"name": "LangChain Docs",
+			"vendor": "LangChain",
+			"category": "docs",
+			"description": "Search and read the LangChain, LangGraph and LangSmith documentation.",
+			"transport": "streamable-http",
+			"url": "https://docs.langchain.com/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 3,
+			"docs": "https://docs.langchain.com",
+			"tiers": {
+				"read": [
+					"search_docs_by_lang_chain",
+					"query_docs_filesystem_docs_by_lang_chain"
+				],
+				"write": [
+					"submit_feedback"
 				]
 			},
 			"official": true
@@ -1252,6 +1386,48 @@
 			"official": true
 		},
 		{
+			"id": "wikidata",
+			"name": "Wikidata",
+			"vendor": "Wikimedia Deutschland",
+			"category": "data",
+			"description": "Look up entities and facts in Wikidata, and run SPARQL queries over the knowledge graph.",
+			"transport": "streamable-http",
+			"url": "https://wd-mcp.wmcloud.org/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 6,
+			"docs": "https://www.wikidata.org/wiki/Wikidata:MCP",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "manifold-markets",
+			"name": "Manifold Markets",
+			"vendor": "Manifold",
+			"category": "data",
+			"description": "Search prediction markets and read their probabilities, bets and traders.",
+			"transport": "streamable-http",
+			"url": "https://api.manifold.markets/v0/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 5,
+			"docs": "https://docs.manifold.markets/api",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
 			"id": "cal-com",
 			"name": "Cal.com",
 			"vendor": "Cal.com",
@@ -1623,6 +1799,30 @@
 			"toolCount": null,
 			"docs": "https://www.sanity.io/docs/compute-and-ai/mcp-server",
 			"tiers": null,
+			"official": true
+		},
+		{
+			"id": "kiwi-flights",
+			"name": "Kiwi.com Flights",
+			"vendor": "Kiwi.com",
+			"category": "web",
+			"description": "Search live flight itineraries and prices between any two cities or airports.",
+			"transport": "streamable-http",
+			"url": "https://mcp.kiwi.com",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 2,
+			"docs": "https://mcp-install-instructions.alpic.cloud/servers/kiwi-com-flight-search",
+			"tiers": {
+				"read": [
+					"search-flight"
+				],
+				"write": [
+					"feedback-to-devs"
+				]
+			},
 			"official": true
 		},
 		{
