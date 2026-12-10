@@ -1,0 +1,395 @@
+diff --git a/src/v3/types.ts b/src/v3/types.ts
+index b10e84f1beb1dacdae5e01c42a223974b9e20b73..2dfd879a7ff7d9fd76502b21cdbd6e161c19231e 100644
+--- a/src/v3/types.ts
++++ b/src/v3/types.ts
+@@ -2264,6 +2264,9 @@ export class ZodArray<T extends ZodTypeAny, Cardinality extends ArrayCardinality
+           message: def.exactLength.message,
+         });
+         status.dirty();
++        // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++        if (tooBig)
++            return INVALID;
+       }
+     }
+ 
+@@ -2291,7 +2294,8 @@ export class ZodArray<T extends ZodTypeAny, Cardinality extends ArrayCardinality
+           exact: false,
+           message: def.maxLength.message,
+         });
+-        status.dirty();
++        // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++        return INVALID;
+       }
+     }
+ 
+@@ -3723,7 +3727,8 @@ export class ZodSet<Value extends ZodTypeAny = ZodTypeAny> extends ZodType<
+           exact: false,
+           message: def.maxSize.message,
+         });
+-        status.dirty();
++        // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++        return INVALID;
+       }
+     }
+ 
+diff --git a/src/v4/core/schemas.ts b/src/v4/core/schemas.ts
+index ce16838549a39ff2522a1b6eea2b8994265f1b0f..f13d4b1662409fd4799713a51ed0d887ab6f37ea 100644
+--- a/src/v4/core/schemas.ts
++++ b/src/v4/core/schemas.ts
+@@ -208,6 +208,8 @@ export const $ZodType: core.$constructor<$ZodType> = /*@__PURE__*/ core.$constru
+       let asyncResult!: Promise<unknown> | undefined;
+       for (const ch of checks) {
+         if (ch._zod.def.when) {
++          if (explicitlyAborted(payload))
++            continue;
+           const shouldRun = ch._zod.def.when(payload);
+           if (!shouldRun) continue;
+         } else if (isAborted) {
+@@ -1507,6 +1509,59 @@ export interface $ZodArrayInternals<T extends SomeType = $ZodType> extends _$Zod
+ 
+ export interface $ZodArray<T extends SomeType = $ZodType> extends $ZodType<any, any, $ZodArrayInternals<T>> {}
+ 
++// Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5.
++// An array, map or set with an upper size check parsed every element before
++// that check ran, so one oversized input could exhaust memory. As in 4.6.6, the
++// leading size checks now fail first and mark the issue so no later check reads
++// the raw input.
++function explicitlyAborted(x: ParsePayload & { aborted?: boolean }, startIndex = 0): boolean {
++  if (x.aborted === true) return true;
++  for (let i = startIndex; i < x.issues.length; i++) {
++    if (x.issues[i]?.continue === false) return true;
++  }
++  return false;
++}
++
++function sizeCaps(defChecks: checks.$ZodCheck<never>[] | undefined): [number, checks.$ZodCheck<never>][] {
++  const caps: [number, checks.$ZodCheck<never>][] = [];
++  for (const ch of defChecks ?? []) {
++    const d = ch._zod.def as checks.$ZodCheckDef & { maximum?: number; length?: number; size?: number };
++    // a later check may rewrite the value
++    if (!/_(length|size)$|_equals$/.test(d.check)) break;
++    const max = d.maximum ?? d.length ?? d.size;
++    if (max !== undefined && max >= 0) caps.push([max, ch]);
++  }
++  return caps;
++}
++
++function capSize(inst: $ZodType, size: (input: unknown) => number): void {
++  const caps = sizeCaps(inst._zod.def.checks as checks.$ZodCheck<never>[] | undefined);
++  if (!caps.length) return;
++  const cap = Math.min(...caps.map((c) => c[0]));
++  const parse = inst._zod.parse;
++  inst._zod.parse = (payload, ctx) => {
++    const n = size(payload.value);
++    if (n > cap) {
++      for (const [max, ch] of sizeCaps(inst._zod.def.checks as checks.$ZodCheck<never>[] | undefined)) {
++        if (n > max && (!ch._zod.def.when || ch._zod.def.when(payload))) {
++          const start = payload.issues.length;
++          void ch._zod.check(payload as ParsePayload<never>);
++          if (payload.issues.length > start) {
++            // the value is still the raw input, so no later check may read it
++            (payload.issues[start] as { continue?: boolean }).continue = false;
++            return payload;
++          }
++        }
++      }
++    }
++    return parse(payload, ctx);
++  };
++}
++
++const arraySize = (input: unknown): number => (Array.isArray(input) ? input.length : -1);
++const mapSize = (input: unknown): number => (input instanceof Map ? input.size : -1);
++const setSize = (input: unknown): number => (input instanceof Set ? input.size : -1);
++
+ function handleArrayResult(result: ParsePayload<any>, final: ParsePayload<any[]>, index: number) {
+   if (result.issues.length) {
+     final.issues.push(...util.prefixIssues(index, result.issues));
+@@ -1555,6 +1610,7 @@ export const $ZodArray: core.$constructor<$ZodArray> = /*@__PURE__*/ core.$const
+ 
+     return payload; //handleArrayResultsAsync(parseResults, final);
+   };
++  capSize(inst, arraySize);
+ });
+ 
+ //////////////////////////////////////////
+@@ -2599,6 +2655,7 @@ export const $ZodMap: core.$constructor<$ZodMap> = /*@__PURE__*/ core.$construct
+     if (proms.length) return Promise.all(proms).then(() => payload);
+     return payload;
+   };
++  capSize(inst, mapSize);
+ });
+ 
+ function handleMapResult(
+@@ -2691,6 +2748,7 @@ export const $ZodSet: core.$constructor<$ZodSet> = /*@__PURE__*/ core.$construct
+     if (proms.length) return Promise.all(proms).then(() => payload);
+     return payload;
+   };
++  capSize(inst, setSize);
+ });
+ 
+ function handleSetResult(result: ParsePayload, final: ParsePayload<Set<any>>) {
+diff --git a/v3/types.cjs b/v3/types.cjs
+index 11ed4dfc4745f9af1f1501874576b78b77d294ef..36fa5d317129fb438e8c50ba3c2fbeab497cba06 100644
+--- a/v3/types.cjs
++++ b/v3/types.cjs
+@@ -1791,6 +1791,9 @@ class ZodArray extends ZodType {
+                     message: def.exactLength.message,
+                 });
+                 status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                if (tooBig)
++                    return parseUtil_js_1.INVALID;
+             }
+         }
+         if (def.minLength !== null) {
+@@ -1816,7 +1819,8 @@ class ZodArray extends ZodType {
+                     exact: false,
+                     message: def.maxLength.message,
+                 });
+-                status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                return parseUtil_js_1.INVALID;
+             }
+         }
+         if (ctx.common.async) {
+@@ -2843,7 +2847,8 @@ class ZodSet extends ZodType {
+                     exact: false,
+                     message: def.maxSize.message,
+                 });
+-                status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                return parseUtil_js_1.INVALID;
+             }
+         }
+         const valueType = this._def.valueType;
+diff --git a/v3/types.js b/v3/types.js
+index 40b11c0f01b2af54e0ed48e198607bd8836d9a63..49ddd31b224baf17969ba1d81fd928705224959e 100644
+--- a/v3/types.js
++++ b/v3/types.js
+@@ -1770,6 +1770,9 @@ export class ZodArray extends ZodType {
+                     message: def.exactLength.message,
+                 });
+                 status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                if (tooBig)
++                    return INVALID;
+             }
+         }
+         if (def.minLength !== null) {
+@@ -1795,7 +1798,8 @@ export class ZodArray extends ZodType {
+                     exact: false,
+                     message: def.maxLength.message,
+                 });
+-                status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                return INVALID;
+             }
+         }
+         if (ctx.common.async) {
+@@ -2814,7 +2818,8 @@ export class ZodSet extends ZodType {
+                     exact: false,
+                     message: def.maxSize.message,
+                 });
+-                status.dirty();
++                // Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5: fail before parsing any element.
++                return INVALID;
+             }
+         }
+         const valueType = this._def.valueType;
+diff --git a/v4/core/schemas.cjs b/v4/core/schemas.cjs
+index 7c77d2b5af031e086d535f4b2e1898cec17eda29..29758170c78e30961764d978e5a9541c4496d8eb 100644
+--- a/v4/core/schemas.cjs
++++ b/v4/core/schemas.cjs
+@@ -66,6 +66,8 @@ exports.$ZodType = core.$constructor("$ZodType", (inst, def) => {
+             let asyncResult;
+             for (const ch of checks) {
+                 if (ch._zod.def.when) {
++                    if (explicitlyAborted(payload))
++                        continue;
+                     const shouldRun = ch._zod.def.when(payload);
+                     if (!shouldRun)
+                         continue;
+@@ -644,6 +646,60 @@ exports.$ZodDate = core.$constructor("$ZodDate", (inst, def) => {
+         return payload;
+     };
+ });
++// Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5.
++// An array, map or set with an upper size check parsed every element before
++// that check ran, so one oversized input could exhaust memory. As in 4.6.6, the
++// leading size checks now fail first and mark the issue so no later check reads
++// the raw input.
++function explicitlyAborted(x, startIndex = 0) {
++    if (x.aborted === true)
++        return true;
++    for (let i = startIndex; i < x.issues.length; i++) {
++        if (x.issues[i]?.continue === false)
++            return true;
++    }
++    return false;
++}
++function sizeCaps(defChecks) {
++    const caps = [];
++    for (const ch of defChecks ?? []) {
++        const d = ch._zod.def;
++        // a later check may rewrite the value
++        if (!/_(length|size)$|_equals$/.test(d.check))
++            break;
++        const max = d.maximum ?? d.length ?? d.size;
++        if (max >= 0)
++            caps.push([max, ch]);
++    }
++    return caps;
++}
++function capSize(inst, size) {
++    const caps = sizeCaps(inst._zod.def.checks);
++    if (!caps.length)
++        return;
++    const cap = Math.min(...caps.map((c) => c[0]));
++    const parse = inst._zod.parse;
++    inst._zod.parse = (payload, ctx) => {
++        const n = size(payload.value);
++        if (n > cap) {
++            for (const [max, ch] of sizeCaps(inst._zod.def.checks)) {
++                if (n > max && (!ch._zod.def.when || ch._zod.def.when(payload))) {
++                    const start = payload.issues.length;
++                    ch._zod.check(payload);
++                    if (payload.issues.length > start) {
++                        // the value is still the raw input, so no later check may read it
++                        payload.issues[start].continue = false;
++                        return payload;
++                    }
++                }
++            }
++        }
++        return parse(payload, ctx);
++    };
++}
++const arraySize = (input) => (Array.isArray(input) ? input.length : -1);
++const mapSize = (input) => (input instanceof Map ? input.size : -1);
++const setSize = (input) => (input instanceof Set ? input.size : -1);
+ function handleArrayResult(result, final, index) {
+     if (result.issues.length) {
+         final.issues.push(...util.prefixIssues(index, result.issues));
+@@ -683,6 +739,7 @@ exports.$ZodArray = core.$constructor("$ZodArray", (inst, def) => {
+         }
+         return payload; //handleArrayResultsAsync(parseResults, final);
+     };
++    capSize(inst, arraySize);
+ });
+ function handleObjectResult(result, final, key) {
+     // if(isOptional)
+@@ -1304,6 +1361,7 @@ exports.$ZodMap = core.$constructor("$ZodMap", (inst, def) => {
+             return Promise.all(proms).then(() => payload);
+         return payload;
+     };
++    capSize(inst, mapSize);
+ });
+ function handleMapResult(keyResult, valueResult, final, key, input, inst, ctx) {
+     if (keyResult.issues.length) {
+@@ -1364,6 +1422,7 @@ exports.$ZodSet = core.$constructor("$ZodSet", (inst, def) => {
+             return Promise.all(proms).then(() => payload);
+         return payload;
+     };
++    capSize(inst, setSize);
+ });
+ function handleSetResult(result, final) {
+     if (result.issues.length) {
+diff --git a/v4/core/schemas.js b/v4/core/schemas.js
+index 692ce1fc2d0e138b51b5af2bafe0e2b4a279c0bc..73a0f434e84a74c5b516f17b3c36219ab36c386e 100644
+--- a/v4/core/schemas.js
++++ b/v4/core/schemas.js
+@@ -36,6 +36,8 @@ export const $ZodType = /*@__PURE__*/ core.$constructor("$ZodType", (inst, def)
+             let asyncResult;
+             for (const ch of checks) {
+                 if (ch._zod.def.when) {
++                    if (explicitlyAborted(payload))
++                        continue;
+                     const shouldRun = ch._zod.def.when(payload);
+                     if (!shouldRun)
+                         continue;
+@@ -613,6 +615,60 @@ export const $ZodDate = /*@__PURE__*/ core.$constructor("$ZodDate", (inst, def)
+         return payload;
+     };
+ });
++// Backport of the zod 4.6.6 fix for GHSA-mrhx-c7xc-m3w5.
++// An array, map or set with an upper size check parsed every element before
++// that check ran, so one oversized input could exhaust memory. As in 4.6.6, the
++// leading size checks now fail first and mark the issue so no later check reads
++// the raw input.
++function explicitlyAborted(x, startIndex = 0) {
++    if (x.aborted === true)
++        return true;
++    for (let i = startIndex; i < x.issues.length; i++) {
++        if (x.issues[i]?.continue === false)
++            return true;
++    }
++    return false;
++}
++function sizeCaps(defChecks) {
++    const caps = [];
++    for (const ch of defChecks ?? []) {
++        const d = ch._zod.def;
++        // a later check may rewrite the value
++        if (!/_(length|size)$|_equals$/.test(d.check))
++            break;
++        const max = d.maximum ?? d.length ?? d.size;
++        if (max >= 0)
++            caps.push([max, ch]);
++    }
++    return caps;
++}
++function capSize(inst, size) {
++    const caps = sizeCaps(inst._zod.def.checks);
++    if (!caps.length)
++        return;
++    const cap = Math.min(...caps.map((c) => c[0]));
++    const parse = inst._zod.parse;
++    inst._zod.parse = (payload, ctx) => {
++        const n = size(payload.value);
++        if (n > cap) {
++            for (const [max, ch] of sizeCaps(inst._zod.def.checks)) {
++                if (n > max && (!ch._zod.def.when || ch._zod.def.when(payload))) {
++                    const start = payload.issues.length;
++                    ch._zod.check(payload);
++                    if (payload.issues.length > start) {
++                        // the value is still the raw input, so no later check may read it
++                        payload.issues[start].continue = false;
++                        return payload;
++                    }
++                }
++            }
++        }
++        return parse(payload, ctx);
++    };
++}
++const arraySize = (input) => (Array.isArray(input) ? input.length : -1);
++const mapSize = (input) => (input instanceof Map ? input.size : -1);
++const setSize = (input) => (input instanceof Set ? input.size : -1);
+ function handleArrayResult(result, final, index) {
+     if (result.issues.length) {
+         final.issues.push(...util.prefixIssues(index, result.issues));
+@@ -652,6 +708,7 @@ export const $ZodArray = /*@__PURE__*/ core.$constructor("$ZodArray", (inst, def
+         }
+         return payload; //handleArrayResultsAsync(parseResults, final);
+     };
++    capSize(inst, arraySize);
+ });
+ function handleObjectResult(result, final, key) {
+     // if(isOptional)
+@@ -1273,6 +1330,7 @@ export const $ZodMap = /*@__PURE__*/ core.$constructor("$ZodMap", (inst, def) =>
+             return Promise.all(proms).then(() => payload);
+         return payload;
+     };
++    capSize(inst, mapSize);
+ });
+ function handleMapResult(keyResult, valueResult, final, key, input, inst, ctx) {
+     if (keyResult.issues.length) {
+@@ -1333,6 +1391,7 @@ export const $ZodSet = /*@__PURE__*/ core.$constructor("$ZodSet", (inst, def) =>
+             return Promise.all(proms).then(() => payload);
+         return payload;
+     };
++    capSize(inst, setSize);
+ });
+ function handleSetResult(result, final) {
+     if (result.issues.length) {

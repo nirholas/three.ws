@@ -14,3 +14,15 @@ overrides:
   glob@>=9 <14.0.6: ^14.0.7
   css-what@<8.1.0: ^8.1.0
 onlyBuiltDependencies: []
+# n8n-workflow, @n8n/api-types and @n8n/ai-utilities pin zod 3.25.76 exactly,
+# and no zod 3 release fixes GHSA-mrhx-c7xc-m3w5 (a capped array, set or map
+# parsed every element before its size check failed). Overriding to zod 4 breaks
+# n8n-workflow, so the patch backports the zod 4.6.6 fix to both the v3 API and
+# the v4 core that 3.25.76 ships. test/zod-size-gate.test.ts fails if the patch
+# is ever dropped or no longer applies.
+patchedDependencies:
+  zod@3.25.76: patches/zod@3.25.76.patch
+# pnpm audit matches on the version string alone and cannot see the patch.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-mrhx-c7xc-m3w5
