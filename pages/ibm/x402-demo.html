@@ -305,6 +305,8 @@ a:focus-visible{outline-offset:3px}
 .g3d-err p{font-size:14px;color:var(--ibm-muted);margin:0 auto 16px;max-width:440px;line-height:1.6}
 .g3d-retry{font-family:inherit;font-size:14px;font-weight:500;color:#fff;background:var(--ibm-blue);border:none;padding:10px 20px;cursor:pointer;transition:background .12s}
 .g3d-retry:hover{background:var(--ibm-blue-hover)}
+.g3d-retry:focus-visible{outline:2px solid var(--ibm-blue);outline-offset:2px}
+.g3d-signin{display:inline-block;text-decoration:none}
 .g3d-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--ibm-border)}
 .g3d-act{display:inline-flex;align-items:center;font-family:inherit;font-size:14px;font-weight:500;text-decoration:none;padding:9px 16px;border:1px solid var(--ibm-blue);color:var(--ibm-blue);cursor:pointer;transition:background .12s}
 .g3d-act:hover{background:rgba(15,98,254,.08);text-decoration:none}
@@ -2186,7 +2188,7 @@ agent-3d:defined ~ .agent-skel{display:none}
         }
         lastErr = new Error('no model returned');
       } catch (e) {
-        if (e && e.code === 429) throw e; // rate-limited — surface "busy", don't burn another attempt
+        if (e && (e.code === 429 || e.code === 401)) throw e; // busy or signed out: surface it, do not burn another attempt
         lastErr = e;
         if (seq !== runSeq) return null;
         await sleep(1800); // brief backoff before the reliable-lane retry
@@ -2217,6 +2219,17 @@ agent-3d:defined ~ .agent-skel{display:none}
     }, 4000);
   }
 
+  // Signed out: /api/forge answers 401 sign_in_required. Say so and offer the
+  // sign-in link, which returns to this demo on three.ws, instead of the outage copy.
+  function setSignIn() {
+    clearInterval(loadTimer);
+    var away = location.origin !== 'https://three.ws';
+    result.className = 'g3d-result is-error';
+    result.innerHTML =
+      '<div class="g3d-err"><p>Generating is free, and it needs a free three.ws account. Sign in, then press Generate again.</p>' +
+      '<a class="g3d-retry g3d-signin" href="https://three.ws/login?next=%2Fibm%2Fx402-demo%23forge"' + (away ? ' target="_blank" rel="noopener"' : '') + '>Sign in free</a></div>';
+    statusEl.textContent = 'Sign in to three.ws to generate. A three.ws account is free.';
+  }
   function setError() {
     clearInterval(loadTimer);
     result.className = 'g3d-result is-error';
@@ -2285,7 +2298,8 @@ agent-3d:defined ~ .agent-skel{display:none}
       await renderModel(job, prompt);
     } catch (e) {
       if (seq !== runSeq) return;
-      if (e && e.code === 429) setBusy(e.retryAfter);
+      if (e && e.code === 401) setSignIn();
+      else if (e && e.code === 429) setBusy(e.retryAfter);
       else setError();
     } finally {
       if (seq === runSeq) {

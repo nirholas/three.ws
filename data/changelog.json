@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "IBM partnership page: links preview as the right page, and the free generators ask you to sign in",
+			"summary": "Sharing three.ws/ibm/hello showed the title, description and address of the x402 demo page instead of the partnership page, and the Agent Economy demo pointed its share address at a page that does not exist. Both now describe themselves, and a new check keeps every page's canonical address, share address and structured data in agreement. On the IBM pages, pressing Generate free while signed out used to end in a \"briefly unreachable\" message after several retries. It now tells you a free account is needed and gives a sign-in link that brings you back to the demo.",
+			"tags": [
+				"fix",
+				"improvement"
+			],
+			"link": "/ibm/hello"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Unity, Godot and Unreal bridges: paste your API key and generating works again",
 			"summary": "The engine bridges had no way to send an account key, so pressing Generate in the Unity, Godot or Unreal editor was turned away with a sign-in error. Each editor window now has an API key box (kept in the editor's own per-machine settings, never in your project) with a link to create a free key, and each client has a key field for your own scripts. The Godot example and smoke test read the key from THREE_WS_API_KEY, and the READMEs explain which calls need a key and which do not.",
 			"tags": [
