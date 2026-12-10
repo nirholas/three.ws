@@ -955,7 +955,7 @@
 		"simple-dropzone": "^0.8.3",
 		"swiper": "^14.4.0",
 		"three": "^0.187.0",
-		"three-bvh-csg": "0.0.18",
+		"three-bvh-csg": "0.0.19",
 		"three-gpu-pathtracer": "0.0.28",
 		"three-live": "^1.5.1",
 		"three-mesh-bvh": "0.10.0",
