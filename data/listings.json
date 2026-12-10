@@ -356,7 +356,7 @@
 			"category": "mcp",
 			"status": "prerequisites",
 			"url": "https://mcp.aibase.com/submit",
-			"evidence": "Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (21 tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md",
+			"evidence": "Free remote-only submit form (Google sign-in). /api/mcp-studio answers initialize and tools/list anonymously (<!-- mcp-count:mcp-studio.tools -->21<!-- /mcp-count --> tools), so it passes a crawler check; listing kit in docs/aibase-mcp-listing.md",
 			"next": "Owner signs in with Google and submits the form values in docs/aibase-mcp-listing.md",
 			"checked": "2026-11-28"
 		},
@@ -1781,6 +1781,136 @@
 			"evidence": "Not a fit: a marketplace for selling side projects",
 			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
 			"checked": "2026-12-05"
+		},
+		{
+			"id": "devhunt",
+			"name": "DevHunt",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: devhunt.org/tool/three-ws returned 404 on 2026-12-10. Listing is free with a nofollow link; a launch week costs $49 and makes the link dofollow",
+			"next": "Tier 1: list free at devhunt.org with the copy in docs/launch-directories-kit.md; the $49 launch week is an owner spend decision",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "what-launched-today",
+			"name": "What Launched Today",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: product URL probes returned 404 on 2026-12-10. Free Standard Launch queue with a lifetime dofollow link; $19 buys a slot in about 12 days",
+			"next": "Tier 2: submit at whatlaunched.today/submit with the copy in docs/launch-directories-kit.md; ignore its paid 100-directory submission upsell",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "launching-next",
+			"name": "Launching Next",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site on 2026-12-10. Free editorial submission, published only if picked; $99 buys review within one business day",
+			"next": "Tier 2: submit free at launchingnext.com/submit/ with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "better-launch",
+			"name": "Better Launch",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: product URL probes returned 404 on 2026-12-10. Free launches go live on a Monday from a queue with a nofollow link, dofollow only with their badge or a paid plan from $29",
+			"next": "Tier 2: submit free at betterlaunch.co/submit with the copy in docs/launch-directories-kit.md; accept the nofollow link (no third-party badges on three.ws)",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "saascity",
+			"name": "SaaSCity",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Not on the site: project URL probes returned 404 on 2026-12-10. Free Editorial Pool with no badge required, 4 to 8 weeks wait if approved; paid listings from $19.99",
+			"next": "Tier 2: apply to the free Editorial Pool at saascity.io with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "discoverly",
+			"name": "Discoverly",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Home page on 2026-12-10: free to launch, no badge needed, the daily top 3 get a dofollow link. Site has been live since 2026-10-29, so expect little traffic",
+			"next": "Tier 2: launch free at discoverly.tech with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "letspublic",
+			"name": "LetsPublic",
+			"category": "launch",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Pricing page on 2026-12-10: free launches; paid plans only add a Premium badge and priority review. No three.ws page at the product URL pattern",
+			"next": "Tier 2: launch free at letspublic.com with the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "microlaunch",
+			"name": "Microlaunch",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not on the site on 2026-12-10. Its submit link redirected to the paid plans page (Launch Pro $39 to $49, Launch Plus $79 to $99); no free path was shown",
+			"next": "Owner spend decision; if a free queue appears at submission, use the copy in docs/launch-directories-kit.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "500-tools",
+			"name": "500.tools",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Paid only on 2026-12-10: a monthly subscription ($1 the first month, then $5) capped at 500 tools",
+			"next": "Skip unless the owner wants to pay the subscription (see docs/launch-directories-kit.md)",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "ai-directories-service",
+			"name": "AI Directories (aidirectori.es)",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "Not a directory: a paid service that submits a product to 100+ other directories ($199 to $249 on 2026-12-10)",
+			"next": "Skip: this kit already covers the directories worth submitting to, by hand",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "appsumo",
+			"name": "AppSumo",
+			"category": "launch",
+			"status": "not_listed",
+			"url": null,
+			"evidence": "A lifetime-deal marketplace: listing means selling a discounted lifetime plan through its partner portal on a revenue share, which is a pricing decision rather than a directory submission",
+			"next": "Owner decision on whether to offer a lifetime deal at all; nothing to submit until then",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "trustradius",
+			"name": "TrustRadius",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "trustradius.com answered automated fetches with a bot check on 2026-12-10, so an existing page could not be ruled out; no vendor profile has been created from this repo",
+			"next": "Search trustradius.com for three.ws by hand, then create or claim the vendor profile with the shared profile in marketing/review-sites/README.md",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "slashdot-software",
+			"name": "Slashdot business software directory",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "Slashdot and SourceForge are both Slashdot Media sites, and their business-software directories share product profiles, so the SourceForge vendor submission feeds Slashdot too. slashdot.org answered with a bot check on 2026-12-10",
+			"next": "Covered by the sourceforge entry: after that page is approved, search slashdot.org/software for three.ws and record the URL here",
+			"checked": "2026-12-10"
 		},
 		{
 			"id": "startupblink",

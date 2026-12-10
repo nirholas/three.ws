@@ -4,6 +4,8 @@ A worked plan for the 50 launch platforms and tool directories in a widely share
 (posted on X on 2026-12-04). Each one is sorted by how much it can do for three.ws, with its
 submit URL and the copy to paste. The shared review-site profile already holds the facts every
 directory asks for, so this kit points to it and adds only what launch boards need on top.
+A second 50-site list went round on 2026-12-09. Its new sites, plus two suggested in the replies, are
+triaged in [Second list](#second-list-2026-12-09) below. The rest overlap with existing kits.
 
 **Status (2026-12-05): nothing here is submitted.** Every submission creates an account and
 publishes under the company name, so the owner sends each one (external-channel gate in
@@ -182,6 +184,80 @@ Not a fit for three.ws, so not worth an account:
 - **SideProjectors (48):** a marketplace for selling side projects.
 - **StartupBlink (49):** a startup-ecosystem ranking map, not a place people find products.
 - **Clutch (50):** a directory of agencies and service providers.
+
+## Second list (2026-12-09)
+
+Another founder list of 50 launch sites was posted on X on 2026-12-09. Each new site was checked
+on 2026-12-10 the same way as the first list: home, submit and pricing pages fetched, product URL
+patterns probed. None had a three.ws page. Nothing is submitted. The same owner gate applies.
+
+### Already covered
+
+32 of the 50 need nothing new. Use the existing row:
+
+- **This kit, tier 1:** Hacker News, Product Hunt, Indie Hackers, Peerlist, Uneed, AlternativeTo,
+  SaaSHub, There's an AI for That, Futurepedia, Future Tools.
+- **This kit, tier 2:** Launch Llama Tools, TinyLaunch, StartupBase, FoundrList, PeerPush,
+  Twelve Tools, Tiny Startups, Nick Launches, Fazier, Startup Fame, PitchWall.
+- **Review-site kit:** G2 and Capterra (one G2 profile covers both), SourceForge.
+- **Already skipped:** BetaList, SideProjectors.
+- **Other kits:** Reddit and LinkedIn are drafted in
+  [short-form-venue-kit-2026-09.md](./short-form-venue-kit-2026-09.md). Dev.to and Medium are in
+  [publishing-program-2026-09.md](./publishing-program-2026-09.md). X is live as @trythreews.
+  The Slack Marketplace is built and has its own submission kit in
+  `integrations/slack/SUBMITTING.md` (registry id `slack-marketplace`).
+
+### New, worth submitting
+
+Discoverly and LetsPublic were suggested in replies to the post rather than in the list itself.
+
+| Directory | Submit at | Tier | Free path (seen 2026-12-10) |
+|---|---|---|---|
+| DevHunt | devhunt.org (GitHub sign-in) | 1 | Free listing with a nofollow link. A $49 launch week adds the newsletter and a dofollow link: owner spend decision. |
+| What Launched Today | whatlaunched.today/submit | 2 | Free standard queue with a lifetime dofollow link. Skip the $19 quick launch and the paid 100-directory submission service. |
+| Launching Next | launchingnext.com/submit/ | 2 | Free, but editors choose what is published. $99 buys a one-day review. |
+| Better Launch | betterlaunch.co/submit | 2 | Free Monday queue. The link is nofollow unless you add their badge, and the badge rule above says no, so take the nofollow link. |
+| SaaSCity | saascity.io (Editorial Pool) | 2 | Free editorial pool, no badge, 4 to 8 weeks if approved. |
+| Discoverly | discoverly.tech | 2 | Free, no badge. The daily top 3 get a dofollow link. Live only since 2026-10-29. |
+| LetsPublic | letspublic.com | 2 | Free. Paid plans only add a badge and priority review. |
+
+DevHunt is the one to do properly. Its audience is developers, and three.ws ships an open-source
+web component, an SDK, a CLI and an MCP server. Lead there with the developer angle, not the
+avatar:
+
+- **Tagline (60 characters):** `Text-to-3D and talking avatars as one web component and MCP`
+- **One sentence:** three.ws gives any site or coding agent a text-to-3D pipeline and rigged,
+  talking avatars, through one `<agent-3d>` tag, an SDK, a CLI and an MCP server, with the runtime
+  open source under Apache-2.0.
+
+Launch it in a different week from Product Hunt and Show HN, and use the maker comment above.
+
+### Review sites
+
+- **TrustRadius:** a business-software review site, so it runs on the
+  [shared profile](../marketing/review-sites/README.md#shared-profile). It blocks automated fetches,
+  so search it by hand for an existing page before you create or claim one.
+- **Slashdot:** Slashdot and SourceForge are both Slashdot Media sites, and their business-software
+  directories share product profiles. The SourceForge vendor submission covers it. Once SourceForge
+  approves the page, find the Slashdot copy and record its URL (registry id `slashdot-software`).
+- **Crunchbase:** already in the registry as unverified (bot check). Confirm by hand that the
+  company profile is current.
+
+### Owner decisions, not submissions
+
+- **AppSumo:** a lifetime-deal marketplace. Listing means selling a discounted lifetime plan on a
+  revenue share, so it is a pricing decision first.
+- **Microlaunch:** its submit link went to the paid plans ($39 and up) and no free path was shown.
+- **500.tools:** a subscription only ($1 the first month, then $5 a month).
+
+### Skip
+
+- **AI Directories (aidirectori.es):** not a directory. It is a paid service ($199 to $249) that
+  submits to other directories, and this kit already lists the ones worth doing by hand.
+- **TikTok, Instagram, Pinterest, Quora, Flipboard, Hashnode:** these are channels, not launch
+  directories. Each needs an ongoing content habit (short 3D clips, answers, cross-posts) rather
+  than a one-time submission, so they are left out of this kit. If Hashnode is ever used, treat it
+  like dev.to: a rewritten opening with a canonical link back to three.ws.
 
 ## How this list was checked
 
