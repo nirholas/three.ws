@@ -4580,6 +4580,12 @@ URL: https://three.ws/docs/microsoft-marketplace-saas
 
 How a Microsoft Marketplace purchase becomes a three.ws plan: the landing page, Entra sign-in, the fulfilment webhook, hourly metered billing and its retry rules, the env vars, and how to test against a preview offer.
 
+### Docs · Google Cloud Marketplace SaaS product
+
+URL: https://three.ws/docs/google-cloud-marketplace
+
+How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.
+
 ### Docs · Usage feed for Power BI and Excel
 
 URL: https://three.ws/docs/usage-odata

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T19:11:10.784Z",
+	"generated_at": "2026-12-10T19:21:10.922Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -9076,6 +9076,18 @@
 					"title": "Docs · Microsoft Marketplace SaaS offer",
 					"description": "How a Microsoft Marketplace purchase becomes a three.ws plan: the landing page, Entra sign-in, the fulfilment webhook, hourly metered billing and its retry rules, the env vars, and how to test against a preview offer.",
 					"added": "2026-11-04",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/google-cloud-marketplace",
+					"title": "Docs · Google Cloud Marketplace SaaS product",
+					"description": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
+					"added": "2026-12-10",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

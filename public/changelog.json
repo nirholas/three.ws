@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T19:20:17.758Z",
+	"generated_at": "2026-12-10T19:21:10.943Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -22,6 +22,16 @@
 			"title": "City",
 			"summary": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
 			"link": "/city",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "Docs · Google Cloud Marketplace SaaS product",
+			"summary": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
+			"link": "/docs/google-cloud-marketplace",
 			"tags": [
 				"launch"
 			]
@@ -295,6 +305,16 @@
 			"link": "/desktop",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "three.ws can be bought through Google Cloud Marketplace",
+			"summary": "The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{

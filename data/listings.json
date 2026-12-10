@@ -33,11 +33,11 @@
 			"id": "gcp-marketplace",
 			"name": "Google Cloud Marketplace",
 			"category": "cloud",
-			"status": "not_listed",
-			"url": null,
-			"evidence": "Open to partnership; no listing exists",
-			"next": "Start the Partner Advantage application",
-			"checked": "2026-09-16"
+			"status": "prerequisites",
+			"url": "https://cloud.google.com/marketplace",
+			"evidence": "SaaS integration built and tested (sign-up JWT, Pub/Sub entitlement events, Procurement API, optional Service Control metering); product not yet created in Producer Portal, migration 20261210190000 not yet applied",
+			"next": "Enrol in Partner Network Build and create the SaaS product in Producer Portal (docs/google-cloud-marketplace-listing-kit.md)",
+			"checked": "2026-12-10"
 		},
 		{
 			"id": "azure-marketplace",

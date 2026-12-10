@@ -4,7 +4,7 @@
 
 Every place three.ws is listed, submitted to, or known to be absent from. This is the master index; the prose record with announcements and context is [listings.md](./listings.md), and the action list for stuck items is [partners/opportunities.md](./partners/opportunities.md).
 
-**200 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 59 ready to submit, 24 not listed, 22 declined or closed, 15 unverified.
+**200 tracked surfaces.** 61 live, 17 pr open, 2 submitted, pending, 60 ready to submit, 23 not listed, 22 declined or closed, 15 unverified.
 
 Maintain it:
 
@@ -225,7 +225,7 @@ A `live` entry is only ever set after the page was fetched and rendered three.ws
 | [Alibaba Cloud Marketplace storefront](https://marketplace.alibabacloud.com/store/3247293.html) | Live | Storefront titled three.ws - Alibaba Cloud |  | 2026-12-02 |
 | [Microsoft Marketplace](https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview) | Live | Owner-confirmed publisher profile, announced with the Microsoft partnership (CoinMarketCap coverage 2026-10). The marketplace answers automated fetches with HTTP 403, so this entry is re-checked by hand in a browser |  | 2026-10-30 |
 | [AWS Marketplace](https://aws.amazon.com/marketplace) | Ready to submit | SaaS integration built and conformant; product not yet created in the Management Portal, public search returns no three.ws product | Create the product in the AWS Marketplace Management Portal (docs/aws-marketplace-listing-kit.md) | 2026-09-16 |
-| Google Cloud Marketplace | Not listed | Open to partnership; no listing exists | Start the Partner Advantage application | 2026-09-16 |
+| [Google Cloud Marketplace](https://cloud.google.com/marketplace) | Ready to submit | SaaS integration built and tested (sign-up JWT, Pub/Sub entitlement events, Procurement API, optional Service Control metering); product not yet created in Producer Portal, migration 20261210190000 not yet applied | Enrol in Partner Network Build and create the SaaS product in Producer Portal (docs/google-cloud-marketplace-listing-kit.md) | 2026-12-10 |
 
 ## Startup and credit programs
 

@@ -23,6 +23,14 @@
 			<description>A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.</description>
 		</item>
 		<item>
+			<title>Docs · Google Cloud Marketplace SaaS product</title>
+			<link>https://three.ws/docs/google-cloud-marketplace</link>
+			<guid isPermaLink="false">2026-12-10:Docs · Google Cloud Marketplace SaaS product</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.</description>
+		</item>
+		<item>
 			<title>Docs · Public data tools</title>
 			<link>https://three.ws/docs/public-data-tools</link>
 			<guid isPermaLink="false">2026-12-10:Docs · Public data tools</guid>
@@ -229,6 +237,14 @@
 			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The web desktop at /desktop used the homepage's title and summary, so search engines and link previews could not tell the two apart. It now has its own. The walkable city at /city joined the sitemap, and its description says what is really there: real OpenStreetMap streets around Times Square that you explore on foot as your avatar.</description>
+		</item>
+		<item>
+			<title>three.ws can be bought through Google Cloud Marketplace</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:three.ws can be bought through Google Cloud Marketplace</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.</description>
 		</item>
 		<item>
 			<title>three.ws for Zapier: 3D models and agents in your Zaps</title>

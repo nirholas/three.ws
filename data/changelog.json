@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "three.ws can be bought through Google Cloud Marketplace",
+			"summary": "The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Make a 3D model inside Canva and Adobe Express",
 			"summary": "A Canva app and an Adobe Express add-on are built and ready to submit. Type a prompt, wait for the model, then add a still render or a looping 360 degree turntable straight into your design. The turntable render API (/api/render/animate) can now return an animated GIF with format=gif, and the Forge and render endpoints answer the Canva and Adobe Express app origins so the panels can call them with your own API key. The GIF output and the new origins go live with the next deploy, and the owner submits both listings after that.",
 			"tags": [

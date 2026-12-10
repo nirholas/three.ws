@@ -6030,6 +6030,14 @@
 					"added": "2026-11-04"
 				},
 				{
+					"path": "/docs/google-cloud-marketplace",
+					"title": "Docs · Google Cloud Marketplace SaaS product",
+					"description": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-10"
+				},
+				{
 					"path": "/docs/usage-odata",
 					"title": "Docs · Usage feed for Power BI and Excel",
 					"description": "The three.ws OData v4 usage feed: MCP tool calls, LLM tokens and cost, Forge generations and billing for you or your team, read-only keys, query options, paging, limits, and typed Power Query scripts for Power BI and Excel.",

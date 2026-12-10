@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T19:20:17.791Z",
+	"generated_at": "2026-12-10T19:21:10.974Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5118,
+	"total": 5120,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -25,6 +25,16 @@
 			"title": "City",
 			"summary": "A walkable 3D city on three.ws built from real OpenStreetMap streets and buildings around Times Square. Walk, sprint and jump through it as your avatar, with a live minimap.",
 			"link": "/city",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "Docs · Google Cloud Marketplace SaaS product",
+			"summary": "How a Google Cloud Marketplace purchase becomes a three.ws plan: the verified sign-up redirect, the activation page, Pub/Sub entitlement events and their retry rules, the Procurement API, optional usage metering, status codes and env vars.",
+			"link": "/docs/google-cloud-marketplace",
 			"tags": [
 				"launch"
 			]
@@ -298,6 +308,16 @@
 			"link": "/desktop",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "three.ws can be bought through Google Cloud Marketplace",
+			"summary": "The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1532,27 +1552,6 @@
 			"type": "update",
 			"title": "Forge exports say the right thing when you are signed out, name Minecraft packs cleanly, and give current engine steps",
 			"summary": "Exporting a model to OpenUSD while signed out now tells you to sign in (a three.ws account is free) instead of saying the export failed and to try again. Minecraft packs with a long name are trimmed at a whole word, so Bedrock's pack list never shows a cut-off word or an unclosed \"(three.ws build\". The Use anywhere guides were checked against each tool's own import instructions: Apple users are pointed at Keynote and Reality Composer Pro, since the original Reality Composer no longer installs on current Macs, and the Roblox Studio step now says the import arrives as a Model holding mesh parts.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge has one name everywhere, and its link preview shows in full",
-			"summary": "Forge now goes by one name in search results, link previews and the page itself: Forge: AI 3D Model Generator. Search engines get one clear description of it as a free web app made by three.ws, the features page and docs page point at the same app instead of naming a second one, and no other page competes for its title. The preview card that appears when you share a three.ws link no longer cuts off the section label or drops the bottom line, and long descriptions end at a whole word. Links shared on X now load that card too.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge never keeps you waiting on the photo check",
-			"summary": "When the on-device photo check on Forge takes more than eight seconds, the photo slot now shows a Use original photo button, so you can skip the check and upload your photo as it is. It works from the keyboard too. Devices whose graphics driver never answers no longer sit on Waiting to check: after three seconds the check runs without the GPU. Removing a photo while it is being checked now stops that check, so a review no longer pops up later for a photo you already took away.",
 			"link": "/forge",
 			"tags": [
 				"fix"
