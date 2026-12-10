@@ -51,6 +51,7 @@ import {
 	hydrateEndpointCooldowns,
 	shouldRotate,
 	isTransientRpcError,
+	isMethodRefusal,
 } from '../_lib/solana/connection.js';
 import { Bazaar, filterByExtension, filterByMaxPrice, filterByNetwork, parseAtomicAmount } from '../_lib/x402/bazaar-client.js';
 
@@ -223,6 +224,13 @@ function attemptTimeout(rpcUrl) {
 // timeouts, network blips) or simply stops answering. A real request error, e.g.
 // a malformed account the chain decodes the same way everywhere, is re-thrown on
 // the first endpoint rather than replayed nine times.
+//
+// A provider refusing this one call shape (a plan gate such as "getProgramAccounts
+// is not available on the Free tier", answered as HTTP 400 so no status rotation
+// fires) is neither: the next lane may well serve it, and this lane is healthy for
+// every other read. So it rotates WITHOUT cooling the lane. The cooldown map is
+// shared by every Solana surface in the process, and parking a lane over one
+// method would bench it for all of them.
 export async function rotateRpc({ cluster, endpoints, createClient, run }) {
 	let last = null;
 	for (const rpcUrl of endpoints) {
@@ -240,6 +248,12 @@ export async function rotateRpc({ cluster, endpoints, createClient, run }) {
 			return await Promise.race([run(client), bound.promise]);
 		} catch (err) {
 			const status = rpcStatus(err);
+			const message = String(err?.message || '');
+			if (isMethodRefusal(message)) {
+				console.info('[agenc] rpc lane refuses this call shape, rotating without cooling it');
+				last = err;
+				continue;
+			}
 			if (!shouldRotate(status) && !isTransientRpcError(err)) throw err;
 			const ms = markEndpointCooldown(rpcUrl, status || 429, String(err?.message || ''));
 			console.info(`[agenc] rpc lane failed (${status || 'transient'}), cooling ${Math.round(ms / 1000)}s, rotating`);

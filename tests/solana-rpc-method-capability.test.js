@@ -102,6 +102,7 @@ describe('isMethodRefusal: the one matcher both the router and the probe use', (
 		['MagicBlock IP block', 'Your IP or provider is blocked from this endpoint'],
 		['Tatum tier gate', "Method 'getBalance' is available for paid plans only"],
 		['operator-disabled method', 'method getProgramAccounts is not available'],
+		['Alchemy free-tier gate', 'getProgramAccounts is not available on the Free tier - upgrade to Pay As You Go, or Enterprise for access.'],
 	])('classifies %s as a method refusal', (_label, message) => {
 		expect(isMethodRefusal(message)).toBe(true);
 	});

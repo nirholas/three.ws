@@ -48,6 +48,7 @@ vi.mock('@tetsuo-ai/sdk', () => ({
 }));
 
 const { rotateRpc, RpcChainExhausted } = await import('../api/agenc/[action].js');
+const { isEndpointCooling } = await import('../api/_lib/solana/connection.js');
 
 // Endpoints are unique per call so parking one in the process-wide cooldown map
 // can never affect a real lane, or a sibling test.
@@ -145,6 +146,36 @@ describe('rotateRpc', () => {
 			}),
 		).rejects.toThrow('Invalid account discriminator');
 		expect(seen).toEqual([endpoints[0]]);
+	});
+
+	// Production 2026-12-10, /api/agenc/list-tasks?cluster=devnet answered 500 on
+	// every call. The devnet provider at the head of the chain refuses the
+	// getProgramAccounts scan that getTasksByCreator runs with HTTP 400 +
+	// -32600 "getProgramAccounts is not available on the Free tier". A 400 is not
+	// a rotate status and the wording matched no refusal pattern, so the read died
+	// on lane one while the public devnet lane behind it serves the scan. The lane
+	// itself is healthy for every other call, so it must not be cooled either: the
+	// cooldown map is shared by every Solana surface in the process.
+	it('rotates past a provider that refuses the call on its free tier, without cooling that lane', async () => {
+		const endpoints = lanes(2);
+		const seen = [];
+		const out = await rotateRpc({
+			cluster: 'devnet',
+			endpoints,
+			createClient: clientFactory,
+			run: async (c) => {
+				seen.push(c.rpcUrl);
+				if (c.rpcUrl === endpoints[0]) {
+					throw new Error(
+						'400 Bad Request: {"jsonrpc":"2.0","id":"1","error":{"code":-32600,"message":"getProgramAccounts is not available on the Free tier - upgrade to Pay As You Go, or Enterprise for access. See https://www.alchemy.com/pricing"}}',
+					);
+				}
+				return { ok: true, via: c.rpcUrl };
+			},
+		});
+		expect(out).toEqual({ ok: true, via: endpoints[1] });
+		expect(seen).toEqual(endpoints);
+		expect(isEndpointCooling(endpoints[0])).toBe(false);
 	});
 
 	it('throws RpcChainExhausted with the cluster and lane count when every lane refuses', async () => {

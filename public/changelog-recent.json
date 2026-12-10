@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-10T06:19:20.098Z",
+	"generated_at": "2026-12-10T06:50:51.189Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5090,
+	"total": 5091,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "AgenC task lists load on devnet again",
+			"summary": "Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "update",
@@ -1552,16 +1562,6 @@
 			"title": "Docs · Backtest Battle and Clone the champ",
 			"summary": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
 			"link": "/docs/strategy-battle",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Docs · Splat Avatar creator (scan to animated avatar)",
-			"summary": "Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.",
-			"link": "/docs/splat-avatar-creator",
 			"tags": [
 				"launch"
 			]

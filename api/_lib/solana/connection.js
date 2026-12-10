@@ -592,14 +592,16 @@ const CALL_SHAPE_REFUSAL =
 // Measured 2026-08-01 with scripts/probe-rpc-lanes.mjs: MagicBlock and
 // api.mainnet-beta.solana.com both answer `Your IP or provider is blocked from
 // this endpoint` for getProgramAccounts alone while serving all six other shapes,
-// and Tatum answers `available for paid plans only` for three shapes while still
-// serving getLatestBlockhash and getSignatureStatuses. Nothing in the message
+// Tatum answers `available for paid plans only` for three shapes while still
+// serving getLatestBlockhash and getSignatureStatuses, and Alchemy answers HTTP 400
+// + -32600 `getProgramAccounts is not available on the Free tier - upgrade to Pay
+// As You Go` (devnet, 2026-12-10) while serving every account read. Nothing in the message
 // separates those from a real ban, so the text cannot decide it; only the BREADTH
 // can, which is what the rotating fetch's escalation counter measures. Benching the
 // lane on first sight would have parked our best free primary (MagicBlock) for 30
 // minutes over one holder-census call.
 const CALLER_REFUSAL =
-	/blocked from this endpoint|not available for anonymous access|available for paid plans only|upgrade your subscription|please register at/i;
+	/blocked from this endpoint|not available for anonymous access|available for paid plans only|not available on (?:the |your )?free (?:tier|plan)|upgrade your subscription|please register at/i;
 
 // A provider capping how many accounts one call may RETURN. Leo's free lane
 // answers a getProgramAccounts whose result set is past its cap with a 200 and

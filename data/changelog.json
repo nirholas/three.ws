@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "AgenC task lists load on devnet again",
+			"summary": "Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.",
+			"tags": ["fix"],
+			"link": "/docs/agenc"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The three.ws 3D Skills repo says which skills need a free account, and answers the common questions",
 			"summary": "Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with \"no account, no key\". The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.",
 			"tags": ["docs", "fix"]
@@ -16045,7 +16052,7 @@
 			"tags": [
 				"fix"
 			],
-			"link": "/agenc"
+			"link": "/docs/agenc"
 		},
 		{
 			"date": "2026-08-14",

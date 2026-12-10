@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>AgenC task lists load on devnet again</title>
+			<link>https://three.ws/docs/agenc</link>
+			<guid isPermaLink="false">2026-12-10:AgenC task lists load on devnet again</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.</description>
+		</item>
+		<item>
 			<title>Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:Every published package now requires a Node release that negotiates post-quantum TLS, and every mirror repository ships its post-quantum map</guid>
@@ -17304,7 +17312,7 @@ And all of it is public. Oracle Lab publishes the actual model: every weight, th
 		</item>
 		<item>
 			<title>AgenC task lists no longer hang when a Solana provider goes quiet</title>
-			<link>https://three.ws/agenc</link>
+			<link>https://three.ws/docs/agenc</link>
 			<guid isPermaLink="false">2026-08-14:AgenC task lists no longer hang when a Solana provider goes quiet</guid>
 			<pubDate>Fri, 14 Aug 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>

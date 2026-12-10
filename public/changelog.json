@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-10T06:19:20.052Z",
+	"generated_at": "2026-12-10T06:50:51.147Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "AgenC task lists load on devnet again",
+			"summary": "Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "update",
@@ -22597,7 +22607,7 @@
 			"type": "update",
 			"title": "AgenC task lists no longer hang when a Solana provider goes quiet",
 			"summary": "Browsing tasks on the AgenC coordination protocol reads directly from Solana, and the platform keeps a chain of providers so a bad one gets skipped. That skipping only worked when a provider answered with an error. A provider that accepted the request and then went silent held the page open for minutes with nothing to react to, which is what happened to the task list, the heaviest read of the set. Each provider now gets a fixed time to answer before the next one is tried, so a silent provider costs seconds instead of stalling the page.",
-			"link": "/agenc",
+			"link": "/docs/agenc",
 			"tags": [
 				"fix"
 			]
