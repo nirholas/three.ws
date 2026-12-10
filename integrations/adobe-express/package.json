@@ -1,0 +1,21 @@
+{
+  "name": "three-ws-adobe-express",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "three.ws for Adobe Express: generate a 3D model from a prompt and add a still render or a turntable to a design.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clean": "ccweb-add-on-scripts clean",
+    "build": "ccweb-add-on-scripts build --analytics off",
+    "start": "ccweb-add-on-scripts start",
+    "package": "ccweb-add-on-scripts package --analytics off",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@adobe/ccweb-add-on-scripts": "3.11.0",
+    "@adobe/ccweb-add-on-sdk-types": "1.40.0"
+  }
+}
