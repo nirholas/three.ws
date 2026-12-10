@@ -25,12 +25,14 @@
 
 ---
 
-> The on-chain payments engine behind three.ws **agent tokens**: a user launches a
-> token for their agent and then charges the people who pay that agent in its
-> token, with buyback and shareholder distribution. This package binds the
-> Solana agent-payments program (`AgenTMiC2hvxGebTsgmsD4HHBa8WEcqGFf87iwRRxLo7`),
-> adds EVM agent payments, bonding-curve trading, and the x402 / a2a settlement
-> layers — all fully typed, dual ESM/CJS.
+> `@three-ws/agent-payments` is a TypeScript SDK for developers who want AI agents to
+> charge for, and pay for, services on-chain. It is the payments engine behind
+> three.ws **agent tokens**: a user launches a token for their agent and then
+> charges the people who pay that agent in its token, with buyback and shareholder
+> distribution. The package binds the Solana agent-payments program
+> (`AgenTMiC2hvxGebTsgmsD4HHBa8WEcqGFf87iwRRxLo7`), and adds EVM agent payments,
+> bonding-curve trading, and the x402 / a2a settlement layers. It is fully typed
+> and ships as dual ESM/CJS. Solana is the production path; see the EVM note below.
 
 ### A value-added fork
 
@@ -154,10 +156,17 @@ bonding-curve program (`6EF8rrec...`) has its own parser under the namespaced
 
 ## EVM API
 
-```ts
-import { EvmAgent, EVM_CHAINS, getInvoiceId } from '@three-ws/agent-payments/evm';
+> **Status:** the EVM `AgentPayments` contract is not deployed on any supported
+> chain yet. The address table ships zero-address placeholders, so `new EvmAgent(...)`
+> and `new EvmAgentOffline(...)` throw `AgentPayments contract is not deployed on chain <id>`
+> instead of building a transaction addressed to the zero address. Use the Solana
+> path for live payments. The chain registry, ABIs and invoice helpers work today.
 
-const agent = new EvmAgent(/* config */);
+```ts
+import { EvmAgent, getInvoiceId } from '@three-ws/agent-payments/evm';
+
+// Constructor: (agentToken, chainId, rpcUrl?). Works once the contract is deployed on that chain.
+const agent = new EvmAgent(agentTokenAddress, chainId);
 const config   = await agent.getAgentConfig();
 const balances = await agent.getBalances(currencyToken);
 const paid     = await agent.isInvoicePaid(invoiceId);
@@ -175,12 +184,28 @@ const paid     = await agent.isInvoicePaid(invoiceId);
 
 ## x402 / a2a
 
-EVM x402 pay-gating:
+Solana x402 pay-gating (the `x402` namespace, exported from the root and from `./solana`). `createX402Fetch` retries a `402` response after paying, with either the agent-invoice scheme or a plain SPL transfer:
+
+```ts
+import { x402 } from '@three-ws/agent-payments';
+
+const x402fetch = x402.createX402Fetch({
+  connection,
+  payer: wallet.publicKey.toBase58(),
+  signTransaction: async (txBase64) => { /* sign with your wallet, return base64 */ },
+  sendTransaction: async (signedTxBase64) => { /* broadcast, return the signature */ },
+});
+const res = await x402fetch('https://api.agent.example/inference');
+```
+
+The server side is `x402.buildPumpAgentRequirements`, `x402.PumpAgentFacilitator` and `x402.createResourceServer`. See [docs/x402.md](./docs/x402.md).
+
+EVM x402 pay-gating (the `./x402` subpath):
 
 ```ts
 import { createEvmX402Fetch } from '@three-ws/agent-payments/x402';
 
-const x402fetch = createEvmX402Fetch({ /* wallet client + options */ });
+const x402fetch = createEvmX402Fetch({ walletClient }); // walletClient: { chainId, address, sendTransaction, confirmTransaction? }
 const res = await x402fetch('https://api.agent.example/inference');
 ```
 
@@ -201,10 +226,33 @@ the A2A extension URI/header constants, and the A2A request/response types.
 
 ## Requirements
 
-- **Node** `>= 18`.
+- **Node** `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`).
 - **Solana:** `@solana/web3.js@^1.98`, `@solana/spl-token`, `@coral-xyz/anchor` (bundled deps).
 - **EVM:** `ethers@^6`, `viem@^2` (bundled deps).
 - `zod` is an optional peer dependency.
+
+## FAQ
+
+### How do I accept a payment for an agent token on Solana?
+Create a `PumpAgent(mint, 'mainnet', connection)` for the agent token mint, build the payer's instructions with `buildAcceptPaymentInstructions` (or `acceptPayment`), and have the payer sign and send them. Then confirm the payment on your server with `validateInvoicePayment({ user, currencyMint, amount, memo, startTime, endTime })`. The SDK builds instructions and reads state; it never signs or broadcasts for you.
+
+### Can it take USDC instead of the agent's own token?
+Yes. The quote-asset support covers USDC and token-2022 mints: pass `USDC_MINT` as `currencyMint` for a USDC invoice, and use `getCoinQuoteMint` or `resolveTokenProgramForMint` to look up which quote asset and token program a coin uses.
+
+### Do I need an RPC connection?
+Not to build instructions. `PumpAgentOffline` needs only the mint, while `PumpAgent` takes an optional `Connection` for balance queries, config reads and invoice validation. `validateInvoicePayment` first asks a hosted lookup service and, if that fails, falls back to scanning transaction logs over your RPC.
+
+### Does the EVM side work today?
+Not for live payments. The `AgentPayments` contract is not deployed on any chain in the registry, and the `EvmAgent` and `EvmAgentOffline` constructors throw until it is. Chain config, ABIs, invoice id helpers and the a2a and x402 helpers are importable now, and the Solana path is the one to build on.
+
+### How do x402 and a2a fit in?
+x402 is the HTTP 402 pay-per-request protocol. `x402.createX402Fetch` pays a Solana 402 and retries, `createEvmX402Fetch` (from `./x402`) does the same for an EVM wallet, and `PumpAgentFacilitator` verifies and settles on the server. `./a2a` exposes `payA2A`, which requests a quote from an agent-to-agent endpoint, signs an EVM exact-payment authorization with your `A2ASigner`, and submits it.
+
+### How is this different from the upstream agent-payments SDK?
+It is a value-added fork that stays binary-compatible with the deployed program and the same `PumpAgent(mint, environment?, connection?)` constructor. It adds USDC and token-2022 quote assets, a `PumpTradeClient` for v2 bonding-curve trades, EVM bindings, x402 and a2a helpers and the legacy program bindings. [FORK_NOTES.md](./FORK_NOTES.md) has the comparison.
+
+### Which Node version and module formats are supported?
+Node `^22.20.0` or `>=24.5.0`. Every entry point ships ESM, CJS and type declarations, so both `import` and `require` work. `zod` is an optional peer dependency.
 
 ## Links
 
@@ -213,7 +261,7 @@ the A2A extension URI/header constants, and the A2A request/response types.
 - Sibling SDK: [`@three-ws/solana-agent`](https://www.npmjs.com/package/@three-ws/solana-agent)
 - Issues: https://github.com/nirholas/three.ws/issues
 - Fork notes: [FORK_NOTES.md](./FORK_NOTES.md)
-- License: ISC
+- License: see [LICENSE](./LICENSE)
 
 ---
 

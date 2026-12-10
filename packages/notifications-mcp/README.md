@@ -4,7 +4,7 @@
 
 <h1 align="center">@three-ws/notifications-mcp</h1>
 
-<p align="center"><strong>Your three.ws notification inbox, delivery preferences, and Web Push devices — from any AI agent.</strong></p>
+<p align="center"><strong>Your three.ws notification inbox, delivery preferences, and Web Push devices, from any AI agent.</strong></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@three-ws/notifications-mcp"><img alt="npm" src="https://img.shields.io/npm/v/@three-ws/notifications-mcp?logo=npm&color=cb3837"></a>
@@ -26,7 +26,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives an AI assistant its own three.ws **notification inbox + delivery control** over stdio. Read inbound events (pump/market alerts, sales & earnings, purchase receipts, social mentions, IRL interactions, account/security notices), mark them read, tune the per-category → per-channel delivery matrix, and register Web Push devices — all live, all account-scoped.
+> `@three-ws/notifications-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that gives an AI assistant, and the developer running it, its own three.ws **notification inbox and delivery control** over stdio. It reads inbound events (pump/market alerts, sales & earnings, purchase receipts, social mentions, IRL interactions, account/security notices), marks them read, tunes the per-category, per-channel delivery matrix, and registers Web Push devices. Everything is live and scoped to one three.ws account.
 
 ## Why
 
@@ -46,7 +46,7 @@ Or run with `npx` (no install):
 THREE_WS_API_KEY=sk_live_… npx @three-ws/notifications-mcp
 ```
 
-Node 20+. Two runtime dependencies (`@modelcontextprotocol/sdk`, `zod`).
+Node `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`). Two runtime dependencies (`@modelcontextprotocol/sdk`, `zod`).
 
 ## Quick start
 
@@ -56,7 +56,7 @@ Node 20+. Two runtime dependencies (`@modelcontextprotocol/sdk`, `zod`).
 claude mcp add notifications -e THREE_WS_API_KEY=sk_live_… -- npx -y @three-ws/notifications-mcp
 ```
 
-**Claude Desktop / Cursor / any MCP client** — add to your MCP config (`claude_desktop_config.json`, `.cursor/mcp.json`, `.mcp.json`):
+**Claude Desktop / Cursor / any MCP client**: add to your MCP config (`claude_desktop_config.json`, `.cursor/mcp.json`, `.mcp.json`):
 
 ```json
 {
@@ -285,6 +285,29 @@ A failed tool call returns an MCP error result (`isError: true`) whose text is a
 | `network_error` | — | The request never reached the API (DNS, offline). | Check connectivity / `THREE_WS_BASE`. |
 
 Reads are always safe to retry. The writes are idempotent by design (`mark_read`, `set_preferences`, `register_push_device`, `unregister_push_device` re-run to the same state) — only `delete_notification` is not, and a repeat simply returns not-found.
+
+## FAQ
+
+### How do I connect the three.ws notification inbox to Claude Code, Claude Desktop or Cursor?
+Run `claude mcp add notifications -e THREE_WS_API_KEY=sk_live_... -- npx -y @three-ws/notifications-mcp` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry that runs `npx -y @three-ws/notifications-mcp` with `THREE_WS_API_KEY` in its `env`. Restart the client and the seven tools appear.
+
+### Does notifications-mcp need an API key?
+Yes. Every notification and push endpoint is account-scoped, so the server sends a three.ws API key (`sk_live_...` or `sk_test_...`) or an OAuth access token as a Bearer credential. Set it as `THREE_WS_API_KEY` (aliases `THREE_WS_TOKEN` and `THREE_WS_BEARER`). The server starts and lists its tools without one, but a tool call fails with `missing_credential`.
+
+### Can it read or change another user's notifications?
+No. Each call is made as the account that owns the credential, and the API returns 401 without a valid one. The credential grants full read and write over that account's inbox and delivery settings, so treat it like a password.
+
+### Which of the seven tools change data or cannot be undone?
+`list_notifications` and `get_preferences` are read-only. `mark_read`, `set_preferences` and `register_push_device` write but are idempotent. `delete_notification` permanently removes a notification and `unregister_push_device` stops push delivery to a device, and both are flagged `destructiveHint: true` so annotation-aware clients prompt first.
+
+### How do I stop getting email or push for one kind of notification?
+Call `get_preferences` to see the current matrix, then `set_preferences` with only the pairs to change, for example `{ "categories": { "social": { "email": false } } }`. The categories are `sales`, `purchases`, `social`, `irl`, `alerts`, `creations` and `account`, and the channels are `in_app`, `push`, `email` and `telegram`. The `in_app` channel for `account` is locked on, so security notices always reach the inbox.
+
+### How do I register a browser for Web Push?
+Pass the result of the browser's `pushManager.subscribe().toJSON()` to `register_push_device` as `subscription`, with an `endpoint` and `keys.p256dh` and `keys.auth`. Re-registering the same endpoint updates it rather than duplicating it. Whether a category then delivers by push is still decided by `set_preferences`.
+
+### What should I do about a `missing_credential` or a 401 error?
+`missing_credential` means no `THREE_WS_API_KEY` (or alias) is set in the environment the client launches the server with, so set it and restart the client. A 401 in an `upstream_error` means the key or token was rejected, so create a fresh key in the three.ws dashboard.
 
 ## Related
 

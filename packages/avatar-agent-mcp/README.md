@@ -26,7 +26,7 @@
 
 ---
 
-> A single [Model Context Protocol](https://modelcontextprotocol.io) server that is two things at once. It is a general-purpose **3D toolkit** — `inspect_glb`, `validate_glb`, `optimize_glb`, `thumbnail_glb`, and `viewer_url` work on any GLB/glTF model, no avatar required, powered by `@gltf-transform/core` and Khronos's official `gltf-validator`. It is also a **3D AI agent in a box** — spawn a textured GLB avatar, give it a voice (OpenAI TTS), hand it a Solana wallet, and run pump.fun operations (Jupiter swaps, atomic Jito-bundled launches, creator-fee collection). Built and maintained by [three.ws](https://three.ws). Registry name: `io.github.nirholas/3D-AI-Agent-Avatar`.
+> `@three-ws/avatar-agent` is a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) stdio server for developers using Claude, Cursor or any MCP client, and it is two things at once. It is a general-purpose **3D toolkit**: `inspect_glb`, `validate_glb`, `optimize_glb`, `thumbnail_glb`, and `viewer_url` work on any GLB/glTF model, no avatar required, powered by `@gltf-transform/core` and Khronos's official `gltf-validator`. It is also a **3D AI agent in a box**: spawn a textured GLB avatar, give it a text-to-speech voice, hand it a Solana wallet, and run token launch operations (swaps, atomic bundled launches, creator-fee collection). Built and maintained by [three.ws](https://three.ws). Registry name: `io.github.nirholas/3D-AI-Agent-Avatar`.
 
 For a lightweight, read-only avatar viewer (no wallet, no signing), see the sibling package [`@three-ws/avatar-mcp`](https://www.npmjs.com/package/@three-ws/avatar-mcp), which renders a live, rotatable on-chain avatar inline in the chat.
 
@@ -162,7 +162,7 @@ These tools accept an arbitrary mint supplied at runtime — generic plumbing fo
 
 ## Requirements
 
-- **Node** `>=20`.
+- **Node** `22.20` or later on the 22 line, or `24.5` or later (the package `engines` range, `^22.20.0 || >=24.5.0`).
 
 Per-tool environment variables (all optional — set only what you use):
 
@@ -211,6 +211,29 @@ A failed tool call returns an MCP error result (`isError: true`) whose text is a
 | `bad_policy_config` | `MAX_SOL_PER_TX` (or another policy var) is not a non-negative number. | Fix the env var value. |
 
 Execution errors that occur after broadcast include the transaction `signature` so you can verify the final on-chain state before retrying — never assume a failed response means no funds moved.
+
+## FAQ
+
+### How do I add this MCP server to Claude Code, Claude Desktop or Cursor?
+Run `claude mcp add avatar-agent -- npx -y @three-ws/avatar-agent` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry whose command is `npx` with args `["-y", "@three-ws/avatar-agent"]`, then restart the client. The server runs over stdio and registers all 24 tools.
+
+### Do I need an account or API key to use it?
+No account is needed, and no tool charges per call. The five 3D tools (`inspect_glb`, `validate_glb`, `optimize_glb`, `thumbnail_glb`, `viewer_url`) and `pump_snapshot` work with no environment variables. Voice, avatar generation and signing tools need the keys listed in the Requirements table (`speak` needs `NVIDIA_API_KEY` or `OPENAI_API_KEY`, `generate_avatar` needs `REPLICATE_API_TOKEN`).
+
+### Can it inspect or optimize a GLB that has no avatar or wallet?
+Yes. `inspect_glb`, `validate_glb` and `optimize_glb` take any GLB or glTF model by URL and return mesh, material and texture counts, Khronos validator results, or a rewritten file with a signed `savedBytes`. `savedBytes` is negative when re-encoding an already-compressed model costs more than it saves.
+
+### Does it spend real money, and how do I limit it?
+The four execution tools (`wallet_send`, `pump_buy`, `pump_launch`, `pump_collect_fees`) sign and broadcast real Solana transactions. They refuse until the call is re-issued with `confirm: true` (`REQUIRE_CONFIRM`, on by default), are capped by `MAX_SOL_PER_TX` (default 0.5 SOL), and can be restricted to a destination list with `RECIPIENT_ALLOWLIST`. Each has a preview tool (`wallet_send_preview`, `pump_buy_quote`, `pump_launch_preview`, `pump_collect_preview`) that signs nothing.
+
+### How is this different from `@three-ws/avatar-mcp`?
+`@three-ws/avatar-mcp` is the lightweight, read-only viewer: no wallet and no signing. This package adds the 3D toolkit, voice, avatar generation, a Solana wallet and the execution tools, so it needs more configuration and carries real spend risk.
+
+### Where is the wallet secret stored?
+Nowhere. `wallet_create` returns the base58 secret once and the server does not persist it, so you must store it yourself. Avatar sessions are kept in memory only, so a restart of the server clears them.
+
+### Why does `speak` return `not_configured`?
+No text-to-speech provider key is set on the MCP server. Set `NVIDIA_API_KEY` for the free lane or `OPENAI_API_KEY` for the paid backstop in the `env` block of your client config, then restart the client. If both are set, the NVIDIA lane runs first and OpenAI is used when it fails.
 
 ## Links
 

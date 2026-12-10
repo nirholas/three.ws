@@ -1,5 +1,7 @@
 # @three-ws/agent-sniper
 
+`@three-ws/agent-sniper` is a Node.js trading engine for AI agent builders that watches new Solana token launches, scores each one against a per-agent strategy, buys, and sells on stop-loss, take-profit, trailing-stop or timeout. It runs as a library, a CLI, an MCP server or an x402 paid HTTP API, and it starts in simulate mode so nothing is bought until you opt in.
+
 A lightweight, embeddable pump.fun sniper engine for 3D AI agents. One trade
 loop — feed a stream of new launches, score each against a per-agent strategy,
 run the pre-trade guards, buy, then sweep open positions on an interval and exit
@@ -66,7 +68,7 @@ npm i better-sqlite3   # durable Store (src/adapters/store/sqlite.js)
 npm i express          # the x402 HTTP API face
 ```
 
-Requires Node >= 22.
+Requires Node 22.20 or later on the 22 line, or Node 24.5 or later (the `engines` field of `package.json`).
 
 ---
 
@@ -150,9 +152,22 @@ agent-sniper mcp
 # Serve the x402-gated HTTP API + web console (open http://localhost:8787).
 agent-sniper serve
 
+# Print a strategy template, or validate a strategy file and see it converted to lamports.
+agent-sniper arm
+agent-sniper arm --strategy ./strategy.json
+
+# Print the resolved local config, or probe a running server's /status.
+agent-sniper status
+agent-sniper status --url http://localhost:8787
+
 # Help.
 agent-sniper help
 ```
+
+Common flags: `--network`, `--mode`, `--rpc`, `--keypair`, `--strategy`, `--sqlite [path]`
+(durable store instead of memory), `--port`, `--allow-mayhem`, `--mayhem-strict`.
+In a strategy file you can write `per_trade_sol` and `daily_budget_sol` and the CLI converts
+them to lamports for you.
 
 > **Safety.** `run`/`serve`/`mcp` all start in simulate mode unless you opt into
 > live explicitly. In live mode every armed strategy can spend up to its
@@ -347,7 +362,7 @@ in-memory reference at `src/adapters/store/memory.js`.
 ## Configuration
 
 All `SNIPER_*` env vars (read by `loadConfig`, `src/config.js`). Explicit
-overrides passed to `createSniper`/`loadConfig` always win. See `.env.example`.
+overrides passed to `createSniper`/`loadConfig` always win.
 
 | Variable | Default | Meaning |
 |----------|---------|---------|
@@ -364,6 +379,11 @@ overrides passed to `createSniper`/`loadConfig` always win. See `.env.example`.
 | `SNIPER_FEED_WATCHDOG_MS` | `180000` | Re-subscribe if the feed goes quiet (floor 30000). |
 | `SNIPER_EXIT_ON_BEARISH` | `false` | Enable the sentiment-flip exit. |
 | `SNIPER_EXIT_BEARISH_MIN_CONFIDENCE` | `0.7` | Min bearish confidence (0..1) to act. |
+| `SNIPER_MIN_MC_FLOOR_USD` | unset | Fleet-wide minimum market cap in USD; a launch below it is skipped. Unset means off. |
+| `SNIPER_MAX_MC_CEIL_USD` | unset | Fleet-wide maximum market cap in USD; a launch above it is skipped. Unset means off. |
+| `SNIPER_DB_PATH` | `./agent-sniper.db` | File used by the SQLite store when no path is passed. |
+| `SNIPER_KEYSTORE_DIR` | unset | Directory of `<agentId>.json` keypair files for the self-custody wallet. |
+| `SOLANA_SECRET_KEY` | unset | Default wallet secret for single-agent runs (base58, JSON byte array or 0x-hex). Needed only in live mode. |
 
 ---
 
@@ -420,6 +440,36 @@ Pure-logic and in-memory-adapter suites run with no network/RPC:
 ```bash
 npm test            # vitest run
 ```
+
+## FAQ
+
+### How do I add agent-sniper to Claude Desktop or Cursor?
+
+Add an `mcpServers` entry that runs `npx -y @three-ws/agent-sniper mcp`, as shown in the MCP server section above. It exposes seven tools (`arm_strategy`, `disarm_strategy`, `list_strategies`, `snipe_now`, `list_positions`, `close_position`, `sniper_status`). With `SNIPER_MODE` unset or set to `simulate` it never broadcasts a transaction.
+
+### Does agent-sniper spend real money by default?
+
+No. Every face (`run`, `mcp`, `serve` and `presets.local`) defaults to `simulate`, which scores, guards and logs each decision but never signs or broadcasts. Live trading needs `--mode live` or `SNIPER_MODE=live`, and there is no confirmation prompt after that.
+
+### Do I need an account or an API key?
+
+No account is required and the package has no hosted backend of its own. Simulate mode needs nothing. Live mode needs your own Solana RPC endpoint in `SOLANA_RPC_URL` and a wallet secret (`SOLANA_SECRET_KEY`, `--keypair`, a keystore directory or per-agent `SNIPER_WALLET_<AGENTID>` variables), which is used to sign locally.
+
+### What does the paid HTTP API cost?
+
+Reads (`/health`, `/status`, `/strategies`, `/positions`, `/activity`, the console) are free. By default arming a strategy costs 0.01 USDC, a forced snipe 0.05 USDC, and disarming or closing a position 0.005 USDC each, paid over the x402 protocol. You can change the prices with `deps.prices`, and the operator token (`SNIPER_ADMIN_TOKEN`) lets your own console skip payment.
+
+### Why does live mode fail with "live mode requires rpcUrl / SOLANA_RPC_URL"?
+
+Live mode refuses to start without a dedicated RPC endpoint because a public one rate-limits under the stream of new launches and would silently drop trades. Set `SOLANA_RPC_URL` (or pass `--rpc`) to your own endpoint and start again.
+
+### Why is my strategy ignored, or rejected with "missing stop_loss_pct"?
+
+A stop-loss is mandatory. The CLI rejects a strategy without `stop_loss_pct`, and the engine filters it out of the armed set even if you add it through a store directly. Add a number such as `"stop_loss_pct": 30` and re-run `agent-sniper arm --strategy ./strategy.json` to validate it.
+
+### Does it guarantee profit or protect me from rug pulls?
+
+No. It enforces the guards listed in Safety & guardrails (stop-loss, budgets, concurrency, price-impact limit, fee headroom, an optional firewall hook and the launch-mode filter), but sniping new launches is high risk and any position can lose most of its value before an exit lands. Start on devnet in simulate mode and size strategies you can afford to lose.
 
 ---
 

@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the three.ws **live discovery** surface over stdio. See which agents are trending by real chat activity, which coins the Oracle has the highest conviction in, where a wallet sits on the $THREE holder leaderboard, what each holder tier means, and what's happening across the platform right now — all live, read-only, no key required.
+> `@three-ws/activity-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for AI assistants and agents that want to see what is happening on three.ws, and it gives any AI assistant the three.ws **live discovery** surface over stdio. See which agents are trending by real chat activity, which coins the Oracle has the highest conviction in, where a wallet sits on the $THREE holder leaderboard, what each holder tier means, and what's happening across the platform right now, all live, read-only, no key required.
 
 Every ranking, tier, and event comes straight from the public three.ws API. No API key, no signer, no payment — point `THREE_WS_BASE` at a deployment and go.
 
@@ -133,7 +133,7 @@ The $THREE holder leaderboard is for **$THREE** — the only coin three.ws ranks
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (from `engines`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -142,6 +142,36 @@ The $THREE holder leaderboard is for **$THREE** — the only coin three.ws ranks
 | --------------------- | -------- | ------------------ |
 | `THREE_WS_BASE`       | no       | `https://three.ws` |
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
+
+## FAQ
+
+### How do I add the three.ws activity MCP server to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add activity -- npx -y @three-ws/activity-mcp`. For Claude Desktop or Cursor, add an `mcpServers` entry with `"command": "npx"` and `"args": ["-y", "@three-ws/activity-mcp"]`. The server speaks stdio, so the client starts it for you and nothing needs to be installed globally.
+
+### Does it need an API key, a wallet or a payment?
+
+No. The server only sends read-only `GET` requests to the public three.ws endpoints `/api/trending`, `/api/leaderboard` and `/api/feed`. It holds no secret and signs nothing, and its only settings are `THREE_WS_BASE` and `THREE_WS_TIMEOUT_MS`.
+
+### How do I check where a wallet ranks on the $THREE holder leaderboard?
+
+Call `get_holder_leaderboard` with the wallet's base58 address in `wallet`. The response includes the usual ranked `holders` page plus a `you` object with that wallet's rank, balance, percent of supply and tier. Use `get_tier_info` to see the tier ladder (label, minimum balance and badge accent for each band).
+
+### How does get_trending_agents decide the ranking?
+
+With `sort` set to `activity` (the default), the 24h and 7d windows rank agents by the number of chat usage events in that window, and the `all` window uses each public agent's lifetime `chat_count`. With `sort` set to `trust`, wallet-trust reputation is blended in as one signal, weighted about 0.45 according to the tool description. Each row also carries the agent's `agent_url` and, when available, a reputation card.
+
+### Is the trending coins list financial advice?
+
+No. `get_trending_coins` returns coins ranked by the three.ws Oracle's 0 to 100 conviction score, limited to coins scored recently (under 36 hours old), with momentum, pedigree, structure and narrative sub-scores. The tool description states it is a ranking of what the Oracle scored, not a recommendation of any coin.
+
+### What kinds of events does get_feed_events return?
+
+It returns the site-wide activity ticker newest first, with an `id`, a `type`, a `ts` in epoch milliseconds and a public `actor` label on each event. Documented types include coin buys, agent deploys, level-ups, payments, jackpots, mission completions and new members. Use `limit` (1 to 100, default 30) to choose how many to fetch.
+
+### What do timeout, network_error and upstream_error mean?
+
+`timeout` means the request exceeded `THREE_WS_TIMEOUT_MS` (20000 ms by default), so raise that variable if a cold cache is slow. `network_error` means the server could not reach `THREE_WS_BASE`, and `upstream_error` means the three.ws API answered with a non-success HTTP status, which is included in the error. A `THREE_WS_TIMEOUT_MS` value that is not a positive number fails with `bad_config`.
 
 ## Links
 

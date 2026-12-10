@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes **Loom**, the three.ws community 3D-creation gallery, over stdio. Browse what others have forged, pull any creation with a ready-to-embed viewer URL, and contribute your own GLB to the public feed.
+> `@three-ws/loom-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes **Loom**, the three.ws community 3D-creation gallery, over stdio. Browse what others have forged, pull any creation with a ready-to-embed viewer URL, and contribute your own GLB to the public feed.
 
 Loom closes the loop with the rest of the three.ws 3D suite: forge a model with [`@three-ws/avatar-agent`](https://www.npmjs.com/package/@three-ws/avatar-agent) or compose a world with [`@three-ws/scene-mcp`](https://www.npmjs.com/package/@three-ws/scene-mcp), then **publish it here** for the whole platform to see. Every read is live and public; submitting needs no key or account — it is gated server-side only by an IP rate limit.
 
@@ -139,7 +139,7 @@ for expected output.
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js 22.20 or later on the 22 line, or 24.5 or later** (the `engines` field of `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -150,6 +150,36 @@ for expected output.
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
 
 No API key, signer, or account is needed for any tool.
+
+## FAQ
+
+### How do I add Loom to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add loom -- npx -y @three-ws/loom-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry whose command is `npx` with args `["-y", "@three-ws/loom-mcp"]`, as shown in Quick start. The server speaks MCP over stdio and exposes three tools.
+
+### Do I need an API key or a three.ws account?
+
+No. All three tools call the public Loom endpoint on `https://three.ws` without a key, signer or account. The only server-side limit is an IP rate limit of roughly 20 submissions per hour on `submit_creation`. Reads have no key requirement.
+
+### What is the difference between loom-mcp and avatar-agent or scene-mcp?
+
+Loom is the gallery: it lists, fetches and publishes finished GLB creations. `@three-ws/avatar-agent` is the package for generating avatars and `@three-ws/scene-mcp` composes 3D worlds, so you typically forge a model with one of those and then publish it here with `submit_creation`.
+
+### Why does submit_creation say glbUrl must be on an allowed domain?
+
+The server only accepts https GLB URLs hosted on `three.ws`, `r2.dev`, `cloudflarestorage.com`, `replicate.delivery` or `githubusercontent.com` (and their subdomains), and this package checks the same list first so a bad URL fails with an `invalid_glb_url` error before any request. Upload the GLB to one of those hosts and submit the new URL.
+
+### Is what I submit private?
+
+No. `submit_creation` writes to a public, world-readable gallery, and the `author` field is free text, not a verified identity. Only submit models you are happy to share with everyone.
+
+### How do I get the next page of the gallery?
+
+Call `get_loom_feed` again with `before` set to the `nextBefore` value from the previous response. Results are newest first, `limit` accepts 1 to 120 (default 60), and a null `nextBefore` (`has_more: false`) means you reached the end.
+
+### Can I point it at my own deployment?
+
+Yes. Set `THREE_WS_BASE` to the base URL of a three.ws API that serves `/api/loom`, and optionally `THREE_WS_TIMEOUT_MS` to change the 20 second per-request timeout.
 
 ## Links
 

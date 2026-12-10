@@ -4,7 +4,7 @@
 
 <h1 align="center">@three-ws/billing-mcp</h1>
 
-<p align="center"><strong>An AI agent's own account economics over MCP, plan quotas, metered usage, invoices, receipts, and earnings. Read-only and account-scoped.</strong></p>
+<p align="center"><strong>An AI agent's own account economics over MCP, plan quotas, metered usage, invoices, and receipts. Read-only and account-scoped.</strong></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@three-ws/billing-mcp"><img alt="npm" src="https://img.shields.io/npm/v/@three-ws/billing-mcp?logo=npm&color=cb3837"></a>
@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI agent self-serve its **own** account economics over stdio: how much of its plan quota is left, what its metered usage rolled up to this period, the line-item invoice and per-charge receipts behind every charge, and the earnings its agents have made, all without pulling in the human account owner.
+> `@three-ws/billing-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that lets an AI agent self-serve its **own** account economics over stdio: how much of its plan quota is left, what its metered usage rolled up to this period, and the line-item invoice and per-charge receipts behind every charge, all without pulling in the human account owner.
 
 Every read hits the live three.ws billing API: nothing is mocked. The account-scoped reads run against the account **you own**, resolved from your three.ws session. This server is **read-only**: it surfaces private billing data but never signs, charges, or moves funds.
 
@@ -37,7 +37,7 @@ npx @three-ws/billing-mcp
 **Claude Code**, one line:
 
 ```bash
-claude mcp add billing -- npx -y @three-ws/billing-mcp
+claude mcp add billing -e THREE_WS_SESSION=<your __Host-sid cookie> -- npx -y @three-ws/billing-mcp
 ```
 
 **Claude Desktop / Cursor** (`claude_desktop_config.json` or `mcp.json`):
@@ -174,7 +174,7 @@ returning empty data:
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -186,6 +186,29 @@ returning empty data:
 | `THREE_WS_SESSION`      | yes (all reads but `get_fee_info`) | -                  |
 
 `THREE_WS_SESSION` is the value of the `__Host-sid` cookie from a signed-in three.ws browser session. Treat it like a password, it grants read access to your private billing data.
+
+## FAQ
+
+### How do I check my three.ws plan quota and usage from Claude Code or Cursor?
+Add the server with `claude mcp add billing -e THREE_WS_SESSION=<your __Host-sid cookie> -- npx -y @three-ws/billing-mcp`, or put the same variable in the `env` of an `mcpServers` entry for Claude Desktop or Cursor. Then ask the assistant to call `get_billing_summary`. It returns your plan tier, its quota ceilings, live usage and the remaining headroom.
+
+### Do I need an account or a key?
+Yes for everything except one tool. Four tools are account-scoped and need `THREE_WS_SESSION`, the value of the `__Host-sid` cookie from a signed-in three.ws browser session. Only `get_fee_info` is public and works with no session. Without the variable the others fail with a `no_session` error (status 401) instead of returning empty data.
+
+### Can it charge me, pay an invoice or move funds?
+No. Every tool is a read. The server signs nothing, charges nothing and mutates nothing, and it holds no wallet key. It only surfaces billing data that the three.ws API already holds for your account.
+
+### What does it cost to use?
+The package makes no paid calls and is free to run. It reads your usage and receipts, so it does not add metered charges of its own. Charge amounts it reports are in USDC atomics (6 decimals) next to a `*_usd` string, for example `150000` atomics is `0.15` USD.
+
+### How do I get an invoice or receipt for one charge?
+Call `query_usage` for a period (`period` as `YYYY-MM`, or `from` and `to`) to see per-action line items and totals, and `export_billing_history` for the same statement as a CSV. Call `get_receipt` with an `event_id` for one metered charge, or a `purchase_id` for a signed skill-purchase receipt. With no period given, the statement covers the current UTC calendar month.
+
+### What does `all_reconciled` mean, and why are my totals zero?
+`reconciliation` reports whether each metered charge maps to a recorded on-chain settlement, with counts for total, reconciled and unreconciled. A quiet account returns zeroed totals with `all_reconciled: true`, which is the normal empty state and not an error.
+
+### What is the platform fee rate?
+`get_fee_info` returns it live as `fee_bps` and `fee_percent`, with no session needed. Read it from the tool rather than from this page, since the API owns the value.
 
 ## Links
 

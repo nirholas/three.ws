@@ -26,7 +26,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM Granite foundation models as pay-per-use tools via the [x402](https://x402.org) payment protocol. End users pay **USDC on Solana** per call — no IBM Cloud account of their own. The server operator supplies IBM credentials (`WATSONX_*`) and a receiving Solana wallet (`MCP_SVM_PAYMENT_ADDRESS`); callers supply only USDC. One free tool (`ibm_granite_getting_started`) explains prices and the flow before any payment.
+> `@three-ws/ibm-x402-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM Granite foundation models as pay-per-use tools via the [x402](https://x402.org) payment protocol. End users pay **USDC on Solana** per call, with no IBM Cloud account of their own. The server operator supplies IBM credentials (`WATSONX_*`) and a receiving Solana wallet (`MCP_SVM_PAYMENT_ADDRESS`); callers supply only USDC. One free tool (`ibm_granite_getting_started`) explains prices and the flow before any payment.
 
 > Built by [three.ws](https://three.ws). Community-built and not affiliated with IBM.
 
@@ -175,7 +175,7 @@ ibm-x402-mcp (stdio MCP server)
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - A Solana wallet address to receive USDC (`MCP_SVM_PAYMENT_ADDRESS`).
 - IBM Cloud credentials: an API key ([create one](https://cloud.ibm.com/iam/apikeys)) and a watsonx.ai project id (Project → Manage → General → Project ID), or a deployment space id.
 
@@ -214,6 +214,29 @@ Every failure state is explicit — there is no silent fallback:
 | Facilitator unreachable at boot | A `facilitator init warning: …` line on stderr; the server still starts and retries lazily on the first paid call. | Check `X402_FACILITATOR_URL` connectivity. |
 
 `ibm_granite_getting_started` is always free and never touches IBM or the facilitator — use it to sanity-check the server before paying.
+
+## FAQ
+
+### How do I use IBM Granite in Claude Code or Cursor without an IBM account?
+Callers need no IBM account, but whoever runs the server does: the operator sets `WATSONX_API_KEY`, `WATSONX_PROJECT_ID` and a receiving Solana wallet in `MCP_SVM_PAYMENT_ADDRESS`. Add it with `claude mcp add ibm-granite-x402 -e MCP_SVM_PAYMENT_ADDRESS=... -e WATSONX_API_KEY=... -e WATSONX_PROJECT_ID=... -- npx -y @three-ws/ibm-x402-mcp`. Callers pay per call in USDC on Solana through an x402-capable client.
+
+### What does each tool cost?
+`ibm_granite_getting_started` is free. The paid tools are `ibm_granite_chat` at $0.02, `ibm_granite_code` at $0.025, `ibm_granite_embed` at $0.005, `ibm_granite_analyze` at $0.04 and `ibm_granite_forecast` at $0.05, each in USDC per call. A call without payment returns a `PaymentRequired` envelope quoting the exact price, and no inference runs until it is paid.
+
+### How does payment work?
+This server uses the x402 payment protocol. The client calls a tool, receives a `PaymentRequired` envelope, signs a Solana USDC transfer and retries with it in `_meta["x402/payment"]`. The server verifies and settles through the configured facilitator, runs the model, and returns a settlement receipt in `_meta["x402/payment-response"]`. x402-capable MCP clients do this loop automatically.
+
+### What happens if I call a paid tool without paying?
+Nothing is charged. The server replies with a `PaymentRequired` envelope quoting the USDC price and the Solana pay-to address, and no inference runs. An invalid or underpaid payment is rejected the same way, with no funds settled. Call `ibm_granite_getting_started` first to check the setup for free.
+
+### Which tool should I use for what?
+Use `ibm_granite_chat` for conversation, `ibm_granite_code` for generate, review, refactor, explain, test or document tasks, `ibm_granite_embed` for 1 to 64 texts of embeddings, `ibm_granite_analyze` for structured document analysis, and `ibm_granite_forecast` for time series (64 to 1024 points). All are read-only inference calls.
+
+### How is it different from `@three-ws/ibm-watsonx-mcp`?
+`@three-ws/ibm-watsonx-mcp` calls watsonx.ai with your own IBM credentials and has no per-call payment. This package puts the Granite tools behind x402 so callers pay USDC per call instead of holding an IBM account. It also needs a payment address and has a different tool set (for example `ibm_granite_code` and `ibm_granite_analyze`).
+
+### Why does the server exit at startup?
+It fails fast with a one-line `configuration error` naming the missing variable, which is `MCP_SVM_PAYMENT_ADDRESS`, `WATSONX_API_KEY`, or `WATSONX_PROJECT_ID` (or `WATSONX_SPACE_ID`). Set it and restart. A facilitator warning on stderr at boot does not stop the server, which retries on the first paid call.
 
 ## Related
 

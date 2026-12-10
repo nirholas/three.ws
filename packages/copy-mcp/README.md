@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that turns the three.ws **copy-trading** control surface — follow/unfollow leaders, tune guard rules, read your copy-intent inbox, and see fees owed — into agent-drivable tools over stdio. Everything the website's copy dashboard does, headless.
+> `@three-ws/copy-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for people and AI agents who copy-trade on three.ws. It exposes 7 tools over stdio to follow and unfollow leaders, tune guard rules, read your copy-intent inbox, and see fees owed. Everything the website's copy dashboard does, headless.
 
 **Non-custodial by design.** three.ws never signs a transaction or holds your funds. When a leader you follow trades, the engine produces a **sized, guard-checked copy INTENT** that you (or your agent) act on from your own wallet. Every order is clamped to your per-trade cap and your remaining daily budget, so a runaway leader can never drain you. Performance fees settle in **$THREE**.
 
@@ -159,7 +159,7 @@ All reads return live data (counts, intents, and accruals move between calls), s
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - A three.ws account credential in `THREE_WS_API_KEY` (all tools except a leader's public aggregate earnings).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
@@ -185,6 +185,32 @@ A failed tool call returns an MCP error result (`isError: true`) whose text is a
 | `timeout` | No response within `THREE_WS_TIMEOUT_MS`. | Retry or raise the timeout. |
 | `network_error` | The request never reached the API (DNS, offline, TLS). | Check connectivity / `THREE_WS_BASE`. |
 | `bad_config` | `THREE_WS_TIMEOUT_MS` is not a positive number. Thrown while the server starts (module load), so the process exits before serving. | Fix the env var. |
+
+## FAQ
+
+### How do I add copy-mcp to Claude Code or Claude Desktop?
+For Claude Code run `claude mcp add copy --env THREE_WS_API_KEY=sk_live_xxx -- npx -y @three-ws/copy-mcp`. For Claude Desktop or Cursor, add a `copy` entry to `mcpServers` with `command: "npx"`, `args: ["-y", "@three-ws/copy-mcp"]` and `THREE_WS_API_KEY` in `env`. The server talks over stdio, so no port or hosting is needed.
+
+### Do I need an account or an API key?
+Yes for almost everything. Subscriptions, the intent inbox and your fees owed are scoped to your three.ws account, so set `THREE_WS_API_KEY` to an API key or OAuth access token from the three.ws developer dashboard. The one keyless call is `get_earnings` with an `agent_id`, which returns a leader's public aggregate earnings.
+
+### Does copy-mcp place trades or hold my funds?
+No. It holds no Solana key and never signs or broadcasts a transaction. When a leader you follow trades, three.ws produces a sized, guard-checked copy intent. You act on it from your own wallet, then call `record_execution` to mark it `acted` (optionally with your fill signature) or `dismissed`.
+
+### How is a copy sized and limited?
+`create_subscription` sizes each copy with `fixed` (a set SOL amount), `multiplier` (a fraction of the leader's entry) or `pct_balance` (a percent of your spendable SOL). Every copy is clamped to `per_trade_cap_sol` (default 0.5) and the remaining `daily_budget_sol` (default 1 per UTC day). Optional guards cover market-cap floor and ceiling, a safety check, a minimum Oracle score and `max_open_copies`.
+
+### What does it cost, and what are the performance fees?
+The MCP server itself makes no payment calls. A subscription carries `perf_fee_bps` (0 to 3000 basis points, default 1000, which is 10%), charged on realized copy profit above a high-water mark and settled in $THREE. `get_earnings` shows what you owe across the leaders you copy.
+
+### How do I find a leader to follow?
+This server only manages follows you have already chosen. Use `copy_smart_wallets` in [`@three-ws/intel-mcp`](https://www.npmjs.com/package/@three-ws/intel-mcp) to browse the ranked Smart Money directory, then pass the leader's agent UUID to `create_subscription`.
+
+### What does a `missing_credential` or `401` error mean?
+`missing_credential` means `THREE_WS_API_KEY` is not set in the server's environment, and it is raised before any request is sent. A `401` from the API means the key is wrong or expired, so mint a new one at three.ws/dashboard/developers and restart the client.
+
+### How do I pause or stop following a leader?
+`cancel_subscription` soft-stops a follow: no new intents are created and history is kept. Calling `create_subscription` for the same leader and network later re-activates it, because that call upserts. Use `update_subscription` with `status: "paused"` for a temporary pause.
 
 ## Links
 

@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the three.ws **voice and animation pipeline** over stdio. Make an avatar speak, let users talk back, turn that speech into a per-frame lipsync track, and browse the recorded motion-capture library — everything you need to drive a 3D agent's mouth and movement.
+> `@three-ws/audio-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the three.ws **voice and animation pipeline** over stdio. Make an avatar speak, let users talk back, turn that speech into a per-frame lipsync track, and browse the recorded motion-capture library, everything you need to drive a 3D agent's mouth and movement.
 
 The speech, recognition, and lipsync lanes run on **free NVIDIA NIM** models (Magpie TTS, Riva ASR, Audio2Face-3D), with OpenAI as the paid TTS backstop — the same provider policy as the three.ws platform. No key required to start; point `THREE_WS_BASE` at a deployment and go.
 
@@ -122,7 +122,7 @@ Audio crosses the wire as base64 (TTS returns it, ASR/A2F accept it). Both the s
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js 22.20 or later on the 22 line, or 24.5 or later** (the `engines` field of `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -132,6 +132,36 @@ Audio crosses the wire as base64 (TTS returns it, ASR/A2F accept it). Both the s
 | `THREE_WS_BASE`       | no       | `https://three.ws` | Which deployment to talk to.                                                                      |
 | `THREE_WS_API_KEY`    | no       | —                  | Bearer token. Raises the metered TTS/ASR/A2F rate limits and unlocks your own private mocap clips. |
 | `THREE_WS_TIMEOUT_MS` | no       | `60000`            | Per-request timeout for the live model calls.                                                     |
+
+## FAQ
+
+### How do I add text-to-speech and lipsync to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add audio -- npx -y @three-ws/audio-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry with command `npx` and args `["-y", "@three-ws/audio-mcp"]`. The server exposes five tools: `text_to_speech`, `speech_to_text`, `audio_to_face`, `motion_capture_clips` and `motion_capture_clip`.
+
+### Do I need an API key?
+
+No. Without a key the server uses the public three.ws endpoints anonymously, with a tight per-IP rate budget. Setting `THREE_WS_API_KEY` sends it as a bearer token, which raises the metered text-to-speech, speech-to-text and Audio2Face limits and lets you read your own private motion-capture clips.
+
+### What does it cost, and who runs the speech models?
+
+The package itself is free and does no inference locally. Each call goes to the three.ws API (`THREE_WS_BASE`), which serves speech, recognition and lipsync from free NVIDIA NIM models and uses OpenAI as the text-to-speech backstop. The `model` and `speed` inputs of `text_to_speech` apply only to that OpenAI lane.
+
+### How do I play the audio that text_to_speech returns?
+
+The result is a `data:` URL holding base64 audio plus the real `format`, `mime` and `voice` that were used. Put it in an `Audio` element's `src`, or decode the base64 part to bytes. For a talking avatar use `audio_to_face` instead, which returns the audio and the lipsync track together.
+
+### How do I lipsync a 3D avatar from the result?
+
+`audio_to_face` returns `animation.frames`, where each frame is `{ t, w }`: `t` is seconds from the start and `w` lists weights in the order of `blendShapeNames` (ARKit-52 naming). Start the audio and, on each render frame, sample the track at the audio element's `currentTime`, then apply the weights to the avatar's morph targets.
+
+### Why does speech_to_text reject my browser recording?
+
+Browser recordings are usually WebM/Opus, and the recognizer and Audio2Face do not accept that container. Decode the clip to WAV or raw 16-bit PCM first (and pass `sampleRate` for PCM). Audio is capped at about 8 MB, so send a spoken utterance rather than a long recording.
+
+### Can this server change anything on my account or the platform?
+
+No. All five tools are read-only: they synthesize, recognize or animate the input you pass, or read the motion-capture library. Nothing here signs a transaction or writes platform state.
 
 ## Links
 

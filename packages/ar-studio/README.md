@@ -7,6 +7,8 @@
 
 **Drop a full augmented-reality studio into any web page.**
 
+3D AR Studio (`3d-ar-studio`) is a JavaScript library, `<ar-studio>` web component and MCP server for web developers and AI agents that places multiple 3D models in a person's real room through the phone camera, using WebXR, AR Quick Look or Scene Viewer depending on the device.
+
 Place as many 3D models as you like in your real room through the camera, describe a new one
 and watch it appear, arrange everything by hand, then share the whole scene as a link, a QR
 code, or a live room someone else can build in with you.
@@ -470,10 +472,10 @@ real floor. On iOS that is what Quick Look is for, and the studio's status line 
 
 ```bash
 npm install
-npm test                 # 75 unit tests, no browser needed
+npm test                 # 80 unit tests, no browser needed
 npm run build            # dist/ bundles
 npm run build:site       # docs/ (the GitHub Pages site)
-npm run test:browser     # 35 end-to-end checks in a real browser (needs Playwright)
+npm run test:browser     # end-to-end checks in a real browser (needs Playwright)
 npm run inspect          # MCP Inspector against the local server
 ```
 
@@ -481,6 +483,36 @@ The published site is committed under `docs/` and served by GitHub Pages from th
 branch. There is no CI workflow: `npm run build && npm run build:site`, commit, push.
 
 ---
+
+## FAQ
+
+### Does 3D AR Studio work on iPhone?
+
+Yes, through Apple's AR Quick Look, because iOS Safari has no WebXR. Tapping **Place in your space** converts the model to USDZ on the device and opens it with real ARKit tracking, one model at a time. The in-page multi-model scene stays available alongside it with camera passthrough, but passthrough has no plane detection.
+
+### Do I need an API key or an account to use it?
+
+Not to run the studio, browse the free CC0 model library, arrange models or share scenes. Only text-to-3D generation needs a free three.ws account: pass its key as `generate: { apiKey }` (or the `api-key` attribute), or set `THREE_WS_API_KEY` for the MCP server. A key placed in a public page is readable by anyone, so on a public site point `generate.endpoint` at a route on your own server.
+
+### How do I add it to Claude Desktop, Cursor or another MCP client?
+
+Add an `mcpServers` entry that runs `npx -y 3d-ar-studio-mcp`, as shown in the MCP server section, and optionally set `THREE_WS_API_KEY` in its `env`. It exposes six tools: `generate_3d_model`, `check_generation`, `search_models`, `compose_ar_scene`, `export_ar` and `create_ar_page`. Everything except `generate_3d_model` works without a key.
+
+### Why does my "View in AR" button do nothing on an iPhone?
+
+iOS only opens Quick Look while the page still holds the tap that asked for it, and converting a GLB to USDZ takes longer than that. Call `prepareNativeAr()` ahead of the tap to convert and cache the file, then call `handoff.open()` synchronously inside the click handler, as in the code above. The bundled studio does this for you.
+
+### Why do my own models fail to load?
+
+Almost always CORS. The browser loads each `.glb` directly, so the host serving it must send an `access-control-allow-origin` header that allows your page. Model URLs must also be https or site-relative, and the studio reports the failure in its status line.
+
+### Can I use my own model catalogue instead of the built-in library?
+
+Yes. Set the `assets` option to a JSON manifest URL, a list you hold in code with `staticSource()`, or a custom source object with a `list()` function, or combine several as tabs. Visitors can also override it with `?assets=<https url>` unless you set `allowUrlOverride: false`.
+
+### Is it free to use, and under what licence?
+
+The package is Apache-2.0 and the default model library is CC0, so it is free to use in commercial projects. The default generation and animation endpoints are hosted by three.ws, and every one of them is a URL option you can change.
 
 ## Licence and credits
 

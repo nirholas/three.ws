@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant **image understanding** over stdio. Pass an image as a public URL or base64 and the agent can read the text in a screenshot, identify what's in a scene, critique a 3D/avatar render, or write alt-text — all live, read-only, no key required.
+> `@three-ws/vision-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and agents **image understanding** over stdio, with 3 read-only tools. Pass an image as a public URL or base64 and the agent can read the text in a screenshot, identify what's in a scene, critique a 3D/avatar render, or write alt-text, all live, read-only, no key required.
 
 Every answer comes from the three.ws vision pipeline: **free NVIDIA NIM vision models lead every request**, with an automatic server-side paid backstop behind them. The caller never pays and needs no provider key — point `THREE_WS_BASE` at a deployment and go.
 
@@ -139,7 +139,7 @@ The endpoint is rate-limited per IP. To raise your limit to the per-user tier, s
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -149,6 +149,29 @@ The endpoint is rate-limited per IP. To raise your limit to the per-user tier, s
 | `THREE_WS_BASE`       | no       | `https://three.ws` | Which deployment to call.                                     |
 | `THREE_WS_TIMEOUT_MS` | no       | `30000`            | Per-request timeout (a call may chain across free lanes).     |
 | `THREE_WS_API_KEY`    | no       | —                  | Optional bearer token to raise the rate limit to per-user.    |
+
+## FAQ
+
+### How do I give Claude, Cursor or another agent the ability to analyze images?
+In Claude Code run `claude mcp add vision -- npx -y @three-ws/vision-mcp`. In Claude Desktop or Cursor add a `vision` entry under `mcpServers` with `command: "npx"` and `args: ["-y", "@three-ws/vision-mcp"]`. The agent then has `analyze_image`, `describe_image` and `get_vision_status`.
+
+### Do I need an API key, and does it cost anything?
+No key is required and the caller is not charged. Requests run through the three.ws vision pipeline, which tries free vision models first and falls back to a paid model on the platform's own infrastructure. Without a key the endpoint is rate-limited per IP. Setting the optional `THREE_WS_API_KEY` raises that to the per-user tier.
+
+### What is the difference between analyze_image and describe_image?
+`analyze_image` answers a specific `prompt` about an image, such as reading the text in a screenshot or critiquing a render. `describe_image` takes no question and writes a general description or alt text, steered by `detail` (`brief`, `standard` or `detailed`) and an optional `focus`. Both accept the same image inputs.
+
+### What image formats and sizes are supported?
+JPEG, PNG, WebP and GIF, up to 12 MB. Pass the image as a public https `imageUrl`, or as base64 or a `data:` URI in `image`, but not both. Base64 size is checked locally before upload, and private or loopback hosts in `imageUrl` are rejected.
+
+### Can it read a local file?
+Not by path. The tools take a public https URL or base64 content, so read the file in your agent, base64-encode it and pass it as `image`, keeping it under 12 MB. The server never opens files on your machine.
+
+### Does it store my images?
+The server code only forwards the image to the three.ws `/api/vision` endpoint for that call and returns the answer. The tools are marked read-only and the server writes nothing. What the hosted endpoint retains is governed by three.ws, not by this package.
+
+### Why do I get `invalid_image` or `upstream_error`?
+`invalid_image` is raised locally for a bad input: both or neither of `imageUrl` and `image`, a non-https URL, a private host, invalid base64, or an image over 12 MB. `upstream_error` means the three.ws API returned an HTTP error, and the `status` field carries the code, for example 429 when the per-IP rate limit is hit. Call `get_vision_status` to check that a vision provider is live.
 
 ## Links
 

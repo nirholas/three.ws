@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the three.ws **market-intelligence** surface over stdio. Judge a coin by *who* is buying it, pull a wallet's realized reputation, read a signal feed's proven accuracy, rank KOL traders, and browse the copy-trade Smart Money directory — all live, read-only, no key required.
+> `@three-ws/intel-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI assistants and trading agents the three.ws **market-intelligence** surface over stdio, in 7 read-only tools. Judge a coin by *who* is buying it, pull a wallet's realized reputation, read a signal feed's proven accuracy, rank KOL traders, and browse the copy-trade Smart Money directory. All data is live and no key is required.
 
 Every score, signal, and ranking comes straight from the public three.ws API. No API key, no signer, no payment — point `THREE_WS_BASE` at a deployment and go.
 
@@ -152,7 +152,7 @@ All seven tools read live data: scores, feeds, and rankings move between calls, 
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -161,6 +161,29 @@ All seven tools read live data: scores, feeds, and rankings move between calls, 
 | --------------------- | -------- | ------------------ |
 | `THREE_WS_BASE`       | no       | `https://three.ws` |
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
+
+## FAQ
+
+### How do I install intel-mcp in Claude Code, Claude Desktop or Cursor?
+In Claude Code run `claude mcp add intel -- npx -y @three-ws/intel-mcp`. In Claude Desktop or Cursor add an `intel` entry under `mcpServers` with `command: "npx"` and `args: ["-y", "@three-ws/intel-mcp"]`. It runs over stdio and needs no environment variables.
+
+### Does it need an API key, a wallet or a payment?
+No. All 7 tools are read-only calls to the public three.ws API, and the server sends no authorization header, holds no signer and makes no payment. The only settings are the optional `THREE_WS_BASE` and `THREE_WS_TIMEOUT_MS`.
+
+### What is the difference between smart_money_coin and wallet_intel?
+`smart_money_coin` takes a token mint and scores it from 0 to 100 by who is net-buying it, with the reputable buyers, funder clusters and a sybil flag. `wallet_intel` takes one wallet and returns its realized reputation: score, win rate, behavioral labels and funder cluster. Both read the same smart-money endpoint.
+
+### How do I check whether several wallets are controlled by the same person?
+Call `wallet_linkage` with 2 to 10 Solana addresses. Each pair gets a 0 to 100 same-controller score with a band and the on-chain evidence that triggered it, such as a shared fee payer or a shared first funder. If `complete` is `false`, at least one history walk hit its time or request budget, so the scores may rest on partial history.
+
+### What does `computed: false` mean?
+It means the smart-money graph has no on-chain history for that coin or wallet yet. It is an honest "not enough data" answer, not an error.
+
+### How is this different from copy-mcp?
+`intel-mcp` is read-only and keyless: it finds who is worth following through `copy_smart_wallets`. [`@three-ws/copy-mcp`](https://www.npmjs.com/package/@three-ws/copy-mcp) is account-scoped and needs `THREE_WS_API_KEY`: it manages the follows, guard rules and copy-intent inbox once you have picked a leader.
+
+### Why does a call return `upstream_error` or `timeout`?
+`upstream_error` means the three.ws API answered with an HTTP error, and the `status` field carries the code. `timeout` means no answer arrived within `THREE_WS_TIMEOUT_MS` (default 20000 ms), so retry or raise it. A `network_error` means the request never reached `THREE_WS_BASE`, so check connectivity.
 
 ## Links
 

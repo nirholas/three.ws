@@ -4,7 +4,7 @@
 
 <h1 align="center">@three-ws/naming-mcp</h1>
 
-<p align="center"><strong>The on-chain identity layer for AI agents — resolve .sol names and claim your agent a name on three.ws.</strong></p>
+<p align="center"><strong>The on-chain identity layer for AI agents: resolve .sol names and check agent names on three.ws.</strong></p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@three-ws/naming-mcp"><img alt="npm" src="https://img.shields.io/npm/v/@three-ws/naming-mcp?logo=npm&color=cb3837"></a>
@@ -16,9 +16,9 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the three.ws **naming / identity** layer over stdio. Resolve a Solana `.sol` name to the wallet that owns it, reverse-lookup a wallet to its primary name, and check whether a `*.threews.sol` agent handle is still free to claim.
+> `@three-ws/naming-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that gives any AI assistant the three.ws **naming and identity** layer over stdio, for developers whose agents need to read Solana names. It resolves a Solana `.sol` name to the wallet that owns it, maps a wallet back to its primary name, and checks whether a `*.threews.sol` agent handle is still free to claim.
 
-This is the three.ws identity layer: where avatars give your agent a *face* and scenes give it a *world*, names give it an *identity*. A `*.threews.sol` subdomain showcases an agent profile at `https://three.ws/u/<label>` — claiming one gives your agent a name. No API key, no signer, no payment — every call hits the public `/api/sns` and `/api/threews/subdomain` endpoints, backed by Solana / Bonfida SNS (mainnet).
+This is the three.ws identity layer: where avatars give your agent a *face* and scenes give it a *world*, names give it an *identity*. A `*.threews.sol` subdomain showcases an agent profile at `https://three.ws/u/<label>`, and claiming one gives your agent a name. No API key, no signer, no payment: every call hits the public `/api/sns` and `/api/threews/subdomain` endpoints, backed by the Solana Name Service (SNS) on mainnet.
 
 > **Note:** minting a `*.threews.sol` subdomain is the **authenticated write path** on the three.ws HTTP API. This MCP server exposes the public **resolution + availability** reads; once you find a free handle, claim it from your three.ws account.
 
@@ -65,19 +65,19 @@ npx -y @modelcontextprotocol/inspector npx @three-ws/naming-mcp
 
 | Tool                   | Type      | What it does                                                                                  |
 | ---------------------- | --------- | -------------------------------------------------------------------------------------------- |
-| `sns_resolve`          | read-only | Resolve a `.sol` name → the base58 wallet that owns it.                                       |
-| `sns_reverse`          | read-only | Reverse-lookup a wallet → its primary `.sol` name.                                            |
+| `sns_resolve`          | read-only | Resolve a `.sol` name to the base58 wallet that owns it.                                     |
+| `sns_reverse`          | read-only | Reverse-lookup a wallet to its primary `.sol` name.                                          |
 | `threews_availability` | read-only | Check whether `<label>.threews.sol` is free to claim as a three.ws agent identity.            |
 
-All three are live public reads against Solana mainnet. A `.sol` name with no owner (or a wallet with no favorite name) returns `resolved: false` — a routine, expected answer, not an error.
+All three are live public reads against Solana mainnet. A `.sol` name with no owner (or a wallet with no favorite name) returns `resolved: false`, a routine, expected answer and not an error.
 
 ### Input parameters
 
-**`sns_resolve`** — `name` (required: a `.sol` label, subdomain, or full name with or without the trailing `.sol`).
+**`sns_resolve`**: `name` (required: a `.sol` label, subdomain, or full name with or without the trailing `.sol`).
 
-**`sns_reverse`** — `address` (required: a base58 Solana public key).
+**`sns_reverse`**: `address` (required: a base58 Solana public key).
 
-**`threews_availability`** — `label` (required: the handle to check, e.g. `nick` for `nick.threews.sol`; 1–63 chars of `[a-z0-9-]`).
+**`threews_availability`**: `label` (required: the handle to check, e.g. `nick` for `nick.threews.sol`; 1-63 chars of `[a-z0-9-]`).
 
 ## Example
 
@@ -106,7 +106,7 @@ All three are live public reads against Solana mainnet. A `.sol` name with no ow
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -115,6 +115,26 @@ All three are live public reads against Solana mainnet. A `.sol` name with no ow
 | --------------------- | -------- | ------------------ |
 | `THREE_WS_BASE`       | no       | `https://three.ws` |
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
+
+## FAQ
+
+### How do I resolve a .sol name from Claude Code, Claude Desktop or Cursor?
+Add the server with `claude mcp add naming -- npx -y @three-ws/naming-mcp` (Claude Code), or an `mcpServers` entry with `"command": "npx"` and `"args": ["-y", "@three-ws/naming-mcp"]` (Claude Desktop, Cursor). Then ask the assistant to call `sns_resolve` with a name such as `nick.threews` or `nick.threews.sol`. The trailing `.sol` is optional.
+
+### Does naming-mcp need an API key, a wallet or a payment?
+No. All three tools are read-only calls to the public three.ws `/api/sns` and `/api/threews/subdomain` endpoints, so the client holds no key, signs nothing and pays nothing. The only settings are `THREE_WS_BASE` (default `https://three.ws`) and `THREE_WS_TIMEOUT_MS` (default `20000`).
+
+### How do I look up the .sol name for a wallet address?
+Call `sns_reverse` with the base58 Solana public key as `address`. It returns the wallet's primary (favorite) `.sol` name. A wallet with no favorite name returns `resolved: false`, which is a normal answer and not an error.
+
+### Can this server register a .sol name or claim a *.threews.sol handle?
+No. It only reads. Minting a `*.threews.sol` subdomain is an authenticated write on the three.ws HTTP API, so use `threews_availability` here to confirm a handle is free and then claim it from your three.ws account.
+
+### How do I check whether a three.ws agent handle is free?
+Call `threews_availability` with a `label` of 1-63 lowercase letters, digits or hyphens, for example `nick` for `nick.threews.sol`. It returns `available`, the current `owner` wallet if the handle is taken, and a `showcase_url` for a claimed handle. If `on_chain_check` is `unavailable`, the Solana RPC was degraded and the availability answer was not confirmed on chain, so retry.
+
+### Does it work on devnet or other chains?
+No. `sns_resolve` and `sns_reverse` are documented as mainnet only, and the server resolves Solana Name Service (`.sol`) names exclusively. It does not resolve names on other chains.
 
 ## Developing in the monorepo
 
@@ -150,7 +170,7 @@ published package resolves every dependency from the npm registry.
 
 <p align="center">
   <sub>
-    Part of the <a href="https://three.ws">three.ws</a> SDK suite — 3D AI agents, on-chain identity, and agent payments.<br/>
+    Part of the <a href="https://three.ws">three.ws</a> SDK suite: 3D AI agents, on-chain identity, and agent payments.<br/>
     <a href="https://three.ws">Website</a> · <a href="https://three.ws/changelog">Changelog</a> · <a href="https://github.com/nirholas/three.ws">GitHub</a>
   </sub>
 </p>

@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the three.ws **multi-provider LLM router** over stdio. Discover which models are available — Claude, the GPT-5.6 family, o3, Grok, Qwen, DeepSeek, NVIDIA Nemotron, IBM Granite, and more — and run a chat completion through whichever one fits, without wiring each vendor SDK yourself.
+> `@three-ws/brain-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the three.ws **multi-provider LLM router** over stdio. Discover which models are available: Claude, the GPT-5.6 family, o3, Grok, Qwen, DeepSeek, NVIDIA Nemotron, IBM Granite, and more, and run a chat completion through whichever one fits, without wiring each vendor SDK yourself.
 
 The router fronts every provider behind one endpoint and transparently falls back across mirrors and free tiers if the chosen model is briefly down. The free open-weight tiers (GPT-OSS 120B, NVIDIA NIM models) work with **no key**; the paid first-party flagships unlock with a three.ws API key.
 
@@ -137,7 +137,7 @@ Create an API key at [three.ws/dashboard/developers](https://three.ws/dashboard/
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -160,6 +160,29 @@ A failed tool call returns an MCP error result (`isError: true`) whose text is a
 | `bad_config` | `THREE_WS_TIMEOUT_MS` is not a positive number (thrown at startup). | Fix the env var. |
 
 If the requested provider fails mid-flight the router transparently falls back to a mirror or free tier and the reply's `routed_via` names the route taken — you only see an error when every route is exhausted.
+
+## FAQ
+
+### How do I call Claude, GPT or other models through one MCP server?
+Add the server with `claude mcp add brain -e THREE_WS_API_KEY=sk_live_... -- npx -y @three-ws/brain-mcp`, or an equivalent `mcpServers` entry for Claude Desktop or Cursor. Call `list_providers` to see the available keys, then call `chat` with a `provider` key and your `messages`. The three.ws router sits behind the one endpoint, so you do not install a vendor SDK per model.
+
+### Do I need an API key?
+Not for the free open-weight tiers. `gpt-oss-120b`, the default, and the NVIDIA NIM models work with no key. The paid first-party flagships need a three.ws API key in `THREE_WS_API_KEY`, which you can create at three.ws/dashboard/developers. Without one, a paid model returns an `upstream_error` with status 401.
+
+### What does it cost?
+The package is free, and the free tiers cost nothing. Paid flagships are served on a three.ws account through your API key. This package does not set or quote prices, so check your three.ws account for how those calls are billed.
+
+### How do I know which model keys exist?
+Call `list_providers`. It returns each provider's key, network, tier, max output, live availability and whether it needs auth (`requiresAuth`). The list changes over time, so read it at run time instead of hardcoding a key.
+
+### What happens if the model I picked is down?
+The router falls back to a mirror or a free tier, and the reply's `routed_via` field names the route it took. It is `null` when your chosen provider answered directly. You only see an error when every route has failed.
+
+### Can `chat` stream, use tools or take images?
+No. `chat` takes `user` and `assistant` text turns (1 to 100 turns, up to 16,000 characters each) and an optional `system` prompt, and returns one complete reply with token usage and timing. Streaming happens inside the router and is collapsed into a single result.
+
+### What do I do about a timeout?
+The default timeout is 120000 ms. Long flagship generations can hit it, which returns a `timeout` error. Retry, lower `maxTokens` (64 to 16384, default 4096), or pick a model with a `fast` tier from `list_providers`.
 
 ## Links
 

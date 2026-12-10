@@ -2,7 +2,7 @@
 
 **Give an AI agent a real Solana wallet without giving it your money.**
 
-An MCP server that hands any agent a spending allowance instead of a private key. The funds stay in an account you own. The agent gets a delegation the SPL Token program caps on-chain, plus guardrails you control, plus the ability to pay x402 APIs out of that allowance. You can revoke it in one instruction, and take the money back without asking the agent.
+`@three-ws/onchain-agent-wallets` is a [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server for Solana that hands any AI agent a spending allowance instead of a private key. The funds stay in an account you own. The agent gets a delegation the SPL Token program caps on-chain, plus guardrails you control, plus the ability to pay x402 APIs out of that allowance. You can revoke it in one instruction, and take the money back without asking the agent.
 
 Nothing here is mocked: real SPL Token delegations, real Solana, real x402 settlement.
 
@@ -46,6 +46,8 @@ npm install -g @three-ws/onchain-agent-wallets
 npx -y @three-ws/onchain-agent-wallets
 ```
 
+Requires Node `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`).
+
 ## Setup
 
 Claude Code:
@@ -79,6 +81,7 @@ No key is required to start. Owner actions come back as an unsigned transaction 
 | `SOLANA_RPC_URL` | public endpoint | Your own RPC. The public one rate-limits hard. Must be https. |
 | `OAW_STATE_DIR` | `~/.onchain-agent-wallets` | Where agent keypairs, guardrails, and the spend ledger live (0600 in a 0700 dir). |
 | `REQUIRE_CONFIRM` | `true` | Every value-moving tool refuses to broadcast without `confirm:true`. |
+| `OAW_TIMEOUT_MS` | `30000` | Timeout in milliseconds for off-chain fetches such as x402 resources. |
 
 ## Quickstart
 
@@ -250,6 +253,29 @@ Runs the guardrail unit tests, the x402 selection tests, and the delegation inte
 - [`@three-ws/metaplex-agent-mcp`](https://github.com/nirholas/metaplex-agent-mcp) mints agent identities into the Metaplex Agent Registry. `deploy_agent_onchain` uses it as a library, and its `prepare_agent_mint` is the browser-wallet path for minting.
 - [three.ws](https://three.ws) is where these agents get faces, avatars, and a home.
 
+## FAQ
+
+### How do I give an AI agent a Solana wallet without handing it my private key?
+Install this MCP server and call `create_agent_wallet`. It generates a separate keypair for the agent, creates a vault token account that you own, and delegates a capped allowance of USDC (or another SPL token) to the agent with the SPL Token program. Your funds stay in the vault, and the agent can spend only up to the delegated amount.
+
+### Does the agent ever hold my money or my key?
+No. The agent's own keypair holds only a little SOL for fees, and the vault stays owned by you. Even if that keypair leaks, the most it can spend is the remaining allowance, which the token program enforces on-chain, and `revoke_agent_wallet` sets it to zero in one transaction.
+
+### Do I have to give the server my wallet's secret key?
+No. `OWNER_SECRET_KEY` is optional. Without it, every owner action (create, fund, approve, withdraw, revoke) comes back as an unsigned transaction that you sign in your own wallet, and `send_signed_transaction` broadcasts it.
+
+### How does the agent pay for x402 APIs?
+`pay_x402` calls the endpoint unpaid first to read the price, checks it against your guardrails, tops the agent up for exactly that amount from the vault, pays, and leaves the agent empty. It refuses non-Solana payment options, the wrong cluster, a different token than the allowance, and prices above `max_price`. If the endpoint is not charging, the content comes back and nothing is spent.
+
+### What limits can I put on what the agent spends?
+`set_guardrails` takes a per-transaction cap (`per_tx`), a rolling 24-hour cap (`daily`), a recipient allowlist, an x402 host allowlist, an expiry, a `confirm_over` threshold and a `paused` switch. The caps and allowlists are enforced by this server before it signs, while the allowance itself is enforced on-chain, so a compromised machine can bypass the local rules but not the allowance.
+
+### Can I try it without real money?
+Yes. Run it with `OAW_NETWORK=devnet`. State is kept per network, so a devnet rehearsal never touches your mainnet agents.
+
+### Why did my spend or payment get refused?
+Every refusal names the rule that fired (for example `over_daily`) and lists each check with its detail, and `spend_log` records every spend and every refusal. Value-moving tools also refuse to broadcast until you re-issue them with `confirm:true` while `REQUIRE_CONFIRM` is on (the default).
+
 ## License
 
-See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).

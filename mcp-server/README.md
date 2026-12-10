@@ -26,6 +26,8 @@
 
 ---
 
+> `@three-ws/mcp-server` (binary `3d-agent-mcp`) is a Model Context Protocol server for AI assistants and agents that need 3D model generation, rigging, crypto news and agent-to-agent tools. It runs locally over stdio, and paid calls settle per call in USDC through the x402 payment protocol on Solana.
+>
 > MCP tools from [three.ws](https://three.ws), **five are fully free (no payment, no wallet) and a sixth has a free daily quota**: `forge_free` (text prompt → 3D GLB on the free NVIDIA NIM / Microsoft TRELLIS lane), `vanity_premium` (browse the pre-ground premium vanity inventory), and the crypto-news set (`crypto_news`, `crypto_news_digest`, `news_resolve`, and `crypto_news_archive`, archive search is free up to a daily quota, then $0.001 USDC per search via x402). The rest are paid: text/image→3D mesh generation, 3D avatars, one-call text→rigged-avatar generation, GLB auto-rigging, conversational model refinement, material restyling, pose seeds, pump.fun snapshots, ERC-8004 agent reputation, ENS/SNS resolution, agent-to-agent delegation and end-to-end agent hiring, token sentiment, AgenC coordination reads, aixbt market intel, and a Solana vanity grinder. Paid calls are settled in USDC via the [x402](https://x402.org) payment protocol on Solana mainnet (`exact` scheme). No subscription, no API key, pay per call, and failed calls never bill the caller.
 >
 > `forge_free` is free of charge, but making a model needs a free three.ws account: start the server with `THREE_WS_API_KEY` set to your three.ws API key (see the environment table below). The same key covers the paid 3D generation and rigging tools.
@@ -146,7 +148,7 @@ Then replace `"command": "npx", "args": ["-y", "@three-ws/mcp-server"]` with `"c
 | `X402_FACILITATOR_TOKEN_SOLANA` | unset                                 | Bearer token for the Solana facilitator, if required                                                               |
 | `X402_FEE_PAYER_SOLANA`         | three.ws default                      | Fee payer for the settlement transaction                                                                           |
 | `MCP_VANITY_PRICE_USD`          | `$0.05`                               | Flat price for `vanity_grinder`                                                                                    |
-| `THREE_WS_API_KEY`              | unset                                 | A three.ws API key (a free account is enough, create one at [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys)). Making or rigging a model on the hosted forge needs it (`forge_free`, `mesh_forge`, `forge_avatar`, `rig_mesh`); without it they answer `sign_in_required` |
+| `THREE_WS_API_KEY`              | unset                                 | A three.ws API key (a free account is enough, create one at [three.ws/dashboard/api](https://three.ws/dashboard/api)). Making or rigging a model on the hosted forge needs it (`forge_free`, `mesh_forge`, `forge_avatar`, `rig_mesh`); without it they answer `sign_in_required` |
 | `FORGE_FREE_API_BASE`           | `https://three.ws`                    | three.ws origin the free `forge_free` tool calls (`/api/forge`)                                                    |
 | `FORGE_FREE_TIMEOUT_MS`         | `180000`                              | `forge_free` poll budget before it returns a resumable `timeout`                                                   |
 | `FORGE_FREE_POLL_MS`            | `3000`                                | `forge_free` poll interval while a queued job runs                                                                 |
@@ -324,9 +326,39 @@ Source: [`mcp-server/`](https://github.com/nirholas/three.ws/tree/main/mcp-serve
 
 ## Requirements
 
-- Node.js **>= 20** (from `engines`).
+- Node.js **>= 22.23.1** (from `engines`).
 - A Solana USDC payout address in `MCP_SVM_PAYMENT_ADDRESS` (or `X402_PAY_TO_SOLANA` / `X402_PAY_TO`) to settle paid calls — see [Environment variables](#environment-variables). Tool registration (names/schemas) needs no env; only an actual paid invocation does.
 - A payment-aware MCP client (or `@x402/mcp`'s `wrapMCPClientWithPayment`) funding payments from a Solana keypair.
+
+## FAQ
+
+### How do I install the 3d-agent MCP server in Claude Code, Claude Desktop or Cursor?
+
+Run `claude mcp add 3d-agent -- npx -y @three-ws/mcp-server` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry with `"command": "npx"` and `"args": ["-y", "@three-ws/mcp-server"]`, as shown in the Quickstart and Cursor sections above. It needs Node.js 22.23.1 or newer, and `npx` downloads the package on first use, so there is no separate install step.
+
+### Is the three.ws MCP server free?
+
+Five tools are free: `forge_free`, `vanity_premium`, `crypto_news`, `crypto_news_digest` and `news_resolve`. `crypto_news_archive` search is free up to 60 searches per day per IP, then costs $0.001 USDC per search. Every other tool quotes a fixed price per call, from $0.0005 (`ens_sns_resolve`) to $0.45 (`forge_avatar`), paid in USDC on Solana mainnet through x402. There is no subscription, and a tool call that fails is cancelled rather than settled, so it does not bill the caller.
+
+### Do I need an API key or a wallet to use it?
+
+The free news tools and `vanity_premium` need neither. `forge_free` needs a free three.ws account: create an API key at [three.ws/dashboard/api](https://three.ws/dashboard/api) and start the server with `THREE_WS_API_KEY` set, otherwise it answers `sign_in_required`. The paid tools (`mesh_forge`, `forge_avatar` and `rig_mesh` also need that key) additionally need an x402-aware client that can pay in USDC from a Solana keypair, such as `@x402/mcp`'s `wrapMCPClientWithPayment` shown in the Programmatic client section.
+
+### How do I generate a 3D model for free from a text prompt?
+
+Call `forge_free` with a `prompt` and an optional `tier` of `draft` (the default, fastest), `standard` or `high`. All three tiers are free, and higher tiers only take longer. It returns a durable `glbUrl`, a three.ws viewer `preview` link, the tier and the backend that actually ran. It is text only, so use `mesh_forge` when you need an image as input.
+
+### What is the difference between forge_free, mesh_forge and forge_avatar?
+
+`forge_free` is the free text-to-3D tool and returns a static textured GLB. `mesh_forge` ($0.25) takes a text prompt or a reference image and runs a longer chain that rewrites the prompt before reconstructing the mesh. `forge_avatar` ($0.45) does text or images to a rigged, animation-ready avatar in one call, and rejects a clearly non-humanoid subject without charging. To animate an existing static GLB, pass its URL to `rig_mesh` ($0.20).
+
+### Who receives the USDC when a paid tool is called?
+
+The address in `MCP_SVM_PAYMENT_ADDRESS` (or `X402_PAY_TO_SOLANA` / `X402_PAY_TO`). If none of them is set, the server still starts and routes payments to the three.ws platform payout address. If you set an address that is not a valid base58 Solana address, the server refuses to start instead of silently using the default.
+
+### Can an agent overspend with agent_hire?
+
+`agent_hire` enforces limits before it takes any payment. By default a single hire above $1 is refused, spend across one connection is capped at $5, and a hire at or above $0.50 must carry `confirm: true`. You can change these with `MCP_AGENT_HIRE_MAX_PER_CALL_USD`, `MCP_AGENT_HIRE_MAX_PER_SESSION_USD` and `MCP_AGENT_HIRE_CONFIRM_THRESHOLD_USD`. `agent_hire` also needs `MCP_AGENT_TALK_TOKEN`; without it the delegation is rejected and the payment is cancelled.
 
 ## Related
 

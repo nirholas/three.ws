@@ -1,6 +1,6 @@
 # @three-ws/walk
 
-> A diverse, animated 3D avatar that **walks and talks over your web pages** — a corner companion plus a full‑page playground, with a built‑in avatar picker. Powered by [Three.js](https://threejs.org).
+`@three-ws/walk` is a JavaScript library for website owners that puts an animated 3D avatar on your pages: a corner companion that greets visitors, plus a full-page playground the visitor can walk or platform around in, with a built-in avatar picker. It is built on [Three.js](https://threejs.org) and runs in the browser.
 
 Drop a character onto any site. It idles in the corner, turns to follow the
 cursor, waves when the visitor navigates, and greets each page. Click it and it
@@ -232,7 +232,7 @@ managing the mount yourself.
 import {
   WALK_AVATARS, DEFAULT_AVATAR_ID, DEFAULT_SHARED_CLIPS,
   getAvatar, defaultAvatar, listCategories,
-  makeApiAvatarEntry, resolveAvatarUrl,
+  makeApiAvatarEntry, makeGuestAvatarEntry, resolveAvatarUrl, DEFAULT_EMOTES,
 } from '@three-ws/walk';
 ```
 
@@ -323,6 +323,36 @@ The companion honours these query params (via `bootstrap()`):
 - **Never a T‑pose** — a `shared`‑rig avatar whose GLB turns out not to be a
   retargetable humanoid (no skinned skeleton) falls back to its own baked clips,
   then to the default rig — it never freezes in a bind/T‑pose.
+
+## FAQ
+
+### How do I add a walking 3D avatar to my website?
+
+Run `npm install @three-ws/walk three`, then call `createWalkCompanion().bootstrap()` in your page script. The avatar appears in the corner, and the visitor can click it to open the full-page playground. Serve the avatar GLBs and the animation manifest from your own origin, or set `assetBase` and `manifestUrl` to the three.ws CDN as shown in the Install section.
+
+### Does it work with React, Vue or server-side rendering?
+
+It is plain JavaScript with no framework dependency. Importing the package is side-effect free (nothing touches the DOM until you call `enable()` or `bootstrap()`), so it is safe to import during server-side rendering. Call `enable()` or `bootstrap()` only in the browser, for example inside a client-side effect.
+
+### Can I use my own character instead of the built-in roster?
+
+Yes. Add an entry with `asset` pointing at your GLB and set `rig: 'shared'` for a humanoid with no walk animations, or `rig: 'embedded'` to play the clips baked into the file. You can also pass `makeGuestAvatarEntry(url)` to `setAvatar()` or `announce()` to load a GLB from a URL without adding it to the roster.
+
+### Why is my avatar frozen or stuck in a T-pose?
+
+A `shared` rig needs the shared animation manifest, so check that `manifestUrl` (default `/animations/manifest.json`) returns the manifest and that its clip files load. A `shared` avatar that turns out not to have a skinned humanoid skeleton falls back to its own baked clips and then to the default rig. An `embedded` avatar plays its first baked clip if none matches the state.
+
+### How do I keep the companion off certain pages?
+
+Pass `excludedRoutes` with the path prefixes where it should never mount. Your list replaces the defaults, which cover three.ws full-screen routes such as `/walk`, `/embed`, `/xr` and `/studio`, so include any of those you still want excluded. You can also force it on or off per visit with `?walk=1` and `?walk=0`.
+
+### Does it need an account, an API key or a server?
+
+No. It needs no key and calls no hosted API of its own. The `/api/avatars/<id>/glb` proxy is only requested for user-generated avatar ids, and `apiBase` sets which server it is read from. The package LICENSE is an all-rights-reserved notice, so read it before using the code in a product.
+
+### How can I show a notification through the avatar?
+
+Call `control.announce('Your message', { tone: 'alert', emote: 'wave' })`. The companion turns to the visitor, plays the gesture and shows the text in its speech bubble, then walks off again if it was not already on screen. It resolves to `false` when no avatar could be shown, for example without WebGL, so you can fall back to your own toast.
 
 ---
 

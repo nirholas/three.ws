@@ -25,7 +25,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM watsonx.ai — IBM Granite foundation models and anything else in your account — to MCP clients such as Claude Desktop, Claude Code, and Cursor. It talks **directly** to the watsonx.ai as-a-Service REST API with **your own IBM Cloud credentials**: it mints an IAM bearer token from your API key, caches it until just before expiry, and scopes every call to your project. No intermediary backend, no telemetry, no mock data.
+> `@three-ws/ibm-watsonx-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that exposes IBM watsonx.ai (IBM Granite foundation models and anything else in your account) to MCP clients such as Claude Desktop, Claude Code, and Cursor. It talks **directly** to the watsonx.ai as-a-Service REST API with **your own IBM Cloud credentials**: it mints an IAM bearer token from your API key, caches it until just before expiry, and scopes every call to your project. No intermediary backend, no telemetry, no mock data.
 
 > Community-built and not affiliated with IBM. Registry name: `io.github.nirholas/ibm-watsonx`.
 
@@ -130,7 +130,7 @@ Every tool is a read-only model-inference call — nothing in your environment o
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - An IBM Cloud account with watsonx.ai provisioned — [sign up](https://dataplatform.cloud.ibm.com/registration/stepone?context=wx) (free tier available).
 - An **IBM Cloud API key** — create one at <https://cloud.ibm.com/iam/apikeys>.
 - Your **watsonx.ai project id** — open the project → **Manage** → **General** → **Project ID** (or a deployment space id).
@@ -152,6 +152,29 @@ Every tool is a read-only model-inference call — nothing in your environment o
 | `WATSONX_IAM_URL`        | no                                  | `https://iam.cloud.ibm.com/identity/token` |
 
 Regional hosts: `us-south`, `eu-de`, `eu-gb`, `jp-tok`, `au-syd`, `ca-tor` — e.g. `https://eu-de.ml.cloud.ibm.com`.
+
+## FAQ
+
+### How do I use IBM Granite models in Claude Code or Cursor?
+Run `claude mcp add ibm-watsonx -e WATSONX_API_KEY=... -e WATSONX_PROJECT_ID=... -- npx -y @three-ws/ibm-watsonx-mcp`. For Claude Desktop or Cursor, add an `ibm-watsonx` entry to `mcpServers` with the same two variables under `env`. The client then lists six tools, from `watsonx_chat` to `watsonx_list_models`.
+
+### Do I need an IBM Cloud account?
+Yes. This server uses your own IBM Cloud API key (`WATSONX_API_KEY`) and a watsonx.ai project id (`WATSONX_PROJECT_ID`, or `WATSONX_SPACE_ID` for a deployment space). Calls go straight from your machine to your watsonx.ai region and are billed by IBM under your account's plan. If you want no IBM account, see `@three-ws/ibm-x402-mcp` below.
+
+### How is it different from `@three-ws/ibm-x402-mcp`?
+Both expose IBM Granite tools. This package calls watsonx.ai with your own IBM credentials, so IBM bills you. `@three-ws/ibm-x402-mcp` instead sells the Granite tools as pay-per-use x402 endpoints paid in USDC on Solana. There, whoever runs the server supplies the IBM credentials, and the callers need only USDC and no IBM account.
+
+### Which models does it use, and can I change them?
+The defaults are `ibm/granite-3-8b-instruct` for chat and generation, `ibm/granite-embedding-278m-multilingual` for embeddings and `ibm/granite-ttm-512-96-r2` for forecasting. Override them with `WATSONX_MODEL_ID`, `WATSONX_EMBED_MODEL_ID` and `WATSONX_FORECAST_MODEL`, or pass `model` on a call. `watsonx_list_models` shows what your account and region can reach.
+
+### How do I use a region other than us-south?
+Set `WATSONX_URL` to your regional host, for example `https://eu-de.ml.cloud.ibm.com`. The regions listed in this README are `us-south`, `eu-de`, `eu-gb`, `jp-tok`, `au-syd` and `ca-tor`. Your project must exist in the region you point at.
+
+### Can it fine-tune models or change anything in my IBM account?
+No. All six tools are read-only inference or discovery calls: chat, generate, embed, tokenize, forecast and list models. Nothing in your IBM account is modified.
+
+### What does "IAM authentication failed" mean?
+The IAM token exchange at `iam.cloud.ibm.com` was rejected, usually because `WATSONX_API_KEY` is wrong, revoked or from a different IBM Cloud account. Create a fresh key at cloud.ibm.com/iam/apikeys and set it again. The server also refuses to start if neither `WATSONX_PROJECT_ID` nor `WATSONX_SPACE_ID` is set.
 
 ## Related
 

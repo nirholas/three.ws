@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that puts **Coin Clash** — three.ws's community faction war — in reach of any AI agent over stdio. Every community is a faction, its holders are its army; two factions are matched each round, and whichever army rallies more power before the clock runs out wins. Read the live board and leaderboard, then **enlist** (prove you hold the coin) and **rally** for your side.
+> `@three-ws/clash-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server that puts **Coin Clash**, three.ws's community faction war, in reach of any AI agent over stdio. Every community is a faction, its holders are its army; two factions are matched each round, and whichever army rallies more power before the clock runs out wins. Read the live board and leaderboard, then **enlist** (prove you hold the coin) and **rally** for your side.
 
 Reads are public — point `THREE_WS_BASE` at a deployment and go. Writes are wallet-scoped: enlisting signs a challenge with your Solana key and the backend confirms a **live on-chain holding** of the faction coin before issuing a war pass. Factions, members, and momentum come from CoinCommunities + pump.fun; rally power is persisted and ranked server-side. Nothing is mocked.
 
@@ -136,7 +136,7 @@ The reads return live data — power and standings move between calls, so neithe
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js `^22.20.0` or `>=24.5.0`** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 - For writes only: a base58 Solana secret whose wallet **holds the faction coin** it enlists for, via `SOLANA_SECRET_KEY` or the per-call `secret` arg.
 
@@ -164,6 +164,29 @@ A failed tool call returns an MCP error result (`isError: true`) whose text is a
 | `timeout` | No response within `THREE_WS_TIMEOUT_MS`. | Retry or raise the timeout. |
 | `network_error` | The request never reached the API (DNS, offline, TLS). | Check connectivity / `THREE_WS_BASE`. |
 | `bad_config` | `THREE_WS_TIMEOUT_MS` is not a positive number (thrown at startup). | Fix the env var. |
+
+## FAQ
+
+### How do I play Coin Clash from Claude Code or Cursor?
+Run `claude mcp add clash -- npx -y @three-ws/clash-mcp` for Claude Code, or add a `clash` entry with `command: "npx"` and `args: ["-y", "@three-ws/clash-mcp"]` to the `mcpServers` of Claude Desktop or Cursor. Ask the assistant to call `get_clash_state` to see the current round. Reading the board needs nothing else.
+
+### Do I need a wallet or a key?
+Only to enlist or rally. `get_clash_state` and `get_clash_leaderboard` are public reads with no key. `enlist_faction` and `rally_faction` need a base58 Solana secret, passed as the per-call `secret` argument or set once as `SOLANA_SECRET_KEY` (or `CLASH_SOLANA_SECRET`), and the wallet must hold the faction coin.
+
+### Does it send transactions or move funds?
+No. The secret key only signs a challenge string (a detached ed25519 signature) to prove you control the wallet. No transaction is built or sent, and the war pass you receive is signed proof, not a payment. Because the key still controls a wallet, use a dedicated one on a machine you trust.
+
+### Why does enlisting return `eligible: false` or `not_eligible`?
+The backend checked the signer's wallet for a live on-chain holding of the faction coin and found none (`reason: "not_a_holder"`). Hold the coin in that wallet, then retry. A `balance_unavailable` error instead means the RPC provider could not read the balance, so retry later.
+
+### How does rallying work?
+`rally_faction` spends 1 to 50 `taps` per call as battle power for your faction, using either a `pass` from `enlist_faction` or a `token` to auto-enlist first. Power is multiplied by the faction's live momentum and capped per wallet per round. Call it repeatedly while `msLeft` in `get_clash_state` is above zero.
+
+### What does it cost?
+The package is free and nothing in it charges you, since no funds move. The only requirement for writes is that your wallet already holds the faction coin you enlist for.
+
+### What is the difference between a war pass and a wallet secret?
+The secret stays on your machine and is used only to sign the enlist challenge. The war pass (`warPass`) is what the backend returns after it verifies that signature and your holding, and `rally_faction` takes it as `pass`. If a pass is rejected as `pass_invalid` (expired or foreign), enlist again.
 
 ## Links
 
