@@ -1,0 +1,148 @@
+{
+  "recordedAt": "2026-12-10T07:08:45.815Z",
+  "source": "Recorded from production three.ws on 2026-12-10 (trimmed from integrations/zapier/test/fixtures/live-run.json)",
+  "me": {
+    "data": {
+      "userId": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+      "auth": {
+        "source": "apikey",
+        "scopes": [
+          "read",
+          "avatars:read",
+          "memory:read",
+          "agents:read",
+          "wallet:read",
+          "generate",
+          "avatars:write",
+          "agents:write",
+          "memory:write"
+        ],
+        "apiKeyId": null,
+        "clientId": null
+      },
+      "freeTier": {
+        "limit": 100,
+        "used": 2,
+        "remaining": 98,
+        "period": "utc_day",
+        "resetsAt": "2026-12-11T00:00:00.000Z",
+        "models": [
+          "llama-3.3-70b",
+          "deepseek-v4-flash",
+          "mistral-small",
+          "qwen3.8-27b"
+        ]
+      }
+    },
+    "meta": {
+      "requestId": "dca281af-0368-41e0-aa5d-8585b9f87cea",
+      "timestamp": "2026-12-10T07:07:32.030Z"
+    }
+  },
+  "submit": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "creation_id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+    "status": "queued",
+    "mode": "text_to_3d",
+    "path": "image",
+    "tier": "draft",
+    "backend": "trellis_selfhost",
+    "prompt": "a small marble chair with red accents",
+    "directed_prompt": null,
+    "direction": {
+      "status": "skipped",
+      "reason": "chain_failed",
+      "ms": 8003
+    },
+    "preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+    "reference_image_urls": [
+      "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg"
+    ],
+    "views_requested": 1,
+    "views_used": 1,
+    "multiview": false,
+    "text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+    "cold_start": false,
+    "eta_seconds": 36,
+    "estimated_credits": null
+  },
+  "submitBody": {
+    "prompt": "a small marble chair with red accents",
+    "tier": "draft",
+    "path": "image",
+    "aspect_ratio": "1:1"
+  },
+  "running": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "status": "running",
+    "views_requested": 1,
+    "views_used": 1,
+    "multiview": false,
+    "backend": "trellis_selfhost",
+    "tier": "draft",
+    "path": "image",
+    "engine_version": null,
+    "preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+    "elapsed_seconds": 3,
+    "eta_seconds": 36,
+    "eta_remaining_seconds": 33
+  },
+  "done": {
+    "job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+    "creation_id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+    "status": "done",
+    "glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+    "durable": true,
+    "preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg"
+  },
+  "mine": {
+    "models": [
+      {
+        "id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+        "title": "A small marble chair with red accents",
+        "renamed": false,
+        "prompt": "a small marble chair with red accents",
+        "previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.web.glb",
+        "category": "item",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+        "createdAt": "2026-12-10T07:07:56.200Z"
+      },
+      {
+        "id": "e34f5c54-e9b3-4f57-bddf-ec08382de371",
+        "title": "A small wooden chair",
+        "renamed": false,
+        "prompt": "a small wooden chair",
+        "previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.web.glb",
+        "category": "item",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/e34f5c54-e9b3-4f57-bddf-ec08382de371",
+        "createdAt": "2026-12-10T06:59:45.874Z"
+      },
+      {
+        "id": "c6a4f43e-1049-4bee-86fc-4bba9f0b4b91",
+        "title": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and...",
+        "renamed": false,
+        "prompt": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and straps. Distinct geometric parts joined by sharp facets. Flat-shaded materials: matte brown wood, stylized gold trim, dark iron hardware. Coherent stylized voxel art style. Simple blocky design, low polygon count, crisp edges. Isolated on plain neutral background, centered, one camera angle, even studio lighting, no text, no watermark.",
+        "previewImageUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.jpg",
+        "glbUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.glb",
+        "webGlbUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.web.glb",
+        "category": "scene",
+        "visibility": "unlisted",
+        "exportable": true,
+        "modelUrl": "https://three.ws/m/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91",
+        "createdAt": "2026-12-08T07:42:37.322Z"
+      }
+    ]
+  },
+  "invalidJob": {
+    "error": "invalid_job",
+    "message": "Malformed job id."
+  }
+}
