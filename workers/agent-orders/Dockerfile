@@ -34,6 +34,7 @@ COPY public/risk-ack.js ./public/risk-ack.js
 COPY data/plans.json ./data/plans.json
 COPY data/mcp-catalog.json ./data/mcp-catalog.json
 COPY data/microsoft-marketplace.json ./data/microsoft-marketplace.json
+COPY data/google-cloud-marketplace.json ./data/google-cloud-marketplace.json
 COPY data/ofac-crypto-addresses.json ./data/ofac-crypto-addresses.json
 COPY community-skills/tools/registry.mjs ./community-skills/tools/registry.mjs
 COPY packages/avatar-agent-mcp/src/lib/jito-tip-accounts.js ./packages/avatar-agent-mcp/src/lib/jito-tip-accounts.js
