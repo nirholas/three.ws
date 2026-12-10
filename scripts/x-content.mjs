@@ -61,6 +61,7 @@ import { draftBacklog, itemsByLanding } from '../api/_lib/x-content/backlog.js';
 import { blogBacklog, blogPostMeta, changelogBacklog, recutCandidates } from '../api/_lib/x-content/mining.js';
 import { AUDIENCES } from '../api/_lib/x-content/voice.js';
 import { placeHead, rebuildHead } from './lib/x-heads.mjs';
+import { signAsOperatorOffCloudRun } from './lib/operator-gcp-token.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DAY = 24 * 60 * 60_000;
@@ -983,6 +984,11 @@ async function approve() {
 	writeFileSync(resolve(root, QUEUE_PATH), `${JSON.stringify(queue, null, '\t')}\n`);
 	if (blocked) process.exit(1);
 }
+
+// The AI editor runs on Vertex first. Off Cloud Run this machine's metadata
+// token lacks the cloud-platform scope, so these commands sign as the operator.
+const MODEL_COMMANDS = new Set(['review', 'advance']);
+if (MODEL_COMMANDS.has(command)) signAsOperatorOffCloudRun();
 
 const commands = { check, plan, backlog, run, review, approve, ask, scout, prove, adopt, advance, remix, pause, import: importSource, 'prepare-video': prepareVideo };
 if (!commands[command]) fail(`Unknown command ${command}. Commands: ${Object.keys(commands).join(', ')}`);

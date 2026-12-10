@@ -1,10 +1,10 @@
 {
 	"id": "e2b-startups-hype",
 	"contentHash": "962cdc57110d7cbac52a14b7e16c33447cd320c79afba343d186f9e3109d29ec",
-	"reviewedAt": "2026-12-10T23:29:04.226Z",
+	"reviewedAt": "2026-12-10T23:32:51.723Z",
 	"passed": false,
 	"blockers": [
-		"the AI editor did not run: no model was reachable: Vertex 403: {; \"error\": {; \"code\": 403,; \"message\": \"Request had insufficient authentication scopes.\",; \"status\": \"PERMISSION_DENIED\",; \"details\": [; {; \"@type\": \"type.googleapis.com/goog"
+		"the AI editor did not run: no model was reachable: Vertex 403: {; \"error\": {; \"code\": 403,; \"message\": \"This API method requires billing to be enabled. Please enable billing on project #aerial-vehicle-466722-p5 by visiting https://console.developers.google"
 	],
 	"texts": [
 		"We're now part of @e2b for Startups.\n\n$20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up.\n\nThis is a big one for us. Here is why.",
@@ -297,5 +297,5 @@
 		]
 	},
 	"editor": null,
-	"editorError": "no model was reachable:\n  Vertex 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"Request had insufficient authentication scopes.\",\n    \"status\": \"PERMISSION_DENIED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/goog"
+	"editorError": "no model was reachable:\n  Vertex 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"This API method requires billing to be enabled. Please enable billing on project #aerial-vehicle-466722-p5 by visiting https://console.developers.google"
 }

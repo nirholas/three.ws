@@ -57,3 +57,31 @@ export function useGcloudOperatorToken() {
 		return { token, expiresInSeconds: await accessTokenLifetime(token) };
 	});
 }
+
+/**
+ * Why Google Cloud calls should keep the platform identity in `env`, or null
+ * when they should sign as the operator: on Cloud Run the metadata identity is
+ * the service account, and a configured key is used before any metadata token.
+ */
+export function operatorSigningReason(env = process.env) {
+	if (env.K_SERVICE) return 'on Cloud Run, the service account signs';
+	const key = String(env.GCP_SERVICE_ACCOUNT_JSON || '').trim();
+	if (key && key !== '""') return 'a service-account key is configured';
+	return null;
+}
+
+/**
+ * For CLIs whose Google Cloud calls are optional (a model chain with other
+ * rungs): sign as the operator off Cloud Run, and when gcloud has no login,
+ * say so once and let the caller fall through instead of failing the run.
+ */
+export function signAsOperatorOffCloudRun(env = process.env, { register = useGcloudOperatorToken, warn = console.warn } = {}) {
+	if (operatorSigningReason(env)) return false;
+	try {
+		register();
+		return true;
+	} catch (err) {
+		warn(`[gcp] Vertex calls keep this machine's identity: ${err?.message || err}`);
+		return false;
+	}
+}
