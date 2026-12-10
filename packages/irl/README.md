@@ -69,7 +69,7 @@ endpoints, exposed as plain functions.
 npm install @three-ws/irl
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch` and,
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` and the browser (uses `fetch` and,
 in the browser, the Geolocation API). To render what you discover, add
 [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar).
 
@@ -120,6 +120,15 @@ await interact({ pinId: agent.id, type: 'tap', message: 'Found you in Madison Sq
 ```
 
 ## API
+
+Public exports: `checkIn`, `nearby`, `placePin`, `myPins`, `interact`, `removePin`,
+`purgePins`, `configure`, the drop functions (`nearbyDrops`, `getDrop`, `myDrops`,
+`createDrop`, `fundDrop`, `claimDrop`, `cancelDrop`), the World Line functions
+(`nearbyWorldLines`, `browseWorldLines`, `getWorldLine`, `createWorldLine`,
+`myWorldLines`, `myCollectibles`, `challengeWorldLine`, `completeWorldLine`,
+`verifyProof`), `createIrl({ baseUrl, fetch, apiKey, deviceToken, headers })` for a
+client with its own settings, `encodeGeohash(lat, lng, precision?)`, `ThreeWsError`,
+`PaymentRequiredError` and `DEFAULT_BASE_URL`.
 
 ### `checkIn(input?) → Promise<Presence>`
 
@@ -471,6 +480,55 @@ await placePin({ lat: 51.5079, lng: -0.0877, avatarName: 'Guide' });
 const mine = await myPins();
 await purgePins(); // wipe every pin from this device
 ```
+
+## FAQ
+
+### Can I use `@three-ws/irl` in Node, or only in a browser?
+
+Both. In a browser, `checkIn()` with no argument reads the Geolocation API. In Node there
+is no Geolocation API, so call `checkIn({ lat, lng })` with a fix from your own source;
+calling it with no argument outside a browser rejects with `code: 'no_geolocation'`.
+
+### Do I need an account or an API key?
+
+No for reading and for pins. `checkIn()`, `nearby()`, `placePin()` and `interact()` work
+anonymously, and you manage your pins with a device token (`configure({ deviceToken })`).
+Anonymous pins expire after 7 days, while signed-in owners get permanent pins.
+`createWorldLine()` needs a signed-in session, which you pass as `apiKey` to `createIrl`.
+
+### Why do I get `fix_required`?
+
+The presence token is missing, expired, forged or out of area. A token lives for 180
+seconds and only authorizes reads within 250 m of the spot it was minted at, so call
+`checkIn()` again after it lapses or after you walk away. Treat it as a "getting your
+location" state in your UI, not as a failure.
+
+### How far can a read reach?
+
+The nearby pin feed is clamped server-side to 10 to 60 m (default 40 m) and returns at
+most 50 pins. Nearby drops allow 10 to 80 m. Nearby World Lines default to 250 m and
+accept up to 600 m. There is no call to list pins for an arbitrary coordinate.
+
+### Does a presence token prove the device is really at that spot?
+
+No. The server mints the token from the latitude and longitude the client reports in
+`checkIn()`, so it limits what a caller can read to the area it claimed, but it does not
+independently verify the device's position. A Money Drop claim and a World Line
+completion both re-check the presence token and the distance to the spot on the server.
+
+### How does a Money Drop get claimed, and in what asset?
+
+A drop holds SOL, USDC or $THREE in a per-drop escrow wallet. `claimDrop()` needs a fresh
+presence, a valid Solana `wallet` address to receive the funds, and an `answer` if the drop
+is a quiz bounty. Self-funded drops are created and then funded by your own transfer to the
+returned escrow address, confirmed with `fundDrop()`, and unclaimed funds refund the
+creator on expiry.
+
+### How do I check a World Line proof?
+
+Call `verifyProof(proofId)`. It asks the public verify endpoint to re-run the agent's
+ed25519 signature check, and the signed message holds only the quest id, a coarse cell,
+the nonce and a salted hash of the completer, never a precise coordinate.
 
 ## Related
 

@@ -23,7 +23,9 @@
 
 ---
 
-> `@three-ws/guardian` is the official client for the three.ws **Trust Layer** —
+> `@three-ws/guardian` is a zero-dependency JavaScript SDK for developers of AI agents
+> that moderates text, scores jailbreak and other risks, and caps autonomous spend.
+> It is the official client for the three.ws **Trust Layer**,
 > the safety pipeline that lets an agent be governed before it speaks or spends.
 > It wraps the public `/api/guardian/assess` endpoint: IBM
 > [Granite Guardian](https://www.ibm.com/granite) on watsonx.ai scores a message
@@ -68,7 +70,7 @@ same Trust Layer, exposed as plain functions instead of MCP tools.
 npm install @three-ws/guardian
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` (the package's `engines` range) and in the browser (uses `fetch`).
 
 ## Quick start
 
@@ -131,7 +133,10 @@ taxonomy. `input` is a prompt string **or** an array of `{ role, content }` turn
 | `risks` | `RiskName[]` | showcase panel | Which risks to score. Omit for the default panel (`harm`, `jailbreak`, `violence`, `social_bias`, `profanity`, `sexual_content`, `unethical_behavior`). |
 | `prev` | `string` | — | A prior `record.hash` (64-hex) to chain this verdict onto. |
 | `signal` | `AbortSignal` | — | Cancel an in-flight assessment. |
-| `endpoint` | `string` | `https://three.ws` | Override the API origin. |
+
+To call a different API origin, build a client with `createGuardian({ baseUrl })` or set the
+`THREE_WS_BASE_URL` environment variable (default `https://three.ws`). Per-call options are
+only `risks`, `prev` and `signal`.
 
 **Returns** `GuardianResult`
 
@@ -294,6 +299,54 @@ for (const turn of conversation) {
   log.push(v.record);
 }
 ```
+
+## FAQ
+
+### Do I need an API key or an account to use `@three-ws/guardian`?
+
+No. The hosted `POST /api/guardian/assess` endpoint is auth-free, so `check()`, `govern()`
+and `moderate()` work with no key. It limits each IP to 30 requests per minute (HTTP 429,
+`rate_limited`). `createGuardian({ apiKey })` only adds a bearer `Authorization` header if
+you route through your own gateway.
+
+### What is the spend cap that `govern()` enforces?
+
+`govern()` blocks any action whose `usd` is above a server-side ceiling, regardless of what
+the model says. The hosted default is $25, and a self-hosted deploy sets it with
+`GUARDIAN_SEND_CAP_USD`. The result carries `cap` and `capExceeded`, and the only supported
+`action.type` is `sendSol`.
+
+### What is the difference between `check()`, `moderate()` and `govern()`?
+
+`check()` scores a message against the default seven-risk panel (including jailbreak and
+unethical behavior) and returns `allow`, `review` or `block`. `moderate()` scores only the
+content risks (`harm`, `violence`, `sexual_content`, `profanity`) and never throws on a
+service failure. `govern()` scores the agentic input risks and also applies the dollar cap.
+
+### What happens if the Guardian service is down or not configured?
+
+`moderate()` fails open: it resolves `{ checked: false, flagged: false, error }` so your
+turn continues. `check()` and `govern()` reject with a `ThreeWsError`, for example
+`guardian_unconfigured` (503) or `guardian_failed` (502), and there is no mock verdict.
+Catch the error and show an honest "governance unavailable" state.
+
+### Is the text I send stored?
+
+The audit record commits to a SHA-256 digest of the input, not the text itself, and its
+`hash` chains to the previous record through `prev`. You can store the records yourself
+and re-derive the hashes offline to prove none was altered.
+
+### How long can the input be?
+
+Up to 4000 characters per message and up to 20 turns per conversation. The client checks
+this before any network call and rejects with `code: 'invalid_input'`, so an oversized or
+empty prompt never reaches the endpoint.
+
+### Does it run in the browser?
+
+Yes. The package has no dependencies and only uses `fetch`, and the endpoint answers CORS
+requests. Pass your own `fetch` to `createGuardian({ fetch })` if you need a payment-aware
+or proxied one.
 
 ## Related
 

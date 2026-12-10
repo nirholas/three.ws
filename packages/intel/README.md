@@ -63,7 +63,7 @@ tools, exposed as plain functions instead of MCP calls.
 npm install @three-ws/intel
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`). To
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` and the browser (uses `fetch`). To
 auto-pay the paid lanes (aixbt + snapshot), add
 [`@three-ws/x402-fetch`](https://www.npmjs.com/package/@three-ws/x402-fetch).
 
@@ -142,6 +142,16 @@ combined stream with the three.ws deterministic lexicon. Wraps
 A `Score` is `{ score, posPct, negPct, neuPct, count, examples }` — `score` runs
 `-1 … 1`, the `*Pct` fields sum to 100, and `examples` carries `{ pos, neg }`
 representative lines.
+
+The hosted endpoint reads more than one public source, so the raw response also carries
+a score for each extra source in `raw.breakdown` and a status and count per source in
+`raw.sources` (each status is `ok`, `stale` or `unavailable`). `limit` applies per
+source, and the SDK returns the full response on `raw`. A source that is down (for
+example the community feed, which can refuse server-side callers) reports `unavailable`
+and the score rests on the sources that answered plus your `extraTexts`. If every live
+source is down and you passed no `extraTexts`, the endpoint answers 502
+`upstream_unavailable` and the call rejects with a `ThreeWsError` instead of returning a
+made-up neutral score.
 
 ### `intel(query?) → Promise<IntelFeed>`
 
@@ -257,6 +267,14 @@ is public and key-free. Pair with
 [`@three-ws/x402-fetch`](https://www.npmjs.com/package/@three-ws/x402-fetch) to
 automate the 402 settlement on the paid calls.
 
+Which calls ask for payment depends on the route the SDK uses. `snapshot()` posts a
+JSON-RPC `tools/call` to `/api/mcp`, which answers with an x402 challenge until a payment
+is attached. `intel()` and `projects()` call plain REST routes that the server code
+serves as public, cached, read-only reads with per-IP and global rate limits and no
+payment gate, so the per-call prices above are the prices of the MCP tools of the same
+names. Either way, a payment challenge surfaces as `PaymentRequiredError` with the
+challenge in `accepts`, so you can pay it with any x402 client.
+
 ## Errors & edge cases
 
 Every state is designed — a missing key or an unreachable provider returns a
@@ -322,6 +340,57 @@ for (const item of feed.intel) {
   if (item.official_source) console.log(`[${item.ticker}] ${item.description}`);
 }
 ```
+
+## FAQ
+
+### Do I need an API key or a wallet to use `@three-ws/intel`?
+
+Not for `sentiment()`. It posts to a public endpoint and needs no key and no wallet. The
+SDK never holds a provider key: any upstream keys stay on the three.ws server. Only
+`snapshot()` needs a payment (a USDC x402 payment of $0.005), which you attach by passing
+a payment-aware `fetch` to `createIntel({ fetch })`.
+
+### Which tokens and chains does it support?
+
+`sentiment()` and `snapshot()` take a Solana mint address (base58, 32 to 44 characters) and
+reject anything else before any network call, with `invalid_input` or `invalid_mint`.
+`intel()` and `projects()` are not tied to one mint: they return feeds you can narrow with
+a `chain` filter such as `solana`.
+
+### How is the sentiment score calculated, and is it an AI model?
+
+It is not a model. The server scores post text with a fixed, in-repo lexicon (positive and
+negative term matches), so the same posts always produce the same score. `overall.score`
+runs from -1 to 1, and `posPct`, `negPct` and `neuPct` add up to 100.
+
+### Why is `overall.count` 0, or why does a `breakdown` entry hold an error?
+
+A quiet token with sources up legitimately returns `count: 0`, because an empty feed is
+data. If one source failed, its entry becomes `{ error, count: 0 }` and the score is built
+from the sources that answered, plus anything you pass in `extraTexts`. Only when every
+source fails and you supplied no extra text does the call reject, with
+`upstream_unavailable`.
+
+### What does `snapshot()` return when a data provider is unreachable?
+
+The call still resolves. The field backed by that provider is `null`, and `sources` lists
+the upstream URL each filled field came from, so a partial answer is never padded with
+made-up numbers. Price has two independent backers, so `priceUsd` is the field least
+likely to be `null`.
+
+### What do I do about a `payment_required` error?
+
+Catch `PaymentRequiredError` and read `error.accepts`, which holds the x402 challenge
+(asset, amount, network and recipient). Either pay it with an x402 client and retry, or
+build the SDK client with a payment-aware `fetch` so the retry happens automatically.
+The SDK treats both an HTTP 402 and a 401 that carries an x402 challenge body as the same
+error.
+
+### What is the difference between this package and the MCP server?
+
+This package is the SDK twin: the same sentiment, narrative, momentum and snapshot reads
+as plain async functions with a normalized result shape, for code that does not speak
+MCP. The MCP tools are what an MCP client such as an agent host calls and pays for.
 
 ## Related
 

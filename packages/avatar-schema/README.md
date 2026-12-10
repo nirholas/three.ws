@@ -23,8 +23,9 @@
 
 ---
 
-> `@three-ws/avatar-schema` is the canonical, hash-anchored format any cross-chain
-> client can use to resolve and verify a three.ws avatar. It's a tiny,
+> `@three-ws/avatar-schema` is a JavaScript library that ships the JSON Schema and an
+> Ajv validator for three.ws avatar manifests, the canonical, hash-anchored format any
+> cross-chain client can use to resolve and verify a three.ws avatar. It's a tiny,
 > dependency-light spec package — bundled JSON Schema (`avatar.v1.json`) plus an
 > Ajv-backed validator — so any third-party viewer, indexer, or marketplace can
 > integrate with three.ws avatars without pulling in the full runtime.
@@ -123,7 +124,7 @@ of this package. Old versions remain valid forever.
 
 ## Requirements
 
-- Node `>=18`.
+- Node `^22.20.0 || >=24.5.0`.
 - Bundled dependencies: `ajv`, `ajv-formats` (no peer deps).
 - Run the test suite with `npm test` (Node's built-in `node:test`, no extra runner).
 
@@ -131,6 +132,53 @@ of this package. Old versions remain valid forever.
 
 - [`@three-ws/avatar-cli`](https://www.npmjs.com/package/@three-ws/avatar-cli) — scaffold, validate, hash, and preview manifests in this format from your shell or CI.
 - [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar) — the runtime SDK that renders avatars resolved from these manifests.
+
+## FAQ
+
+### Does `validate()` check the mesh `sha256` or the `signature`?
+
+No. It checks structure only: required fields, allowed enum values, and that each
+`sha256` is 64 lowercase hex characters and each `signature.value` is `0x`-prefixed hex.
+It never downloads a mesh and never verifies a signature, so a client must hash the
+fetched bytes and compare them with `mesh.sha256` itself.
+
+### Why does my manifest fail with "must NOT have additional properties"?
+
+The schema sets `additionalProperties: false` on the manifest and on every nested object
+(`mesh`, `owner`, `creator`, `signature` and each accessory), so any field not listed in
+the fields table is rejected. Put custom attributes under `traits`, which allows up to 32
+string, number or boolean values.
+
+### Can I validate manifests from Python, Go or another language?
+
+Yes. The package exports the plain JSON Schema (draft 2020-12) at
+`@three-ws/avatar-schema/schema`, and the same file is served at
+`https://three.ws/schema/avatar.v1.json`. Load it into any validator that supports
+draft 2020-12 and the `uri-reference` and `date-time` formats.
+
+### Does the package make network requests?
+
+No. The schema is read from disk and compiled with Ajv when the module loads. The
+`$id` URL is only an identifier, not something the validator fetches.
+
+### Which chains can an avatar be bound to?
+
+Any chain with a CAIP-2 id. `owner.chain` only has to match the CAIP-2 pattern in the
+schema (for example `eip155:1` or `solana:mainnet-beta`), and `owner.address` is a free
+string of 1 to 128 characters, so the schema does not check the address format for a
+given chain. The manifest `id` is either a CAIP-10 account id or a lowercase name with one
+of the suffixes in the fields table.
+
+### Does it include TypeScript types?
+
+Yes. `src/index.d.ts` is wired up as the package `types`, with `AvatarManifestV1`,
+`MeshRef`, `AccessoryRef`, `ChainAccount`, `Signature` and `ValidationResult`, and
+`assertValid` is typed as an assertion that narrows to `AvatarManifestV1`.
+
+### Is there a command-line tool for this?
+
+Yes, `@three-ws/avatar-cli` (binary `three-ws-avatar`) builds a manifest from a mesh file,
+validates it with this package, hashes files and prints embed snippets.
 
 ## Links
 

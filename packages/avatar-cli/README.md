@@ -23,8 +23,9 @@
 
 ---
 
-> `@three-ws/avatar-cli` brings the three.ws on-chain avatar workflow to your shell
-> and CI. It scaffolds spec-compliant manifests from a wallet and a mesh file,
+> `@three-ws/avatar-cli` is a Node.js command-line tool for developers and CI
+> pipelines that creates, checks and previews three.ws on-chain avatar manifests.
+> It scaffolds spec-compliant manifests from a wallet and a mesh file,
 > validates existing manifests, computes content-addressing hashes, and prints
 > embeddable preview snippets. Every command runs offline against
 > [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema)
@@ -82,7 +83,7 @@ three-ws-avatar preview manifest.json
 
 ```bash
 three-ws-avatar init \
-  --owner <caip10|0xaddr> \
+  --owner <caip10|0xaddr|solana-address> \
   --name <string> \
   --mesh <path> \
   [--skeleton avaturn|mixamo|rpm|vrm-humanoid|custom] \
@@ -94,6 +95,7 @@ three-ws-avatar init \
 | Flag | Required | Notes |
 |---|---|---|
 | `--owner` | yes | Full CAIP-10 (`eip155:1:0x…`) or a shorthand `0x…` address (assumed `eip155:1`). |
+| `--owner` (Solana) | yes | A bare Solana address (base58, 32 to 44 characters) is accepted too and is stored as chain `solana:mainnet-beta`. |
 | `--name` | yes | Avatar display name. |
 | `--mesh` | yes | Path to a `.glb` / `.gltf` / `.vrm` file. SHA-256, byte size, and `format` are computed/inferred automatically. |
 | `--skeleton` | no | One of `avaturn` (default) / `mixamo` / `rpm` / `vrm-humanoid` / `custom`. |
@@ -161,13 +163,59 @@ three-ws-avatar validate manifest.json
 
 ## Requirements
 
-- Node `>=18`.
+- Node `^22.20.0 || >=24.5.0`.
 - Bundled dependency: [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema) (used to validate every scaffolded and checked manifest).
 
 ## Related packages
 
 - [`@three-ws/avatar-schema`](https://www.npmjs.com/package/@three-ws/avatar-schema) — the manifest format this CLI scaffolds and validates.
 - [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar) is the runtime SDK behind the `<agent-3d>` element the `preview` snippets embed.
+
+## FAQ
+
+### Does `three-ws-avatar` need an account, an API key or network access?
+
+No. All four commands (`init`, `validate`, `hash`, `preview`) read local files and run
+offline against `@three-ws/avatar-schema`. Nothing is uploaded and no service is called, so
+it is safe to run in a locked-down CI job.
+
+### Does `validate` check that the mesh file matches the `sha256` in the manifest?
+
+No. `validate` checks the manifest's structure against the JSON Schema (field names,
+the 64-character lowercase hex shape of `mesh.sha256`, allowed skeletons and so on). It
+never opens the mesh. To prove the bytes match, run `three-ws-avatar hash <mesh>` and
+compare the result with `mesh.sha256`, as in the CI usage section above.
+
+### Can I use a Solana wallet as the avatar owner?
+
+Yes. Pass a bare Solana address to `--owner` and `init` writes `owner.chain` as
+`solana:mainnet-beta`, with the default id `solana:mainnet-beta:<address>`. You can also
+pass a full CAIP-10 string such as `solana:mainnet-beta:<address>` explicitly.
+
+### Does `init` upload my mesh or sign the manifest?
+
+Neither. `init` hashes the mesh, records its size and format, and writes a manifest with
+`mesh.uri` set to the local `file://` path. Host the file yourself and pass
+`--mesh-uri https://…` (or an `ipfs://` URI). The manifest it writes has no `signature`
+field.
+
+### Why does `preview` warn that `mesh.uri` is a local path?
+
+The manifest was scaffolded without `--mesh-uri`, so `mesh.uri` is a `file://` path that no
+browser can load. Re-run `init` with `--mesh-uri <public url>` or edit `mesh.uri`, then run
+`preview` again.
+
+### Which mesh formats and skeletons are supported?
+
+`init` accepts `.glb`, `.gltf` and `.vrm` files and exits with an error for any other
+extension. The skeleton is one of `avaturn` (default), `mixamo`, `rpm`, `vrm-humanoid` or
+`custom`, the same list the schema enforces.
+
+### How is this different from `@three-ws/avatar-schema`?
+
+`@three-ws/avatar-schema` is the library: the JSON Schema plus `validate()` and
+`assertValid()` for use in your own code. `@three-ws/avatar-cli` is the shell tool built on
+it, which adds scaffolding from a mesh file, file hashing and embed snippets.
 
 ## Links
 

@@ -59,7 +59,7 @@ the tab closes. This package is that half, done once:
 npm install @three-ws/mocap
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`). To
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` and the browser (uses `fetch`). To
 *record* a clip in the browser, use the three.ws mocap runtime; to *render* the
 avatar you replay it on, add
 [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar).
@@ -122,6 +122,12 @@ const cookieClient = createMocap({
   },
 });
 ```
+
+Public exports: `saveClip`, `getClip`, `listClips`, `updateClip`, `deleteClip`,
+`createMocap({ baseUrl, fetch, apiKey, token, headers })` for a client with its own
+settings, `supportedFormats` (the four format strings below), `formatKind(format)`
+(maps a format string to `face`, `pose`, `hand` or `vmc`, or `null`), `ThreeWsError`,
+`PaymentRequiredError` and `DEFAULT_BASE_URL`.
 
 ### `saveClip(recording, meta, auth) → Promise<Clip>`
 
@@ -320,6 +326,54 @@ do {
   cursor = page.nextCursor;
 } while (cursor);
 ```
+
+## FAQ
+
+### Does `@three-ws/mocap` record motion from a webcam?
+
+No. Recording runs in the browser with the three.ws mocap runtime, which produces the
+recording object. This package is the storage client: `saveClip()` persists that recording,
+and `getClip()` hands it back for replay. It makes no attempt to open a camera.
+
+### Do I need an account to use it?
+
+Only to write. `saveClip()`, `updateClip()` and `deleteClip()` need a bearer token (pass
+`{ token }` or `createMocap({ token })`) or a session cookie. Reading a public or unlisted
+clip with `getClip()` and browsing the public pool with `listClips({})` need no
+credentials.
+
+### Which animation formats can I save?
+
+Four: `three.ws.face-mocap.v1` (face), `three.ws.pose-mocap.v1` (pose),
+`three.ws.hand-mocap.v1` (hand) and `three.ws.vmc.v1` (vmc). `saveClip()` rejects any
+other `format` string before the request with `code: 'unsupported_format'`, and the
+`supportedFormats` export lists them.
+
+### Will a clip I recorded on one avatar play on another?
+
+A face clip stores ARKit blendshape weights and an optional head-pose matrix, not bone
+keyframes, so it replays on any avatar that exposes ARKit morph targets. The package
+returns the frames; applying them to a model is done by the three.ws runtime or your own
+render loop.
+
+### How big can a clip be?
+
+Up to 18,000 frames, a `duration` of 0 to 3600 seconds, and 2 MB of inline frame data.
+The client checks the frame count and duration before sending, and the server answers
+`payload_too_large` (413) for an oversize body. Split longer captures into several clips.
+
+### Does setting a `price` on a clip charge people for it?
+
+Not by itself. `updateClip(id, { price: { amount, currency } })` stores the price on the
+clip and `listClips` and `getClip` return it, and the clip endpoints in this repository do
+not collect payment before returning frames. Use `price: null` to make the clip free again.
+
+### Why does a write fail with `csrf_missing`?
+
+You authenticated with a session cookie, and cookie-authenticated writes need a
+single-use `X-CSRF-Token` header minted from `GET /api/csrf-token`. A bearer token is
+exempt, so passing `{ token }` is the simpler path outside a browser. The API section
+above shows both setups.
 
 ## Related
 

@@ -66,7 +66,7 @@ preset engine, exposed as plain functions instead of an MCP tool.
 npm install @three-ws/pose
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses WebCrypto,
+Zero runtime dependencies. Works in Node `^22.20.0 || >=24.5.0` and the browser (uses WebCrypto,
 and `fetch` only on the optional hosted lane).
 To render or rig the avatar you pose, add
 [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar) and
@@ -113,6 +113,10 @@ console.log(a.seed === b.seed); // → true, always
 ```
 
 ## API
+
+Public exports: `poseSeed`, `presetPose`, `listPresetGroups`, `createPose(options)`,
+the `PRESETS` and `PRESET_GROUPS` arrays, `PoseError`, `ThreeWsError`,
+`PaymentRequiredError` and `DEFAULT_BASE_URL`.
 
 ### `poseSeed(prompt, options?) → Promise<PoseResult>`
 
@@ -306,6 +310,56 @@ const start = await poseSeed('superhero landing'); // initial pose
 Studio MCP server. An agent that already holds an MCP session can call it with
 `{ prompt: 'kneeling' }` and receive the identical preset + seed this package
 computes locally.
+
+## FAQ
+
+### Does `@three-ws/pose` need an API key or a network connection?
+
+No. With no options, `poseSeed()` runs the `pose_model` algorithm in-process over the preset
+library bundled in the package, using only token scoring and SHA-256 from WebCrypto. It
+makes no request, needs no key and costs nothing. Only a client built with `baseUrl`,
+`apiKey` or `fetch` calls the hosted tool.
+
+### Which joint names does `parameters` use, and how do I apply them to my avatar?
+
+The keys are the three.ws mannequin joints: `pelvis`, `spine`, `chest`, `neck`, `head`,
+`shoulderL`, `shoulderR`, `elbowL`, `elbowR`, `wristL`, `wristR`, `hipL`, `hipR`, `kneeL`,
+`kneeR`, `ankleL` and `ankleR`, plus an optional `rootPosition` offset. Each value is an
+`{ x, y, z }` Euler rotation in radians, and joints a pose leaves out are at rest. If your
+rig names its bones differently, map the names yourself before setting `bone.rotation`.
+
+### Is the same phrase guaranteed to give the same pose?
+
+Yes. The preset is chosen by a fixed scoring of the prompt tokens, and the seed is the first
+16 hex characters of `sha256(prompt|presetId)`, so the same string returns the same preset
+and seed on every run and machine. The seed hashes the exact string, so `"Wave"` and
+`"wave hello"` pick the same `wave` preset but return different seeds.
+
+### Can it invent a new pose, or only pick from a list?
+
+It only picks. The library has 28 hand-authored presets in four groups (Standing, Action,
+Sitting & Floor, Expressive), and `PRESETS` lists them. A phrase with no matching words still
+returns a real pose through a deterministic hash-based pick, with `match.score` of `0` and
+`match.reason` of `no-match-deterministic-pick`, so check that field if a weak match matters.
+
+### How do I get one specific preset instead of searching by phrase?
+
+Call `presetPose('crouch')` with an id from `PRESETS`. It looks the preset up directly,
+bypassing prompt scoring, and returns `match.reason` of `preset-id`. An unknown id rejects
+with a `PoseError` whose `code` is `invalid_prompt`, and the message lists the valid ids.
+
+### When does it cost money?
+
+Never on the default local lane. Passing `baseUrl`, `apiKey` or `fetch` to `createPose()`
+switches to the hosted `pose_model` tool, where a keyless call is priced per call over the
+x402 payment protocol and surfaces as `PaymentRequiredError` with the challenge in
+`accepts`. A three.ws OAuth `apiKey` runs those calls operator-funded instead.
+
+### Does it animate the avatar?
+
+No. It returns one static pose as joint rotations, which is a starting point you apply
+yourself or hand to your keyframe or live-control code. For motion captured from a webcam or
+video, use `@three-ws/mocap`.
 
 ## Related
 
