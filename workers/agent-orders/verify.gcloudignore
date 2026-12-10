@@ -27,6 +27,7 @@
 !/data/plans.json
 !/data/mcp-catalog.json
 !/data/microsoft-marketplace.json
+!/data/google-cloud-marketplace.json
 !/data/ofac-crypto-addresses.json
 !/community-skills/
 /community-skills/*
