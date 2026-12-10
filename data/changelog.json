@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Avatars from a text prompt reach the self-hosted 3D engines again",
+			"summary": "Describing an avatar in words on the create page was failing for most people. The request was only being offered to one outside image-to-3D lane, because the platform's own 3D engines were wrongly skipped whenever the separate face-scan pipeline was offline. Each engine is now used whenever it is itself reachable, so a text avatar goes to the self-hosted engine first and falls back from there. Photo avatars are unchanged and still wait for the face-scan pipeline.",
+			"tags": ["fix"],
+			"link": "/create/prompt"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "three.ws for Zapier: 3D models and agents in your Zaps",
 			"summary": "three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.",
 			"tags": ["feature"],
