@@ -91,8 +91,10 @@ export async function buildDidDocument() {
 
 	// The platform's ML-DSA-87 keys, so a verifier resolving this DID can check
 	// an "x402-receipt" co-signature (see src/shared/x402-receipt-pq.js). The JWK
-	// is the IETF JOSE ML-DSA draft's AKP key type (kty "AKP", alg "ML-DSA-87",
-	// the raw FIPS 204 public key in `pub`). Retired keys stay listed so receipts
+	// is RFC 9964's AKP key type (ML-DSA for JOSE and COSE, May 2026: kty "AKP",
+	// alg "ML-DSA-87", the raw FIPS 204 public key in `pub`; the private key is
+	// the 32-byte seed and signing uses the empty context, as PQ_ATTEST_SEED and
+	// src/shared/pq-cosign.js do). Retired keys stay listed so receipts
 	// co-signed under them keep verifying, but only active keys may assert.
 	const pqKeys = trustedPqKeys();
 	const pqIds = [];
