@@ -256,10 +256,12 @@ tracks the turn, on hardware, with the phone in a pocket.
       actions (Talk, Open on phone for AR, and its paid services or x402
       endpoint when the pin carries one).
 - [x] `POST /api/chat` extended with an opt-in `suggestReplies` count, returning
-      three short suggestions in the same completion. On the NVIDIA lane the
-      suggestion turn sends `enable_thinking: false`, because the extra
-      instruction otherwise tips nemotron into reasoning that spends the whole
-      token budget and streams an empty reply (fixed 2026-11-13). Wired for `/glass` first,
+      three short suggestions in the same completion. On the NVIDIA lane every
+      turn sends `enable_thinking: false` (`extraBody` in `api/chat.js`), because
+      with thinking on nemotron spends the whole token budget on reasoning and
+      streams an empty reply: first seen on the suggestion turn (2026-11-13), then
+      on any long ask (2026-11-16), so the switch moved from suggestion turns to all
+      turns. Wired for `/glass` first,
       then offered to [src/irl/pin-talk.js](../../src/irl/pin-talk.js), which
       wants it too.
 - [x] Talk view: transcript, focused reply list, send on pinch, honest thinking

@@ -21,7 +21,9 @@ Page: [/mcp-integrations](https://three.ws/mcp-integrations)
      client (GitHub) work when the deployment has `MCP_OAUTH_<VENDOR>_CLIENT_ID`
      and `_CLIENT_SECRET` set. Without them the page offers the token path.
    - **Access token**: paste a personal access token. Many OAuth servers also
-     accept one.
+     accept one. When a catalog entry marks the token optional (Context7, Hugging
+     Face and Exa: a key only raises rate limits), the server connects at once
+     without one as a no-auth connection, and you can add a key later.
    Tokens and OAuth credentials are stored encrypted (`api/_lib/secret-box.js`),
    refreshed automatically before they expire, and never returned by any API.
 3. **List and classify tools.** three.ws calls `tools/list` on the server and puts
@@ -70,7 +72,9 @@ does; you approve the server, then turn tools on one by one.
 | Error (`error`) | The last call to the server failed | Read the error, press Try again |
 | Paused (`disabled`) | You paused it; the agent sees none of its tools | Resume |
 
-An agent can hold up to 25 connections.
+An agent can hold up to 25 connections. On the page, a connection that is waiting
+on you (`pending_auth`, `pending_review`, `needs_auth` or `error`) opens by
+default so the fix is in view, and one you collapse stays collapsed.
 
 ## From the CLI
 

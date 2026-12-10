@@ -90,7 +90,7 @@ erases its tokens.
 
 - **Signed webhooks only.** Anything unsigned, forged or stale gets a 401 before it is parsed.
 - **Install state is bound to the browser and the account.** The signed state names the three.ws user, and the callback refuses a state whose nonce this browser does not hold. A link that is shared or replayed cannot attach someone else's workspace to your account.
-- **Tokens are sealed** with the same primitive as custodial wallet keys. Removing the app, from Linear or from the page, revokes the tokens at Linear and erases them from the row.
+- **Tokens are sealed** with the same primitive as custodial wallet keys. Removing the app, from Linear or from the page, revokes the tokens at Linear and erases them from the row. The page asks first in a styled confirmation dialog (`confirmAction`) rather than a native prompt.
 - **Models belong to the installer.** The forge call uses `platformAuthHeaders({ onBehalf: true, userId: installed_by })`, so every model is saved, unlisted, to the account that added the agent.
 - **A deleted account stops answering.** The token lookup skips installs whose owner is soft-deleted, and the row cascades away when the account is purged.
 - **It acts only when invited.** The agent reads only the session payloads Linear sends it and never queries other issues.
@@ -101,7 +101,7 @@ erases its tokens.
 - `GET /api/linear/status` is public and returns `{ available, install_url }`. `available` is true only when `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET` and `LINEAR_WEBHOOK_SECRET` are all set.
 - `GET /api/linear/install` and `GET /api/linear/oauth`: the install flow above.
 - `GET /api/linear/installs` returns `{ installs }` for the signed-in account, newest first, with removed installs included. Each install has `organization_id`, `organization_name`, `organization_key`, `session_count`, `last_session_at`, `created_at` and `revoked_at`.
-- `DELETE /api/linear/installs?org=<organization id>` revokes at Linear, erases the tokens and returns `{ ok, installs }`. It needs a session and the CSRF header, and is rate limited (`linearInstallWrite`, 20 per hour).
+- `DELETE /api/linear/installs?org=<organization id>` revokes at Linear, erases the tokens and returns `{ ok, installs }`. It needs the signed-in browser session and the CSRF header, and is rate limited (`linearInstallWrite`, 20 per hour). A bearer token (an API key or connector grant) can read the list but gets `403 session_required` on DELETE, so a read-only key cannot revoke a workspace.
 - `POST /api/linear/webhook`: Linear only.
 - `POST /api/linear/forge-run`: internal, `CRON_SECRET` bearer.
 

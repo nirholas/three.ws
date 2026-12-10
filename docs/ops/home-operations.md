@@ -621,8 +621,11 @@ Both halves were addressed:
 
 - The service was updated back to 8 GiB (revision `three-ws-api-00419-5tr`,
   2026-09-09, `/api/healthz` 200).
-- `server/cloudbuild.yaml` now pins `--memory 8Gi` with the measurement in a
-  comment beside it (commit `a5e522822`).
+- `server/cloudbuild.yaml` now pins the memory with the measurement in a
+  comment beside it (commit `a5e522822`). Today it reads the `_RUN_MEMORY`
+  substitution, whose default is `8Gi`; a project with a 40 GiB regional memory
+  cap deploys with `GCP_RUN_MEMORY=6Gi`, and the runtime clamp below then backs
+  fewer connections than 600 there.
 
 **A config-only `gcloud run services update` is not durable on its own.** Any
 setting this file argues for must also be pinned in the deploy config, or the
@@ -824,14 +827,16 @@ curl -s https://three.ws/api/healthz \
    SHA against the last deploy. A correlated home outage inside 20 minutes of a
    deploy is the deploy until proven otherwise.
 2. **Did egress change?** Home Assistant instances are reached outbound over the
-   VPC connector. If it went away, every remote house dies at once and nothing
-   else on the platform notices:
+   VPC path (Direct VPC egress on the `default` network and subnet, which replaced
+   the `three-ws-vpc` connector on 2026-11-26). If it went away, every remote house
+   dies at once and nothing else on the platform notices:
    ```bash
    gcloud run services describe three-ws-api --region us-central1 \
-     --format='value(spec.template.metadata.annotations)' | tr ',' '\n' | grep -i vpc
+     --format='value(spec.template.metadata.annotations)' | tr ',' '\n' | grep -i 'vpc\|network-interfaces'
    ```
-   Expect `run.googleapis.com/vpc-access-connector=three-ws-vpc` and
-   `vpc-access-egress=private-ranges-only`.
+   Expect a `run.googleapis.com/network-interfaces` annotation naming the `default`
+   network and subnet, no `vpc-access-connector`, and
+   `run.googleapis.com/vpc-access-egress=private-ranges-only`.
 3. **What do the instances say?**
    ```bash
    gcloud logging read 'resource.type="cloud_run_revision"

@@ -46,7 +46,7 @@ Home Assistant `config` folder, restart, and do step 4.
 The integration lives in its own repository,
 [`nirholas/three-ws-home-assistant`](https://github.com/nirholas/three-ws-home-assistant), built
 from this repository by `scripts/export-hacs-repo.mjs`. It passes the real `hassfest` and HACS
-validation checks and ships its own brand icon. Its HACS default-store submission is prepared;
+validation checks, ships its own brand icon, and carries the integration's pytest suite plus a `SECURITY.md` and an `AGENTS.md` alongside the README. Its HACS default-store submission is prepared;
 once it is listed, the custom repository step goes away and it is just **HACS, Integrations, search
 "three.ws"**.
 
@@ -57,7 +57,7 @@ install this, and it is specific about the blast radius rather than reassuring.
 
 The short version: three.ws can read your entities and your room layout, and it can call device
 services, including ones that unlock doors after you approve them. It cannot run anything on the
-machine Home Assistant lives on, cannot restart or reconfigure your instance, cannot reach
+machine Home Assistant lives on, cannot restart or reconfigure your instance, cannot purge your history or rewrite your logs, cannot reach
 anything else on your network, and holds no credential that would open your house if we were
 breached.
 

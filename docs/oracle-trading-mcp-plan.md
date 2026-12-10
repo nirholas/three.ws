@@ -1,6 +1,6 @@
 # Plan: ship Oracle and the autonomous trading agents as MCP servers
 
-**Status:** built, not yet shipped. Written 2026-08-19. Phases 1, 2 and 4 landed on 2026-11-04: the hosted remote (`api/mcp-oracle.js`, `api/_mcporacle/`, `server-oracle.json`), `packages/oracle-mcp`, `packages/agent-trader-mcp`, and the docs (`docs/agent-trading-mcp.md`, `docs/mcp.md`, `docs/oracle.md`, `STRUCTURE.md`, changelog entry). Remaining: the production deploy (`https://three.ws/api/mcp-oracle` still answers 404 until it ships), the npm and registry publish (`@three-ws/oracle-mcp` and `@three-ws/agent-trader-mcp` are not on npm yet, and the registry has no `threews-oracle` entry), and the X post. Both steps are owner-gated (deploy and publish). One change since the plan was written: on 2026-11-03 a unified MCP endpoint (`https://three.ws/mcp`, served by `api/mcp/all.js`) began mounting every hosted server's tools behind one sign-in, so the Oracle tools are reachable there too. That solves connecting, not being found by name in the registry, which the dedicated entries address.
+**Status:** hosted remote live, npm and registry publish pending. Written 2026-08-19. Phases 1, 2 and 4 landed on 2026-11-04: the hosted remote (`api/mcp-oracle.js`, `api/_mcporacle/`, `server-oracle.json`), `packages/oracle-mcp`, `packages/agent-trader-mcp`, and the docs (`docs/agent-trading-mcp.md`, `docs/mcp.md`, `docs/oracle.md`, `STRUCTURE.md`, changelog entry). The production deploy has since landed: on 2026-12-10 `https://three.ws/api/mcp-oracle` answers `tools/list` with all 14 tools. Remaining: the npm and registry publish (`@three-ws/oracle-mcp` and `@three-ws/agent-trader-mcp` are not on npm yet, and the registry has no `threews-oracle` entry), and the X post. The publish is owner-gated. One change since the plan was written: on 2026-11-03 a unified MCP endpoint (`https://three.ws/mcp`, served by `api/mcp/all.js`) began mounting every hosted server's tools behind one sign-in, so the main server's four Oracle tools are reachable there too (the dedicated Oracle server is not a separate source in `api/_mcpall/sources.js`, so its ten extra read tools are not on `/mcp`). That solves connecting, not being found by name in the registry, which the dedicated entries address.
 **Goal:** make [Oracle](https://three.ws/oracle) and the autonomous trading agents first-class,
 discoverable MCP servers, publish them to the official MCP registry
 (`registry.modelcontextprotocol.io`), document them, and announce them in one plain-language X post.
@@ -15,15 +15,15 @@ tree and the live registry on 2026-08-19, so the plan starts from facts, not ass
 Oracle is the best thing we run and almost nobody can find it from an agent client.
 
 Its four MCP tools (`oracle_top_plays`, `oracle_coin`, `oracle_arm_watch`, `oracle_watch_status`)
-live inside the main `https://three.ws/api/mcp` server, buried among 140+ avatar, model, animation,
-sign-language, memory, and market tools (152 for the `mcp` server in `public/mcp-catalog.json` today). In the registry that server is listed as
+live inside the main `https://three.ws/api/mcp` server, buried among 170+ avatar, model, animation,
+sign-language, memory, and market tools (171 for the `mcp` server in `public/mcp-catalog.json` today). In the registry that server is listed as
 "3D avatars, embeds, glTF tools, agent memory, and on-chain agent identity". An agent looking for
 a conviction signal on a new launch has no way to find it, and a human browsing the registry has
 no reason to click.
 
 The same is true of the autonomous side. `oracle_arm_watch` is the single most interesting write
 tool on the platform (it arms an agent to trade a live conviction stream inside a spend leash), and
-it is discoverable only by reading a 152-tool list on an avatar server.
+it is discoverable only by reading a 171-tool list on an avatar server.
 
 The fix is not new capability. It is **packaging**: two focused servers, named for what they do,
 listed under their own registry entries.
@@ -41,7 +41,7 @@ listed under their own registry entries.
 | Pages | `/oracle`, `/oracle/docs`, `/oracle/arm` (in `data/pages.json`) | Live |
 | Reference doc | `docs/oracle.md` | Complete, long-form |
 | MCP tools | `api/_mcp/tools/oracle.js`, 4 tools | Live inside the main server; also the shared definitions the dedicated server imports |
-| Dedicated MCP server | `api/mcp-oracle.js`, `packages/oracle-mcp` | Built 2026-11-04, awaiting deploy and publish |
+| Dedicated MCP server | `api/mcp-oracle.js`, `packages/oracle-mcp` | Hosted remote live (14 tools); stdio package built 2026-11-04, awaiting publish |
 
 ### Autonomous trading agents
 
@@ -93,12 +93,12 @@ Registry name `io.github.nirholas/threews-oracle`, URL `https://three.ws/api/mcp
 
 Route the handler in `vercel.json` and add the entry to `public/.well-known/mcp.json`. Since
 2026-10-08 every hosted MCP server is its own OAuth resource (RFC 8707): add `/api/mcp-oracle` to
-`OAUTH_MCP_PATHS` (eight paths now: `/api/mcp`, `/mcp`, `/api/mcp-3d`, `/api/mcp-agent`, `/api/mcp-bazaar`, `/api/mcp-oracle`, `/api/ibm-mcp`, `/api/mcp-grok`) in `api/_lib/mcp-resources.js`, and pass `resourcePath` through the `api/_mcp/auth.js`
+`OAUTH_MCP_PATHS` (nine paths now: `/api/mcp`, `/mcp`, `/api/mcp-3d`, `/api/mcp-agent`, `/api/mcp-bazaar`, `/api/mcp-oracle`, `/api/ibm-mcp`, `/api/mcp-grok`, `/api/mcp-studio`) in `api/_lib/mcp-resources.js`, and pass `resourcePath` through the `api/_mcp/auth.js`
 helpers as `api/mcp-3d.js` does. That alone makes its 401 point at
 `/.well-known/oauth-protected-resource/api/mcp-oracle` (already routed generically to `api/wk.js`, so
 no new `vercel.json` metadata route) with `resource` set to the server's own URL, which is what stock
 MCP SDK connectors check before they will sign in. `tests/mcp-resources.test.js` fails when that list
-and `public/.well-known/mcp.json` drift. To make the new server's tools appear on the unified `/mcp` endpoint as well, add it as a source in `api/_mcpall/sources.js` (each source adapts one server's catalog, handlers and pricing; nothing is copied).
+and `public/.well-known/mcp.json` drift. To make all of the new server's tools appear on the unified `/mcp` endpoint as well, add it as a source in `api/_mcpall/sources.js` (each source adapts one server's catalog, handlers and pricing; nothing is copied). That has not been done: `/mcp` carries only the four Oracle tools the main server already holds.
 
 **1b. stdio package: `packages/oracle-mcp`**
 
@@ -130,7 +130,7 @@ The two write tools ship on the hosted remote only. The stdio package advertises
 "available on the hosted server" in its getting-started text rather than shipping a half-wired
 auth path locally.
 
-`oracle_arm_watch` has carried a second gate since 2026-09-17, and live arming over a bearer token also needs the `wallet:write` scope (`assertBearerMaySpend` in `api/oracle/watch.js`, since 2026-10-08), otherwise the caller is sent to a browser session on three.ws: arming a live mainnet watch refuses
+`oracle_arm_watch` has carried a second gate since 2026-09-17, and live arming over a bearer token also needs the `wallet:write` scope (`assertBearerMaySpend` in `api/oracle/watch.js`, since 2026-10-08), otherwise the caller is sent to a browser session on three.ws. Since 2026-12-03 the MCP tool `oracle_arm_watch` (`api/_mcp/tools/oracle.js`) enforces the same gate for a live mainnet watch: it refuses connector keys and requires `wallet:write`, while simulate and disarm stay open to `agents:write`. Arming a live mainnet watch refuses
 with `risk_ack_required` and a signing link unless the account has signed the Terms, the Risk
 Disclosure, and the Agent Wallet Agreement (`currentSignatureFor` in
 `api/_lib/real-funds-agreement.js`). Devnet and an already-live watch are exempt, and a lookup
@@ -247,9 +247,9 @@ than shipping late.
 
 ## Definition of done
 
-Checked items are done in the tree. Unchecked items need the owner-gated deploy and publish first.
+Checked items are done. Unchecked items need the owner-gated publish first, or a check that has not been re-run.
 
-- [ ] `https://three.ws/api/mcp-oracle` responds to `initialize` and `tools/list` unauthenticated.
+- [x] `https://three.ws/api/mcp-oracle` responds to `initialize` and `tools/list` unauthenticated (`tools/list` verified live 2026-12-10, 14 tools).
 - [ ] `npx @three-ws/oracle-mcp` connects from a clean machine with no key and returns a live score.
 - [ ] `npx @three-ws/agent-trader-mcp` arms an agent in simulate mode and disarms it.
 - [ ] Both servers resolve in `registry.modelcontextprotocol.io`.

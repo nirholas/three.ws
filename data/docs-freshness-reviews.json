@@ -1765,10 +1765,10 @@
 			"note": "Lane 3 omitted the already shipped web half, src/irl/glasses/native-bridge.js and the ThreeWsWearables iOS plugin; added it. BLE timings, presence TTL and file table re-checked and correct."
 		},
 		"docs/glasses/meta-ray-ban-display.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Phase 7 checklist still showed the /glass pages.json entry, changelog entry and STRUCTURE.md row as open although all three exist, so they are now ticked."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/glasses/research.md": {
 			"commit": "4cf6b20f3",
@@ -1848,11 +1848,17 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
-		"docs/home-households.md": {
-			"commit": "9c9d80bcc",
+		"docs/home-configurator.md": {
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/home-households.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/home-plans.md": {
 			"commit": "4cf6b20f3",
@@ -1873,10 +1879,10 @@
 			"note": "Session ids are nine random bytes (12 base64url characters), not a 12-byte id, so the wording is corrected; the scope-check commits do not affect relay claims."
 		},
 		"docs/home-relay.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked config vars and isRelayConfigured 32-char rule, relay routes in server.js, cloudbuild flags and every linked file; the vercel.json drift is unrelated route additions."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/home-scene.md": {
 			"commit": "4cf6b20f3",
@@ -1885,10 +1891,10 @@
 			"note": "The scene-render commit only adds a studio environment look and moves the pixel ratio cap; model constants (4.6 m floors, 6/10/6 caps, Everything room), e2e lane variables and file paths still match source."
 		},
 		"docs/home-security.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Scoped-member rule said any area or device target is refused, but the MCP and chat path now allows a granted area_id or resolvable device_id after scope-checking entities (floor_id always refused), so the table row and the unnumbered-suite note now describe both paths."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/home-voice.md": {
 			"commit": "4cf6b20f3",
@@ -2122,6 +2128,12 @@
 			"by": "agent",
 			"note": "Cron still runs Mondays 03:47 UTC with a 280 second budget (300s maxDuration minus 20s reserve) and wrapCron only adds a timeout wrapper; scripts flags and linked docs resolve."
 		},
+		"docs/linear.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/lipsync.md": {
 			"commit": "02616ba92",
 			"kind": "verified",
@@ -2165,10 +2177,10 @@
 			"note": "Added a More tool groups section naming the human task, order and DCA, lending, event market, agent screen, integration, account and X posting tools the server now exposes."
 		},
 		"docs/mcp-integrations.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked routes, tiers, 12,000 character cap, 25 connection limit and secret-box storage against the connections code; the later commits changed tests and unrelated paths only."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/mcp-registry-sentinel.md": {
 			"commit": "4cf6b20f3",
@@ -2290,6 +2302,12 @@
 			"by": "agent",
 			"note": "Documented the hourly sweeper that deletes oversized uploads after the fact."
 		},
+		"docs/muse-connector.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/native-launchpad.md": {
 			"commit": "9c9d80bcc",
 			"kind": "verified",
@@ -2313,6 +2331,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "No notification code changed since baseline and the settings panel id exists."
+		},
+		"docs/notion.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/nvidia-forum-browser-digital-human.md": {
 			"commit": "4cf6b20f3",
@@ -2560,10 +2584,10 @@
 			"note": "freshness sweep: checked against the drifted commits"
 		},
 		"docs/ops/home-operations.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Floors, cron schedule, linked files, memory clamp constants and 8Gi/600 cap claims match home-health.js, runtime.js and server/cloudbuild.yaml; status.js and healthz drift did not touch the home subsystem."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/hosting-and-credentials.md": {
 			"commit": "4cf6b20f3",
@@ -2746,10 +2770,10 @@
 			"note": "Refit gate thresholds, shrink prior 200, 6-hour cron, view params, open CORS and cache headers all match api/cron/oracle-refit.js, fit.js and api/oracle/model.js; new holder_gini and seeded_share features do not contradict the doc."
 		},
 		"docs/oracle-trading-mcp-plan.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Named files (api/mcp-oracle.js, api/_mcporacle, server-oracle.json, packages/oracle-mcp, agent-trader-mcp, api/mcp/all.js) exist; drift is only audit-docs and pages.json registration, status text still accurate."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/oracle.md": {
 			"commit": "0a10f48c2",
@@ -4263,10 +4287,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/ux-flows/12-home-and-content.md": {
-			"commit": "03b956211",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against the b508418f5 changelog feed regeneration: public/changelog-recent.json still carries the newest 150 entries the New on three.ws strip reads, so the flow is unchanged."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/13-additional-routes.md": {
 			"commit": "4cf6b20f3",
