@@ -152,7 +152,7 @@ three.ws ships as a native-feeling app for Solana Mobile's Seeker and Saga phone
 
 First-party plugins bring the three.ws generation pipeline into the tools 3D artists already use: generate a model from text or an image without leaving Blender, or wire text-to-3D and image-to-3D nodes straight into a ComfyUI graph. The image pipeline is free with no key; the premium geometry pipeline accepts your own provider key.
 
-**How it works:** Both plugins share one stdlib-only Python client speaking to the auth-free /api/forge endpoints (submit, poll, catalog, presigned image upload), vendored byte-identically with a CI drift guard so each plugin stays a self-contained install.
+**How it works:** Both plugins share one stdlib-only Python client speaking to the /api/forge endpoints (submit and presigned image upload need a free account; poll and catalog do not), vendored byte-identically with a CI drift guard so each plugin stays a self-contained install.
 
 **Why it matters:** Artists get AI 3D generation as a native step in their existing workflow instead of a browser detour.
 

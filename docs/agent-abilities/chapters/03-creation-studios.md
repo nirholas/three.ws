@@ -166,7 +166,7 @@ Any un-rigged 3D mesh — something you generated, bought, or modeled — can be
 
 ## Forge — text, image, sketch, or photo set → 3D model
 
-The flagship generator: type a description, upload one to four photos of an object, or draw a sketch, and Forge produces a real textured 3D model with a cinematic materialize reveal when it lands. Draft and Standard quality are free with no account; the High tier unlocks 200k-polygon PBR output. Finished models drop into a personal gallery and a live community "Fresh from the Forge" strip anyone can open and remix.
+The flagship generator: type a description, upload one to four photos of an object, or draw a sketch, and Forge produces a real textured 3D model with a cinematic materialize reveal when it lands. Draft and Standard quality are free with a free account; the High tier unlocks 200k-polygon PBR output. Finished models drop into a personal gallery and a live community "Fresh from the Forge" strip anyone can open and remix.
 
 **How it works:** Text mode chains a FLUX-painted reference image into TRELLIS 3D reconstruction (free NVIDIA NIM lane plus self-hosted GPU failover); image/multi-view and sketch inputs feed the same reconstruction pipeline; the High tier is gated by holding or paying with the platform token.
 

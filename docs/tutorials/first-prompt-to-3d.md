@@ -1,6 +1,6 @@
 # Your First Prompt to 3D in ChatGPT
 
-Type one sentence into ChatGPT and get a real, textured 3D model back: spin it in the browser, download it as a GLB, and place it in your room through your phone's camera. Generation is free and runs on three.ws; you don't need a three.ws account, a wallet, or an API key.
+Type one sentence into ChatGPT and get a real, textured 3D model back: spin it in the browser, download it as a GLB, and place it in your room through your phone's camera. Generation is free and runs on three.ws; you don't need a wallet or an API key. Making a model needs a free three.ws account, and ChatGPT asks you to sign in to it the first time.
 
 **What you'll do:**
 - Add the three.ws 3D Studio to ChatGPT (two ways, pick one)
@@ -21,7 +21,7 @@ Type one sentence into ChatGPT and get a real, textured 3D model back: spin it i
 
 There are two ways in. Both use the same free generation lane; they differ in how results are shown.
 
-**Option A: the ChatGPT app (connector).** In ChatGPT, add a connector with the URL `https://three.ws/api/mcp-studio` and **No authentication**. Models render inline in an interactive 3D widget you can rotate right in the chat, with a **View in your space** button on it. This is the best experience if your plan supports connectors.
+**Option A: the ChatGPT app (connector).** In ChatGPT, add a connector with the URL `https://three.ws/api/mcp-studio?auth=oauth` and **OAuth** authentication, then sign in to your free three.ws account when ChatGPT asks. Models render inline in an interactive 3D widget you can rotate right in the chat, with a **View in your space** button on it. This is the best experience if your plan supports connectors.
 
 **Option B: the custom GPT.** Search the GPT Store for **three.ws 3D Studio** and open it. Models come back as three labeled links instead of an inline widget. Use this on plans without connector support.
 

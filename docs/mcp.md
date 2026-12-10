@@ -420,7 +420,7 @@ This uses the standalone npm package, which handles OAuth locally. The `--url` f
 
 ### Grok Bot
 
-Send Grok Bot: `Add a custom MCP server called three-ws at https://three.ws/api/mcp-grok`. Transport Streamable HTTP, authentication none for the free studio, or OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth` to add your agent tools. Setup per sign-in mode, limits, jobs and troubleshooting: [Grok Bot connector reference](./grok-bot.md).
+Send Grok Bot: `Add a custom MCP server called three-ws at https://three.ws/api/mcp-grok`. Transport Streamable HTTP, authentication none for the free studio's catalog and job polling, or OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth` to make models and add your agent tools (making, rigging or rendering a model needs a free three.ws account). Setup per sign-in mode, limits, jobs and troubleshooting: [Grok Bot connector reference](./grok-bot.md).
 
 `tests/mcp-directory.test.js` pins the `clients` block's shape, checks that every Grok Bot field matches what the [/connect](/connect?client=grok) card renders, and resolves every three.ws URL in the file against the production route table, so a recommended server or setup link that stops being served fails the test suite.
 
@@ -468,8 +468,8 @@ The probe reads its server list from [`/.well-known/mcp.json`](../public/.well-k
 |---|---|---|---|---|
 | Core | `https://three.ws/api/mcp` | Streamable HTTP | API key, OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp`. Authentication: API key or OAuth 2.1 |
 | 3D Studio | `https://three.ws/api/mcp-3d` | Streamable HTTP | API key, OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-3d`. Authentication: API key or OAuth 2.1 |
-| 3D Studio (free) | `https://three.ws/api/mcp-studio` | Streamable HTTP | None | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-studio`. Authentication: None |
-| Grok | `https://three.ws/api/mcp-grok` | Streamable HTTP | None, API key, OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-grok`. Authentication: None for the free studio; API key (connector key) adds your agent tools; for OAuth 2.1 use `https://three.ws/api/mcp-grok?auth=oauth` |
+| 3D Studio (free) | `https://three.ws/api/mcp-studio` | Streamable HTTP | None for the catalog, docs and job polling; API key or OAuth 2.1 to make a model | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-studio`. Authentication: None lists the tools and reaches the catalog; OAuth 2.1 at `https://three.ws/api/mcp-studio?auth=oauth` or an API key is needed to make, rig, refine or render a model |
+| Grok | `https://three.ws/api/mcp-grok` | Streamable HTTP | None, API key, OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-grok`. Authentication: None reaches the free studio's catalog and job polling; making a model needs an API key (connector key) or OAuth 2.1, which also adds your agent tools; for OAuth 2.1 use `https://three.ws/api/mcp-grok?auth=oauth` |
 | Agent wallet | `https://three.ws/api/mcp-agent` | Streamable HTTP | API key (read-only scopes), OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-agent`. Authentication: connector key (browses and quotes; spending answers with a link to three.ws) |
 | x402 Bazaar | `https://three.ws/api/mcp-bazaar` | Streamable HTTP | API key, OAuth 2.1 | Transport: Streamable HTTP. URL: `https://three.ws/api/mcp-bazaar`. Authentication: API key or OAuth 2.1 |
 | pump.fun | `https://three.ws/api/pump-fun-mcp` | Streamable HTTP | None (read-only tools), API key | Transport: Streamable HTTP. URL: `https://three.ws/api/pump-fun-mcp`. Authentication: None |
@@ -542,7 +542,7 @@ Search every ready-made asset three.ws publishes in one call: the CC0 prop libra
 rigged character library, and thousands of retargetable motion clips. The libraries grow, so
 read the live counts from `facets.kinds` in any response rather than trusting a number here.
 
-**Free. No API key, no x402 payment.** No account either: call it as plain JSON-RPC here, or from an MCP client on the keyless `https://three.ws/api/mcp-studio`.
+**Free. No API key, no x402 payment.** No account either: call it as plain JSON-RPC here, or from an MCP client on `https://three.ws/api/mcp-studio`, where the catalog tools need no sign-in.
 
 ```json
 {
@@ -739,7 +739,7 @@ Measured against the live handlers on 2026-10-24 (tokens estimated at four chara
 
 ### `search_docs`
 
-Search the three.ws documentation for the section that answers a question. Free, no account or payment, and listed on this server and on the keyless studio server ([docs/mcp-studio.md](./mcp-studio.md)).
+Search the three.ws documentation for the section that answers a question. Free, no account or payment, and listed on this server and on the studio server, where it needs no sign-in ([docs/mcp-studio.md](./mcp-studio.md)).
 
 ```json
 {
@@ -2283,7 +2283,7 @@ Contributors: [`api/_lib/tool-schema-portability.js`](../api/_lib/tool-schema-po
 - [MCP Tools Catalog](/docs/mcp-tools): every three.ws MCP tool, its server, and its price
 - [MCP tool safety](/docs/mcp-safety): what the safety annotations promise, and how they are verified
 - [MCP Tool Catalog](/mcp-tools): the searchable index of every tool, generated from source
-- [3D Studio MCP (free)](/docs/mcp-studio): the no-auth, no-payment 3D generation server
+- [3D Studio MCP (free)](/docs/mcp-studio): the free 3D generation server (no payment; a free account to make a model)
 - [Spatial MCP](/docs/spatial-mcp): returning live 3D scenes as native MCP responses
 - [x402](/docs/x402): the USDC micropayment rail behind the paid tools
 - [MCP client analytics](ops/mcp-clients.md): every server issues an `Mcp-Session-Id` on `initialize`; echo it on later requests so your calls are counted under your client name

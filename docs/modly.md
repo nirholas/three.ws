@@ -63,7 +63,8 @@ takes one image per run, so with several photos the first one is used.
 
 The [three.ws Cloud extension](../integrations/modly/README.md) adds six nodes
 to Modly's workflow editor. They run on three.ws GPUs, so they work on any
-laptop, need no weights and no setup, and generation needs no account.
+laptop and need no weights and no setup. Generation needs a free three.ws account
+and its API key.
 
 | Node | What it does |
 |---|---|

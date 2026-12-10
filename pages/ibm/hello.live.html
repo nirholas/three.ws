@@ -1178,12 +1178,12 @@ a:focus-visible{outline-offset:3px}
     </div>
 
       <!-- Free, no-wallet companion to the paid Forge above. Same text→3D
-           pipeline (Microsoft TRELLIS on NVIDIA NIM), on the house — no wallet,
-           no key, no payment. POSTs the free /api/forge lane and polls it. -->
+           pipeline (Microsoft TRELLIS on NVIDIA NIM), on the house, no wallet
+           and no payment (generating needs a free three.ws account). POSTs the /api/forge lane and polls it. -->
       <div class="g3d">
         <div class="g3d-tag">Live · Free · No wallet</div>
         <h4 id="g3d-h" data-i18n-html="ibm_hello.or_forge_one_free_no_wallet_needed">Or forge one <strong>free</strong> — no wallet needed</h4>
-        <p class="g3d-sub" data-i18n="ibm_hello.the_same_pipeline_on_the_house_no">The same pipeline, on the house. No wallet, no API key, no payment — it runs Microsoft TRELLIS on NVIDIA NIM with automatic fallback across generation lanes, so a textured GLB always comes back to orbit and download.</p>
+        <p class="g3d-sub" data-i18n="ibm_hello.the_same_pipeline_on_the_house_no">The same pipeline, on the house. No wallet and no payment, but generating needs a free three.ws account. It runs Microsoft TRELLIS on NVIDIA NIM with automatic fallback across generation lanes, so a textured GLB always comes back to orbit and download.</p>
         <div class="g3d-field">
           <label for="g3dPrompt" class="sr-only" data-i18n="ibm_hello.describe_an_object_to_generate_for_free">Describe an object to generate for free</label>
           <input id="g3dPrompt" class="g3d-input" value="a brass steampunk owl, full body" maxlength="600" autocomplete="off" spellcheck="true" inputmode="text" aria-describedby="g3d-h">
@@ -1290,7 +1290,7 @@ a:focus-visible{outline-offset:3px}
     <div class="av-forge">
       <div class="av-head">
         <h3 class="demo-title" data-i18n-html="ibm_hello.three_ws_avatar_forge">three<span>.ws</span> Avatar Forge</h3>
-        <p data-i18n="ibm_hello.text_textured_mesh_microsoft_trellis_on_nvid">Text → textured mesh (Microsoft TRELLIS on NVIDIA NIM) → auto-rigged skeleton → animated avatar. No payment, no API key — a generation lane kept free for everyone.</p>
+        <p data-i18n="ibm_hello.text_textured_mesh_microsoft_trellis_on_nvid">Text → textured mesh (Microsoft TRELLIS on NVIDIA NIM) → auto-rigged skeleton → animated avatar. No payment, and generating needs a free three.ws account.</p>
       </div>
       <div class="av-body">
         <div class="av-field">
@@ -2274,7 +2274,7 @@ a:focus-visible{outline-offset:3px}
 
 <!-- Free, no-wallet text→3D companion to the paid Forge. POSTs the free
      /api/forge NVIDIA NIM (Microsoft TRELLIS) lane, walks a fallback ladder, and
-     polls GET /api/forge?job=<id>. No wallet, no key, no payment. -->
+     polls GET /api/forge?job=<id>. No wallet and no payment; generating needs a free account. -->
 <script type="module">
 (function () {
   'use strict';
@@ -2599,8 +2599,8 @@ a:focus-visible{outline-offset:3px}
      Two-stage /api/forge pipeline: POST (reconstruct) → POST ?action=rig, then the
      rigged GLB is mounted into <agent-3d> so the universal retarget animates it. If
      that web component can't boot (no WebGL / script blocked) it falls back to an
-     orbiting <model-viewer> so the visitor always sees their avatar. No wallet, no
-     key. Drives the guide agent (Demo 03) via window 'avatar:*' events. -->
+     orbiting <model-viewer> so the visitor always sees their avatar. No wallet; generating
+     needs a free account. Drives the guide agent (Demo 03) via window 'avatar:*' events. -->
 <script type="module">
 (function () {
   'use strict';

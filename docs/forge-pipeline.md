@@ -49,7 +49,7 @@ Three properties define the design:
 | Forge page | [/forge](https://three.ws/forge), `src/forge.js` | Text, photos (up to 6 views), sketch. One shared polling loop. `/forge-max` deep-links straight into the maximum-quality lane. |
 | Homepage mini-forge | `src/home-forge.js` | Health-aware default lane, never pins a backend. |
 | Forge Studio | [/forge-studio](https://three.ws/forge-studio), `src/forge-studio/` | Create, refine, stylize, Game-Ready export, remix. |
-| Core API | `POST /api/forge` (`api/forge.js`) | The orchestrator. Auth-free. Text, image, and sketch bodies. |
+| Core API | `POST /api/forge` (`api/forge.js`) | The orchestrator. Submitting needs a free account (`401 sign_in_required` without one); polling does not. Text, image, and sketch bodies. |
 | Job poll | `GET /api/forge?job=<id>` | Free to poll regardless of how the job was paid for. |
 | Cost preview | `GET /api/forge-quote` (`api/forge-quote.js`) | Public, spend-free price for a `(path, tier, backend, options)` combination, or `?table=1` for all three tiers. Reads the same tables the generation endpoint enforces, so a quote cannot drift from the charge. |
 | Pay-to-keep | `GET/POST /api/forge-keep` (`api/forge-keep.js`) | Off unless `FORGE_PAY_TO_KEEP=on` (flip with `npm run forge:pay-to-keep -- on\|off\|status`). When on, generating and previewing on a free lane stays free and the original file is released once per creation to a $THREE holder or against one settled $THREE payment; with it off every generation is keepable. |

@@ -34,7 +34,7 @@ The draft in the work order also said "launch coins". It is dropped on purpose: 
 Developer Tools is not alphabetical, so the entry is appended after the last MCP-server item.
 
 ```diff
-+- [three.ws MCP](https://three.ws/connect) - Hosted MCP servers for AI clients: free text-to-3D and avatar rigging with no account, plus agent wallets, memory and x402 payments on Solana, with one-click setup for Claude, ChatGPT, Cursor and VS Code.
++- [three.ws MCP](https://three.ws/connect) - Hosted MCP servers for AI clients: free text-to-3D and avatar rigging with a free account, plus agent wallets, memory and x402 payments on Solana, with one-click setup for Claude, ChatGPT, Cursor and VS Code.
 ```
 
 Primary is the skill line (it is our `skill.md` entry point). The MCP line goes in the same PR.
@@ -76,7 +76,7 @@ three.ws is an open-source platform that gives AI agents a body: generated 3D mo
 This PR adds two lines:
 
 - **AI Coding Skills > General:** `three-ws-skill` (https://three.ws/skill.md), a working agent skill (MIT, maintained, public repo) that tells an agent how to connect over MCP, generate and rig 3D assets for free, create an agent with its own Solana wallet, and pay for or sell services over x402. Appended at the end of General to keep the section alphabetical.
-- **Developer Tools:** `three.ws MCP` (https://three.ws/connect), hosted MCP servers with free text-to-3D and avatar rigging that need no account, plus agent wallets, memory and x402 payments on Solana. Appended after the existing MCP entries.
+- **Developer Tools:** `three.ws MCP` (https://three.ws/connect), hosted MCP servers with free text-to-3D and avatar rigging that need a free account, plus agent wallets, memory and x402 payments on Solana. Appended after the existing MCP entries.
 
 Neither line promotes a token. Source: https://github.com/nirholas/three.ws. This is separate from #251, which adds the repository under AI Agents.
 

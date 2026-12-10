@@ -4943,7 +4943,7 @@
 				{
 					"path": "/docs/daily-forge",
 					"title": "Docs · Daily Forge",
-					"description": "A new 3D creative challenge every day: a deterministic theme, the free no-signup forge lane, a localStorage streak with milestones, a community strip, and an AR handoff.",
+					"description": "A new 3D creative challenge every day: a deterministic theme, the free forge lane (free with a three.ws account), a localStorage streak with milestones, a community strip, and an AR handoff.",
 					"priority": 0.7,
 					"changefreq": "monthly",
 					"added": "2026-07-18"
@@ -5640,7 +5640,7 @@
 				{
 					"path": "/tutorials/build-a-3d-asset-pipeline",
 					"title": "Tutorial: build a 3D asset pipeline",
-					"description": "Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, no API key.",
+					"description": "Four stages from one prompt to a CI gate: generate a model on the command line, fan a prompt list out in parallel with a manifest and a gallery, refuse to ship anything over its triangle or size budget, then hand the whole pipeline to an AI assistant as an MCP tool. Standard library only, with a free three.ws API key.",
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-07-30"
@@ -6139,7 +6139,7 @@
 				{
 					"path": "/cookbook/text-to-3d-cli",
 					"title": "Recipe: text to 3D from the command line",
-					"description": "A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. No API key.",
+					"description": "A standard-library Python CLI that turns a sentence into a downloaded GLB. Handles the inline-versus-queued response split, honors the server poll hint so it never trips the rate limiter, and fails with a message you can act on. Standard library only, with a free three.ws API key.",
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-07-30"

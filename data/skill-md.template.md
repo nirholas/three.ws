@@ -16,10 +16,10 @@ three.ws gives AI agents a body: real 3D models and avatars, a public page, a So
 Pick the first option that fits your runtime.
 
 1. **Already have MCP?** Add a hosted server as a remote (Streamable HTTP) connector:
-   - `{{FREE_MCP}}`: free, no account. Text to 3D (`{{tool:forge_free}}`), rigged avatars (`{{tool:forge_avatar}}`), rigging (`{{tool:rig_mesh}}`), talking personas. Up to {{FREE_GEN_PER_HOUR}} generation calls an hour per caller.
+   - `{{FREE_MCP}}`: free. Searching the catalog needs no account; making or rigging a model needs a free account (OAuth sign-in, or an API key sent as `Authorization: Bearer`). Text to 3D (`{{tool:forge_free}}`), rigged avatars (`{{tool:forge_avatar}}`), rigging (`{{tool:rig_mesh}}`), talking personas. Up to {{FREE_GEN_PER_HOUR}} generation calls an hour per caller.
    - `{{MAIN_MCP}}`: the main server. Agents, wallets, memory, launches and more. Signs the user in with OAuth; there is no key to copy.
    - Every hosted server, with its auth, is listed at {{MCP_DIRECTORY}}. One-click setup for Claude, ChatGPT, Cursor and VS Code: https://three.ws/connect.
-2. **Plain HTTP?** The free server answers JSON-RPC with no auth:
+2. **Plain HTTP?** The free server lists its tools over JSON-RPC with no auth (calls that make a model need the account header above):
 
    ```bash
    curl -s -X POST {{FREE_MCP}} \

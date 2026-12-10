@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Docs and skill files: making a 3D model needs a free account, and they now say so",
+			"summary": "The API reference, the CLI and MCP guides, the .NET quickstart, two tutorials, the public skill files that assistants read, and a few page descriptions still said the free 3D lanes worked with no account or key. They now say what the service does: searching the catalog, reading docs and checking a job are open to everyone, and making, rigging or rendering a model needs a free three.ws account (sign in, or send an API key). The curl and .NET examples carry the key so they run as written.",
+			"tags": [
+				"fix",
+				"docs"
+			],
+			"link": "/docs/api-reference"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Prompt library: the model-making prompts now tell your assistant to sign in",
 			"summary": "Several prompts in the prompt library still said the free 3D lanes needed no account and no key. Making a model has needed a free three.ws account for a while, so an assistant following those prompts ran into a sign-in refusal. The prompts, the setup steps and the plain-text feed now connect the 3D Studio with sign-in, say where the free API key comes from, and tell the assistant to stop and hand you the sign-in link instead of retrying.",
 			"tags": [

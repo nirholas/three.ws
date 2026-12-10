@@ -885,12 +885,12 @@ agent-3d:defined ~ .agent-skel{display:none}
     </div>
 
       <!-- Free, no-wallet companion to the paid Forge above. Same text→3D
-           pipeline (Microsoft TRELLIS on NVIDIA NIM), on the house — no wallet,
-           no key, no payment. POSTs the free /api/forge lane and polls it. -->
+           pipeline (Microsoft TRELLIS on NVIDIA NIM), on the house, no wallet
+           and no payment (generating needs a free three.ws account). POSTs the /api/forge lane and polls it. -->
       <div class="g3d">
         <div class="g3d-tag">Live · Free · No wallet</div>
         <h4 id="g3d-h" data-i18n-html="ibm_x402_demo.or_forge_one_free_no_wallet_needed">Or forge one <strong>free</strong> — no wallet needed</h4>
-        <p class="g3d-sub" data-i18n="ibm_x402_demo.the_same_pipeline_on_the_house_no">The same pipeline, on the house. No wallet, no API key, no payment — it runs Microsoft TRELLIS on NVIDIA NIM with automatic fallback across generation lanes, so a textured GLB always comes back to orbit and download.</p>
+        <p class="g3d-sub" data-i18n="ibm_x402_demo.the_same_pipeline_on_the_house_no">The same pipeline, on the house. No wallet and no payment, but generating needs a free three.ws account. It runs Microsoft TRELLIS on NVIDIA NIM with automatic fallback across generation lanes, so a textured GLB always comes back to orbit and download.</p>
         <div class="g3d-field">
           <label for="g3dPrompt" class="sr-only" data-i18n="ibm_x402_demo.describe_an_object_to_generate_for_free">Describe an object to generate for free</label>
           <input id="g3dPrompt" class="g3d-input" value="a brass steampunk owl, full body" maxlength="600" autocomplete="off" spellcheck="true" inputmode="text" aria-describedby="g3d-h">
@@ -2058,7 +2058,7 @@ agent-3d:defined ~ .agent-skel{display:none}
 
 <!-- Free, no-wallet text→3D companion to the paid Forge. POSTs the free
      /api/forge NVIDIA NIM (Microsoft TRELLIS) lane, walks a fallback ladder, and
-     polls GET /api/forge?job=<id>. No wallet, no key, no payment. -->
+     polls GET /api/forge?job=<id>. No wallet and no payment; generating needs a free account. -->
 <script type="module">
 (function () {
   'use strict';

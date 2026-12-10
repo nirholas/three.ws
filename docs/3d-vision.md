@@ -6,7 +6,7 @@ That blindness is the reason agentic 3D stalls at one shot. There is no feedback
 
 This surface closes the loop. Give it a model, get back **frames a vision-capable model can actually look at**, plus the geometry facts and a plain reading of them. Generate, look, judge, fix.
 
-Free and keyless, like the rest of [the 3D API](./3d-api.md).
+Free, like the rest of [the 3D API](./3d-api.md). Rendering views of a model needs a free three.ws account: an anonymous call answers `401 sign_in_required`.
 
 ---
 
@@ -43,6 +43,7 @@ Works on **any** public https `.glb`, not only models generated here.
 ```bash
 curl -sS -X POST https://three.ws/api/3d/look \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -d '{"glb_url":"https://example.com/robot.glb"}'
 ```
 

@@ -125,7 +125,7 @@ Deployed at the same address on every supported EVM chain via CREATE2.
 6. WHAT THE PLATFORM DOES (THE FIVE CORE FUNCTIONS)
 
 1. Generate. Forge (three.ws/forge) turns a text prompt, up to six photos, or a sketch into a
-   textured, downloadable GLB. Free draft tier with no account. Auto-rigging, restyling,
+   textured, downloadable GLB. Free draft tier on a free account. Auto-rigging, restyling,
    retexturing, and remeshing in the same flow. Prompt-to-avatar produces a rigged, animatable
    character in one step. Paid tiers add high-quality generation (200k polygons plus PBR) and
    game-ready Unity/Unreal export.
@@ -192,7 +192,7 @@ Apps and clients
 Developer platform
   OAuth 2.1 authorization server (PKCE, dynamic registration, revocation, introspection,
   discovery), developer API keys, OpenAPI 3.1 spec at /openapi.json, A2A agent-to-agent protocol
-  with agent card, MCP servers, npm SDKs, free keyless 3D API (three.ws/3d), free keyless Crypto
+  with agent card, MCP servers, npm SDKs, free 3D API (three.ws/3d, a free account to make a model), free keyless Crypto
   API (three.ws/crypto-api), prompt library, tutorials, runnable examples, llms.txt.
 
 
@@ -297,7 +297,7 @@ chose, not a rank. No endorsement is claimed by or for any partner.
 
   OpenAI (Select Partner)
     three.ws is an OpenAI Select Partner in the OpenAI Partner Network. The free 3D Studio
-    connector gives ChatGPT eleven keyless 3D tools (text to model, rigged avatars, refinement,
+    connector gives ChatGPT eleven 3D tools (text to model, rigged avatars, refinement,
     inspection, AR placement), rendered inline. Also: a paid 3D Studio server, a custom GPT in
     the GPT Store, AR handoff, and Spatial MCP. Program benefits run through 2027-06-30.
     Independence line: three.ws is an independent member at the Select tier, not an OpenAI

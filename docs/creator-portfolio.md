@@ -105,10 +105,10 @@ The portfolio shows only what its backing query allows; there is no separate
   flagged it public, its agent is public, and it has not expired.
 - **For sale**: active listings owned by the user whose underlying item
   still exists; a delisted or deleted asset never renders a dead card.
-- **Creations**: forge models, worlds, and restyles are anonymous by design
-  (they work with no account). A creation is attributed to a profile only
-  when its creator was signed in at generation or save time; anonymous rows
-  never appear on any profile, by construction.
+- **Creations**: forge models, worlds, and restyles. A creation is attributed
+  to a profile only when its creator was signed in at generation or save time;
+  rows with no owner (made in a browser before it had an account) never appear
+  on any profile, by construction.
 - **Collectibles**: derived on-chain from the user's custodial wallet plus
   their public agents' wallets, so they follow the agents' own visibility.
 

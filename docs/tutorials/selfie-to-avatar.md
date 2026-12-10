@@ -2,7 +2,7 @@
 
 Take one front-facing photo and walk away with a rigged 3D avatar that looks like you — one you can drop onto an agent, animate, and embed anywhere. The Scanner handles capture, reconstruction, and auto-rigging end to end; you point a camera and name the result.
 
-**Prerequisites:** a device with a camera (phone or laptop) or a clear front-facing photo to upload. No code, no 3D experience, and no account needed to start a scan. You'll want a [three.ws account](/create) to save the avatar and put it on an agent.
+**Prerequisites:** a device with a camera (phone or laptop) or a clear front-facing photo to upload. No code and no 3D experience. Building the avatar needs a free [three.ws account](/create), and you are asked to sign in when you generate. The account also saves the avatar and lets you put it on an agent.
 
 ---
 

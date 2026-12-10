@@ -23,13 +23,16 @@ dotnet add package ThreeWs.Sdk
 
 ## Ten lines to a 3D model
 
-The free Studio lane needs no account and no key:
+The free Studio lane is free of charge, but making a model needs a free three.ws account. Create an API key at [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys) and pass it in:
 
 ```csharp
 using ThreeWs.Sdk;
 using ThreeWs.Sdk.Forge;
 
-using var client = new ThreeWsClient();
+using var client = new ThreeWsClient(new ThreeWsClientOptions
+{
+    ApiKey = Environment.GetEnvironmentVariable("THREE_WS_API_KEY"),
+});
 var model = await client.Forge.StudioGenerateAndWaitAsync("a brass desk lamp", ForgeTiers.Draft);
 await using var file = File.Create("lamp.glb");
 var bytes = await client.Forge.DownloadAsync(model.GlbUrl!, file);
@@ -43,11 +46,11 @@ A draft model usually arrives in under a minute. `model.ViewerUrl` opens it in t
 
 | Area | Members | Credentials |
 | --- | --- | --- |
-| `client.Forge` | `GetCatalogAsync`, `CreateAsync`, `GetJobAsync`, `WaitAsync`, `GenerateAsync`, `RigAsync`, `DownloadAsync`, `StudioGenerateAsync`, `StudioGetJobAsync`, `StudioGenerateAndWaitAsync`, `ModelPageUrl`, `ViewerUrl` | none on free lanes |
+| `client.Forge` | `GetCatalogAsync`, `CreateAsync`, `GetJobAsync`, `WaitAsync`, `GenerateAsync`, `RigAsync`, `DownloadAsync`, `StudioGenerateAsync`, `StudioGetJobAsync`, `StudioGenerateAndWaitAsync`, `ModelPageUrl`, `ViewerUrl` | API key or OAuth token to make or rig a model, free lanes included; none to read a job |
 | `client.Catalog` | `SearchAsync`, `SearchAllAsync` (`IAsyncEnumerable` over every page), `GetAsync` | none |
 | `client.Agents` | `ListPublicAsync`, `GetAsync`, `MessageStreamAsync` (`IAsyncEnumerable`), `MessageAsync` | none |
 | `client.Agents` | `ListMineAsync`, `CreateAsync` | API key or OAuth token |
-| `client.Mcp` | `ListToolsAsync`, `CallToolAsync`, on the free studio server (`/api/mcp-studio`) or the account server (`/mcp`) | the account server needs one |
+| `client.Mcp` | `ListToolsAsync`, `CallToolAsync`, on the free studio server (`/api/mcp-studio`) or the account server (`/mcp`) | the account server needs one, and so does any studio tool that makes a model |
 | `client.Auth` | `HasCredentials`, `WhoAmIAsync` | API key or OAuth token |
 
 The [SDK README](https://github.com/nirholas/three.ws/blob/main/sdk-dotnet/README.md#methods) lists every method with its endpoint and parameters.

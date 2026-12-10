@@ -6,23 +6,23 @@ Any future engine bridge (a Blender-class DCC, a different game engine, a CAD to
 
 ## 1. Auth
 
-Generation is **auth-free** and IP rate-limited, scoped to an anonymous per-process client handle sent as a header on every request:
+Generation needs a free three.ws account: `POST /api/forge` answers `401 sign_in_required` to a call with no account, so a bridge sends the account's API key as `Authorization: Bearer <key>` on that call. Polling a job needs no key. Every request also carries an anonymous per-process client handle as a header:
 
 ```
 x-forge-client: <32 lowercase hex chars, generated once per process and reused>
 x-engine-bridge: <engine>/<bridge-version>   (e.g. unity/0.1.0, godot/0.1.0, unreal/0.1.0)
 ```
 
-`x-forge-client` is not a secret and carries no authority; it only lets the rate limiter and lane-health telemetry group a run of calls from one editor session. It is never persisted to disk and never shown in the UI beyond a debug log line.
+`x-forge-client` is not a secret and carries no authority and is not a login; it only lets the rate limiter and lane-health telemetry group a run of calls from one editor session. It is never persisted to disk and never shown in the UI beyond a debug log line.
 
-Two calls are authenticated, and a bridge only needs them if the user chooses to publish the result into a three.ws account rather than just import it into the local project:
+Besides the generate call, two more calls are authenticated, and a bridge only needs them if the user chooses to publish the result into a three.ws account rather than just import it into the local project:
 
 | Call | Auth |
 |---|---|
 | `POST /api/avatars/upload` or `POST /api/avatars` (save the generation as an account avatar) | Bearer API key from `https://three.ws/dashboard/api`, scope `avatars:write`, read from an engine-native secret store (Unity `EditorUserSettings`/env var, Godot `EditorSettings`, Unreal `GConfig`) and never from on-chain or asset-embedded data |
 | The BYOK geometry lane (`path: "geometry"`, Meshy/Tripo/Rodin) | The user's own provider key, sent as `x-forge-provider-key`, never in the body or a URL |
 
-Everything else below needs no key.
+Everything else below needs no key, except the reference-image upload in 3a, which needs the same account.
 
 ## 2. Catalog browse
 
@@ -66,7 +66,7 @@ Response is one of:
 
 ### 3a. Upload a local reference image
 
-A bridge that lets the user pick a file from their local project (not already a public URL) presigns and uploads it first:
+A bridge that lets the user pick a file from their local project (not already a public URL) presigns and uploads it first (this call needs the account's API key too):
 
 ```http
 POST /api/forge-upload

@@ -23,7 +23,7 @@ Two kinds of history live side by side. The in-browser breadcrumb records every 
 
 ### One core, two transports
 
-The endpoint is free and hosted (no wallet, no account, no x402), bounded by server-side rate limits rather than payment, the same doctrine `forge_free` and the free 3D Studio use. The `restyle_material` MCP tool is a thin paid stdio client (0.05 USDC) over this same endpoint, so the free web page and the paid agent tool can never drift. One implementation, two transports.
+The endpoint is free and hosted (no wallet, no x402), bounded by server-side rate limits rather than payment, the same doctrine `forge_free` and the free 3D Studio use. Every action saves a new model, so it needs a free three.ws account: a session in the browser, or `Authorization: Bearer <API key>` with a key from [/dashboard/api-keys](https://three.ws/dashboard/api-keys). The `restyle_material` MCP tool is a thin paid stdio client (0.05 USDC) over this same endpoint, so the free web page and the paid agent tool can never drift. One implementation, two transports.
 
 ## Walkthrough
 
@@ -37,7 +37,7 @@ The endpoint is free and hosted (no wallet, no account, no x402), bounded by ser
 
 ## Examples
 
-The API is public and rate-limited. `glb_url` must be a publicly resolvable https URL (the studio checkpoints local file drops to a URL first, behind the scenes).
+The API is rate-limited and needs a free three.ws account (see above). `glb_url` must be a publicly resolvable https URL (the studio checkpoints local file drops to a URL first, behind the scenes).
 
 ```bash
 # Discovery document: actions, preset names, and the lineage contract.
@@ -45,11 +45,13 @@ curl 'https://three.ws/api/material-studio'
 
 # AI restyle: instruction in, applied + re-exported GLB out.
 curl -X POST 'https://three.ws/api/material-studio?action=restyle' \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"glb_url":"https://three.ws/avatars/realistic-female.glb","instruction":"polished chrome"}'
 
 # Seeded colorway variants of a preset (reproducible for a given seed).
 curl -X POST 'https://three.ws/api/material-studio?action=variants' \
+  -H "authorization: Bearer $THREE_WS_API_KEY" \
   -H 'content-type: application/json' \
   -d '{"glb_url":"https://three.ws/avatars/realistic-female.glb","preset":"gold","seed":7,"count":6}'
 ```

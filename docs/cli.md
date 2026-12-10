@@ -57,14 +57,14 @@ npx @three-ws/cli setup --clients print
 
 ### Grok Bot
 
-Grok Bot is configured in xAI's cloud, so `setup` cannot write a file for it. `--clients grok-bot` runs the part the CLI can do, with no sign-in for the free studio:
+Grok Bot is configured in xAI's cloud, so `setup` cannot write a file for it. `--clients grok-bot` runs the part the CLI can do. The free studio connects with no sign-in, but making a model needs a free three.ws account (see `--auth` below):
 
 ```bash
 npx @three-ws/cli setup --client grok-bot
 npx @three-ws/cli setup --client grok-bot --connector-key   # key for your agents, never spends
 ```
 
-It prints the fields Grok Bot's custom MCP connector asks for (name `three-ws`, transport Streamable HTTP, server URL `https://three.ws/api/mcp-grok`, authentication None or API key), the one-line chat prompt that adds the same server, copies the URL to the clipboard where a clipboard tool exists, and verifies the public URL with a live `tools/list`. The command exits 1 if that verification fails. With `--connector-key` it signs in if needed (requesting `agents:write`), mints a `connector` preset key once through `POST /api/api-keys`, stores it in the credential file, and prints it for the Bot secret field. Revoke it any time on [Dashboard → API](/dashboard/api). The full Grok setup is in [three.ws for Grok](./grok.md) and the [Grok Bot guide](./grok-bot.md).
+It prints the fields Grok Bot's custom MCP connector asks for (name `three-ws`, transport Streamable HTTP, server URL `https://three.ws/api/mcp-grok`, authentication None or API key; None reaches only the catalog and docs tools, making a model needs the API key), the one-line chat prompt that adds the same server, copies the URL to the clipboard where a clipboard tool exists, and verifies the public URL with a live `tools/list`. The command exits 1 if that verification fails. With `--connector-key` it signs in if needed (requesting `agents:write`), mints a `connector` preset key once through `POST /api/api-keys`, stores it in the credential file, and prints it for the Bot secret field. Revoke it any time on [Dashboard → API](/dashboard/api). The full Grok setup is in [three.ws for Grok](./grok.md) and the [Grok Bot guide](./grok-bot.md).
 
 ### Where each client's config lives
 
@@ -104,7 +104,7 @@ Every client stores a server under the same name, which is also what `--servers`
 Grok Bot, xAI's computer-use agent, runs on xAI's machines and keeps its connectors there, so there is no file on your computer to write. `setup --client grok-bot` does everything else: it picks the server, gets the credential the auth mode needs, prints the exact fields Grok Bot's custom MCP connector form asks for, copies the server URL to your clipboard, and runs a live check against the public URL the way Grok Bot will call it.
 
 ```bash
-# Free, no account: the 3D studio for Grok
+# Free: connects with no sign-in, catalog search and job polling work; making a model needs an account (use --auth key or oauth)
 npx three-ws setup --client grok-bot
 
 # Free, with a quota of its own that survives reconnects (for scheduled tasks)
@@ -135,7 +135,7 @@ Grok Bot three-ws-grok · add it in Grok Bot's Connectors (custom MCP server); n
 
 | `--auth` | What Grok Bot gets | What setup does |
 |---|---|---|
-| `none` (default) | The free studio: text to 3D, image to 3D, rigging, the asset catalog, personas | Prints the URL and runs `initialize` + `tools/list` against it |
+| `none` (default) | The free studio's tool list, the asset catalog and docs search. Text to 3D, image to 3D, rigging and personas are listed but need a free three.ws account (`key` or `oauth`) | Prints the URL and runs `initialize` + `tools/list` against it |
 | `install` | The same tools, with a rate budget that lasts across every scheduled run | Mints a free [install token](/docs/mcp-studio#connector-url-for-cloud-agents-install-tokens) (no account), puts it in the URL, and reuses it on later runs so the URL stays the same. The token sets the budget only: making a model still needs a three.ws account, so pair it with `key` or `oauth` |
 | `key` | Also your agents, memory and skills; a connector key reads, generates and edits but can never spend | Mints a connector key for the signed-in account (signing you in first when needed), or checks the one you pass with `--connector-key`, refuses a key that carries a spend scope, then runs `tools/list` with it |
 | `oauth` | The same as `key`, signed in once from Grok Bot and revocable any time | Prints the `?auth=oauth` URL and checks that an anonymous call is answered `401` with a protected-resource document that names the authorization server |

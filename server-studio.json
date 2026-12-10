@@ -10,7 +10,7 @@
 			"sizes": ["any"]
 		}
 	],
-	"description": "Free text/image → 3D: generate, rig, avatar-ify, and refine GLB models. No auth, no payment.",
+	"description": "Free text/image → 3D: generate, rig, avatar-ify, and refine GLB models. Free account, no payment.",
 	"repository": {
 		"url": "https://github.com/nirholas/three.ws",
 		"source": "github"

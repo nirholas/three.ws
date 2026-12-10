@@ -14,8 +14,8 @@ account, no signup. This is the monetized twin of the free, browser-facing
 | **Discovery** | `GET /api/x402/forge` (free), `/.well-known/x402`, `/openapi.json` |
 | **Source** | [api/x402/forge.js](../../api/x402/forge.js), listing metadata in [api/_lib/forge-listing.js](../../api/_lib/forge-listing.js) |
 
-New here? Prove the concept on the free, keyless draft lane at
-`POST /api/3d/generate` ([3D API](../3d-api.md)) first, then pay for a tier when
+New here? Prove the concept on the free draft lane at
+`POST /api/3d/generate` ([3D API](../3d-api.md), needs a free account or API key) first, then pay for a tier when
 you need standard/high quality or image→3D.
 
 ## Pricing

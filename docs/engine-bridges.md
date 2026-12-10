@@ -40,8 +40,12 @@ same names, mapped onto whatever each engine calls its own equivalent:
 
 ## Auth and routing
 
-Generation is anonymous by default: each bridge generates a random
-`x-forge-client` handle per client instance, the same free-first routing
+Generation needs a free three.ws account: `POST /api/forge` answers
+`401 sign_in_required` to a call with no account, and the account's API key goes
+in an `Authorization: Bearer` header. Polling a job needs none. Each bridge also
+generates a random `x-forge-client` handle per client instance, which carries no
+authority. The bridge clients in this repo send that handle and no API key today.
+Signed-in callers get the same free-first routing
 and lane health every other Forge caller gets (see [the pipeline
 doc](./forge-pipeline.md#4-routing-free-first-subject-aware-health-tempered)
 for the backend grid and circuit breakers). Set a provider key on any client (`ProviderKey` in
