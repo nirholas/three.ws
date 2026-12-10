@@ -1124,11 +1124,11 @@
 		{
 			"id": "github-mcp-registry",
 			"company": "GitHub",
-			"program": "Official MCP Registry and GitHub MCP Registry",
+			"program": "Official MCP Registry",
 			"kind": "directory",
 			"status": "member",
 			"url": "https://modelcontextprotocol.io/registry/quickstart",
-			"apply": "mcp-publisher CLI with server.json and GitHub OAuth or DNS TXT for a custom domain; GitHub's registry picks up entries",
+			"apply": "mcp-publisher CLI with server.json and GitHub OAuth or DNS TXT for a custom domain",
 			"benefits": [
 				"Discovery in GitHub Copilot, VS Code and other MCP clients",
 				"Free metadata listing"
@@ -1140,7 +1140,7 @@
 			"reach": 5,
 			"access": 5,
 			"next": "npm publish packages/solana-memo-media-mcp, then run the staged republish so the last held server lands",
-			"why": "Our MCP server is already shipped; publishing server.json is the cheapest high-reach listing. 72 servers are published under io.github.nirholas/*.",
+			"why": "Our MCP server is already shipped; publishing server.json is the cheapest high-reach listing. 70 servers are active under io.github.nirholas/*, 51 of them from the three.ws repo (counted 2026-12-10 from the registry API). GitHub's MCP Registry at github.com/mcp is curated and does not pick entries up from the official registry: on 2026-12-10 it listed none of ours, so never claim a GitHub MCP Registry listing.",
 			"assets": [
 				"docs/mcp-registry-sentinel.md"
 			],
@@ -1152,7 +1152,7 @@
 				}
 			],
 			"source": "https://modelcontextprotocol.io/registry/quickstart",
-			"checked": "2026-11-06"
+			"checked": "2026-12-10"
 		},
 		{
 			"id": "github-open-source-friday",

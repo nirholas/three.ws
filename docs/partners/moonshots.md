@@ -12,7 +12,7 @@ Proof that the method works. Each of these looked out of reach before the applic
 
 | Program | Company | Sector | What is left to claim |
 |---|---|---|---|
-| [Official MCP Registry and GitHub MCP Registry](https://modelcontextprotocol.io/registry/quickstart) | GitHub | Big tech | npm publish packages/solana-memo-media-mcp, then run the staged republish so the last held server lands |
+| [Official MCP Registry](https://modelcontextprotocol.io/registry/quickstart) | GitHub | Big tech | npm publish packages/solana-memo-media-mcp, then run the staged republish so the last held server lands |
 | [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) | Hugging Face | AI | Nothing open; keep it current |
 | [Token verification (Jupiter Verify)](https://jup.ag/tokens/FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump) | Jupiter | Crypto | Nothing open; keep it current |
 | [AWS Builder Center (community articles)](https://builder.aws.com/) | Amazon | Big tech | Publish article 3, following the genre advice in docs/aws-builder-center.md |
