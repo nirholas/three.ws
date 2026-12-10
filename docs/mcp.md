@@ -670,7 +670,7 @@ with the list that does.
 Motion clips are `THREE.AnimationClip` JSON on canonical (Mixamo) bone names. To bake one
 onto your own rig server-side instead of playing it in the browser, pass the returned clip
 name to the `apply_animation` tool with your GLB url; it retargets and returns an animated
-GLB.
+GLB. Pass several names as `animations` to bake them all into one GLB.
 
 ---
 
@@ -1220,6 +1220,44 @@ curl -s https://three.ws/api/mcp -H 'content-type: application/json' -H 'authori
 ```
 
 Returns `{ network, window_minutes, observed, generated_at, candidates: [...], board_url, disclaimer, track_record? }`. `track_record` grades the coins the Scout flagged over the last 14 days against the base rate of every labeled launch.
+
+---
+
+### `apply_animation`
+
+Retarget curated presets from `list_animations` onto a caller-supplied rigged humanoid GLB. Each clip is rewritten onto the rig's actual bone names with hip translation rescaled to its proportions. Pass one preset as `animation`, or up to 8 as `animations` to put several motions on the same rig in one call. Served by the main `/api/mcp`, by the 3D Studio server `/api/mcp-3d`, and by the unified `/mcp`.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "model_url":  { "type": "string", "format": "uri", "description": "Public https URL of a rigged humanoid .glb to animate." },
+    "animation":  { "type": "string", "description": "One preset name. Give this or `animations`." },
+    "animations": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 8, "uniqueItems": true },
+    "format":     { "type": "string", "enum": ["glb", "clip"], "default": "clip" },
+    "speed":      { "type": "number", "minimum": 0.25, "maximum": 2.5, "default": 1 }
+  },
+  "required": ["model_url"],
+  "additionalProperties": false
+}
+```
+
+```bash
+curl -s https://three.ws/api/mcp-3d -H 'content-type: application/json' -H 'authorization: Bearer <token>' -d '{
+  "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+  "params": { "name": "apply_animation", "arguments": {
+    "model_url": "https://three.ws/avatars/cz.glb",
+    "animations": ["idle", "walk", "wave"],
+    "format": "glb"
+  } }
+}'
+```
+
+- **One preset** (`animation: "walk"`): returns the retarget report (`animation`, `bones_matched`, `bones_total`, `coverage`, `bones_unmapped`, `hip_scale`, `speed`, `loop`) plus `clip` (three.js `AnimationClip` JSON) or, with `format: "glb"`, `glb_base64`. This shape is unchanged from the original tool.
+- **Several presets** (`animations: [...]`): returns `animations` (the clips that applied, in request order), `reports` (one retarget report per requested preset, with `ok`), and `skipped` (presets whose skeleton coverage was too low, each with a `reason`). `format: "clip"` adds `clips` (one `AnimationClip` JSON per applied preset); `format: "glb"` bakes every applied clip into one GLB, each animation named after its preset, so a player picks them by name. `ok` is false only when no preset applied.
+- **Validation:** unknown names are rejected together with `-32602` before the model is downloaded (`data.unknown` lists them); more than 8 names, or no name at all, is also `-32602`. Duplicate names are applied once.
+- **Bake fallback:** a GLB over 8 MB, or a bake that exceeds the 15 s headless budget, falls back to clip JSON with `format: "clip-fallback"` and a note in the text.
+- **Price:** per clip. On `/api/mcp` it is $0.02 per clip and on `/api/mcp-3d` $0.01 per clip, so three presets cost three clips; the x402 quote and the prepaid-credit debit both count the list.
 
 ---
 

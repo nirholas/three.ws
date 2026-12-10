@@ -307,7 +307,7 @@ and direction tools are flat per call.
 | `segment_model` | $0.02 | Split a mesh into named parts. |
 | `remove_background` | $0.01 | Cut a subject from a reference photo. |
 | `pose_model` | $0.01 | Pose a rigged model from a text prompt. |
-| `apply_animation` | $0.01 | Retarget a library clip onto a rigged GLB. |
+| `apply_animation` | $0.01 per clip | Retarget a library clip onto a rigged GLB; pass `animations: [...]` (up to 8) to bake several clips into one GLB. |
 | `direct_prompt` | $0.01 | Rewrite a vague idea into a tight 3D spec. |
 | `generate_material` | $0.01 | PBR material parameters from a description. |
 | `anchor_provenance` | $0.05 | Sign a content credential and anchor its hash on Solana. |

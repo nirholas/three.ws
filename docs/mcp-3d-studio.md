@@ -53,7 +53,7 @@ analyze:  inspect_model · optimize_model        preview:  preview_3d
 | `list_animations(category?)`                             | The curated, retargetable animation-clip catalogue (names, categories, loop flags).                                                  |
 | `animation_signature(clip, slot?)`                       | A clip's measured motion: energy, tempo, leading region, loop seam, travel. Pass `slot` for an ok/warn fit verdict against a runtime slot. |
 | `find_similar_animations(clip, limit?)`                  | The library ranked by measured-motion distance from a reference clip: "more like this" for animations.                              |
-| `apply_animation(model_url, animation, format?, speed?)` | Retarget a preset clip onto a rigged GLB — returns the retargeted `AnimationClip` JSON (or a baked animated GLB).                    |
+| `apply_animation(model_url, animation \| animations, format?, speed?)` | Retarget a preset clip onto a rigged GLB and return the retargeted `AnimationClip` JSON (or a baked animated GLB). Pass `animations: ["idle", "walk", "wave"]` (up to 8) to retarget several presets in one call; `format: "glb"` bakes them all into one GLB, priced per clip. |
 | `text_to_animation(prompt, model_url?, duration_seconds?, format?, speed?)` | Generate a brand-new motion from a prompt ("waving confidently", "a slow tai-chi sweep") with a motion-diffusion model, then retarget it onto a rigged humanoid GLB with the same engine `apply_animation` uses. |
 | `pose_model(prompt)`                                     | Map a pose description to a deterministic seed + full Euler joint-rotation map from the in-repo preset library. Deterministic: the same prompt always returns the same seed. Priced at $0.01 (see the table below). |
 
@@ -241,7 +241,7 @@ For tool calls there are two lanes:
 | `cad_rebuild`                                           | $0.01                                     |
 | `scene_forge_generate`, `three_live_from_image`, `three_live_bake_textures` | $0.05 |
 | `scene_forge_compile`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_gym_reset` | $0.01 |
-| `remove_background`, `pose_model`, `apply_animation`, `direct_prompt`, `generate_material` | $0.01 |
+| `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material` | $0.01 |
 | `generation_status`, `preview_3d`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close` | free |
 
 Payment settles only after the work succeeds — a wholesale failure costs

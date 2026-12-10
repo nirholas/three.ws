@@ -336,14 +336,14 @@
 			"name": "apply_animation",
 			"title": "Apply an animation preset to a rigged model",
 			"descHead": "Retarget a curated animation preset onto a caller-supplied rigged humano",
-			"descHash": "636639a9dc26",
+			"descHash": "1bc1c0ed924b",
 			"annotations": {
 				"readOnlyHint": false,
 				"destructiveHint": false,
 				"idempotentHint": false,
 				"openWorldHint": true
 			},
-			"schemaHash": "ae2a6528b1ba"
+			"schemaHash": "091e62fa74d2"
 		},
 		{
 			"name": "find_similar_animations",

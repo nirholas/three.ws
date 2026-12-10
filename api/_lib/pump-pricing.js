@@ -14,6 +14,7 @@
 // the price next to each tool.
 
 import { sql } from './db.js';
+import { animationClipCount } from './apply-animation-args.js';
 
 export const TOOL_PRICING = Object.freeze({
 	// Heavy compute or external calls — priced.
@@ -24,7 +25,7 @@ export const TOOL_PRICING = Object.freeze({
 	render_avatar: { amount_usdc: 0.005, description: 'Per call' },
 	apply_animation: {
 		amount_usdc: 0.02,
-		description: 'Per call — retarget + bake an animated GLB',
+		description: 'Per clip: retarget + bake an animated GLB (a list of N presets costs N clips)',
 	},
 	// 3D Studio generation tools — GPU-bound, priced per call. A full surface
 	// retexture regenerates every viewpoint (minutes of GPU); the magic-brush
@@ -67,17 +68,33 @@ export function usdcToAtomicString(amountUsdc) {
 }
 
 /**
- * The x402 `amount` (atomic-unit string) to charge for a given MCP tools/call.
- * Derived from the advertised per-tool price so the 402 challenge and the
- * settled charge agree. Returns null for free tools (no charge).
+ * How many priced units a tools/call runs. One for every tool except
+ * apply_animation, which retargets each preset in its `animations` list
+ * separately and so costs its per-clip price once per clip.
  *
  * @param {string} toolName
+ * @param {object} [args]
+ * @returns {number}
+ */
+export function pricedUnitsFor(toolName, args) {
+	return toolName === 'apply_animation' ? animationClipCount(args) : 1;
+}
+
+/**
+ * The x402 `amount` (atomic-unit string) to charge for a given MCP tools/call.
+ * Derived from the advertised per-tool price so the 402 challenge and the
+ * settled charge agree. Returns null for free tools (no charge). Pass the call's
+ * arguments so a multi-clip apply_animation is quoted per clip; without them the
+ * quote is the single-call price (the floor used for subscription checks).
+ *
+ * @param {string} toolName
+ * @param {object} [args]
  * @returns {string|null}
  */
-export function x402AmountForTool(toolName) {
+export function x402AmountForTool(toolName, args) {
 	const price = priceFor(toolName);
 	if (!price || !(price.amount_usdc > 0)) return null;
-	return usdcToAtomicString(price.amount_usdc);
+	return usdcToAtomicString(price.amount_usdc * pricedUnitsFor(toolName, args));
 }
 
 /**

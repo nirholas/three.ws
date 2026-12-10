@@ -203,7 +203,7 @@ deployments tune them to real unit economics. Detail, surfaces and disclosure:
 - **Paid MCP tools** -
   - Main MCP ([api/mcp.js](../api/mcp.js), pricing `api/_lib/pump-pricing.js`):
     `mint_3d_asset` $0.25, `retexture_model` $0.10, `optimize_model` $0.05,
-    `segment_model` $0.04, `retexture_region` $0.03, `apply_animation` $0.02,
+    `segment_model` $0.04, `retexture_region` $0.03, `apply_animation` $0.02 per clip,
     `inspect_model`/`validate_model` $0.01, `render_avatar` $0.005,
     `search_public_avatars`/`solana_agent_reputation` $0.001.
   - 3D Studio MCP ([api/mcp-3d.js](../api/mcp-3d.js), pricing `api/_mcp3d/pricing.js`):

@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "apply_animation puts several animation clips on one model in a single call, and its GLB bake works again",
+			"summary": "The apply_animation MCP tool on /api/mcp, /api/mcp-3d and the unified /mcp now takes animations, a list of up to 8 preset names, alongside the original single animation field. Every clip is retargeted onto the same rig, and format glb bakes them all into one GLB with each animation named after its preset; unknown names are reported together before the model is downloaded, and the price is per clip. The server-side GLB bake had also been timing out on every rig and falling back to clip JSON, because its headless file reader never signalled completion the way three.js waits for; it now returns the animated GLB in well under a second. Thanks to 28thanujaya-hash for the request.",
+			"tags": [
+				"feature",
+				"fix"
+			],
+			"link": "/docs/mcp"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The liquidation collector's Binance lane runs wherever the Binance stream does, not only where its REST API answers",
 			"summary": "The collector used to bench its Binance lane whenever Binance's REST ping answered 451, but the lane never uses REST: it only reads the market liquidation stream, and that stream delivers to hosts whose REST ping is refused. Both the Node service and the Cloudflare Worker now connect to the stream directly and judge the lane by what it delivers. Only a refused stream upgrade, or a socket that stays silent for 15 minutes while REST also refuses the host, marks the lane restricted, and it re-probes hourly.",
 			"tags": [

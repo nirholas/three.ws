@@ -9,14 +9,17 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ANIMATIONS_DIR = path.join(ROOT, 'public', 'animations');
 
-const { toolDefs } = await import('../../api/_mcp/tools/animations.js');
+const { toolDefs, applyPresetsToModel } = await import('../../api/_mcp/tools/animations.js');
+const { MAX_ANIMATIONS_PER_CALL, requestedAnimations } = await import(
+	'../../api/_lib/apply-animation-args.js'
+);
 const tool = (name) => toolDefs.find((t) => t.name === name);
 
 // resolveOrigin prefers explicit env over the Host header, so the origin env
@@ -246,6 +249,226 @@ describe('apply_animation', () => {
 			),
 		).rejects.toThrow(/fetch failed/);
 	});
+});
+
+describe('apply_animation with several presets (issue #710)', () => {
+	const schema = () => tool('apply_animation').inputSchema;
+
+	it('accepts a list of presets alongside the original single-preset field', () => {
+		const props = schema().properties;
+		expect(props.animation.type).toBe('string');
+		expect(props.animations).toMatchObject({
+			type: 'array',
+			items: { type: 'string' },
+			minItems: 1,
+			maxItems: MAX_ANIMATIONS_PER_CALL,
+			uniqueItems: true,
+		});
+		expect(schema().required).toEqual(['model_url']);
+		// The descriptions are static literals so the golden contract audit can
+		// hash them; they must still quote the enforced limit.
+		expect(tool('apply_animation').description).toContain(`up to ${MAX_ANIMATIONS_PER_CALL} preset names`);
+		expect(props.animations.description).toContain(`Up to ${MAX_ANIMATIONS_PER_CALL}.`);
+	});
+
+	it('names every unknown preset in the list before fetching the caller model', async () => {
+		// The model URL is a real public host: if validation ran after the fetch,
+		// this would fail on the download rather than on the names.
+		const err = await tool('apply_animation')
+			.handler(
+				{
+					model_url: 'https://three.ws/models/rig.glb',
+					animations: ['idle', 'not-a-preset', 'also-not-one'],
+				},
+				auth,
+				req,
+			)
+			.catch((e) => e);
+		expect(err).toMatchObject({
+			code: -32602,
+			data: {
+				hint: 'call list_animations for valid names',
+				unknown: ['not-a-preset', 'also-not-one'],
+			},
+		});
+		expect(err.message).toBe('unknown animations "not-a-preset", "also-not-one"');
+	});
+
+	it('keeps the single-preset error message unchanged', async () => {
+		await expect(
+			tool('apply_animation').handler(
+				{ model_url: 'https://three.ws/models/rig.glb', animation: 'not-a-preset' },
+				auth,
+				req,
+			),
+		).rejects.toThrow('unknown animation "not-a-preset"');
+	});
+
+	it('rejects a call that names no preset at all', async () => {
+		await expect(
+			tool('apply_animation').handler(
+				{ model_url: 'https://three.ws/models/rig.glb', animations: [] },
+				auth,
+				req,
+			),
+		).rejects.toMatchObject({ code: -32602, message: expect.stringMatching(/animation/) });
+	});
+
+	it(`rejects more than ${MAX_ANIMATIONS_PER_CALL} presets in one call`, async () => {
+		const names = JSON.parse(await readFile(path.join(ANIMATIONS_DIR, 'manifest.json'), 'utf8'))
+			.slice(0, MAX_ANIMATIONS_PER_CALL + 1)
+			.map((d) => d.name);
+		await expect(
+			tool('apply_animation').handler(
+				{ model_url: 'https://three.ws/models/rig.glb', animations: names },
+				auth,
+				req,
+			),
+		).rejects.toMatchObject({
+			code: -32602,
+			message: expect.stringContaining(`at most ${MAX_ANIMATIONS_PER_CALL}`),
+		});
+	});
+
+	it('reads the requested presets in order, deduplicated, from either field', () => {
+		expect(requestedAnimations({ animation: 'idle' })).toEqual(['idle']);
+		expect(requestedAnimations({ animation: 'idle', animations: ['walk', 'idle', ' wave '] })).toEqual([
+			'idle',
+			'walk',
+			'wave',
+		]);
+		expect(requestedAnimations({})).toEqual([]);
+	});
+});
+
+// Each clip is a full retarget (and a bake), so a list costs the per-clip price
+// times the clip count on every surface that quotes the tool: the /api/mcp x402
+// quote, the /api/mcp-3d x402 quote, and the prepaid-credit debit.
+describe('apply_animation pricing scales with the clip count', () => {
+	const three = { animations: ['idle', 'walk', 'wave'] };
+
+	it('/api/mcp x402 quote', async () => {
+		const { x402AmountForTool } = await import('../../api/_lib/pump-pricing.js');
+		const one = Number(x402AmountForTool('apply_animation'));
+		expect(one).toBeGreaterThan(0);
+		expect(Number(x402AmountForTool('apply_animation', { animation: 'idle' }))).toBe(one);
+		expect(Number(x402AmountForTool('apply_animation', three))).toBe(one * 3);
+		// Other tools ignore the argument.
+		expect(x402AmountForTool('inspect_model', three)).toBe(x402AmountForTool('inspect_model'));
+	});
+
+	it('/api/mcp-3d x402 quote', async () => {
+		const { studioX402Amount } = await import('../../api/_mcp3d/pricing.js');
+		const one = Number(studioX402Amount('apply_animation', { animation: 'idle' }));
+		expect(one).toBeGreaterThan(0);
+		expect(Number(studioX402Amount('apply_animation', {}))).toBe(one);
+		expect(Number(studioX402Amount('apply_animation', three))).toBe(one * 3);
+	});
+
+	it('prepaid credits', async () => {
+		const { creditCostFor } = await import('../../api/_lib/mcp-credits.js');
+		const one = creditCostFor('apply_animation', { animation: 'idle' });
+		expect(one).toBeGreaterThan(0);
+		expect(creditCostFor('apply_animation', three)).toBe(one * 3);
+	});
+});
+
+// The success path, run for real: the published rig and the published clips go
+// through the same retarget and bake code the handler calls after its SSRF-safe
+// download (which refuses loopback, so the bytes are read from disk here).
+describe('applyPresetsToModel: real retarget and bake onto the published rig', () => {
+	const RIG = path.join(ROOT, 'public', 'avatars', 'cz.glb');
+	let manifest;
+	let bytes;
+	const presets = (names) =>
+		Promise.all(
+			names.map(async (name) => {
+				const def = manifest.find((d) => d.name === name);
+				const clipJSON = JSON.parse(await readFile(path.join(ROOT, 'public', def.url), 'utf8'));
+				return { def, clipJSON };
+			}),
+		);
+	const model = () => ({ bytes, url: 'https://three.ws/avatars/cz.glb', filename: 'cz.glb' });
+
+	beforeAll(async () => {
+		manifest = JSON.parse(await readFile(path.join(ANIMATIONS_DIR, 'manifest.json'), 'utf8'));
+		bytes = new Uint8Array(await readFile(RIG));
+	});
+
+	it('bakes one GLB carrying every requested clip', async () => {
+		const out = await applyPresetsToModel({
+			...model(),
+			presets: await presets(['idle', 'walk', 'wave']),
+			format: 'glb',
+			listForm: true,
+		});
+		const sc = out.structuredContent;
+		expect(sc.ok).toBe(true);
+		expect(sc.format).toBe('glb');
+		expect(sc.animations).toEqual(['idle', 'walk', 'wave']);
+		expect(sc.reports.map((r) => r.animation)).toEqual(['idle', 'walk', 'wave']);
+		expect(sc.skipped).toEqual([]);
+
+		const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+		const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
+		const glb = Buffer.from(sc.glb_base64, 'base64');
+		expect(glb.length).toBe(sc.glb_bytes);
+		const ab = glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength);
+		const gltf = await new Promise((resolve, reject) =>
+			new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(ab, '', resolve, reject),
+		);
+		expect(gltf.animations.map((a) => a.name)).toEqual(['idle', 'walk', 'wave']);
+		for (const clip of gltf.animations) expect(clip.tracks.length).toBeGreaterThan(0);
+	}, 60_000);
+
+	it('returns one retargeted clip per preset in clip format, with the speed applied to all', async () => {
+		const out = await applyPresetsToModel({
+			...model(),
+			presets: await presets(['walk', 'wave']),
+			format: 'clip',
+			speed: 2,
+			listForm: true,
+		});
+		const sc = out.structuredContent;
+		expect(sc.ok).toBe(true);
+		expect(sc.format).toBe('clip');
+		expect(sc.clips.map((c) => c.name)).toEqual(['walk', 'wave']);
+		expect(sc.speed).toBe(2);
+		const walkSource = JSON.parse(
+			await readFile(path.join(ANIMATIONS_DIR, 'clips', 'walk.json'), 'utf8'),
+		);
+		expect(sc.clips[0].duration).toBeCloseTo(walkSource.duration / 2, 3);
+	}, 60_000);
+
+	// Regression: the headless FileReader shim fired only `load` while
+	// GLTFExporter waits on `loadend`, so every format="glb" call sat out the
+	// 15 s bake timeout and fell back to clip JSON, single preset or not.
+	it('bakes the single-preset form to a GLB instead of timing out', async () => {
+		const out = await applyPresetsToModel({
+			...model(),
+			presets: await presets(['wave']),
+			format: 'glb',
+		});
+		const sc = out.structuredContent;
+		expect(sc.format).toBe('glb');
+		expect(sc.animation).toBe('wave');
+		expect(Buffer.from(sc.glb_base64, 'base64').subarray(0, 4).toString()).toBe('glTF');
+	}, 60_000);
+
+	it('keeps the single-preset result shape for the original form', async () => {
+		const out = await applyPresetsToModel({
+			...model(),
+			presets: await presets(['wave']),
+			format: 'clip',
+		});
+		const sc = out.structuredContent;
+		expect(sc.ok).toBe(true);
+		expect(sc.animation).toBe('wave');
+		expect(sc.format).toBe('clip');
+		expect(sc.clip.name).toBe('wave');
+		expect(sc).not.toHaveProperty('clips');
+		expect(sc).not.toHaveProperty('reports');
+	}, 60_000);
 });
 
 describe('text_to_animation', () => {

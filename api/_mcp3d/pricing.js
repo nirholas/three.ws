@@ -10,6 +10,7 @@
 // operator-funded and never hit the x402 path. See api/mcp-3d.js.
 
 import { priceAtomicsForTier, priceUsdcForTier } from '../_lib/forge-tiers.js';
+import { animationClipCount } from '../_lib/apply-animation-args.js';
 
 const USDC_DECIMALS = 6;
 function usdcToAtomicString(amountUsdc) {
@@ -75,7 +76,7 @@ export const TOOL_PRICING = Object.freeze({
 	},
 	apply_animation: {
 		amount_usdc: 0.01,
-		description: 'Per call — retarget a library clip onto a rigged GLB',
+		description: 'Per clip: retarget a library clip onto a rigged GLB (a list of N presets costs N clips)',
 	},
 	direct_prompt: {
 		amount_usdc: 0.01,
@@ -219,5 +220,6 @@ export function studioX402Amount(toolName, args) {
 	}
 	const price = priceFor(toolName);
 	if (!price || !(price.amount_usdc > 0)) return null;
-	return usdcToAtomicString(price.amount_usdc);
+	const units = toolName === 'apply_animation' ? animationClipCount(args) : 1;
+	return usdcToAtomicString(price.amount_usdc * units);
 }

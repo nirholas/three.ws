@@ -4,6 +4,8 @@
 //   • apply_animation   (paid) — retarget a preset onto a caller-supplied rigged
 //                                GLB and return an animated GLB (or the
 //                                retargeted clip JSON), plus a retarget report.
+//                                `animations: [...]` retargets several presets
+//                                in one call and bakes them into one GLB.
 //
 // apply_animation runs three.js headless, exactly like scripts/build-animations.mjs:
 // parse the rig with GLTFLoader, rewrite the canonical clip's track names onto
@@ -38,6 +40,7 @@ import { SLOTS, DEFAULT_ANIMATION_MAP } from '../../../src/runtime/animation-slo
 import { fetchUpstream } from '../../_lib/upstream-fetch.js';
 import { libraryReadyClip } from '../../_lib/motion-seed.js';
 import { checkMotionPrompt } from '../../../src/motion-prompt-check.js';
+import { MAX_ANIMATIONS_PER_CALL, requestedAnimations } from '../../_lib/apply-animation-args.js';
 
 // Largest base64-encoded GLB we'll inline in a JSON-RPC response before falling
 // back to the (small) clip JSON. Keeps responses sane for very heavy avatars.
@@ -117,22 +120,27 @@ function installDomShims() {
 		globalThis.document = { createElementNS: () => ({}) };
 	}
 	if (typeof globalThis.FileReader === 'undefined') {
-		// GLTFExporter reads Blob-wrapped binary/texture chunks via FileReader.
+		// GLTFExporter reads Blob-wrapped binary/texture chunks via FileReader and
+		// waits on `onloadend` (three r150+), so the shim fires the whole browser
+		// sequence: load, then loadend. Firing only `load` left every binary bake
+		// waiting until the timeout.
 		globalThis.FileReader = class extends EventTarget {
+			_finish(result) {
+				this.result = result;
+				this.readyState = 2;
+				for (const type of ['load', 'loadend']) {
+					this[`on${type}`]?.({ target: this });
+					this.dispatchEvent(new Event(type));
+				}
+			}
 			readAsDataURL(blob) {
 				blob.arrayBuffer().then((buf) => {
 					const b64 = Buffer.from(buf).toString('base64');
-					this.result = `data:${blob.type || 'application/octet-stream'};base64,${b64}`;
-					this.onload?.({ target: this });
-					this.dispatchEvent(new Event('load'));
+					this._finish(`data:${blob.type || 'application/octet-stream'};base64,${b64}`);
 				});
 			}
 			readAsArrayBuffer(blob) {
-				blob.arrayBuffer().then((buf) => {
-					this.result = buf;
-					this.onload?.({ target: this });
-					this.dispatchEvent(new Event('load'));
-				});
+				blob.arrayBuffer().then((buf) => this._finish(buf));
 			}
 		};
 	}
@@ -155,12 +163,12 @@ async function parseGLB(bytes) {
 // back to the (always-reliable) retargeted clip JSON rather than hang the
 // function. The first-class, guaranteed GLB path is the browser /pose gallery.
 const GLB_EXPORT_TIMEOUT_MS = 15_000;
-async function exportGLB(scene, clip) {
+async function exportGLB(scene, clips) {
 	const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
 	const exporter = new GLTFExporter();
 	const bake = exporter.parseAsync(scene, {
 		binary: true,
-		animations: [clip],
+		animations: Array.isArray(clips) ? clips : [clips],
 		embedImages: true,
 	});
 	let timer;
@@ -200,6 +208,239 @@ async function computeHipScale(scene, clip) {
 	const sourceY = track && track.values.length >= 2 ? track.values[1] : 0;
 	if (targetY > 0.05 && sourceY > 0.05) return Math.min(5, Math.max(0.2, targetY / sourceY));
 	return 1;
+}
+
+// ── apply_animation core ────────────────────────────────────────────────────
+
+function retargetReport(def, result, speed) {
+	return {
+		animation: def.name,
+		label: def.label || def.name,
+		bones_matched: result.matched,
+		bones_total: result.total,
+		coverage: Number(result.coverage.toFixed(3)),
+		bones_unmapped: [...new Set(result.dropped)],
+		hip_scale: Number(result.hipScale.toFixed(3)),
+		speed,
+		loop: def.loop !== false,
+	};
+}
+
+function coverageShortfall(result) {
+	return `only ${result.matched}/${result.total} tracks mapped (need ${Math.round(MIN_COVERAGE * 100)}%)`;
+}
+
+async function bakeOrExplain(scene, clips) {
+	// Best-effort GLB bake. A textured rig can exceed the headless bake
+	// budget (no canvas to read texture pixels), so the caller falls back to
+	// clip JSON rather than fail or hang.
+	let glbBytes;
+	try {
+		glbBytes = Buffer.from(await exportGLB(scene, clips));
+	} catch (e) {
+		return {
+			fallback: `Server-side GLB bake unavailable (${e.message || e}); use the /pose gallery to export a GLB in-browser.`,
+		};
+	}
+	if (glbBytes.length > MAX_INLINE_GLB_BYTES) {
+		return {
+			fallback: `Animated GLB is ${(glbBytes.length / 1024 / 1024).toFixed(1)} MB, too large to inline.`,
+		};
+	}
+	return { glbBytes };
+}
+
+/**
+ * Retarget one or more library presets onto an already-downloaded rigged GLB
+ * and build the apply_animation tool result. The handler resolves the presets
+ * and downloads the model (SSRF-hardened); this does the three.js work, so it is
+ * also what the test suite runs against the published rig.
+ *
+ * `listForm` selects the result shape: false keeps the original single-preset
+ * shape (`animation`, `clip`, top-level report fields) for `animation: "walk"`
+ * callers; true returns `animations`, `clips`, per-preset `reports` and the
+ * presets that were `skipped` for low bone coverage, for `animations: [...]`.
+ *
+ * @param {object} p
+ * @param {Uint8Array} p.bytes      the rigged GLB
+ * @param {string} p.url            where it came from (echoed in the report)
+ * @param {string} p.filename
+ * @param {{ def: object, clipJSON: object }[]} p.presets  manifest entry + clip JSON
+ * @param {number} [p.speed=1]
+ * @param {'clip'|'glb'} [p.format='clip']
+ * @param {boolean} [p.listForm=false]
+ */
+export async function applyPresetsToModel({
+	bytes,
+	url,
+	filename,
+	presets,
+	speed = 1,
+	format = 'clip',
+	listForm = false,
+}) {
+	installDomShims();
+	let gltf;
+	try {
+		gltf = await parseGLB(bytes);
+	} catch (e) {
+		throw new Error(`could not parse the rigged GLB: ${e.message || e}`);
+	}
+	const scene = gltf.scene || gltf.scenes?.[0];
+	if (!scene) throw new Error('the model has no scene to animate');
+
+	const map = canonicalNodeMapFromObject(scene);
+	if (map.size === 0) {
+		throw new Error(
+			'no recognizable humanoid skeleton found in the model, apply_animation needs a rigged GLB',
+		);
+	}
+
+	const { AnimationClip } = await import('three');
+	if (!listForm) return applySinglePreset({ scene, map, url, filename, preset: presets[0], speed, format, AnimationClip });
+
+	const reports = [];
+	const skipped = [];
+	const clips = [];
+	for (const { def, clipJSON } of presets) {
+		const baseClip = parseClipJSON(clipJSON, def.name);
+		const hipScale = await computeHipScale(scene, baseClip);
+		const result = retargetClip(baseClip, map, { hipScale });
+		reports.push({ ...retargetReport(def, result, speed), ok: Boolean(result.clip) });
+		if (!result.clip) {
+			skipped.push({ animation: def.name, reason: coverageShortfall(result) });
+			continue;
+		}
+		const finalClip = scaleClipSpeed(result.clip, speed);
+		finalClip.name = def.name;
+		clips.push(finalClip);
+	}
+
+	const base = {
+		source_model: url,
+		filename,
+		speed,
+		requested: presets.map((p) => p.def.name),
+		animations: clips.map((c) => c.name),
+		reports,
+		skipped,
+	};
+	const skippedNote = skipped.length
+		? ` Skipped ${skipped.map((s) => `"${s.animation}" (${s.reason})`).join(', ')}.`
+		: '';
+
+	if (!clips.length) {
+		return {
+			content: [
+				{
+					type: 'text',
+					text: `Could not retarget any of the ${presets.length} presets onto this rig.${skippedNote} The skeleton is too different from the canonical humanoid rig.`,
+				},
+			],
+			structuredContent: { ok: false, ...base },
+		};
+	}
+
+	const perClip = reports
+		.filter((r) => r.ok)
+		.map((r) => `${r.animation} ${r.bones_matched}/${r.bones_total} (${Math.round(r.coverage * 100)}%)`)
+		.join(', ');
+	const headline = `Retargeted ${clips.length} of ${presets.length} presets onto ${filename}: ${perClip}.${skippedNote}`;
+	const clipResult = (note) => ({
+		content: [
+			{
+				type: 'text',
+				text: `${headline}${note ? ' ' + note : ''} Returning one AnimationClip JSON per preset in clips[]; load them alongside the model and play each by name.`,
+			},
+		],
+		structuredContent: {
+			ok: true,
+			...base,
+			format: note ? 'clip-fallback' : 'clip',
+			clips: clips.map((c) => AnimationClip.toJSON(c)),
+		},
+	});
+
+	if (format !== 'glb') return clipResult();
+	const baked = await bakeOrExplain(scene, clips);
+	if (baked.fallback) return clipResult(baked.fallback);
+	return {
+		content: [
+			{
+				type: 'text',
+				text: `${headline} Baked all ${clips.length} clips into one ${(baked.glbBytes.length / 1024).toFixed(0)} KB animated GLB; play each by name.`,
+			},
+		],
+		structuredContent: {
+			ok: true,
+			...base,
+			format: 'glb',
+			glb_bytes: baked.glbBytes.length,
+			glb_base64: baked.glbBytes.toString('base64'),
+			mime_type: 'model/gltf-binary',
+		},
+	};
+}
+
+// The original single-preset result, unchanged for `animation: "walk"` callers.
+async function applySinglePreset({ scene, map, url, filename, preset, speed, format, AnimationClip }) {
+	const { def, clipJSON } = preset;
+	const baseClip = parseClipJSON(clipJSON, def.name);
+	const hipScale = await computeHipScale(scene, baseClip);
+	const result = retargetClip(baseClip, map, { hipScale });
+	const { animation, label, ...fit } = retargetReport(def, result, speed);
+	const report = { animation, label, source_model: url, filename, ...fit };
+
+	if (!result.clip) {
+		return {
+			content: [
+				{
+					type: 'text',
+					text: `Could not retarget "${def.name}" onto this rig: ${coverageShortfall(result)}. The skeleton is too different from the canonical humanoid rig.`,
+				},
+			],
+			structuredContent: { ok: false, ...report },
+		};
+	}
+
+	const finalClip = scaleClipSpeed(result.clip, speed);
+	finalClip.name = def.name;
+
+	const clipResult = (note) => ({
+		content: [
+			{
+				type: 'text',
+				text: `Retargeted "${def.label || def.name}" → ${report.bones_matched}/${report.bones_total} bones (${Math.round(report.coverage * 100)}%), hip scale ${report.hip_scale}×.${note ? ' ' + note : ''} Returning AnimationClip JSON: load it alongside the model and play.`,
+			},
+		],
+		structuredContent: {
+			ok: true,
+			...report,
+			format: note ? 'clip-fallback' : 'clip',
+			clip: AnimationClip.toJSON(finalClip),
+		},
+	});
+
+	if (format !== 'glb') return clipResult();
+	const baked = await bakeOrExplain(scene, finalClip);
+	if (baked.fallback) return clipResult(baked.fallback);
+	const glbBytes = baked.glbBytes;
+	return {
+		content: [
+			{
+				type: 'text',
+				text: `Applied "${def.label || def.name}" to ${filename}: ${report.bones_matched}/${report.bones_total} bones (${Math.round(report.coverage * 100)}%), hip scale ${report.hip_scale}×, ${(glbBytes.length / 1024).toFixed(0)} KB animated GLB.`,
+			},
+		],
+		structuredContent: {
+			ok: true,
+			...report,
+			format: 'glb',
+			glb_bytes: glbBytes.length,
+			glb_base64: glbBytes.toString('base64'),
+			mime_type: 'model/gltf-binary',
+		},
+	};
 }
 
 // ── Tool defs ───────────────────────────────────────────────────────────────
@@ -365,7 +606,7 @@ export const toolDefs = [
 			openWorldHint: true,
 		},
 		description:
-			'Retarget a curated animation preset onto a caller-supplied rigged humanoid GLB. Returns the retargeted three.js AnimationClip JSON (keyed to the rig\'s actual bone names, hip translation rescaled to its proportions) plus a retarget report; load it alongside the model and play. Set format="glb" to also bake an animated GLB server-side (best-effort: textured rigs may exceed the headless bake budget and fall back to clip JSON; the /pose gallery is the guaranteed GLB export). SSRF-hardened: only public https model URLs are fetched. Use this to put a ready-made motion from list_animations on your own rigged model; for a motion the library does not have, call text_to_animation.',
+			'Retarget a curated animation preset onto a caller-supplied rigged humanoid GLB. Returns the retargeted three.js AnimationClip JSON (keyed to the rig\'s actual bone names, hip translation rescaled to its proportions) plus a retarget report; load it alongside the model and play. Pass `animations` (a list of up to 8 preset names) instead of `animation` to retarget several presets in one call: the result carries one clip per preset (`clips`, `reports`), and format="glb" bakes them all into one GLB, priced per clip. Set format="glb" to also bake an animated GLB server-side (best-effort: textured rigs may exceed the headless bake budget and fall back to clip JSON; the /pose gallery is the guaranteed GLB export). SSRF-hardened: only public https model URLs are fetched. Use this to put ready-made motions from list_animations on your own rigged model; for a motion the library does not have, call text_to_animation.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -376,7 +617,17 @@ export const toolDefs = [
 				},
 				animation: {
 					type: 'string',
-					description: 'Preset name from list_animations (e.g. "idle", "walk", "dance").',
+					description:
+						'Preset name from list_animations (e.g. "idle", "walk", "dance"). Give this or `animations`.',
+				},
+				animations: {
+					type: 'array',
+					items: { type: 'string' },
+					minItems: 1,
+					maxItems: MAX_ANIMATIONS_PER_CALL,
+					uniqueItems: true,
+					description:
+						'Several preset names from list_animations (e.g. ["idle", "walk", "wave"]), retargeted onto the same rig in one call and priced per clip. With format="glb" every clip is baked into one GLB. Up to 8.',
 				},
 				format: {
 					type: 'string',
@@ -394,7 +645,7 @@ export const toolDefs = [
 						'Playback-speed multiplier baked into the result (1.8 turns a walk into a run).',
 				},
 			},
-			required: ['model_url', 'animation'],
+			required: ['model_url'],
 			additionalProperties: false,
 		},
 		async handler(args, auth, req) {
@@ -404,118 +655,48 @@ export const toolDefs = [
 					retry_after: Math.ceil((rl.reset - Date.now()) / 1000),
 				});
 
+			const hint = 'call list_animations for valid names';
+			const names = requestedAnimations(args);
+			if (names.length === 0) {
+				throw rpcError(
+					-32602,
+					'apply_animation needs a preset: pass `animation` (one name) or `animations` (a list of names)',
+					{ hint },
+				);
+			}
+			if (names.length > MAX_ANIMATIONS_PER_CALL) {
+				throw rpcError(
+					-32602,
+					`apply_animation takes at most ${MAX_ANIMATIONS_PER_CALL} presets per call (got ${names.length}); split the list across calls`,
+					{ hint, max: MAX_ANIMATIONS_PER_CALL },
+				);
+			}
+
 			const origin = resolveOrigin(req);
 			const manifest = await loadManifest(origin);
-			const def = manifest.find((d) => d.name === args.animation);
-			if (!def) {
-				throw rpcError(-32602, `unknown animation "${args.animation}"`, {
-					hint: 'call list_animations for valid names',
-				});
+			const defs = names.map((name) => manifest.find((d) => d.name === name));
+			const unknown = names.filter((_, i) => !defs[i]);
+			if (unknown.length) {
+				const message =
+					unknown.length === 1
+						? `unknown animation "${unknown[0]}"`
+						: `unknown animations ${unknown.map((n) => `"${n}"`).join(', ')}`;
+				throw rpcError(-32602, message, { hint, unknown });
 			}
 
-			installDomShims();
-			const clipJSON = await loadClipJSON(origin, def);
-			const baseClip = parseClipJSON(clipJSON, def.name);
-
+			const presets = await Promise.all(
+				defs.map(async (def) => ({ def, clipJSON: await loadClipJSON(origin, def) })),
+			);
 			const { bytes, url, filename } = await safeFetchModel(args.model_url);
-			let gltf;
-			try {
-				gltf = await parseGLB(bytes);
-			} catch (e) {
-				throw new Error(`could not parse the rigged GLB: ${e.message || e}`);
-			}
-			const scene = gltf.scene || gltf.scenes?.[0];
-			if (!scene) throw new Error('the model has no scene to animate');
-
-			const map = canonicalNodeMapFromObject(scene);
-			if (map.size === 0) {
-				throw new Error(
-					'no recognizable humanoid skeleton found in the model — apply_animation needs a rigged GLB',
-				);
-			}
-			const hipScale = await computeHipScale(scene, baseClip);
-			const result = retargetClip(baseClip, map, { hipScale });
-
-			const report = {
-				animation: def.name,
-				label: def.label || def.name,
-				source_model: url,
+			return applyPresetsToModel({
+				bytes,
+				url,
 				filename,
-				bones_matched: result.matched,
-				bones_total: result.total,
-				coverage: Number(result.coverage.toFixed(3)),
-				bones_unmapped: [...new Set(result.dropped)],
-				hip_scale: Number(result.hipScale.toFixed(3)),
+				presets,
 				speed: args.speed || 1,
-				loop: def.loop !== false,
-			};
-
-			if (!result.clip) {
-				return {
-					content: [
-						{
-							type: 'text',
-							text: `Could not retarget "${def.name}" onto this rig: only ${result.matched}/${result.total} tracks mapped (need ${Math.round(MIN_COVERAGE * 100)}%). The skeleton is too different from the canonical humanoid rig.`,
-						},
-					],
-					structuredContent: { ok: false, ...report },
-				};
-			}
-
-			const finalClip = scaleClipSpeed(result.clip, args.speed || 1);
-			finalClip.name = def.name;
-
-			const { AnimationClip } = await import('three');
-			const clipResult = (note) => ({
-				content: [
-					{
-						type: 'text',
-						text: `Retargeted "${def.label || def.name}" → ${report.bones_matched}/${report.bones_total} bones (${Math.round(report.coverage * 100)}%), hip scale ${report.hip_scale}×.${note ? ' ' + note : ''} Returning AnimationClip JSON — load it alongside the model and play.`,
-					},
-				],
-				structuredContent: {
-					ok: true,
-					...report,
-					format: note ? 'clip-fallback' : 'clip',
-					clip: AnimationClip.toJSON(finalClip),
-				},
+				format: args.format,
+				listForm: Array.isArray(args.animations),
 			});
-
-			if (args.format !== 'glb') return clipResult();
-
-			// Best-effort GLB bake. A textured rig can exceed the headless bake
-			// budget (no canvas to read texture pixels) — fall back to clip JSON
-			// rather than fail or hang.
-			let glbBytes;
-			try {
-				glbBytes = Buffer.from(await exportGLB(scene, finalClip));
-			} catch (e) {
-				return clipResult(
-					`Server-side GLB bake unavailable (${e.message || e}); use the /pose gallery to export a GLB in-browser.`,
-				);
-			}
-			if (glbBytes.length > MAX_INLINE_GLB_BYTES) {
-				return clipResult(
-					`Animated GLB is ${(glbBytes.length / 1024 / 1024).toFixed(1)} MB — too large to inline.`,
-				);
-			}
-
-			return {
-				content: [
-					{
-						type: 'text',
-						text: `Applied "${def.label || def.name}" to ${filename}: ${report.bones_matched}/${report.bones_total} bones (${Math.round(report.coverage * 100)}%), hip scale ${report.hip_scale}×, ${(glbBytes.length / 1024).toFixed(0)} KB animated GLB.`,
-					},
-				],
-				structuredContent: {
-					ok: true,
-					...report,
-					format: 'glb',
-					glb_bytes: glbBytes.length,
-					glb_base64: glbBytes.toString('base64'),
-					mime_type: 'model/gltf-binary',
-				},
-			};
 		},
 	},
 	{

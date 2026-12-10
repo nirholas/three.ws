@@ -24,7 +24,7 @@
 
 import { sql } from './db.js';
 import { logger } from './usage.js';
-import { priceFor } from './pump-pricing.js';
+import { priceFor, pricedUnitsFor } from './pump-pricing.js';
 
 const log = logger('mcp-credits');
 
@@ -55,7 +55,7 @@ export function creditCostFor(toolName, args = {}) {
 	}
 	const price = priceFor(toolName);
 	if (!price || !(price.amount_usdc > 0)) return null;
-	return Math.max(1, Math.round(price.amount_usdc / CREDIT_USD));
+	return Math.max(1, Math.round((price.amount_usdc * pricedUnitsFor(toolName, args)) / CREDIT_USD));
 }
 
 async function creditsRemaining(userId) {

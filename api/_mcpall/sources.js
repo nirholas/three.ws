@@ -197,7 +197,7 @@ export const SOURCES = [
 		tools: () =>
 			fromCatalog(MAIN_CATALOG, MAIN_TOOLS, { skip: (n) => OWN_TOOLS.has(n), makeRun: mainRunner }).map((t) => ({ ...t, def: decorateMain(t.def) })),
 		isPublic: (name) => isMainPublic(name),
-		x402Amount: (name) => x402AmountForTool(name),
+		x402Amount: (name, args) => x402AmountForTool(name, args),
 	},
 	{
 		id: 'mcp-3d',

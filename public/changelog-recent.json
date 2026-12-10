@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T23:37:58.254Z",
+	"generated_at": "2026-12-10T23:55:57.476Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5126,
+	"total": 5127,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -99,6 +99,17 @@
 			"link": "/docs/public-data-tools",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "apply_animation puts several animation clips on one model in a single call, and its GLB bake works again",
+			"summary": "The apply_animation MCP tool on /api/mcp, /api/mcp-3d and the unified /mcp now takes animations, a list of up to 8 preset names, alongside the original single animation field. Every clip is retargeted onto the same rig, and format glb bakes them all into one GLB with each animation named after its preset; unknown names are reported together before the model is downloaded, and the price is per clip. The server-side GLB bake had also been timing out on every rig and falling back to clip JSON, because its headless file reader never signalled completion the way three.js waits for; it now returns the animated GLB in well under a second. Thanks to 28thanujaya-hash for the request.",
+			"link": "/docs/mcp",
+			"tags": [
+				"feature",
+				"fix"
 			]
 		},
 		{
@@ -1547,16 +1558,6 @@
 			"link": "/workbench",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Webcam sign input gets a word mode, ready for its model",
-			"summary": "The webcam on /sign-language and the camera button in agent chat can now read whole signs from a 250-word everyday vocabulary, not just fingerspelling, as soon as the word model is installed. Until then the choice stays hidden instead of showing a switch that fails. In chat the camera opens a small tray to pick Fingerspelling or Word signs, and a word capture ends in tappable guesses that drop the chosen word into your message; unsure guesses are marked as such. When recognition is switched off for the site, or the recognizer is waking up, you now get a plain sentence saying so instead of a raw error. The model is trained on PopSign ASL v1.0 (Georgia Tech, RIT and DPAN, CC BY 4.0) using its own signer-disjoint splits, and goes in only after it reads at least 80% of signs correctly from signers it never saw.",
-			"link": "/docs/sign-language",
-			"tags": [
-				"feature"
 			]
 		}
 	]
