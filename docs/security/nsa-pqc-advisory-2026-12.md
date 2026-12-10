@@ -416,3 +416,192 @@ merely merged.
 | Buy PQC-capable only (CISA list, NSA 6) | **Done** for current vendors: Google Front End, Cloud KMS, Node 24, Caddy 2.11, OpenSSH 9.6 all negotiate PQ. New vendors are checked against the CISA list before adoption. |
 | High-risk systems first, by 2030 (EU, NIST) | Highest-risk channels (edge TLS, the devbox editor and SSH, attestations, custody) are done or in their last step. Wallet keys can only move when the chains do. |
 | DMARC `p=reject`, SPF, CAA, HSTS preload (BOD 18-01) | **Open, owner action.** `three.ws` publishes no SPF, DMARC, CAA, MTA-STS or TLS-RPT. The plan is in `docs/ops/dns-plans/three.ws.hardening.json` (apply with `scripts/namecheap-dns.mjs`, DMARC at `p=none` first). HSTS already sends `includeSubDomains; preload`, but the domain has not been submitted to the preload list. |
+
+## 8. Browser, standards, industry and further agency guidance (collected 2026-12-10)
+
+Section 7 covers the agencies' direct responses to the advisory. This section
+covers everything else credible that landed in 2025 and 2026: browser root
+programs and CAs (which set the only hard dates), IETF standards, further
+agency texts, and what the large platform vendors did. "Verified" sources were
+opened on 2026-12-10; "secondary" means only coverage or search results were
+reachable. Every item ends in what it means here.
+
+### Hard dates from browsers and CAs
+
+- **Chrome distrusts chains through an ECDSA P-256 CA from 2027-03-15**
+  ([blog.google](https://blog.google/security/keeping-https-connections-safe-in-chrome/),
+  2026-12-03, verified). Edge and WebView2 follow on the same date
+  ([blogs.windows.com](https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/),
+  2026-12-04, verified); Windows reportedly removes P-256 roots on 2027-02-23
+  (secondary). A P-256 leaf is still allowed. Google Trust Services changed its
+  issuing-CA defaults to match
+  ([developers.google.com](https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults)).
+  **Here:** three.ws and www chain through RSA `WR3` to `GTS Root R1`, so they
+  pass. `npm run check:tls` now fails any served chain with a P-256 CA, so a
+  re-issue onto a P-256 intermediate is caught by the deep sweep the day it
+  happens. No code pins an intermediate.
+- **Chrome Quantum-resistant Root Program**
+  ([policy](https://googlechrome.github.io/chromerootprogram/cqrp/policy/),
+  secondary). Chrome will not add PQ X.509 to its main store; a separate store
+  holds Merkle Tree Certificate CAs, rollout targeted for Q3 2027, issued over
+  ACME with ARI. **Here:** keep Google-managed certificates (automated); never
+  buy long-lived PQ X.509 for public TLS.
+- **Shorter certificate lifetimes: CA/Browser Forum SC-081v3**
+  ([cabforum.org](https://cabforum.org/working-groups/server/ballots/)): 200
+  days now, 100 days from 2027-03-15, 47 days from 2029-03-15. Let's Encrypt
+  moves to 64-day certificates from 2027-02-10
+  ([letsencrypt.org](https://letsencrypt.org/2026/10/07/64-day-certs)) and
+  recommends P-384 or RSA-3072 keys
+  ([letsencrypt.org](https://letsencrypt.org/2026/12/03/crypto-algorithms),
+  2026-12-03, verified). **Here:** the edge uses Google-managed certificates,
+  renewed automatically about 30 days out; `check:tls` warns under 21 days.
+  The devbox Caddy host renews through ACME on its own, but its project
+  (`three-ws`) has had no billing since 2026-12-07, so its chain could not be
+  probed today.
+- **Mozilla** ([blog.mozilla.org](https://blog.mozilla.org/en/mozilla/post-quantum-transition/),
+  2026-12-03, verified): 52 percent of Firefox handshakes are already hybrid
+  PQ; no hard date. **Here:** nothing new; the edge negotiates the same group.
+
+### IETF standards now published
+
+- **RFC 10024** (August 2026): the hybrid TLS groups X25519MLKEM768,
+  SecP256r1MLKEM768 and SecP384r1MLKEM1024. **RFC 9846** (July 2026) replaces
+  RFC 8446 as TLS 1.3. **Here:** the edge already lands on X25519MLKEM768.
+- **RFC 9964** (May 2026): ML-DSA in JOSE and COSE. Key type `AKP`, algorithm
+  names `ML-DSA-44/65/87`, the private key is the 32-byte seed only, and
+  signing uses the empty context. **Here:** checked on 2026-12-10. The
+  `did.json` ML-DSA-87 JWK is `{kty:"AKP", alg:"ML-DSA-87", pub}`,
+  `PQ_ATTEST_SEED` is a 32-byte seed, and `src/shared/pq-cosign.js` signs with
+  the empty context. All three match.
+- **RFC 9881 and 9882** (October 2025): ML-DSA in X.509 and CMS. **RFC 10042**
+  (August 2026): hybrid ML-KEM for SSH. **Here:** use them if keys are ever
+  published in certificate form. OpenSSH already negotiates
+  `mlkem768x25519-sha256` by default.
+
+### Further agency texts
+
+- **NIST will revise SP 800-52 (TLS)**
+  ([csrc.nist.gov](https://csrc.nist.gov/News/2026/nist-will-revise-tls-guidelines),
+  2026-11-19, verified). TLS 1.2 becomes optional, and RSA key exchange,
+  static DH and SHA-1 suites are deprecated. AEAD only, PQC added.
+  **Here:** already met. The `RESTRICTED` profile is ECDHE with AEAD only.
+- **NIST's revised deprecation timeline**, promised in its 2026-12-03 statement,
+  was not published as of 2026-12-10. **Here:** re-run `pq-scan` and this table
+  when it lands. [IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) (deprecate
+  2030, disallow 2035) stays the baseline.
+- **OMB M-26-15** (2026-06-24, PDF unread, secondary): agencies on TLS 1.3 by
+  2030, key establishment migrated by end 2030, signatures by end 2031, all by
+  2035. It asks for an automated inventory feeding a central CBOM. **EO 14412**
+  follow-ons: a FAR rule on contractor FIPS compliance due about 2026-12-19,
+  and CISA/NIST CBOM minimum elements due about 2027-03-19 (secondary).
+  **Here:** a CycloneDX CBOM now sits beside the inventory
+  ([cbom-2026-12.cdx.json](cbom-2026-12.cdx.json)).
+- **CISA, NSA and FBI, 2026 Minimum Elements for an SBOM**
+  ([cisa.gov](https://www.cisa.gov/resources-tools/resources/2026-minimum-elements-software-bill-materials-sbom),
+  2026-07-29, verified). **Here:** the CBOM covers cryptography only. An SBOM
+  per container is the matching ask, and is not built yet.
+- **UK NCSC, "Using TLS to protect data" v1.2**
+  ([ncsc.gov.uk](https://www.ncsc.gov.uk/guidance/using-tls-to-protect-data),
+  2026-12-02, verified). It recommends hybrid X25519MLKEM768 and keeping
+  ECDSA or RSA certificates until PQ authentication is standardised.
+  **Here:** met.
+- **ENISA, impact of AI on PQC**
+  ([enisa.europa.eu](https://www.enisa.europa.eu/news/impact-of-ai-on-post-quantum-cryptography),
+  2026-12-07, verified): crypto-agility, hybrids and a CBOM. **EUCC Agreed
+  Cryptographic Mechanisms v3** (2026-12-03): ML-KEM only in hybrid, and RSA
+  from 3000 bits (secondary). **Here:** hybrids and the CBOM are met. RSA
+  appears only as the Google-chosen RSA-2048 edge leaf.
+- **Australia, ASD ISM December 2026** (secondary). New products should support
+  ML-DSA-87, ML-KEM-1024, SHA-384 and AES-256 by 2030, with a transition plan
+  by end 2026. **Here:** ML-DSA-87 and AES-256-GCM are already the choices.
+  ML-KEM-1024 on the edge waits on Google Front End.
+- **Canada, ITSP.40.111 v5**
+  ([cyber.gc.ca](https://www.cyber.gc.ca/en/guidance/cryptographic-algorithms-unclassified-protected-protected-b-information-itsp40111),
+  effective 2026-05-29, verified). RSA must be 3072 bits or more by end 2030.
+  EdDSA and ECDSA without a PQ companion should be phased out by end 2035;
+  it is the first national text that names EdDSA. **Here:** Solana Ed25519
+  wallet keys are recorded as an accepted risk with a 2035 horizon. Every
+  platform attestation already carries an ML-DSA-87 companion.
+- **NIST SP 800-63-4** ([pages.nist.gov](https://pages.nist.gov/800-63-4),
+  July 2025, verified): syncable passkeys count as phishing-resistant.
+  **NIST SP 800-108 Rev 1** draft (key derivation) takes comments until
+  2026-12-18.
+
+### What the platform vendors did
+
+- **Node.js security release, 2026-12-07**
+  ([nodejs.org](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)):
+  24.24.0, 22.24.0 and 26.15.0 fix HIGH-severity issues in `createPublicKey`,
+  `verify`, `encapsulate` and TLS. **Here:** every Dockerfile uses a floating
+  `node:24-*` or `node:22-*` tag, so the next build picks up the fix. Images
+  built before 2026-12-07 keep the old runtime until they are rebuilt.
+- **Google Cloud.** Cloud KMS ML-DSA signing is GA at SOFTWARE protection
+  only, with HSM-backed PQ planned for 2028
+  ([release notes](https://docs.cloud.google.com/kms/docs/release-notes),
+  [roadmap](https://cloud.google.com/blog/products/identity-security/pqc-in-plaintext-google-clouds-post-quantum-cryptography-roadmap)).
+  ML-KEM and X-Wing KEMs are also available. Load balancer SSL policies
+  gained a post-quantum key exchange field (`DEFAULT`, `ENABLED`,
+  `DEFERRED`; [docs](https://docs.cloud.google.com/load-balancing/docs/ssl-policies-concepts)).
+  **Here:**
+  - `three-ws-tls` is now pinned to `ENABLED` (2026-12-10), and
+    `scripts/gcp/tls-policy.sh` sets it on every run.
+  - The ML-DSA-87 attestation seed stays in Secret Manager for now. A
+    SOFTWARE-level KMS key adds no hardware boundary, and moving it would
+    make 15 synchronous signing sites asynchronous. Revisit when HSM-backed
+    ML-DSA ships.
+- **Cloudflare**
+  ([pq is still safe](https://blog.cloudflare.com/pq-is-still-safe/),
+  [automatic origin key exchange](https://blog.cloudflare.com/automatic-key-exchange-for-origins/),
+  [PQ origin authentication](https://blog.cloudflare.com/post-quantum-authentication-to-origins/),
+  [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/)).
+  Cloudflare now uses hybrid PQ to origins automatically, and Workers expose
+  ML-KEM and ML-DSA. **Here:** three.ws does not sit behind Cloudflare.
+  Sperax's `app.sperax.io` does, and its chain is the one that fails the
+  2027-03-15 check.
+- **AWS** KMS ML-KEM is GA in HSM
+  ([aws.amazon.com](https://aws.amazon.com/about-aws/whats-new/2026/10/kms-ml-kem-post-quantum/)).
+  **Microsoft** set a 2029 internal target, and its PQC APIs are GA
+  ([microsoft.com](https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts/)).
+  **Apple** OS 26 negotiates hybrid PQ TLS by default
+  ([WWDC25](https://developer.apple.com/videos/play/wwdc2025/314/)).
+  **Meta** published a migration-levels framework
+  ([engineering.fb.com](https://engineering.fb.com/2026/04/16/security/post-quantum-cryptography-migration-at-meta-framework-lessons-and-takeaways/)).
+  **Vercel** serves inbound PQ and is moving to Node 24
+  ([vercel.com](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography)).
+  **Here:** context. The Meta levels map onto the "Done, Built, Open" wording in
+  section 7.
+- **Joint industry statement**, 2026-12-02
+  ([openai.com](https://openai.com/index/joint-statement-post-quantum-cryptography/)).
+  The Anthropic and OpenAI statement of 2026-12-05 (section 7) builds on it.
+- **GitHub drops `ssh-rsa` (SHA-1) signatures and DH-GEX on 2027-01-13**
+  ([changelog](https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/)).
+  **Here:** no impact. The `threews` remote is HTTPS, and the workstation's
+  RSA-3072 key signs with `rsa-sha2-512`.
+- **Runtimes for the Python GPU workers.** Ubuntu 26.04 ships OpenSSL 3.5
+  ([ubuntu.com](https://ubuntu.com/blog/ubuntu-post-quantum-cryptography)),
+  `nvidia/cuda:*-ubuntu26.04` images exist, and Python `cryptography` 48 adds
+  ML-KEM and ML-DSA
+  ([Trail of Bits](https://blog.trailofbits.com/2026/06/30/shipping-post-quantum-cryptography-to-python/)).
+  **Here:** this is the path to close the "outbound service TLS" row for the
+  GPU images. It is one lane at a time: re-measure each lane after its base
+  image swap, and leave the protected TRELLIS lane untouched.
+- **Solana** (home chain). The Solana Foundation set a target of 2027-03-31
+  for PQ recovery keys, and a Falcon signature proposal (SIMD-0461) is open
+  ([solana.com](https://solana.com/news/solana-is-going-post-quantum)).
+  Winternitz one-time-signature vault programs already run on mainnet.
+  **Here:** custodial agent wallets move to a PQ account type when one lands.
+  Until then, the HSM envelope and spend limits are the mitigation.
+
+### Requirement to status (additions)
+
+| Requirement (source) | three.ws status |
+|---|---|
+| No P-256 CA in any served chain by 2027-03-15 (Chrome, Edge) | **Done.** RSA `WR3` > `GTS Root R1`; `check:tls` fails a P-256 CA from now on. |
+| Hybrid key exchange pinned on, not left to the vendor default (NSA 2, Google LB) | **Done.** `three-ws-tls` `postQuantumKeyExchange: ENABLED`, set 2026-12-10. |
+| Automated renewal ahead of 100-day and 47-day certificates (CA/B SC-081v3) | **Done** for the edge (Google-managed). The devbox could not be checked (project billing ended). |
+| ML-DSA encodings per RFC 9964 | **Done**, checked 2026-12-10. |
+| CBOM (EO 14412, OMB M-26-15, ENISA, CERT-In) | **Done.** [cbom-2026-12.cdx.json](cbom-2026-12.cdx.json). An SBOM per container (CISA 2026 minimum elements) is **open**. |
+| Patched crypto runtime (Node 2026-12-07 release) | **Built, live on the next deploy.** Floating tags pick up 24.24.0 and 22.24.0 at build. |
+| TLS 1.2 AEAD only, no RSA key exchange (NIST SP 800-52 revision, NCSC) | **Done.** `RESTRICTED` profile. |
+| Ed25519 without a PQ companion phased out by 2035 (Canada ITSP.40.111 v5) | **Accepted risk** for Solana wallet keys until the chain has a PQ account type. Attestations already carry ML-DSA-87. |
+| PQ signatures in HSM (NSA 4) | **Open, vendor.** Cloud KMS HSM ML-DSA is planned for 2028; the seed stays in Secret Manager until then. |
