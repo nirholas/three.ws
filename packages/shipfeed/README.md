@@ -1,12 +1,14 @@
 # @three-ws/shipfeed
 
+@three-ws/shipfeed is a zero-dependency JavaScript library and CLI that turns a Git repository's commit history into a readable release feed and links each changelog entry to the commits that produced it.
+
 Turn a repository's raw commit history into a release feed humans actually read, and join it to the changelog you already write.
 
 Every project keeps two records of the same work. The commit log is complete and unreadable. The changelog is readable and incomplete. Nothing points one at the other, so nobody can answer the two questions that matter most about a release: *which code shipped this?* and *what shipped that nobody wrote up?*
 
 `shipfeed` answers both. It parses commits, scores who each one is for, and matches release notes to the commits that produced them, without asking you to add a single line of metadata to your workflow. Every match carries a confidence score and the reasons behind it, so a wrong link is visible instead of implied.
 
-Zero dependencies. Pure functions. Runs in Node, in a serverless handler, and in a browser.
+Zero dependencies. Pure functions. Runs in Node 22.20+ (or 24.5+), in a serverless handler, and in a browser.
 
 ```bash
 npm install @three-ws/shipfeed
@@ -62,7 +64,7 @@ console.log(`${Math.round(feed.stats.coverage * 100)}% of visible commits are ac
 console.log(`${feed.ships.length} bursts of work were never written up`);
 ```
 
-Nothing here needs a token for a public repository, though GitHub's unauthenticated limit is 60 requests an hour per IP. Pass `token` (or set `GITHUB_TOKEN`) to raise it.
+Nothing here needs a token for a public repository, though GitHub's unauthenticated limit is 60 requests an hour per IP. Pass `token` to `shipfeed()` to raise it. The CLI reads `GITHUB_TOKEN` (or `GH_TOKEN`) from the environment; the library does not read environment variables.
 
 ## What it does, in four pieces
 
@@ -162,6 +164,7 @@ renderReleaseTelegram(feed.releases[0], { repo });     // one chat message, with
 | `renderMarkdown` / `renderRss` / `renderTerminal` / `renderCommitTelegram` / `renderReleaseTelegram` | output |
 | `fetchGitHubCommits` / `fetchChangelog` / `commitsFromGitLog` / `normalizeChangelog` | sources |
 | `tokenize` / `buildIdf` / `entryKey` / `entrySlug` | the linking internals, exported for tuning |
+| `parseTrailers` / `splitMessage` / `KNOWN_TYPES` / `TYPE_LABELS` / `AUDIENCE_RANK` / `FEED_VERSION` / `GIT_LOG_FORMAT` | parsing helpers and constants |
 
 Full types ship in `src/index.d.ts`.
 
@@ -236,6 +239,8 @@ shipfeed post              render what would go to a channel (add --send to deli
 --telegram --chat <id> --token <t> --send     post mode; dry run without --send
 ```
 
+In the CLI, `--token` is the Telegram bot token for `post --send`; it can also come from `TELEGRAM_BOT_TOKEN`, with the chat from `TELEGRAM_CHAT_ID`. `explain`, `stats` and `post` accept the same source flags as the feed command.
+
 `post` never sends anything without `--send`. Without it you get the exact messages that would have gone out, on stdout.
 
 ## Where this runs in production
@@ -245,6 +250,29 @@ three.ws publishes its own feed from this package:
 - [three.ws/ship](https://three.ws/ship) renders it
 - [three.ws/api/ship/feed](https://three.ws/api/ship/feed) serves it as JSON, Markdown, or RSS, and `?explain=<sha>` returns one commit's full reasoning
 - the holder Telegram channel uses it twice: release announcements carry a "shipped in N commits" link, and the raw commit lane drops merge and lockfile noise before it posts
+
+## FAQ
+
+### How do I generate release notes from my commits?
+Run `npx @three-ws/shipfeed --markdown` inside a clone with a GitHub `origin` remote, or pass `--repo owner/name`. Add `--changelog <url|path>` to link your existing changelog entries to the commits behind them. Use `--rss` for a feed reader or `--json` for the full feed object.
+
+### Does it need a GitHub token or an API key?
+Not for a public repository. GitHub allows 60 unauthenticated requests an hour per IP, and the CLI reads `GITHUB_TOKEN` or `GH_TOKEN` to raise that. With `--local` it reads `git log` from your clone and makes no network call at all.
+
+### Do I have to use Conventional Commits?
+No. It parses Conventional Commits 1.0.0, reverts, GitHub merge subjects and trailers. A subject with no convention is kept and reported as `New commit` instead of being forced into a type.
+
+### How does it decide which commits belong to which changelog entry?
+An explicit `Changelog: <slug>` trailer always wins. Otherwise it uses a time window (`windowDays`), rare-word overlap weighted by IDF, agreement between the entry tag and the commit type, and how close the commit is in time. Each link carries a confidence score and the reasons for it, and `shipfeed explain <sha>` prints them.
+
+### What are the "orphans" and "coverage" numbers?
+Orphans are commits that no changelog entry claims, meaning work that shipped and was never written up. Coverage is the share of visible commits that are linked to an entry.
+
+### How do I stop merge commits and dependency bumps from cluttering the feed?
+Merge commits, `chore(deps):` bumps and lockfile-only changes are classified `noise: true`. Filter with `--min-audience holder` (or `developer`) in the CLI, or `filterByAudience()` in code, and set `productScopes` to the parts of your product readers know.
+
+### Will `shipfeed post` message my channel by accident?
+No. `post` is a dry run that prints the messages unless you pass `--send`. Sending needs a Telegram bot token and chat id, from `--token` and `--chat` or the `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` variables.
 
 ## License
 

@@ -16,6 +16,8 @@
 
 ---
 
+`@three-ws/assistant-mcp` is an MCP server that lets an AI assistant generate the embed code for a floating 3D avatar chatbot on any website, for developers and site owners who want the three.ws assistant widget without opening the visual builder.
+
 > A [Model Context Protocol](https://modelcontextprotocol.io) server that lets any AI assistant build a paste-ready embed for the three.ws **assistant widget** over stdio. Describe how you want the assistant to look and behave and `build_assistant_widget` returns a ready-to-paste `<script>` tag, a standalone frame URL for `<iframe>` embedding, and an equivalent `ThreeAssistant.init({...})` JavaScript-API snippet, a floating 3D avatar chatbot that lives in the corner of any site. `list_assistant_options` enumerates every built-in avatar, background preset, interaction mode, chat lane, and `data-*` attribute you can set.
 
 Both tools are **pure and offline**: building an embed is deterministic string logic over local validators. Every field is validated and clamped, so a bad or hostile value falls back to a safe default and the generated HTML is always well-formed. No API key, no signer, no payment, no network call. Point `THREE_WS_BASE` at a deployment (or leave the default) and go.
@@ -66,7 +68,7 @@ npx -y @modelcontextprotocol/inspector npx @three-ws/assistant-mcp
 | `build_assistant_widget` | read-only | A config → a paste-ready `<script>` embed (non-default settings as `data-*`), a frame URL, a `ThreeAssistant.init()` snippet, and the normalized config. |
 | `list_assistant_options` | read-only | Enumerate every built-in avatar, background preset and grammar, interaction mode, chat lane, and the full `data-*` attribute reference. |
 
-`build_assistant_widget` is a pure function: the same config always yields the same embed, and it never touches the network. The generated `<script>` tag carries **only** the settings that differ from their defaults, so a minimal config yields a minimal tag. The `frame_url` carries every resolved value (including defaults) so the standalone frame renders deterministically when dropped into an `<iframe>`.
+`build_assistant_widget` is a pure function: the same config always yields the same embed, and it never touches the network. The generated `<script>` tag carries **only** the settings that differ from their defaults, so a minimal config yields a minimal tag. The `frame_url` always carries the resolved `bg`, `mode` and `accent` (defaults included), plus any avatar, agent, name, greeting, context, voice or badge setting you provide, so the standalone frame renders deterministically when dropped into an `<iframe>`. `position` is a launcher setting and is not part of the frame URL.
 
 ### Input parameters
 
@@ -118,7 +120,7 @@ Paste the `snippet` before `</body>` on any page, or drop the `frame_url` into a
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js 22.20+ (or 24.5+)**, as set by `engines` in `package.json`.
 - No network access needed. `THREE_WS_BASE` only sets the origin baked into the generated URLs.
 
 ### Environment variables
@@ -158,6 +160,36 @@ buildServer();
 - Changelog: https://three.ws/changelog
 - Issues: https://github.com/nirholas/three.ws/issues
 - License: Apache-2.0, see [LICENSE](./LICENSE)
+
+## FAQ
+
+### How do I add a three.ws assistant widget to my website with an AI agent?
+
+Add the MCP server to your client (`claude mcp add assistant -- npx -y @three-ws/assistant-mcp` for Claude Code) and ask the assistant to build a widget. It calls `build_assistant_widget`, which returns a `<script>` tag to paste before `</body>`, a `frame_url` for an `<iframe>`, and a `ThreeAssistant.init({...})` snippet.
+
+### Does it need an API key, an account or a network connection?
+
+No. Both tools are pure and offline: they validate the config locally and build strings, with no key, signer, payment or network call. The only setting is the optional `THREE_WS_BASE` environment variable, which changes the origin written into the generated URLs (default `https://three.ws`).
+
+### Which tool should I call first?
+
+Call `list_assistant_options` first if you do not know the vocabulary. It returns the built-in avatars, background presets, interaction modes, chat lanes and the full `data-*` attribute reference, and accepts an optional `filter` (`avatars`, `backgrounds`, `modes`, `chat_lanes` or `attributes`). Then call `build_assistant_widget` with the values you chose.
+
+### What happens if I pass an invalid color, background or an over-long string?
+
+The value falls back to its default instead of failing. A bad hex accent becomes `#f97316`, an unknown background becomes `transparent`, and text fields are clamped to their limits (name 60, greeting 200, context 500 characters). You always get a working embed.
+
+### Which avatars and modes can the widget use?
+
+Built in are the default mannequin and five avatars under `/avatars/` (`selfie-girl`, `realistic-male`, `realistic-female`, `michelle`, `xbot`), and `avatar` also accepts a three.ws avatar id or a full GLB URL. The mode is `chat` (text), `speak` (voice) or `both` (default), and the launcher sits on the `right` (default) or `left`.
+
+### Does the chatbot itself cost anything, and where does a visitor's key go?
+
+By default the widget chats on the free three.ws LLM chain, so no key is needed. The chat lanes also include two bring-your-own-key options where the visitor pastes their own key into the widget settings, and that key stays in their browser.
+
+### Can I use it as a library without an MCP client?
+
+Yes. The package exports `TOOLS` and `buildServer()`. Each entry in `TOOLS` has a `handler`, so `TOOLS.find((t) => t.name === 'build_assistant_widget').handler({ ... })` returns the same result object the MCP tool does.
 
 ---
 

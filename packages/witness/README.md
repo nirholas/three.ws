@@ -1,5 +1,7 @@
 # @three-ws/witness
 
+@three-ws/witness is a small, privacy-first browser recorder and compiler that turns a real user session into a Playwright test that stays red until the reported bug is fixed.
+
 **Turn a real user session into a runnable failing test.**
 
 A bug report is a description of an experiment somebody else has to reconstruct.
@@ -93,7 +95,9 @@ witness.start();
 witness.onFailure(() => showYourFeedbackPrompt());
 ```
 
-No dependencies. No build step. Works on any site, any framework, in about 6 KB.
+No dependencies. No build step. Works on any site, any framework. The recorder, selector and redaction modules are about 35 KB of unminified source (about 12 KB gzipped).
+
+The recorder runs in the browser only. `@three-ws/witness/compile` is pure and runs anywhere (Node 22.20+ or 24.5+, per `engines`). The package also exposes `@three-ws/witness/selector` and `@three-ws/witness/redact` as subpath imports.
 
 ## The selector ladder
 
@@ -217,12 +221,12 @@ Begin recording. Idempotent. Returns the `Recorder`.
 
 ### `witness.trace()`
 
-The trace so far. Valid and empty before `start()`.
+The trace so far. Valid and empty before `start()`. `witness.current` is the live `Recorder`, or `null` before `start()`.
 
 ### `witness.hasFailure({ withinMs })` / `witness.onFailure(fn)`
 
 Whether the session hit something the browser itself called a failure, and a
-subscription for the moment it happens. This is the trigger for asking.
+subscription for the moment it happens (it returns an unsubscribe function). `withinMs` defaults to 20000. This is the trigger for asking.
 
 ### `witness.stop()`
 
@@ -230,7 +234,7 @@ Stop and restore every patched global.
 
 ### `compileToPlaywright(trace, { title, baseUrl, reportId })`
 
-Returns `{ filename, source, confidence, steps }`.
+Returns `{ filename, source, confidence, steps }`. `baseUrl` is prefixed to the first `page.goto`, and `reportId` is linked in a header comment and used for the filename.
 
 ### `narrate(trace)`
 
@@ -240,6 +244,29 @@ narration and the spec come from one source, so they can never disagree.
 ### `describeElement(el)` / `toPlaywrightLocator(desc)`
 
 The selector engine on its own, if you want stable locators for something else.
+
+## FAQ
+
+### How do I turn a bug report into a failing Playwright test?
+Call `witness.start()` on your page, then when a user reports a problem pass `witness.trace()` to `compileToPlaywright(trace, { title })` from `@three-ws/witness/compile`. It returns `{ source, filename, confidence, steps }`, where `source` is a spec you save and run with Playwright. The spec is red while the failure still happens.
+
+### Is this the same as session replay?
+No. It records intent (a click on a named control, a field filled with N characters, a failed request, an exception) in about two kilobytes, not the DOM mutation stream or pixels. You get reproduction steps and a test rather than a video to watch.
+
+### Does it record what users type or any personal data?
+No typed values are held: a filled field is recorded as a shape and a length such as `text:11`. Password, hidden, email, tel and date inputs, and fields whose name, id, label or placeholder look personal, record nothing. URLs lose userinfo and hash, and free text is scanned for emails, JWTs, API keys, card numbers and long base58 runs.
+
+### How do I exclude part of my page or a noisy request?
+Put `data-witness="off"` on an element and nothing inside it is observed. Pass `ignore: (path) => boolean` to `witness.start()` to skip a request path, such as your own reporting endpoint. Send an `x-witness: handled` header on a request whose failure you already handle, so it stays in the trace but does not trigger `hasFailure()`.
+
+### What if the bug threw no error and no request failed?
+Then the user judged the result wrong, which no recorder can see. The compiled spec contains the steps and a `test.fail(true, ...)` placeholder asking you to add the assertion. It does not invent one.
+
+### Will it break my page or slow it down?
+It is built not to change behavior: capture-phase listeners that never call `preventDefault`, `fetch` and `XMLHttpRequest` wrappers that return the original object on every path, handlers wrapped so recorder errors never reach the page, and a bounded buffer (60 events by default).
+
+### What does the replay confidence number mean?
+It is the score of the weakest locator in the trace, from 10 to 100. A test id scores 100 and a positional `:nth-of-type` path scores 10, so adding `data-testid` to your main actions raises it. A low score means the generated spec may break on the next restyle.
 
 ## Where this came from
 

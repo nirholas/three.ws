@@ -1,5 +1,7 @@
 # @three-ws/oracle-model
 
+@three-ws/oracle-model is a zero-dependency JavaScript library that scores new token launches locally with the same published model the three.ws Oracle uses, with no API key and no network after one download.
+
 **The three.ws Oracle, running on your machine, with the real weights.**
 
 The Oracle watches every pump.fun launch for its first ninety seconds and scores
@@ -13,7 +15,7 @@ npm install @three-ws/oracle-model
 ```js
 import { OracleModel } from '@three-ws/oracle-model';
 
-const oracle = await OracleModel.fetch();      // one request, ~32KB
+const oracle = await OracleModel.fetch();      // one request, about 20KB
 
 const verdict = oracle.score({
   organic_score: 0.82,
@@ -26,12 +28,19 @@ const verdict = oracle.score({
   creator_wins: 1,
 });
 
-verdict.score          // 90
-verdict.tier           // 'prime'
-verdict.upside         // 99  chance it runs
-verdict.rugRisk        //  1  chance a first-sight holder ends down 50%+
-verdict.giveBackRisk   // 41  chance it runs and hands it straight back
+verdict.score          // 83
+verdict.tier           // 'strong'
+verdict.upside         // 93  chance it runs
+verdict.rugRisk        //  5  chance a first-sight holder ends down 50%+
+verdict.giveBackRisk   // 57  chance it runs and hands it straight back
 ```
+
+The output above is from the model fitted 2026-11-04, the live one when this
+README was last checked. The model refits (see "Watch it learn"), so run the
+snippet to see the current values.
+
+Requires Node 22.20+ (or 24.5+), as set by `engines` in `package.json`. The code
+itself uses only `fetch` and plain arithmetic.
 
 After `fetch()` there is no network. No API key, no rate limit, no per-call
 billing, no telemetry. Score a million launches in a loop if you want.
@@ -52,13 +61,18 @@ an independent sample, you will find out from us.
 The score line is **not a percentage**. A score of 86 claims a 45% chance, not
 an 86% one.
 
-| Tier | Score | Claims | Held out (n=74,211) |
+| Tier | Score | Claims | Held out (n=100,000) |
 |---|---|---|---|
-| Prime | 86+ | P(win) >= 45% | 46.4% observed, n=304 |
-| Strong | 72+ | P(win) >= 25% | 39.3% observed, n=858 |
-| Lean | 56+ | P(win) >= 12% | 23.3% observed, n=1,415 |
-| Watch | 34+ | P(win) >= 5% | 10.4% observed, n=2,790 |
-| Avoid | 0+ | below that | 1.8% observed, n=68,844 |
+| Prime | 86+ | P(win) >= 45% | 37.0% observed, n=794 |
+| Strong | 72+ | P(win) >= 25% | 22.2% observed, n=1,290 |
+| Lean | 56+ | P(win) >= 12% | 11.2% observed, n=2,715 |
+| Watch | 34+ | P(win) >= 5% | 7.6% observed, n=8,111 |
+| Avoid | 0+ | below that | 0.8% observed, n=87,090 |
+
+The held-out column is the model fitted 2026-11-04. In that fit the upper tiers
+observed below what they claim (Prime claims 45% and observed 37.0%), and
+`performance().reliability` and `verify()` report exactly that, so you can
+measure it yourself rather than take this table's word.
 
 Use `probabilityFromScore()` and `scoreFromProbability()` to convert. The
 `performance()` method returns the live table, so the numbers above can never go
@@ -70,9 +84,9 @@ The model has three heads, fitted together on one design matrix:
 
 | Head | Question | Base rate | Held-out AUC |
 |---|---|---|---|
-| `win` | Did it run **and** is a first-sight holder still up? | 2.94% | 0.840 |
-| `rug` | Is a first-sight holder down more than half? | 11.36% | 0.918 |
-| `moon` | Did it run at all (graduated, or peaked 3x+)? | 9.51% | 0.892 |
+| `win` | Did it run **and** is a first-sight holder still up? | 2.21% | 0.882 |
+| `rug` | Is a first-sight holder down more than half? | 5.28% | 0.941 |
+| `moon` | Did it run at all (graduated, or peaked 3x+)? | 7.73% | 0.931 |
 
 The published score anchors on `win`. That is deliberate, and it is the whole
 reason this version exists: ranking on `moon` alone means a coin that spikes 3x
@@ -90,7 +104,7 @@ single-headed score can tell you the difference.
 const { math } = oracle.explain(signals);
 
 math.formula          // 'p = 1 / (1 + exp(-(intercept + sum(term log_odds))))'
-math.intercept        // -3.8771
+math.intercept        // -4.2202
 math.terms            // one row per bucket, with its sample count
 math.total_log_odds   // add the column up; you will land here
 math.probability      // sigmoid of that
@@ -101,16 +115,18 @@ was fitted on, published with the number of labeled launches behind it and what
 actually happened to them:
 
 ```js
-oracle.score(signals).why[0];
+oracle.score(signals).why.find((w) => w.feature === 'smart_money_count');
 // {
 //   feature: 'smart_money_count', label: 'proven wallets in the book',
-//   bucket: '2-4', weight: 1.4698, samples: 351,
-//   observed: { win: 0.5499, rug: 0, moon: 0.9886 }
+//   bucket: '2-4', weight: -0.2316, samples: 79,
+//   observed: { rug: 0, win: 0.1519, moon: 1 }
 // }
 ```
 
-351 launches had 2 or 3 proven wallets buy inside the window. 55.0% of them ran
-and held. Zero rugged. That is the claim, and the count is right beside it.
+79 launches had 2 or 3 proven wallets buy inside the window. All 79 ran, but only
+15.2% ran and held, and none rugged. That is the claim, and the count is right
+beside it. (Fields `pillar` and `value` are also present. The numbers are from the
+model fitted 2026-11-04 and change when the model refits.)
 
 ## Check our work
 
@@ -135,13 +151,30 @@ is public with the reason.
 const registry = await fetch('https://three.ws/api/oracle/model?view=registry')
   .then((r) => r.json());
 
-const [latest, previous] = registry.versions;
-const a = new OracleModel(await load(previous.id));
-const b = new OracleModel(await load(latest.id));
-
-a.diff(b).moves.slice(0, 5);
-// [{ key: 'snipe_ratio/0.3-0.7', from: 0.41, to: 0.58, delta: 0.17, samples: 8102 }, ...]
+registry.versions[0];
+// { id, status, decision, fitted_at, training_rows, promoted_at, holdout_auc: { win, rug, moon } }
 ```
+
+`status` and `decision` say whether a refit was promoted or refused and why.
+To see what moved between two model documents you hold, save one and diff it
+against the live one:
+
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+
+const live = await OracleModel.fetch();
+await writeFile('oracle-pinned.json', JSON.stringify(live.document));   // pin today's model
+
+// later, after a refit:
+const pinned = new OracleModel(JSON.parse(await readFile('oracle-pinned.json', 'utf8')));
+const latest = await OracleModel.fetch();
+
+pinned.diff(latest).moves.slice(0, 5);
+// [{ key: 'snipe_ratio/0.3-0.7', kind: 'moved', from: 0.41, to: 0.58, delta: 0.17, samples: 8102 }, ...]
+```
+
+The API can also do the comparison server side:
+`GET /api/oracle/model?view=diff&from=<id>&to=<id>` with two ids from the registry.
 
 That is a machine changing its mind, in public, with the evidence attached.
 
@@ -149,17 +182,22 @@ That is a machine changing its mind, in public, with the evidence attached.
 
 | Method | What it does |
 |---|---|
-| `OracleModel.fetch(opts?)` | Download the live model. One request. |
+| `OracleModel.fetch(opts?)` | Download the live model. One request. Options: `endpoint`, `network` (`mainnet` default, or `devnet`), `fetch`, `signal`. |
 | `new OracleModel(doc)` | Build from a document you already have (pin a version). |
 | `.score(signals)` | Verdict: score, tier, three probabilities, `why`. |
 | `.explain(signals)` | The same, with the arithmetic shown term by term. |
 | `.performance(head?)` | Held-out AUC, Brier, precision, reliability curve. |
 | `.verify(samples, head?)` | Re-measure the model on your own labeled data. |
 | `.diff(other, threshold?)` | Every bucket weight that moved between two versions. |
+| `score(signals, opts?)` | Module-level shortcut: fetches the live model once, then scores. Hold an `OracleModel` instead if you score more than once. |
 | `.rank(launches, opts?)` | Sort a list of launches by score, best first. |
 | `.probabilityFromScore(s)` | Convert a 0-100 score to the probability it claims. |
 | `.scoreFromProbability(p)` | The inverse. |
 | `.tierFor(score)` | Which rung a score sits on. |
+
+The package also exports `TIERS` (the tier boundaries) and `bucketLabel(feature, value)`
+(the function that places a raw value in its fitted bucket), and ships TypeScript
+types.
 
 Every signal is optional. A missing one lands in the model's fitted `null`
 bucket, which carries real information (a coin nobody has sold yet is telling you
@@ -191,6 +229,9 @@ rather than pretend to have learned something. `oracle.droppedFeatures` names
 them. If they start arriving, the next refit picks them up with no code change,
 here or upstream.
 
+The model fitted 2026-11-04 drops four: the two above plus `holder_gini` and
+`seeded_share`. Read `oracle.droppedFeatures` for the current list.
+
 ## A note on how the labels are made
 
 The outcome a model is trained on matters more than the model. Ours used to ask
@@ -210,10 +251,36 @@ retained      = last_market_cap / ath_market_cap
 hold_multiple = ath_multiple * retained
 ```
 
-`rug` is `hold_multiple <= 0.5`. `win` is a run with `hold_multiple >= 1`. The
-real rug rate is 11.4%, not the 91% the old rule reported, and it holds within
+`rug` is `hold_multiple <= 0.5`. `win` is a run with `hold_multiple >= 1`. At
+the time of that change the real rug rate was 11.4%, not the 91% the old rule reported, and it holds within
 two points whether a coin is checked at 60 minutes or three days old, which is
 what a property of the coin is supposed to do.
+
+## FAQ
+
+### How do I score a launch locally without an API key?
+Run `npm install @three-ws/oracle-model`, call `await OracleModel.fetch()` once, then `oracle.score(signals)` for each launch. Only `fetch()` touches the network (one request for the weights). Every score after that is local arithmetic with no key, rate limit or telemetry.
+
+### Does it work offline?
+Yes, after the model is loaded. Save `oracle.document` to a file, and later rebuild the model with `new OracleModel(JSON.parse(text))` without any request. That also pins a version, so you can reproduce a score exactly.
+
+### What does the score mean? Is 86 an 86% chance?
+No. The 0-100 score is not a percentage. It is anchored on the probability that a launch runs and a first-sight holder is still up: a score of 86 claims a 45% chance, and `probabilityFromScore()` converts any score to the probability it claims.
+
+### What is giveBackRisk?
+It is `1 - P(win) / P(moon)`: given that a launch runs, how often one like it hands the run straight back. A high `upside` with a high `giveBackRisk` is a launch that spikes and then collapses.
+
+### Do I have to supply every signal?
+No. Every signal is optional. A missing one is scored in the model's fitted `null` bucket, and `verdict.confidence` reports how much of the input you actually supplied.
+
+### Can I check whether the model is accurate?
+Yes. `oracle.performance()` returns the held-out AUC, Brier score and reliability curve that shipped with the weights. `oracle.verify(samples)` measures the model against labeled outcomes you collected yourself, where each sample is `{ signals, outcome }`.
+
+### Why does OracleModel throw "this package needs a v3+ model"?
+You passed a model document older than version 3, for example a saved copy of an early model. Fetch the live model with `OracleModel.fetch()`, or pass the `model` object from `GET /api/oracle/model`.
+
+### Is this financial advice?
+No. It is a statistical model that reports probabilities and shows the evidence behind them, and its held-out reliability table shows where it over- or under-claims. Use `verify()` on your own data before relying on it.
 
 ## Links
 

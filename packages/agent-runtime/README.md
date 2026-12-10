@@ -16,6 +16,8 @@
 
 ---
 
+`@three-ws/agent-runtime` is a Node.js library for developers building tool-calling AI agents that lets them run a plan/execute decision loop and check every tool call against seven enforcement layers (blacklist, human approval, capability, permission, trade guard, spend envelope, x402 budget) before it runs.
+
 > The runtime that sits between a model and anything irreversible. The
 > **decision loop** turns an LLM into an agent (plan, call tools, pause for
 > humans, finish); the **GuardChain** composes every enforcement layer into one
@@ -55,7 +57,7 @@ This package makes enforcement composable and observable:
 npm install @three-ws/agent-runtime
 ```
 
-ESM, Node 18+. One runtime dependency (`tokenx`, for token estimation).
+ESM. Requires Node 22.20+ (or 24.5+), as set by `engines` in `package.json`. One runtime dependency (`tokenx`, for token estimation).
 
 ## Quick start
 
@@ -193,6 +195,36 @@ coming home. All chain-specific analysis was left behind: this package is
 chain-agnostic by construction, and three.ws wires Solana-first specifics
 (notional resolution, tool registries) at the edges.
 
+## FAQ
+
+### What is @three-ws/agent-runtime used for?
+
+It sits between an LLM and tools that cannot be undone, such as a wallet transfer. It runs the agent loop (call the model, call tools, pause for human approval, finish) and evaluates each tool call through a seven-layer `GuardChain` that returns `allow`, `require_approval` or `block` with a per-layer trace.
+
+### Does it call a model or a blockchain for me?
+
+No. The package has no chain SDKs, database or HTTP client, and its only runtime dependency is `tokenx` for token estimates. You inject the model (`agent.modelRuntime`, an async generator), the tools (`agent.tools`) and any lookups such as capability or permission checks.
+
+### What is a blind spot and why is my coverage score below 100?
+
+A blind spot is a layer that should have evaluated a call but did not, for example when the chain was built without `checkCapability` or `checkPermission` resolvers (`CAPABILITY_UNWIRED`, `PERMISSION_UNWIRED`). `coverageScore` is the weighted share of applicable layers that actually ran, so wiring every layer scores 100. A fund-moving tool that was never registered shows up as a critical `TOOL_UNREGISTERED` blind spot.
+
+### How do I add my own fund-moving tool to the guards?
+
+Call `registerFundMovingTool('my_tool')` at boot, and `registerMutatingApi('myApiName')` for a mutating API name. Both are exported from the package root and extend the module-level registries that the guard layers read.
+
+### Does the GuardChain stop at the first layer that blocks?
+
+No. It always runs all seven layers in a fixed order (`security_blacklist`, `intervention`, `capability`, `permission`, `defi_guard`, `spend_guard`, `x402`) and picks the highest-severity status as the verdict. A call blocked by the spend envelope therefore still reports what the trade guard saw, such as a slippage clamp in `modifiedArguments`.
+
+### How do I check that an action ledger was not edited?
+
+Load the rows, each with its `entryHash` and `prevHash`, and pass them to `verifyChain(rows)`. It returns `valid`, plus `brokenAtIndex`, `brokenAtSeq` and `reason` for the first broken link. The 14 hashed fields are fixed in `LEDGER_CANONICAL_FIELD_ORDER`, and the chain starts from `LEDGER_GENESIS_HASH`.
+
+### How is this different from @three-ws/agent-guards?
+
+`@three-ws/agent-guards` is a client for the platform's custodial wallet limits. This package is the engine that evaluates arbitrary tool calls before they execute, in client wallets, custodial paths and simulators alike. It is what the `/api/agent/guard` preflight runs.
+
 ## License
 
-See [LICENSE](./LICENSE).
+Apache-2.0. See [LICENSE](./LICENSE).

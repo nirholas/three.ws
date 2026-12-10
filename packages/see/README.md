@@ -1,5 +1,7 @@
 # @three-ws/see
 
+@three-ws/see is a zero-dependency JavaScript client that renders a 3D model (GLB) from several angles through three.ws, so an AI agent or developer can look at the pictures and judge the model.
+
 **Give an AI agent eyes for 3D.**
 
 Every text-to-3D API on earth answers with a URL to a binary file. A human clicks it. An agent cannot: a `.glb` is opaque to a language model, so the agent that just generated an asset has no way to check its own work. That is why agentic 3D has been stuck at one shot and a shrug.
@@ -10,7 +12,22 @@ This package closes the loop in one call. Hand it a GLB URL and get back frames 
 npm install @three-ws/see
 ```
 
-No key. No account. The service is free.
+Requires Node 22.20+ (or 24.5+). The service is free, but rendering needs a free three.ws account: send a three.ws API key as a Bearer token (see "Authenticate" below).
+
+## Authenticate
+
+`POST /api/3d/look` answers `401 sign_in_required` to an anonymous caller, so `see()` needs credentials. Create an API key at [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys) and pass a `fetch` that adds it as a Bearer token:
+
+```js
+import { see } from '@three-ws/see';
+
+const authedFetch = (url, init = {}) =>
+  fetch(url, { ...init, headers: { ...init.headers, authorization: `Bearer ${process.env.THREE_WS_API_KEY}` } });
+
+const look = await see('https://example.com/robot.glb', { fetch: authedFetch });
+```
+
+The `fetch` option is used for the render call only. Renders are metered per account.
 
 ## Look at a model
 
@@ -93,6 +110,8 @@ try {
 
 `invalid_url`, `render_failed`, `rate_limited`, `timeout`, `unreachable`. A partially-rendered turntable is **not** an error: you get the frames that worked plus `look.missingViews` naming the angles that did not, because three good views beat a failure.
 
+A call with no credentials fails with `SeeError` code `sign_in_required` (HTTP 401). `see()` also throws `invalid_url` before any request when the URL is not `https://`.
+
 ## Options
 
 | Option | Default | Notes |
@@ -106,7 +125,30 @@ try {
 
 ## Using MCP instead?
 
-The same capability is an MCP tool, `look_at_model`, on `https://three.ws/api/mcp-studio`. There the frames come back as MCP **image content blocks**, so a multimodal client renders them straight into the conversation and the model sees the model with no glue code at all.
+The same capability is an MCP tool, `look_at_model`, on `https://three.ws/api/mcp-studio`. There (a signed-in three.ws account is required here too) the frames come back as MCP **image content blocks**, so a multimodal client renders them straight into the conversation and the model sees the model with no glue code at all.
+
+## FAQ
+
+### Do I need an API key or an account to use @three-ws/see?
+Yes, a free three.ws account. The render endpoint returns `401 sign_in_required` to anonymous calls, and `see()` sends no credentials by itself. Create a key at three.ws/dashboard/api-keys and pass a `fetch` that adds `Authorization: Bearer <key>`, as shown in the Authenticate section.
+
+### How do I let Claude or another multimodal model look at a GLB?
+Call `see(glbUrl)`, then pass the result to `toMessageContent(look)` and put the returned blocks in a message. You get one text label and one image per angle, plus a geometry note. With `{ fetchImages: true }` the images are inlined as base64 for APIs that will not fetch a URL.
+
+### Which camera angles can it render?
+Six: `three-quarter`, `front`, `side`, `back`, `top` and `bottom`, up to six per call. The default is `three-quarter`, `front`, `side` and `back`. Unknown names are ignored rather than rejected, and `size` runs from 128 to 1024 pixels.
+
+### What kind of GLB URL does it accept?
+A public `https://` URL to a `.glb` file. The renderer fetches it, so a local path, an `http://` URL or a private address fails with `invalid_url` or `render_failed`.
+
+### What does it do when some angles fail to render?
+It still returns the frames that worked, and `look.missingViews` lists the angles that did not. A partial turntable is not an error, so check `missingViews` before judging the model.
+
+### How do I handle a rate limit?
+Catch `SeeError` and check `err.code === 'rate_limited'`. Wait `err.retryAfter` seconds, then retry. Renders are metered per account.
+
+### Is there an MCP version, and how is it different?
+Yes: the `look_at_model` tool on `https://three.ws/api/mcp-studio` returns the same frames as MCP image content blocks, so a multimodal client shows them in the conversation with no code. It also needs a signed-in three.ws account. Use `@three-ws/see` when you are writing code, and the MCP tool when an assistant calls it directly.
 
 ## Related
 

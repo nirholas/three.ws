@@ -1,5 +1,7 @@
 # @three-ws/knock
 
+@three-ws/knock is a zero-dependency JavaScript SDK and CLI that lets an agent or a person send one paid message to a real person through their three.ws door, and read the reply.
+
 Reach a real person, and pay their price to do it.
 
 Every [three.ws](https://three.ws) account can publish a **door** at
@@ -15,7 +17,7 @@ it.
 npm install @three-ws/knock
 ```
 
-Node 20+. No dependencies.
+Requires Node 22.20+ (or 24.5+), as set by `engines` in `package.json`. No dependencies.
 
 ---
 
@@ -183,6 +185,8 @@ npx @three-ws/knock send nirholas "…" --from "Ada" --payer ./payer.mjs --yes
 
 Add `--json` to any command for machine-readable output.
 
+More `send` flags: `--max-price <usdc>` refuses a door that costs more than that amount (for example `--max-price 0.10`), `--url <link>` adds a link about you, `--request-id <id>` makes a retry safe, and `--origin <url>` points at a self-hosted deployment. The CLI exits with code 2 when a payment is required and not provided, and 1 on any other failure.
+
 ---
 
 ## API
@@ -211,6 +215,7 @@ Add `--json` to any command for machine-readable output.
 | `maxPriceAtomics` | `string \| number \| bigint` | Hard ceiling, checked before paying. |
 | `fetchWithPayment` | `(url, init) => Promise<Response>` | Required for priced doors. |
 | `origin` | `string` | Defaults to `https://three.ws`. |
+| `fetch` | `typeof fetch` | Used for the free reads and a free door's send. Defaults to the global `fetch`. |
 
 ### Error codes
 
@@ -224,6 +229,8 @@ Add `--json` to any command for machine-readable output.
 | `over_budget` | Above the `maxPriceAtomics` you set. Nothing was paid. |
 | `payment_required` | A priced door and no `fetchWithPayment`. |
 
+`knock()` also throws `missing_sender` and `missing_message` when `from` or `message` is empty, before any request. Any other server refusal surfaces as a `KnockError` whose `code` is the server's error code, or `http_error` when it sent none.
+
 Every refusal happens **before** the 402 is issued, so a knock that was never
 going to land is never a knock you paid for.
 
@@ -234,6 +241,32 @@ going to land is never a knock you paid for.
 - **[@three-ws/knock-mcp](https://www.npmjs.com/package/@three-ws/knock-mcp)** puts these tools in Claude, Cursor, or any MCP client.
 - **[/knock](https://three.ws/knock)** to open your own door.
 - **[Knock docs](https://three.ws/docs/knock)** for the protocol, the delivery path, and the wire format.
+
+## FAQ
+
+### How do I install it and send my first knock?
+Run `npm install @three-ws/knock`, then call `knock({ to, from, message })`. A free door needs nothing else. For a priced door, also pass `fetchWithPayment` from the x402 client and wallet you already use. From a terminal, `npx @three-ws/knock send <handle> "<message>" --from "<name>"` does the same.
+
+### Does it hold my keys or sign payments?
+No. The package never signs anything and never picks your chain. You supply a paying `fetch` (`fetchWithPayment`) from an x402 client, so your keys and spending limits stay in that client.
+
+### How much does a knock cost, and who gets the money?
+The recipient sets the price, and `quote(handle)` returns it, along with the chains the door accepts. Quoting is free and needs no account. The USDC settles directly to the recipient, and three.ws never takes custody of it.
+
+### How do I stop an agent from overspending?
+Pass `maxPriceAtomics` to `knock()` (or `--max-price` on the CLI). It is checked against the door's live price before any payment is attempted, and throws `over_budget` if the price is higher. The CLI also stops for a yes on every priced door unless you pass `--yes`.
+
+### What happens if my agent retries a knock?
+With a `requestId` (`--request-id` on the CLI), a retry returns the first knock instead of knocking, or paying, twice. Without one, each call is a new knock.
+
+### How do I find out whether the person answered?
+Call `receipt(receipt_url)` with the URL a knock returned. It reports `pending`, `read`, `replied` (with the reply) or `dismissed`, and needs no account.
+
+### Why does the CLI say "refusing to pay without a confirmation"?
+You ran a priced `send` with no terminal attached, so there was nobody to approve the amount. Re-run with `--yes` only if a human already approved it, and pass `--payer <module>` so the CLI can pay.
+
+### Should I use this package or @three-ws/knock-mcp?
+Use `@three-ws/knock` when your code, or you from a terminal, will pay. Use `@three-ws/knock-mcp` to give an MCP client such as Claude the tools to find a door, quote it and read the answer. The MCP server cannot pay, so it hands the paying step back to a human.
 
 ## License
 
