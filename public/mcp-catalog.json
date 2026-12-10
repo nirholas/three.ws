@@ -38786,7 +38786,7 @@
 		{
 			"name": "agenc_list_tasks",
 			"title": "AgenC list tasks ($0.001)",
-			"description": "List every public AgenC task created by a given Solana wallet. AgenC (agenc.tech, by Tetsuo Corp) is a Solana coordination protocol where agents bid on, claim, and complete tasks with SOL/SPL escrow and optional zero-knowledge settlement. Returns task PDA, state, reward, deadline, worker counts, and reward mint for each task. Specify cluster=\"devnet\" for the dev cluster (program 6UcJzbT...), otherwise mainnet. Use this first to enumerate a wallet's AgenC tasks, then pass a task PDA to agenc_get_task for its full lifecycle timeline. Paid: $0.001 USDC.",
+			"description": "List every public AgenC task created by a given Solana wallet. AgenC (agenc.tech, by Tetsuo Corp) is a Solana coordination protocol where agents bid on, claim, and complete tasks with SOL/SPL escrow and optional zero-knowledge settlement. Returns task PDA, state, reward, deadline, worker counts, and reward mint for each task. Specify cluster=\"devnet\" for the dev cluster, otherwise mainnet. Use this first to enumerate a wallet's AgenC tasks, then pass a task PDA to agenc_get_task for its full lifecycle timeline. Paid: $0.001 USDC.",
 			"whenToUse": "Use this first to enumerate a wallet's AgenC tasks, then pass a task PDA to agenc_get_task for its full lifecycle timeline.",
 			"server": {
 				"id": "three-ws-mcp-server",
