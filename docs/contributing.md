@@ -173,7 +173,13 @@ rate limit picks up where it stopped.
 
 Which lane a package is in is decided by the filesystem, not by a list someone has
 to remember to edit. A directory holding a `server.json` is an **MCP server**;
-everything else with a non-private `package.json` is a **library package**.
+everything else with a non-private `package.json` is a **library package**. Besides
+`packages/`, the top-level `*-sdk` folders (`walk-sdk`, `avatar-sdk`,
+`agent-payments-sdk`, `assistant-sdk`, ...) plus `sdk`, `x402-payment-modal`,
+`mcp-server`, `mcp-bridge` and `robinhood/hood-mcp` are discovered the same way
+(`topLevelPublishableDirs` in `scripts/lib/stale-packages.mjs`), so a new top-level SDK
+is covered by both the publish lane and the stale check the moment its folder exists.
+A top-level SDK's `--only` key is its directory name without `-sdk` (`--only walk`).
 
 **1. Library packages → npm** (`scripts/publish-packages.mjs`):
 
@@ -189,6 +195,12 @@ ship one that would land broken: a scoped package without
 `publishConfig.access: "public"` (npm publishes it restricted and then 402s on a
 free plan), a missing README or LICENSE, an `exports`/`main`/`bin` target that is
 not on disk, or a `workspace:`/`file:` dependency that no installer could resolve.
+It also refuses a package whose tarball would leave out its own entry point (a target
+missing from the `files` list, or gitignored with no `files` list) unless its
+`prepublishOnly`/`prepack` builds it; the checks live in
+`scripts/lib/publish-preflight.mjs`. A package that builds at publish gets its own
+dependencies installed first (`npm ci` from its lockfile), so npm builds each one before
+it packs.
 A blocked package exits non-zero; fix the manifest rather than skipping it.
 
 **2. MCP servers → npm + the official MCP registry** (`registry.modelcontextprotocol.io`):
@@ -241,6 +253,12 @@ npm run sync:repos           # stage every manifest "sync" entry under dist/stan
 npm run sync:repos:check     # compare staged trees against the live repos; exits non-zero on drift
 node scripts/sync-standalone-repos.mjs --only tty-avatar,x402-bridge
 ```
+
+Each staged mirror also gets a `SECURITY.md` carrying a generated "Cryptography and
+post-quantum readiness" section from a `pq-scan` of the staged tree; a source
+`SECURITY.md` is kept and the section is appended or refreshed, and a hand-written
+section (markers present) is left alone. `sync:repos:check` compares files by full
+path and names the first difference beside each `DRIFT` line.
 
 Each staged mirror is a fresh one-commit git repo whose message records the
 source monorepo SHA (`Sync from three.ws@<sha>`), with `package.json`'s

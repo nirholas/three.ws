@@ -1,9 +1,10 @@
-# GitHub discoverability pass (all nirholas public repos)
+# GitHub discoverability pass (three.ws repos)
 
-Started 2026-12-10. Every public non-fork repo under `github.com/nirholas` is reviewed by hand, in
-order of stars from fewest to most, and tuned to be found by GitHub search, Google and Bing, and
-AI answer engines (ChatGPT search, Perplexity, Claude, Copilot, Google AI Overviews). Forks are
-skipped: they are other people's projects.
+Started 2026-12-10. The three.ws monorepo and the standalone `three-ws-*` repos it exports
+(plugins, skills, SDK and integration mirrors) are reviewed by hand and tuned to be found by
+GitHub search, Google and Bing, and AI answer engines (ChatGPT search, Perplexity, Claude,
+Copilot, Google AI Overviews). Repos that are not part of three.ws are out of scope and are not
+logged here.
 
 Each repo is read in full before anything changes. Real defects found along the way (dead links,
 unreleased versions, broken builds) are fixed in the same pass.

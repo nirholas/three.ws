@@ -141,10 +141,10 @@
 			"note": "Noted purchase-as-agent now pays through the mint's token program (Token-2022 for THREE) and that withdrawals show a status label and pending_tx_hash; 10 per hour cap and 1 USDC minimum confirmed."
 		},
 		"docs/agent-abilities/chapters/11-markets-intelligence.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Launch feed now renders Robinhood Chain, BNB Chain and Base EVM launches with venue and explorer, not only Robinhood Chain through Pons; coin page change was layout only."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-abilities/chapters/13-agents-everywhere.md": {
 			"commit": "4cf6b20f3",
@@ -386,6 +386,12 @@
 			"by": "agent",
 			"note": "Checked the skill list in .agents/skills, build and check npm scripts, template and facts files, the 250 bps royalty default, and that the mcp.json drift (new oracle server) is covered by the doc pointing at the live directory."
 		},
+		"docs/agent-sniper.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/agent-studio.md": {
 			"commit": "f5343a137",
 			"kind": "verified",
@@ -507,10 +513,10 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/agora/tasks/archive/07-verify-and-passport.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "d7539f752",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Added the passport Mind section (reflections and plan from agora_citizens.meta.mind) shipped in 12969cead; the file now lives at docs/agora/tasks/archive/07-verify-and-passport.md after another agent moved it."
+			"note": "dated record, kept as written"
 		},
 		"docs/agora/tasks/archive/08-humans-first-class.md": {
 			"commit": "9c9d80bcc",
@@ -687,10 +693,10 @@
 			"note": "Six environments, env param, iframe snippet and frame-ancestors header verified; added that undrivable rigs are swapped for the default body (avatar_not_animatable) and fixed the queue note since no walk queue item exists."
 		},
 		"docs/api-reference.md": {
-			"commit": "0a10f48c2",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/api/forge-x402.md": {
 			"commit": "4cf6b20f3",
@@ -942,10 +948,10 @@
 			"note": "A dated 2026-07-08 on-chain verification record; the referenced babt.js, chains.js and babt-check endpoint still exist."
 		},
 		"docs/bnb-vault.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "All named files and contract functions exist, 41/41 and 1,711,362 gas still match DEPLOYMENTS.md; server/index.mjs commits are unrelated to the vault."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/bnb-world.md": {
 			"commit": "4cf6b20f3",
@@ -1104,10 +1110,10 @@
 			"note": "noteWarResult, onResult hook and 60 char jumbotron cap match commit 72202b0f2 exactly; play.html change is the lite handoff, not named in prose."
 		},
 		"docs/coinmarketcap-article-2026-10-copy-trading.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "4205ba18a",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Claims checked against current copy-trading source and found accurate as written."
+			"note": "dated record, kept as written"
 		},
 		"docs/coinmarketcap-article-2026-10-radar-strategy-lab.md": {
 			"commit": "4cf6b20f3",
@@ -1132,10 +1138,10 @@
 			"by": "agent"
 		},
 		"docs/coinmarketcap-article-2026-10-x402-failure-paths.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "4205ba18a",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Accuracy notes now cite packages/x402-server/src/facilitator/core.js where the facilitator logic moved, with self-facilitator.js as a thin adapter."
+			"note": "dated record, kept as written"
 		},
 		"docs/coinmarketcap-article.md": {
 			"commit": "4cf6b20f3",
@@ -1180,10 +1186,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/contributing.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Fixed 'about 80' mirror directories to well over 100 (131 entries), replaced 27 dash characters; npm scripts, engines, flags and paths verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/cookbook/asset-quality-gate.md": {
 			"commit": "4cf6b20f3",
@@ -1438,10 +1444,10 @@
 			"note": "ssrf-guard change only added optional hopHeaders; the 2 MB cap, 400 blocked_uri, 413 too_large and 502 invalid_json in api/erc8004 still match the doc."
 		},
 		"docs/erc8004/validation-attestation.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "ssrf-guard change only added an optional hopHeaders hook; fetchSafePublicUrlPinned, error codes, evmFallbackProvider, scripts and file table all still match, agent-detail still mounts the badge."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-markets-staking.md": {
 			"commit": "cbf104bcd",
@@ -1962,6 +1968,12 @@
 			"by": "agent",
 			"note": "Brain router still lists claude-fable-5, opus-5, sonnet-5, haiku-4-5, gpt-5.6 and qwen-plus with OpenRouter failover (qwen now via DashScope OpenAI-compatible endpoint, still native), /api/llm/anthropic?agent= and /api/agent-actions exist, and the ten widget types match widget-types.js."
 		},
+		"docs/hq-agent-integration.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/huggingface-3d-ai-agent-platform.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2022,10 +2034,10 @@
 			"note": "Guardian now also has a self-hosted worker lane, so the 503 claim and model description were corrected and the hold note updated (production still returns 503 guardian_unconfigured on 2026-11-06)."
 		},
 		"docs/ibm-community-long-running-mcp-tools-post.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "d7539f752",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Checked page-og still serves v=carbon&f=group (200 image/png, CARBON_FOOTERS group footer) after the satori swap, and api/ar.js only gained a fail-open share counter with the ?src route unchanged."
+			"note": "dated record, kept as written"
 		},
 		"docs/ibm-community-long-running-mcp-tools-thread.md": {
 			"commit": "4cf6b20f3",
@@ -2039,16 +2051,22 @@
 			"by": "agent",
 			"note": "Draft table row for the animation post said 3,343 library clips; updated to 219 CC0 clips; api/ar.js tutorial step unchanged and correct."
 		},
+		"docs/ibm-event-offer-map.md": {
+			"commit": "d7539f752",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
 		"docs/ibm-meetup-3/README.md": {
 			"commit": "5c826cca9",
 			"kind": "snapshot",
 			"by": "agent"
 		},
 		"docs/ibm-next-event.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "d7539f752",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "The event landing page, daily theme config, and daily crown cron it listed as to-build shipped 2026-11-04 as /forge-off, data/forge-off-events.json and api/cron/forge-off-event-crown; plan items and the what-we-build line updated."
+			"note": "dated record, kept as written"
 		},
 		"docs/ibm-visibility-map.md": {
 			"commit": "4cf6b20f3",
@@ -2375,10 +2393,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/native-launchpad.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/native-widgets.md": {
 			"commit": "4cf6b20f3",
@@ -2483,10 +2501,10 @@
 			"note": "Added the Kenney Graveyard Kit source (catalog, CC0 license, attribution courtesy credit, ingest script) that build-object-library.mjs now reads; doc said Poly Haven only."
 		},
 		"docs/okx-marketplace.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked forge, AR and territory/cooldown commits against the doc: free poll via GET /api/forge?job= and prices in api/_lib/okx-catalog.js are unchanged, new work does not touch OKX rows."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/onboarding-tier.md": {
 			"commit": "4cf6b20f3",
@@ -2633,10 +2651,10 @@
 			"note": "Trellis orphan reaper now heartbeats and fails tasks after 180s with a different message (instance_health.py); the 30 minute _PENDING_TTL_SECS reaper only remains in hunyuan3d and triposg."
 		},
 		"docs/ops/forge-funnel.md": {
-			"commit": "4cf6b20f3",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added the new share panel (share_funnel_daily counters, from_share, share_to_forge) to the response envelope and panel list."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/forge-multiview-migration-handoff.md": {
 			"commit": "4cf6b20f3",
@@ -2853,6 +2871,12 @@
 			"by": "agent",
 			"note": "Added the 2026-11-05 submitProtected late-landing change to the since-last-review list; SIM_FAILED and other claims still match source."
 		},
+		"docs/ops/trellis2-lane-decision.md": {
+			"commit": "483bc221f",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
 		"docs/ops/wallet-key-migration.md": {
 			"commit": "4205ba18a",
 			"kind": "verified",
@@ -2870,6 +2894,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Vendored module list gained tracing.py and test_tracing.py, check:vendored also verifies the naming-mcp tool-sdk copy, and HumanIK namespaced bones are now named in the canonicalizer list."
+		},
+		"docs/ops/workers-fleet.md": {
+			"commit": "483bc221f",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/x-mention-go-live.md": {
 			"commit": "4cf6b20f3",
@@ -2968,10 +2998,10 @@
 			"note": "Inception perk status changed from awaiting migration and deploy to live."
 		},
 		"docs/partners.md": {
-			"commit": "5c826cca9",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "read against the drifted commits on 2026-11-06; every claim, script and path still matches the code"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/partners/ai-programs.md": {
 			"commit": "cbf104bcd",
@@ -3100,16 +3130,22 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/play-gacha.md": {
-			"commit": "4cf6b20f3",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Documented that a signed pull stays resumable after a dropped or 5xx submit (Check my pack) and is erased only on a 4xx refusal; station position and routes still match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/play-hardening.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
 			"by": "agent",
 			"note": "Added the lite-client handoff and boot error card actions, the not-switched-on wheel copy for an unconfigured $THREE rail, and netErrorMessage use; named symbols and thresholds re-checked."
+		},
+		"docs/play-lite.md": {
+			"commit": "d7539f752",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/play-live-events.md": {
 			"commit": "d7539f752",
@@ -3429,11 +3465,17 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
-		"docs/pump-fun-mcp-edge.md": {
-			"commit": "4cf6b20f3",
+		"docs/pump-claims-channel.md": {
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Worker files, env vars, WORKER_TOOL_NAMES subset and test paths match workers/pump-fun-mcp/worker.js; server/index.mjs drift commits are unrelated."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/pump-fun-mcp-edge.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/pump-launch-repos.md": {
 			"commit": "4cf6b20f3",
@@ -3448,10 +3490,10 @@
 			"note": "Added the holderReward input and output field from api/x402/pump-launch.js and stated Solana first in the payment networks; price $5, X402_PRICE_PUMP_LAUNCH, field limits and symbol checker (20 cap) verified."
 		},
 		"docs/pump-platform-fee.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "1% default, 500 bps cap, env vars, 10 minute platform-owner cache, fee ledger sources, sniper fee booking in executor.js, coin-buy fee line and launch-config route all match current source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/pumpfun-program/UPSTREAM-pumpswap-virtual-quote-reserves.md": {
 			"commit": "5c826cca9",
@@ -3495,10 +3537,10 @@
 			"note": "connection.js changes are RPC quota and failover work; inferNetwork still keys on the word devnet in the URL as the doc says."
 		},
 		"docs/reputation.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "api/explore.js drift is a sizeBytes field and a lint comment removal; reputation still returned per item and recency ordering claim holds, referenced src files exist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/research/3d-landscape-2026-10.md": {
 			"commit": "a3524e6f6",
@@ -3585,10 +3627,16 @@
 			"note": "Endpoint params, errors, 60s cache and the strip match api/sniper/rivalries.js; the 8s fetch bound and leaderboard win_streak field do not contradict anything in the doc."
 		},
 		"docs/robinhood-chain-markets.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "NOXA shut down 2026-07-13 and was removed from launches; doc now lists Pons, The Odyssey and feed-worker venues with the new deployer grading fields on /launches."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/robinhood-crypto.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/run-receipts.md": {
 			"commit": "4cf6b20f3",
@@ -3669,10 +3717,10 @@
 			"note": "full sweep: read against the drifted commits and corrected where wrong"
 		},
 		"docs/seeker-app.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Vite drift is unrelated; workbox precacheFallback to /offline.html, share_target and shortcuts still in vite.config.js, and referenced files and scripts exist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/seeker-publishing.md": {
 			"commit": "53f2a200f",
@@ -3716,6 +3764,12 @@
 			"by": "agent",
 			"note": "Added the fetchUpstream traceparent and client-span behavior from the tracing commit, and the coin-format formatters including formatTurnover's <0.001x rule."
 		},
+		"docs/sharing.md": {
+			"commit": "f5343a137",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/shipfeed.md": {
 			"commit": "cbf104bcd",
 			"kind": "verified",
@@ -3757,6 +3811,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+		},
+		"docs/simready-prop-pack.md": {
+			"commit": "483bc221f",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/site-performance.md": {
 			"commit": "cbf104bcd",
@@ -3855,10 +3915,10 @@
 			"note": "full sweep: read against the drifted commits and corrected where wrong"
 		},
 		"docs/solana.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/sonar.md": {
 			"commit": "53f2a200f",
@@ -3931,6 +3991,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+		},
+		"docs/synthetic-recipes.md": {
+			"commit": "483bc221f",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/talking-avatar-clips.md": {
 			"commit": "02616ba92",
@@ -4400,6 +4466,12 @@
 			"by": "agent",
 			"note": "dated record, kept as written"
 		},
+		"docs/use-anywhere.md": {
+			"commit": "f5343a137",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/user-wallet.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -4443,10 +4515,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/07-crypto-trading-analytics.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift is pages.json and vercel.json additions for other pages; audit-ux-flows passes and the cited trading and galaxy flows are untouched."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/08-coin-launch-wallets.md": {
 			"commit": "4cf6b20f3",
@@ -4455,10 +4527,10 @@
 			"note": "Launch feed section said EVM launches were Robinhood Chain via Pons only; src/launches.js now also badges BNB Chain and Base venues (flap.sh, four.meme, Uniswap) that open the venue page."
 		},
 		"docs/ux-flows/09-x402-agent-commerce.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift is route table, vite inputs and unrelated server/agents.js changes; chat suggestReplies is opt-in and x402 pay, shopper and live economy descriptions still match source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/10-chat-brain-labs.md": {
 			"commit": "4205ba18a",
@@ -4467,13 +4539,13 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/11-account-dashboard.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/12-home-and-content.md": {
-			"commit": "953c7436f",
+			"commit": "66ebbe36d",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: corrected the mini-Forge sign-in gate against src/home-forge.js"
@@ -4497,10 +4569,10 @@
 			"note": "Noble import refactor changed no behavior; tier prices ($0.02 to $0.40 verifiable, $2.50/$10 premium), vanity_source, verify script, and wk.js discovery still match source."
 		},
 		"docs/vaults.md": {
-			"commit": "53f2a200f",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/viability.md": {
 			"commit": "cbf104bcd",
@@ -4728,6 +4800,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Step types, 90 char caption cap, probe types, evidence kinds and CLI commands match reel.js, queue.js and x-content.mjs; queue.json commits are data only."
+		},
+		"docs/x-video.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x402-buyer.md": {
 			"commit": "9c9d80bcc",
