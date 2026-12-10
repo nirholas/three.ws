@@ -382,7 +382,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/lovell/sharp",
 			"funding": "https://opencollective.com/libvips",
-			"version": "0.35.5",
+			"version": "0.35.6",
 			"powers": "Server-side image resizing and format conversion (thumbnails, OG images, textures)."
 		},
 		{
@@ -594,7 +594,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1179.0",
+			"version": "3.1185.0",
 			"powers": null
 		},
 		{
@@ -616,7 +616,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1178.0",
+			"version": "3.1185.0",
 			"powers": null
 		},
 		{
@@ -704,7 +704,18 @@
 			"license": "MIT",
 			"repo": "https://github.com/bubo-squared/GyroView",
 			"funding": null,
-			"version": "0.10.1",
+			"version": "0.10.2",
+			"powers": null
+		},
+		{
+			"id": "npm:@bufbuild/protobuf",
+			"kind": "npm",
+			"name": "@bufbuild/protobuf",
+			"area": "infrastructure",
+			"license": "(Apache-2.0 AND BSD-3-Clause)",
+			"repo": "https://github.com/bufbuild/protobuf-es",
+			"funding": null,
+			"version": "2.17.0",
 			"powers": null
 		},
 		{
@@ -792,7 +803,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/electric-sql/pglite",
 			"funding": null,
-			"version": "0.5.17",
+			"version": "0.6.1",
 			"powers": null
 		},
 		{
@@ -1034,7 +1045,7 @@
 			"license": "SEE LICENSE IN LICENSE",
 			"repo": "https://github.com/microsoft/live-share-sdk",
 			"funding": null,
-			"version": "1.4.2",
+			"version": "1.4.3",
 			"powers": null
 		},
 		{
@@ -1045,7 +1056,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/OfficeDev/microsoft-teams-library-js",
 			"funding": null,
-			"version": "2.59.0",
+			"version": "2.60.0",
 			"powers": null
 		},
 		{
@@ -1067,7 +1078,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Brooooooklyn/canvas",
 			"funding": "https://github.com/sponsors/Brooooooklyn",
-			"version": "1.2.0",
+			"version": "1.2.1",
 			"powers": null
 		},
 		{
@@ -1177,7 +1188,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.65.0",
+			"version": "1.65.2",
 			"powers": null
 		},
 		{
@@ -1540,7 +1551,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.32.0",
+			"version": "2.33.0",
 			"powers": null
 		},
 		{
@@ -1573,7 +1584,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.32.0",
+			"version": "2.33.0",
 			"powers": null
 		},
 		{
@@ -1584,7 +1595,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.32.0",
+			"version": "2.33.0",
 			"powers": null
 		},
 		{
@@ -1683,7 +1694,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "7.0.184",
+			"version": "7.1.1",
 			"powers": "The Vercel AI SDK powering agent chat streaming and tool calls."
 		},
 		{
@@ -1918,6 +1929,17 @@
 			"powers": null
 		},
 		{
+			"id": "npm:e2b",
+			"kind": "npm",
+			"name": "e2b",
+			"area": "infrastructure",
+			"license": "MIT",
+			"repo": "https://github.com/e2b-dev/e2b",
+			"funding": null,
+			"version": "2.67.1",
+			"powers": null
+		},
+		{
 			"id": "npm:es-module-lexer",
 			"kind": "npm",
 			"name": "es-module-lexer",
@@ -2101,7 +2123,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/panva/jose",
 			"funding": "https://github.com/sponsors/panva",
-			"version": "6.2.19",
+			"version": "6.3.0",
 			"powers": null
 		},
 		{
@@ -2233,7 +2255,7 @@
 			"license": "MPL-2.0",
 			"repo": "https://github.com/Vanilagy/mediabunny",
 			"funding": "https://github.com/sponsors/Vanilagy",
-			"version": "1.66.0",
+			"version": "1.66.5",
 			"powers": null
 		},
 		{
@@ -2332,7 +2354,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/node-opcua/node-opcua",
 			"funding": "https://github.com/sponsors/erossignon",
-			"version": "2.189.0",
+			"version": "2.191.0",
 			"powers": null
 		},
 		{
@@ -2409,7 +2431,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.65.1",
+			"version": "1.65.2",
 			"powers": null
 		},
 		{
@@ -2629,7 +2651,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/wevm/viem",
 			"funding": "https://github.com/sponsors/wevm",
-			"version": "2.58.4",
+			"version": "2.58.10",
 			"powers": "Typed EVM client used alongside ethers for EVM-chain integrations."
 		},
 		{
@@ -3022,7 +3044,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/pixiv/three-vrm",
 			"funding": null,
-			"version": "3.6.0",
+			"version": "3.6.1",
 			"powers": "VRM animation playback paired with @pixiv/three-vrm."
 		},
 		{
@@ -3143,7 +3165,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/gkjohnson/three-bvh-csg",
 			"funding": null,
-			"version": "0.0.18",
+			"version": "0.0.19",
 			"powers": null
 		},
 		{

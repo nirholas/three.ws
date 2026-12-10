@@ -789,6 +789,7 @@
 		"@bnb-chain/reed-solomon": "^1.1.4",
 		"@bonfida/spl-name-service": "^4.0.1",
 		"@bubo-squared/gyroview": "^0.10.2",
+		"@bufbuild/protobuf": "^2.17.0",
 		"@chenglou/pretext": "^1.0.0",
 		"@coin-communities/sdk": "^2.0.0",
 		"@coinbase/cdp-sdk": "^1.64.0",
