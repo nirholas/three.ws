@@ -1,6 +1,6 @@
 ---
 name: avatar-stream
-description: Pack, inspect, verify and stream A3S progressive 3D files with the a3s CLI and @three-ws/avatar-stream. Use when a GLB avatar should render from its first 50 KB and refine in place over HTTP byte-range requests.
+description: Pack, inspect, verify and stream A3S progressive 3D files with the a3s CLI and @three-ws/avatar-stream. Use when a GLB avatar should render from its first slice and refine in place over HTTP byte-range requests.
 ---
 
 # Avatar stream (A3S)
