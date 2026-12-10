@@ -288,7 +288,7 @@ describe('forge webhooks', () => {
 			'https://127.0.0.1/hook',
 		]) {
 			expect(await webhookUrlProblem(url)).toBe('Webhook URL must resolve to a public address');
-			const out = await deliver(url, 'whsec_c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0', 'evt_1', '{}');
+			const out = await deliver(url, `whsec_${Buffer.from('secret'.repeat(4)).toString('base64')}`, 'evt_1', '{}');
 			expect(out.statusCode).toBeNull();
 			expect(out.error).toBe('blocked_url:private_address');
 		}
