@@ -90,6 +90,27 @@ No platform split routes to the burn sink. Supply is never destroyed
 3. Verify: `/api/healthz` reports `three_token_rail` `ok`, and a signed-in
    `POST /api/token/quote` returns a quote whose platform leg is the treasury.
 
+#### Consolidating the platform's own $THREE
+
+`scripts/consolidate-platform-three.mjs` moves every $THREE held by a
+platform-owned agent wallet (the house account and the `*@agents.three.ws`
+circulation bots, `isPlatformOwnedAgent`) into one platform wallet. It buys and
+sells nothing: each source signs a Token-2022 `transferChecked` of its whole
+balance, a fee payer that holds SOL pays every fee, and the source token accounts
+stay open. Customer agents are never sources. It refuses a destination that is
+not a system-owned wallet with an existing $THREE account, skips and reports any
+wallet whose key will not open, and simulates every batch with signatures
+verified before anything is sent.
+
+    # kms1-sealed keys open as the operator's gcloud login (docs/ops/wallet-kms.md)
+    export KMS_GCLOUD_ACCOUNT=<operator with decrypt on the wallet key>
+    node scripts/consolidate-platform-three.mjs --to <treasury> --fee-payer-signer pump-x402-launcher             # dry run
+    node scripts/consolidate-platform-three.mjs --to <treasury> --fee-payer-signer pump-x402-launcher --apply --yes
+
+Needs `DATABASE_URL`, `WALLET_ENCRYPTION_KEY`, `JWT_SECRET`, `WALLET_KMS_KEY`
+and the fee payer's secret in the environment. A rerun is safe: it reads live
+balances, so it only moves what is still in the source wallets.
+
 ### Payout treasuries (outbound - pay third parties out-of-band)
 | Env var (secret) | Pays | Network |
 | ---------------- | ---- | ------- |

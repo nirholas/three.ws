@@ -63,7 +63,7 @@ const OUT = opt('--out', null);
 // Pinned, never read from env: a misconfigured env must not redirect which token moves.
 const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 const THREE_DECIMALS = 6;
-const CONFIRM_TIMEOUT_MS = 60_000;
+const CONFIRM_TIMEOUT_MS = 90_000;
 // Enough for one base fee per batch plus the priority fee, with headroom.
 const MIN_FEE_PAYER_LAMPORTS = 2_000_000;
 const PRIORITY_MICROLAMPORTS = 20_000;
@@ -207,6 +207,29 @@ console.log(`  to        ${TO} (account ${destAta.toBase58()}, holds ${fmt(destB
 console.log(`  total     ${fmt(total)} $THREE`);
 console.log(`  fees from ${feeCandidate.agent.name} ${feeCandidate.agent.address} (${(feeCandidate.lamports / 1e9).toFixed(4)} SOL)`);
 
+// Confirm over plain HTTP polling, never a websocket subscription: keyed RPC
+// lanes refuse or throttle the websocket (403/429), and a refused subscription
+// reported batches that had landed as failed. The signature status is the truth;
+// the blockhash expiring with no status is the only real "did not land".
+async function confirmByPolling(signature, lastValidBlockHeight) {
+	const deadline = Date.now() + CONFIRM_TIMEOUT_MS;
+	for (;;) {
+		const { value } = await connection.getSignatureStatuses([signature], { searchTransactionHistory: true });
+		const st = value[0];
+		if (st?.err) throw new Error(`on-chain error ${JSON.stringify(st.err)}`);
+		if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return;
+		const height = await connection.getBlockHeight('confirmed');
+		if (height > lastValidBlockHeight) {
+			// One last look after expiry: a status can appear just as the blockhash ages out.
+			const late = (await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0];
+			if (late && !late.err) return;
+			throw new Error(`${signature} expired without landing`);
+		}
+		if (Date.now() > deadline) throw new Error(`${signature} not confirmed after ${CONFIRM_TIMEOUT_MS / 1000}s; check it before rerunning`);
+		await new Promise((r) => setTimeout(r, 1500));
+	}
+}
+
 const report = [];
 for (let i = 0; i < holders.length; i += BATCH) {
 	const batch = holders.slice(i, i + BATCH);
@@ -250,11 +273,7 @@ for (let i = 0; i < holders.length; i += BATCH) {
 	}
 	try {
 		const signature = await connection.sendRawTransaction(tx.serialize(), { skipPreflight: true, maxRetries: 5 });
-		const conf = await Promise.race([
-			connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, 'confirmed'),
-			new Promise((_, rej) => setTimeout(() => rej(new Error('confirm timeout')), CONFIRM_TIMEOUT_MS)),
-		]);
-		if (conf.value.err) throw new Error(`on-chain error ${JSON.stringify(conf.value.err)}`);
+		await confirmByPolling(signature, lastValidBlockHeight);
 		console.log(`  batch ${i / BATCH + 1}: ${transfers.length} transfers confirmed ${signature}`);
 		report.push(...rows.map((r) => ({ ...r, status: 'sent', signature })));
 	} catch (err) {
