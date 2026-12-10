@@ -2,6 +2,8 @@
 
 **Connect a three.ws agent to a real home.**
 
+`@three-ws/home-bridge` is a JavaScript library that connects an AI agent to a Home Assistant instance. It gives developers live entity state, a room graph, service calls behind a confirmation gate for anything that opens the house, and an optional MCP channel.
+
 This is the layer between a three.ws agent and [Home Assistant](https://www.home-assistant.io):
 live entity state, safe service calls, a room graph the 3D scene can render, and the optional
 Model Context Protocol channel.
@@ -23,6 +25,8 @@ the house stops and asks.
 ```bash
 npm install @three-ws/home-bridge
 ```
+
+Node `^22.20.0 || >=24.5.0` is required (the `engines` field in `package.json`). The relay transport additionally needs the optional `ws` peer dependency.
 
 The Model Context Protocol channel is optional. Install `@modelcontextprotocol/sdk` alongside
 this package if you want it; everything else works without it.
@@ -107,9 +111,9 @@ Most real Home Assistant setups have devices everywhere and not one area, so the
 draw a room from. Make one and file devices into it, in the user's own registry:
 
 ```js
-const area = await bridge.createArea('Kitchen');       // { id: 'kitchen', created: true }
-await bridge.assignEntityArea('light.bed_light', area.id);
-bridge.graph.rooms.find((r) => r.id === area.id);      // already carries the light
+const area = await home.createArea('Kitchen');       // { id: 'kitchen', created: true }
+await home.assignEntityArea('light.bed_light', area.id);
+home.graph.rooms.find((r) => r.id === area.id);      // already carries the light
 ```
 
 Both write the user's own Home Assistant, so the room reaches their dashboards, their voice
@@ -225,6 +229,7 @@ apart from "your house is offline".
 | `no_mcp` | `mcp_server` is not enabled | Optional: offer to add it |
 | `call_failed` | Connected, request failed | Surface the message |
 | `not_connected` | Used before `connect()` | A bug in the caller |
+| `service_denied` | The service administers the Home Assistant install itself, such as `shell_command.*`, `hassio.*` or `homeassistant.restart`. A confirmation does not lift it | Not available through this library |
 
 ## API
 
@@ -240,6 +245,9 @@ apart from "your house is offline".
 | `classifyCall` / `classifyMcpCall` / `createAllowList` | The physical-action gate |
 | `createRelayTransport` / `relayCloseError` / `RELAY_PROTOCOL_VERSION` | Reach a house that dialled out to a relay instead of one you dial into. See below |
 | `normalizeBaseUrl` / `isPrivateHost` | URL handling and the LAN reachability check |
+| `ERR` / `HomeBridgeError` | The error codes in the table above and the error class that carries them |
+| `isDeniedService` / `DENIED_SERVICE_DOMAINS` / `DENIED_SERVICES` | The list of services that are never callable, because they administer the Home Assistant install |
+| `guardSubscriptions` / `toBridgeError` | The reconnect-rejection guard that `connect()` installs, and the converter from raw socket errors to coded errors |
 
 ## Tests
 
@@ -278,6 +286,36 @@ like to see are written up in
 Until that lands, a failed subscribe here is reported on the bridge's `error` event and
 resolves to a no-op unsubscribe, so the library retries it on the next `ready` and the
 process survives.
+
+## FAQ
+
+### What does it need from the user?
+
+A Home Assistant base URL that your code can reach and a long-lived access token from the user's profile page, or, for a home that only exists on its own network, a relay transport instead of both. It supports Home Assistant 2025.10 and newer, and Node `^22.20.0 || >=24.5.0`.
+
+### Does it support Zigbee, Z-Wave, Matter or specific devices itself?
+
+No. It implements no device support at all. Home Assistant owns the devices and this package reads their state through Home Assistant's WebSocket API and calls its services, so anything Home Assistant can control is reachable.
+
+### Can the agent unlock my door or open the garage on its own?
+
+Not without a human yes. Calls to `lock`, `alarm_control_panel` and `valve` entities, and to covers with the garage, gate or door device class, throw `needs_confirmation` when they unlock, open or disarm. Locking, closing and arming never prompt. A call only goes through unconfirmed if you pass `{ confirmed: true }` or have added that exact entity to `home.allowList`, so never set `confirmed` from model output.
+
+### Which Home Assistant services can never be called?
+
+`HomeBridge.call` refuses any service that administers the install, such as `shell_command`, `python_script`, `hassio`, `backup`, `recorder`, `homeassistant.restart` and `persistent_notification.create`, with the `service_denied` error. No confirmation or allow-list entry lifts that rule, and `isDeniedService(domain, service)` lets you check a call in advance.
+
+### How do I connect to a house that is not reachable from the internet?
+
+Use `createRelayTransport({ relayUrl, relayId, serviceToken })` and pass it as `transport` instead of `baseUrl` and `token`. The three.ws integration inside the house dials out to a relay, so no Home Assistant token leaves the building, and the room graph, the gate and the error codes behave the same. The relay transport needs the optional `ws` package.
+
+### How do I use it with the Home Assistant MCP server integration?
+
+Call `connectHomeMcp({ baseUrl, token, entities, isAllowed })` and always pass `entities`, for example `() => flattenEntities(home.graph)`, because that is what turns the safety gate on for MCP tool calls. If the instance does not have the `mcp_server` integration enabled it throws `no_mcp`, which is a normal state and not an outage.
+
+### Is there a ready-made MCP server for this?
+
+Yes, `@three-ws/home-mcp` packages this library as an MCP server so an assistant can control a house without a custom client. This package is the library underneath it.
 
 ## Read next
 

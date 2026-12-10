@@ -1,5 +1,7 @@
 # Grok 3D starter
 
+Grok 3D starter is a small Node.js web app, aimed at developers, that lets you chat with Grok and get a textured 3D model back on the page by having Grok call the three.ws MCP server.
+
 Chat with Grok and a real, textured 3D model appears on the page. Ask for "a small brass desk
 lamp" and Grok calls the [three.ws](https://three.ws) MCP server, a GLB renders on the GPU, and
 it lands on a lit stage you can orbit. Say "make it chrome" and Grok refines the same model.
@@ -17,7 +19,7 @@ New here? [LEARN.md](./LEARN.md) is the ten-minute path from clone to a model on
 
 ## Quick start
 
-You need Node 20.12 or newer and two keys:
+You need Node `^22.20.0 || >=24.5.0` (the `engines` field in `package.json`) and two keys:
 
 | Key | Where to create it | Why |
 | --- | --- | --- |
@@ -95,6 +97,9 @@ Everything is read from the environment or `.env`. Only the two keys are require
 | `XAI_MODEL` | `grok-4.7` | Any model at [docs.x.ai/developers/models](https://docs.x.ai/developers/models). |
 | `XAI_REASONING_EFFORT` | `low` | `low`, `medium`, `high` or `xhigh`. |
 | `PORT` | `8080` | Port to listen on. |
+| `HOST` | `0.0.0.0` | Address to bind. |
+| `THREE_WS_MCP_URL` | `https://three.ws/api/mcp-grok` | The three.ws MCP server Grok is given. |
+| `XAI_RESPONSES_URL` | `https://api.x.ai/v1/responses` | The Responses API endpoint the server posts to. |
 | `RATE_LIMIT_PER_MINUTE` | `8` | Chat messages per minute per address. |
 | `MAX_RENDER_WAIT_SECONDS` | `900` | How long one turn follows a render before giving the viewer link. |
 | `TRUST_PROXY` | off | Set to `1` behind a proxy that appends `X-Forwarded-For`. |
@@ -144,6 +149,40 @@ gcloud run deploy grok-3d-starter --source . --region us-central1 --allow-unauth
 For anything public, keep the keys in Secret Manager and pass them with `--set-secrets` instead.
 The rate limit is per instance and in memory; put a shared limit in front of it if you expect
 heavy traffic.
+
+## FAQ
+
+### What do I need to run it?
+
+Node `^22.20.0 || >=24.5.0` and both keys, `XAI_API_KEY` and `THREE_WS_API_KEY`, in `.env`. If either is missing or malformed, the page shows a setup panel that names the key, where to create it and the exact `.env` line to add, instead of the chat. The one runtime dependency is `three`.
+
+### Do my keys reach the browser?
+
+No. The server holds both keys and makes every call to xAI and to three.ws itself. The browser only talks to `/api/chat` and `/api/status` on your own server, and the server sends a content security policy with the page.
+
+### Which three.ws tools can Grok call?
+
+Five: `search_catalog`, `forge_free`, `refine_model`, `check_job` and `get_job`. The request to xAI lists them in `allowed_tools`, so Grok cannot call anything else on the three.ws MCP server. For common objects it is told to search the catalog first, and otherwise to call `forge_free` with the `draft` tier.
+
+### Why does a model take minutes, and what if it takes too long?
+
+Text-to-3D generation takes longer than one model turn. When a tool reports that the job is still rendering, the server follows it with `get_job`, streams the progress to the page, and then starts another round with `previous_response_id` so Grok learns the model is ready. After `MAX_RENDER_WAIT_SECONDS` (default 900) it stops waiting and gives the viewer link.
+
+### How do I change the Grok model or its reasoning effort?
+
+Set `XAI_MODEL` (default `grok-4.7`) and `XAI_REASONING_EFFORT` (`low`, `medium`, `high` or `xhigh`, default `low`) in `.env` or the environment. An unrecognized effort value falls back to `low`.
+
+### How does "make it chrome" refine the same model?
+
+The page sends the previous response id and the model currently on the stage with each message, and the server continues that conversation with `previous_response_id`. Grok then calls `refine_model` on the existing model instead of generating a new one.
+
+### Can I run the tests without keys?
+
+Yes. `npm test` runs the `node:test` suites with no network, and `npm run check` verifies the repository structure, that no secrets are in the tree, and that every link resolves. The `live:*` scripts call the real services and need the keys they name.
+
+### How do I deploy it?
+
+Anywhere Node runs with `npm ci --omit=dev` and `npm start`, or on Cloud Run from source using the included `Dockerfile`. Behind a proxy that appends `X-Forwarded-For`, set `TRUST_PROXY=1` so the per-address rate limit sees real client addresses. The rate limit is per instance and kept in memory.
 
 ## About
 

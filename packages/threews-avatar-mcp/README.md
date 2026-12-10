@@ -26,6 +26,8 @@
 
 ---
 
+`@three-ws/avatar-mcp` is a Model Context Protocol (MCP) server that lets an AI client render a three.ws 3D avatar inline, hand back an embeddable iframe, or look up avatar metadata. It is for developers and users of Claude Desktop, Claude Code, Cursor and other MCP hosts who want a live avatar in a conversation or on a web page.
+
 > A thin, zero-config, **read-only** [Model Context Protocol](https://modelcontextprotocol.io) server that brings three.ws 3D avatars into any MCP client — Claude Desktop, Claude Code, Cursor, or any other host. Render a live, rotatable avatar inline, get a paste-anywhere embed iframe, or fetch avatar metadata. Every tool reads live from the real three.ws endpoints — no mock data. Public and unlisted avatars need **no API key**. Registry name: `io.github.nirholas/threews-avatar`. Built by [three.ws](https://three.ws).
 
 Need wallets, voice, generation, or pump.fun powers? See the sibling package [`@three-ws/avatar-agent`](https://www.npmjs.com/package/@three-ws/avatar-agent), a full 3D AI agent in a box.
@@ -150,13 +152,43 @@ Each selector maps to a real three.ws endpoint. Raw `model` URLs must be `https:
 
 ## Requirements
 
-- **Node** `>=20`.
+- **Node** `^22.20.0 || >=24.5.0` (the `engines` field in `package.json`).
 - **No credentials.** Public and unlisted avatars need no API key.
 
 | Variable             | Required | Notes                                                       |
 | -------------------- | -------- | ----------------------------------------------------------- |
 | `THREEWS_BASE_URL`   | Optional | three.ws host to read from. Defaults to `https://three.ws`. |
 | `THREEWS_TIMEOUT_MS` | Optional | Per-request network timeout. Defaults to `30000`.           |
+
+## FAQ
+
+### How do I add the avatar MCP server to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add threews-avatar -- npx -y @three-ws/avatar-mcp`. For Claude Desktop or Cursor add a `threews-avatar` entry to `mcpServers` with `command: "npx"` and `args: ["-y", "@three-ws/avatar-mcp"]`, then restart the client. The server speaks MCP over stdio and needs no environment variables.
+
+### Does it need an API key or a three.ws account?
+
+No. Public and unlisted avatars are read from three.ws endpoints without credentials, and none of the three tools charge anything. A private avatar returns an error saying it has no public model.
+
+### How do I show an avatar by id, by @handle or from my own GLB file?
+
+Pass exactly one selector to `render_avatar` or `avatar_embed_code`: `id` (the avatar UUID), `handle` (a username that has a public avatar, with or without the `@`), or `model` (a direct `https://` GLB URL, or `http://localhost` for development). `get_avatar` accepts only `id` or `handle`. Any other URL scheme is rejected.
+
+### Will the avatar be interactive in my client, or only an image?
+
+`render_avatar` is an MCP App, so hosts that support MCP Apps show a live model you can orbit and zoom inside the chat. Other hosts receive a preview image plus the embed URL and iframe. The preview image needs an avatar `id` or `handle`, because the server-side render works from the avatar record, so a raw `model` URL returns the interactive view and embed but no PNG.
+
+### How do I put the avatar on my own website?
+
+Call `avatar_embed_code` and paste the returned `<iframe>`, which points at the three.ws `avatar-embed.html` page. You can set `background`, `width`, `height`, `idle` (loop the idle animation) and `overlay` (chrome-free mode for streaming overlays).
+
+### How is this different from `@three-ws/avatar-agent`?
+
+This package is read-only and only displays avatars: three tools and one prompt (`showcase-avatar`), no key and no spending. The sibling `@three-ws/avatar-agent` is the full 3D AI agent with a wallet and voice.
+
+### Can I point it at a preview or self-hosted three.ws deployment?
+
+Yes. Set `THREEWS_BASE_URL` to the host to read from (the default is `https://three.ws`). `THREEWS_TIMEOUT_MS` changes the per-request timeout from the default of 30000 milliseconds.
 
 ## Links
 

@@ -4,6 +4,8 @@
 
 **A voice and vision assistant for your three.ws agents.**
 
+The three.ws Vision Assistant is an open-source web app, a React interface with a small Node server, that lets you talk to one of your three.ws agents by voice or text while it sees a camera, window, screen or image that you choose to share.
+
 Share a camera, browser tab, window, screen, selected area, or image, then talk about what you see.
 Ask questions by voice or text, follow up naturally, and switch between the agents in your
 [three.ws](https://three.ws) account.
@@ -56,7 +58,7 @@ starting the local server. Enter your key in `.env.local` when instructed, **not
 
 #### 1. Check the prerequisites
 
-- **Node.js** 22.18 or newer.
+- **Node.js** `^22.20.0 || >=24.5.0` (the `engines` field in `package.json`).
 - **pnpm** 10.17.1, pinned in `package.json` (Corepack installs it for you).
 - **Browser:** desktop Chrome or Edge recommended; Firefox and Safari work for most features.
 - **Devices:** a microphone for voice; a camera only for camera sharing.
@@ -248,6 +250,36 @@ conversation test. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full checks.
 - `server/`: the API routes and relay, the dev middleware, and the production Node server.
 - `e2e/`: Playwright browser tests.
 - `scripts/`: build, license, size, bundle and Docker checks.
+
+## FAQ
+
+### Do I need an API key, and does the browser see it?
+
+You need one three.ws API key, created at three.ws/dashboard/api and set as `THREE_WS_API_KEY` in `.env.local`. Only the app server reads it. The browser gets a session token that is valid for one hour and is signed with a key derived from the API key, and every relay route requires that token. Do not give the variable a `VITE_` prefix, because Vite would expose it to browser code.
+
+### What does it send to three.ws?
+
+Each of your spoken questions is recorded as 16 kHz WAV and sent for transcription. While you share, one still picture of the shared source is sent with each question for a vision description, and the chat call carries the last turns of the conversation. The finished reply is sent to text to speech. The relay accepts only those request shapes and sizes and strips extra fields. Pausing vision stops new pictures from being sent but does not erase earlier context.
+
+### Do I have to configure an agent ID?
+
+No. Agents are loaded from your three.ws account and you pick one in the app, which remembers your previous choice. An account with no agents is offered the public agent directory, and setting `THREE_WS_CHARACTERS=public` offers the directory instead of your own agents.
+
+### Can I use it with text only, without a microphone?
+
+Yes. Press **/** to open the message field and type. A microphone is only needed for push-to-talk and hands-free voice, and a camera is only needed for camera sharing. Tab, window, screen, selected-area and image sharing do not use the camera.
+
+### Which browsers does it work in?
+
+Desktop Chrome or Edge are recommended, and Firefox and Safari work for most features. The floating compact window needs Document Picture-in-Picture, so in other browsers you stay in the full window. Microphone, camera and screen capture need HTTPS, or `http://localhost` for local use.
+
+### Is it safe to host publicly?
+
+Not without access control in front of it. The app has no visitor sign-in, so anyone who can reach a deployment can talk through the configured three.ws account, within that account's rate limits. Serve it over HTTPS, and run it with `pnpm start` or the Docker image, because `pnpm preview` serves static files without the API routes.
+
+### Why do I see "THREE_WS_API_KEY is not set" or a refused key?
+
+The server found no key in `.env.local` or its environment. Add the key, save the file as `.env.local` and restart `pnpm dev`, since the file is read at start. If three.ws reports that it refused the key, check at three.ws/dashboard/api that it was not revoked or expired.
 
 ## Contributing, security, and license
 

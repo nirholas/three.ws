@@ -1,5 +1,7 @@
 # threews
 
+`threews` is a single-binary command-line client written in Go that lets developers and scripts call the three.ws API without hand-writing HTTP requests.
+
 The command line for the [three.ws](https://three.ws) API. Create and run agents, send them
 messages, schedule automations, browse skills and market intelligence, and call any of the 224
 operations in the three.ws OpenAPI contract from your terminal or a script.
@@ -185,6 +187,40 @@ make contract-check
 make license-check   # THIRD_PARTY_NOTICES.txt is current
 goreleaser release --snapshot --clean && make verify-release
 ```
+
+## FAQ
+
+### How do I install the three.ws CLI?
+
+Build it with Go 1.27 or newer: `go install github.com/nirholas/threews-cli/cmd/threews@latest`. From a checkout of the three.ws monorepo, run `make build` in `satellites/threews-cli` and use `bin/threews`. Check the result with `threews version`.
+
+### Do I need an account or an API key?
+
+Public operations such as `threews health check` and `threews skills list` need no key. Everything else needs a three.ws API key from `/dashboard/developers`, set as `THREE_WS_API_KEY` or stored with `threews auth login`. `THREE_WS_API_KEY` overrides a stored key, which makes it the right choice for CI.
+
+### Where does threews store my API key?
+
+`threews auth login` stores the key in the operating-system credential store (Keychain, Credential Manager or Secret Service), never in the config file. By default it first checks the key against `GET /api/v1/me`; `--no-verify` skips that check. A stored key is only sent to the origin of its own profile.
+
+### Can the CLI spend money or launch a coin by accident?
+
+No. The CLI never signs a transaction or pays an x402 invoice by itself. Operations that settle over x402, move funds, sign, swap, bridge, tip or launch on-chain print the operation, the request URL and the body, then exit with code 2 until you add `--yes`. `--dry-run` prints the request without sending it.
+
+### Can I call an API operation that has no named command?
+
+Yes. `threews api list <term>` searches all 224 operations in the pinned OpenAPI contract, `threews api describe <operationId>` shows the route, auth, parameters and spend rules, and `threews api call <operationId>` sends the request. Use `--path`, `--query`, `--data` and `--set` for inputs, and `--all` to follow pagination.
+
+### What do the exit codes mean in a script?
+
+0 is success, 1 is a general failure, 2 is a usage error or a spend operation without `--yes`, 3 is a missing or rejected key, 4 is not found, 5 is rate limited, 6 is payment required (the 402 requirements are printed), 7 is a server error and 8 is a network error. Output is JSON when piped and a table on a terminal, and `-o table|json|yaml` overrides both.
+
+### How do I point the CLI at a local or staging server?
+
+Add a profile with `threews profile add local --api-url http://localhost:3000`, then use it with `--profile local` or `threews profile use local`. You can also set `THREE_WS_API_URL` or pass `--api-url` for one command. A key stored for another profile is not sent to the new origin; only `THREE_WS_API_KEY` is.
+
+### How do I know the CLI still matches the live API?
+
+`threews contract check` compares the pinned `api/openapi.json` with `https://three.ws/openapi.json` and exits 1 if a pinned operation was removed or its route, auth, parameters, body or payment terms changed. `threews contract info` shows the source, pin date, checksum and operation count.
 
 ## License
 

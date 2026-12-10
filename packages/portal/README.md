@@ -15,6 +15,8 @@ it as a `.glb`, embed it in your own page, or hand it to an agent over MCP.
 
 ---
 
+`@three-ws/portal` is a JavaScript package, command line tool and MCP server that turns any public web page into a walkable 3D world. It is for developers who want to embed a site as a place, export it as a `.glb`, or give an AI agent a spatial summary of a page instead of a wall of text.
+
 ## Why
 
 Every tool that "visualizes a website" draws a node graph. A graph tells you a
@@ -31,6 +33,8 @@ share opens the world you walked.
 ```bash
 npm install @three-ws/portal
 ```
+
+The CLI and the MCP server need Node `^22.20.0 || >=24.5.0` (the `engines` field in `package.json`). The client functions only need a global `fetch`, so they also run in a browser.
 
 ```js
 import { fetchWorld, describeWorld } from '@three-ws/portal';
@@ -119,7 +123,7 @@ try {
 
 Codes you can branch on: `invalid_url`, `robots_disallowed`, `blocked_host`,
 `not_html`, `no_structure`, `too_large`, `unreachable`, `upstream_status`,
-`rate_limited`.
+`rate_limited`, and `build_failed` (HTTP 502, returned when the build fails for a reason that is not one of the above).
 
 ## CLI
 
@@ -139,6 +143,8 @@ npx @three-ws/portal three.ws --open             # print the walkable link
   █████·················     20w  One tag. Any site.
 ```
 
+Pass `--endpoint <url>` to use another Portal API (the default is `https://three.ws/api/portal`). The CLI exits with status 2 and prints `code: message` when the API returns a `PortalError`.
+
 ## MCP
 
 An agent that fetches a page gets a wall of text. Over MCP it can ask for the
@@ -153,7 +159,7 @@ claude mcp add portal -- npx -y @three-ws/portal portal-mcp
 | `walk_site` | The world: districts, doors (with targets), billboards, plus a walkable link and a GLB URL |
 | `site_shape` | The heading spine with the weight of each section. The cheap read |
 
-Both accept any public URL and honour the same manners as the API.
+Both accept any public URL and honour the same manners as the API. Set `PORTAL_API` (and optionally `PORTAL_PAGE`) in the server's environment to point it at another deployment instead of `https://three.ws/api/portal`.
 
 ## Manners
 
@@ -168,6 +174,36 @@ Portal is a crawler that runs on a person's request, and behaves like one:
 - **It is bounded**: 3 MB of HTML, a 12 second deadline, and an SSRF guard that
   re-resolves the host, refuses private address ranges, and pins the socket to
   the address it validated.
+
+## FAQ
+
+### Does it need an API key, an account or a wallet?
+
+No. `fetchWorld` and the other client functions call the public three.ws Portal API, which is open to cross-origin requests and takes no credentials. The layout function in `@three-ws/portal/layout` does not touch the network at all.
+
+### Which websites can it read?
+
+Any public `http` or `https` page that returns HTML with headings or text and whose `robots.txt` does not disallow the `ThreeWSPortalBot` token. A site that forbids it returns `robots_disallowed`, a host that resolves to a private address returns `blocked_host`, and a page that is not HTML or has no structure returns `not_html` or `no_structure`. Pages over 3 MB of HTML or slower than 12 seconds fail with `too_large` or `unreachable`.
+
+### Does the same URL always give the same world?
+
+Yes. The layout is a pure function of the page outline with a seeded random generator, with no model involved. The API also caches each world for an hour, and `cached` and `stale` in the result tell you whether you received a cached copy.
+
+### How do I get the world as a 3D file?
+
+Call `fetchWorldGlb(url)` to get a glTF binary as an `ArrayBuffer`, or run `npx @three-ws/portal example.com --glb site.glb`. The file can be opened in any glTF viewer or 3D tool.
+
+### How do I add it to Claude Code or another MCP client?
+
+Run `claude mcp add portal -- npx -y @three-ws/portal portal-mcp`. Other clients need the same command in their `mcpServers` config. The server exposes two tools, `walk_site` (the full world plus a walkable link and a GLB URL) and `site_shape` (only the heading outline with section weights).
+
+### What does `mountPortal` actually load?
+
+It adds an iframe that points at the hosted three.ws Portal page with `embed=1`, rather than bundling a renderer. That keeps the viewer current, but it means the embedded page loads from three.ws and not from your own origin. `embedSnippet(url)` returns the same iframe as an HTML string.
+
+### What is the difference between `walk_site` and `site_shape`?
+
+`walk_site` builds the whole world: districts, doors with their targets, billboards and monoliths, a walkable link and a GLB download URL. `site_shape` returns only the heading outline with the word, paragraph, code block, link and image counts of each section, and is the cheaper call when you only want to compare or skim pages.
 
 ## License
 
