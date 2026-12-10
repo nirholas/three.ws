@@ -23,6 +23,14 @@
 			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
 		</item>
 		<item>
+			<title>The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>docs</category>
+			<description>Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with &quot;no account, no key&quot;. The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.</description>
+		</item>
+		<item>
 			<title>The three.ws plugin for Cursor answers the common questions in its README</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:The three.ws plugin for Cursor answers the common questions in its README</guid>

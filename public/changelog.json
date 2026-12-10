@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T06:12:16.869Z",
+	"generated_at": "2026-12-10T06:19:20.052Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -26,6 +26,17 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The three.ws 3D Skills repo says which skills need a free account, and answers the common questions",
+			"summary": "Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with \"no account, no key\". The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.",
+			"link": null,
+			"tags": [
+				"docs",
+				"fix"
 			]
 		},
 		{

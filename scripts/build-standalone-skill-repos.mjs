@@ -53,12 +53,103 @@ export const REPO_SPECS = [
 		repo: 'three-ws-3d-skills',
 		plugin: 'three-ws-3d',
 		displayName: 'three.ws 3D Skills',
+		// Published at github.com/nirholas/three-ws-3d-skills. Bump on every change
+		// to what the repo ships, and cut a matching GitHub release.
+		version: '1.1.0',
 		description:
-			'Text and images to 3D: generate textured GLB models, rigged animation-ready avatars, auto-rig an existing model, search 3D assets, and embed a live avatar on any site. Free lanes, no account, no key.',
-		keywords: ['3d', 'glb', 'text-to-3d', 'avatar', 'rigging', 'threejs'],
+			'Agent Skills for text-to-3D in Claude Code, Codex and Cursor: generate textured GLB models, rigged animation-ready avatars, auto-rig an existing GLB, search a CC0 3D asset catalog, embed a live 3D avatar on any site, and explain machines as interactive 3D cutaways. Free; making a model needs a free three.ws account.',
+		lead: (n) =>
+			`**three.ws 3D Skills is a free set of ${n} Agent Skills that let Claude Code, Codex, Cursor and other coding agents generate textured 3D models (GLB) from text, create rigged avatars, auto-rig a model you already have, find ready-made CC0 3D assets, embed a live 3D avatar on a website, and explain machines as interactive 3D cutaways.**`,
+		keywords: ['3d', 'glb', 'text-to-3d', 'avatar', 'rigging', 'threejs', '3d-assets', 'agent-skills'],
+		// GitHub repository topics (at most 20). Set with the `gh repo edit` line
+		// the build prints.
+		topics: [
+			'agent-skills', 'claude-code', 'claude-code-plugin', 'claude-skills', 'codex', 'cursor',
+			'text-to-3d', 'ai-3d-generation', '3d-model', 'glb', 'gltf', '3d-avatar', 'rigging',
+			'auto-rigging', 'threejs', '3d-assets', 'cc0', 'mcp', 'web-components', 'three-ws',
+		],
+		homepage: 'https://three.ws/docs/agent-skills',
 		category: 'creative',
 		tagline:
 			'The crypto-free subset: no wallet, no payments, nothing to fund. Works on any Claude surface.',
+		setup: `| Skill | Account |
+| --- | --- |
+| \`find-3d-assets\` | None. The catalog is free and public. |
+| \`embed-three-ws-avatar\` | None to embed. \`brain="free"\` chat is paid for by the host. |
+| \`anatomy\` | None to publish or view a cutaway. |
+| \`generate-3d-model\` | A free three.ws account. |
+| \`create-3d-avatar\` | A free three.ws account. |
+| \`rig-a-model\` | A free three.ws account. |
+
+Making or rigging a model costs nothing, but it needs an account so every model has an
+owner who can find, publish or delete it. Sign in at [three.ws/login](https://three.ws/login),
+create a key at [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys), and
+export it in the shell that starts your agent:
+
+\`\`\`bash
+export THREE_WS_API_KEY='sk_live_...'
+\`\`\`
+
+The skills send it as \`Authorization: Bearer $THREE_WS_API_KEY\`. To give Claude Code the
+MCP tools as well (\`forge_free\`, \`forge_avatar\`, \`rig_mesh\`, \`search_catalog\`), add the
+free studio server to \`.mcp.json\`:
+
+\`\`\`json
+{
+  "mcpServers": {
+    "three-ws-studio": {
+      "type": "http",
+      "url": "https://three.ws/api/mcp-studio",
+      "headers": { "Authorization": "Bearer \${THREE_WS_API_KEY}" }
+    }
+  }
+}
+\`\`\`
+
+Clients that sign in with OAuth can use \`https://three.ws/api/mcp-studio?auth=oauth\` instead
+of a key. Full setup: [three.ws/docs/mcp](https://three.ws/docs/mcp).`,
+		faq: [
+			[
+				'What are three.ws 3D Skills?',
+				'Folders that each hold a `SKILL.md`: instructions an agent loads when a request matches the skill\'s description. They teach the agent to call the hosted three.ws 3D service (text-to-3D, auto-rigging, the asset catalog, the avatar embed and the cutaway builder) and to hand back working links. There is no local code to run beyond the `curl` calls the skills show.',
+			],
+			[
+				'Is it free?',
+				'Yes. The skills are open source, and the free text-to-3D lane (NVIDIA NIM / Microsoft TRELLIS) costs nothing: three.ws pays the provider cost with its own server-side keys. The lane is shared, so it has per-IP rate limits and a global capacity breaker; the skills tell the agent to honor `retryAfter` and try again. Higher-fidelity paid lanes exist and are described in `skills/generate-3d-model/reference.md`.',
+			],
+			[
+				'Do I need an account or an API key?',
+				'Only to make or rig a model. Searching the asset catalog, embedding an avatar and publishing a cutaway work without one. Without a key, a create or rig call answers `sign_in_required`. See [Before you start](#before-you-start).',
+			],
+			[
+				'Which agents can use these skills?',
+				'Claude Code installs them as a plugin. Any runtime that reads the open Agent Skills layout (Codex, Cursor and others) installs them with `npx skills add`. In a Claude app, upload a skill folder under Project, Skills; with the Agent SDK, point its skills directory at `skills/`.',
+			],
+			[
+				'What do I get back?',
+				'A durable GLB URL (binary glTF 2.0) that imports into Blender, Unity, three.js or any glTF tool, plus a browser link: a viewer for a model, and a pose studio for a rigged avatar. Asset searches return the CDN file and paste-ready code. A cutaway is a permalink at `three.ws/anatomy/<id>`.',
+			],
+			[
+				'Can it turn a photo into a 3D model?',
+				'For characters, yes: `create-3d-avatar` accepts a reference image URL and returns a rigged avatar. The free text-to-3D lane for objects is text only; image and multi-view to 3D for objects run on the art-directed lanes in `skills/generate-3d-model/reference.md`.',
+			],
+			[
+				'Can it rig any model?',
+				'Auto-rigging adds a humanoid skeleton and skin weights, so it needs a roughly humanoid figure: head, torso, two arms, two legs, standing. Props, furniture and vehicles do not rig meaningfully; use them as static GLBs.',
+			],
+			[
+				'Who can see the models I make?',
+				'New models are unlisted. The link works for anyone you share it with, but the model stays out of the public showcase, feeds and search until you publish it from your account, and publishing runs a content check first.',
+			],
+			[
+				'What license do the catalog assets have?',
+				'The objects are CC0. Every catalog item carries its own `license` field, so the agent can report it with the file. Models you generate are saved to your account.',
+			],
+			[
+				'How do I update?',
+				'Run `npx skills add nirholas/three-ws-3d-skills` again, or in Claude Code run `/plugin marketplace update three-ws-3d`.',
+			],
+		],
 		select: (s) => s.category === '3d/creative' && s.crossPlatformSafe,
 	},
 	{
@@ -135,21 +226,7 @@ function main() {
 		}
 		if (failed) continue;
 
-		const dest = path.join(outRoot, spec.repo);
-		if (!CHECK) {
-			fs.rmSync(dest, { recursive: true, force: true });
-			fs.mkdirSync(path.join(dest, '.claude-plugin'), { recursive: true });
-			for (const skill of skills) {
-				copyTree(path.join(ROOT, skill.path), path.join(dest, 'skills', skill.name));
-			}
-			write(path.join(dest, '.claude-plugin', 'marketplace.json'), marketplaceJson(spec, OWNER));
-			write(path.join(dest, '.claude-plugin', 'plugin.json'), pluginJson(spec, OWNER));
-			// The listing icon the plugin directory looks for: a square PNG of 512 to 2048 px.
-			fs.copyFileSync(path.join(ROOT, 'public', 'pwa-512x512.png'), path.join(dest, '.claude-plugin', 'icon.png'));
-			write(path.join(dest, 'README.md'), readme(spec, skills, OWNER));
-			fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(dest, 'LICENSE'));
-			write(path.join(dest, '.gitignore'), 'node_modules/\n.DS_Store\n');
-		}
+		const dest = CHECK ? path.join(outRoot, spec.repo) : buildSkillRepo({ spec, skills, outRoot, owner: OWNER });
 		built.push({ spec, skills, dest });
 	}
 
@@ -178,6 +255,7 @@ function main() {
 		console.log(
 			`    && gh repo create ${OWNER}/${spec.repo} --public --source=. --push --description ${shellQuote(spec.description)}`,
 		);
+		console.log(`  ${repoSettingsCommand(spec, OWNER)}`);
 		console.log('');
 	}
 	console.log(
@@ -185,7 +263,45 @@ function main() {
 	);
 }
 
+/**
+ * Write one standalone repo into outRoot/<repo> from the selected skills and
+ * return its directory. The directory is replaced, so it holds exactly what
+ * the repo should ship.
+ */
+export function buildSkillRepo({ spec, skills, outRoot, owner = DEFAULT_OWNER }) {
+	const dest = path.join(outRoot, spec.repo);
+	fs.rmSync(dest, { recursive: true, force: true });
+	fs.mkdirSync(path.join(dest, '.claude-plugin'), { recursive: true });
+	for (const skill of skills) {
+		copyTree(path.join(ROOT, skill.path), path.join(dest, 'skills', skill.name));
+	}
+	write(path.join(dest, '.claude-plugin', 'marketplace.json'), marketplaceJson(spec, owner));
+	write(path.join(dest, '.claude-plugin', 'plugin.json'), pluginJson(spec, owner));
+	// The listing icon the plugin directory looks for: a square PNG of 512 to 2048 px.
+	fs.copyFileSync(path.join(ROOT, 'public', 'pwa-512x512.png'), path.join(dest, '.claude-plugin', 'icon.png'));
+	write(path.join(dest, 'README.md'), readme(spec, skills, owner));
+	write(path.join(dest, 'AGENTS.md'), agentsMd(spec, skills, owner));
+	write(path.join(dest, 'SECURITY.md'), securityMd(spec));
+	fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(dest, 'LICENSE'));
+	write(path.join(dest, '.gitignore'), 'node_modules/\n.DS_Store\n');
+	return dest;
+}
+
+/** The `gh repo edit` line that sets the description, homepage and topics a spec declares. */
+export function repoSettingsCommand(spec, owner = DEFAULT_OWNER) {
+	const topics = (spec.topics || []).map((t) => ` --add-topic ${t}`).join('');
+	return `gh repo edit ${owner}/${spec.repo} --description ${shellQuote(spec.description)} --homepage ${specHomepage(spec)} --enable-projects=false --enable-wiki=false${topics}`;
+}
+
 // ── helpers ────────────────────────────────────────────────────────────────
+
+function specVersion(spec) {
+	return spec.version || '1.0.0';
+}
+
+function specHomepage(spec) {
+	return spec.homepage || 'https://three.ws';
+}
 
 function shellQuote(value) {
 	return `'${String(value).replace(/'/g, `'\\''`)}'`;
@@ -211,9 +327,9 @@ function pluginBody(spec, OWNER) {
 	return {
 		name: spec.plugin,
 		description: spec.description,
-		version: '1.0.0',
+		version: specVersion(spec),
 		author: { name: OWNER },
-		homepage: 'https://three.ws',
+		homepage: specHomepage(spec),
 		license: 'Apache-2.0',
 		repository: `https://github.com/${OWNER}/${spec.repo}`,
 		keywords: spec.keywords,
@@ -230,7 +346,7 @@ function marketplaceJson(spec, OWNER) {
 			name: spec.plugin,
 			owner: { name: OWNER },
 			description: spec.description,
-			version: '1.0.0',
+			version: specVersion(spec),
 			plugins: [
 				{
 					...pluginBody(spec, OWNER),
@@ -250,19 +366,19 @@ function readme(spec, skills, OWNER) {
 	const rows = skills
 		.map((s) => `| \`${s.name}\` | ${s.description.replace(/\|/g, '\\|').replace(/\s+/g, ' ')} |`)
 		.join('\n');
-	return `# ${spec.displayName}
-
-${spec.description}
-
-${spec.tagline}
-
-Generated from the canonical packs in [${OWNER}/three.ws](https://github.com/${OWNER}/three.ws)
+	const licenses = [...new Set(skills.map((s) => skillLicense(s)).filter(Boolean))];
+	const sections = [
+		`# ${spec.displayName}`,
+		// The lead is the bold "X is a Y that does Z" sentence; without one the
+		// description stands in for it.
+		spec.lead ? spec.lead(countWord(skills.length)) : spec.description,
+		spec.tagline,
+		`Generated from the canonical packs in [${OWNER}/three.ws](https://github.com/${OWNER}/three.ws)
 (\`.agents/skills/\`), so these folders are always byte-identical to what the platform
 itself ships. Every skill follows the [Agent Skills spec](https://agentskills.io/specification):
 a \`SKILL.md\` whose frontmatter \`description\` is the trigger the model reads when
-deciding to load it.
-
-## Install
+deciding to load it.`,
+		`## Install
 
 Any agent runtime that reads the open Agent Skills layout (Claude Code, Codex, Cursor and
 others), one command:
@@ -286,22 +402,111 @@ point its skills directory at \`skills/\`. Or drop a single folder into any proj
 
 \`\`\`bash
 cp -r skills/${skills[0].name} ~/my-project/.claude/skills/
-\`\`\`
-
-## Skills
+\`\`\``,
+		spec.setup ? `## Before you start\n\n${spec.setup}` : null,
+		`## Skills
 
 | Skill | What it does and when it loads |
 | --- | --- |
-${rows}
-
-## Links
+${rows}`,
+		spec.faq?.length ? `## FAQ\n\n${spec.faq.map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}` : null,
+		`## Links
 
 - Platform: [three.ws](https://three.ws)
 - Docs: [three.ws/docs/agent-skills](https://three.ws/docs/agent-skills)
+- MCP servers: [three.ws/docs/mcp](https://three.ws/docs/mcp)
 - Source of truth: [${OWNER}/three.ws](https://github.com/${OWNER}/three.ws)
+- Security: [SECURITY.md](SECURITY.md)`,
+		`## License
 
-## License
+Apache-2.0. See [LICENSE](LICENSE).${
+			licenses.length && !(licenses.length === 1 && licenses[0] === 'Apache-2.0')
+				? ` Each skill's \`SKILL.md\` also declares a license in its frontmatter (${licenses.map((l) => `\`${l}\``).join(', ')}).`
+				: ''
+		}`,
+	];
+	return `${sections.filter(Boolean).join('\n\n')}\n`;
+}
 
-Apache-2.0. See [LICENSE](LICENSE).
+function countWord(n) {
+	return ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] ?? String(n);
+}
+
+/** The `license:` a skill's SKILL.md frontmatter declares, or null. */
+function skillLicense(skill) {
+	const md = fs.readFileSync(path.join(ROOT, skill.path, 'SKILL.md'), 'utf8');
+	const front = md.match(/^---\n([\s\S]*?)\n---/);
+	return front?.[1].match(/^license:\s*(\S+)\s*$/m)?.[1] ?? null;
+}
+
+function agentsMd(spec, skills, OWNER) {
+	const rows = [
+		['.claude-plugin/plugin.json', `Claude Code plugin manifest (\`${spec.plugin}\` ${specVersion(spec)})`],
+		['.claude-plugin/marketplace.json', 'Marketplace of one plugin, so `/plugin marketplace add` works against this repo'],
+		['.claude-plugin/icon.png', 'Listing icon (512x512)'],
+		...skills.map((s) => [`skills/${s.name}/`, `The \`${s.name}\` skill: \`SKILL.md\` plus any reference files it loads`]),
+		['README.md', 'Install steps, the skill table and the FAQ'],
+		['AGENTS.md', 'This file: where to make changes and how to rebuild'],
+		['SECURITY.md', 'How to report a vulnerability privately'],
+		['LICENSE', 'Apache-2.0'],
+	];
+	return `# AGENTS.md
+
+This is \`${spec.repo}\`, the ${spec.displayName} plugin (\`${spec.plugin}\` ${specVersion(spec)}): ${countWord(skills.length)} Agent Skills for Claude Code and any runtime that reads the open Agent Skills layout.
+
+## Source of truth
+
+Nothing here is edited by hand. Every file is generated by
+[\`scripts/build-standalone-skill-repos.mjs\`](https://github.com/${OWNER}/three.ws/blob/main/scripts/build-standalone-skill-repos.mjs)
+in [${OWNER}/three.ws](https://github.com/${OWNER}/three.ws):
+
+- A skill's text: edit \`.agents/skills/<name>/\` there. The copies in \`skills/\` are byte-identical.
+- The manifests, README, FAQ, version, description and topics: edit the \`${spec.repo}\` entry of
+  \`REPO_SPECS\` in that script.
+
+Then rebuild and copy the output over this repository:
+
+\`\`\`sh
+# writes .data/standalone-repos/${spec.repo}
+node scripts/build-standalone-skill-repos.mjs --only ${spec.repo}
+# checks every skill against the Agent Skills spec
+npm run check:skills-spec
+\`\`\`
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+${rows.map(([p, w]) => `| \`${p}\` | ${w} |`).join('\n')}
+
+## Rules
+
+- Change a skill in the monorepo, never only here, or the next sync overwrites it.
+- Bump \`version\` in the spec for every change that ships, and cut a GitHub release with the same tag.
+- Skills call the hosted three.ws API. Keep keys in environment variables (\`THREE_WS_API_KEY\`), never in a file.
+`;
+}
+
+function securityMd(spec) {
+	return `# Security policy
+
+Do not open a public issue for a vulnerability. Report it privately, either way:
+
+- GitHub: **Security, Report a vulnerability** on this repository.
+- Email: [security@three.ws](mailto:security@three.ws). The disclosure policy is at
+  [three.ws/trust](https://three.ws/trust#disclosure).
+
+Include the \`${spec.plugin}\` version you have installed, the agent and its version, and the steps to reproduce.
+
+## Scope
+
+This repository has no executable code: it is Markdown skills and JSON manifests. The skills
+tell an agent to call the hosted three.ws API (\`https://three.ws/api/...\`) with \`curl\` or
+MCP, sending the user's API key from an environment variable. A skill that would lead an agent
+to leak that key, send it to another host, or run something the user did not ask for is in
+scope.
+
+The three.ws API, its sign-in and the files it generates are run by three.ws, and reports about
+them use the same channels. Only the latest version receives fixes.
 `;
 }

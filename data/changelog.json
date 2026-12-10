@@ -3,6 +3,12 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The three.ws 3D Skills repo says which skills need a free account, and answers the common questions",
+			"summary": "Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with \"no account, no key\". The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.",
+			"tags": ["docs", "fix"]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The three.ws plugin for Cursor answers the common questions in its README",
 			"summary": "Version 1.4.1 of the Cursor plugin opens with a one-sentence definition and adds an FAQ: how to generate a 3D model in Cursor, cost and quotas, the GLB format, rigging your own model, sign-in without an API key, what runs locally, and who can see the models you make. Every exported plugin repository (Cursor, Grok Build, Hermes, Gemini CLI) now also ships an AGENTS.md that tells coding agents where the plugin is really edited, and a SECURITY.md with the private reporting channels.",
 			"tags": ["docs", "improvement"]

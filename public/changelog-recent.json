@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T06:12:16.914Z",
+	"generated_at": "2026-12-10T06:19:20.098Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5089,
+	"total": 5090,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -29,6 +29,17 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The three.ws 3D Skills repo says which skills need a free account, and answers the common questions",
+			"summary": "Version 1.1.0 of the three.ws 3D Skills plugin (github.com/nirholas/three-ws-3d-skills) brings its six skills up to date with the platform: making or rigging a model needs a free three.ws account, which the old listing contradicted with \"no account, no key\". The README now opens with a one-sentence definition, a Before you start section that lists which skills need an account and how to set the API key or connect the free studio MCP server, and an FAQ covering cost and rate limits, supported agents, the GLB output, photo to 3D, rigging limits, who can see your models and asset licenses. The repo also ships an AGENTS.md and a SECURITY.md.",
+			"link": null,
+			"tags": [
+				"docs",
+				"fix"
 			]
 		},
 		{
@@ -1551,16 +1562,6 @@
 			"title": "Docs · Splat Avatar creator (scan to animated avatar)",
 			"summary": "Turn a Gaussian-splat body scan (.ply, .spz, .splat, .sog) into a rigged, animated avatar: orientation, crop, pose detection from twelve views, skeleton fit, the quality report, consent, the splat_avatar save API and size limits, and the reasons a scan is refused.",
 			"link": "/docs/splat-avatar-creator",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Docs · Splat avatars (animated splat bodies)",
-			"summary": "Animated, skinned Gaussian-splat avatars: the THREEWS_splat_avatar GLB format, .gvrm conversion, GPU dual-quaternion skinning on Spark, the idle, walk and wave clips, low-power splat budget, measurements and tests.",
-			"link": "/docs/splat-avatars",
 			"tags": [
 				"launch"
 			]

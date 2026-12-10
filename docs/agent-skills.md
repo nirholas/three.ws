@@ -260,9 +260,15 @@ npx skills add nirholas/three-ws-3d-skills --skill '*'  # non-interactive, every
 one into `.data/standalone-repos/<repo>/` (gitignored) straight from `.agents/skills/`,
 using the same `collectSkills()` the pack manifest uses, and writes the
 `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `skills/`, a generated
-`README.md` with every trigger, the Apache-2.0 `LICENSE`, and a `.gitignore`. Because the
-copies are built on demand and never committed here, they cannot drift from the canonical
-folders.
+`README.md` with every trigger (plus the definition sentence, setup section and FAQ a spec
+declares), an `AGENTS.md` that sends contributors back here, a `SECURITY.md` with the private
+reporting channels, the Apache-2.0 `LICENSE`, and a `.gitignore`. Each `REPO_SPECS` entry
+also carries the plugin `version` and the GitHub topics and homepage; the build prints the
+`gh repo edit` line that applies them. Because the copies are built on demand and never
+committed here, the build cannot drift from the canonical folders, but a published repo only
+changes when it is re-synced: rebuild, copy the output over the clone, bump the spec's
+`version` and cut a release with the same tag. `tests/standalone-skill-repos.test.js` fails
+when a repo's listing text contradicts what its skills say about accounts.
 
 `npm run check:skill-repos` validates the repo specs against the pack without writing
 anything (it fails if a selector stops matching any skill, or a selected skill has no
