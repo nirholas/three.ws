@@ -1,12 +1,14 @@
 # three-ws
 
+`@three-ws/cli` (the `three-ws` command) is a Node.js command-line installer and toolbox for developers and agent builders that connects MCP clients such as Claude Code, Cursor and VS Code to the hosted three.ws MCP servers.
+
 Connect any MCP client to [three.ws](https://three.ws) in one command. `three-ws` signs you in, writes the hosted three.ws MCP servers into every client it finds (Claude Code, Claude Desktop, Cursor, Windsurf, VS Code, IBM Bob, Codex, Gemini CLI, Hermes), and verifies each one with a live `tools/list`. For Grok Bot, whose connectors live in xAI's cloud, it prints the connector fields and checks them live instead.
 
 ```bash
 npx @three-ws/cli setup
 ```
 
-Requires Node.js 20.12 or newer.
+Requires Node.js 22.20 or newer (or 24.5 and newer), the `engines` range in `package.json`.
 
 ## What you get
 
@@ -204,7 +206,7 @@ Grok Bot's MCP configuration lives in xAI's cloud, so there is no file to write.
 
 ```bash
 npx @three-ws/cli setup --client grok-bot                    # free 3D studio, no account, no key
-npx @three-ws/cli setup --client grok-bot --connector-key    # also mint a key so Grok Bot can use your agents
+npx @three-ws/cli setup --client grok-bot --auth key         # also mint a key so Grok Bot can use your agents
 npx @three-ws/cli setup --clients cursor,grok-bot --yes      # local clients and Grok Bot in one run
 ```
 
@@ -216,7 +218,7 @@ Grok Bot (cloud connector, nothing to write locally)
   Authentication  None
 ```
 
-`--connector-key` signs you in, mints one key with the `connector` preset (read, generate and edit agents, never spend), stores it in the credential file, and reuses it on later runs. Paste it as a Bot secret. `--no-copy` skips the clipboard. A `localhost` origin is flagged, because Grok Bot connects from xAI's cloud. Full walkthrough: [three.ws/docs/grok](https://three.ws/docs/grok).
+`--auth key` signs you in, mints one key with the `connector` preset (read, generate and edit agents, never spend), stores it in the credential file, and reuses it on later runs. Paste it as a Bot secret. `--no-copy` skips the clipboard. A `localhost` origin is flagged, because Grok Bot connects from xAI's cloud. Full walkthrough: [three.ws/docs/grok](https://three.ws/docs/grok).
 
 Sign-in is a browser OAuth flow by default. `--device` approves a code from any browser, and `--key sk_live_...` (or `THREE_WS_API_KEY`) uses an API key from [Dashboard → API](https://three.ws/dashboard/api). Tools that move funds are off unless you sign in with `--financial` and enable them.
 
@@ -225,10 +227,10 @@ Sign-in is a browser OAuth flow by default. `--device` approves a code from any 
 Grok Bot keeps its connectors in xAI's cloud, so `setup` has no file to write for it. It picks the server, gets the credential, prints the fields Grok Bot's custom MCP connector form asks for, copies the server URL to the clipboard, and runs `initialize` + `tools/list` against the public URL the way Grok Bot will.
 
 ```bash
-npx three-ws setup --client grok-bot                 # free 3D studio, no account
-npx three-ws setup --client grok-bot --auth install  # free, a quota that survives reconnects
-npx three-ws setup --client grok-bot --auth key      # mints a connector key that can never spend
-npx three-ws setup --client grok-bot --auth oauth    # Grok Bot signs in itself
+npx @three-ws/cli setup --client grok-bot                 # free 3D studio, no account
+npx @three-ws/cli setup --client grok-bot --auth install  # free, a quota that survives reconnects
+npx @three-ws/cli setup --client grok-bot --auth key      # mints a connector key that can never spend
+npx @three-ws/cli setup --client grok-bot --auth oauth    # Grok Bot signs in itself
 ```
 
 ```text
@@ -251,7 +253,7 @@ Grok Bot three-ws-grok · add it in Grok Bot's Connectors (custom MCP server); n
 The package exports its building blocks (server directory, client detection, config writers, OAuth helpers) for tools that want to reuse them. List every hosted server and the name clients store it under:
 
 ```js
-import { loadDirectory, hostedServers } from 'three-ws';
+import { loadDirectory, hostedServers } from '@three-ws/cli';
 
 const origin = 'https://three.ws';
 const directory = await loadDirectory(origin);
@@ -264,6 +266,36 @@ for (const server of hostedServers(directory, origin)) console.log(server.slug, 
 ## Docs
 
 Full reference, client config paths and troubleshooting: [three.ws/docs/cli](https://three.ws/docs/cli).
+
+## FAQ
+
+### How do I connect Claude Code (or Cursor, VS Code, Codex) to three.ws?
+
+Run `npx @three-ws/cli --claude`, or swap the flag for `--cursor`, `--vscode`, `--codex`, `--windsurf`, `--gemini`, `--bob` or `--hermes`. It signs you in, writes the hosted three.ws MCP servers into that client's config, and verifies each one with a live `tools/list`. Running it again changes nothing.
+
+### Does the CLI store my API key or token in the client config?
+
+No. The client config gets a `three-ws proxy` launcher entry instead of a token, and the credentials stay in `~/.config/three-ws/credentials.json` with mode 600. That keeps secrets out of files such as `.mcp.json` that are easy to commit by accident.
+
+### How do I sign in on a server, over SSH, or in CI?
+
+Over SSH use `npx @three-ws/cli login --device`, which has you approve a code in any browser and yields an API key. In CI, set `THREE_WS_API_KEY` (or pass `--key`) and add `--non-interactive`, which never prompts or opens a browser and exits with code 3 when no credential is available.
+
+### What do I do when a tool stops working or a client shows no three.ws tools?
+
+Run `npx @three-ws/cli doctor`. It checks for a broken client config, an expired sign-in and an unreachable server, and prints the fix for each. `three-ws status` shows the account, token expiry and every configured client.
+
+### Can the CLI spend money?
+
+Only where you set it up to. Tools that move funds are off unless you sign in with `--financial` and enable them, and `three-ws pay <url>` refuses every payment until you create a permissions file with `three-ws pay init`. Each payment is then checked against that file's per-call and per-day limits before anything is signed, and `--dry-run` shows the decision without signing.
+
+### How is this different from adding the MCP server by hand?
+
+Adding a remote server by hand means finding each client's config path and format, and handling OAuth yourself. This CLI detects the installed clients, writes the right format for each, keeps the credential out of the config and verifies the result. If you only need one client with remote connectors and no terminal, three.ws/connect does the same in one click.
+
+### Can I connect Grok Bot with it?
+
+Yes. Grok Bot stores its connectors in xAI's cloud, so nothing is written locally: `npx @three-ws/cli setup --client grok-bot` prints the connector fields, copies the server URL to the clipboard and checks the public URL with a real `tools/list`. `--auth install`, `--auth key` and `--auth oauth` pick how the connector authenticates.
 
 ## License
 

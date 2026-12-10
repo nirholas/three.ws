@@ -65,7 +65,7 @@ avatar falls back to in-browser recognition / amplitude lipsync.
 npm install @three-ws/voice
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in Node 22.20+ (or 24.5+, the `engines` range) and in the browser (uses `fetch`).
 To render the visemes on a GLB, add [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar).
 
 ## Quick start
@@ -100,6 +100,8 @@ One-shot: synthesize **and** animate in a single call (server speaks the text
 with Magpie, then animates that exact audio):
 
 ```js
+import { say } from '@three-ws/voice';
+
 const { audio, animation } = await say('Welcome back.', { voice: 'nova' });
 // audio.url → play it · animation.frames → drive the face, perfectly aligned
 ```
@@ -356,6 +358,36 @@ await writeFile('line.wav', Buffer.from(await clip.blob.arrayBuffer()));
 const { text, words } = await transcribe(clip, { words: true });
 for (const w of words) console.log(`${(w.startMs / 1000).toFixed(2)}s  ${w.word}`);
 ```
+
+## FAQ
+
+### Do I need an API key to use @three-ws/voice?
+
+No. The client talks to the public `/api/asr`, `/api/tts/speak` and `/api/a2f` endpoints, and the free lanes need no key, wallet or card. You can pass `apiKey` to `createVoice` so calls are metered against your signed-in budget instead of the tighter anonymous per-IP one.
+
+### How do I add speech recognition that works in Firefox and Safari?
+
+Use `transcribe(audio)`, which sends the audio to the server-side recognizer instead of relying on the browser's `webkitSpeechRecognition`, so it does not depend on Chrome or Edge. Send WAV, raw PCM, FLAC or Ogg. WebM/Opus recordings are not accepted and must be decoded to PCM or WAV in the browser first.
+
+### How do I make an avatar's lips move with synthesized speech?
+
+Call `say(text)`: the server synthesizes the speech, runs Audio2Face-3D on that exact clip, and returns `audio` plus an `animation` track of 30 fps ARKit-52 blendshape frames. Play the audio and sample `animation.frames` by the audio element's `currentTime`. If you already have audio, `lipsync(audio)` returns the same track, but it only accepts WAV or raw PCM.
+
+### What happens when the lipsync service is down?
+
+`lipsync()` and `say()` still resolve. The server returns a lower-fidelity mouth track computed from the audio loudness in the same shape, with `source: 'fallback'` and a `fallback.reason`. Pass `fallback: false` in the request body (or `?fallback=0`) if you would rather get the provider error.
+
+### Why do I get a `not_configured` error?
+
+It means the server has no provider key for that lane, which comes back as HTTP 503. Probe with `asrInfo()` or `lipsyncInfo()` first and check `configured`, then fall back to in-browser recognition or amplitude-based lipsync. Nothing in your code needs to change to fix it, since the key lives on the server.
+
+### What are the input limits?
+
+`speak()` and `say()` accept up to 4096 characters of text per call. Audio sent to `transcribe()` or `lipsync()` is limited to 8 MB and 60 seconds, WAV must be 16-bit PCM, and the sample rate must be between 8000 and 48000 Hz. Anonymous callers hit a per-IP rate limit and get a `429` when they exceed it.
+
+### Which voices are available, and can I clone one?
+
+`voices()` returns the live catalog, and the default is `nova`. The README lists the voice ids, such as `alloy`, `onyx` and `shimmer`. Cloned voices go through a paid provider lane that is used only when the deployment has it configured.
 
 ## Related
 

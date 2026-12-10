@@ -60,7 +60,7 @@ the same engine, exposed as plain functions instead of MCP tools.
 npm install @three-ws/forge
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in Node 22.20+ (or 24.5+, the `engines` range) and in the browser (uses `fetch`).
 For rendering the result, add [`@three-ws/avatar`](https://www.npmjs.com/package/@three-ws/avatar).
 
 ## Quick start
@@ -309,9 +309,10 @@ Once paid, the job token is polled for free on the shared
 | `network_error` | n/a | The request never reached the API. | Check connectivity / `baseUrl`. |
 | `generation_failed` | — | The backend produced no usable mesh. | Retry, or change `path`/`backend`. |
 
-Every state is designed: a missing key returns `needs_key` (not a crash), an
-unconfigured backend returns a `501`/`503` state (not a fake model). Mirror that
-in your UI.
+Every state is designed: a missing three.ws API key rejects with `sign_in_required`
+before any request is sent, a missing BYOK provider key returns `needs_key` (not a
+crash), and an unconfigured backend returns a `501`/`503` state (not a fake model).
+Mirror that in your UI.
 
 ```js
 import { forge, ThreeWsError, PaymentRequiredError } from '@three-ws/forge';
@@ -355,6 +356,36 @@ const base = await forge('a cartoon astronaut, full body', { tier: 'standard' })
 const rigged = await rig(base.glbUrl);
 // drop rigged.glbUrl into @three-ws/walk or @three-ws/avatar
 ```
+
+## FAQ
+
+### Does @three-ws/forge need an account or API key?
+
+Yes for the default lane. `forge()` and `rig()` need a free three.ws API key from three.ws/dashboard/api-keys, passed as `apiKey` to `createForge` or set as `THREE_WS_API_KEY`, and they reject with `sign_in_required` before sending any request when none is set. The only keyless route is the pay-per-call lane (`payWith: 'x402'`), where the payment is the credential.
+
+### How do I generate a 3D model from text in JavaScript?
+
+Install the package, export `THREE_WS_API_KEY`, then call `await forge('a chrome robot', { tier: 'draft' })`. It submits to `/api/forge`, polls the job and resolves with `glbUrl`, a durable hosted GLB link, plus `viewerUrl` when the API returned a creation id. It has no runtime dependencies and uses `fetch`.
+
+### Can I turn an image or a sketch into a 3D model?
+
+Yes. Pass `images` (URLs or data URIs) to `forge()` for image-to-3D, or add `path: 'sketch'` with a prompt naming the drawing to get raw geometry without textures. The `sketch` path rejects with `invalid_input` if no prompt is given.
+
+### How do I pay per call instead of using an account?
+
+Call `forge(prompt, { payWith: 'x402' })` with a client from `createForge` whose `fetch` is payment-aware. That lane posts to `/api/x402/forge`, and The draft, standard and high tiers are flat per-call USDC prices ($0.05, $0.15 and $0.50 at the time of writing) settled on Solana, and `catalog()` returns the live values. Without a payment-aware `fetch` the call rejects with `PaymentRequiredError`, whose `accepts` field holds the challenge.
+
+### How do I auto-rig the model so it can animate?
+
+Call `rig(glbUrl)` with the GLB URL that `forge()` returned. It posts to `/api/forge?action=rig` and resolves with the same result shape, where `glbUrl` points at the rigged humanoid GLB. It needs the same API key as `forge()`.
+
+### What do I do when a job times out?
+
+`forge()` stops waiting after `timeoutMs` (180000 by default) and rejects with `timeout`, but the job keeps running on the server. Raise `timeoutMs`, or keep the `jobId` and call `getJob(jobId)` later from any process to read its current state.
+
+### How is this different from the MCP server?
+
+The 3D Studio MCP server exposes the same Forge engine as tools an AI assistant calls. This package exposes it as plain functions (`forge`, `rig`, `catalog`, `getJob`, `createForge`) for your own Node or browser code.
 
 ## Related
 

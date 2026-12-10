@@ -1,5 +1,7 @@
 # three.ws 3D for VS Code
 
+three.ws 3D is a VS Code extension for web developers and 3D artists that opens `.glb` and `.gltf` files in an editor tab, where you can preview, animate, rig, refine, optimize and diff them, check `<agent-3d>` embeds, and use the three.ws tools from GitHub Copilot Chat.
+
 Preview, animate, refine, optimize, and review 3D models where you already are.
 This extension makes `.glb` and `.gltf` files first-class in VS Code: double-click
 one and it renders, animates, and reports on itself in an editor tab, next to the
@@ -160,7 +162,7 @@ paid tools), either through VS Code's own browser sign-in or with an API key.
 ## Install
 
 The extension is not on the Visual Studio Marketplace or Open VSX yet (checked
-2026-11-11). Build and install it from source; it works the same in VS Code,
+2026-12-10). Build and install it from source; it works the same in VS Code,
 VSCodium, Cursor, Windsurf and other editors that accept a `.vsix`:
 
 ```bash
@@ -296,6 +298,36 @@ quick fixes, and that a canonical clip retargets onto the committed reference
 avatar and bakes into it. The studio, library, motion, refine, quality, embed,
 optimize, compare and naming modules are unit tested against local HTTP servers
 and real committed GLBs.
+
+## FAQ
+
+### How do I preview a GLB or glTF file in VS Code?
+
+Install this extension and open a `.glb` or `.gltf` file from the explorer: the three.ws 3D viewer is the default editor for those extensions, so no setup is needed. You can orbit, pick an animation clip, toggle wireframe or the skeleton, and see a model report with triangles, textures and extensions. The viewer decodes Draco, KTX2 and meshopt files offline.
+
+### Is the extension on the VS Code Marketplace?
+
+Not yet. As of 2026-12-10 it is not listed on the Visual Studio Marketplace or Open VSX, so build the `.vsix` from this package with `npm install` and `npm run package`, then run `code --install-extension` on it. The same `.vsix` installs in VSCodium, Cursor and Windsurf.
+
+### Does it upload my model anywhere?
+
+Not to look at it. The viewer, the model report, optimization, baking and the structural diff all run locally, and only the model file and any animation clip you pick cross the network when you view a hosted model. Only the generate, rig, refine, text-to-motion, quality-check and gallery commands call three.ws.
+
+### Do I need an account or an API key?
+
+Browsing, previewing, inspecting, optimizing and comparing models need nothing, and neither does the catalog, the motion library or the gallery. Making, rigging, refining or animating a model needs a free three.ws API key, stored through **3D: Connect my three.ws Account**. Generation itself costs nothing.
+
+### How do I use it from GitHub Copilot Chat?
+
+Type `@threews` with `/forge`, `/find`, `/rig` or `/embed` in Copilot Chat on VS Code 1.101 or newer. In agent mode Copilot can also call five tools by themselves (`#threewsGenerate`, `#threewsCheckJob`, `#threewsFind`, `#threewsInspect`, `#threewsOptimize`), and the extension registers the free three.ws Studio MCP server with VS Code automatically.
+
+### How do I put a model on a web page without hand-writing the embed?
+
+Run **3D: Insert <agent-3d> Embed Snippet**. It looks up the current library version and its subresource-integrity hash from the live release manifest and writes a pinned script tag and `<agent-3d>` element at your cursor. The editor then flags a missing source or size, an unpinned `latest` script or a stale hash, and offers a quick fix.
+
+### Can it compare a model with the version in git?
+
+Yes. **3D: Compare with the Committed Version** reads the file at `HEAD` from git, opens it beside your copy, and writes a Markdown report of what changed in geometry, materials, textures, skeleton and animations, with a severity for consumers of the model.
 
 ## Related
 

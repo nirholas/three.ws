@@ -65,7 +65,7 @@ does the PDA derivation and RPC read for you.
 npm install @three-ws/skill-license
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Works in the browser and in Node (the package declares `^22.20.0 || >=24.5.0` in `engines`), using `fetch`.
 Verification only reads public chain state through the platform endpoint, so no
 wallet, signer, or RPC of your own is needed to check a license.
 
@@ -182,7 +182,7 @@ on-chain.
 ### `skillSeed(skillName) → Promise<string>`
 
 `sha256(skillName)` as a 32-byte hex string — the fixed-length third PDA seed.
-Async (Web Crypto's `crypto.subtle.digest`, so it runs zero-dep in Node 18+ and
+Async (Web Crypto's `crypto.subtle.digest`, so it runs zero-dep in Node and
 the browser). Matches the program's `skill_seed()` (Solana `hash::hash` is
 SHA-256), so it reproduces the exact hash the on-chain seed uses.
 
@@ -238,8 +238,9 @@ verify ─▶ derive SkillLicense PDA ─▶ getAccountInfo ─▶ exists && rev
 - `skill_name` can be up to 64 bytes (longer than the 32-byte per-seed limit),
   so it's hashed to a fixed 32 bytes. The client (`skillSeed`) computes the
   identical hash, so both sides derive the same addresses.
-- Minting is **idempotent**: a second mint for the same triple fails because the
-  PDAs already exist. The purchase can only ever produce one license.
+- Minting is **idempotent** at the API: a second `mintLicense` call for the same
+  purchase returns the existing mint with `alreadyMinted: true`, and the PDAs
+  already existing means the same triple can never mint twice on-chain.
 
 The program is **Anchor**, id `9rPHPFHmdek5WMH92HHtMuXsbeFBbvsetfbxuVZGsWoj`
 (identical on localnet/devnet/mainnet). Its instructions:
@@ -264,7 +265,7 @@ x402 challenge on `.accepts`. Both classes are exported.
 | State | Meaning | What you get |
 |---|---|---|
 | `validation_error` (400) | `holder` / `agent` isn't a real 32-byte Solana address, or `skill` is empty/over 100 chars. | Rejects before any chain read. |
-| Program not deployed | The `skill_license` program isn't live on this cluster. | `getLicense` → `{ exists: false, owned: false, deployed: false }`; `verifyLicense` → `false`. |
+| Program not deployed | The `skill_license` program isn't live on this cluster, so no license account exists. | `getLicense` → `null`; `verifyLicense` → `false`. |
 | No license | The PDA doesn't exist — never purchased. | `getLicense` → `null`; `verifyLicense` → `false`. |
 | Revoked | Refunded — frozen with `revoked_at` set. | `{ exists: true, revoked: true, owned: false }`. |
 | `rpc_error` (502) | The Solana RPC read failed. | Rejects; retry or fall back. |
@@ -327,6 +328,40 @@ const { data } = await fetch(u).then((r) => r.json());
 //          owner_token_account, program_id, explorer, record }
 console.log(data.owned);
 ```
+
+## FAQ
+
+### How do I check whether a wallet owns a skill license?
+
+Call `verifyLicense({ holder, agent, skill })` from `@three-ws/skill-license`. It resolves to `true` only when a `SkillLicense` account exists for that wallet, agent mint and skill and it has not been revoked, and `false` otherwise. It needs no API key, wallet or RPC of your own, because it reads the public `GET /api/skills/license-onchain` endpoint.
+
+### What is a skill license on Solana?
+
+It is a 1-of-1 SPL NFT in the buyer's wallet plus a `SkillLicense` PDA derived from the owner, the agent mint and the SHA-256 of the skill name. The PDA stores the NFT mint, purchase date and a `revoked_at` timestamp, so anyone can re-derive and read it. The `skill_license` program id is `9rPHPFHmdek5WMH92HHtMuXsbeFBbvsetfbxuVZGsWoj` on every cluster.
+
+### Do I need an account or API key to use it?
+
+Not for reading. `verifyLicense` and `getLicense` are public and auth-free. Only `mintLicense` needs a three.ws bearer token (`apiKey`), and it is meant to run on your backend, because the buyer wallet must be a Solana wallet linked to that account.
+
+### What happens when a license is refunded or revoked?
+
+The minter freezes the holder's token account and stamps `revoked_at`, but the `SkillLicense` account stays readable. `verifyLicense` then returns `false`, and `getLicense` returns a record with `exists: true`, `revoked: true` and `owned: false`.
+
+### Should I pass `agent` or `agentId`?
+
+Pass `agent` when you already know the agent's skill-collection mint. Pass `agentId` (a three.ws agent UUID) and the server looks the mint up for you. If that agent has no on-chain skill collection yet, the call rejects with `no_collection` (409), since nothing can be licensed for it.
+
+### Can I verify on devnet?
+
+Yes. Pass `network: 'devnet'` to `verifyLicense`, or in the options of `getLicense`. The default is `'mainnet'`, and the program id is the same on both.
+
+### Why does `mintLicense` fail with `payment_pending` or `no_purchase`?
+
+`no_purchase` (404) means there is no purchase record for that skill, so the skill has to be bought first. `payment_pending` (402) means the purchase payment is not confirmed on-chain yet, so wait and retry. The endpoint never mints without a confirmed payment to the agent's payout wallet.
+
+### Can I use it to gate a paid x402 endpoint?
+
+Yes. Call `verifyLicense` inside the handler and answer with a 402 when it returns `false`. The README's Examples section shows this pattern, and `@three-ws/x402-server` covers the payment side.
 
 ## Related
 

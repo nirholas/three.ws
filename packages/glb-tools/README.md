@@ -65,9 +65,10 @@ functions instead of MCP tools.
 npm install @three-ws/glb-tools
 ```
 
-`inspect`, `theme`, `bake`, and the default import have zero runtime
-dependencies: they work in Node 18+, modern browsers, and CI runners (uses
-`fetch`). The one exception is [`buildLodChain()`](#buildlodchainglb-options--promiselodchainresult),
+`inspect`, `theme`, `bake`, and the default import import no third-party code
+themselves: they use `fetch` and work in modern browsers and CI runners. The
+package declares Node `^22.20.0 || >=24.5.0` in `engines`, and `npm install`
+also installs the dependencies listed below for `buildLodChain()`. The one exception is [`buildLodChain()`](#buildlodchainglb-options--promiselodchainresult),
 a Node.js-only local computation (no network call) that pulls in
 `@gltf-transform/*`, `meshoptimizer`, and `draco3dgltf` to actually decimate
 geometry; it's dynamically imported so calling only `inspect`/`theme`/`bake`
@@ -151,7 +152,7 @@ fast even on large meshes. Source URL must be public HTTPS; **max 16 MiB**.
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `payWith` | `'x402' \| 'credits'` | `'x402'` | Billing lane (see [Pricing](#pricing)). |
+| `payWith` | `'x402' \| 'credits'` | none | Sent as an `x-pay-with` request header when set; omitted otherwise (see [Pricing](#pricing)). |
 | `signal` | `AbortSignal` | — | Cancel an in-flight inspection. |
 
 **Returns** `InspectReport`
@@ -317,8 +318,12 @@ The inspection and theming endpoints are pay-per-call x402 lanes settled in USDC
 | `theme()` | `/api/x402/mint-to-mesh` | x402 / USDC on **Solana** | **$0.001** per call |
 | `bake()` | `/api/avatars/:id` | authenticated owner | included with the avatar |
 
-Set `payWith: 'x402'` (default) to pay per call with USDC, or `payWith:
-'credits'` to draw from a signed-in prepaid balance. Pair with
+`payWith` only sets an `x-pay-with` request header. The two x402 routes decide
+whether to charge from the request itself: a valid x402 payment proof, or a
+bypass credential (an API key or an OAuth bearer token with the right scope,
+set through `createGlbTools({ apiKey })` or `headers`), and otherwise answer
+`402` with the challenge. To settle that challenge automatically, give
+`createGlbTools` a payment-aware `fetch`. Pair with
 [`@three-ws/x402-fetch`](https://www.npmjs.com/package/@three-ws/x402-fetch) to
 automate the 402 settlement. Internal/subscription/OAuth callers can be granted a
 payment bypass (`x-payment-bypass` header on the response). Both x402 routes are
@@ -355,11 +360,12 @@ Every state is designed: a missing key returns a `code`, not a crash.
 **CI asset gate** — fail the build when a model busts the triangle budget:
 
 ```js
-import { inspect } from '@three-ws/glb-tools';
+import { createGlbTools } from '@three-ws/glb-tools';
 
-const { model, suggestions } = await inspect(process.env.MODEL_URL, {
-  payWith: 'credits',
-});
+// `payingFetch` is a payment-aware fetch that settles the x402 challenge
+// (for example one built with @three-ws/x402-fetch).
+const { inspect } = createGlbTools({ fetch: payingFetch });
+const { model, suggestions } = await inspect(process.env.MODEL_URL);
 const critical = suggestions.filter((s) => s.severity === 'critical');
 if (model.counts.totalTriangles > 250_000 || critical.length) {
   console.error('Model exceeds web budget:', model.counts.totalTriangles);
@@ -390,6 +396,36 @@ console.log('rigged:', model.counts.skins > 0, '· tris:', model.counts.totalTri
   document.body.append(el);
 </script>
 ```
+
+## FAQ
+
+### How do I inspect a GLB file from JavaScript or CI without a viewer?
+
+Call `inspect(url)` with a public HTTPS link to a `.glb` or `.gltf` file. It returns vertex and triangle counts, texture sizes, materials, extensions and a list of optimization suggestions, and a non-zero `model.counts.skins` means the model is rigged. The model is analyzed on the three.ws server, which rejects files over 16 MiB.
+
+### Does inspect work on a local file?
+
+No. `inspect()` takes a public HTTPS URL and the server downloads it, so a local path will not work. For local files, `buildLodChain()` is the one function that processes a GLB on your machine, taking its bytes as a `Uint8Array` or `ArrayBuffer`.
+
+### How much does it cost, and do I need an account?
+
+`inspect()` and `theme()` are pay-per-call x402 routes quoted at $0.001 per call in USDC on Solana, and `bake()` is included with an avatar you own. A 402 response rejects with `PaymentRequiredError` unless you pass a payment-aware `fetch` to `createGlbTools`. `buildLodChain()` runs locally and is free.
+
+### How do I generate LODs for a GLB?
+
+Use `buildLodChain(glbBytes)` in Node.js. By default it produces three levels at triangle ratios 1, 0.5 and 0.15 using meshoptimizer's simplifier, and returns one combined `MSFT_lod` GLB plus a standalone GLB per level. Pass `levels` with 2 to 6 strictly decreasing ratios to change that.
+
+### What does theme() do with a token mint?
+
+`theme(mint)` takes a base58 Solana mint address and returns a unit-cube GLB, colored from a hash of the mint, with the token image applied as a base color texture when the token metadata has a PNG or JPEG. It returns the GLB as `bytes` ready to write to disk or hand to a viewer. An address that is not 32 to 44 base58 characters rejects with `invalid_mint` before any request.
+
+### Why does bake() fail with an authorization error?
+
+`bake()` patches an avatar you own, so it needs an owner token: pass `{ token }` per call or `apiKey` to `createGlbTools`. Passing `null` as the appearance clears the baked GLB instead of failing.
+
+### How is this different from @three-ws/forge?
+
+Forge generates a new GLB from text, an image or a sketch. This package measures, themes, bakes and decimates a GLB that already exists. They are designed to be chained: generate with Forge, then `inspect()` the result.
 
 ## Related
 

@@ -23,7 +23,7 @@ Blender runs in background mode (`blender -b`), one process per call. That means
 
 ## Requirements
 
-- **Node.js 20+**
+- **Node.js 22.20+ (or 24.5+)**, the range this package declares in `engines`.
 - **Blender 3.0 or newer**, installed locally. [Download](https://www.blender.org/download/) it, or install it from your package manager. If it is not on `PATH`, set `BLENDER_PATH` to the executable (`/Applications/Blender.app/Contents/MacOS/Blender` on macOS).
 
 Call `blender_info` first if anything misbehaves: it reports the exact executable, version, render engines, and file formats this build supports.
@@ -221,6 +221,36 @@ npm run inspect                          # open the MCP Inspector against it
 - [`integrations/blender/`](../../integrations/blender) is the artist-facing counterpart: a Blender add-on with a sidebar panel that generates three.ws models from inside the GUI. This package is the agent-facing one.
 - [`@three-ws/scene-mcp`](../scene-mcp) composes whole 3D worlds from a sentence.
 - [three.ws](https://three.ws) is the platform behind the Forge pipeline.
+
+## FAQ
+
+### How do I add Blender to Claude Code, Claude Desktop or Cursor?
+
+Run `claude mcp add blender -- npx -y @three-ws/blender-mcp` for Claude Code. For Claude Desktop or Cursor, add an `mcpServers` entry whose command is `npx` and whose args are `["-y", "@three-ws/blender-mcp"]`, as shown under Install. The server talks over stdio, so no port or running Blender window is needed.
+
+### Do I need the Blender add-on or a Blender window open?
+
+No. Each tool call starts `blender -b --factory-startup` in background mode, does its work and exits, so there is no add-on to install and no GUI session to keep alive. You do need Blender 3.0 or newer installed on the machine, found on `PATH` or through `BLENDER_PATH`.
+
+### Does it need an account or API key?
+
+Only for generating models. `blender_forge_import` and `generate_3d` require `THREE_WS_API_KEY`, a key from a free three.ws account, and return a `sign_in_required` error without one. Inspecting, converting, optimizing, rendering, scripting and the live-session tools run locally with no key, and the asset search tools call the three.ws catalog and Poly Haven without one.
+
+### Which file formats can it convert?
+
+It converts between GLB, glTF, FBX, OBJ, STL, PLY, Collada, Alembic, USD and `.blend`, chosen by the input and output file extensions. The exact list depends on how your Blender was built (some Linux packages ship without USD, Collada or Alembic), and `blender_info` reports what your install supports.
+
+### Why does it say Blender was not found, or too old?
+
+`blender_not_found` means no Blender executable was discovered on `PATH` or in the platform's standard install locations, so install Blender 3.0 or newer or set `BLENDER_PATH` to the executable. `blender_unusable` means one was found but would not run, and its message carries the per-candidate diagnostics. A version below 3.0 returns `blender_too_old`.
+
+### Can the AI see what it builds?
+
+Yes. `blender_render` and the live-session tool `look` return a PNG inline in the tool result, scaled to a longest edge of 768 pixels by default (`BLENDER_MCP_INLINE_IMAGE_PX`), while the full-resolution file is written to disk. The model can then judge the result and keep editing the same scene over many calls.
+
+### Can I stop the assistant from running arbitrary Python?
+
+Yes. Set `BLENDER_MCP_ALLOW_PYTHON=0` and `blender_run_python` and `execute_blender_code` are no longer advertised. Both run caller-supplied Python inside Blender with the permissions of this server, which is why they are annotated as destructive.
 
 ## License
 
