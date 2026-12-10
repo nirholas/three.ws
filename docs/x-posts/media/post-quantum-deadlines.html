@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>three.ws post-quantum deadlines card (1080x1350)</title>
+<!-- Source for docs/x-posts/media/post-quantum-deadlines.png. Render: node scripts/render-x-card.mjs docs/x-posts/media/post-quantum-deadlines.html -->
+<style>
+@font-face { font-family: 'Inter'; font-weight: 300 800; src: url('../../../public/fonts/inter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; src: url('../../../public/fonts/space-grotesk-latin.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../../public/fonts/jetbrains-mono-latin.woff2') format('woff2'); }
+
+:root {
+	--bg: #07070a;
+	--panel: rgba(255, 255, 255, 0.035);
+	--line: rgba(255, 255, 255, 0.09);
+	--text: #f4f3f8;
+	--text-2: #a9a7b6;
+	--text-3: #74727f;
+	--iri: linear-gradient(100deg, #cbb9ff 0%, #ffa3d8 46%, #9ed2ff 100%);
+	--ok: #8ef0c0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1350px; background: var(--bg); }
+body { position: relative; overflow: hidden; font-family: 'Inter', sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+.glow {
+	position: absolute; inset: 0; pointer-events: none;
+	background:
+		radial-gradient(560px 420px at 92% 4%, rgba(203, 185, 255, 0.22), transparent 70%),
+		radial-gradient(520px 380px at 2% 40%, rgba(255, 163, 216, 0.10), transparent 70%),
+		radial-gradient(640px 420px at 70% 104%, rgba(158, 210, 255, 0.16), transparent 70%);
+}
+.grid {
+	position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+	background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+	background-size: 54px 54px;
+	mask-image: linear-gradient(180deg, #000 0%, transparent 40%);
+}
+.wrap { position: relative; padding: 60px 72px 0; height: 100%; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.brand img { width: 52px; height: 60px; object-fit: contain; }
+.brand span { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px; letter-spacing: -0.01em; }
+.std { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--text-2); border: 1px solid var(--line); border-radius: 999px; padding: 9px 16px; background: rgba(255,255,255,0.03); }
+
+h1 { margin-top: 30px; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 62px; line-height: 1.03; letter-spacing: -0.035em; }
+h1 em { font-style: normal; display: inline-block; background: var(--iri); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 6px; }
+.lede { margin-top: 16px; font-size: 22px; line-height: 1.42; color: var(--text-2); max-width: 900px; }
+.lede b { color: var(--text); font-weight: 600; }
+
+.legend { margin-top: 18px; display: flex; gap: 28px; font-size: 17px; color: var(--text-2); }
+.legend span { display: inline-flex; align-items: center; gap: 10px; }
+.legend i { width: 22px; height: 6px; border-radius: 3px; background: var(--iri); }
+.legend i.g { background: #4a4855; }
+
+.rows { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.row {
+	position: relative; display: grid; grid-template-columns: 150px 1fr; column-gap: 20px; align-items: center;
+	padding: 10px 20px 10px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+}
+.row::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 4px; border-radius: 3px; background: var(--iri); }
+.row.gov::before { background: #4a4855; }
+.when { font-family: 'JetBrains Mono', monospace; font-size: 18px; color: var(--text); }
+.who { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px; letter-spacing: -0.01em; }
+.what { margin-top: 2px; font-size: 17px; line-height: 1.35; color: var(--text-2); }
+
+.now {
+	margin-top: 16px; display: flex; align-items: center; gap: 14px;
+	font-size: 18px; line-height: 1.35; color: var(--text);
+	background: rgba(142, 240, 192, 0.05); border: 1px solid rgba(142, 240, 192, 0.22); border-radius: 14px; padding: 14px 20px;
+}
+.now i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+.now b { font-family: 'JetBrains Mono', monospace; font-weight: 400; font-size: 16px; color: var(--ok); margin-right: 4px; }
+
+footer { margin-top: auto; padding: 20px 0 36px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); }
+.cta { font-size: 18px; color: var(--text-2); }
+.date { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="grid"></div>
+<div class="wrap">
+	<header>
+		<div class="brand"><img src="../../../public/brand/three-ws-mark.png" alt="" /><span>three.ws</span></div>
+		<div class="std">Post-quantum deadlines &middot; Dec 2026</div>
+	</header>
+
+	<h1>The vendors you depend on<br /><em>finish first.</em></h1>
+	<p class="lede">Every date below comes from the organisation's own published page. <b>NIST has said its 2030 and 2035 dates are about to move earlier.</b></p>
+
+	<div class="legend"><span><i></i>Companies</span><span><i class="g"></i>Governments</span></div>
+
+	<div class="rows">
+		<div class="row gov"><div class="when">1 Jan 2027</div><div><div class="who">NSA, CNSA 2.0</div><div class="what">Required in all new national security system purchases</div></div></div>
+		<div class="row"><div class="when">15 Mar 2027</div><div><div class="who">Chrome</div><div class="what">Plans to block certificate chains with a P-256 CA key</div></div></div>
+		<div class="row"><div class="when">H1 2027</div><div><div class="who">Anthropic, OpenAI</div><div class="what">Their own migration complete</div></div></div>
+		<div class="row"><div class="when">End 2027</div><div><div class="who">Cloudflare</div><div class="what">Fully post-quantum, authentication included</div></div></div>
+		<div class="row"><div class="when">2027 to 2029</div><div><div class="who">IBM</div><div class="what">Three waves: in transit, at rest, then trust and identity</div></div></div>
+		<div class="row"><div class="when">2029</div><div><div class="who">Google, Microsoft</div><div class="what">Products and services migrated</div></div></div>
+		<div class="row gov"><div class="when">31 Dec 2030</div><div><div class="who">US federal, EU</div><div class="what">High-value and high-risk systems on post-quantum key exchange</div></div></div>
+		<div class="row gov"><div class="when">2031</div><div><div class="who">US federal, UK, Canada</div><div class="what">Post-quantum signatures; highest-priority systems migrated</div></div></div>
+		<div class="row gov"><div class="when">2035</div><div><div class="who">NIST, EU, UK, Canada</div><div class="what">Quantum-vulnerable public-key cryptography retired</div></div></div>
+	</div>
+
+	<div class="now"><i></i><div><b>three.ws today</b> hybrid ML-KEM TLS, a required ML-DSA-87 signature on platform attestations, keys sealed in a hardware security module</div></div>
+
+	<footer>
+		<div class="cta">Every source is linked in our IBM Community write-up</div>
+		<div class="date">as of 10 Dec 2026</div>
+	</footer>
+</div>
+</body>
+</html>
