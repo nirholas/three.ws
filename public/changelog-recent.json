@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-10T18:57:45.127Z",
+	"generated_at": "2026-12-10T19:11:10.860Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5115,
+	"total": 5117,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "Activate a Google Cloud Marketplace purchase",
+			"summary": "Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.",
+			"link": "/google-cloud/activate",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "launch",
@@ -203,6 +213,16 @@
 			"title": "Socket and Asana connect again from the integrations catalog",
 			"summary": "Two servers in the MCP integrations catalog had changed on the vendor's side and no longer connected. Socket's package-safety server now asks you to sign in with your Socket account, so the catalog offers that sign-in instead of a one-click connect that failed. Asana retired its old address, so the catalog now points at Asana's current server, which becomes connectable once three.ws holds an Asana app. Both entries pass the live check that every catalog server is vetted with.",
 			"link": "/mcp-integrations",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The 3D asset pipeline charges for the generation tier it runs",
+			"summary": "A paid call to the one-shot 3D pipeline ran its text-to-3D stage at the tier you asked for (standard by default, or high) but always charged the draft price of $0.05. Generation in the pipeline now costs what the same generation costs on its own: draft $0.05, standard $0.15, high $0.50, plus each later stage. The 402 quote, the free price listing and the pay-skills catalog all show the per-tier prices.",
+			"link": null,
 			"tags": [
 				"fix"
 			]
@@ -1535,28 +1555,6 @@
 			"summary": "The Forge page used to download about 600 KB of compressed script before the prompt box was ready, most of it for tools that have nothing to do until a model exists. It now loads about 210 KB. The 3D editing engine, the wallet, the $THREE pay window and the twelve model tools (Refine, Rig, Materials, Stylize, Optimize, Split, Game-ready, Hero clip, Export, Reel, Iterate and More like this) arrive in the background after the page appears, or the moment you open a shared model, and every tool still lights up for the model on screen. If a piece fails to download you are told and can try again; nothing is charged. A build check now stops anything heavy from creeping back onto the first load.",
 			"link": "/forge",
 			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge Reel videos play everywhere, loop cleanly, and the community strip never disappears",
-			"summary": "Reel now asks your browser which video encoders it has and picks the most widely playable one: an H.264 MP4 with every frame timed exactly, so a 4-second turntable is 120 frames on any computer and loops without a repeated frame. Browsers without that encoder record in real time at a size fit for chat apps, and a browser with no encoder at all is told so up front and still gets both stills. The page stays usable while it renders, the bar counts real frames, Cancel stops at once, and each aspect gets its own file name. On the Fresh from the Forge strip, picking Top this week before anyone has voted now says so with a way back to Fresh, instead of hiding the whole section, and a feed that fails to load shows a Retry button.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge Studio stops offering quality levels its engine ignores, and every Forge page starts on the same settings the server uses",
-			"summary": "Forge Studio used to start on an engine production does not run, and let you pick Draft or High on engines that build the same model at every level, which the server then refused. It now starts on the same default engine as the Forge page, locks Draft and High with a one-line reason when the engine you picked cannot use them, and the photo guidance box says whether the engine reads your words at all. The Forge page, Forge Studio and the home composer all start on Standard and 1:1, read from the same record the server uses, so a model built with no options matches what the page showed. Photos sent through Replicate no longer carry a text prompt that TRELLIS has no way to read.",
-			"link": "/forge-studio",
-			"tags": [
-				"fix",
 				"improvement"
 			]
 		}

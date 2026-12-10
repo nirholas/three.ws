@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The 3D asset pipeline charges for the generation tier it runs",
+			"summary": "A paid call to the one-shot 3D pipeline ran its text-to-3D stage at the tier you asked for (standard by default, or high) but always charged the draft price of $0.05. Generation in the pipeline now costs what the same generation costs on its own: draft $0.05, standard $0.15, high $0.50, plus each later stage. The 402 quote, the free price listing and the pay-skills catalog all show the per-tier prices.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The sitemap stays translated after every rebuild",
 			"summary": "Rebuilding the page index dropped about 40 translation tags from /sitemap (its title, section names, section descriptions and empty-state text), so visitors reading in another language saw parts of it fall back to English until a separate pass put the tags back. The generator now writes the tags itself, so every rebuild keeps the page translated. Running the test suite also no longer rewrites the public changelog and feature index as a side effect.",
 			"tags": [

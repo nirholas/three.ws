@@ -26,7 +26,7 @@
 
 import { json } from './http.js';
 import { priceFor } from './x402-prices.js';
-import { resolveTier } from './forge-tiers.js';
+import { resolveTier, priceAtomicsForTier, TIER_IDS } from './forge-tiers.js';
 import { CANONICAL_ORDER, PIPELINE_OPTIONS_SCHEMA, optionValue } from './pipeline-listing.js';
 import { decodeJobToken } from './forge-job-token.js';
 import { sanitizeJobError } from './provider-job-error.js';
@@ -90,8 +90,14 @@ export const STAGES = {
 	generate: {
 		id: 'generate',
 		label: 'Generate (text → 3D)',
-		priceSlug: 'pipeline-stage-generate',
-		defaultAtomics: '50000', // $0.05 — matches the draft forge tier
+		// Priced at the forge tier it runs at (options.tier, falling back to the
+		// default tier exactly as submit() below does), so the pipeline charges
+		// what /api/x402/forge charges for the same generation. Each tier's price
+		// is env-overridable as X402_PRICE_PIPELINE_STAGE_GENERATE_<TIER>.
+		priceAtomics(options) {
+			const tier = resolveTier(options?.tier).id;
+			return priceFor(`pipeline-stage-generate-${tier}`, priceAtomicsForTier(tier));
+		},
 		needsInputGlb: false,
 		available() {
 			return envSet('NVIDIA_API_KEY') || envSet('HF_TOKEN') || envSet('REPLICATE_API_TOKEN');
@@ -274,6 +280,7 @@ export function stageGrammar() {
 	for (const id of CANONICAL_ORDER) {
 		const s = STAGES[id];
 		const entry = { id, label: s.label, price_usdc: priceUsdcForStage(id) };
+		if (id === 'generate') entry.price_usdc_by_tier = priceUsdcByTierForGenerate();
 		if (s.available()) available.push(entry);
 		else excluded.push({ ...entry, reason: s.reason() });
 	}
@@ -287,8 +294,11 @@ export function stageGrammar() {
 }
 
 // ── Pricing ─────────────────────────────────────────────────────────────────
-export function priceAtomicsForStage(id) {
+// A stage is priced either by its own priceAtomics(options) (generate: per
+// forge tier) or by its env-overridable flat priceSlug/defaultAtomics.
+export function priceAtomicsForStage(id, options = {}) {
 	const s = STAGES[id];
+	if (typeof s.priceAtomics === 'function') return String(s.priceAtomics(options));
 	return priceFor(s.priceSlug, s.defaultAtomics);
 }
 
@@ -302,15 +312,26 @@ function atomicsToUsdc(atomics) {
 	return `${whole}.${frac}`;
 }
 
-export function priceUsdcForStage(id) {
-	return atomicsToUsdc(priceAtomicsForStage(id));
+export function priceUsdcForStage(id, options = {}) {
+	return atomicsToUsdc(priceAtomicsForStage(id, options));
 }
 
-// Total price for a chain = sum of its stages' prices. Returns BigInt-safe
-// atomics string + a display USDC string.
-export function priceForChain(stages) {
+// Every price a stage can quote: one per forge tier for generate, one flat
+// price for the rest. Feeds the catalog's advertised price range.
+export function stagePriceOptions(id) {
+	if (typeof STAGES[id].priceAtomics !== 'function') return [priceAtomicsForStage(id)];
+	return TIER_IDS.map((tier) => priceAtomicsForStage(id, { tier }));
+}
+
+export function priceUsdcByTierForGenerate() {
+	return Object.fromEntries(TIER_IDS.map((tier) => [tier, priceUsdcForStage('generate', { tier })]));
+}
+
+// Total price for a chain = sum of its stages' prices at the request's
+// options. Returns BigInt-safe atomics string + a display USDC string.
+export function priceForChain(stages, options = {}) {
 	let total = 0n;
-	for (const id of stages) total += BigInt(priceAtomicsForStage(id));
+	for (const id of stages) total += BigInt(priceAtomicsForStage(id, options));
 	const atomics = total.toString();
 	return { atomics, usdc: atomicsToUsdc(atomics) };
 }

@@ -28,7 +28,13 @@
 
 import { PAID_SERVICES } from './services/index.js';
 import { TIERS } from '../forge-tiers.js';
-import { STAGE_IDS, priceAtomicsForStage, priceUsdcForStage } from '../pipeline.js';
+import {
+	STAGE_IDS,
+	priceAtomicsForStage,
+	priceUsdcForStage,
+	stagePriceOptions,
+	priceUsdcByTierForGenerate,
+} from '../pipeline.js';
 import { DEFAULT_VOICE } from '../tts-voices.js';
 import { FREE_DAILY_LIMIT as FACT_CHECK_FREE_DAILY } from '../../x402/fact-check.js';
 
@@ -73,15 +79,24 @@ function forgePrice() {
 	return dynamicPrice(Math.min(...atomics), Math.max(...atomics));
 }
 
+// The cheapest one-stage chain up to the full chain at the priciest generate tier.
 function pipelinePrice() {
-	const atomics = STAGE_IDS.map((id) => Number(priceAtomicsForStage(id)));
-	return dynamicPrice(Math.min(...atomics), atomics.reduce((a, b) => a + b, 0));
+	const perStage = STAGE_IDS.map((id) => stagePriceOptions(id).map(Number));
+	const min = Math.min(...perStage.flat());
+	const max = perStage.reduce((sum, prices) => sum + Math.max(...prices), 0);
+	return dynamicPrice(min, max);
 }
 
-// "generate $0.05, rig $0.10, ..." from the same per-stage prices the
-// pipeline's 402 sums, so the listed figures move with any price override.
+// "generate $0.05/$0.15/$0.50 (draft/standard/high tier), rig $0.10, ..." from
+// the same per-stage prices the pipeline's 402 sums, so the listed figures move
+// with any price override.
 function pipelineStagePricesText() {
-	return STAGE_IDS.map((id) => `${id} $${priceUsdcForStage(id)}`).join(', ');
+	return STAGE_IDS.map((id) => {
+		if (id !== 'generate') return `${id} $${priceUsdcForStage(id)}`;
+		const byTier = priceUsdcByTierForGenerate();
+		const tiers = Object.keys(byTier);
+		return `generate ${tiers.map((t) => `$${byTier[t]}`).join('/')} (${tiers.join('/')} tier)`;
+	}).join(', ');
 }
 
 // The 3d copy tells payers that the pipeline's post-generate stages cost more

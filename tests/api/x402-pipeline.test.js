@@ -113,6 +113,7 @@ vi.mock('../../api/_lib/rate-limit.js', async (importActual) => {
 const { default: handler } = await import('../../api/x402/pipeline.js');
 const { pollPipeline, priceForChain, priceAtomicsForStage } = await import('../../api/_lib/pipeline.js');
 const { decodeJobToken } = await import('../../api/_lib/forge-job-token.js');
+const { TIERS, DEFAULT_TIER } = await import('../../api/_lib/forge-tiers.js');
 const { inspectModel } = await import('../../src/gltf-inspect.js');
 
 function makeRes() {
@@ -162,7 +163,10 @@ describe('GET /api/x402/pipeline — grammar + pricing discovery', () => {
 		expect(body.available.map((s) => s.id)).toEqual(['generate', 'rig', 'remesh', 'gameready', 'stylize']);
 		expect(body.excluded).toEqual([]);
 		const gen = body.available.find((s) => s.id === 'generate');
-		expect(gen.price_usdc).toBe('0.05');
+		// Tierless generate runs at the default tier, so it lists that price,
+		// alongside what each tier costs.
+		expect(gen.price_usdc).toBe('0.15');
+		expect(gen.price_usdc_by_tier).toEqual({ draft: '0.05', standard: '0.15', high: '0.50' });
 	});
 
 	it('excludes a stage whose lane is not configured', async () => {
@@ -206,8 +210,8 @@ describe('POST /api/x402/pipeline — 402 quotes the exact chain price', () => {
 		const body = JSON.parse(res.body);
 		const accepts = body.accepts || body.requirements || [];
 		expect(accepts[0].amount).toBe(expected);
-		// generate $0.05 + rig $0.10 = $0.15
-		expect(priceForChain(['generate', 'rig']).usdc).toBe('0.15');
+		// tierless generate runs (and is priced) at standard: $0.15 + rig $0.10 = $0.25
+		expect(priceForChain(['generate', 'rig']).usdc).toBe('0.25');
 	});
 
 	it('a longer chain quotes a higher total', async () => {
@@ -219,6 +223,47 @@ describe('POST /api/x402/pipeline — 402 quotes the exact chain price', () => {
 			BigInt(priceAtomicsForStage('gameready'))
 		).toString();
 		expect(JSON.parse(res.body).accepts[0].amount).toBe(expected);
+	});
+});
+
+// The generate stage runs at the requested forge tier (api/_lib/pipeline.js
+// passes options.tier to submitGeneration), so it must also charge that tier's
+// price. It used to charge the flat draft $0.05 for every tier: a `high`
+// generation through the pipeline cost $0.05 instead of the $0.50 the same
+// work costs on /api/x402/forge, and a tierless request ran at `standard`
+// ($0.15) for $0.05.
+describe('POST /api/x402/pipeline: generate is priced at the tier it runs', () => {
+	async function quote(body) {
+		const res = makeRes();
+		await handler(makeReq({ body }), res);
+		expect(res.statusCode).toBe(402);
+		return JSON.parse(res.body).accepts[0].amount;
+	}
+	const rig = () => BigInt(priceAtomicsForStage('rig'));
+
+	it('a high-tier generate quotes the high forge tier price', async () => {
+		const amount = await quote({ stages: ['generate', 'rig'], prompt: 'a brass owl', options: { tier: 'high' } });
+		expect(amount).toBe((BigInt(TIERS.high.priceUsdcAtomics) + rig()).toString());
+	});
+
+	it('a request without a tier pays for the default tier it runs at', async () => {
+		const amount = await quote({ stages: ['generate', 'rig'], prompt: 'a brass owl' });
+		expect(amount).toBe((BigInt(TIERS[DEFAULT_TIER].priceUsdcAtomics) + rig()).toString());
+	});
+
+	it('the draft example chain the catalog advertises still quotes $0.15', async () => {
+		const amount = await quote({ stages: ['generate', 'rig'], prompt: 'a brass owl', options: { tier: 'draft' } });
+		expect(amount).toBe('150000');
+		expect(priceForChain(['generate', 'rig'], { tier: 'draft' }).usdc).toBe('0.15');
+	});
+
+	it('an unknown tier is priced at the default tier it falls back to', async () => {
+		const amount = await quote({ stages: ['generate'], prompt: 'a brass owl', options: { tier: 'ultra' } });
+		expect(amount).toBe(String(TIERS[DEFAULT_TIER].priceUsdcAtomics));
+	});
+
+	it('a chain without generate ignores the tier', () => {
+		expect(priceForChain(['rig'], { tier: 'high' }).atomics).toBe(rig().toString());
 	});
 });
 

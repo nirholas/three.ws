@@ -159,9 +159,11 @@ describe('credential-less probes always reach the 402 challenge', () => {
 		// lists a price no buyer is ever shown. The child server inherits this
 		// process's env, so the stage prices behind both are identical.
 		const { priceForChain } = await import('../api/_lib/pipeline.js');
+		const { PIPELINE_INPUT_EXAMPLE } = await import('../api/_lib/pipeline-listing.js');
 		const res = await fetch(`${BASE}/api/x402/pipeline`, { method: 'POST' });
 		const body = await expectChallenge(res);
-		expect(body.accepts[0].amount).toBe(priceForChain(['generate', 'rig']).atomics);
+		const example = priceForChain(PIPELINE_INPUT_EXAMPLE.stages, PIPELINE_INPUT_EXAMPLE.options);
+		expect(body.accepts[0].amount).toBe(example.atomics);
 	}, 15000);
 
 	it('a body naming an unknown stage still reaches the challenge, not a 400', async () => {

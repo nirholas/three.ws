@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-10T18:57:45.096Z",
+	"generated_at": "2026-12-10T19:11:10.813Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-10",
+			"type": "launch",
+			"title": "Activate a Google Cloud Marketplace purchase",
+			"summary": "Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.",
+			"link": "/google-cloud/activate",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-10",
 			"type": "launch",
@@ -200,6 +210,16 @@
 			"title": "Socket and Asana connect again from the integrations catalog",
 			"summary": "Two servers in the MCP integrations catalog had changed on the vendor's side and no longer connected. Socket's package-safety server now asks you to sign in with your Socket account, so the catalog offers that sign-in instead of a one-click connect that failed. Asana retired its old address, so the catalog now points at Asana's current server, which becomes connectable once three.ws holds an Asana app. Both entries pass the live check that every catalog server is vetted with.",
 			"link": "/mcp-integrations",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The 3D asset pipeline charges for the generation tier it runs",
+			"summary": "A paid call to the one-shot 3D pipeline ran its text-to-3D stage at the tier you asked for (standard by default, or high) but always charged the draft price of $0.05. Generation in the pipeline now costs what the same generation costs on its own: draft $0.05, standard $0.15, high $0.50, plus each later stage. The 402 quote, the free price listing and the pay-skills catalog all show the per-tier prices.",
+			"link": null,
 			"tags": [
 				"fix"
 			]

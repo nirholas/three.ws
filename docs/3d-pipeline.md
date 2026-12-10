@@ -23,7 +23,11 @@ a mesh *after* it exists.
    Submit an ordered chain (`generate → rig → remesh → gameready → stylize`); the
    402 quote is the exact sum of the requested stages, and you poll the job free
    at `GET /api/forge?job=<id>` while it advances. Use this when you want the full
-   pipeline without orchestrating each call yourself.
+   pipeline without orchestrating each call yourself. Chain stage prices: generate
+   is priced at the forge tier it runs at (`options.tier`: draft $0.05, standard
+   $0.15, high $0.50, default standard, the same as `POST /api/x402/forge`), rig
+   $0.10, remesh $0.08, gameready $0.12, stylize $0.06. `GET /api/x402/pipeline`
+   returns the live figures, including `price_usdc_by_tier` for generate.
 
 Both run on the same GCP Cloud Run workers (`workers/remesh`, `workers/stylize`,
 `workers/rembg`, and the avatar-pipeline rig controller). A stage whose worker

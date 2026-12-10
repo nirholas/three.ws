@@ -224,7 +224,7 @@ function handleGet(req, res) {
 		input_schema: INPUT_SCHEMA,
 		poll: 'GET /api/forge?job=<id>',
 		...grammar,
-		pricing_note: 'The 402 quote is the sum of the requested stages’ prices.',
+		pricing_note: 'The 402 quote is the sum of the requested stages’ prices; generate is priced at the forge tier in options.tier, the same price /api/x402/forge charges.',
 	});
 }
 
@@ -266,7 +266,7 @@ export default wrap(async (req, res) => {
 
 	// The 402 quote is the EXACT sum of the requested stages' prices; an
 	// unpriceable probe body quotes the catalog's example chain instead.
-	const price = priceForChain(plan ? plan.stages : INPUT_EXAMPLE.stages);
+	const price = plan ? priceForChain(plan.stages, plan.options) : priceForChain(INPUT_EXAMPLE.stages, INPUT_EXAMPLE.options);
 	const resourceUrl = resolveResourceUrl(req, ROUTE);
 	const requirements = buildRequirements(resourceUrl, price.atomics);
 	const service = withService({

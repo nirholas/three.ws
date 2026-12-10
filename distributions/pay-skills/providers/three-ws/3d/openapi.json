@@ -145,7 +145,7 @@
       "post": {
         "operationId": "pipeline",
         "summary": "Submit a chained 3D job: generate, rig, remesh, stylize",
-        "description": "Run an ordered chain of 3D stages in one paid call. Per-stage prices: generate $0.05, rig $0.10, remesh $0.08, gameready $0.12, stylize $0.06; the 402 quotes their sum. These are not the standalone endpoint prices. GET this path for free to read the live stage list and prices.",
+        "description": "Run an ordered chain of 3D stages in one paid call. Per-stage prices: generate $0.05/$0.15/$0.50 (draft/standard/high tier), rig $0.10, remesh $0.08, gameready $0.12, stylize $0.06; the 402 quotes their sum. These are not the standalone endpoint prices. GET this path for free to read the live stage list and prices.",
         "security": [],
         "requestBody": {
           "required": true,
@@ -365,7 +365,7 @@
             "mode": "dynamic",
             "currency": "USD",
             "min": "0.05",
-            "max": "0.41"
+            "max": "0.86"
           },
           "protocols": [
             {
