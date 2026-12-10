@@ -135,6 +135,14 @@
 			<description>Sharing three.ws/ibm/hello showed the title, description and address of the x402 demo page instead of the partnership page, and the Agent Economy demo pointed its share address at a page that does not exist. Both now describe themselves, and a new check keeps every page's canonical address, share address and structured data in agreement. On the IBM pages, pressing Generate free while signed out used to end in a &quot;briefly unreachable&quot; message after several retries. It now tells you a free account is needed and gives a sign-in link that brings you back to the demo.</description>
 		</item>
 		<item>
+			<title>Make a 3D model inside Canva and Adobe Express</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:Make a 3D model inside Canva and Adobe Express</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A Canva app and an Adobe Express add-on are built and ready to submit. Type a prompt, wait for the model, then add a still render or a looping 360 degree turntable straight into your design. The turntable render API (/api/render/animate) can now return an animated GIF with format=gif, and the Forge and render endpoints answer the Canva and Adobe Express app origins so the panels can call them with your own API key. The GIF output and the new origins go live with the next deploy, and the owner submits both listings after that.</description>
+		</item>
+		<item>
 			<title>Older AgenC devnet tasks answer not found instead of a server error</title>
 			<link>https://three.ws/docs/agenc</link>
 			<guid isPermaLink="false">2026-12-10:Older AgenC devnet tasks answer not found instead of a server error</guid>

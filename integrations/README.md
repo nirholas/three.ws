@@ -29,6 +29,8 @@ unless the folder ships its own:
 | ClawHub skills | [`clawhub/three-ws/`](clawhub/three-ws/) (six 3D skills with OpenClaw `metadata.openclaw` requirements and a setup section, generated from [`public/skills/3d-studio/`](../public/skills/3d-studio) by `npm run build:clawhub-skills`, published by `npm run clawhub:publish -- --live`) | [OpenClaw](https://github.com/openclaw/openclaw) via [ClawHub](https://clawhub.ai) |
 | Dify tool plugin | [`dify/three_ws/`](dify/three_ws/) (four Python tools over the studio server; packaged with `dify-plugin plugin package`) | [Dify](https://github.com/langgenius/dify) |
 | Premiere Pro panel (UXP) | [`premiere-uxp/`](premiere-uxp/) (manifest v5 panel: 360 clip to 3D scene, resumable upload, results imported into a bin; `.ccx` built by `npm run build` there) | [Adobe Premiere Pro](https://www.adobe.com/products/premiere.html) |
+| Canva app | [`canva/`](canva/) (Design Editor app: prompt to 3D model, then a PNG render or GIF turntable added to the design; React and the Canva Apps SDK, API key kept in the panel, no backend; listing and submission steps in [`canva/SUBMITTING.md`](canva/SUBMITTING.md)) | [Canva](https://www.canva.com) |
+| Adobe Express add-on | [`adobe-express/`](adobe-express/) (manifest v2 panel in plain ES modules: prompt to 3D model, then a PNG render or GIF turntable added to the design; `dist.zip` built by `npm run package`; steps in [`adobe-express/SUBMITTING.md`](adobe-express/SUBMITTING.md)) | [Adobe Express](https://www.adobe.com/express/) |
 
 Listing packages for developer-tool stores each carry a README and a `SUBMITTING.md` with the exact registry steps (the submission itself is an owner action). Verify all of them with `npm run check:integrations`:
 

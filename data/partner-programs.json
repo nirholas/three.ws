@@ -3270,7 +3270,7 @@
 			"fit": 3,
 			"reach": 5,
 			"access": 4,
-			"next": "Apply: Build with Adobe Express CLI, package and submit",
+			"next": "Add-on built, packaged and tested in integrations/adobe-express. Owner: load it in Express, then submit the dist.zip in the Adobe Developer Console (integrations/adobe-express/SUBMITTING.md). Production deploy of the GIF and CORS changes comes first.",
 			"why": "An add-on that generates/places 3D renders or GLB previews in Express is plausible; large creative audience.",
 			"promo": [
 				"showcase"
@@ -4814,7 +4814,7 @@
 			"fit": 4,
 			"reach": 5,
 			"access": 4,
-			"next": "Prototype a Canva app that imports a Forge-generated image or turntable render from a prompt, then submit it.",
+			"next": "App built and tested in integrations/canva. Owner: create the app in the Canva Developer Portal, test it in the editor, then submit (integrations/canva/SUBMITTING.md). Production deploy of the GIF and CORS changes comes first.",
 			"why": "The SDK review flow is documented and cost free, and Canva has sole discretion over inclusion. Canva has no 3D-native editor, so a 3D asset and avatar app is a distinct listing.",
 			"source": "https://www.canva.dev/docs/apps/submitting-apps/",
 			"checked": "2026-11-06"

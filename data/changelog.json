@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Make a 3D model inside Canva and Adobe Express",
+			"summary": "A Canva app and an Adobe Express add-on are built and ready to submit. Type a prompt, wait for the model, then add a still render or a looping 360 degree turntable straight into your design. The turntable render API (/api/render/animate) can now return an animated GIF with format=gif, and the Forge and render endpoints answer the Canva and Adobe Express app origins so the panels can call them with your own API key. The GIF output and the new origins go live with the next deploy, and the owner submits both listings after that.",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The 3D asset pipeline charges for the generation tier it runs",
 			"summary": "A paid call to the one-shot 3D pipeline ran its text-to-3D stage at the tier you asked for (standard by default, or high) but always charged the draft price of $0.05. Generation in the pipeline now costs what the same generation costs on its own: draft $0.05, standard $0.15, high $0.50, plus each later stage. The 402 quote, the free price listing and the pay-skills catalog all show the per-tier prices.",
 			"tags": [

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T19:11:10.813Z",
+	"generated_at": "2026-12-10T19:20:17.758Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -171,6 +171,16 @@
 			"tags": [
 				"fix",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Make a 3D model inside Canva and Adobe Express",
+			"summary": "A Canva app and an Adobe Express add-on are built and ready to submit. Type a prompt, wait for the model, then add a still render or a looping 360 degree turntable straight into your design. The turntable render API (/api/render/animate) can now return an animated GIF with format=gif, and the Forge and render endpoints answer the Canva and Adobe Express app origins so the panels can call them with your own API key. The GIF output and the new origins go live with the next deploy, and the owner submits both listings after that.",
+			"link": null,
+			"tags": [
+				"feature"
 			]
 		},
 		{
