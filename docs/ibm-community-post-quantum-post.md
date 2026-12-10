@@ -29,7 +29,7 @@ keywords:
   - Cloud KMS
   - Chrome P-256 CA
 tags: post-quantum cryptography, quantum-safe, PQC, ML-KEM, ML-DSA, CBOM, crypto-agility, IBM Quantum Safe, TLS 1.3, security
-featured_image: "https://three.ws/api/page-og?v=carbon&f=group&s=learn&p=%2Fdocs%2Fpost-quantum&t=Post-quantum%20cryptography%20in%20production&d=A%20live%20platform%20mapped%20to%20IBM%27s%20three%20quantum-safe%20waves%2C%20with%20every%20step%20you%20can%20verify%20yourself"
+featured_image: "docs/media/ibm-x-threews-lockup.png (2400x1200 PNG, IBM 8-bar x three.ws lockup on white, logos only; upload it in the Featured Image field)"
 canonical:
 framing_notes: |
   Tutorial-shaped, not promotional: every claim comes with a command the reader can
@@ -81,7 +81,7 @@ framing_notes: |
   revised deprecation timeline was announced on 2026-12-03 but not yet published; if
   it lands before posting, update the NIST bullet, the table row and the FAQ.
 
-  Posting: Featured Image is the URL above. Meta Title and Meta Description from the
+  Posting: upload docs/media/ibm-x-threews-lockup.png as the Featured Image (IBM asks for landscape, at least 1200x600, no text; this is the group's existing co-branded lockup, and the IBM mark must not be redrawn, per marketing/ibm-partner-plus/badge-usage.md). Meta Title and Meta Description from the
   fields above; tags from the tags field. Canonical blank (original post). Do not add
   the docs/ibm-community.md catalog entry until it is live.
 ---
