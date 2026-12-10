@@ -15,6 +15,14 @@
 			<description>All published packages and SDKs now declare Node ^22.20.0 or &gt;=24.5.0, the releases whose bundled OpenSSL 3.5 offers the hybrid X25519MLKEM768 key exchange (ML-KEM-768, FIPS 203); Node 18 and 20 are end of life and cannot negotiate it. Each standalone mirror repository now carries a SECURITY.md with a Cryptography and post-quantum readiness section generated from a scan of its own code: transport, wallet keys, signatures it issues or only verifies, post-quantum algorithms already in use, and the NIST IR 8547 and CNSA 2.0 dates that apply. The pq-scan source scanner also recognises signatures made through tweetnacl and @noble/curves, viem subpath imports, Python EVM and Solana libraries, and BIP-39 wallet seeds.</description>
 		</item>
 		<item>
+			<title>Forging a prop inside a /play world now tells a signed-out player to sign in</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-10:Forging a prop inside a /play world now tells a signed-out player to sign in</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
+		</item>
+		<item>
 			<title>x402 receipts and inference-node work receipts get a post-quantum co-signature</title>
 			<link>https://three.ws/docs/post-quantum</link>
 			<guid isPermaLink="false">2026-12-10:x402 receipts and inference-node work receipts get a post-quantum co-signature</guid>

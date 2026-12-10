@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T05:48:14.520Z",
+	"generated_at": "2026-12-10T06:06:31.444Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5087,
+	"total": 5088,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -18,6 +18,17 @@
 			"tags": [
 				"security",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Forging a prop inside a /play world now tells a signed-out player to sign in",
+			"summary": "The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw \"The forge refused that: sign_in_required\". The world now says \"Sign in to forge items into this world. A three.ws account is free.\" instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.",
+			"link": null,
+			"tags": [
+				"fix",
+				"docs"
 			]
 		},
 		{
@@ -1549,16 +1560,6 @@
 			"title": "Faketoshi Lab",
 			"summary": "Forge an ECDSA signature that verifies against Satoshi's genesis key without his private key, replay his real 2009 signature, trigger the legacy SIGHASH_SINGLE bug, and check any claimed signature proof yourself. Then watch the same trick fail against a Solana Ed25519 address. Runs in your browser.",
 			"link": "/faketoshi",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Model archive",
-			"summary": "Every public 3D model made on three.ws in an image-first archive: browse by category, sort by latest or most liked, open any model in 3D, or type a sentence and the Forge makes one.",
-			"link": "/archive",
 			"tags": [
 				"launch"
 			]

@@ -72,7 +72,7 @@ imagined is instantly part of a shared place, not a file in your downloads folde
 
 | | |
 |---|---|
-| Price | Free. Forge-in-world uses the draft tier, which needs no account, wallet, or key. |
+| Price | Free. Forge-in-world uses the draft tier, which costs nothing and needs no wallet or key, but it does need a free three.ws account: every forge request answers 401 `sign_in_required` without one, and the client tells a signed-out player to sign in instead of starting the forge. |
 | Typical time | About 90 seconds on a warm lane, up to 6 minutes when the lane is busy or waking up. A repeat of a cached prompt answers in about 3 seconds. Measured on production on 2026-11-03: 88 s, 92 s, and 355 s for three fresh prompts. |
 | Concurrency | One forge at a time per player in the client. The server adds a 20 second cooldown per player and admits at most 4 in-world forges per world per 90 seconds. |
 | Rate limit replies | A refused in-world forge returns HTTP 429 with `scope` (`player` or `world`) and `retry_after` seconds. The client says which one tripped and how long to wait. A world refusal refunds the player's cooldown. |

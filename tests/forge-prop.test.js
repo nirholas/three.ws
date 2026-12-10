@@ -143,6 +143,18 @@ describe('forgeWorldProp (text prompt)', () => {
 			.rejects.toMatchObject({ name: 'ForgeError', rateLimited: true });
 	});
 
+	it('tells a signed-out player to sign in instead of echoing the 401 error code', async () => {
+		fetchMock.mockResolvedValueOnce(jsonResponse(401, {
+			error: 'sign_in_required',
+			message: 'Sign in to generate a 3D model. A three.ws account is free.',
+			sign_in_url: '/login',
+		}));
+		const err = await settle(forgeWorldProp({ prompt: 'a brass telescope' })).catch((e) => e);
+		expect(err).toMatchObject({ name: 'ForgeError', signInRequired: true, signInUrl: '/login' });
+		expect(err.message).toMatch(/^Sign in to forge/);
+		expect(err.message).not.toContain('sign_in_required');
+	});
+
 	it('refuses an empty request before any network call', async () => {
 		await expect(forgeWorldProp({ prompt: '' })).rejects.toBeInstanceOf(ForgeError);
 		expect(fetchMock).not.toHaveBeenCalled();

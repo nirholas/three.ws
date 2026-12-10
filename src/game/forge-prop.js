@@ -74,12 +74,15 @@ function throwIfAborted(signal) {
 /**
  * Error with user-facing message plus machine flags: rateLimited (with the
  * server's retryAfter seconds and which `scope` tripped), cancelled, and
- * oversize (the model could not be brought inside the world's size ceiling).
+ * oversize (the model could not be brought inside the world's size ceiling),
+ * and signInRequired (the forge needs an account; signInUrl says where to go).
  */
 export class ForgeError extends Error {
-	constructor(message, { rateLimited = false, cancelled = false, oversize = false, retryAfter = null, scope = null } = {}) {
+	constructor(message, { rateLimited = false, cancelled = false, oversize = false, retryAfter = null, scope = null, signInRequired = false, signInUrl = null } = {}) {
 		super(message);
 		this.name = 'ForgeError';
+		this.signInRequired = signInRequired;
+		this.signInUrl = signInUrl;
 		this.rateLimited = rateLimited;
 		this.cancelled = cancelled;
 		this.oversize = oversize;
@@ -93,6 +96,12 @@ async function readJson(res) {
 }
 
 function submitError(res, data) {
+	// Every forge POST needs an account (api/_lib/creator-account.js), so a
+	// signed-out player gets a sign-in prompt rather than the raw error code.
+	if (res.status === 401) {
+		const signInUrl = typeof data?.sign_in_url === 'string' && data.sign_in_url.startsWith('/') ? data.sign_in_url : '/login';
+		return new ForgeError('Sign in to forge items into this world. A three.ws account is free.', { signInRequired: true, signInUrl });
+	}
 	if (res.status === 429) {
 		const retryAfter = Number.isFinite(Number(data?.retry_after)) && Number(data.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : null;
 		const scope = data?.scope === 'player' || data?.scope === 'world' ? data.scope : null;

@@ -3094,10 +3094,10 @@
 			"note": "Added that muted identities' chat is dropped before relay and scrollback, with the report and operator mute paths; scrollback constants unchanged."
 		},
 		"docs/play-forge-in-world.md": {
-			"commit": "03b956211",
+			"commit": "8f52a311a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/play-gacha.md": {
 			"commit": "4cf6b20f3",

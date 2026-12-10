@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T05:48:14.462Z",
+	"generated_at": "2026-12-10T06:06:31.397Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -15,6 +15,17 @@
 			"tags": [
 				"security",
 				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "Forging a prop inside a /play world now tells a signed-out player to sign in",
+			"summary": "The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw \"The forge refused that: sign_in_required\". The world now says \"Sign in to forge items into this world. A three.ws account is free.\" instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.",
+			"link": null,
+			"tags": [
+				"fix",
+				"docs"
 			]
 		},
 		{
