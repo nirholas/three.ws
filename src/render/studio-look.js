@@ -20,6 +20,7 @@ import {
 	SRGBColorSpace,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { PIXEL_RATIO, cappedPixelRatio } from './standards.js';
 
 export const TONE_MAPPINGS = Object.freeze({
 	neutral: NeutralToneMapping,
@@ -51,10 +52,7 @@ export function resolveToneMapping(requested, current) {
 	return current && current !== NoToneMapping ? current : NeutralToneMapping;
 }
 
-/** Device pixel ratio capped at `max`, never below 1. */
-export function cappedPixelRatio(max = 2, devicePixelRatio = globalThis.devicePixelRatio) {
-	return Math.max(1, Math.min(devicePixelRatio || 1, max));
-}
+export { cappedPixelRatio };
 
 // renderer -> { texture, users }
 const studioEnvironments = new WeakMap();
@@ -116,7 +114,7 @@ export function releaseStudioEnvironment(renderer) {
  * @returns {() => void} undo the environment assignment and release the shared texture
  */
 export function applyStudioLook(renderer, scene, opts = {}) {
-	const { toneMapping, exposure, environment = true, environmentIntensity = 1, maxPixelRatio = 2 } = opts;
+	const { toneMapping, exposure, environment = true, environmentIntensity = 1, maxPixelRatio = PIXEL_RATIO.high } = opts;
 
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = resolveToneMapping(toneMapping, renderer.toneMapping);

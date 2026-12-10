@@ -17,17 +17,23 @@ function createNotice(canvas) {
 	const el = document.createElement('div');
 	el.setAttribute('role', 'status');
 	el.textContent = NOTICE_TEXT;
+	// Chrome resting on media, so scrim and on-scrim tokens (they do not flip
+	// with the theme). Literal fallbacks cover embeds on pages without tokens.css.
 	Object.assign(el.style, {
 		position: 'absolute',
 		left: '50%',
 		top: '50%',
 		transform: 'translate(-50%, -50%)',
 		maxWidth: '22rem',
-		padding: '0.75rem 1rem',
-		borderRadius: '10px',
-		background: 'rgba(12, 12, 14, 0.86)',
-		color: '#f2f2f2',
-		font: '500 13px/1.45 system-ui, sans-serif',
+		padding: 'var(--space-sm, 0.618rem) var(--space-md, 1rem)',
+		borderRadius: 'var(--radius-md, 10px)',
+		border: '1px solid var(--on-scrim-stroke, rgba(255, 255, 255, 0.16))',
+		background: 'var(--scrim-strong, rgba(0, 0, 0, 0.78))',
+		color: 'var(--on-scrim-bright, #ffffff)',
+		fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)",
+		fontSize: 'var(--text-md, 13px)',
+		fontWeight: 'var(--weight-medium, 500)',
+		lineHeight: 'var(--leading-tight, 1.382)',
 		textAlign: 'center',
 		zIndex: '5',
 		pointerEvents: 'none',

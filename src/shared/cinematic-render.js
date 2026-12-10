@@ -23,6 +23,7 @@ import {
 	Mesh,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EXPOSURE, PIXEL_RATIO, cappedPixelRatio } from '../render/standards.js';
 
 /** Curated HDRI set, served from our own static assets (CC0, Poly Haven origin). */
 export const HDRI_PRESETS = {
@@ -54,13 +55,13 @@ export const HDRI_PRESETS_MOBILE = {
 
 /** Render quality tiers a viewer can request. 'mobile' matches the low-end /club profile. */
 export const QUALITY_TIERS = {
-	high: { pixelRatioCap: 2, shadows: true, hdri: true },
+	high: { pixelRatioCap: PIXEL_RATIO.high, shadows: true, hdri: true },
 	// `hdriMobile` picks the 512x256 copy. 'medium' is where a real mid-tier
 	// phone lands (coarse pointer, 4 GB of RAM is not "low"), and it was pulling
 	// the full 1.4 MB file; only the weakest tier opted out, and opting out
 	// entirely is a worse answer than a smaller map.
-	medium: { pixelRatioCap: 1.5, shadows: true, hdri: true, hdriMobile: true },
-	mobile: { pixelRatioCap: 1, shadows: false, hdri: false },
+	medium: { pixelRatioCap: PIXEL_RATIO.medium, shadows: true, hdri: true, hdriMobile: true },
+	mobile: { pixelRatioCap: PIXEL_RATIO.low, shadows: false, hdri: false },
 };
 
 /**
@@ -103,7 +104,7 @@ export function isSoftwareRenderer(gl) {
  * a renderer. Call once, right after construction.
  * @param {import('three').WebGLRenderer} renderer
  * @param {object} [opts]
- * @param {number} [opts.exposure] - toneMappingExposure, default 1.15 (matches /irl)
+ * @param {number} [opts.exposure] - toneMappingExposure, default EXPOSURE.world (1.15)
  * @param {'high'|'medium'|'mobile'} [opts.tier]
  */
 export function applyCinematicDefaults(renderer, opts = {}) {
@@ -111,8 +112,8 @@ export function applyCinematicDefaults(renderer, opts = {}) {
 	const budget = QUALITY_TIERS[tier];
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = opts.exposure ?? 1.15;
-	renderer.setPixelRatio(Math.min(typeof window !== 'undefined' ? window.devicePixelRatio : 1, budget.pixelRatioCap));
+	renderer.toneMappingExposure = opts.exposure ?? EXPOSURE.world;
+	renderer.setPixelRatio(cappedPixelRatio(budget.pixelRatioCap));
 	if (budget.shadows) {
 		renderer.shadowMap.enabled = true;
 		renderer.shadowMap.type = VSMShadowMap;
