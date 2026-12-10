@@ -202,10 +202,13 @@ function platformProviderConfigured(name) {
 		case 'replicate':
 			return Boolean(process.env.REPLICATE_API_TOKEN);
 		case 'gcp':
-			// The gcp adapter needs both the service URL (endpoint) and the auth
-			// key — requiring both here keeps a URL-only deploy out of the failover
-			// rotation instead of enumerating a provider whose constructor throws.
-			return Boolean(process.env.GCP_RECONSTRUCTION_URL && process.env.GCP_RECONSTRUCTION_KEY);
+			// The auth key is the adapter's one hard requirement (its constructor
+			// throws without it). Which worker URLs are set decides what it can
+			// serve, mode by mode, and getRegenProviderCandidates drops it when
+			// none is. Demanding GCP_RECONSTRUCTION_URL here hid every other
+			// self-host worker whenever the face pipeline was off: a text avatar
+			// then never reached self-host TRELLIS (2026-12-10).
+			return Boolean(process.env.GCP_RECONSTRUCTION_KEY);
 		case 'huggingface':
 			return Boolean(process.env.HF_TOKEN);
 		case 'tripo':
@@ -306,12 +309,23 @@ export async function getRegenProviderCandidates() {
 	for (const name of order) {
 		try {
 			const resolved = await loadPlatformProvider(name);
-			if (resolved.instance) out.push(resolved);
+			if (resolved.instance && servesSomething(resolved.instance)) out.push(resolved);
 		} catch (err) {
 			console.warn('[regen] platform provider load failed:', name, '—', err?.message);
 		}
 	}
 	return out;
+}
+
+// False only for an adapter that reports it has no worker to call at all (the
+// gcp adapter with the key set and every worker URL unset). Adapters that do
+// not answer the question are kept, as before.
+function servesSomething(instance) {
+	try {
+		return typeof instance.hasAnyMode === 'function' ? Boolean(instance.hasAnyMode()) : true;
+	} catch {
+		return false;
+	}
 }
 
 // Resolve the provider for a job that's already in flight, routing by the

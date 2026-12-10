@@ -104,12 +104,22 @@ export function planPromptAvatarLanes({ platform = [], byok = [], health = {}, c
 	return [...plan.filter((e) => !hardDown(e)), ...plan.filter(hardDown)];
 }
 
-// Ordered lane plan for a photo avatar: every configured provider runs the
-// face pipeline (`reconstruct`). The HuggingFace provider is a Tencent Hunyuan3D
-// Space chain, so it is dropped for the EU, the UK, South Korea and an unknown
-// country, the same rule planPromptAvatarLanes applies to a text avatar.
+// Ordered lane plan for a photo avatar: every configured provider that can run
+// the face pipeline (`reconstruct`) runs it. A provider that is configured for
+// other modes only (gcp with self-host workers but no face-pipeline URL) is left
+// out, since its submit could only answer "mode unconfigured". The HuggingFace
+// provider is a Tencent Hunyuan3D Space chain, so it is dropped for the EU, the
+// UK, South Korea and an unknown country, the same rule planPromptAvatarLanes
+// applies to a text avatar.
 export function planPhotoAvatarLanes(candidates, country = null) {
+	const runsFacePipeline = (instance) => {
+		try {
+			return typeof instance?.supportsMode === 'function' ? Boolean(instance.supportsMode('reconstruct')) : true;
+		} catch {
+			return false;
+		}
+	};
 	return candidates
-		.filter((c) => laneAllowedInTerritory(c.name, country))
+		.filter((c) => laneAllowedInTerritory(c.name, country) && runsFacePipeline(c.instance))
 		.map((c) => ({ ...c, mode: 'reconstruct', lane: c.name, params: {} }));
 }

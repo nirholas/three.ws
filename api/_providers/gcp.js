@@ -133,6 +133,16 @@ function translateStatus(s) {
 }
 
 // Resolve which Cloud Run base URL handles a given mode.
+// Every mode serviceUrlForMode resolves. tests/regen-provider-gcp-selfhost-lanes
+// reads the switch below and fails when a case is missing here.
+export const GCP_WORKER_MODES = Object.freeze([
+	'reconstruct', 'remesh', 'lato2', 'stylize', 'retex', 'retex_region', 'tile',
+	'retex_ultratex', 'rembg', 'segment', 'sketch', 'triposg', 'trellis', 'trellis2',
+	'pixal3d', 'anigen', 'partcrafter', 'holopart', 'sam3d', 'triposplat', 'modly',
+	'modly_hunyuan', 'hunyuan', 'text2motion', 'text2motion_kimodo', 'video2scene',
+	'video2motion', 'rerig',
+]);
+
 function serviceUrlForMode(mode) {
 	switch (mode) {
 		case 'reconstruct':
@@ -863,6 +873,12 @@ export function createRegenProvider({ reconstructUrl } = {}) {
 	return {
 		supportsMode(mode) {
 			return Boolean(urlForMode(mode));
+		},
+
+		// Whether any worker URL is set at all. The platform enumeration uses it
+		// to leave out an adapter that holds the key but has nothing to call.
+		hasAnyMode() {
+			return GCP_WORKER_MODES.some((mode) => Boolean(urlForMode(mode)));
 		},
 
 		// The reconstruction worker accepts an `images` array and fuses every

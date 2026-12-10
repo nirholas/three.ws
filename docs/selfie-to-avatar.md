@@ -36,6 +36,8 @@ The same `/api/avatars/reconstruct` endpoint accepts a `prompt` instead of `phot
 2. That image is reconstructed on a full-figure image-to-3D engine, in plan order: self-hosted TRELLIS.2 (MIT licensed, served everywhere), the self-hosted Hunyuan3D worker (high tier), self-hosted TRELLIS, the Replicate and HuggingFace lanes, then the caller's own Meshy or Tripo key. The Tencent-model lanes (Hunyuan3D and HuggingFace) are dropped from the plan for requests from the EU, the UK and South Korea, and for an unknown country ([`api/_lib/forge-territory.js`](../api/_lib/forge-territory.js) resolves it server side: a signed territory relay when one server call forwards a visitor's region to another, otherwise the load balancer's geo headers, which count only with the load balancer's edge-proof header when `EDGE_PROOF_SECRET` is set, so the direct Cloud Run URL cannot spoof a region). A self-hosted lane whose health probe reads hard down is moved to the back of the plan rather than accepting a job it would fail.
 3. The unchanged finalize tail auto-rigs the bare mesh and materializes the avatar and its agent, exactly as for a selfie. The job records `source: 'prompt'`, the reference image, and the engine that ran.
 
+Each self-hosted lane is in the plan whenever its own worker URL and the shared `GCP_RECONSTRUCTION_KEY` are set (`MODEL_TRELLIS2_URL`, `GCP_HUNYUAN3D_URL`, `MODEL_TRELLIS_URL`). None of them needs `GCP_RECONSTRUCTION_URL`: that variable is the face pipeline's address and only decides whether a selfie can run on the `gcp` provider. A deployment with the face pipeline switched off still serves text avatars on its self-hosted engines.
+
 One endpoint, two front doors.
 
 ## Walkthrough
