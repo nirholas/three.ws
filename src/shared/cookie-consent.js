@@ -178,7 +178,7 @@ const STYLE = `
 .tw-consent a{color:#9ec5ff;text-decoration:underline}
 .tw-consent a:focus-visible,.tw-consent button:focus-visible,.tw-consent input:focus-visible{outline:2px solid #9ec5ff;outline-offset:2px}
 .tw-consent-row{display:flex;flex-wrap:wrap;gap:10px}
-.tw-consent button{flex:1 1 120px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid #5a5a6b;background:#1d1d27;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
+.tw-consent button{flex:1 1 120px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #5a5a6b;background:#1d1d27;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
 .tw-consent button:hover{background:#2a2a37;border-color:#8a8a9d}
 .tw-consent button:active{transform:translateY(1px)}
 .tw-consent-detail{margin:0 0 12px;padding:12px;border-radius:10px;background:#1a1a23;border:1px solid #2c2c38}

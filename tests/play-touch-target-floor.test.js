@@ -52,3 +52,17 @@ describe('play onboarding, concierge and minimap on a touch screen', () => {
 		expect(hud).toMatch(/\.wh-minimap-canvas\s*\{[^}]*touch-action:\s*none/);
 	});
 });
+
+// The cookie banner opens over /play (and every other page) on a first visit, so
+// its three buttons are the first thing a phone user taps.
+describe('cookie banner buttons on a touch screen', () => {
+	const consent = readFileSync(join(ROOT, 'src/shared/cookie-consent.js'), 'utf8');
+
+	it('gives Accept, Reject and Customize a 44 px target', () => {
+		const rule = /\.tw-consent button\{([^}]*)\}/.exec(consent);
+		expect(rule).not.toBeNull();
+		const height = /min-height:\s*(\d+)px/.exec(rule[1]);
+		expect(height).not.toBeNull();
+		expect(Number(height[1])).toBeGreaterThanOrEqual(44);
+	});
+});
