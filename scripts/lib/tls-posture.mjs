@@ -11,8 +11,10 @@
 //     reported. Signatures cannot be harvested now and broken later, so an
 //     RSA-2048 leaf is informational, not a failure.
 //   * No CA in the served chain may hold an ECDSA P-256 key. Chrome (Chrome
-//     Root Program, 2026-12-03) and Edge (2026-12-04) stop trusting any chain
-//     through a P-256 CA from 2027-03-15. A P-256 leaf is still allowed.
+//     Root Program, 2026-12-03), Edge (2026-12-04) and Apple (Apple Root
+//     Program policy v2.1, 2026-12-10, every iOS and macOS client) stop
+//     trusting any chain through a P-256 CA from 2027-03-15. A P-256 leaf is
+//     still allowed.
 //
 // probeTlsPosture() does the network work; evaluateTlsPosture() is pure so
 // tests/tls-posture.test.js can pin the verdicts. Used by
@@ -143,7 +145,7 @@ export function evaluateTlsPosture(r, { now = Date.now() } = {}) {
 			findings.push({
 				level: 'fail',
 				check: 'chain',
-				message: `chain runs through a P-256 CA (${weak.map((c) => c.subject || '?').join(', ')}); Chrome and Edge block it from ${P256_CA_CUTOFF}`,
+				message: `chain runs through a P-256 CA (${weak.map((c) => c.subject || '?').join(', ')}); Chrome, Edge and Apple block it from ${P256_CA_CUTOFF}`,
 				action: 'Reissue under a P-384 or RSA CA chain before the cutoff (Google Trust Services WR-series, Let\'s Encrypt YE/YR or E7+). For a Google-managed certificate, recreate it; for Cloudflare, pick a CA or chain with a P-384 or RSA intermediate.',
 			});
 		}

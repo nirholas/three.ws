@@ -47,7 +47,7 @@ describe('evaluateTlsPosture', () => {
 		expect(fails({ ...good, tls12: { ...good.tls12, cipher: 'ECDHE-RSA-AES256-SHA384' } })).toEqual(['tls12']);
 	});
 
-	it('fails a chain that runs through a P-256 CA, which Chrome and Edge block from 2027-03-15', () => {
+	it('fails a chain that runs through a P-256 CA, which Chrome, Edge and Apple block from 2027-03-15', () => {
 		const chain = [
 			{ subject: 'WE1', keyType: 'EC', curve: 'prime256v1', bits: 256 },
 			{ subject: 'GTS Root R4', keyType: 'EC', curve: 'secp384r1', bits: 384 },

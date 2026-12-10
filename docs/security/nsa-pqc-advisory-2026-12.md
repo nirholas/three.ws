@@ -433,11 +433,17 @@ reachable. Every item ends in what it means here.
   2026-12-03, verified). Edge and WebView2 follow on the same date
   ([blogs.windows.com](https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/),
   2026-12-04, verified); Windows reportedly removes P-256 roots on 2027-02-23
-  (secondary). A P-256 leaf is still allowed. Google Trust Services changed its
+  (secondary). Apple follows on the same date for every iOS and macOS client,
+  apps included: Apple Root Program policy v2.1
+  ([github.com/apple/apple-root-program](https://github.com/apple/apple-root-program/commit/cd39a393402bfaab4c14a982fffab7a03e223b62),
+  2026-12-10, verified) bans P-256 subordinate CAs now, bans a P-256 CA key
+  signing subscriber certificates from 2027-01-15, and blocks every P-256 CA
+  certificate in its store on 2027-03-15 whatever the leaf key. A P-256 leaf
+  is still allowed. Google Trust Services changed its
   issuing-CA defaults to match
   ([developers.google.com](https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults)).
   **Here:** three.ws and www chain through RSA `WR3` to `GTS Root R1`, so they
-  pass. `npm run check:tls` now fails any served chain with a P-256 CA, so a
+  pass on Chrome, Edge and Apple alike. `npm run check:tls` now fails any served chain with a P-256 CA, so a
   re-issue onto a P-256 intermediate is caught by the deep sweep the day it
   happens. No code pins an intermediate.
 - **Chrome Quantum-resistant Root Program**
@@ -596,7 +602,7 @@ reachable. Every item ends in what it means here.
 
 | Requirement (source) | three.ws status |
 |---|---|
-| No P-256 CA in any served chain by 2027-03-15 (Chrome, Edge) | **Done.** RSA `WR3` > `GTS Root R1`; `check:tls` fails a P-256 CA from now on. |
+| No P-256 CA in any served chain by 2027-03-15 (Chrome, Edge, Apple) | **Done.** RSA `WR3` > `GTS Root R1`; `check:tls` fails a P-256 CA from now on. |
 | Hybrid key exchange pinned on, not left to the vendor default (NSA 2, Google LB) | **Done.** `three-ws-tls` `postQuantumKeyExchange: ENABLED`, set 2026-12-10. |
 | Automated renewal ahead of 100-day and 47-day certificates (CA/B SC-081v3) | **Done** for the edge (Google-managed). The devbox could not be checked (project billing ended). |
 | ML-DSA encodings per RFC 9964 | **Done**, checked 2026-12-10. |
