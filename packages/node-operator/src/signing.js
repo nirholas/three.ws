@@ -18,6 +18,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { verifyPqCosign } from './pq-cosign.js';
 
 const require = createRequire(import.meta.url);
 const nacl = require('tweetnacl');
@@ -48,15 +49,45 @@ export async function receiptPayload({ jobId, model, prompt, output, startedAt, 
 /**
  * Sign a job result with the node identity. Returns the full receipt object
  * the node submits with the result and the platform verifies.
+ *
+ * When the identity carries an ML-DSA-87 key (`identity.pq`, see
+ * ./pq-identity.js) the receipt also gets a detached `pq` co-signature over the
+ * same payload bytes the ed25519 signature covers, purpose `node-result`,
+ * issued by the node's base58 public key. Without one the receipt is exactly
+ * what earlier releases produced.
  */
 export async function signResult(identity, { jobId, model, prompt, output, startedAt, finishedAt }) {
 	const payload = await receiptPayload({ jobId, model, prompt, output, startedAt, finishedAt });
-	return {
+	const receipt = {
 		algorithm: 'ed25519',
 		publicKey: identity.publicKey,
 		payload,
 		signature: identity.signText(payload),
 	};
+	if (identity.pq) {
+		receipt.pq = identity.pq.cosign({
+			purpose: 'node-result',
+			issuer: identity.publicKey,
+			message: new TextEncoder().encode(payload),
+		});
+	}
+	return receipt;
+}
+
+/**
+ * Verify a receipt's ML-DSA-87 co-signature against the node's registered
+ * public key (raw bytes or base64url). False when it is absent, forged, made by
+ * another key, or made for another purpose or issuer.
+ */
+export function verifyReceiptPq(receipt, pqPublicKey) {
+	if (!receipt?.pq || typeof receipt.payload !== 'string') return false;
+	const keys = [{ kid: receipt.pq.kid, alg: 'ML-DSA-87', publicKey: pqPublicKey, status: 'active' }];
+	return verifyPqCosign(receipt.pq, {
+		purpose: 'node-result',
+		issuer: receipt.publicKey,
+		message: new TextEncoder().encode(receipt.payload),
+		keys,
+	}).ok;
 }
 
 /**

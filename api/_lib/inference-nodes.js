@@ -7,8 +7,12 @@
  * Wire contract (the authoritative write-up is specs/inference-nodes.md):
  *
  *   register : POST /api/nodes/register
- *              { publicKey, label?, capabilities, registeredAt, signature }
+ *              { publicKey, label?, capabilities, registeredAt, signature, pq? }
  *              signature = ed25519(`threews-node-register:{publicKey}:{registeredAt}`)
+ *              pq = { publicKey, proof, signature } registers the node's ML-DSA-87
+ *              key (publicKey base64url; proof = node-register pq-cosign over
+ *              `threews-node-register-pq:{publicKey}:{registeredAt}:{kid}`;
+ *              signature = ed25519 over the same string). First key wins.
  *
  *   poll     : GET /api/nodes/jobs?node=<pk>&capability=<c>&ts=<ms>&sig=<s>
  *              sig = ed25519(`threews-node-poll:{pk}:{ts}`)
@@ -17,6 +21,9 @@
  *              success: { node, output, startedAt, finishedAt, receipt }
  *              failure: { node, failed: true, error, startedAt, finishedAt, ts, signature }
  *              receipt.payload = sha256(jobId).sha256(model).sha256(prompt).sha256(output).start.end
+ *              receipt.pq = ML-DSA-87 co-signature over the payload bytes (purpose
+ *              node-result, issuer = the node's public key); REQUIRED once the node
+ *              has registered a pq key, ignored for nodes that never did
  *
  * Storage: Redis when UPSTASH is configured (production), with a lazy
  * Postgres table as the durable record of registered nodes so a Redis flush
@@ -28,6 +35,14 @@
 import { createRequire } from 'node:module';
 import { getRedis } from './redis.js';
 import { sql } from './db.js';
+import {
+	PQ_COSIGN_ALG,
+	PQ_PUBLIC_KEY_BYTES,
+	fromBase64url,
+	pqKeyId,
+	toBase64url,
+	verifyPqCosign,
+} from '../../src/shared/pq-cosign.js';
 
 const require = createRequire(import.meta.url);
 const nacl = require('tweetnacl');
@@ -117,6 +132,84 @@ function parseRecord(raw) {
 	}
 }
 
+// ── ML-DSA-87 co-signatures (three.ws/pq-cosign/v1) ──────────────────────────
+
+const utf8 = new TextEncoder();
+
+/** The statement a node's registration proof and its ed25519 vouch both sign. */
+export function nodePqRegistrationStatement(publicKey, registeredAt, kid) {
+	return `threews-node-register-pq:${publicKey}:${registeredAt}:${kid}`;
+}
+
+/** A one-entry key list for a node's own ML-DSA-87 key (never the platform's list). */
+function nodePqKeys({ kid, publicKey }) {
+	return [{ kid, alg: PQ_COSIGN_ALG, publicKey, status: 'active' }];
+}
+
+/**
+ * Check the `pq` object of a registration request. The operator must prove it
+ * holds the ML-DSA-87 key (a node-register co-signature issued by the node's
+ * public key) and the node's ed25519 key must vouch for that exact key, so a
+ * captured registration cannot be replayed with another key swapped in.
+ *
+ * @returns {{ ok: true, kid: string, publicKey: string } | { ok: false, status: 400|401, code: string, message: string }}
+ */
+export function verifyNodePqRegistration({ publicKey, registeredAt, pq }) {
+	const bad = (message) => ({ ok: false, status: 400, code: 'invalid_pq_registration', message });
+	if (!pq || typeof pq !== 'object' || typeof pq.publicKey !== 'string' || typeof pq.signature !== 'string' ||
+		!pq.proof || typeof pq.proof !== 'object') {
+		return bad('pq must be { publicKey, proof, signature }');
+	}
+	let keyBytes;
+	let kid;
+	try {
+		keyBytes = fromBase64url(pq.publicKey);
+		if (keyBytes.length !== PQ_PUBLIC_KEY_BYTES) return bad('pq.publicKey must be a 2592-byte ML-DSA-87 public key');
+		kid = pqKeyId(keyBytes);
+	} catch {
+		return bad('pq.publicKey must be a base64url ML-DSA-87 public key');
+	}
+	const statement = nodePqRegistrationStatement(publicKey, registeredAt, kid);
+	const proof = verifyPqCosign(pq.proof, {
+		purpose: 'node-register',
+		issuer: publicKey,
+		message: utf8.encode(statement),
+		keys: nodePqKeys({ kid, publicKey: keyBytes }),
+	});
+	if (!proof.ok) return bad(`pq.proof does not verify (${proof.reason})`);
+	if (!verifyNodeSignature(publicKey, statement, pq.signature)) {
+		return { ok: false, status: 401, code: 'bad_signature', message: 'the node key did not vouch for pq.publicKey' };
+	}
+	return { ok: true, kid, publicKey: toBase64url(keyBytes) };
+}
+
+/**
+ * Apply the co-signature policy to a result receipt, given the node record.
+ *
+ *   node has a registered key : the receipt MUST carry a co-signature that
+ *                               verifies under THAT key only (so a node that
+ *                               registered one cannot be downgraded to ed25519
+ *                               alone, and no platform or retired key counts)
+ *   node has none             : any co-signature is unverifiable and ignored,
+ *                               the receipt verifies exactly as it always did
+ *
+ * @returns {{ ok: boolean, state: 'verified'|'unregistered'|'none'|'failed', reason: string }}
+ */
+export function evaluateNodeResultPq(receipt, node) {
+	if (!node?.pq_kid || !node?.pq_public_key) {
+		return receipt?.pq ? { ok: true, state: 'unregistered', reason: 'pq_unregistered' } : { ok: true, state: 'none', reason: 'pq_absent' };
+	}
+	if (!receipt?.pq) return { ok: false, state: 'failed', reason: 'pq_required' };
+	if (typeof receipt.payload !== 'string') return { ok: false, state: 'failed', reason: 'pq_malformed' };
+	const r = verifyPqCosign(receipt.pq, {
+		purpose: 'node-result',
+		issuer: receipt.publicKey,
+		message: utf8.encode(receipt.payload),
+		keys: nodePqKeys({ kid: node.pq_kid, publicKey: node.pq_public_key }),
+	});
+	return { ok: r.ok, state: r.ok ? 'verified' : 'failed', reason: r.reason };
+}
+
 // ── Durable node registry (Postgres) ─────────────────────────────────────────
 
 let _ensured = null;
@@ -133,6 +226,10 @@ async function ensureNodeTable() {
 				jobs_completed integer not null default 0,
 				jobs_failed integer not null default 0
 			)`;
+		// The node's ML-DSA-87 key (kid and base64url public key). Added in place so
+		// tables created before the key existed gain it with no migration step.
+		await sql`alter table inference_nodes add column if not exists pq_kid text`;
+		await sql`alter table inference_nodes add column if not exists pq_public_key text`;
 	})();
 	return _ensured;
 }
@@ -141,26 +238,43 @@ async function ensureNodeTable() {
  * Register (idempotent upsert on public key) a node. Returns the stored row.
  * Falls back to Redis-only when the database is not reachable so a dev node
  * can still register against a bare local stack.
+ *
+ * `pq` ({ kid, publicKey }, already verified by verifyNodePqRegistration) pins
+ * the node's ML-DSA-87 key on first use. A later registration never replaces
+ * it: the row comes back holding whichever key was stored first, and the caller
+ * compares that with the key it sent.
  */
-export async function registerNode({ publicKey, label, capabilities }) {
+export async function registerNode({ publicKey, label, capabilities, pq }) {
 	nodePubkeyToBytes(publicKey); // throws early on a malformed key
 	const caps = Array.isArray(capabilities) ? capabilities.slice(0, 16) : [];
+	const pqKid = pq?.kid || null;
+	const pqPublicKey = pq?.publicKey || null;
 	try {
 		await ensureNodeTable();
 		const rows = await sql`
-			insert into inference_nodes (public_key, label, capabilities)
-			values (${publicKey}, ${label || null}, ${JSON.stringify(caps)})
+			insert into inference_nodes (public_key, label, capabilities, pq_kid, pq_public_key)
+			values (${publicKey}, ${label || null}, ${JSON.stringify(caps)}, ${pqKid}, ${pqPublicKey})
 			on conflict (public_key) do update
 				set label = coalesce(excluded.label, inference_nodes.label),
 					capabilities = excluded.capabilities,
+					pq_kid = coalesce(inference_nodes.pq_kid, excluded.pq_kid),
+					pq_public_key = coalesce(inference_nodes.pq_public_key, excluded.pq_public_key),
 					last_seen_at = now()
-			returning public_key, label, capabilities, registered_at`;
+			returning public_key, label, capabilities, registered_at, pq_kid, pq_public_key`;
 		return rows[0];
 	} catch (err) {
 		// DB down: keep the node in Redis so local dev without Postgres works.
 		const r = getRedis();
 		if (!r) throw err;
-		const node = { public_key: publicKey, label: label || null, capabilities: caps, registered_at: new Date().toISOString() };
+		const prev = parseRecord(await r.get(`${NODE_PREFIX}${publicKey}`));
+		const node = {
+			public_key: publicKey,
+			label: label || null,
+			capabilities: caps,
+			registered_at: new Date().toISOString(),
+			pq_kid: prev?.pq_kid || pqKid,
+			pq_public_key: prev?.pq_public_key || pqPublicKey,
+		};
 		await r.set(`${NODE_PREFIX}${publicKey}`, JSON.stringify(node), { ex: NODE_TTL_S });
 		return node;
 	}
@@ -170,7 +284,7 @@ export async function registerNode({ publicKey, label, capabilities }) {
 export async function getNode(publicKey) {
 	try {
 		await ensureNodeTable();
-		const rows = await sql`select public_key, label, capabilities, registered_at from inference_nodes where public_key = ${publicKey}`;
+		const rows = await sql`select public_key, label, capabilities, registered_at, pq_kid, pq_public_key from inference_nodes where public_key = ${publicKey}`;
 		if (rows[0]) return rows[0];
 	} catch { /* fall through to Redis */ }
 	const r = getRedis();
@@ -375,13 +489,14 @@ export async function verifyFinishedJob(job) {
 	if (!job || job.status !== 'done' || !job.receipt) return false;
 	const prompt = typeof job.input === 'string' ? job.input : job.input?.text ?? '';
 	const model = job.output?.model || job.model;
-	return (
+	const classical =
 		job.receipt.publicKey === job.claimedBy &&
 		(await verifyResultReceipt(
 			{ jobId: job.id, model, prompt, output: job.output, startedAt: job.startedAt, finishedAt: job.finishedAt },
 			job.receipt,
-		))
-	);
+		));
+	if (!classical) return false;
+	return evaluateNodeResultPq(job.receipt, await getNode(job.claimedBy)).ok;
 }
 
 // ── Earnings ledger ──────────────────────────────────────────────────────────
@@ -449,7 +564,7 @@ export async function getNodeEarnings(publicKey) {
 export async function listNodes() {
 	await ensureNodeTable();
 	const rows = await sql`
-		select n.public_key, n.label, n.capabilities, n.registered_at, n.last_seen_at, n.jobs_completed, n.jobs_failed
+		select n.public_key, n.label, n.capabilities, n.registered_at, n.last_seen_at, n.jobs_completed, n.jobs_failed, n.pq_kid
 		from inference_nodes n order by n.last_seen_at desc limit 200`;
 	let earned = [];
 	try {
@@ -475,6 +590,7 @@ export async function listNodes() {
 				jobsCompleted: n.jobs_completed,
 				jobsFailed: n.jobs_failed,
 				verifiedEarnings: verified.get(n.public_key) || 0,
+				pqKid: n.pq_kid || null,
 				ageMs: now - Date.parse(n.registered_at),
 			};
 		}),

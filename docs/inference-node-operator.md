@@ -152,6 +152,7 @@ config-file keys lives in
 | `JOB_TIMEOUT_MS` | `120000` | Per-job wall-clock ceiling. |
 | `IDENTITY_PATH` | `node-identity.json` | Where the keypair is persisted. |
 | `OPERATOR_SECRET_KEY` | none | 64-byte ed25519 secret, base58 or base64. Overrides the file. |
+| `OPERATOR_PQ_SEED` | none | 32-byte ML-DSA-87 seed, base64url. Overrides the `node-identity.pq.json` file beside the identity. |
 | `NODE_LABEL` | none | Human-readable node name. |
 
 ## The wire contract
@@ -164,15 +165,16 @@ threat model: [specs/inference-nodes.md](../specs/inference-nodes.md).
 
 ```
 POST {platform}/api/nodes/register
-  body: { publicKey, label?, capabilities: [{capability, model}], registeredAt, signature }
+  body: { publicKey, label?, capabilities: [{capability, model}], registeredAt, signature, pq? }
   signature over `threews-node-register:{publicKey}:{registeredAt}`
+  pq = { publicKey, proof, signature }: your ML-DSA-87 key, pinned on first use
 
 GET  {platform}/api/nodes/jobs?node={pk}&capability={cap}&ts={ms}&sig={sig}
   sig over `threews-node-poll:{pk}:{ts}`
   -> { job: null } | { job: { id, capability, model, input, deadlineAt } }
 
 POST {platform}/api/nodes/jobs/{jobId}/result
-  success: { node, output, startedAt, finishedAt, receipt }
+  success: { node, output, startedAt, finishedAt, receipt }   (receipt.pq: ML-DSA-87 co-signature)
   failure: { node, failed: true, error, startedAt, finishedAt, ts, signature }
   -> { ok: true, verified: true }
 ```
@@ -189,6 +191,15 @@ the submission plus the prompt and model in its own job record, and rejects
 anything that does not match. `verified: true` therefore means the result is
 cryptographically bound to your node, which is exactly what settlement will
 check before paying you.
+
+Every receipt also carries an ML-DSA-87 co-signature (`receipt.pq`) over the same
+payload bytes, made with a post-quantum key the client generates on first run
+and stores next to the identity as `node-identity.pq.json` (mode `0600`). The
+platform pins that key when the node first registers it, and from then on
+rejects any receipt from the node that lacks a co-signature under it. Back the
+file up with your identity: there is no key rotation yet, and a node that loses
+it has to start a new identity. Operators on an older client are unaffected
+until they upgrade.
 
 ## Prove it locally
 

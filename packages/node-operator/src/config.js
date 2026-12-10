@@ -57,6 +57,8 @@ export function loadConfig({ env = process.env, cwd = process.cwd() } = {}) {
 		jobTimeoutMs: int(pick('JOB_TIMEOUT_MS', 'jobTimeoutMs', DEFAULTS.jobTimeoutMs), 'JOB_TIMEOUT_MS', 10_000),
 		identityPath: pick('IDENTITY_PATH', 'identityPath', DEFAULTS.identityPath),
 		secretKey: env.OPERATOR_SECRET_KEY || file.secretKey || null,
+		// 32-byte ML-DSA-87 seed, base64url. Null: generated and persisted beside the identity file.
+		pqSeed: env.OPERATOR_PQ_SEED || file.pqSeed || null,
 		label: pick('NODE_LABEL', 'label', null),
 		device: String(pick('DEVICE', 'device', DEFAULTS.device)).toLowerCase(),
 		// Left null on purpose: the runtime picks the precision that matches the

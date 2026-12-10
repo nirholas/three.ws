@@ -27,6 +27,7 @@ async function main() {
 		: join(process.cwd(), cfg.identityPath);
 	const { identity, source } = resolveIdentity({
 		envSecret: cfg.secretKey,
+		envPqSeed: cfg.pqSeed,
 		identityPath,
 	});
 
@@ -36,6 +37,7 @@ async function main() {
 	}
 
 	console.log(`[node] identity ${identity.publicKey} (${source === 'generated' ? `generated, saved to ${identityPath}` : `from ${source}`})`);
+	console.log(`[node] post-quantum key ${identity.pq.kid} (ML-DSA-87, co-signs every receipt)`);
 	console.log(`[node] platform ${cfg.platformUrl} · capability ${cfg.capability} · model ${cfg.model} · device ${cfg.device}`);
 
 	if (args.has('--self-test')) {

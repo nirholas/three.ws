@@ -10,11 +10,15 @@
  * base58 or base64 encoding of the 64-byte ed25519 secret key, or is
  * generated on first run and written to node-identity.json next to the
  * working directory so restarts keep the same identity.
+ *
+ * Beside that key sits an ML-DSA-87 key used to co-sign receipts (see
+ * ./pq-identity.js); resolveIdentity attaches it as `identity.pq`.
  */
 
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolvePqIdentity } from './pq-identity.js';
 
 const require = createRequire(import.meta.url);
 const nacl = require('tweetnacl');
@@ -149,8 +153,19 @@ export function parseSecretKey(text) {
  * set, otherwise the persisted identity file, otherwise generate and persist
  * a fresh one. Returns { identity, source } where source is 'env' | 'file' |
  * 'generated'.
+ *
+ * The identity also carries the node's ML-DSA-87 key as `identity.pq` (see
+ * ./pq-identity.js): OPERATOR_PQ_SEED if set, otherwise a seed persisted
+ * beside the identity file, generated on first run. An operator upgrading from
+ * a release without it keeps the same ed25519 identity and gains the key.
  */
-export function resolveIdentity({ envSecret, identityPath }) {
+export function resolveIdentity({ envSecret, envPqSeed, identityPath }) {
+	const { identity, source } = resolveClassicalIdentity({ envSecret, identityPath });
+	identity.pq = resolvePqIdentity({ nodePublicKey: identity.publicKey, identityPath, envSeed: envPqSeed }).pq;
+	return { identity, source };
+}
+
+function resolveClassicalIdentity({ envSecret, identityPath }) {
 	if (envSecret) {
 		return { identity: createIdentity(parseSecretKey(envSecret)), source: 'env' };
 	}

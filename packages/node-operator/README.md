@@ -108,14 +108,46 @@ either base58 or base64. The env var always wins over the file.
 Back up `node-identity.json`. Losing it means losing the node's identity on the
 network.
 
+### Post-quantum key
+
+ed25519 falls to a quantum computer, so the client also holds an ML-DSA-87
+(FIPS 204) key and co-signs with it. On first run it generates one and writes
+the 32-byte seed to `node-identity.pq.json` (mode `0600`), a sibling of the
+identity file, keyed to the node's ed25519 public key. Set `OPERATOR_PQ_SEED`
+(base64url, 32 bytes) to supply your own instead; the env var wins over the
+file. A malformed seed or a corrupt file stops the client at boot rather than
+minting a different key, because the platform pins the first one.
+
+- **Registration** sends the ML-DSA-87 public key with a proof that you hold it
+  (a `node-register` co-signature) and an ed25519 signature vouching for it.
+- **Every receipt** gets a detached `pq` co-signature (`node-result`) over the
+  same `payload` bytes the ed25519 signature covers.
+- **The platform pins the first key** a node registers (trust on first use). A
+  different key later is `409 pq_key_mismatch`. There is no rotation yet, so
+  back up `node-identity.pq.json` with the identity file; a node that loses it
+  must start a new ed25519 identity.
+- **Once a key is pinned the platform requires it.** A receipt from that node
+  without a valid co-signature is rejected (`401 bad_receipt`), so a node
+  cannot be downgraded to ed25519 alone.
+
+**Upgrading** an existing node needs nothing but the new client: it keeps its
+ed25519 identity, creates the key on first start, and registers it. Until it
+registers, the platform treats the node exactly as before; an older client on
+an already-pinned node is rejected, so upgrade before re-using an old image.
+Keep `node-identity.pq.json` on the same volume as the identity file (the
+Docker examples below mount the whole `/app/identity` directory, which covers
+it).
+
 ```js
 import { resolveIdentity, defaultIdentityPath } from './src/identity.js';
 
 const { identity, source } = resolveIdentity({
   envSecret: process.env.OPERATOR_SECRET_KEY,
+  envPqSeed: process.env.OPERATOR_PQ_SEED,
   identityPath: defaultIdentityPath(),
 });
 console.log(identity.publicKey, source); // '7Xf3...q9Zk' 'file'
+console.log(identity.pq.kid);            // 'mldsa87:...' (the ML-DSA-87 key id)
 ```
 
 ## Configuration
@@ -134,6 +166,7 @@ fails at boot with a readable message rather than mid-job.
 | `JOB_TIMEOUT_MS` | `jobTimeoutMs` | `120000` | Per-job wall clock ceiling. Minimum 10000. |
 | `IDENTITY_PATH` | `identityPath` | `node-identity.json` | Where the keypair is persisted. Relative paths resolve against the working directory. |
 | `OPERATOR_SECRET_KEY` | `secretKey` | none | 64-byte ed25519 secret key, base58 or base64. Overrides the identity file. |
+| `OPERATOR_PQ_SEED` | `pqSeed` | none | 32-byte ML-DSA-87 seed, base64url. Overrides `node-identity.pq.json`. See [Post-quantum key](#post-quantum-key). |
 | `NODE_LABEL` | `label` | none | Human-readable name shown alongside the node. |
 | `DEVICE` | `device` | `auto` | Execution device: `auto`, `cpu`, `cuda`, `webgpu`, `dml`, `coreml`. See [Hardware](#hardware). |
 | `DTYPE` | `dtype` | per device | Weight precision override: `q8`, `fp16`, `fp32`, `q4`. Defaults to `q8` on CPU and `fp32` on GPU. |
@@ -311,15 +344,24 @@ sha256hex(jobId).sha256hex(model).sha256hex(prompt).sha256hex(output).startedAt.
 Sign a result, then verify it offline with nothing but the public key:
 
 ```js
-import { signResult, verifyResult, verifyReceipt } from './src/signing.js';
+import { signResult, verifyResult, verifyReceipt, verifyReceiptPq } from './src/signing.js';
 
 const facts = { jobId: 'job-1', model: 'Xenova/all-MiniLM-L6-v2', prompt: 'hello', output, startedAt, finishedAt };
 const receipt = await signResult(identity, facts);
-// receipt -> { algorithm: 'ed25519', publicKey, payload, signature }
+// receipt -> { algorithm: 'ed25519', publicKey, payload, signature, pq }
 
 await verifyResult(facts, receipt);          // true: recomputes the payload, then checks the signature
 verifyReceipt(receipt, identity.publicKey);  // true: signature only, no recomputation
+verifyReceiptPq(receipt, identity.pq.publicKey); // true: the ML-DSA-87 co-signature, under the node's own key
 ```
+
+`pq` is `{ v: 1, alg: 'ML-DSA-87', kid, sig }`: a `three.ws/pq-cosign/v1`
+co-signature (purpose `node-result`, issuer the node's base58 key) over the
+UTF-8 bytes of `payload`. The construction lives in
+[src/pq-cosign.js](src/pq-cosign.js), a byte-identical copy of
+`src/shared/pq-cosign.js` at the repo root (a test pins the two together).
+Identities without a `pq` key produce the receipt shape earlier releases did,
+with no `pq` field.
 
 `verifyResult` is the check the platform runs before crediting a job:
 recompute the payload from the claimed inputs and reject any receipt whose
@@ -368,7 +410,11 @@ verified        : true (recomputed payload + ed25519 against node key)
 E2E PASS
 ```
 
-The coordinator side of the same contract is covered by
+The ML-DSA-87 key, its persistence and the registration proof are covered by
+[tests/pq.test.js](tests/pq.test.js); the platform side (pinning, the downgrade
+defence, forged and wrong-purpose co-signatures) by
+[tests/node-operator-pq.test.js](../../tests/node-operator-pq.test.js) at the
+repo root. The coordinator side of the same contract is covered by
 [tests/inference-nodes-coordinator.test.js](../../tests/inference-nodes-coordinator.test.js)
 at the repo root, which runs the real Upstash client against the same shim.
 

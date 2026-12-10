@@ -10,14 +10,20 @@
 // settlement will check before paying out. A valid job closed by the wrong
 // key returns verified:false and the result is discarded.
 //
+// A node that registered an ML-DSA-87 key must also send receipt.pq, a
+// co-signature over receipt.payload (purpose node-result, issuer = the node
+// key), verified under that registered key only. A missing or bad one is the
+// same 401 bad_receipt. Nodes with no registered key are unaffected.
+//
 // 200: { ok: true, verified: true }        result accepted and verified
+//      (+ pq: 'verified' | 'unregistered' when a co-signature was present)
 // 200: { ok: true, verified: false }       failure report accepted (unsigned)
 // 400: malformed  ·  401: bad receipt  ·  403: not the claiming node
 // 404: unknown job  ·  409: job already closed
 
 import { cors, error, json, method, readJson, wrap, rateLimited } from '../../../_lib/http.js';
 import { limits, clientIp } from '../../../_lib/rate-limit.js';
-import { completeJob, failJob, getJob, verifyResultReceipt, verifyNodeSignature } from '../../../_lib/inference-nodes.js';
+import { completeJob, evaluateNodeResultPq, failJob, getJob, getNode, verifyResultReceipt, verifyNodeSignature } from '../../../_lib/inference-nodes.js';
 
 const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 
@@ -75,8 +81,12 @@ export default wrap(async (req, res) => {
 	if (!verified) {
 		return error(res, 401, 'bad_receipt', 'result receipt does not verify against the claiming node');
 	}
+	const pq = evaluateNodeResultPq(receipt, await getNode(job.claimedBy));
+	if (!pq.ok) {
+		return error(res, 401, 'bad_receipt', `the ML-DSA-87 co-signature on this receipt is not acceptable (${pq.reason})`);
+	}
 
 	const r = await completeJob(jobId, { publicKey: node, output, receipt, startedAt, finishedAt });
 	if (!r.ok) return error(res, r.status, r.error, r.error);
-	return json(res, 200, { ok: true, verified: true });
+	return json(res, 200, { ok: true, verified: true, ...(pq.state === 'verified' || pq.state === 'unregistered' ? { pq: pq.state } : {}) });
 });

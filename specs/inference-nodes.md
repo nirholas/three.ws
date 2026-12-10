@@ -61,6 +61,7 @@ string, transported base64.
 | poll | `threews-node-poll:{publicKey}:{ts}` |
 | failure report | `threews-node-fail:{publicKey}:{jobId}:{ts}` |
 | result receipt | the receipt payload below |
+| register, ML-DSA-87 key | `threews-node-register-pq:{publicKey}:{registeredAt}:{kid}` |
 
 The prefixes are distinct on purpose: a signature harvested from one call is
 structurally invalid for any other. Timestamps are integer milliseconds since
@@ -89,7 +90,35 @@ Content-Type: application/json
 ```
 
 Errors: `400 invalid_public_key`, `400 invalid_capabilities`,
-`400 stale_registration`, `401 bad_signature`, `429` rate limited.
+`400 stale_registration`, `401 bad_signature`, `409 pq_key_mismatch`,
+`429` rate limited.
+
+### Optional post-quantum key
+
+A node may also register an ML-DSA-87 (FIPS 204) key, so its receipts survive
+the day ed25519 does not. Add to the body:
+
+```json
+"pq": {
+  "publicKey": "<base64url ML-DSA-87 public key, 2592 bytes>",
+  "proof": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:<32 hex>", "sig": "<base64url>" },
+  "signature": "<base64 ed25519 over threews-node-register-pq:{publicKey}:{registeredAt}:{kid}>"
+}
+```
+
+`proof` is a `three.ws/pq-cosign/v1` co-signature (purpose `node-register`,
+issuer the node's base58 key) over that same statement, which proves the
+operator holds the private half. `signature` makes the node's ed25519 key vouch
+for exactly this ML-DSA key, so a captured registration cannot be replayed with
+another key swapped in. `kid` is `mldsa87:` plus the first 32 hex characters of
+the SHA-256 of the public key. A bad proof is `400 invalid_pq_registration`.
+The response gains `node.pq.kid`.
+
+The first key a node registers is pinned (trust on first use). Presenting a
+different one later is `409 pq_key_mismatch`, and re-registering without one
+keeps the pinned key. There is no rotation yet: a node that loses its ML-DSA
+seed needs a new ed25519 identity. A node that registers no key works exactly
+as before.
 
 Registration is idempotent and re-registering refreshes `last_seen_at` and
 replaces the capability list, so a node that changes hardware or models just
@@ -130,7 +159,8 @@ POST /api/nodes/jobs/{jobId}/result
     "algorithm": "ed25519",
     "publicKey": "<base58 pubkey>",
     "payload": "<canonical payload string, below>",
-    "signature": "<base64>"
+    "signature": "<base64>",
+    "pq": { "v": 1, "alg": "ML-DSA-87", "kid": "mldsa87:<32 hex>", "sig": "<base64url>" }
   }
 }
 ```
@@ -138,6 +168,18 @@ POST /api/nodes/jobs/{jobId}/result
 ```json
 200 { "ok": true, "verified": true }
 ```
+
+`receipt.pq` is optional, with one rule: once a node has registered an
+ML-DSA-87 key it is **required**. It is a `three.ws/pq-cosign/v1` co-signature
+(purpose `node-result`, issuer the node's base58 key) over the UTF-8 bytes of
+`receipt.payload`, and it must verify under the key that node registered. No
+other key counts, including the platform's own published keys and retired
+ones. A missing or failing co-signature is `401 bad_receipt`, so a node that
+registered a key cannot be downgraded to ed25519 alone. For a node with no
+registered key a `pq` field cannot be checked and is ignored, and the response
+reports `"pq": "unregistered"`. When it verified, the response carries
+`"pq": "verified"`. The co-signature is stored with the receipt and returned to
+the buyer by `/api/x402/node-inference`.
 
 Errors: `400 missing_fields`, `401 bad_receipt`, `403 not_job_owner`,
 `404 job_not_found`, `409 job_not_running`.
@@ -238,6 +280,8 @@ not, which is the intent.
 | Overwrite a completed job | `409 job_not_running`. |
 | Sign one output and submit another | The coordinator recomputes the payload from the submission and its own record. |
 | Claim a longer runtime than the work took | Out of scope for v1: `startedAt` / `finishedAt` are node-reported and only bind the receipt. Settlement prices work by job, not by reported wall clock. |
+| Strip the ML-DSA-87 co-signature from a node's receipt, or swap in another key | Once a node has registered a key every receipt must carry a co-signature under exactly that key (`401 bad_receipt`). |
+| Replace a node's registered ML-DSA-87 key | `409 pq_key_mismatch`: the first key is pinned. Registering a key needs the node's ed25519 signature over that exact key as well as a proof of possession. |
 | A malicious coordinator forging node results | Impossible: the coordinator never holds a node secret key. It can refuse work, not fabricate it. |
 
 ## Buyer path and earnings

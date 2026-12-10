@@ -6,9 +6,13 @@
  *
  *   POST {platformUrl}/api/nodes/register
  *     body: { publicKey, label?, capabilities: [{capability, model}],
- *             registeredAt, signature }
+ *             registeredAt, signature, pq? }
  *     where signature = ed25519 over `threews-node-register:{publicKey}:{registeredAt}`
- *     -> 200 { ok: true, node: { id, publicKey } }
+ *     and pq = { publicKey, proof, signature } registers the node's ML-DSA-87
+ *     key (see ./pq-identity.js): the base64url public key, a node-register
+ *     co-signature proving the operator holds it, and an ed25519 signature
+ *     over `threews-node-register-pq:{publicKey}:{registeredAt}:{kid}`
+ *     -> 200 { ok: true, node: { id, publicKey, pq?: { kid } } }
  *
  *   GET {platformUrl}/api/nodes/jobs?node=<publicKey>&capability=<cap>&sig=<sig>&ts=<ms>
  *     where sig = ed25519 over `threews-node-poll:{publicKey}:{ts}`
@@ -17,11 +21,15 @@
  *
  *   POST {platformUrl}/api/nodes/jobs/{jobId}/result
  *     body: { node: publicKey, output, startedAt, finishedAt, receipt }
+ *     where receipt carries a detached `pq` co-signature when the node has an
+ *     ML-DSA-87 key, which the platform then requires and verifies
  *     -> 200 { ok: true, verified: true }
  *
  * Every authenticated call signs a short, domain-separated string so a
  * signature harvested from one call can never be replayed against another.
  */
+
+import { pqRegistration } from './pq-identity.js';
 
 export function createPlatformClient({ platformUrl, identity, fetchImpl = globalThis.fetch }) {
 	if (!platformUrl) throw new Error('platformUrl is required');
@@ -52,13 +60,15 @@ export function createPlatformClient({ platformUrl, identity, fetchImpl = global
 		async register({ label, capabilities }) {
 			const registeredAt = Date.now();
 			const signature = identity.signText(`threews-node-register:${identity.publicKey}:${registeredAt}`);
-			return call('POST', '/api/nodes/register', {
+			const body = {
 				publicKey: identity.publicKey,
 				label: label || null,
 				capabilities,
 				registeredAt,
 				signature,
-			});
+			};
+			if (identity.pq) body.pq = pqRegistration(identity, identity.pq, registeredAt);
+			return call('POST', '/api/nodes/register', body);
 		},
 
 		/**
