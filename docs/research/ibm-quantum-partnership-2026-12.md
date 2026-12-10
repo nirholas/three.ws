@@ -116,10 +116,13 @@ Ranking weighs four things: how well the path fits what we already ship, how che
   - At rest: still to be documented.
 - **Who to pitch.** Put the CBOM and the mapping in front of the IBM Quantum Safe team as an outside proof point for "AI agents need post-quantum identity". That framing fits their pitch that service, application and AI-agent identities need crypto-agility (the HashiCorp Vault line on the [quantum-safe page](https://www.ibm.com/quantum/quantum-safe)).
 - **Why IBM says yes.** IBM's Quantum Safe sales motion needs live examples. An agent platform that signs every receipt with ML-DSA, the algorithm IBM co-authored, is an easy story for IBM to tell.
-- **Tooling gap.** IBM's open scanners covered Java and Python as of the 2024 post, and our stack is JavaScript. Two options:
-  - Build the CBOM from the inventory with a small generator script.
-  - Run CBOMkit on the subset it supports.
+- **Tooling.** IBM's commercial scanner covers our stack, but its open-source one may not.
+  - Quantum Safe Explorer 2.x scans Node.js source (`.js`, `.mjs`, `.cjs`, `.ts`). It runs crypto-agile, FIPS and quantum-safe compliance checks on JavaScript and TypeScript, and emits CycloneDX CBOM JSON.
+  - The open-source sonar-cryptography covered only Java and Python in the 2024 post.
+  - Best path: generate our own CBOM from the inventory with a small script. Then ask IBM, as part of the reference-case pitch, to run Quantum Safe Explorer on the repo so the two can be compared. An IBM-produced CBOM of three.ws is a stronger artifact than one we made ourselves.
   - Contributing JavaScript detection rules upstream to sonar-cryptography would be a real open-source contribution IBM Research would notice.
+- **The agent angle in IBM's own product.** Guardium Cryptography Manager 2.0.1 and later ships a built-in MCP server: streamable HTTP at `/ibm/mcp/mcp`, with 26 tools covering policies, violations, crypto assets and certificates. IBM's own example agent runs on watsonx Granite. IBM is wiring its crypto posture tooling for AI agents. A three.ws agent that connects to a customer's GCM over MCP and reports on their post-quantum posture fits IBM's direction, and we already run a watsonx-backed MCP.
+- **Algorithm alignment.** ML-DSA-87, the parameter set we sign with, is on GCM's quantum-safe allow-list. Its policies name FIPS 203, 204 and 205 and CNSA 2.0. ML-DSA-87 is also supported in z/OS ICSF on Crypto Express8 (APAR OA66395). Our signature choice matches what IBM ships to its largest customers.
 - **Also.** Join the PQCA Technical Advisory Committee calls, which are free and open. Ask whether a startup membership tier exists. Paid membership needs owner approval.
 - **First step.** Write `scripts/generate-cbom.mjs`, which outputs `public/.well-known/cbom.json`, plus a docs page. Then send it to the IBM contacts who engaged on X, and to Partner Plus.
 
@@ -176,7 +179,7 @@ Worth one conversation only once paths 2 and 3 show traction. IBM Ventures backs
 - **Brand use.** Never imply IBM endorsement. "Built on IBM Quantum" or "uses IBM Quantum Safe guidance" is factual. "IBM partner for quantum" is not true until a program admits us.
 - **QPU resale terms.** Unknown until IBM answers. Path 3 ships without resale.
 - **Open Plan capacity.** Ten minutes a month covers demos, not a paid product. A Flex plan is a spend decision for the owner.
-- **Scanner coverage.** IBM's CBOM scanners may not cover JavaScript yet. Our CBOM will be generated from the inventory, and the doc should say so.
+- **CBOM provenance.** Our first CBOM is generated from our own inventory, and the published page must say so. Quantum Safe Explorer covers JavaScript, but it is a licensed IBM product, so an IBM-run scan depends on IBM agreeing to it.
 
 ## The research corpus
 
@@ -193,7 +196,7 @@ node scripts/scrape-ibm-quantum.mjs --refresh      # refetch pages already saved
 | `datasets/ibm-quantum/raw/site/` | 324 ibm.com/quantum, Quantum Safe, Guardium and Think pages as Markdown with source front matter |
 | `datasets/ibm-quantum/corpus/ibm-site.md` | The same pages in one file, for grep and LLM context |
 | `datasets/ibm-quantum/qiskit-documentation/` | Sparse clone of Qiskit/documentation (Apache-2.0): guides, tutorials, learning |
-| `datasets/ibm-quantum/raw/docs-notes/` | Summary notes on the IBM Docs cryptography trees: IBM i 7.4, Quantum Safe Explorer, Guardium, z/OS ICSF |
+| `datasets/ibm-quantum/raw/docs-notes/` | Notes on 114 IBM Docs pages, with `INDEX.md`: IBM i 7.4 cryptography (30), Quantum Safe Explorer (28), Guardium Cryptography Manager (25), Guardium Quantum Safe (17), z/OS ICSF quantum-safe (14). They are model summaries, not verbatim text, so recheck any detail you rely on against the live page |
 | `datasets/ibm-quantum/x/` | Drop the X exports here (JSON, JSONL or CSV) from @IBM, @IBMQuantum, @IBMResearch and @qiskit |
 | `datasets/ibm-quantum/manifest.json` | Status for every URL: saved, blocked or empty |
 
