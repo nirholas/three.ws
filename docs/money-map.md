@@ -44,7 +44,7 @@ that state before a buyer reaches the wallet (see
 
 | Env var | Role | Production state (2026-10-25) |
 | ------- | ---- | ----------------------------- |
-| `THREE_TREASURY_WALLET` | Platform share of every split | **Unset, awaiting the owner's address.** Candidate: `wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU` (the x402 receiver) |
+| `THREE_TREASURY_WALLET` | Platform share of every split | `wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU` (the x402 receiver; owner-confirmed and set on 2026-12-10) |
 | `THREE_QUOTE_SECRET` | HMAC key that seals a quote's amount, split and destinations | **Set.** Secret Manager `three-quote-secret` (48 random bytes, base64url), `three-ws@` has `secretAccessor`, wired as a secret reference since revision `three-ws-api-00466-85g` |
 
 There is no rewards wallet. Holder rewards and $THREE buybacks are closed
