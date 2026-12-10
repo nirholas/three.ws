@@ -239,3 +239,20 @@ test('decision log: every verify and settle leaves a machine-readable entry', as
 	assert.ok(entries.every((e) => e.ok === false && /^[a-z_]+/.test(e.reason)));
 	assert.ok(MemoryPendingStore);
 });
+
+// SIMD-0437 cut the rent-exempt minimum three times, so a fresh 165-byte token
+// account locks 754,475 lamports on mainnet today, not the 2,039,280 the
+// pre-cut constant books. The settle result feeds the sponsor's burn
+// accounting, so it must report what the chain actually charged the fee payer.
+test('settle books the ATA rent the chain charged, not the pre-SIMD-0437 constant', async () => {
+	const conn = chain();
+	const PRE = 1_000_000_000;
+	const RENT = 754_475;
+	conn.getParsedTransaction = async () => ({
+		meta: { fee: 5000, preBalances: [PRE, 0, 0], postBalances: [PRE - 5000 - RENT, RENT, 0] },
+	});
+	const { facilitator, pay } = setup({ conn });
+	const r = await facilitator.settleRingPayment(pay({ createRecipientAta: true }));
+	assert.equal(r.success, true, r.reason);
+	assert.equal(r.feeLamports, 5000 + RENT);
+});

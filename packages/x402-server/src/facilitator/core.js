@@ -516,7 +516,7 @@ export function createFacilitator(options = {}) {
 
 		// The floor is a reserve that must SURVIVE this settle, so the wallet has to
 		// clear it by the cost of the settle itself, not merely sit above it.
-		// estFeeLamports carries the ATA-create rent (~0.00204 SOL) when the recipient
+		// estFeeLamports carries the ATA-create rent ceiling (~0.00204 SOL) when the recipient
 		// has no token account for this mint yet, which is the normal state the first
 		// time a resource is paid in a new token. Comparing the bare balance let such
 		// a settle pass the gate and then die on chain with InsufficientFundsForRent,
@@ -796,9 +796,16 @@ export function createFacilitator(options = {}) {
 				maxSupportedTransactionVersion: 1,
 				commitment: 'confirmed',
 			});
-			if (parsed?.meta?.fee != null) {
-				feeLamports =
-					parsed.meta.fee + (decoded.ataCreatePresent ? ataRentLamports(decoded.tokenProgram) : 0);
+			const meta = parsed?.meta;
+			if (meta?.fee != null) {
+				// The fee payer is account 0, so its balance drop is the exact cost of
+				// the settle: network fee plus any ATA rent at the rate the chain
+				// charged (SIMD-0437 moved that rate below the constant ceiling).
+				const pre = Number(meta.preBalances?.[0]);
+				const post = Number(meta.postBalances?.[0]);
+				feeLamports = Number.isFinite(pre) && Number.isFinite(post) && pre >= post
+					? Math.max(meta.fee, pre - post)
+					: meta.fee + (decoded.ataCreatePresent ? ataRentLamports(decoded.tokenProgram) : 0);
 			}
 		} catch { /* estimate stands */ }
 

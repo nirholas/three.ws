@@ -62,13 +62,14 @@ const CB_SET_UNIT_LIMIT = 2;
 const CB_SET_UNIT_PRICE = 3;
 
 // Rent an idempotent ATA-create locks on the sponsor for a NEW recipient token
-// account (~0.00204 SOL). Reclaimable by closing the ATA. Bounded, one-time.
+// account (at most ~0.00204 SOL). Reclaimable by closing the ATA. Bounded, one-time.
 // A Token-2022 ATA carries the ImmutableOwner extension, so it is 170 bytes
 // rather than 165 and its rent-exempt minimum is higher. Under-estimating it
 // lets a settle clear the fee-floor gate and then die on chain for rent.
-// Both figures are ceilings, priced at the 6960 lamports/byte-year rate. Mainnet
-// charged less than that when last read (2026-09-20: 1,488,440 and 1,513,840),
-// and an over-estimate only makes the floor gate stricter, never unsafe.
+// Both figures are ceilings, priced at the 6960 lamports/byte-year rate. SIMD-0437
+// has cut mainnet rent below that (2026-12-10: 754,475 and 767,350), and an
+// over-estimate only makes the floor gate stricter, never unsafe. Settled fees
+// are booked from the fee payer's real balance change, never from these.
 const ATA_RENT_LAMPORTS = 2_039_280;
 const ATA_RENT_LAMPORTS_TOKEN_2022 = 2_074_080;
 export const ataRentLamports = (tokenProgram) =>
