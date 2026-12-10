@@ -52,7 +52,10 @@ async function main() {
 		const hot = Math.ceil(n * 0.6);
 		const solTotal = hot * solEach;
 		const usdcTotal = hot * usdcEach;
-		const rentSol = n * 0.00203928; // one-time USDC-ATA rent per wallet
+		// One-time USDC-ATA rent per wallet: a 165-byte classic SPL account at the
+		// post-SIMD-0437 rate (0.000754475 SOL; it was 0.00203928 before 2026-12-09).
+		const { rentLamports, TOKEN_ACCOUNT_SPACE } = await import('../api/_lib/solana/rent.js');
+		const rentSol = (n * rentLamports(TOKEN_ACCOUNT_SPACE)) / 1e9;
 		console.log(`\nFunding plan for a ${n}-wallet pool (targets: ${solEach} SOL, $${usdcEach} USDC each):`);
 		console.log(`  • USDC float  → send ~$${usdcTotal.toFixed(2)} USDC to the TREASURY (X402_PAY_TO_SOLANA); it distributes on demand.`);
 		console.log(`  • SOL fees    → send ~${(solTotal + rentSol).toFixed(3)} SOL to the SPONSOR/master fee wallet (X402_FEE_PAYER_SOLANA)`);
