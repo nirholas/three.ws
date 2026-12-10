@@ -22018,7 +22018,7 @@
 	},
 	"prompts": {
 		"loading": "Loading the prompt library…",
-		"meta_desc": "Ready-made prompts to paste into Claude: generate a 3D model or a rigged avatar, embed one on your site, validate a GLB, find or sell a paid API in the agent economy. Most need no account, no key and no setup.",
+		"meta_desc": "Ready-made prompts to paste into Claude: generate a 3D model or a rigged avatar, embed one on your site, validate a GLB, find or sell a paid API in the agent economy. Many need no account, no key and no setup. Making a model takes a free account.",
 		"og_desc": "Copy a prompt. Paste it into your Claude. Get a 3D model, an embed, or a paid endpoint back.",
 		"page_title": "Prompt Library: Claude Prompts You Can Copy and Paste · three.ws",
 		"share_title": "three.ws Prompt Library",

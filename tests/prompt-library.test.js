@@ -109,3 +109,43 @@ describe('published prompt library', () => {
 		}
 	});
 });
+
+// Making a model is sign-in gated: an anonymous POST /api/3d/generate answers
+// 401 sign_in_required, and the studio MCP tools that make, rig or refine a model
+// answer with the same sign-in result. A prompt that tells an agent the lane has
+// no account and no key sends it straight into that refusal.
+describe('prompts on the sign-in gated generation lanes', () => {
+	const NO_ACCOUNT_CLAIM = /\bno account\b|\bno (api )?key\b|authentication set to none/i;
+	const setupsById = new Map(library.setups.map((s) => [s.id, s]));
+	const bodyOf = (entry) => entry.prompt.join('\n');
+	const gated = library.prompts.filter(
+		(entry) => /\/api\/3d\/generate|\/api\/mcp-studio/.test(bodyOf(entry)) || entry.setup === 'mcp-studio',
+	);
+
+	it('covers the prompts it is meant to cover', () => {
+		expect(gated.length).toBeGreaterThanOrEqual(5);
+	});
+
+	it('never tells an agent that making a model needs no account or key', () => {
+		for (const entry of gated) {
+			expect(`${entry.id}: ${bodyOf(entry)}`).not.toMatch(NO_ACCOUNT_CLAIM);
+			expect(`${entry.id}: ${entry.summary}`).not.toMatch(/keyless/i);
+		}
+		const studio = setupsById.get('mcp-studio');
+		expect([studio.blurb, ...studio.how].join('\n')).not.toMatch(NO_ACCOUNT_CLAIM);
+	});
+
+	it('says where the free account or key comes from on every direct generate call', () => {
+		for (const entry of library.prompts) {
+			if (!/POST https:\/\/three\.ws\/api\/3d\/generate/.test(bodyOf(entry))) continue;
+			expect(`${entry.id}: ${bodyOf(entry)}`).toContain('https://three.ws/dashboard/api-keys');
+		}
+	});
+
+	it('connects the studio with a sign-in, not as an anonymous connector', () => {
+		const studio = setupsById.get('mcp-studio');
+		expect(studio.how.join('\n')).toContain('https://three.ws/api/mcp-studio?auth=oauth');
+		const connect = library.prompts.find((p) => p.id === 'connect-free-3d-studio');
+		expect(bodyOf(connect)).toContain('https://three.ws/api/mcp-studio?auth=oauth');
+	});
+});

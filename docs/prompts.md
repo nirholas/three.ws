@@ -21,7 +21,7 @@ once and keep.
 | Setup | What it means | How |
 |---|---|---|
 | **No setup** | The prompt tells your assistant which public endpoint to call. It works anywhere Claude can make an HTTP request or run a command. | Nothing to do. |
-| **Free MCP server** | The three.ws 3D Studio as native tools: generate, rig, refine, look at a model, give it a persona. No account, no key, no payment. | `claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio`, or add that URL as a custom connector in the Claude apps with authentication set to None. See [MCP Studio](./mcp-studio.md). |
+| **Free MCP server** | The three.ws 3D Studio as native tools: generate, rig, refine, look at a model, give it a persona. No payment. The tools that make, rig or refine a model need a free three.ws account. | `claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth"` then `/mcp` to sign in, or add that URL as a custom connector in the Claude apps and sign in when asked. See [MCP Studio](./mcp-studio.md). |
 | **Skills pack** | The [Agent Skills](./agent-skills.md) pack, so your assistant already knows the platform's endpoints and rules and your prompts can be one sentence long. | Install the `three-ws-core` plugin, or copy a folder from `.agents/skills/` into your project's `.claude/skills/`. |
 | **Agent wallet** | A funded agent wallet, for the prompts that buy or sell calls in the x402 economy. | Start at [three.ws/start](https://three.ws/start). |
 
@@ -111,5 +111,5 @@ spend money, make it stop for a confirmation.
 - [Agent Skills](./agent-skills.md): the same capabilities as skills your
   assistant loads automatically, rather than prompts you paste.
 - [MCP Studio](./mcp-studio.md): the free 3D MCP server most of these prompts use.
-- [3D API](./3d-api.md): the keyless HTTP endpoints behind the no-setup prompts.
+- [3D API](./3d-api.md): the HTTP endpoints behind the no-setup prompts. Reading is open; making a model needs a free API key.
 - [Embedding](./embedding.md): what the web-component prompts are driving.

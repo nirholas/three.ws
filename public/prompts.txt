@@ -18,11 +18,11 @@ Setup: No setup. Nothing to install. Works in any Claude that can make an HTTP r
 --- prompt ---
 Connect the free three.ws 3D Studio to this session so you can make 3D models for me.
 
-It is a remote MCP server with no account, no API key and no payment:
+It is a remote MCP server that costs nothing. Making a model needs a free three.ws account, so connect it with the sign-in form of the URL:
 
-  claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
+  claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth"
 
-If this environment has no Claude Code CLI, tell me where to paste the URL instead: the Claude apps take it as a custom connector with authentication set to None.
+Then tell me to run /mcp and sign in. If this environment has no Claude Code CLI, tell me where to paste the URL instead: the Claude apps take https://three.ws/api/mcp-studio?auth=oauth as a custom connector and ask me to sign in. If a tool answers sign_in_required, stop and hand me its sign-in link instead of retrying.
 
 Once it is connected, list the tools it exposes with one line each, then prove the path end to end by generating "a small brass desk lamp" and handing me the GLB URL and the viewer link.
 --- end prompt ---
@@ -54,15 +54,15 @@ More: Agent Skills docs https://three.ws/docs/agent-skills
 Models, rigged avatars, refinements, and the checks that keep you from shipping a broken mesh.
 
 ### Turn a sentence into a 3D model
-The free, keyless text to GLB lane, with the polling your agent usually gets wrong.
+The free text to GLB lane, with the sign-in and the polling your agent usually gets wrong.
 Setup: No setup. Nothing to install. Works in any Claude that can make an HTTP request or run a command.
 
 --- prompt ---
-Make me a 3D model of <a weathered brass diving helmet>. Use the free three.ws API: no key, no account.
+Make me a 3D model of <a weathered brass diving helmet>. Use the free three.ws API. It costs nothing, but it needs a free three.ws account: ask me for an API key from https://three.ws/dashboard/api-keys if you do not have one, and send it as Authorization: Bearer <key>.
 
   POST https://three.ws/api/3d/generate   {"prompt": "<one subject, specific about material and style>"}
 
-If the response comes back pending it hands you a job id: poll GET https://three.ws/api/3d/generate?job=<id> until it is done. Generation takes a minute or two, so keep polling instead of declaring failure on the first pending response.
+A 401 sign_in_required means the key is missing or wrong: stop and tell me, do not retry. If the response comes back pending it hands you a job id: poll GET https://three.ws/api/3d/generate?job=<id> until it is done (polling is open to everyone). Generation takes a minute or two, so keep polling instead of declaring failure on the first pending response.
 
 Give me the glbUrl exactly as returned (do not rebuild the URL yourself), the viewer link, the AR link and the file size. One subject per generation: if what I asked for is really a scene, split it into separate models and tell me you did.
 --- end prompt ---
@@ -72,9 +72,10 @@ More: 3D API reference https://three.ws/docs/3d-api | Forge in the browser https
 
 ### Generate a rigged avatar from a description
 Mesh plus humanoid skeleton in one call, then looked at before it is handed to you.
-Setup: Free MCP server. Connect the free three.ws 3D Studio once. No account, no API key, no payment.
-  Claude Code: claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
-  Claude apps: add https://three.ws/api/mcp-studio as a custom connector with authentication set to None.
+Setup: Free MCP server. Connect the free three.ws 3D Studio once. It costs nothing: you sign in with a free three.ws account the first time a tool makes a model.
+  Claude Code: claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth", then run /mcp and sign in to your free three.ws account.
+  Claude apps: add https://three.ws/api/mcp-studio?auth=oauth as a custom connector and sign in to your free three.ws account when asked.
+  No browser for the sign-in: create a key at https://three.ws/dashboard/api-keys and send it as the header Authorization: Bearer <key>.
 
 --- prompt ---
 Generate a rigged, animation-ready 3D avatar from this description: <a tall elf ranger in a weathered green cloak>.
@@ -91,9 +92,10 @@ More: Animation Studio https://three.ws/pose | Avatar Studio https://three.ws/av
 
 ### Turn a photo into a 3D avatar
 A reference image becomes a rigged humanoid, with an honest verdict on the likeness.
-Setup: Free MCP server. Connect the free three.ws 3D Studio once. No account, no API key, no payment.
-  Claude Code: claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
-  Claude apps: add https://three.ws/api/mcp-studio as a custom connector with authentication set to None.
+Setup: Free MCP server. Connect the free three.ws 3D Studio once. It costs nothing: you sign in with a free three.ws account the first time a tool makes a model.
+  Claude Code: claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth", then run /mcp and sign in to your free three.ws account.
+  Claude apps: add https://three.ws/api/mcp-studio?auth=oauth as a custom connector and sign in to your free three.ws account when asked.
+  No browser for the sign-in: create a key at https://three.ws/dashboard/api-keys and send it as the header Authorization: Bearer <key>.
 
 --- prompt ---
 Turn this reference image into a 3D avatar: <https://example.com/photo.jpg>
@@ -108,9 +110,10 @@ More: Selfie to avatar https://three.ws/create/selfie | Image to 3D https://thre
 
 ### Rig a GLB you already have
 Add a humanoid skeleton and skin weights to a static model, and hear whether it was worth it.
-Setup: Free MCP server. Connect the free three.ws 3D Studio once. No account, no API key, no payment.
-  Claude Code: claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
-  Claude apps: add https://three.ws/api/mcp-studio as a custom connector with authentication set to None.
+Setup: Free MCP server. Connect the free three.ws 3D Studio once. It costs nothing: you sign in with a free three.ws account the first time a tool makes a model.
+  Claude Code: claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth", then run /mcp and sign in to your free three.ws account.
+  Claude apps: add https://three.ws/api/mcp-studio?auth=oauth as a custom connector and sign in to your free three.ws account when asked.
+  No browser for the sign-in: create a key at https://three.ws/dashboard/api-keys and send it as the header Authorization: Bearer <key>.
 
 --- prompt ---
 Rig this GLB so it can be animated: <https://example.com/character.glb>
@@ -132,7 +135,7 @@ I need <an industrial desk lamp> for a scene. Check the three.ws catalog before 
 
   curl -s 'https://three.ws/api/catalog?q=<query>&kind=object&limit=8'
 
-Show me the top matches with title, license, file size and thumbnail. If one of them fits, hand me its GLB URL and stop there. Only if nothing fits, generate one with POST https://three.ws/api/3d/generate, and say in one line why the catalog missed.
+Show me the top matches with title, license, file size and thumbnail. If one of them fits, hand me its GLB URL and stop there. Only if nothing fits, generate one with POST https://three.ws/api/3d/generate (that call needs a free account: send Authorization: Bearer <key> with a key from https://three.ws/dashboard/api-keys), and say in one line why the catalog missed.
 --- end prompt ---
 
 You get: A ready-to-use CC0 asset, or a generated one plus the reason the catalog could not cover it.
@@ -145,7 +148,7 @@ Setup: No setup. Nothing to install. Works in any Claude that can make an HTTP r
 --- prompt ---
 Build me an asset kit for <a small medieval market scene>: six props, generated one subject at a time.
 
-Plan the list first and show it to me before you spend a single call. Then generate each one through the free three.ws lane (POST https://three.ws/api/3d/generate), poll each job to completion, and keep going if one fails: retry that prop once with a tightened prompt, and report it if it still does not land.
+Plan the list first and show it to me before you spend a single call. Then generate each one through the free three.ws lane (POST https://three.ws/api/3d/generate with Authorization: Bearer <key>; the key is free at https://three.ws/dashboard/api-keys, so ask me for it before the first call), poll each job to completion, and keep going if one fails: retry that prop once with a tightened prompt, and report it if it still does not land.
 
 Finish with a markdown table of prop, the prompt you used, the GLB URL and the viewer link, and write it to assets/kit.md so I have the manifest.
 --- end prompt ---
@@ -174,9 +177,10 @@ More: Agent Skills docs https://three.ws/docs/agent-skills | Object Library http
 
 ### Change a model without starting over
 Describe the change in words. Keep the lineage. Compare the versions side by side.
-Setup: Free MCP server. Connect the free three.ws 3D Studio once. No account, no API key, no payment.
-  Claude Code: claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
-  Claude apps: add https://three.ws/api/mcp-studio as a custom connector with authentication set to None.
+Setup: Free MCP server. Connect the free three.ws 3D Studio once. It costs nothing: you sign in with a free three.ws account the first time a tool makes a model.
+  Claude Code: claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth", then run /mcp and sign in to your free three.ws account.
+  Claude apps: add https://three.ws/api/mcp-studio?auth=oauth as a custom connector and sign in to your free three.ws account when asked.
+  No browser for the sign-in: create a key at https://three.ws/dashboard/api-keys and send it as the header Authorization: Bearer <key>.
 
 --- prompt ---
 Here is a model I already generated: <GLB URL>. I want <the helmet bigger and the metal darker>.
@@ -208,9 +212,10 @@ More: Materialize https://three.ws/materialize
 
 ### Give a model a name and a voice
 Turn a GLB into a persistent character your Claude can bring back in a later session.
-Setup: Free MCP server. Connect the free three.ws 3D Studio once. No account, no API key, no payment.
-  Claude Code: claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio
-  Claude apps: add https://three.ws/api/mcp-studio as a custom connector with authentication set to None.
+Setup: Free MCP server. Connect the free three.ws 3D Studio once. It costs nothing: you sign in with a free three.ws account the first time a tool makes a model.
+  Claude Code: claude mcp add --transport http three-ws-studio "https://three.ws/api/mcp-studio?auth=oauth", then run /mcp and sign in to your free three.ws account.
+  Claude apps: add https://three.ws/api/mcp-studio?auth=oauth as a custom connector and sign in to your free three.ws account when asked.
+  No browser for the sign-in: create a key at https://three.ws/dashboard/api-keys and send it as the header Authorization: Bearer <key>.
 
 --- prompt ---
 Give this model a name and a voice so it can speak in our conversations: <GLB URL, or generate one first>.

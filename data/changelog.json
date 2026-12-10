@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Prompt library: the model-making prompts now tell your assistant to sign in",
+			"summary": "Several prompts in the prompt library still said the free 3D lanes needed no account and no key. Making a model has needed a free three.ws account for a while, so an assistant following those prompts ran into a sign-in refusal. The prompts, the setup steps and the plain-text feed now connect the 3D Studio with sign-in, say where the free API key comes from, and tell the assistant to stop and hand you the sign-in link instead of retrying.",
+			"tags": [
+				"fix",
+				"docs"
+			],
+			"link": "/prompts"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "create-agent: a photo with --object now says why it cannot work",
 			"summary": "Running the create-agent command with both --photo and --object used to drop the photo without a word, or send an empty request when no description was given. The object lane takes a text description only, so the command now stops straight away with a clear message telling you to drop --object or describe the object in words.",
 			"tags": [
