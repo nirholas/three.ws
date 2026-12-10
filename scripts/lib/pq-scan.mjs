@@ -1,3 +1,4 @@
+// pq-allow-file: the post-quantum scanner's own rule table and fixtures; these strings are detection patterns, not cryptography this code performs
 // Post-quantum source scanner.
 //
 // Finds the cryptography a code base controls and sorts it by what a quantum

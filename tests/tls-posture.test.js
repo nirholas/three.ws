@@ -97,7 +97,7 @@ describe('probeTlsPosture against real local servers', () => {
 	});
 
 	it('flags a permissive server that still speaks TLS 1.0, 1.1 and CBC', async () => {
-		const port = await listen({ minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0', ecdhCurve: 'X25519:P-256' });
+		const port = await listen({ minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0', ecdhCurve: 'X25519:P-256' }); // pq-allow: deliberately weak local server the probe must flag
 		const r = await probeTlsPosture('localhost', { connectTo: '127.0.0.1', port, timeoutMs: 5000 });
 		expect(r.tls10.ok).toBe(true);
 		expect(r.tls12Cbc.ok).toBe(true);

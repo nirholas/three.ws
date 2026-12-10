@@ -42,7 +42,7 @@ let origin;
 
 function twilioSign(fullUrl, params) {
 	const data = Object.keys(params).sort().reduce((s, k) => s + k + params[k], fullUrl);
-	return createHmac('sha1', AUTH_TOKEN).update(Buffer.from(data, 'utf8')).digest('base64');
+	return createHmac('sha1', AUTH_TOKEN).update(Buffer.from(data, 'utf8')).digest('base64'); // pq-allow: Twilio signs webhooks with HMAC-SHA1 only (X-Twilio-Signature)
 }
 async function twilio(query, params, { signature } = {}) {
 	const path = `/api/gateway/voice?${new URLSearchParams(query).toString()}`;

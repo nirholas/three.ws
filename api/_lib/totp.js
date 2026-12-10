@@ -52,7 +52,7 @@ export function base32Decode(text) {
 export function hotp(key, counter, digits = TOTP_DIGITS) {
 	const msg = Buffer.alloc(8);
 	msg.writeBigUInt64BE(BigInt(counter));
-	const mac = createHmac('sha1', key).update(msg).digest();
+	const mac = createHmac('sha1', key).update(msg).digest(); // pq-allow: RFC 4226/6238 HOTP/TOTP use HMAC-SHA1, the only algorithm every authenticator app accepts; HMAC keeps its strength against quantum attacks
 	const offset = mac[mac.length - 1] & 0x0f;
 	const bin = (mac.readUInt32BE(offset) & 0x7fffffff) % 10 ** digits;
 	return String(bin).padStart(digits, '0');

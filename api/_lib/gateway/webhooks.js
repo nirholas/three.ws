@@ -218,7 +218,7 @@ export function whatsappInboxEntries(body) {
 export function verifyTwilioSignature({ url, params, signature, authToken }) {
 	if (!authToken || !url || !signature) return false;
 	const data = Object.keys(params || {}).sort().reduce((s, k) => s + k + String(params[k] ?? ''), String(url));
-	const expected = createHmac('sha1', authToken).update(Buffer.from(data, 'utf8')).digest('base64');
+	const expected = createHmac('sha1', authToken).update(Buffer.from(data, 'utf8')).digest('base64'); // pq-allow: Twilio signs webhooks with HMAC-SHA1 only (X-Twilio-Signature); HMAC keeps its strength against quantum attacks
 	return safeEqual(signature, expected);
 }
 

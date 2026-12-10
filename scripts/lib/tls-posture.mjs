@@ -99,8 +99,8 @@ export function handshake({ servername, connectTo, port = 443, timeoutMs = 10000
 export async function probeTlsPosture(host, { connectTo, port = 443, timeoutMs = 10000 } = {}) {
 	const base = { servername: host, connectTo, port, timeoutMs };
 	const [tls10, tls11, tls12Cbc, tls12, tls13] = await Promise.all([
-		handshake({ ...base, minVersion: 'TLSv1', maxVersion: 'TLSv1', ciphers: LEGACY_CIPHERS }),
-		handshake({ ...base, minVersion: 'TLSv1.1', maxVersion: 'TLSv1.1', ciphers: LEGACY_CIPHERS }),
+		handshake({ ...base, minVersion: 'TLSv1', maxVersion: 'TLSv1', ciphers: LEGACY_CIPHERS }), // pq-allow: probe that checks whether a server still accepts TLS 1.0/1.1; it never serves or prefers them
+		handshake({ ...base, minVersion: 'TLSv1.1', maxVersion: 'TLSv1.1', ciphers: LEGACY_CIPHERS }), // pq-allow: probe that checks whether a server still accepts TLS 1.0/1.1; it never serves or prefers them
 		handshake({ ...base, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2', ciphers: CBC_ONLY_TLS12 }),
 		handshake({ ...base, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' }),
 		handshake({ ...base, minVersion: 'TLSv1.3', ecdhCurve: `${PQ_GROUP}:X25519:P-256:P-384` }),

@@ -57,7 +57,7 @@ describe("sealed envelopes open with the recipient key", () => {
   function seal(plaintext: Uint8Array, recipientPublic: Uint8Array) {
     const esk = x25519.utils.randomSecretKey();
     const epk = x25519.getPublicKey(esk);
-    const shared = x25519.getSharedSecret(esk, recipientPublic);
+    const shared = x25519.getSharedSecret(esk, recipientPublic); // pq-allow: test of the sealed envelope that seals a wallet key already exposed on-chain (docs/security/crypto-inventory.md section 4)
     const salt = Buffer.concat([epk, recipientPublic]);
     const key = Buffer.from(
       hkdfSync("sha256", shared, salt, Buffer.from("three.ws sealed-envelope v1"), 32),

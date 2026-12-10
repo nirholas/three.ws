@@ -1,3 +1,4 @@
+// pq-allow-file: the post-quantum scanner's own rule table and fixtures; these strings are detection patterns, not cryptography this code performs
 // check-rules also refuses changes that weaken post-quantum protection: a line
 // added to the repo that turns on legacy TLS, pins key exchange to classical
 // groups, moves a container to a runtime without ML-KEM, picks a sub-256-bit or

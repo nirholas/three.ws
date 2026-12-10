@@ -1,3 +1,4 @@
+// pq-allow-file: the post-quantum scanner's own rule table and fixtures; these strings are detection patterns, not cryptography this code performs
 // Post-quantum source scanner (scripts/lib/pq-scan.mjs). The scanner decides
 // which repositories a post-quantum pass has to change, so each rule's hits and
 // near-misses are pinned here, and scanRepo() is run end to end on a real
