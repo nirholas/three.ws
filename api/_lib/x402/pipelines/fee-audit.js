@@ -54,16 +54,40 @@ import { sql as defaultSql } from '../../db.js';
 import { env } from '../../env.js';
 import { logger } from '../../usage.js';
 import { solanaConnection } from '../../solana/connection.js';
+import { checkRentDrift, rentLamports, TOKEN_ACCOUNT_SPACE } from '../../solana/rent.js';
 import { blockhashKey, getRecentBlockhashInfo } from '../../solana/read-guards.js';
 import { sendOpsAlert } from '../../alerts.js';
 import { loadSeedKeypair, USDC_MINT, SIGNATURE_FEE_LAMPORTS, RING_CU_LIMIT, ringPriorityMicrolamports } from '../pay.js';
 
 const log = logger('x402-fee-audit');
 
-// Pre-SIMD-0437 rent ceiling for one classic token account, reported in the
-// audit config. A close books the lamports the account actually held
-// (reclaimedRentLamports), since accounts opened after the cut hold less.
-export const ATA_RENT_LAMPORTS = 2_039_280;
+// Current rent for one classic token account (pinned post-SIMD-0437, 754,475),
+// reported in the audit config. A close books the lamports the account actually
+// held (reclaimedRentLamports): accounts opened before the 2026-12-09 cut still
+// hold the old 2,039,280, so the constant is never used to book a reclaim.
+export const ATA_RENT_LAMPORTS = rentLamports(TOKEN_ACCOUNT_SPACE);
+
+/**
+ * Alert ops when live Solana rent rises above the pinned post-SIMD-0437 values
+ * in api/_lib/solana/rent.js. The wallet floors the API and the sniper worker
+ * share are built on those pinned values, so a rent increase is the one change
+ * that could leave them short. Cheaper rent or an unreadable RPC never alerts.
+ */
+export async function checkRentDriftAndAlert(conn, alert = sendOpsAlert) {
+	const drift = await checkRentDrift(conn);
+	if (drift.drifted) {
+		const detail = drift.readings
+			.filter((r) => r.above)
+			.map((r) => `${r.space} bytes: live ${r.live} > pinned ${r.pinned}`)
+			.join('; ');
+		await alert(
+			'Solana rent rose above the pinned values',
+			`${detail}. Raise RENT_LAMPORTS_PER_BYTE in api/_lib/solana/rent.js; the wallet floors built on it are short.`,
+			{ signature: 'solana-rent-drift' },
+		).catch(() => {});
+	}
+	return drift;
+}
 
 /** Lamports a close returned: the account's own balance as enumerated. */
 export function reclaimedRentLamports(acc) {
@@ -478,6 +502,16 @@ export async function run(ctx = {}) {
 		log.warn('fee_floor_drift', { run_id: runId, ...eff });
 	}
 
+	// ── 5. Rent drift against the pinned post-SIMD-0437 values ──────────────────
+	let rentDrift = null;
+	try {
+		const conn = ctx.conn || solanaConnection({ url: env.SOLANA_RPC_URL, commitment: 'confirmed' });
+		rentDrift = await checkRentDriftAndAlert(conn);
+		if (rentDrift.drifted) log.warn('solana_rent_drift', { run_id: runId, readings: rentDrift.readings });
+	} catch (err) {
+		log.warn('rent_drift_check_failed', { message: err?.message });
+	}
+
 	const note = eff
 		? `settlements=${eff.settlements} lamports/settle=${eff.lamports_per_settlement} ` +
 			`sol/$100=${eff.sol_per_100_usd} ${reclaimNote}`
@@ -497,6 +531,7 @@ export async function run(ctx = {}) {
 				reclaimed_lamports: reclaimedLamports,
 				signatures: closedSigs,
 			},
+			rent_drift: rentDrift,
 		},
 		note,
 	};

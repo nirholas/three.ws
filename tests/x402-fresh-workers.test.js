@@ -68,7 +68,7 @@ describe('fresh workers config', () => {
 describe('wallet SOL budget', () => {
 	it('is rent exemption plus the worst-case pay fee plus the sweep fee', () => {
 		expect(walletSolLamports({ rentExemptLamports: RENT_EXEMPT_FALLBACK_LAMPORTS, maxPayFeeLamports: 10_000 }))
-			.toBe(890_880 + 10_000 + BASE_FEE_LAMPORTS);
+			.toBe(329_600 + 10_000 + BASE_FEE_LAMPORTS);
 	});
 });
 

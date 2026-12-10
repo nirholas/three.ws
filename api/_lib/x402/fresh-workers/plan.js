@@ -12,15 +12,16 @@
 // closes the token account the moment the job is done and hands the rent back,
 // so a throwaway wallet costs three base fees and strands nothing.
 
-// Solana constants. The rent-exempt minimum for a data-less system account is
-// read live at runtime (getMinimumBalanceForRentExemption(0)); this is the
-// mainnet value it has returned since 2021 and the fallback when RPC is dark.
-export const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880;
-// Rent ceiling for a classic 165-byte SPL token account, the pre-SIMD-0437
-// figure. Live rent is read at runtime (tokenAccountRentLamports, 754,475 on
-// 2026-12-10); this is only the fallback when the RPC cannot answer.
-export const TOKEN_ACCOUNT_SPACE = 165;
-export const ATA_RENT_LAMPORTS = 2_039_280;
+import { rentLamports, SYSTEM_ACCOUNT_SPACE, TOKEN_ACCOUNT_SPACE } from '../../solana/rent.js';
+
+// Solana rent. Both are read live at runtime (rentExemptLamports /
+// tokenAccountRentLamports in chain.js); these are the pinned post-SIMD-0437
+// values (api/_lib/solana/rent.js) they fall back to when the RPC cannot answer:
+// 329,600 for a data-less system account and 754,475 for a classic 165-byte SPL
+// token account, both measured on mainnet on 2026-12-10.
+export const RENT_EXEMPT_FALLBACK_LAMPORTS = rentLamports(SYSTEM_ACCOUNT_SPACE);
+export { TOKEN_ACCOUNT_SPACE };
+export const ATA_RENT_LAMPORTS = rentLamports(TOKEN_ACCOUNT_SPACE);
 // One signature at the base fee. The sweep transaction sets a zero priority
 // price so its fee is exactly this, which is what makes an exact drain possible.
 export const BASE_FEE_LAMPORTS = 5_000;

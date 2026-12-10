@@ -34,6 +34,7 @@ import { sql as defaultSql } from '../../db.js';
 import { env } from '../../env.js';
 import { logger } from '../../usage.js';
 import { solanaConnection } from '../../solana/connection.js';
+import { liveRentLamports, rentLamports, TOKEN_ACCOUNT_SPACE } from '../../solana/rent.js';
 import { blockhashKey, getRecentBlockhashInfo, mintDecimals } from '../../solana/read-guards.js';
 import { USDC_MINT } from '../pay.js';
 import { ringPoolEnabled, listEnabledPubkeys, recoverPoolKeypair, poolCount, recordPoolBalances } from '../pool.js';
@@ -57,9 +58,10 @@ export function poolFundMaxPerRun() { return Math.max(1, num(process.env.X402_RI
  */
 export function funderReserveLamports() { return num(process.env.X402_SPONSOR_SOL_FLOOR_LAMPORTS, 20_000_000); }
 
-// Pre-SIMD-0437 rent ceiling for a new SPL token account. The live figure is read
-// each run (754,475 on 2026-12-10); this is only the fallback when RPC fails.
-const ATA_RENT_LAMPORTS = 2_039_280;
+// Rent for a new SPL token account: the pinned post-SIMD-0437 value (754,475).
+// Each run reads the live figure through liveRentLamports, which falls back to
+// the last good reading, then this, when RPC fails.
+const ATA_RENT_LAMPORTS = rentLamports(TOKEN_ACCOUNT_SPACE);
 const TRANSFER_FEE_LAMPORTS = 5_000;  // one signature's base fee, budgeted per transfer
 
 const SOL_TRANSFERS_PER_TX = 14;   // System transfers batched per funding tx
@@ -279,11 +281,7 @@ export async function run(ctx = {}) {
 		const info = await conn.getAccountInfo(treasuryAta, 'confirmed');
 		treasuryUsdcAtomic = info ? tokenAmountFromAccountData(info.data) : 0n;
 	} catch { treasuryUsdcAtomic = 0n; }
-	let ataRentLamports = ATA_RENT_LAMPORTS;
-	try {
-		const live = Number(await conn.getMinimumBalanceForRentExemption(165));
-		if (Number.isFinite(live) && live > 0) ataRentLamports = live;
-	} catch { /* keep the ceiling */ }
+	const ataRentLamports = await liveRentLamports(conn, TOKEN_ACCOUNT_SPACE);
 	const { solNeed, usdcNeed, skipped } = trimToFunderCapacity({
 		solNeed: planned.solNeed, usdcNeed: planned.usdcNeed, ataExists,
 		funderLamports, treasuryUsdcAtomic, reserveLamports: funderReserveLamports(),

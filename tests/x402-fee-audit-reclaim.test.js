@@ -7,7 +7,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Keypair, PublicKey } from '@solana/web3.js';
 
-import { enumerateRingUsdcAccounts, reclaimedRentLamports } from '../api/_lib/x402/pipelines/fee-audit.js';
+import { checkRentDriftAndAlert, enumerateRingUsdcAccounts, reclaimedRentLamports } from '../api/_lib/x402/pipelines/fee-audit.js';
 
 const MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
@@ -37,5 +37,35 @@ describe('reclaimedRentLamports', () => {
 
 	it('books zero, not a guess, when the balance was never read', () => {
 		expect(reclaimedRentLamports({})).toBe(0);
+	});
+});
+
+describe('checkRentDriftAndAlert', () => {
+	const connAt = (rate) => ({ getMinimumBalanceForRentExemption: vi.fn(async (space) => (space + 128) * rate) });
+
+	it('stays quiet while live rent matches the pinned post-SIMD-0437 rate', async () => {
+		const alert = vi.fn(async () => {});
+		const r = await checkRentDriftAndAlert(connAt(2_575), alert);
+		expect(r.drifted).toBe(false);
+		expect(alert).not.toHaveBeenCalled();
+	});
+
+	it('alerts ops when rent rises above the pinned values the wallet floors use', async () => {
+		const alert = vi.fn(async () => {});
+		const r = await checkRentDriftAndAlert(connAt(3_000), alert);
+		expect(r.drifted).toBe(true);
+		expect(alert).toHaveBeenCalledTimes(1);
+		const [title, detail, opts] = alert.mock.calls[0];
+		expect(title).toMatch(/rent/i);
+		expect(detail).toContain('165 bytes: live 879000 > pinned 754475');
+		expect(opts).toEqual({ signature: 'solana-rent-drift' });
+	});
+
+	it('never alerts on an unreadable RPC', async () => {
+		const alert = vi.fn(async () => {});
+		const conn = { getMinimumBalanceForRentExemption: vi.fn(async () => { throw new Error('down'); }) };
+		const r = await checkRentDriftAndAlert(conn, alert);
+		expect(r.unreadable).toBe(true);
+		expect(alert).not.toHaveBeenCalled();
 	});
 });

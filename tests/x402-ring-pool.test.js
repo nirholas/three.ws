@@ -151,9 +151,9 @@ describe('trimToFunderCapacity (pure)', () => {
 
 	it('bounds USDC by the treasury and charges ATA rent only for wallets without one', () => {
 		const ataExists = new Set(['a']);
-		// Treasury holds $4: covers two $2 top-ups. SOL budget 2.04M: 'a' needs only a fee,
-		// 'b' needs rent (2,039,280) + fee = 2,044,280 > remaining, so 'b' is cut.
-		const r = trimToFunderCapacity({ solNeed: [], usdcNeed, ataExists, funderLamports: 2_040_000, treasuryUsdcAtomic: 4_000_000n, reserveLamports: 0 });
+		// Treasury holds $4: covers two $2 top-ups. SOL budget 760k: 'a' needs only a fee,
+		// 'b' needs rent (754,475, post-SIMD-0437) + fee = 759,475 > the 755,000 left, so 'b' is cut.
+		const r = trimToFunderCapacity({ solNeed: [], usdcNeed, ataExists, funderLamports: 760_000, treasuryUsdcAtomic: 4_000_000n, reserveLamports: 0 });
 		expect(r.usdcNeed.map((w) => w.pk)).toEqual(['a']);
 		expect(r.skipped).toEqual({ sol: 0, usdc: 2 });
 		const rich = trimToFunderCapacity({ solNeed: [], usdcNeed, ataExists, funderLamports: 10_000_000, treasuryUsdcAtomic: 4_000_000n, reserveLamports: 0 });

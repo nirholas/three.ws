@@ -67,14 +67,14 @@ describe('tokenAccountRentLamports', () => {
 		expect(conn.getMinimumBalanceForRentExemption).toHaveBeenCalledWith(165);
 	});
 
-	it('serves the last good value when the RPC fails, and the constant before any read', async () => {
+	it('serves the last good value when the RPC fails, and the pinned value before any read', async () => {
 		const failing = { getMinimumBalanceForRentExemption: vi.fn(async () => { throw new Error('fetch failed'); }) };
 		expect(await tokenAccountRentLamports(failing, 10_000_000)).toBe(754_475);
 	});
 });
 
 describe('ATA_RENT_LAMPORTS fallback', () => {
-	it('is a ceiling, never below the live mainnet figure', () => {
-		expect(ATA_RENT_LAMPORTS).toBeGreaterThanOrEqual(754_475);
+	it('is the pinned post-SIMD-0437 rent, not the pre-cut 2,039,280', () => {
+		expect(ATA_RENT_LAMPORTS).toBe(754_475);
 	});
 });

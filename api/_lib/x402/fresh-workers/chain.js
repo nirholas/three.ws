@@ -23,7 +23,8 @@ import {
 import { env } from '../../env.js';
 import { blockhashKey, getRecentBlockhashInfo, readAccountInfoOrNull } from '../../solana/read-guards.js';
 import { tokenAmountFromAccountData } from '../pipelines/ring-pool-fund.js';
-import { ATA_RENT_LAMPORTS, BASE_FEE_LAMPORTS, RENT_EXEMPT_FALLBACK_LAMPORTS, TOKEN_ACCOUNT_SPACE, chunkForFunding, fundComputeUnits, sweepAmountLamports } from './plan.js';
+import { liveRentLamports, SYSTEM_ACCOUNT_SPACE, TOKEN_ACCOUNT_SPACE } from '../../solana/rent.js';
+import { BASE_FEE_LAMPORTS, chunkForFunding, fundComputeUnits, sweepAmountLamports } from './plan.js';
 
 // Compute-unit ceiling for the sweep (one transfer, one close, one system
 // transfer); the funding tx's limit scales with its wallet count (fundComputeUnits).
@@ -36,32 +37,14 @@ export function usdcAtaOf(owner, mint) {
 	return getAssociatedTokenAddressSync(mint, owner, false, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID);
 }
 
-let _rentExempt = { value: null, at: 0 };
-/** Rent-exempt minimum for a 0-byte account, read once an hour; constant fallback when RPC is dark. */
-export async function rentExemptLamports(conn, now = Date.now()) {
-	if (_rentExempt.value && now - _rentExempt.at < 3_600_000) return _rentExempt.value;
-	try {
-		const v = Number(await conn.getMinimumBalanceForRentExemption(0));
-		if (Number.isFinite(v) && v > 0) {
-			_rentExempt = { value: v, at: now };
-			return v;
-		}
-	} catch { /* fall through to the constant */ }
-	return _rentExempt.value || RENT_EXEMPT_FALLBACK_LAMPORTS;
+/** Live rent-exempt minimum for a 0-byte account (hourly cache; last good, then pinned, on RPC failure). */
+export function rentExemptLamports(conn, now = Date.now()) {
+	return liveRentLamports(conn, SYSTEM_ACCOUNT_SPACE, now);
 }
 
-let _tokenRent = { value: 0, at: 0 };
-/** Live rent-exempt minimum for a classic token account; last good value, then the ceiling, when RPC fails. */
-export async function tokenAccountRentLamports(conn, now = Date.now()) {
-	if (_tokenRent.value && now - _tokenRent.at < 3_600_000) return _tokenRent.value;
-	try {
-		const v = Number(await conn.getMinimumBalanceForRentExemption(TOKEN_ACCOUNT_SPACE));
-		if (Number.isFinite(v) && v > 0) {
-			_tokenRent = { value: v, at: now };
-			return v;
-		}
-	} catch { /* fall through to the last good value */ }
-	return _tokenRent.value || ATA_RENT_LAMPORTS;
+/** Live rent-exempt minimum for a classic 165-byte token account, same fallbacks. */
+export function tokenAccountRentLamports(conn, now = Date.now()) {
+	return liveRentLamports(conn, TOKEN_ACCOUNT_SPACE, now);
 }
 
 export async function confirmSignature(conn, signature, timeoutMs = 30_000) {
