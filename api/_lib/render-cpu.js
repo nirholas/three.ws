@@ -257,39 +257,36 @@ export async function renderGlbToPngCpu({
 }
 
 /**
- * Render an animated clip to an APNG buffer. Chromium never offered this: a
- * frame loop through a headless browser costs a paint round-trip per frame,
- * while the CPU lane reuses one decoded model across the whole sequence.
- *
- * @returns {Promise<Buffer>} animated PNG buffer
+ * Render a clip to its raw frame list. Shared by the APNG and GIF encoders so
+ * both draw exactly the same frames.
  */
-export async function renderGlbToApngCpu({
+async function renderClipFrames({
 	glbUrl,
-	width = 384,
-	height = 384,
-	background = 'transparent',
-	backdrop = null,
-	maxBytes = DEFAULT_MAX_GLB_BYTES,
-	focus = 'full',
-	preset = 'studio',
-	yaw = CAMERA_YAW_DEG,
-	pitch = 6,
-	supersample = 2,
-	animationUrl = null,
-	clip = null,
-	clipJson = null,
-	frames = 24,
-	fps = 20,
-	spin = 0,
-	startTime = 0,
-} = {}) {
+	width,
+	height,
+	background,
+	backdrop,
+	maxBytes,
+	focus,
+	preset,
+	yaw,
+	pitch,
+	supersample,
+	animationUrl,
+	clip,
+	clipJson,
+	frames,
+	fps,
+	spin,
+	startTime,
+}) {
 	if (!glbUrl || typeof glbUrl !== 'string') {
 		throw Object.assign(new Error('glbUrl required'), { status: 400, code: 'invalid_args' });
 	}
 	const model = await loadCached(glbUrl, { maxBytes, animationUrl });
 	return withModel(model, async () => {
 		const playable = clipJson ? await ensureClip(model, clipJson) : clip;
-		const rendered = await renderFrames(model, {
+		return renderFrames(model, {
 			width,
 			height,
 			supersample,
@@ -307,6 +304,80 @@ export async function renderGlbToApngCpu({
 			spin: playable ? spin : Math.max(spin, 360),
 			clip: playable,
 		});
-		return encodeApng(rendered, { fps });
 	});
+}
+
+const CLIP_DEFAULTS = {
+	width: 384,
+	height: 384,
+	background: 'transparent',
+	backdrop: null,
+	maxBytes: DEFAULT_MAX_GLB_BYTES,
+	focus: 'full',
+	preset: 'studio',
+	yaw: CAMERA_YAW_DEG,
+	pitch: 6,
+	supersample: 2,
+	animationUrl: null,
+	clip: null,
+	clipJson: null,
+	frames: 24,
+	fps: 20,
+	spin: 0,
+	startTime: 0,
+};
+
+/** Caller options over the defaults; an explicit undefined keeps the default. */
+function clipOptions(options) {
+	const given = Object.fromEntries(Object.entries(options).filter(([, v]) => v !== undefined));
+	return { ...CLIP_DEFAULTS, ...given };
+}
+
+/**
+ * Render an animated clip to an APNG buffer. Chromium never offered this: a
+ * frame loop through a headless browser costs a paint round-trip per frame,
+ * while the CPU lane reuses one decoded model across the whole sequence.
+ *
+ * @returns {Promise<Buffer>} animated PNG buffer
+ */
+export async function renderGlbToApngCpu(options = {}) {
+	const opts = clipOptions(options);
+	const rendered = await renderClipFrames(opts);
+	return encodeApng(rendered, { fps: opts.fps });
+}
+
+/**
+ * Render the same clip to an animated GIF. GIF is the format design tools
+ * accept as moving media where they refuse an APNG (Canva takes it as a video
+ * asset, Adobe Express through addAnimatedImage). Each frame gets its own
+ * 256-colour palette; a transparent background is kept as one-bit alpha, the
+ * most GIF can express.
+ *
+ * @returns {Promise<Buffer>} GIF89a buffer, looping forever
+ */
+export async function renderGlbToGifCpu(options = {}) {
+	const opts = clipOptions(options);
+	const rendered = await renderClipFrames(opts);
+	const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
+	const gif = GIFEncoder();
+	// GIF delays are in hundredths of a second, so 1000/fps rounds to the
+	// nearest 10 ms: the encoder cannot express anything finer.
+	const delay = Math.max(20, Math.round(1000 / opts.fps / 10) * 10);
+	const transparent = opts.background === 'transparent';
+	for (const frame of rendered) {
+		const { data, width, height } = frame;
+		const palette = quantize(data, 256, transparent ? { format: 'rgba4444', oneBitAlpha: true } : {});
+		const index = applyPalette(data, palette, transparent ? 'rgba4444' : 'rgb565');
+		const transparentIndex = transparent ? palette.findIndex((c) => c[3] === 0) : -1;
+		gif.writeFrame(index, width, height, {
+			palette,
+			delay,
+			repeat: 0,
+			dispose: transparent ? 2 : -1,
+			transparent: transparentIndex >= 0,
+			transparentIndex: Math.max(0, transparentIndex),
+		});
+	}
+	gif.finish();
+	return Buffer.from(gif.bytes());
 }

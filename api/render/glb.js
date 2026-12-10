@@ -43,7 +43,7 @@
 //   - Distributed IP rate limit (60 renders / 10 min / IP, shared with
 //     /api/render/avatar-clip) to keep chromium costs bounded under abuse.
 
-import { cors, error, method, readJson, wrap, rateLimited } from '../_lib/http.js';
+import { cors, error, method, readJson, wrap, rateLimited, DESIGN_APP_ORIGINS } from '../_lib/http.js';
 import { renderGlbToPng } from '../_lib/render-glb.js';
 import { assertSafePublicUrl, SsrfBlockedError } from '../_lib/ssrf-guard.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
@@ -57,7 +57,7 @@ const MIN_DIM = 64;
 const MAX_GLB_BYTES = 25 * 1024 * 1024;
 
 export default wrap(async function handler(req, res) {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
+	if (cors(req, res, { methods: 'GET,POST,OPTIONS', extraOrigins: DESIGN_APP_ORIGINS })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 
 	// Shared across both public renderers and distributed (see limits.renderIp):

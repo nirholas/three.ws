@@ -522,6 +522,19 @@ const SEISMIC_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*seismic\.com$/i;
 // it to cors() as `extraOrigins`, so the rest of the API stays closed to them.
 export const AIRTABLE_BLOCKS_ORIGIN = /^https:\/\/([a-z0-9-]+\.)+airtableblocks\.com$/i;
 
+// The iframes the three.ws Canva app and Adobe Express add-on run in. A Canva
+// app is served from https://app-<id>.canva-apps.com (canva-apps-dev.com while
+// previewed from the Developer Portal); an Adobe Express add-on from
+// https://<id>.wxp.adobe-addons.com. https only, anchored to the registrable
+// domain so look-alikes such as canva-apps.com.evil.example do not match. Like
+// the Airtable pattern these are opt-in: only the endpoints those two
+// integrations call pass them to cors() as `extraOrigins`, and neither is ever
+// combined with credentials, so a page on those origins can act solely with a
+// bearer key its user pasted in.
+export const CANVA_APPS_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*canva-apps(-dev)?\.com$/i;
+export const ADOBE_ADDON_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*adobe-addons\.com$/i;
+export const DESIGN_APP_ORIGINS = [CANVA_APPS_ORIGIN, ADOBE_ADDON_ORIGIN];
+
 // Add fields to the response's `Vary` header without dropping what is already
 // there. `res.setHeader('vary', …)` REPLACES, so a handler that varies on Cookie
 // would otherwise erase the `vary: origin` cors() just set (and vice versa), and

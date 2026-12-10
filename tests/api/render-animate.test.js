@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const getAvatar = vi.fn();
 const renderGlbToApngCpu = vi.fn();
+const renderGlbToGifCpu = vi.fn();
 
 vi.mock('../../api/_lib/avatars.js', () => ({
 	getAvatar: (...args) => getAvatar(...args),
@@ -16,6 +17,7 @@ vi.mock('../../api/_lib/avatars.js', () => ({
 
 vi.mock('../../api/_lib/render-cpu.js', () => ({
 	renderGlbToApngCpu: (...args) => renderGlbToApngCpu(...args),
+	renderGlbToGifCpu: (...args) => renderGlbToGifCpu(...args),
 	renderGlbToPngCpu: vi.fn(),
 	isUnsupportedModelError: () => false,
 	clearModelCache: () => {},
@@ -55,9 +57,9 @@ function makeRes() {
 	return res;
 }
 
-async function call(url) {
+async function call(url, headers = {}) {
 	const { default: handler } = await import('../../api/render/animate.js');
-	const req = { method: 'GET', url, headers: { host: 'three.ws' }, on() {} };
+	const req = { method: 'GET', url, headers: { host: 'three.ws', ...headers }, on() {} };
 	const res = makeRes();
 	await handler(req, res);
 	return res;
@@ -69,6 +71,8 @@ beforeEach(() => {
 	getAvatar.mockReset();
 	renderGlbToApngCpu.mockReset();
 	renderGlbToApngCpu.mockResolvedValue(Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]));
+	renderGlbToGifCpu.mockReset();
+	renderGlbToGifCpu.mockResolvedValue(Buffer.from('GIF89a'));
 });
 
 describe('catalog', () => {
@@ -155,5 +159,54 @@ describe('rendering', () => {
 		const res = await call('/api/render/animate?clip=idle');
 		expect(res.statusCode).toBe(502);
 		expect(json(res).error).toBe('render_failed');
+	});
+});
+
+describe('GIF output', () => {
+	it('serves an animated GIF when asked for format=gif, and an APNG otherwise', async () => {
+		const gif = await call('/api/render/animate?clip=idle&format=gif&spin=360&bg=%23101010');
+		expect(gif.statusCode).toBe(200);
+		expect(gif.getHeader('content-type')).toBe('image/gif');
+		expect(gif.body.toString()).toBe('GIF89a');
+		expect(renderGlbToGifCpu).toHaveBeenCalledTimes(1);
+		expect(renderGlbToApngCpu).not.toHaveBeenCalled();
+		const args = renderGlbToGifCpu.mock.calls[0][0];
+		expect(args.spin).toBe(360);
+		expect(args.background).toBe('#101010');
+
+		const png = await call('/api/render/animate?clip=idle');
+		expect(png.getHeader('content-type')).toBe('image/png');
+		expect(renderGlbToApngCpu).toHaveBeenCalledTimes(1);
+	});
+
+	it('treats the format case-insensitively and falls back to APNG for an unknown one', async () => {
+		expect((await call('/api/render/animate?clip=idle&format=GIF')).getHeader('content-type')).toBe('image/gif');
+		expect((await call('/api/render/animate?clip=idle&format=webp')).getHeader('content-type')).toBe('image/png');
+	});
+});
+
+describe('design-tool origins', () => {
+	const allowed = [
+		'https://app-aagabc123.canva-apps.com',
+		'https://app-aagabc123.canva-apps-dev.com',
+		'https://abc123.wxp.adobe-addons.com',
+	];
+	for (const origin of allowed) {
+		it(`answers CORS for ${origin}`, async () => {
+			const res = await call('/api/render/animate?clip=idle', { origin });
+			expect(res.getHeader('access-control-allow-origin')).toBe(origin);
+		});
+	}
+
+	it('does not answer look-alike origins', async () => {
+		for (const origin of [
+			'https://canva-apps.com.evil.example',
+			'https://evilcanva-apps.com',
+			'http://app-x.canva-apps.com',
+			'https://adobe-addons.com.evil.example',
+		]) {
+			const res = await call('/api/render/animate?clip=idle', { origin });
+			expect(res.getHeader('access-control-allow-origin'), origin).toBeUndefined();
+		}
 	});
 });

@@ -24,6 +24,8 @@
 //   size    = 64..640 square (default 320); width/height override it
 //   bg      = 'transparent' or a hex colour (default: transparent)
 //   focus   = full | bust | head (default: full)
+//   format  = apng | gif (default: apng). GIF is for design tools that take
+//             moving media but refuse an APNG (Canva, Adobe Express)
 //   spin    = 0..360 degrees of turntable spread across the loop (default: 0)
 //   t       = seconds into the clip for the first frame (default: 0)
 //
@@ -32,9 +34,9 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { cors, error, json, method, wrap, rateLimited } from '../_lib/http.js';
+import { cors, error, json, method, wrap, rateLimited, DESIGN_APP_ORIGINS } from '../_lib/http.js';
 import { getAvatar } from '../_lib/avatars.js';
-import { renderGlbToApngCpu } from '../_lib/render-cpu.js';
+import { renderGlbToApngCpu, renderGlbToGifCpu } from '../_lib/render-cpu.js';
 import { assertSafePublicUrl, SsrfBlockedError } from '../_lib/ssrf-guard.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
 import { safeCssColor } from '../_lib/render-safe.js';
@@ -121,7 +123,7 @@ export async function resolveModel(query, origin) {
 }
 
 export default wrap(async function handler(req, res) {
-	if (cors(req, res, { methods: 'GET,OPTIONS' })) return;
+	if (cors(req, res, { methods: 'GET,OPTIONS', extraOrigins: DESIGN_APP_ORIGINS })) return;
 	if (!method(req, res, ['GET'])) return;
 
 	const url = new URL(req.url, `https://${req.headers.host || 'three.ws'}`);
@@ -136,7 +138,7 @@ export default wrap(async function handler(req, res) {
 			res,
 			200,
 			{
-				renders: 'animated PNG (APNG). Plays in any <img> tag, README or embed.',
+				renders: 'animated PNG (APNG) by default, or an animated GIF with format=gif. Plays in any <img> tag, README or embed.',
 				usage: '/api/render/animate?avatar=<id>&clip=<name>',
 				params: {
 					avatar: 'avatar UUID (public avatars only)',
@@ -148,6 +150,7 @@ export default wrap(async function handler(req, res) {
 					bg: "'transparent' or a hex colour",
 					focus: 'full | bust | head',
 					spin: '0..360 degrees of turntable across the loop',
+					format: 'apng (default) | gif',
 				},
 				clips: [...catalog.values()],
 			},
@@ -194,9 +197,10 @@ export default wrap(async function handler(req, res) {
 	const rawBg = query.bg ?? query.background ?? 'transparent';
 	const background = rawBg === 'transparent' ? 'transparent' : safeCssColor(rawBg) || '#0a0a0a';
 
+	const gif = String(query.format || '').toLowerCase() === 'gif';
 	let png;
 	try {
-		png = await renderGlbToApngCpu({
+		png = await (gif ? renderGlbToGifCpu : renderGlbToApngCpu)({
 			glbUrl: source.url,
 			width,
 			height,
@@ -219,7 +223,7 @@ export default wrap(async function handler(req, res) {
 	res.statusCode = 200;
 	// APNG is a valid PNG. Serving it as image/png is what keeps it working in
 	// GitHub's image proxy and every unfurler that allowlists png bytes.
-	res.setHeader('content-type', 'image/png');
+	res.setHeader('content-type', gif ? 'image/gif' : 'image/png');
 	res.setHeader('content-length', String(png.length));
 	res.setHeader('cache-control', CACHE_OK);
 	res.setHeader('x-render-lane', 'cpu');
