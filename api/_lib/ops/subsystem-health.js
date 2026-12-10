@@ -124,6 +124,7 @@ const OKX_BOT_DOWN_MS = 10 * 60 * 1000;
  * @property {string} status
  * @property {string} [detail]
  * @property {string} [hint]
+ * @property {string} [heldStatus] the unhealthy status a `held` record replaced
  * @property {boolean} [advisory] can degrade the roll-up but never take it down
  * @property {Record<string, any>} [metrics]
  * @property {Array<Record<string, any>>} [lanes]
@@ -150,9 +151,10 @@ const CRON_FED = Object.freeze({
 /**
  * Turn an unhealthy reading into `held` when every cron that feeds it is off.
  * Pure, exported for tests.
- * @param {object} check  a subsystem record
+ * @param {SubsystemCheck} check  a subsystem record
  * @param {string[]} cronIds  the crons that keep it fresh
  * @param {Record<string, string|undefined>} [env]
+ * @returns {SubsystemCheck}
  */
 export function holdIfCronsOff(check, cronIds, env = process.env) {
 	if (!check || !UNHEALTHY.includes(check.status)) return check;
@@ -188,8 +190,9 @@ export function switchedOffSubsystems(env = process.env) {
 /**
  * Turn an unhealthy reading into `held` when the subsystem is switched off on
  * purpose. Pure, exported for tests.
- * @param {object} check  a subsystem record
+ * @param {SubsystemCheck} check  a subsystem record
  * @param {Record<string, string|undefined>} [env]
+ * @returns {SubsystemCheck}
  */
 export function holdIfSwitchedOff(check, env = process.env) {
 	if (!check || !UNHEALTHY.includes(check.status)) return check;
