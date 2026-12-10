@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that gives any AI assistant the read/discovery surface of the three.ws **vanity-address grind-bounty market** over stdio. Quote how hard a Solana vanity pattern is and what to escrow for it, appraise the rarity of any address, and browse the live bounty board, claimable queue, stats, leaderboard, config, and the proof-of-grind gallery.
+> `@three-ws/vanity-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server, run over stdio, for AI assistants and developers who want the read and discovery side of the three.ws **vanity-address grind-bounty market**. Quote how hard a Solana vanity pattern is and what to escrow for it, appraise the rarity of any address, and browse the live bounty board, claimable queue, stats, leaderboard, config and the proof-of-grind gallery.
 
 The market is secret-blind: a requester escrows a USDC bounty for a pattern, a fleet of independent workers grinds it in parallel, and the first to submit a verified key matching the pattern is paid on-chain — yet the found secret is sealed to the requester, so the worker earns the bounty without ever seeing the wallet. **Posting a bounty and claiming one are the x402-paid write paths on the HTTP API**; this MCP exposes the read/discovery + rarity surface. No API key, no signer, no payment — every call hits the public `/api/vanity` endpoints.
 
@@ -136,7 +136,7 @@ read-only, so nothing can be posted, claimed, or paid. See
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js ^22.20.0 or >= 24.5.0** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -145,6 +145,36 @@ read-only, so nothing can be posted, claimed, or paid. See
 | --------------------- | -------- | ------------------ |
 | `THREE_WS_BASE`       | no       | `https://three.ws` |
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
+
+## FAQ
+
+### How do I install the vanity MCP server in Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add vanity -- npx -y @three-ws/vanity-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry with `command: "npx"` and `args: ["-y", "@three-ws/vanity-mcp"]`. It registers eight read-only tools over stdio.
+
+### How do I find out how hard a Solana vanity address is, or what it costs?
+
+Call `vanity_quote` with a `prefix`, a `suffix` or both (at least one is required). It returns the expected number of attempts, the rarity tier and bits, the expected grind time, and an oracle with a floor, suggested and generous bounty in USDC atomics (6 decimals). Add `ignoreCase: true` for a cheaper, less rare case-insensitive match.
+
+### Can I see how rare an existing address is?
+
+Yes. `vanity_appraise` takes a Base58 `address` (32 to 44 characters) and returns its pattern, score, bits, tier and expected attempts. You can override how many leading or trailing characters count as the pattern with `prefixLen` and `suffixLen`.
+
+### Can this server post a bounty, claim one or move money?
+
+No. Every tool is read-only, needs no key or signer, and makes no payment. Posting and claiming bounties are the x402-paid write paths on the three.ws HTTP API, and this package does not call them. `vanity_config` tells you whether on-chain payouts are configured before you post.
+
+### Does the grinder ever see the wallet secret?
+
+No. In this market the found secret is sealed to the requester, so a worker earns the USDC bounty without ever seeing the wallet. The first worker to submit a verified key matching the pattern is paid.
+
+### What is the difference between vanity_board and vanity_open?
+
+`vanity_board` browses bounties by status (`open`, `all` or `settled`) and sorts them by recency, reward or expiry, for people deciding what to post or watch. `vanity_open` lists only the claimable open queue that grinding workers poll.
+
+### Which endpoints does it call and can I change them?
+
+Every tool calls the public `/api/vanity` endpoints on `https://three.ws`. Set `THREE_WS_BASE` to point at a self-hosted or preview deployment, and `THREE_WS_TIMEOUT_MS` (default `20000`) to change the per-request timeout.
 
 ## Links
 

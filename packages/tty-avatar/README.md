@@ -1,12 +1,14 @@
 # @three-ws/tty-avatar
 
+`@three-ws/tty-avatar` is a command-line tool and Node.js library for developers that draws a live 3D avatar in the terminal, from any GLB file or any three.ws avatar or agent id.
+
 **A live 3D avatar in your terminal.** Any GLB, or any three.ws avatar or agent by id, rendered by a software rasterizer to truecolor half-blocks or braille, animated with moods, and wired to Claude Code hooks so your coding agent has a face that thinks while it reads, works while it edits, and celebrates when it stops.
 
 ```
 npx @three-ws/tty-avatar 81a076b6-55ff-49a2-b007-1d88e7dce2aa
 ```
 
-No GPU, no browser, no account. Node 18+ and a terminal that can show colour.
+No GPU, no browser, no account. Node.js `^22.20.0` or `>=24.5.0` and a terminal that can show colour.
 
 ```
                         ahd0w
@@ -63,6 +65,11 @@ Options:
 | `--origin <url>` | three.ws origin for id lookups. |
 | `--state-dir <dir>` | Where mood and hook files live (default `~/.three-ws/tty-avatar`, or `$TTY_AVATAR_DIR`). |
 | `--no-state` | Ignore the state directory. |
+| `--say <text>` | Caption text. With `tty-avatar mood`, the caption for that mood. |
+| `--ttl <ms>` | With `tty-avatar mood`, return to idle after this long. |
+| `--plain` | With `snapshot`, strip colour escapes. |
+| `--json` | With `install-hooks`, print only the `hooks` object. |
+| `--settings <path>` | With `install-hooks --write`, merge into this settings file instead of `~/.claude/settings.json`. |
 
 ## Moods
 
@@ -159,6 +166,10 @@ The terminal is the framebuffer. Each character cell is split into subpixels (1x
 
 Half-block mode packs two colours into one cell (foreground on `▀`, background behind it), so a 100x40 terminal is a 100x80 colour image. Braille mode packs eight coverage bits per cell with one colour, so the same terminal is a 200x160 monochrome-per-cell image.
 
+## Environment
+
+`TTY_AVATAR_DIR` sets the state directory (same as `--state-dir`). `THREE_WS_ORIGIN` sets the three.ws origin used for id lookups (same as `--origin`, default `https://three.ws`).
+
 ## Tests
 
 ```sh
@@ -167,10 +178,42 @@ npm test
 
 Builds a real GLB in memory with `@gltf-transform/core`, runs it through the loader, rasterizer, every encoder, the mood blender, the state bridge, the hook installer, and the CLI end to end.
 
+## FAQ
+
+### How do I put a 3D avatar in my terminal?
+
+Run `npx @three-ws/tty-avatar ./model.glb` for a local file, or pass a three.ws avatar id, an `agent:<id>` or a page URL such as `https://three.ws/avatars/<id>`. It rasterizes the model in software to truecolor half-blocks, braille or plain ASCII, so it needs no GPU or browser.
+
+### Does it work with Claude Code?
+
+Yes. `tty-avatar install-hooks --write` merges nine hook events (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop`, `SubagentStop`, `PreCompact`, `SessionEnd`) into `~/.claude/settings.json`. Run a viewer in a second pane and the avatar changes mood as Claude Code works. Run `install-hooks` without `--write` to preview the JSON first.
+
+### Does it need an account, an API key or a GPU?
+
+No. A local file or a plain GLB URL needs no network call to three.ws, and avatar or agent ids are looked up through the public `/api/avatars/:id` and `/api/agents/:id` endpoints. Rendering is done on the CPU in JavaScript.
+
+### Why is my terminal output plain letters instead of colour?
+
+When stdout is not a TTY (a pipe or a file) the default mode is `ascii`, which uses a luminance ramp with no escape codes. In a real terminal the default is `blocks`. Force a mode with `--mode blocks` or `--mode braille`, and use `snapshot --plain` to strip colour from a single frame.
+
+### Can I animate any GLB, even one with no skeleton?
+
+Yes. Moods are procedural whole-body motion (sway, bob, nod, shake, spin), so no rig is needed and a prop works as well as a character. `tty-avatar moods` lists the nine moods, and `tty-avatar mood happy --say "done"` changes the mood of a running viewer from another shell.
+
+### Does it show textures?
+
+No. Colour comes from each material's `baseColorFactor` (and `COLOR_0` when present) under lighting, because a terminal cell is much coarser than a texel. Meshopt-compressed GLBs load out of the box, and Draco-compressed ones need the optional `draco3dgltf` peer dependency installed.
+
+### Can I use it from code instead of the CLI?
+
+Yes. Import `resolveSource`, `parseGlb`, `TtyAvatar` and `snapshot` from `@three-ws/tty-avatar`. `snapshot(mesh, { mode: 'ascii', columns: 60, rows: 30 })` returns one frame as a string without touching the terminal.
+
 ## Links
 
 - Docs: https://three.ws/docs/tty-avatar
 - Pick an avatar: https://three.ws/gallery (every avatar page's Embed tab has the `npx` line)
 - Source: https://github.com/nirholas/three.ws/tree/main/packages/tty-avatar
 
-Apache-2.0.
+## License
+
+Apache-2.0, see [LICENSE](./LICENSE).

@@ -1,6 +1,14 @@
 # @three-ws/agentcore-payments-mcp
 
-MCP server for three.ws Agent Payment Sessions — govern agent x402 spending without exposing private keys.
+`@three-ws/agentcore-payments-mcp` is a Model Context Protocol server, run over stdio, that lets developers give an AI agent a capped x402 spending budget (a Payment Session) without ever handing the agent a private key. It exposes six tools to create, price, pay from, inspect, list and cancel sessions, and it settles in USDC on Solana.
+
+## Install
+
+```bash
+npm install @three-ws/agentcore-payments-mcp
+```
+
+Or run it with `npx` (no install), as in the quick start below. It needs Node.js `^22.20.0` or `>=24.5.0`.
 
 ## Concept
 
@@ -53,7 +61,7 @@ Create a new session funded from your credits.
 ```json
 {
   "budget_usd": 10.00,
-  "label": "Research agent — June sprint",
+  "label": "Research agent, June sprint",
   "expiry_seconds": 86400,
   "max_per_tx_usd": 0.50,
   "allowed_hosts": ["api.example.com", "data.provider.io"],
@@ -63,6 +71,19 @@ Create a new session funded from your credits.
 
 Returns `{ session, token }`. **The token is shown once — store it immediately.**
 
+### `quote_session_payment`
+Read the live x402 price of an endpoint before paying. It makes one unpaid probe request and moves nothing. If you pass `session_id` (needs `THREE_WS_SESSION`), it also replays the price against that session's remaining budget, per-transaction ceiling and host allowlist and returns `would_settle`, `refused_by`, `reason` and `remaining_after_usd`.
+
+```json
+{
+  "url": "https://api.example.com/data",
+  "method": "GET",
+  "session_id": "..."
+}
+```
+
+Returns `{ ok, url, method, price_usd, pricing, outcome, ... }`. Show the price to the user, then call `pay_with_session`.
+
 ### `pay_with_session`
 Pay an x402 endpoint using a session token. The platform wallet signs; your session's policy is enforced.
 
@@ -70,14 +91,14 @@ Pay an x402 endpoint using a session token. The platform wallet signs; your sess
 {
   "url": "https://api.example.com/data",
   "method": "GET",
-  "session_token": "pss_...",
+  "token": "pss_...",
   "idempotency_key": "run-42-fetch-data"
 }
 ```
 
-Returns `{ ok, paid, result, payment, session }` with the tx hash, explorer link, and updated budget.
+Returns `{ ok, paid, result, payment, session }` with the tx hash, explorer link, and updated budget. An endpoint that answers without a 402 is called for free and returns `paid: false`.
 
-If `session_token` is omitted, the `PAYMENT_SESSION_TOKEN` env var is used.
+If `token` is omitted, the `PAYMENT_SESSION_TOKEN` env var is used.
 
 ### `check_payment_session`
 Inspect a session's budget, status, and recent payments.
@@ -107,6 +128,8 @@ Cancel a session and refund the un-spent budget to your credits.
 | `solana` (default) | `X402_AGENT_SOLANA_SECRET_BASE58` | Solana mainnet USDC |
 | `base` | `X402_EVM_AGENT_PRIVATE_KEY` | Base mainnet USDC (0x8335…) |
 
+The `create_payment_session` tool in this package only accepts `network: "solana"` (its default), so sessions created through this MCP server settle in USDC on Solana.
+
 ## Integrating with `@three-ws/x402-mcp`
 
 The existing `pay_and_call` tool in `@three-ws/x402-mcp` now accepts `session_token` directly:
@@ -119,7 +142,7 @@ The existing `pay_and_call` tool in `@three-ws/x402-mcp` now accepts `session_to
 }
 ```
 
-This routes the payment through `/api/pay/execute` instead of signing locally — the session's governance policy applies.
+This routes the payment through `/api/pay/execute` instead of signing locally, so the session's governance policy applies.
 
 ## Examples
 
@@ -177,3 +200,37 @@ buildServer();
 - **Allowlist**: if `allowed_hosts` is set, the governor rejects any request to a host not on the list before signing.
 - **Per-transaction cap**: `max_per_tx_usd` prevents a single large payment draining the entire budget.
 - **SSRF protection**: all x402 target URLs are validated against a public-IP allowlist and DNS-resolved server-side before any payment is signed.
+
+## FAQ
+
+### How do I let an AI agent pay for x402 endpoints without giving it a private key?
+
+Create a Payment Session with `create_payment_session`, which reserves a budget from your three.ws credits and returns a `pss_` bearer token (shown once). Give that token to the agent as `PAYMENT_SESSION_TOKEN`, or pass it as `token` to `pay_with_session`. The platform wallet signs each USDC payment, so the agent never holds a key.
+
+### What credentials does this MCP server need?
+
+Two, for two jobs. `THREE_WS_SESSION` (the value of your `__Host-sid` cookie from a signed-in three.ws browser session) is needed for `create_payment_session`, `check_payment_session`, `list_payment_sessions`, `cancel_payment_session` and for `quote_session_payment` when you pass `session_id`. `PAYMENT_SESSION_TOKEN` is the default token for `pay_with_session`.
+
+### How do I stop an agent from overspending?
+
+Set the limits when you create the session: `budget_usd` (the total ceiling, $0.001 to $1000), `max_per_tx_usd` (a per-payment cap), `allowed_hosts` (only these hosts can be paid) and `expiry_seconds` (60 seconds to 90 days, default 3600). The server enforces them before any money moves, and the budget check is atomic, so two simultaneous payments cannot collectively overspend.
+
+### How do I see the price before paying?
+
+Call `quote_session_payment` with the endpoint `url`. It sends one unpaid request, reads the x402 price, and with a `session_id` tells you whether the session would settle it. Nothing is signed and no credit moves.
+
+### What happens to unspent budget?
+
+Cancelling a session with `cancel_payment_session` refunds the unspent budget to your credits immediately, and an expired session is refunded by a cron job. Payments that already completed are not reversed.
+
+### Which network and token does it pay with?
+
+Sessions created through this server settle in USDC on Solana, the only `network` value `create_payment_session` accepts. Pricing and balances are shown in USD.
+
+### What is the difference between this package and @three-ws/x402-mcp?
+
+This server manages governed sessions: a budget, an allowlist and a per-transaction cap, with the platform wallet signing. The `pay_and_call` tool in `@three-ws/x402-mcp` can also route through a session when you pass `session_token`, and otherwise signs locally with a key you supply.
+
+## License
+
+Apache-2.0, see [LICENSE](./LICENSE).

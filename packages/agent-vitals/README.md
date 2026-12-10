@@ -23,6 +23,8 @@
   <a href="https://three.ws">three.ws</a>
 </p>
 
+`@three-ws/agent-vitals` is a zero-dependency JavaScript library for people who run autonomous agents. It models what an agent needs in order to act as a graph of preconditions, checks them, and tells you the root cause of why it cannot act and the command that fixes it.
+
 ---
 
 ## The story
@@ -55,7 +57,7 @@ This library is what we built so that never takes an afternoon to diagnose again
 npm i @three-ws/agent-vitals
 ```
 
-Zero dependencies. Node 18+. Works in any runtime with `fetch` and `AbortSignal`.
+Zero dependencies. The package declares Node.js `^22.20.0` or `>=24.5.0`, and ships TypeScript types (`src/index.d.ts`). The core is pure JavaScript, so it runs wherever your probes can run.
 
 ## Quick start
 
@@ -163,6 +165,8 @@ stranded when it is not.
 
 ## API
 
+The package exports `vitals`, plus the `VitalsChart` and `Verdict` classes and the `DEFAULT_TIMEOUT_MS` constant.
+
 ### `vitals(opts?) → VitalsChart`
 
 `{ agent?: string, timeoutMs?: number }`. Default per-probe deadline is 10s.
@@ -178,7 +182,8 @@ stranded when it is not.
 | `timeoutMs` | `number` | Overrides the chart default for this probe. |
 
 `ok: true` → `up`. `ok: false` → `down`. Anything else (missing, `null`, a
-throw, a timeout, a non-result value) → `unknown`.
+throw, a timeout, a non-result value) → `unknown`. A vital that is not probed
+because a dependency is not up is reported as `blocked`.
 
 ### `.capability(id, { needs, describe? }) → this`
 
@@ -187,7 +192,7 @@ transitive `needs` closure is included automatically.
 
 ### `.attest({ signal? }) → Promise<Verdict>`
 
-Probes layer by layer. Everything at one dependency depth runs concurrently.
+Probes layer by layer. Everything at one dependency depth runs concurrently. If `signal` aborts, probes that have not started are reported as `unknown` rather than run.
 Throws at call time on a dependency cycle or an edge to an undeclared vital,
 with the offending names in the message.
 
@@ -238,6 +243,36 @@ demonstrably acted five minutes ago, the graph is wrong, and it should say so
 rather than quietly winning the argument against reality. The three.ws
 integration ships this as a `contradiction` field; the pattern is worth copying
 wherever you have a record of what the agent actually did.
+
+## FAQ
+
+### What is the difference between a health check and agent-vitals?
+
+A health check tells you whether a process is alive. `agent-vitals` tells you whether the agent can act, by checking the chain of preconditions (a fresh deployment, a reachable model, a funded wallet) and naming the one cause that explains the rest. Dependent failures are marked `blocked` and are not probed.
+
+### How do I install it and run a first check?
+
+Run `npm i @three-ws/agent-vitals`, then build a chart with `vitals({ agent: 'my-agent' })`, add `.vital(...)` and `.capability(...)` entries and call `await chart.attest()`. The Quick start above is a complete example, and `verdict.explain()` returns the result as a short paragraph.
+
+### Does it need any service, account or dependency?
+
+No. It has no dependencies and makes no network calls of its own. The only I/O is whatever your own `probe` functions do, and the whole test suite runs with no network, clock or database.
+
+### What happens if a probe throws or times out?
+
+The vital becomes `unknown`, not `down`, and a capability that depends on it is `null` (cannot say) rather than `false`. The default per-probe deadline is 10 seconds (`DEFAULT_TIMEOUT_MS`), and you can override it for the chart or for one vital with `timeoutMs`.
+
+### How does it find the root cause?
+
+You declare `needs` edges between vitals. `attest()` probes layer by layer, skips any vital whose dependency is not up, and returns as `rootCauses` only the failing vitals that no other failure explains. Cycles, or a `needs` edge to an undeclared vital, throw when you call `attest()`.
+
+### Can I use it from TypeScript?
+
+Yes. The package exports types from `src/index.d.ts` for the chart, the vital and capability specs, and the verdict.
+
+### Can I serialize the verdict for a dashboard or an alert?
+
+Yes. `verdict.toJSON()` returns plain data with `healthy`, `can`, `capabilities`, `vitals`, `root_causes` and `remedies`. `verdict.explain()` returns text written to be pasted into an incident channel.
 
 ## License
 

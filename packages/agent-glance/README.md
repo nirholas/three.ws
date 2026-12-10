@@ -1,5 +1,7 @@
 # @three-ws/agent-glance
 
+`@three-ws/agent-glance` is a zero-dependency JavaScript client and CLI for developers who want to show a three.ws agent as a small live card: it fetches the card as JSON, an SVG image or an Adaptive Card, and builds README, HTML and terminal output from it.
+
 **Put a three.ws agent on any surface that has a slot.** Home screen widgets,
 README badges, Slack unfurls, terminal dashboards, and a live `<agent-glance>`
 web component.
@@ -9,8 +11,8 @@ one live number, and a way back into it. The platform serves that card as JSON,
 as an SVG image, and as an Adaptive Card. This package is the client for all
 three, with no dependencies and no build step.
 
-Every function works in a browser, in Node 18+, in a service worker, and in an
-edge runtime. The only I/O is `fetch`.
+Every function works in a browser, in Node.js (the package declares `^22.20.0` or
+`>=24.5.0`), in a service worker, and in an edge runtime. The only I/O is `fetch`.
 
 ## Install
 
@@ -103,6 +105,36 @@ shell can draw the same card the CLI does.
 
 All fetching functions take `{ origin, timeoutMs, signal, fetchImpl }`. Pass
 `fetchImpl` to run against a mock-free test server or a custom transport.
+
+## FAQ
+
+### How do I add a three.ws agent badge to my README?
+
+Call `glanceMarkdown(agentId)` and paste the result, or run `npx @three-ws/agent-glance <agent-id> --markdown`. It returns an image link to `https://three.ws/api/glance/card?agent=<id>&format=svg`, wrapped in a link to the agent's page. Add `size` (`small`, `medium`, `large`) and `theme` (`auto`, `light`, `dark`) to match your page.
+
+### Do I need an API key or an account?
+
+No. The card endpoint is public and needs no session or key, and the package makes only `fetch` calls with an 8 second default timeout. You do need the agent's id, which is a uuid, and the agent must exist on three.ws.
+
+### What happens when the agent id is wrong or the agent does not exist?
+
+An id that is not a uuid throws a `GlanceError` before any request is made. A missing agent makes `fetchGlanceCard` throw a `GlanceError` with `status: 404`, and an unreachable API throws one with `status: 0`, so you can tell the two apart.
+
+### Which formats can it fetch?
+
+JSON through `fetchGlanceCard`, an Adaptive Card through `fetchGlanceAdaptiveCard`, and an SVG image through the URL that `glanceImageUrl` builds. The server also answers `format=png`, which this package does not wrap, so build that URL yourself if a host cannot draw SVG.
+
+### How do I show a live card on a web page?
+
+Load `https://three.ws/glance/element.js` as a module script and add `<agent-glance agent="<id>" size="large" theme="dark"></agent-glance>`. `glanceEmbedHtml(agentId, opts)` prints both lines for you.
+
+### How do I print an agent card in the terminal?
+
+Run `npx @three-ws/agent-glance <agent-id>`. Add `--watch 30` to redraw every 30 seconds, `--json` for the raw card model, or `--svg card.svg` to save the image. `--no-color` removes the ANSI codes.
+
+### Is this the same as embedding the agent's 3D avatar?
+
+No. A glance card is a flat summary (name, one live number, a link back), not the animated 3D body. For the avatar on your page use the three.ws widgets and the `<agent-3d>` embed.
 
 ## Related
 

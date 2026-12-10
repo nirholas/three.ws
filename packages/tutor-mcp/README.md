@@ -16,7 +16,7 @@
 
 ---
 
-> A [Model Context Protocol](https://modelcontextprotocol.io) server that exposes the three.ws **Pay-As-You-Learn tutor ledger** over stdio. Read a tutoring session's itemized tab — one line item per answered question, with per-item cost and a running total — and close the session to seal an attested invoice.
+> `@three-ws/tutor-mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server, run over stdio, for developers and AI agents that need to read and close the three.ws **Pay-As-You-Learn tutor ledger**. It reads a tutoring session's itemized tab (one line item per answered question, with per-item cost and a running total) and closes the session to seal an attested invoice.
 
 The tutor bills per answered question; **this server's tools are free**. Viewing the running tab and closing the session never charge the learner — a learner must never pay to see what they owe or to end the session. Sessions are addressed by an opaque `sessionId`, so no API key and no signer are required — point `THREE_WS_BASE` at a deployment and go.
 
@@ -114,7 +114,7 @@ A `sessionId` with no stored history returns an empty open session (`questionCou
 
 ## Requirements
 
-- **Node.js >= 20.**
+- **Node.js ^22.20.0 or >= 24.5.0** (the `engines` range in `package.json`).
 - Network access to `https://three.ws` (or your own `THREE_WS_BASE`).
 
 ### Environment variables
@@ -123,6 +123,36 @@ A `sessionId` with no stored history returns an empty open session (`questionCou
 | --------------------- | -------- | ------------------ |
 | `THREE_WS_BASE`       | no       | `https://three.ws` |
 | `THREE_WS_TIMEOUT_MS` | no       | `20000`            |
+
+## FAQ
+
+### How do I add the tutor MCP server to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code run `claude mcp add tutor -- npx -y @three-ws/tutor-mcp`. For Claude Desktop or Cursor add an `mcpServers` entry with `command: "npx"` and `args: ["-y", "@three-ws/tutor-mcp"]`, as shown in Quick start. The server speaks MCP over stdio and registers two tools.
+
+### Does it need an API key, a wallet or a signer?
+
+No. Sessions are addressed by an opaque `sessionId`, and the server holds no secret and signs nothing. The only settings are `THREE_WS_BASE` (default `https://three.ws`) and `THREE_WS_TIMEOUT_MS` (default `20000`).
+
+### Does viewing or closing a session cost anything?
+
+No. Both `load_session` and `close_session` are free and move no funds. The learner is billed per answered question when the answer is produced, which happens outside this server. Closing only seals the ledger, and the line items carry costs in USDC atomics plus a `$x.xxxxxx` string.
+
+### What does close_session actually do?
+
+It posts `action: "end"` for the `sessionId` to the three.ws tutor session endpoint. The session status becomes `closed`, a SHA-256 attestation is stamped over the line items and total, and no further questions can be billed to it. Calling it again on a closed session returns the same total.
+
+### What happens if I load a session id that does not exist?
+
+You get an empty open session with `questionCount: 0` and a total of `0.000000`, not an error. Treat that as "nothing billed yet". A real failure (network, timeout or an HTTP error) comes back as `ok: false` with an `error` code such as `timeout`, `network_error` or `upstream_error`.
+
+### Can this server start a tutoring session or ask the tutor a question?
+
+No. It only reads and closes the ledger. Answering questions is the paid action and is handled by the three.ws tutor itself, not by this package.
+
+### Can I point it at my own deployment?
+
+Yes. Set `THREE_WS_BASE` to the base URL of a deployment that serves `/api/tutor/session`, for example when self-hosting or testing a preview. A trailing slash is stripped.
 
 ## Links
 

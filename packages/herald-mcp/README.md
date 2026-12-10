@@ -2,7 +2,7 @@
 
 **Let your agent tell you something in person.**
 
-An MCP server with one idea behind it: when an agent finishes something that
+`@three-ws/herald-mcp` is a Model Context Protocol server, for developers who run AI coding agents and want the agent to notify them in person, with one idea behind it: when an agent finishes something that
 mattered, or gets stuck, it should not add a line to a log you will never scroll
 back to. It should walk up to you and say so.
 
@@ -24,6 +24,14 @@ your browser: your avatar walks on: "the backfill finished in 22m"
 | `announce` | Say one line, with importance (0-100), tone, a gesture, and an optional link. |
 | `announce_result` | Report a finished task. The urgency is chosen from the outcome, so a failure cuts through quiet hours and a success does not. |
 | `check_rail` | Prove the key and the rail work, without interrupting anybody (queues at importance 0, which every client drops). |
+
+## Tool parameters
+
+**`announce`**: `text` (required, up to 280 characters), `from` (up to 60), `importance` (integer 0 to 100), `url` (an absolute https URL or a three.ws path), `tone` (`neutral`, `alert`, `celebrate` or `error`, default `alert`), `emote` (`wave`, `dance`, `punch` or `backflip`) and `key` (dedupe key).
+
+**`announce_result`**: `task` and `outcome` (`succeeded`, `failed` or `needs_input`) are required. Optional: `detail`, `seconds`, `url` and `key`. The outcome sets the importance (`failed` 95, `needs_input` 90, `succeeded` 65), the tone (`error`, `alert`, `celebrate`) and the gesture (none, `wave`, `dance`).
+
+**`check_rail`**: optional `note` label. It needs the key but interrupts nobody.
 
 ## Install
 
@@ -66,6 +74,8 @@ the same place.
 | `THREE_WS_API_KEY` | yes | | API key with `herald:announce`, or an OAuth access token. Aliases: `THREE_WS_TOKEN`, `THREE_WS_BEARER`. |
 | `THREE_WS_BASE` | no | `https://three.ws` | Override for self-hosting or a preview deployment. |
 | `THREE_WS_TIMEOUT_MS` | no | `20000` | Per-request timeout. |
+
+Requires Node.js `^22.20.0` or `>=24.5.0` (the `engines` range in `package.json`).
 
 ## When to use it (and when not to)
 
@@ -110,6 +120,36 @@ through the 3D companion (or an accessible card when there is no GPU).
 
 Try the whole loop, including the rules engine, at
 [three.ws/herald](https://three.ws/herald).
+
+## FAQ
+
+### How do I make Claude Code or Cursor notify me when a long task finishes?
+
+Add the server with `claude mcp add herald -e THREE_WS_API_KEY=sk_live_... -- npx -y @three-ws/herald-mcp` (or the `mcp.json` entry above), then ask the agent to call `announce_result` when it is done. Keep a three.ws tab open: your avatar appears there and says the line out loud.
+
+### Do I need an API key?
+
+Yes. Create a key at https://three.ws/dashboard/developers with the `herald:announce` scope and set `THREE_WS_API_KEY`. An OAuth access token for the same account also works, and `THREE_WS_TOKEN` or `THREE_WS_BEARER` are accepted as alternate variable names. Without a credential every tool call fails with `missing_credential`.
+
+### Can the agent send a message to someone else?
+
+No. There is no recipient parameter, and an announcement is always delivered to the key owner's own live sessions. Revoke a key in the same dashboard if it leaks.
+
+### Why did my announcement never show up?
+
+The receiving client drops anything below its importance floor (50 by default), applies a rate limit, dedupe by `key` and quiet hours, and only lets importance 90 and above through quiet hours. If no browser tab is open, the line expires in about five minutes. Run `check_rail` to confirm the key and the rail work, because it fails with the real HTTP status if the key is bad.
+
+### How is this different from @three-ws/notifications-mcp?
+
+Herald is a live, in-person channel that is dropped if nobody is there to hear it, so it suits the few moments that deserve an interruption. The notification inbox is the durable record, and progress updates belong there.
+
+### What urgency does announce_result use?
+
+It picks it from the outcome: `failed` is importance 95 with an error tone, `needs_input` is 90 with an alert tone and a wave, and `succeeded` is 65 with a celebrate tone and a dance. So a failure can cut through quiet hours and a success does not.
+
+### Does it work without a GPU or a 3D-capable browser?
+
+Yes. The receiving page falls back to an accessible card when there is no GPU, per the "How it reaches a browser" section.
 
 ## License
 
