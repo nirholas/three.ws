@@ -44,3 +44,14 @@ CDK will prompt you to confirm the bucket name, then take it under management.
 cd infra
 npm run diff
 ```
+
+## Patched bundled dependency
+
+`aws-cdk-lib` ships its own copy of `minimatch` 11.0.9 inside its tarball, so an npm `overrides` entry cannot replace it, and no `aws-cdk-lib` release bundles a fixed copy yet. That version has GHSA-3924-r96c-gp9w: a `__proto__` key in one caller's options poisons the shared matcher cache, and later option-less callers inherit those options. `patches/aws-cdk-lib++minimatch+11.0.9.patch` applies the minimatch 11.0.10 fix to both builds of the bundled copy, and the `postinstall` script (`patch-package`) applies it on every `npm install` or `npm ci`.
+
+```bash
+cd infra
+npm test   # fails if the patch was not applied
+```
+
+`npm audit` still lists the two low findings (`aws-cdk-lib` and its bundled `minimatch`), because the lockfile records the bundled version string, not the patched code. When an `aws-cdk-lib` release bundles minimatch 11.0.10 or later, `patch-package` reports the patch as no longer applicable: upgrade, delete the patch file, and keep the test.
