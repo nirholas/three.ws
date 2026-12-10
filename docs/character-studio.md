@@ -102,7 +102,7 @@ RightUpperLeg → RightLowerLeg → RightFoot
 This means:
 
 - **Mixamo animations work**: the fork retargets Mixamo FBX clips onto the VRM rig (`loadMixamoAnimation.js`, `VRMRigMapMixamo.js`)
-- **The three.ws animation library is fully compatible**: the platform's bone-name canonicalizer (`src/glb-canonicalize.js`) maps VRM rigs (and every other humanoid convention it knows, MikuMikuDance's Japanese bone names and HumanIK `Character1Hips`-style names included) to the canonical set, so all built-in clips (idle, wave, walk, and the rest) work out of the box. A clip needs enough of its body tracks to find a bone: the floor counts body tracks alone, so a complete body without finger bones still plays every clip
+- **The three.ws animation library is fully compatible**: the platform's bone-name canonicalizer (`src/glb-canonicalize.js`) maps VRM rigs (and every other humanoid convention it knows, MikuMikuDance's Japanese bone names, HumanIK `Character1Hips`-style names and Auto-Rig Pro skeletons included) to the canonical set, so all built-in clips (idle, wave, walk, and the rest) work out of the box. A clip needs enough of its body tracks to find a bone: the floor counts body tracks alone, so a complete body without finger bones still plays every clip
 - **Retargeting** is handled automatically by the animation manager (`src/animation-retarget.js`)
 
 ---
@@ -177,8 +177,8 @@ offers three real paths, each ending in a GLB the world adopts immediately:
    editor mode, which loads the Avaturn selfie→3D SDK (`@avaturn/sdk`). No sign-in required;
    the exported GLB is staged locally and used as your avatar instantly, then uploaded in the
    background so peers can load it too (`play-handoff.js`).
-2. **Upload a model**: bring a `.glb` or `.vrm` from Blender, Mixamo, VRoid, or any tool.
-   Validated client-side (`avatar-upload.js` `validateGlb`, which accepts both extensions
+2. **Upload a model**: bring a `.glb` or `.vrm` from Blender, Mixamo, VRoid, or any tool
+   (a free account is required to upload). Validated client-side (`avatar-upload.js` `validateGlb`, which accepts both extensions
    since a VRM file is a glTF binary) before it becomes your avatar.
 3. **Advanced studio**: opens the native Avatar Studio at `/create/studio` in a new
    tab for deep body/face/hair/clothing sculpting, then saves to your account

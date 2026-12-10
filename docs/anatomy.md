@@ -87,7 +87,7 @@ During a tour, **Listen** (or N) speaks the current step.
 
 - **Featured designs, key set:** the step's facts (its title, its body and the descriptions of the parts it focuses on) go to Grok (`GROK_DEFAULT_MODEL`) through `llmComplete`. The system prompt forbids adding any fact, and a numeral guard discards any answer that contains a number the facts do not. The caption then reads "Narrated by Grok from this step's verified facts" and shows the transcript.
 - **No key, xAI errors, or any other design:** the authored step text is read instead, and the page never credits Grok. A missing key, a 401 `unauthenticated:no-credentials` and a 400 `invalid-argument` (bad key) all take this path.
-- **Audio** comes from the free Edge TTS lane. Each narration is cached in object storage per design, step, source, model, voice and fact hash, so a step is written and synthesized once.
+- **Audio** is synthesized on the Gemini TTS lane with the `Charon` voice (`NARRATION_VOICE`); the unlicensed Edge TTS lane was retired on 2026-11-26. Each narration is cached in object storage per design, step, source, model, voice and fact hash, so a step is written and synthesized once.
 - **Usage** is recorded under client_id `xai-anatomy` (tool `anatomy_narrate`) and in the xAI usage ledger.
 
 Code: [api/_lib/anatomy/narrate.js](../api/_lib/anatomy/narrate.js), the `narrate` action in [api/anatomy.js](../api/anatomy.js), `requestNarration` in [src/anatomy/api.js](../src/anatomy/api.js), and the `narrate` option of `mountAnatomy` in [src/anatomy/runtime.js](../src/anatomy/runtime.js). Tests: `tests/anatomy-narrate.test.js`.

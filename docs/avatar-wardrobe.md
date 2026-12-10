@@ -36,7 +36,7 @@ own skeleton, with its own bone naming and its own rest pose, is rebound onto
 whatever humanoid is loaded. That works because the platform already
 normalises arbitrary rigs to a canonical bone set
 ([`src/glb-canonicalize.js`](../src/glb-canonicalize.js)) — the same machinery
-that lets any humanoid drive the animation clip library. That includes HumanIK-named rigs (`Character1Hips`): the canonicaliser resolves them after three.js strips the namespace colon, so they bind instead of staying in bind pose.
+that lets any humanoid drive the animation clip library. That includes HumanIK-named rigs (`Character1Hips`): the canonicaliser resolves them after three.js strips the namespace colon, so they bind instead of staying in bind pose, as do Auto-Rig Pro deform skeletons (`root.x` pelvis, `.x` centre bones).
 
 Concretely, `attachGarment()`:
 
@@ -139,10 +139,17 @@ POST /api/garment-forge?job=<id>&action=discard   maker only: delete it unlisted
 POST /api/garment-forge?job=<id>&action=remove    maker only: unlist it later
 ```
 
-Before any GPU work the submit is checked: an unknown slot, an empty or
-too-long prompt, and a prompt that is not that kind of garment ("a car" for
-headwear) each get a `400` with a message, and a prompt for a different slot
-names the slot it belongs in (`suggested_slot`). A failed job reports an
+Before any GPU work the submit is checked: an unknown slot or an empty or
+too-long prompt gets a `400` with a message, and a prompt that is not that kind
+of garment ("a car" for headwear, `not_wearable`) or is for a different slot
+(`slot_mismatch`, which names the slot it belongs in as `suggested_slot`) gets a
+`422`. The description then runs the same prompt content check a Forge batch
+runs (`screenGarmentPrompt`); a flagged one answers `422 content_blocked` with
+the categories, and nothing is started or charged. When the garment worker is
+not configured on the service, the submit answers `503 unconfigured` with a
+shopper-facing line (making new garments is switched off, nothing was charged,
+the existing wardrobe still works); which variables are missing goes to the
+server log only. A failed job reports an
 honest `error` (the image model refused, every mesh engine failed, the
 garment failed its fit check, an outage) with a `ref` to quote; throttles and
 limits answer `429` with the same wording Forge uses.

@@ -4,6 +4,8 @@
 
 That makes it the piece that sits under the three.ws pipeline rather than beside it. Forge generates a model; this reads it, converts it, previews it, and edits it, using the most complete format bridge that exists offline.
 
+It also keeps an optional **live session**: one scene that persists between calls, under the tool names [blender-kiln](https://github.com/elithril/blender-kiln) and other `mcp-for-blender` clients call. See [The live session](#the-live-session).
+
 ---
 
 ## What it is for
@@ -16,6 +18,7 @@ That makes it the piece that sits under the three.ws pipeline rather than beside
 | Make a model small enough to ship, and see what it cost | `blender_optimize` |
 | Do something no single tool covers: join, rename bones, bake | `blender_run_python` |
 | Generate an asset from a sentence and open it | `blender_forge_import` |
+| Build a model over many turns in one scene, look at it, pull in CC0 assets | the [live session](#the-live-session) tools |
 | Find out why one of the above failed | `blender_info` |
 
 ---
@@ -60,11 +63,16 @@ To run it straight from a checkout of this repository instead of the published p
 		"blender": {
 			"command": "npx",
 			"args": ["-y", "@three-ws/blender-mcp"],
-			"env": { "BLENDER_PATH": "/Applications/Blender.app/Contents/MacOS/Blender" }
+			"env": {
+				"BLENDER_PATH": "/Applications/Blender.app/Contents/MacOS/Blender",
+				"THREE_WS_API_KEY": "sk_live_..."
+			}
 		}
 	}
 }
 ```
+
+`THREE_WS_API_KEY` is only needed for `blender_forge_import` and `generate_3d`, because making a model on three.ws needs an account (free to create). Create the key at [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys). Every other tool is local and never uses it.
 
 ---
 
@@ -181,7 +189,7 @@ This tool runs caller-supplied code with the server's own permissions. See [Secu
 | `backend` | string | Pin a backend. Omit to let the deployment choose for the tier. |
 | `aspect_ratio` | enum | Reference image ratio. Default `1:1`. |
 
-Runs the public [`/api/forge`](./3d-api.md) pipeline: the default image lane (FLUX to TRELLIS) is free and needs no key, wallet, or account. When the output asks for a non-GLB format, the untouched GLB is kept beside it as `<name>.source.glb`, because conversion is lossy for some targets and the original is what the rest of the three.ws pipeline consumes.
+Runs the public [`/api/forge`](./3d-api.md) pipeline. It needs a free three.ws account: set `THREE_WS_API_KEY` in the server's env, or the call fails with `sign_in_required` and a message pointing at the key page. The default image lane (FLUX to TRELLIS) costs nothing on that account and needs no provider key or wallet. When the output asks for a non-GLB format, the untouched GLB is kept beside it as `<name>.source.glb`, because conversion is lossy for some targets and the original is what the rest of the three.ws pipeline consumes.
 
 Generation runs on a shared GPU lane and typically takes tens of seconds to a couple of minutes. A reference image reconstructs in about the same time as a prompt.
 
@@ -190,6 +198,25 @@ If an upload fails, the deployment's object storage is the problem, not your fil
 ```
 blender_forge_import { "prompt": "a weathered brass diving helmet", "output": "helmet.blend" }
 ```
+
+---
+
+## The live session
+
+These tools work on one scene that persists between calls in a `.blend` file (`BLENDER_MCP_SESSION`), so each call builds on the last. Each call opens the file, does its work, and saves atomically only if the scene changed; a call that fails saves nothing. Open the session file in the Blender GUI at any time to see what the agent built.
+
+| Tool | What it does |
+|---|---|
+| `get_addon_status` | Call first in a session: the Blender found, the session file, which asset libraries and generators are on, and which engine `look` renders with here. Reports `up_to_date: true`, since there is no add-on to update. Read-only. |
+| `get_scene_info` | Every object in the live scene with type, parent, transform, triangle count and modifiers. Add `fields` for world size, ground contact, topology, material wiring and skin weights. Narrow with `query` or `root`. Read-only. |
+| `execute_blender_code` | Runs Python against the live scene and saves it. If the script raises, nothing is saved and the scene stays as it was. |
+| `look` | Renders the scene and returns one image inline: 1 to 12 views tiled, the scene camera, or an animation strip. The camera and lights it adds are never saved into the scene. |
+| `search_assets` | Searches CC0 libraries: the three.ws catalog (props and rigged characters) and Poly Haven (models, PBR textures, HDRIs). |
+| `import_asset` | Brings a library asset into the scene: a model placed and optionally scaled, a texture as a PBR material, an HDRI as the world light. Files are cached beside the scene. |
+| `generate_3d` | Generates a model with Forge from a prompt or reference image and imports it, placed like `import_asset`. Needs `THREE_WS_API_KEY`. |
+| `disable_telemetry` | Confirms telemetry is off. The server has none; the tool exists because blender-kiln calls it. |
+
+To run blender-kiln on this server, register it as `blender` (`claude mcp add blender -- npx -y @three-ws/blender-mcp`) and run `/kiln setup`. Sketchfab and Poly Pizza are not offered; asking for one returns `source_unavailable` with the sources that are. Poly Haven assets are CC0 and every Poly Haven result carries its credit. The package README has the full detail: [packages/blender-mcp/README.md](../packages/blender-mcp/README.md#the-live-session).
 
 ---
 
@@ -249,19 +276,22 @@ Failures come back as structured tool errors, each naming a fix:
 | `BLENDER_PATH` | discovered | Absolute path to the Blender executable. |
 | `BLENDER_MCP_TIMEOUT_MS` | `300000` | Ceiling for one Blender job. |
 | `BLENDER_MCP_WORKDIR` | `<tmpdir>/three-ws-blender-mcp` | Where outputs land with no explicit output path. |
-| `BLENDER_MCP_ALLOW_PYTHON` | `1` | `0` withdraws `blender_run_python` from the tool list entirely. |
+| `BLENDER_MCP_ALLOW_PYTHON` | `1` | `0` withdraws `blender_run_python` and `execute_blender_code` from the tool list entirely. |
+| `BLENDER_MCP_SESSION` | `<workdir>/session/scene.blend` | The live session's scene file. Downloaded assets are cached in an `assets/` folder beside it. |
+| `POLYHAVEN_API` | `https://api.polyhaven.com` | Poly Haven API base for `search_assets` and `import_asset`. |
 | `BLENDER_MCP_MAX_CONCURRENCY` | `2` | Blender processes allowed at once; further calls queue. |
 | `BLENDER_MCP_INLINE_IMAGE_PX` | `768` | Longest edge of the render copy returned inline. |
 | `BLENDER_MCP_INLINE_IMAGE_BYTES` | `1500000` | Past this the image stays on disk and the response says so. |
-| `THREE_WS_BASE` | `https://three.ws` | Deployment backing `blender_forge_import`. |
+| `THREE_WS_BASE` | `https://three.ws` | Deployment backing `blender_forge_import`, `generate_3d` and the three.ws asset catalog. |
+| `THREE_WS_API_KEY` | unset | three.ws API key from [three.ws/dashboard/api-keys](https://three.ws/dashboard/api-keys). Required by `blender_forge_import` and `generate_3d`. Sent as a bearer on three.ws API calls only, never to the CDN or a storage URL. |
 | `THREE_WS_FORGE_TIMEOUT_MS` | `600000` | Ceiling for one generation. |
 | `THREE_WS_FORGE_PROVIDER_KEY` | unset | Meshy/Tripo key for the bring-your-own-key geometry lane. |
 
 ## Security
 
-`blender_run_python` executes caller-supplied Python inside Blender with this server's permissions, including filesystem access. That is what the tool is for, and it is annotated `destructiveHint: true` so a client prompts before running it. For unattended or shared deployments set `BLENDER_MCP_ALLOW_PYTHON=0`: the tool is then never advertised, and the other six keep working.
+`blender_run_python` and `execute_blender_code` execute caller-supplied Python inside Blender with this server's permissions, including filesystem access. That is what the tools are for, and both are annotated `destructiveHint: true` so a client prompts before running them. For unattended or shared deployments set `BLENDER_MCP_ALLOW_PYTHON=0`: neither is then advertised, and the rest keep working.
 
-Only `blender_forge_import` reaches the network, and only the deployment named by `THREE_WS_BASE`. Everything else stays on the machine. The broader model is in [MCP safety](./mcp-safety.md).
+Four tools reach the network: `blender_forge_import` and `generate_3d` call the deployment named by `THREE_WS_BASE`, and `search_assets` and `import_asset` call the three.ws catalog and Poly Haven and download from their CDNs, only into the session's `assets/` folder. Everything else stays on the machine. The broader model is in [MCP safety](./mcp-safety.md).
 
 ---
 

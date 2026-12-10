@@ -9,7 +9,7 @@ Where it lives:
 
 | Surface | Entry point |
 |---|---|
-| Agent and avatar pages (`/agents/:id`, `/avatars/:id`) | "Make a clip" in the action row ([src/avatar-page.js](../src/avatar-page.js)) |
+| Agent and avatar pages (`/agents/:id`, `/avatars/:id`) | "Make a clip" in the action row ([src/avatar-page.js](../src/avatar-page.js)). Not offered on a Gaussian-splat scan avatar, which the clip renderer would draw as the grey proxy body; scans play their own motions on the stage instead. |
 | Avatar Studio (`/avatar-studio`) | "Make a clip" in the header; exports the look on screen, unsaved edits included ([src/avatar-studio.js](../src/avatar-studio.js)) |
 
 ## Pipeline
@@ -128,10 +128,12 @@ Success:
 }
 ```
 
-Errors carry `error` (`too_long`, `too_short`, `bad_request`, `rate_limited`,
-`not_configured`, `timeout`, `provider_error`), a readable `error_description`,
-`stage` (`voice` or `face`) for NVIDIA failures, and `quota` once a clip has
-been charged.
+Errors carry `error` (`too_long`, `too_short`, `bad_request`, `payload_too_large`,
+`rate_limited`, `invalid_argument`, `not_configured`, `timeout`, `provider_error`),
+a readable `error_description`, `stage` (`voice` or `face`) for NVIDIA failures,
+and `quota` once a clip has been charged. For NVIDIA failures the description is
+a fixed plain-language sentence per code; the upstream message (gRPC codes,
+function ids, key state) is written to the server log only and never returned.
 
 ## Verifying
 

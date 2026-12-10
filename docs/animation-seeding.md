@@ -113,6 +113,35 @@ string (the basis stamp included), because `AnimationClip.parse()` feeds it to
 `JSON.parse()`; a plain object there made every generated clip die client-side
 with `"[object Object]" is not valid JSON`.
 
+**Backup engine.** With `GCP_KIMODO_URL` set, `/api/forge-motion` still sends every
+request to `model-text2motion` first and hands the same request to NVIDIA Kimodo
+(`workers/model-kimodo`) only when that submit fails or the job ends failed on a later
+poll (`api/_lib/motion-fallback.js`). The job id is then a signed wrapper carrying the
+request, the charge moves to the Kimodo job exactly once, every Kimodo clip is held to
+the motion library's gate before it is served (a failing clip is refunded), and the
+response carries `engine: "kimodo"`. Unset, nothing changes. The library seeder never
+seeds a Kimodo clip: `seed-motion.mjs` unwraps the id for its lane assertion and treats
+a job handed to the backup engine as a failure.
+
+## Free twist: a third Kabsch artifact (fixed 2026-11-27)
+
+A joint with one child has one direction to fit, which leaves the twist about that
+direction free, and the worker's batched SVD (`_kabsch_quat` in
+`workers/model-text2motion/motion_decode.py`) settles a rank-one fit with whatever
+singular vectors it returns, picked again on every frame. Joint positions survive
+because the child's own fit compensates, but the hands, head and feet are leaves
+that hold identity relative to their parent, so they spin: on a live wave the right
+collar turned 179.9 degrees between frames 0 and 1 and the fingertips jumped 0.20 to
+0.25 m per frame.
+
+`continuousBoneTwist(clip)` re-chooses that twist while the clip is still on the
+source axes: frame 0 takes the twist nearest rest, each later frame the one nearest
+the previous frame, and a non-leaf child is compensated so every joint position the
+worker produced is unchanged (to 1e-8 m). A clip carrying a basis stamp is returned
+untouched. `toCanonicalBasis(clip)` is the one conversion (twist, then rebase) that
+the API, the GLB baker and the seed script all use. On the test fixture the worst
+per-sample twist drops from 180 to under 45 degrees on every bone.
+
 ## Foot flicks: a second Kabsch artifact
 
 A foot has one child in the source skeleton, so its fitted rotation can land on
@@ -165,7 +194,7 @@ root is only kept when at least 30% of frame pairs have a planted foot and the
 net speed reaches 0.2 m/s; below that a standing clip's centimetre of jitter would
 be integrated into a fake stride, so the flattened root stands.
 
-**The order is load-bearing: rebase, repair foot flicks, flatten, restore travel,
+**The order is load-bearing: continuous twist and rebase (`toCanonicalBasis`), repair foot flicks, flatten, restore travel,
 close the seam, gate.** The foot-slide rule divides planted-foot slide by the
 stride the clip covers, so a fabricated stride makes it vacuous; a flick reads as
 a skating toe, so it is repaired before contact is measured; and the seam search

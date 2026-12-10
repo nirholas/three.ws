@@ -44,10 +44,20 @@ and step text in the timeline, Cancel stops Modly's job, and the finished GLB
 is copied to three.ws storage so rigging, optimize, AR and embeds work on it
 like on any cloud result. It can be saved to your avatars.
 
+If a run on your GPU fails, the panel offers the same photo on a hosted engine
+(the standing photo engine when it can serve, otherwise the first hosted lane
+that is up). Cancelling is your own choice, so it gets no offer, and the offer
+never lands on another local engine or on a lane that needs your own API key.
+
 Browser notes: Chrome asks once for local network access; if it was denied,
 the panel shows where to re-enable it. Safari blocks an `https` page from
-calling `http://localhost`, and the panel says so. Modly takes one image per
-run, so with several photos the first one is used.
+calling `http://localhost`, and the panel says so. The bridge only talks to
+this computer: a custom address must be a loopback host (`localhost`,
+`127.0.0.0/8` or `[::1]`, any port), and a LAN or public address is refused.
+If the [Forge desktop app](#threews-forge-desktop-app) is open, it holds Modly's
+port (`127.0.0.1:8765`) and only answers the app, so the panel says that and
+how to generate from the page instead of telling you to install Modly. Modly
+takes one image per run, so with several photos the first one is used.
 
 ## three.ws Cloud inside Modly
 
@@ -110,7 +120,10 @@ it, already signed in. Get it from
   See [Forge: mesh tools](./forge.md#mesh-tools-repair-smooth-decimate).
 - **Slicer handoff**: **Open in OrcaSlicer** and **Open in Bambu Studio** send a
   print-ready STL or 3MF (upright, in millimetres, on the bed) from
-  `/api/slicer/<id>/model.stl`. See
+  `/api/slicer/<id>/model.stl`. You type the print size in millimetres or
+  inches (5 to 500 mm), and a colored model can be split into 2 to 8 filaments
+  (or matched to your own spools) and sent as a painted 3MF that Orca and
+  Bambu Studio slice into tool changes. See
   [Forge: open in a slicer](./forge.md#open-in-a-3d-printing-slicer) and the
   [API reference](./api-reference.md).
 

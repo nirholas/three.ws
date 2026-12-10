@@ -98,6 +98,8 @@ The other rejections come before the fit. Each has a title, the measured facts a
   - cross-user isolation
   - delete removing the objects
 - `scripts/splat-avatar-e2e.mjs` drives the page in headless Chromium on port 4898, from upload to a saved, animated, agent-attached avatar, then deletes it. It runs the real `server/index.mjs` in-process on a throwaway Postgres with the production schema, the production storage credential and the real content screen, with Vite proxying `/api` to it. It also covers:
+  - the avatar page and the agent page: each must mount the scan in `<agent-3d>` (not `<model-viewer>`, which would draw only the proxy mesh), show the four `idle,walk,wave,dance` clip buttons and light the stage
+  - delete removing the stored objects (polled for up to 60 seconds, because the row is soft-deleted first and the objects go right after)
   - the file errors (too large, not a scan)
   - phone width (no sideways scroll)
   - keyboard-only operation of the whole save path

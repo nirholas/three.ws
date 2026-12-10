@@ -15,7 +15,10 @@ drive any control; everything lands on its static end state with no motion.
 Three guarantees hold for every export:
 
 - **Token-driven.** Durations and easings come from the motion ladder in
-  `public/tokens.css` (`--duration-*`, `--ease-*`). No raw millisecond literals.
+  `public/tokens.css`: `--duration-instant|fast|base|slow` (80, 140, 220, 420 ms)
+  and `--ease-standard|emphasized|out|linear`. `--ease-linear` is for progress fills
+  and live cursors, where constant velocity is the point. No raw millisecond
+  literals.
 - **Reduced-motion-safe.** That token file zeroes every `--duration-*` under
   `@media (prefers-reduced-motion: reduce)`. `reducedMotion()` reads the computed
   token, so each primitive lands on its correct final state with no animation,

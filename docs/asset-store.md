@@ -49,7 +49,7 @@ Publishing is limited to 60 per hour and exports to 20 per hour per user.
 
 ## OpenUSD export
 
-`POST /:id/export/usd` takes instances `{ asset_id, name, policy, pinned_version, applied_version, matrix }` and returns a zip: a `scene.usda` that references one payload per distinct asset version (`assets/<asset>_v<n>.usda`, carrying the geometry, materials and UVs from the GLB) with each instance's transform. Several instances of one asset share one payload. `scripts/asset-usd-check.py` validates a package with `usd-core` (composition, resolved references, stage metrics) and exits non-zero on any error.
+`POST /:id/export/usd` takes instances `{ asset_id, name, policy, pinned_version, applied_version, matrix }` and returns a zip: a `scene.usda` that references one payload per distinct asset version (`assets/<asset>_v<n>.usda`, carrying the geometry, materials and UVs from the GLB) with each instance's transform. Several instances of one asset share one payload. `scripts/asset-usd-check.py` validates a package with `usd-core` (composition, resolved references, stage metrics) and exits non-zero on any error. It also compares what each instance really composes to: one asset version must give one geometry, and two different assets must not give identical geometry (that is a wrapper that loaded the wrong file).
 
 ## Data
 

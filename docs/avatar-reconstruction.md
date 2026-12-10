@@ -6,7 +6,11 @@ use this pipeline: fitting a face onto a template body ignores everything a
 prompt says about outfit, build, and style, so prompts run the full-body lane
 instead (a full-body reference image, reconstructed on the self-hosted Hunyuan3D
 worker, then auto-rigged). The lane plan lives in
-[`api/_lib/prompt-avatar.js`](../api/_lib/prompt-avatar.js); both inputs share
+[`api/_lib/prompt-avatar.js`](../api/_lib/prompt-avatar.js). The photo path is
+planned there too (`planPhotoAvatarLanes`): it applies the same territory rule as
+the text plan, so a photo avatar never fails over onto the Hugging Face Spaces
+chain that runs Tencent Hunyuan3D for the EU, UK, South Korea or an unknown
+country. Both inputs share
 the job contract, the status poll, and the finalize tail described below. It is distinct from the Forge
 generation lane in the [Avatar Pipeline](avatar-pipeline.md): the Forge generates
 an *arbitrary* mesh from a prompt, whereas reconstruction fits a *specific
@@ -106,9 +110,14 @@ materialization-time refusal.
 
 ## How it works
 
-The avatar is a fixed-topology Wolf3D/RPM template that ships **pre-rigged** with
-a humanoid skeleton and **52 ARKit blendshapes + 15 visemes**. Reconstruction
-never generates a new mesh; it fits the person onto that template in two phases.
+The avatar is a fixed-topology template that ships **pre-rigged** with
+a humanoid skeleton and **52 ARKit blendshapes + 15 visemes**. Production uses the
+Wolf3D/RPM template (`RECON_TEMPLATE=wolf3d`, the default); `parametric` and `mhr`
+(Meta's Momentum Human Rig, Apache-2.0) are built and baked into the same image
+but staged only (see the roadmap table and
+[`recon_templates.py`](../workers/avatar-reconstruction/recon_templates.py)).
+Reconstruction never generates a new mesh; it fits the person onto that template in
+the phases below.
 
 ### Phase 1 — Face texture transfer
 
@@ -148,6 +157,13 @@ that fidelity-vs-robustness curve, cutting mean ISE 46% against the original
 variation rather than rejecting outliers; past 0.65 fidelity flatlines while
 instability keeps rising. See [avatar-fidelity-program.md](avatar-fidelity-program.md)
 for why the sweep's own looser optimum was deliberately not shipped.
+
+On a template that declares `skinMeshes` (`parametric`, `mhr`), the `Teeth`,
+`Tongue` and `Mouth` meshes ride the head morph (each vertex moves by the
+inverse-distance blend of its four nearest head vertices' displacement), so the teeth
+stay behind the lips instead of standing proud of a recessed mouth. The eyes are left
+alone because their iris texture is aligned to the template's eye anchors; Wolf3D has
+no `skinMeshes` and is untouched.
 
 Because vertex count and order never change, `glb_ops.set_head_geometry` writes
 the morphed positions (and recomputed normals) back **without disturbing the
@@ -283,6 +299,7 @@ each link:
 | **v2 (texture)** SHIPPED | Projective texturing off the morphed mesh: fills ears, jawline and neck from the *same* photo (10.5% to 41.1% of the head) | none, geometry we already have | Clean; no new model or licence |
 | **v3 (texture)** BUILT, flag off | Synthesise extra camera views (not UV inpaint) for what no camera saw (scalp, far cheek), gated and projected | **Gemini image** on Vertex AI | GCP, pre-approved; enable after `eval.texture_eval` passes |
 | **v3 (body)** BUILT, flag off | Drop the RPM-template dependency for a fully-owned body: `templates/parametric.glb` with ARKit-52 + 15 visemes on its own `Head` mesh, and `body_type` baked as slider presets. Selected by `RECON_TEMPLATE=parametric`; production stays on `wolf3d` until hair, clothing and the face/body skin seam close (see [Track 5](avatar-fidelity-program.md#track-5-fully-owned-body-v3)) | **Anny** (parametric body) + **ICT-FaceKit** (ARKit-52) + deformation transfer | Anny Apache-2.0 + CC0; ICT-FaceKit + DT MIT, clean |
+| **v3 (body)** STAGED, flag off | Meta's **MHR** as the body: `templates/mhr.glb` (52 ARKit + 15 visemes, canonical `mixamorig:` skeleton, teeth, tongue and mouth), plus a 45-direction identity shape fit when `SAM3D_BODY_URL` is set. Selected by `RECON_TEMPLATE=mhr`, baked into the worker image with its UV map; production stays on `wolf3d`. Details: [`docs/realism/mhr-template.md`](realism/mhr-template.md) and the [worker README](../workers/avatar-reconstruction/README.md#identity-shape-fit-mhr-template-only) | **MHR** (Apache-2.0) | Clean; attribution ships as `templates/mhr.NOTICE` |
 
 **Rejected: FaceLift (ICCV'25)** — initially floated as the clean v2 model, but
 verification killed it: its weights are licensed from Adobe under the
@@ -308,6 +325,10 @@ gcloud builds submit \
   --config workers/avatar-reconstruction/cloudbuild.yaml \
   --substitutions _GCS_BUCKET=three-ws-avatar-reconstructions,SHORT_SHA=manual$(date +%s)
 ```
+
+The template is a substitution too (`_RECON_TEMPLATE`: `wolf3d`, `parametric` or `mhr`,
+default `wolf3d`) because the build's `--set-env-vars` replaces the service's whole env
+set; leave it at `wolf3d` unless the owner has flipped production.
 
 The backend needs no change — Phase 2 ships inside the same image and the
 `POST /reconstruct` → `GET /jobs/:id` contract is unchanged. Verify with

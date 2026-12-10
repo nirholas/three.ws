@@ -93,10 +93,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/agent-abilities/chapters/01-the-body.md": {
-			"commit": "53f2a200f",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-abilities/chapters/03-creation-studios.md": {
 			"commit": "4cf6b20f3",
@@ -531,16 +531,16 @@
 			"note": "Content verified (owner visit hooks in agents.js and chat.js, cron 35 9 * * 1, admin gate, Redis dedupe lock); only replaced a banned em-dash."
 		},
 		"docs/anatomy.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/animation-seeding.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift in animation-library.js (activeName getter) and animation-retarget.js (body-track coverage floor, parseClipJSON userData) does not touch the basis, rebase, gate or ?name= claims; libraryReadyClip still stringifies userData and FREE_ROTATION is 12 per week."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/animation-studio.md": {
 			"commit": "4cf6b20f3",
@@ -705,16 +705,22 @@
 			"note": "Drift commits were additive or mechanical and the described behavior still matches source."
 		},
 		"docs/ar.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked claims against current source and the drifted commits, all still accurate."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/architecture.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
 			"by": "agent",
 			"note": "Added the gesture tool, the per-stage speaking queue and the new runtime ctx fields."
+		},
+		"docs/asset-store.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/assistant-widget.md": {
 			"commit": "4cf6b20f3",
@@ -812,22 +818,22 @@
 			"note": "Coverage floor now passes on body tracks alone so fingerless bodies animate, replacing the stale frozen-avatar claim."
 		},
 		"docs/avatar-reconstruction.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added the default-off dense head fit phase and the RECONSTRUCT_DENSE_URL routing to the RTX service."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/avatar-thumbnails.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/avatar-wardrobe.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/awesome-solana-ai-submission.md": {
 			"commit": "4cf6b20f3",
@@ -912,10 +918,10 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/blender-mcp.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "blender_forge_import args, lanes and tiers match packages/blender-mcp source; forge commits only add a territory report and analytics, not the documented pipeline."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/bnb-babt-findings.md": {
 			"commit": "4cf6b20f3",
@@ -948,10 +954,10 @@
 			"note": "Fault kinds, chaos token and money-path gates, instrumented layers and header wiring in wrap() match api/_lib/brownout and the shared fetch layers; tracing and RPC counting commits do not change provenance behavior."
 		},
 		"docs/btn-pill-migration.md": {
-			"commit": "0a10f48c2",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/build.md": {
 			"commit": "4cf6b20f3",
@@ -971,6 +977,12 @@
 			"by": "agent",
 			"note": "api/ar.js drift is only a fail-open share-funnel counter and a redirect escape; the /api/ar usage and the cad API, limits and config described are unchanged."
 		},
+		"docs/capture.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/changelog.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -984,10 +996,10 @@
 			"note": "Only a sticky search bar style change and model-viewer pin bumps since baseline; deep links, card behavior, API params and manifest fields match src/character-library.js and the shared view module."
 		},
 		"docs/character-studio.md": {
-			"commit": "03b956211",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/chart-companion.md": {
 			"commit": "4cf6b20f3",
@@ -1002,10 +1014,10 @@
 			"note": "api/ar.js changes are analytics and redirect escaping only; OpenAPI operations and fields (arUrl, watchUrl, previewImageUrl, etaSeconds, retry_after) and the 3 to 1000 char prompt limit still match."
 		},
 		"docs/chatgpt-ar.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "forge-tiers change adds an opt-in texture worker selector that does not touch free lane ordering; api/ar.js title limit 120 and gpt-forge-client 80 trim confirmed, routing description unchanged."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/checkout-companion.md": {
 			"commit": "4cf6b20f3",
@@ -1366,10 +1378,10 @@
 			"note": "Thresholds, LOD budgets, 32MB cap, rate limits and UI labels match source; viewer commit only hides badges when no model is loaded."
 		},
 		"docs/engine-store-publishing.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Script flags, tagline and description limits, Apache-2.0 check, listings dir and npm script all match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/erc8004.md": {
 			"commit": "4cf6b20f3",
@@ -1668,6 +1680,12 @@
 			"by": "agent",
 			"note": "full sweep: read against the drifted commits and corrected where wrong"
 		},
+		"docs/galaxy.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/generation-watch.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -1793,6 +1811,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "The only drift is a CSS minmax grid fix and i18n passes on pages/herald.html; every file path in the map resolves and the rail, CLI and MCP descriptions match."
+		},
+		"docs/hero-clips.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/hold-to-access.md": {
 			"commit": "4cf6b20f3",
@@ -2075,10 +2099,10 @@
 			"note": "Cron still runs Mondays 03:47 UTC with a 280 second budget (300s maxDuration minus 20s reserve) and wrapCron only adds a timeout wrapper; scripts flags and linked docs resolve."
 		},
 		"docs/lipsync.md": {
-			"commit": "1396077cf",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "read against code drift; fixed where it differed"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/liquid-glass.md": {
 			"commit": "4cf6b20f3",
@@ -2176,6 +2200,12 @@
 			"by": "agent",
 			"note": "Cron 7 * * * *, 23 hour lookback, batch size 25, error codes, statuses and tables all match the code."
 		},
+		"docs/minecraft-export.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/mint-mark.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2201,10 +2231,10 @@
 			"note": "The csrf-token.js drift commit was comment-only and CSRF behavior in api/mocap/clips.js matches the doc."
 		},
 		"docs/modly.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Linked files exist, forge.js Your GPU lane is intact, six manifest nodes confirmed, pages/modly.html change is minor."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/money-feed.md": {
 			"commit": "9c9d80bcc",
@@ -2889,6 +2919,12 @@
 			"by": "agent",
 			"note": "balances.js drift is RPC spend accounting and a doc comment only; sources, 503 rule, 1% fold, 200 row cap and response fields match api/crypto/portfolio.js."
 		},
+		"docs/powerpoint.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/premium.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3320,6 +3356,12 @@
 			"by": "agent",
 			"note": "Rig stage still reads back via analyzeGlb in run-receipt-store.js, 2.5s write and 10s inspect budgets unchanged; rig-report.js drift is a grammar fix and gate/collision work that keeps the documented behavior."
 		},
+		"docs/scene-kit.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/sdk.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3399,10 +3441,10 @@
 			"note": "page-audit changes only affect audit behavior; audit:web:login still writes .auth/audit-state.json and the seeker npm scripts match the doc."
 		},
 		"docs/selfie-to-avatar.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "VRoid license gate only touches regenerate, which this doc does not describe; the forge-territory Tencent-lane exclusion for EU, UK, KR and unknown country matches current code."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/sentiment-scout.md": {
 			"commit": "4cf6b20f3",
@@ -3572,6 +3614,12 @@
 			"by": "agent",
 			"note": "Implementation note said alert-fire to proposal wiring was not built; clarified that HQ alerts can enqueue only reversible create_alert and briefing proposals, never trade."
 		},
+		"docs/splat-avatar-creator.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/spotlight.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3613,6 +3661,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+		},
+		"docs/talking-avatar-clips.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/talking-avatar-video.md": {
 			"commit": "4cf6b20f3",
@@ -3793,6 +3847,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "api/ar.js commits only add funnel counting and escaping, the ?src= AR URL is unchanged, and all four cookbook recipe files and linked docs exist."
+		},
+		"docs/tutorials/build-a-scene.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/tutorials/build-a-site-concierge.md": {
 			"commit": "4cf6b20f3",
@@ -4023,10 +4083,10 @@
 			"note": "Guards schema, audit and prove verdicts and proof file match current data/guards.json and scripts."
 		},
 		"docs/ui-juice.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ui-lint.md": {
 			"commit": "4cf6b20f3",
@@ -4065,10 +4125,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/ux-flows/03-3d-editing-viewer.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/04-embed-widget-studio.md": {
 			"commit": "9c9d80bcc",
@@ -4161,10 +4221,10 @@
 			"note": "Drift was upload sweeper, remesh mirror=r2 opt-in and retarget fixes; 256 MB cap, retargetClipToObject, trimClip, BVH exporter and forge-remesh convert to fbx still match."
 		},
 		"docs/viewer.md": {
-			"commit": "4cf6b20f3",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Screenshot section had a wrong filename example (real one is an ISO timestamp) and omitted the logo watermark added from /favicon.svg."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/voice-lab.md": {
 			"commit": "4cf6b20f3",
@@ -4197,10 +4257,10 @@
 			"note": "build:lib, release:lib, check:sri-pins scripts and the three-gpu-pathtracer claim still match package.json and vite.config.js; drift commits added unrelated entries and deps."
 		},
 		"docs/webgpu-renderer.md": {
-			"commit": "9c9d80bcc",
+			"commit": "02616ba92",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/widget-api.md": {
 			"commit": "4cf6b20f3",
@@ -4268,11 +4328,23 @@
 			"by": "agent",
 			"note": "Route /api/agents/:id/memory/seed/x still maps to memory-seed-x.js in vercel.json and the settings page still renders the X seed card; drift commits were gifts and growth attribution."
 		},
+		"docs/x-mention-avatar.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/x-mention-bot.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
 			"by": "agent",
 			"note": "xLoginEnabled still gates the login button, x-mentions cron still every 2 minutes, and x_mention_bot health still flows through subsystem-health into healthz subsystems; the healthz change only added email alert channels."
+		},
+		"docs/x-mention-image3d.md": {
+			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x-partner-series.md": {
 			"commit": "4cf6b20f3",

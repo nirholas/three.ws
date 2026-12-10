@@ -56,7 +56,9 @@ serves objects that live in R2, so every object written to the GCS fallback buck
 during the R2 credential outage answered 404 there. The raw address survives only as
 `bucketDomainUrl()` / `bucketDomainUrlOrNull()`, which the `/cdn/` proxy and the
 avatar GLB proxy use for their own last-resort read (a `/cdn/` URL there would point
-the proxy back at itself).
+the proxy back at itself). A public-domain read also mirrors its bytes into the
+fallback bucket as it streams, so the next read of an R2-only object is served from
+the in-region GCS rung.
 
 The helper is built on the `OrNull` variants rather than bare `cdnUrl()` or
 `publicUrl()` because building a URL can throw on a deployment without object
@@ -109,8 +111,15 @@ avatar exactly like the server does (see [The rest pose](#the-rest-pose)). It li
 
 Everything else (studio avatars, uploads, forge rows older than preview capture)
 is rendered server-side through `renderGlbToPng()` in
-[`api/_lib/render-glb.js`](../api/_lib/render-glb.js): the GLB is presigned and
-rendered to a 768x768 PNG, which is uploaded to `thumb/<avatarId>.png`. The
+[`api/_lib/render-glb.js`](../api/_lib/render-glb.js): the GLB is rendered to a
+768x768 PNG, which is uploaded to `thumb/<avatarId>.png`. A bucket `storage_key` is
+read as bytes through the storage fallback ladder (`getPublicObjectBuffer()`: signed
+R2, the GCS fallback bucket, then the public bucket domain) and handed to the
+renderer as `glbBytes`, held to the same byte cap as a fetch. It is never presigned:
+while the R2 signing credential was rejected every presigned URL answered 401, both
+render lanes failed on it, and the backfill retired every visible avatar. An
+absolute-URL `storage_key` is still fetched as a URL through the SSRF-pinned
+fetcher. The
 renderer tries the in-process software rasterizer first
 ([`api/_lib/render-cpu.js`](../api/_lib/render-cpu.js), the `@three-ws/render`
 package, roughly 200-900 ms and no subprocess) and falls back to headless chromium
@@ -219,7 +228,7 @@ which the overwrite changes. When the pose itself changes, bump
 
 | Cron | Schedule | Job |
 |---|---|---|
-| [`avatar-thumbnail-render`](../api/cron/avatar-thumbnail-render.js) | `*/10 * * * *` | Re-renders **stale** thumbnails for marketplace listings, driven by the x402 spend loop. |
+| [`avatar-thumbnail-render`](../api/cron/avatar-thumbnail-render.js) | `*/10 * * * *` | Re-renders **stale** thumbnails for marketplace listings, driven by the x402 spend loop. It reads each source GLB through the same storage fallback ladder (as bytes, not a presigned URL). |
 | [`avatar-thumbnail-backfill`](../api/cron/avatar-thumbnail-backfill.js) | `*/5 * * * *` | Fills in **absent** thumbnails: adopts forge previews, then renders whatever is left. |
 | [`agent-avatar-backfill`](../api/cron/agent-avatar-backfill.js) | `*/10 * * * *` | Assigns a 3D body to any **agent with no avatar** (`agent_identities.avatar_id IS NULL` or dangling): clones a random public, thumbnailed humanoid from the gallery into the agent owner's account (`api/_lib/agent-avatars.js`, reusing circulation's `cloneAvatarFor`). Pure DB work: the clone shares the source's `storage_key` and `thumbnail_key`, so the agent card has a preview immediately. Batch via `AGENT_AVATAR_BACKFILL_BATCH` (default 100). |
 
@@ -256,6 +265,14 @@ a claim + retry ledger:
   out of the candidate set on its own).
 - On failure `attempts` is bumped and `last_error` recorded. After 3 failures the
   avatar is retired and never claimed again.
+
+One failure class is released rather than charged: before bucket keys were read
+through the storage ladder, a rejected R2 signing credential made every presigned read
+answer `glb fetch failed: upstream returned 401`, which neither classifier below
+matched, and each tick retired eight blameless avatars. The backfill cron now runs
+`releaseSignedReadFailures()` on every tick, which deletes the ledger rows carrying
+that error (`SIGNED_READ_ERROR_PATTERN`) for bucket-keyed avatars only, since a 401 or
+403 from an absolute external model URL can be the model's own fault.
 
 Claim selection and the claim write are a single SQL statement using
 `FOR UPDATE … SKIP LOCKED`, so the cron and an operator's bulk run can execute at

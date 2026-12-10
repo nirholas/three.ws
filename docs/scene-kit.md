@@ -74,6 +74,10 @@ single model wait longer. Two checks enforce that on the server:
   first, and when the rung is throttled it records the wait so the next
   interactive visitor is told the truth. The header can only make its sender
   wait longer, so it needs no token.
+  Each object's submit also carries its own `Idempotency-Key`, kept across a
+  timed-out or refused submit, so an object resent after a lost response
+  collects the job it already started instead of starting a second. Retrying
+  an object whose job ran and failed drops the key and starts a fresh job.
 
 `tests/scene-kit-fairness.test.js` proves the order: an interactive request
 that arrives mid-kit is served before the kit's next object, and the kit's

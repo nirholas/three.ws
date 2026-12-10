@@ -30,6 +30,8 @@ Material compatibility: WebGPURenderer converts every built-in material by itsel
 Lifecycle and the features that stay WebGL:
 
 - Device loss: WebGPU has no context restore. A lost device swaps in a fresh canvas on WebGL2 (a canvas that ever held a WebGPU context can never get WebGL), rebuilds environments and the cinematic chain, rebinds controls, and fires `viewer-canvas-replaced` on the viewer's host element with `{ previous, canvas, backend }`. Scene Studio's transform gizmo and Magic Brush listen for it and move their pointer listeners.
+- Device limits: the node renderer packs a mesh's morph targets into a texture array, one layer per target, and a WebGPU device gets only 256 layers by default. `createAutoRenderer` therefore requests the adapter's own `maxTextureArrayLayers` (usually 2048) as a required limit when it is above 256, so an avatar with more than 256 blendshapes (the parametric template's head has 306) renders instead of failing every draw.
+- Realism stack: the viewer's realism features ([docs/realism](realism/README.md): skin detail, skin subsurface scattering, eye shading) run on both backends. On WebGPU some swap a slot for a node material. When a lost device moves a loaded avatar onto WebGL2, the registry puts every swapped slot back and re-applies the features the WebGL way, taking hair coverage from the new pipeline's MSAA sample count.
 - AR: WebXR needs a WebGL XR binding, so on WebGPU the viewer offers only the platform viewers (Scene Viewer, Quick Look). Pin `renderer="webgl"` on pages that need in-page WebXR.
 - Photoreal stills (`renderPhotoreal`): three-gpu-pathtracer is WebGL2-only, so on WebGPU the path tracer runs on its own offscreen WebGL2 renderer sized to the canvas and is disposed when the still is done.
 

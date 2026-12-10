@@ -1,6 +1,6 @@
 # X mention bot: "3D this" on a picture
 
-When someone posts a photo and mentions the account with "3D this", the bot turns that picture into a 3D model and replies with a rendered image and a viewer link. This is the `image3d` intent of the X mention bot. It runs in dry run only: each reply is recorded on the mention's `x_mention_events` row and nothing is posted to X until the account goes live.
+When someone posts a photo and mentions the account with "3D this", the bot turns that picture into a 3D model and replies with a rendered image and a viewer link. This is the `image3d` intent of the X mention bot. Dry run is the default: each reply is recorded on the mention's `x_mention_events` row and nothing is posted to X unless the operator has set `X_MENTION_BOT_LIVE=1` and the company account's credentials resolve to a sender (`api/_lib/x-company-sender.js`). Only mentions recorded while live are ever posted.
 
 ## Which picture is used
 
@@ -13,7 +13,7 @@ The picture is only used when its poster is the person who wrote the mention. An
 
 1. Fetch from X's photo CDN only (`pbs.twimg.com/media/...`, https, the `large` rendition). Redirects are refused. The download has a 5 MB cap (`X_MEDIA_MAX_BYTES` in `api/_lib/x-media-image.js`), a 15 second timeout, a JPEG or PNG Content-Type check and a magic-byte check. A URL on any other host is a skip with reason `image_rejected:not_cdn` and no request is made. A too-large, wrong-type or stalled picture gets a reply pointing at https://three.ws/forge.
 2. Review with a vision model for ages-13+ safety and for one reconstructable subject. This fails closed: with no vision provider the bot replies with the /forge link and generates nothing. An unsafe picture gets a fixed refusal that echoes nothing from the post. Text typed after "3D this" also passes the studio prompt safety check.
-3. Store the picture and run the image-to-3D lane, attributed to the system bot account and the X author (`forge_creations.x_author_id`) so the author can claim it later. Creations are unlisted.
+3. Store the picture and run the image-to-3D lane as an on-behalf platform job (`platformAuthHeaders({ onBehalf: true })`), attributed to the system bot account and the X author (`forge_creations.x_author_id`) so the author can claim it later. Creations are unlisted from the moment they exist.
 4. Reply with the rendered PNG and `/m/<creation id>`. Before attaching the PNG the bot probes the render URL (`posterRenders`, 90 second timeout); if the render service refuses the mesh (for example a size cap) the reply is link-only. Every success reply also gets a claim line from `withClaimNote` in `api/_lib/x-creation-claim.js`: "Saved to your library." when the author has linked the same X account, otherwise a link to `/x/claim`, where linking X moves the creation into their library. A job that outlives `X_MAKE_BUDGET_MS` is recorded as `pending` and `finishPendingImage3d` replies once when it completes, or with the failure reply after `X_MAKE_GIVE_UP_MS`.
 
 ## Code

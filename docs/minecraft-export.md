@@ -30,7 +30,7 @@ The panel shows the block count, the size in blocks, how many block types were u
 
 Builds wider than one structure block ship as tiles (`threews:<name>_0_0`, `threews:<name>_1_0`, ...). For those, use the function: it places every tile at the right offset in one command.
 
-Each export gets its own id: the model's prompt when it is known, otherwise `forge_` plus the start of the model id. Two packs in one world never overwrite each other's structures.
+Each export gets its own id: the model's prompt when it is known, otherwise `forge_` plus the start of the model id. Two packs in one world never overwrite each other's structures. The pack's name in Bedrock's list is that title cut at a word boundary (with an ellipsis when anything was dropped) followed by ` (three.ws build)`, so a long prompt never shows half a word or loses the closing parenthesis.
 
 ## Limits
 

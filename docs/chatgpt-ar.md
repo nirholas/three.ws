@@ -83,12 +83,16 @@ The GPT's instructions tell it to present three links on every finished model, i
 | Device | What the user gets |
 |---|---|
 | **iPhone / iPad** | A tiny interstitial carrying the model's real `og:image`/`og:title` (so a pasted link still unfurls; crawlers do not follow a bare redirect's JS) that refreshes straight into **`/ar/view?src=…&title=…`** ([pages/ar-view.html](../pages/ar-view.html), [src/ar-view.js](../src/ar-view.js)). That Vite-bundled page generates a real USDZ from the GLB on the device with three's `USDZExporter` and then offers Apple **Quick Look** with a genuine `ios-src`. No server-side USD tooling exists or is needed; `<model-viewer>` alone does not do the conversion, which is why the AR page is a bundled page rather than HTML the handler writes inline. |
-| **Android** (static model) | An HTTP `302` straight into Google **Scene Viewer** via an ARCore `intent://` URL, with a `browser_fallback_url` back to the WebGL viewer for devices without ARCore. |
-| **Desktop** | The same interstitial into `/ar/view`, which falls back to the interactive WebGL viewer. There is no dead end: the link is safe to open anywhere. |
+| **Android** | The same interstitial into `/ar/view`, where one tap on **Place in your space** starts WebXR when Chrome has it, or opens Google **Scene Viewer** through an `intent://` URL that names the Google app package (Scene Viewer falls back to its 3D mode on a phone without ARCore) with a `browser_fallback_url` back to the WebGL viewer. It is never a `302` into the intent: Chrome refuses an `intent://` URL reached by a redirect or without a tap, which is exactly how a scanned QR code or pasted link arrives. |
+| **Desktop** | The same interstitial into `/ar/view`, which shows the interactive WebGL viewer plus a QR code and a copyable link for your phone. There is no dead end: the link is safe to open anywhere. |
 
-Responses set `vary: user-agent` so CDN caching stays correct per device class. Bad input (non-https, non-GLB, missing `src`) returns a designed error page, never a crash.
+`/ar/view` also covers the awkward cases with designed notices instead of a dead button: inside Instagram and other in-app browsers the main button copies the link for Safari or Chrome, a phone without AR copies it for another phone, and a model over Scene Viewer's 15 MB limit shows a large-model warning. The page shows real load progress and the size the model will appear at.
 
-The pure routing logic (`detectArTarget`, `buildSceneViewerUrl`, `buildArViewUrl`, `planArLaunch`) lives dependency-free in [api/_lib/ar-launch.js](../api/_lib/ar-launch.js) and is covered by [tests/ar-export.test.js](../tests/ar-export.test.js). `planArLaunch` now resolves every branch to a redirect target: Scene Viewer for a static model on Android, `/ar/view` for everything else, with `viewerUrl` and `sceneViewerUrl` still returned for callers such as the `export_ar` tool that want the raw URLs alongside the launch link. The deeper AR reference (WebXR sessions, USDZ pipeline details, optimization limits) is [docs/ar.md](./ar.md).
+Scene Viewer documents no meshopt decoder, so a Forge `.web.glb` display copy under `/cdn/forge/` is swapped for the full `.glb` written beside it before the intent is built.
+
+Responses set `vary: user-agent` and `cache-control: no-store`, so a CDN never serves one device's launch page to another. Bad input (non-https, non-GLB, missing `src`) returns a designed error page, never a crash.
+
+The pure routing logic (`detectArTarget`, `buildSceneViewerUrl`, `buildArViewUrl`, `planArLaunch`) lives dependency-free in [api/_lib/ar-launch.js](../api/_lib/ar-launch.js) and is covered by [tests/ar-export.test.js](../tests/ar-export.test.js). `planArLaunch` resolves every device to the `/ar/view` launch page (no branch redirects into Scene Viewer), with `viewerUrl` and `sceneViewerUrl` still returned for callers such as the `export_ar` tool that want the raw URLs alongside the launch link. The deeper AR reference (WebXR sessions, USDZ pipeline details, optimization limits) is [docs/ar.md](./ar.md).
 
 ---
 
@@ -97,7 +101,7 @@ The pure routing logic (`detectArTarget`, `buildSceneViewerUrl`, `buildArViewUrl
 AR on three.ws is not a prop viewer; it is how agents cross into physical space. When the generated model is a rigged avatar (an agent's body), the pipeline appends `kind=avatar` to the `arUrl`, and the launcher changes behavior:
 
 - `/ar/view` receives the handoff as `&irl=<irlUrl>` and leads with a **Bring it to life** button into [`/irl?avatar=<glbUrl>`](/irl), where the avatar walks, animates, and talks with the user through the camera, standing in their real room. See [IRL](./irl.md).
-- Android is NOT blind-redirected into Scene Viewer, because that would hide the living path. It lands on `/ar/view` too, with static placement still one tap away.
+- Android lands on `/ar/view` like every other device, so the living path is always visible, with static placement still one tap away.
 
 In ChatGPT this happens automatically: the avatar-producing tools (`text_to_avatar`, `rig_mesh`, `forge_avatar`) set the flag and return `irlUrl` alongside `arUrl`, and the inline widget swaps its button label accordingly.
 
