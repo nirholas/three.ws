@@ -44861,7 +44861,7 @@
 						"minimum": 0
 					},
 					"bufferLamports": {
-						"description": "Lamports left on the creator (floored at rent-exempt).",
+						"description": "Lamports left on the creator (default and floor: the live rent-exempt minimum, 329600 since the 2026-12-09 rent cut).",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 9007199254740991
@@ -44934,7 +44934,7 @@
 						"maximum": 20000000
 					},
 					"bufferLamports": {
-						"description": "Lamports to leave in the creator wallet (default 890880, rent-exempt minimum).",
+						"description": "Lamports to leave in the creator wallet (default and floor: the live rent-exempt minimum for a system account, 329600 since the 2026-12-09 rent cut).",
 						"type": "integer",
 						"minimum": 0,
 						"maximum": 9007199254740991
