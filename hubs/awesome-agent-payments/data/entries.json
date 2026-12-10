@@ -671,6 +671,17 @@
     "added": "2026-10-10"
   },
   {
+    "id": "payapi-market",
+    "name": "PayAPI Market",
+    "url": "https://payapi.market",
+    "repo": null,
+    "category": "directories",
+    "chain": "multi",
+    "description": "x402 marketplace where agents search paid APIs over MCP or HTTP and pay providers per call in USDC, marking listings proven by a real settlement.",
+    "status": "active",
+    "added": "2026-12-10"
+  },
+  {
     "id": "x402-list",
     "name": "x402-list",
     "url": "https://x402-list.com",
