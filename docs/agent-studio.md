@@ -32,8 +32,9 @@ real agent APIs.
 - **The store** (`src/studio/agent-studio-store.js`) is the shared state. Calling
   `studio.patch(partial)` deep-merges the edit optimistically, then flushes a
   debounced `PUT /api/agents/:id` through the shared `apiFetch` (CSRF and cookie
-  handled). A failed PUT rolls the optimistic edit back and emits an `error`, so the
-  UI never drifts from the server. Each sub-studio writes only its own domain: a key
+  handled). A failed PUT rolls the optimistic edit back and emits an `error` that carries
+  the server's own sentence (`error_description`, falling back to `PUT <status>`), so
+  the UI never drifts from the server and the toast says why it was refused. Each sub-studio writes only its own domain: a key
   under `meta.studio` (brain, memory, body, money, trading), or the agent's top-level
   `skills` list for the Skills tab.
 - **The five tabs**, each a mount point the sub-studio fills:

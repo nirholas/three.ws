@@ -381,10 +381,10 @@
 			"note": "Checked the skill list in .agents/skills, build and check npm scripts, template and facts files, the 250 bps royalty default, and that the mcp.json drift (new oracle server) is covered by the doc pointing at the live directory."
 		},
 		"docs/agent-studio.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked studio shell, store and sub-studio files, the agents/:id pricing, payments and strategies sub-routes in api/agents/[id].js, /api/memory/* endpoints, not_confirmed refusal and the brain provider example; drift commits are unrelated to what the doc describes."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-symphony.md": {
 			"commit": "4cf6b20f3",
@@ -693,10 +693,10 @@
 			"note": "Read against the drifted commits and current source, behavior and routes unchanged."
 		},
 		"docs/apps.md": {
-			"commit": "a3524e6f6",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ar-studio.md": {
 			"commit": "4cf6b20f3",
@@ -723,10 +723,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/assistant-widget.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift commits did not change the documented widget behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/atlas.md": {
 			"commit": "4cf6b20f3",
@@ -1144,10 +1144,10 @@
 			"note": "Removed false claim that the route is pre-moderated (code has no content filter) and documented empty-stream provider fallback; limits and rate numbers verified."
 		},
 		"docs/configuration.md": {
-			"commit": "53f2a200f",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/contributing.md": {
 			"commit": "4cf6b20f3",
@@ -1246,10 +1246,10 @@
 			"note": "Every public demo page has a row and the vercel.json rules for /demo, /demos, /coin and /lipsync still exist."
 		},
 		"docs/deployment.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Corrected the /agents/:id rewrite target, the deploy:gcp:full description, the chat provider requirement (free lanes, paid backstops, 503 chat_unavailable) and the Sentry reporting line."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/desktop-local-runtime.md": {
 			"commit": "4cf6b20f3",
@@ -1258,16 +1258,16 @@
 			"note": "Added that token names and symbols are sanitized and capped at 16 characters before reaching the approval dialog."
 		},
 		"docs/desktop-widgets.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Widget data sources and storage keys match src/desktop/widgets and the drift (QA account filtering, opt-in suggestReplies) does not contradict the doc."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/desktop.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The drift was an accessibility landmark fix and unrelated changes, and referenced files, scripts, tests and constants still match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/destination-whitelist.md": {
 			"commit": "4cf6b20f3",
@@ -2063,10 +2063,10 @@
 			"note": "Dated resolution record of the 2026-09-15 issue tracker audit."
 		},
 		"docs/js-api.md": {
-			"commit": "4cf6b20f3",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added the opt-in WebGPU renderer path (?renderer=webgpu, Viewer.create/prepareRenderer, viewer.backend) and dropped the WebGL-only wording for the renderer; replaced an em-dash."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/labor-market.md": {
 			"commit": "4cf6b20f3",
@@ -3999,10 +3999,10 @@
 			"note": "Documented that optimize follows src redirects by hand, up to 3 hops, each must be trusted, else 400 untrusted_src; rate-limit change needs no doc change."
 		},
 		"docs/tutorials/self-host-agent-backend.md": {
-			"commit": "53f2a200f",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "full sweep: read against the drifted commits and corrected where wrong"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/tutorials/selfie-to-avatar.md": {
 			"commit": "4cf6b20f3",
@@ -4131,10 +4131,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/04-embed-widget-studio.md": {
-			"commit": "9c9d80bcc",
+			"commit": "f5343a137",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ux-flows/05-discovery-social.md": {
 			"commit": "4cf6b20f3",

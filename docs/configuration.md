@@ -76,6 +76,11 @@ WALLET_ENCRYPTION_KEY=<output of: openssl rand -base64 48>
 
 **Rotation:** set the retired key in `WALLET_ENCRYPTION_KEY_PREVIOUS` (comma or whitespace separated, newest first) so existing ciphertext still opens. New writes always use the current key. Drop an old key only after nothing opens with it. Never replace the key without keeping the old one: ciphertext under a lost key cannot be recovered.
 
+**Cloud KMS (optional).** Set `WALLET_KMS_KEY` to a Cloud KMS crypto key (full resource name) and the service opens KMS envelopes, so opening a wallet key needs a live, IAM-gated and audit-logged KMS call that a database dump plus every env var cannot replay. `WALLET_KMS_WRITES` picks which new writes are sealed under it: `opt-in` (the default) seals only secrets a caller asks for, such as an agent wallet whose owner chose the HSM, and `all` seals every new write. With `WALLET_KMS_KEY` unset every write stays on `WALLET_ENCRYPTION_KEY`. Existing records keep opening either way (`api/_lib/secret-box.js`).
+
+#### `PQ_ATTEST_SEED`, `PQ_COSIGN_REQUIRED`
+**Optional.** Post-quantum co-signing (`api/_lib/pq-attester.js`). `PQ_ATTEST_SEED` is a 32-byte ML-DSA-87 seed (base64url), independent of every ed25519 key on purpose; unset, attestations ship ed25519-only and say so in their verify output. `PQ_COSIGN_REQUIRED=1` makes verifiers reject an attestation with no ML-DSA-87 co-signature; turn it on only after every live signer co-signs and stored envelopes are backfilled (`npm run pq:backfill`). A present-but-invalid co-signature is rejected regardless. The rollout steps are shown by `npm run pq:attest-key`.
+
 #### `JWT_KID`
 **Optional.** Active key identifier for future key rotation. Defaults to `k1`.
 
@@ -122,7 +127,7 @@ OPENROUTER_API_KEY=sk-or-xxxxx
 **Optional.** NVIDIA NIM free tier: three Nemotron models (Super, Ultra, Lightning) on one key, each its own NIM function so one model's throttle or retirement is not the whole lane's.
 
 #### `SAMBANOVA_API_KEY`, `MISTRAL_API_KEY`, `ZAI_API_KEY`
-**Optional.** Three more keyed free lanes: SambaNova Cloud, Mistral's Experiment tier, and Z.AI's GLM Flash lane. Each joins the ladder only when its key is present, so `/api/chat` degrades across providers without a code change. The server-side completion chain in [api/_lib/llm.js](../api/_lib/llm.js) also accepts optional Cloudflare Workers AI (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_API_TOKEN`), SiliconFlow, and `KILO_API_KEY` (raises Kilo's keyless rate limit; the lane itself needs no key) on the same free-first rule.
+**Optional.** Three more keyed free lanes: SambaNova Cloud, Mistral's Experiment tier, and Z.AI's GLM Flash lane. Each joins the ladder only when its key is present, so `/api/chat` degrades across providers without a code change. The server-side completion chain in [api/_lib/llm.js](../api/_lib/llm.js) also accepts optional Cloudflare Workers AI (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_AI_API_TOKEN`), SiliconFlow, and `KILO_API_KEY` (raises Kilo's keyless rate limit; the lane itself needs no key) on the same free-first rule. Cloudflare Workers AI is billed past its daily neuron allowance, so it ranks after the keyless Kilo and OVH rungs rather than with the free 70B lanes.
 
 #### `GOOGLE_CLOUD_PROJECT`
 **Set automatically on every Cloud Run deploy.** When present, Gemini Flash-Lite on Vertex sits between the free tiers and the paid tail as the reliability anchor: service-account auth, billed to the platform's GCP credits, no third-party quota to exhaust. Self-hosting outside Cloud Run and want this rung too? Set it to a GCP project with the Vertex AI API enabled and application-default credentials available to the process.
@@ -286,6 +291,9 @@ AVATURN_API_URL=https://api.avaturn.me
 AVATAR_REGEN_PROVIDER=replicate
 ```
 
+#### `A2F_SELFHOST_URL`, `A2F_SELFHOST_KEY`, `GCP_PANODEPTH_URL`
+**Optional.** Self-hosted GPU workers on Cloud Run. `A2F_SELFHOST_URL` and `A2F_SELFHOST_KEY` (the worker's bearer token) add the Audio2Face-3D lane that `/api/a2f` takes after NVIDIA's hosted function fails or its breaker is open; both must be set or the lane does not exist. `GCP_PANODEPTH_URL` is the 360 photo to depth-shell worker (`workers/model-panodepth`) behind `/api/pano-scene`, using the same bearer as the other GCP workers; unset, `/api/pano-scene` reports both 360 scene lanes off and answers `503`.
+
 ---
 
 ### Blockchain and Permissions
@@ -397,7 +405,7 @@ Avatar creation, blockchain features, and IPFS are all optional for local develo
 
 ## `vercel.json`
 
-A **live configuration file** consumed at runtime by the Cloud Run server ([`server/index.mjs`](../server/index.mjs)), not a Vercel leftover. The server reads its `routes` array (route table, security headers, rewrites) on boot; the `crons` list is read by [`scripts/create-gcp-scheduler.mjs`](../scripts/create-gcp-scheduler.mjs) to sync the Cloud Scheduler jobs (the server itself never reads it). The `routes` array maps incoming URL patterns to destination files or API handlers.
+A **live configuration file** consumed at runtime by the Cloud Run server ([`server/index.mjs`](../server/index.mjs)), not a Vercel leftover. The server reads its `routes` array (route table, security headers, rewrites) on boot; the `crons` list is read by the one-minute scheduler tick ([`api/cron/scheduler-tick.js`](../api/cron/scheduler-tick.js)) to decide what is due, and by [`scripts/create-gcp-scheduler.mjs`](../scripts/create-gcp-scheduler.mjs) when it provisions Cloud Scheduler. The `routes` array maps incoming URL patterns to destination files or API handlers.
 
 **Key route patterns:**
 
@@ -442,7 +450,7 @@ The `script-src` allowlist grows as the embed adopts new CDNs; read the live ent
 
 These routes also send `access-control-allow-origin: *` and `cross-origin-resource-policy: cross-origin` so any site can load the bundle. The moving channels (`latest`, a major like `1`, or a minor like `1.5`) get a short cache instead (`max-age=3600, s-maxage=300`). A miss under a version path (one that has not been released yet) answers 404 without the immutable policy, so a CDN edge does not keep serving that 404 after the version is cut. The UMD build (`agent-3d.umd.cjs`) is served as `text/javascript`, so it runs from a plain `<script>` tag.
 
-**Cron jobs** are declared here as the source of truth for the schedule. Read the `crons` array itself for the current set rather than trusting a count quoted in prose. In production they are driven by **Google Cloud Scheduler**, each job hitting its `/api/cron/*` handler on the Cloud Run service:
+**Cron jobs** are declared here as the source of truth for the schedule. Read the `crons` array itself for the current set rather than trusting a count quoted in prose. In production they are driven by **Google Cloud Scheduler** as ONE job, `three-ws-scheduler-tick`, which calls `/api/cron/scheduler-tick` every minute; that handler fires each `/api/cron/*` entry whose schedule is due. By default only the essential crons run (`CRON_PROFILE=essentials`; `CRON_PROFILE=all` or `CRON_EXTRA=a,b` switch more on, see `api/_lib/cron-profile.js`):
 
 ```json
 "crons": [
@@ -453,7 +461,7 @@ These routes also send `access-control-allow-origin: *` and `cross-origin-resour
 ]
 ```
 
-These only run against the production deployment (Cloud Scheduler → Cloud Run), not locally. A cron added to this array gets its Scheduler job on the next deploy: `npm run deploy:gcp:sync-crons` (part of `npm run deploy:gcp`) creates a job for every declared cron that has none and never touches existing jobs. See [docs/ops/gcp-production.md](ops/gcp-production.md) for how the Scheduler jobs are provisioned.
+These only run against the production deployment (Cloud Scheduler → Cloud Run), not locally. A cron added to this array is picked up by the tick on the next deploy, with no new Scheduler job: once `three-ws-scheduler-tick` exists in a project, `npm run deploy:gcp:sync-crons` (part of `npm run deploy:gcp`) does nothing, and a per-cron sync is refused so no cron fires twice. See [docs/ops/gcp-production.md](ops/gcp-production.md) for how the Scheduler jobs are provisioned.
 
 ---
 

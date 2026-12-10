@@ -38,7 +38,7 @@ Parses the URL hash with `URLSearchParams`. The load-bearing parameters:
 
 | Hash Param       | Type      | Default             | Description                                       |
 | ---------------- | --------- | ------------------- | ------------------------------------------------- |
-| `model`          | `string`  | `'/avatars/cz.glb'` | URL of a glTF/GLB model to load                   |
+| `model`          | `string`  | `''` (house avatar) | URL of a glTF/GLB model to load; empty loads the house default avatar, `/avatars/default.glb` |
 | `kiosk`          | `boolean` | `false`             | Hides header; intended for iframe embedding       |
 | `preset`         | `string`  | `''`                | `'assetgenerator'` activates asset generator mode |
 | `cameraPosition` | `string`  | `null`              | Comma-separated `x,y,z` camera coordinates        |
@@ -87,10 +87,10 @@ Instantiates a new `Viewer` on the `#viewer-container` element. Called once on f
 
 Processes a fileset from a drag-and-drop or file input event.
 
-1. Iterates the `fileMap` to find the root `.gltf` or `.glb` file
+1. Iterates the `fileMap` to find the root `.gltf`, `.glb` or `.vrm` file (case-insensitive). This is also the entry point for files the PWA receives from the OS (`file_handlers` launch queue, see `src/pwa/launch-files.js`)
 2. Extracts the `rootPath` (directory portion of the file path)
 3. Calls `this.view(rootFile, rootPath, fileMap)`
-4. If no `.gltf`/`.glb` file is found, hides the spinner, logs a warning, and shows the viewer-status overlay ("No .gltf or .glb file in that drop. Pick a model file to view it.") with a **Choose a file** action that re-opens the file picker
+4. If no `.gltf`/`.glb`/`.vrm` file is found, hides the spinner, logs a warning, and shows the viewer-status overlay ("No .gltf or .glb file in that drop. Pick a model file to view it.") with a **Choose a file** action that re-opens the file picker
 
 #### `view(rootFile: File | string, rootPath: string, fileMap: Map<string, File>)`
 
@@ -139,6 +139,13 @@ The Three.js rendering engine. Manages the WebGL scene, camera, renderer, contro
 ```javascript
 new Viewer(el: Element, options: object)
 ```
+
+The realism stack (screen-space skin scattering, skin detail, eyes, hair) is on by
+default and is switched by the `realism` option (or the page's `?realism=` query,
+or the `<agent-3d realism>` attribute): `false`/`"off"`, a list such as `"sss,eyes"`,
+or an object. Change it at runtime with `viewer.setRealism(input)`. Low-power
+devices skip the full-screen scattering pass unless it is named explicitly. See
+`src/shared/realism/options.js`.
 
 WebGPU is opt-in (`?renderer=webgpu`, or `rendererPreference: 'webgpu'` from the
 `<agent-3d renderer="webgpu">` attribute). Because the device handshake is
@@ -259,7 +266,7 @@ Loads a glTF/GLB model.
 | `assetMap`   | `Map<string, File>` | Dropped files for local resource resolution  |
 | `onProgress` | `function`          | Optional XHR progress callback (`xhr.total` only when the server sends `Content-Length`) |
 
-Returns a Promise that resolves with the parsed glTF object. The method:
+Returns a Promise that resolves with the parsed glTF object. A `.usd`/`.usda`/`.usdc`/`.usdz` URL is routed to the OpenUSD loader and a `.gvrm` URL is converted to a splat-avatar GLB in a worker first; a GLB that declares `THREEWS_splat_avatar` also mounts its Gaussian-splat body (a failure keeps the proxy mesh on screen). For glTF the method:
 
 1. Installs a URL modifier on the `LoadingManager` to intercept relative URIs and serve them from `assetMap` as blob URLs
 2. Configures `GLTFLoader` with Draco, KTX2, and Meshopt decoders
@@ -280,6 +287,10 @@ Adds a loaded model to the scene.
 8. Updates lighting, the shadow catcher, GUI, environment, display, model info, and annotations
 9. Exports the scene to `window.VIEWER.scene`
 10. Dispatches a `viewer:model-loaded` `CustomEvent` on `window` so overlays can re-read the new rig
+
+#### `setRealism(input)`
+
+Replaces the realism switches (same forms as the `realism` option), re-applies the skin, eye and hair materials to the model on stage and repaints.
 
 #### `setClips(clips: THREE.AnimationClip[])`
 
@@ -326,6 +337,7 @@ Processes an environment definition into a usable environment map:
 | -------------- | ---------------------------------------------------------------- |
 | `'neutral'`    | Returns pre-computed `RoomEnvironment` texture                   |
 | `''`           | Returns `null` (no environment)                                  |
+| `'pano'`       | The visitor's own 360 photo, also returned as the scene background |
 | Any other      | Loads `.exr` via `EXRLoader`, processes through `PMREMGenerator` |
 
 #### `updateDisplay()`
@@ -372,8 +384,9 @@ Removes the current model from the scene and disposes all resources:
 - Detaches the animation manager and removes the animation panel, model-info
   overlay, and annotation elements
 - Disposes BVH bounds trees, then all geometries
-- Disposes all textures (except `envMap`)
+- Disposes all textures (except `envMap`), including each skeleton's bone texture
 - Disposes all materials
+- Disposes the Gaussian-splat body of a splat avatar, if one is mounted
 
 ---
 
@@ -483,6 +496,8 @@ Returns a `<footer>` with:
 - "reputation" link to `/reputation`
 - "help & feedback" link to the GitHub issue form (`nirholas/three.ws/issues/new`)
 - GitHub repository link (`nirholas/three.ws`); every external link carries `rel="noopener noreferrer"`
+- Legal links: "privacy" (`/legal/privacy`), "terms" (`/legal/tos`), "risk disclosure" (`/legal/risk`), "agent wallet agreement" (`/legal/agent-wallet`) and "content policy" (`/legal/content-policy`)
+- A "cookie settings" button (`data-cookie-settings`) that reopens the analytics-consent choice
 - Pipe separators between items
 
 **No props.**
@@ -573,6 +588,7 @@ interface Environment {
 | `neutral`         | Neutral                    | `THREE.RoomEnvironment` (procedural) |
 | `venice-sunset`   | Venice Sunset              | `venice_sunset_1k.exr` from GCS      |
 | `footprint-court` | Footprint Court (HDR Labs) | `footprint_court_2k.exr` from GCS    |
+| `pano`            | Your 360 photo             | The visitor's own 360 photo, loaded at runtime by `src/viewer/pano-stage.js` (`path` is `null`) |
 
 ### Adding Custom Environments
 

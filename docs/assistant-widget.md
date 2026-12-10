@@ -38,7 +38,7 @@ That alone gives you the launcher with the default avatar, transparent backgroun
 | Attribute | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `data-avatar` | avatar id, `/avatars/*.glb`, or a GLB URL | default mannequin | Which body to load. three.ws avatar ids resolve through the public GLB proxy; external URLs must be GLB/GLTF/VRM on an allow-listed host (three.ws, R2, Ready Player Me). |
-| `data-agent` | a three.ws agent id | none | Load that agent's avatar instead (alternative to `data-avatar`). |
+| `data-agent` | a three.ws agent id | none | Load that agent's avatar instead (alternative to `data-avatar`). If the agent wears a body its owner keeps private, a visitor gets the default avatar rather than a failed load. |
 | `data-bg` | `transparent`, `#hex`, a preset (`ember`, `ocean`, `violet`, `forest`, `dusk`, `slate`), or `gradient:#a,#b,angle` | `transparent` | `transparent` floats the avatar directly over your page. Anything else paints the panel. Values are strictly validated inside the frame; invalid input falls back to transparent. |
 | `data-mode` | `chat`, `speak`, `both` | `both` | `both` shows a Chat / Speak toggle in the widget. |
 | `data-name` | text (60 chars) | `Assistant` | Header title and the chatbot's persona name. |

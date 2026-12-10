@@ -304,7 +304,7 @@ links to Browse agents, the forge and the file viewer. Agent links open
 `/agents/<id>`, model links `/m/<uuid>`, forge links `/forge?prompt=...`.
 
 **The side panel opens `start_url`.** Edge loads the manifest's `start_url` in
-the panel, not a dedicated URL, so `pages/desktop.html` forwards any client
+the panel, not a dedicated URL (`start_url` is `/?source=pwa`), so `pages/home.html` and `pages/desktop.html` each forward any client
 carrying the `Edge Side Panel` User-Agent Client Hint brand (or the same token
 in the User-Agent string) to `/sidebar`. Microsoft marked the sidebar PWA
 feature as being deprecated in July 2026

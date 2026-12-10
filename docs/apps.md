@@ -5,7 +5,7 @@
 | Path | Page | Status it states |
 |---|---|---|
 | `/apps` | [pages/apps.html](../pages/apps.html) | Hub of the five cards below |
-| `/apps/web` | [pages/apps-web.html](../pages/apps-web.html) | The web desktop at `/`, live |
+| `/apps/web` | [pages/apps-web.html](../pages/apps-web.html) | The web desktop at `/desktop`, live (the homepage `/` is the landing page) |
 | `/apps/android` | [pages/apps-android.html](../pages/apps-android.html) | APK from the `v1.0.0` GitHub release; Play listing pending |
 | `/apps/seeker` | [pages/apps-seeker.html](../pages/apps-seeker.html) | Live on the Solana dApp Store |
 | `/apps/ios` | [pages/apps-ios.html](../pages/apps-ios.html) | Native build pending Apple enrollment; Safari and AR Quick Look work today |

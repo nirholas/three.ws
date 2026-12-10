@@ -1,6 +1,6 @@
 # Desktop widgets and assistant
 
-The web desktop at `/` has two live surfaces beside its windows: **widgets**,
+The web desktop at `/desktop` has two live surfaces beside its windows: **widgets**,
 small cards of real data that sit on the desktop or on the widgets board, and
 the **assistant**, a chat pane that knows the platform and can open apps for
 you. Neither shows sample data. When a source is down the card says what failed
@@ -15,7 +15,7 @@ and offers a retry, and stale numbers are labelled as stale.
 | Clock | Analog face, local time and date | This device |
 | Calendar | The month, starting on your locale's first weekday | This device |
 | New agents | The newest public agents, each opening its profile | `/api/agents/public?sort=newest` |
-| Pulse | Live wallet moves by agents | `/api/pulse` |
+| Pulse | Live wallet moves by public agents (platform-operated agents are left out) | `/api/pulse` |
 | Launches | Coins agents launched through three.ws | `/api/pump/launches` |
 | Platform | Agents, launches and strategies right now | `/api/stats` |
 | Headlines | Top stories from the three.ws news desk | `/api/news/feed` |
@@ -70,6 +70,8 @@ The taskbar's Assistant button (or Ctrl+Alt+C) opens a pane on the right edge.
   is left out of the conversation history, and the new-chat button clears it.
 - Enter sends, Shift+Enter adds a line. The conversation is saved in this
   browser and stays in sync across tabs.
+- The same pane is docked in the [Hub](hub.md) at `/hub`, which hands it its own
+  list of destinations to open.
 
 ## Storage
 
@@ -85,4 +87,4 @@ unit tested in `tests/desktop-widgets.test.js` and
 `tests/desktop-assistant.test.js`. The shell wires the taskbar buttons,
 shortcuts and desktop menu in `src/desktop/shell.js`. See also
 [desktop.md](desktop.md) for the rest of the desktop and [field.md](field.md)
-for the Field at `/?view=field`.
+for the Field at `/desktop?view=field`.

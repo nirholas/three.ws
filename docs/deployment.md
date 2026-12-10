@@ -2,7 +2,7 @@
 
 This guide covers everything you need to run your own instance of three.ws — from the single Node container that serves the whole app to a fully self-hosted setup on any Node.js infrastructure.
 
-> **How three.ws itself runs.** Production runs on **Google Cloud Run** (service `three-ws-api`, region `us-central1`) — one Express container ([`server/index.mjs`](../server/index.mjs)) that serves the static frontend, the `vercel.json` route table, and every `api/**` handler with Vercel-parity filesystem routing. The scheduled jobs run on **Google Cloud Scheduler**, not Vercel crons. The complete operational runbook (load balancer, DNS/TLS, env, rollback, recovery) is [`docs/ops/gcp-production.md`](ops/gcp-production.md). This guide describes how to self-host the same container anywhere; the ops runbook is the source of truth for the hosted deployment.
+> **How three.ws itself runs.** Production runs on **Google Cloud Run** (service `three-ws-api`, region `us-central1`), one Express container ([`server/index.mjs`](../server/index.mjs)) that serves the static frontend, the `vercel.json` route table, and every `api/**` handler with Vercel-parity filesystem routing. The scheduled jobs run on **Google Cloud Scheduler** (one job that ticks every minute), not Vercel crons. The Cloud Run service URL (`*.run.app`) is the origin behind the load balancer, not a second site: page navigations on it 301 to `https://three.ws` (the API, assets and tagged revision URLs still answer there). The complete operational runbook (load balancer, DNS/TLS, env, rollback, recovery) is [`docs/ops/gcp-production.md`](ops/gcp-production.md). This guide describes how to self-host the same container anywhere; the ops runbook is the source of truth for the hosted deployment.
 
 ---
 
@@ -37,7 +37,7 @@ npm run build                 # build the frontend into dist/
 node server/index.mjs         # serves everything on PORT (defaults to 8080)
 ```
 
-Point a reverse proxy / load balancer at the container, add your domain and TLS, and you have a live instance. On Google Cloud Run, `npm run deploy:gcp:full` runs the `build:gcp` chain and then `deploy:gcp`, which submits [`server/cloudbuild.yaml`](../server/cloudbuild.yaml), syncs the Cloud Scheduler jobs, purges the CDN, and smoke-tests production. The [ops runbook](ops/gcp-production.md) covers the load balancer, DNS, and TLS wiring end to end.
+Point a reverse proxy / load balancer at the container, add your domain and TLS, and you have a live instance. On Google Cloud Run, `npm run deploy:gcp:full` runs the `build:gcp` chain and then `deploy:gcp`, which submits [`server/cloudbuild.yaml`](../server/cloudbuild.yaml), syncs the Cloud Scheduler jobs (a no-op once the single tick job exists), purges the CDN, and smoke-tests production. The build runs in Cloud Build's `global` region, targets project `aerial-vehicle-466722-p5` unless `GCP_PROJECT` names another, and deploys Cloud Run with session affinity off so Cloud CDN can cache API responses. The [ops runbook](ops/gcp-production.md) covers the load balancer, DNS, and TLS wiring end to end.
 
 ---
 
@@ -357,7 +357,7 @@ The embed routes explicitly set `frame-ancestors *` so the embed iframe can be h
 
 ### Background cron jobs
 
-The `crons` array in `vercel.json` declares every scheduled job (economy tick, on-chain crawl, delegation indexing, DCA, subscriptions, coin-launch lifecycle, treasury top-ups, and more). That array is the authoritative list and count; read it rather than trusting a number quoted in prose. In production these run as **Google Cloud Scheduler jobs** (one per entry) each firing `GET /api/cron/<name>` with an `Authorization: Bearer $CRON_SECRET` header. A representative slice:
+The `crons` array in `vercel.json` declares every scheduled job (economy tick, on-chain crawl, delegation indexing, DCA, subscriptions, coin-launch lifecycle, treasury top-ups, and more). That array is the authoritative list and count; read it rather than trusting a number quoted in prose. In production one **Google Cloud Scheduler job**, `three-ws-scheduler-tick`, calls `/api/cron/scheduler-tick` every minute; that handler reads `vercel.json` and fires every entry whose schedule is due, so a newly declared cron needs no new Scheduler job. By default only the essential crons run (`CRON_PROFILE=essentials`; `CRON_PROFILE=all` or `CRON_EXTRA=a,b` switch more on, see `api/_lib/cron-profile.js`). Each fired cron is a `GET /api/cron/<name>` with an `Authorization: Bearer $CRON_SECRET` header. A representative slice:
 
 | Cron | Schedule | Purpose |
 |---|---|---|
@@ -572,7 +572,7 @@ Check that `DATABASE_URL` includes `?sslmode=require` — Neon rejects connectio
 
 ### Cron jobs not running
 
-The container does not schedule crons itself — an external scheduler must hit `/api/cron/*`. Verify your scheduler (Cloud Scheduler, or whatever you configured per [Background cron jobs](#background-cron-jobs)) is firing and sending the correct `Authorization: Bearer $CRON_SECRET` header. `curl -s https://yourdomain.com/api/status | jq .economy` shows whether the economy heartbeat is ticking.
+The container does not schedule crons itself, an external scheduler must hit `/api/cron/*`. A cron that the scheduler fires but that does nothing is usually switched off by the default `CRON_PROFILE=essentials`; add its id to `CRON_EXTRA` or set `CRON_PROFILE=all`. Verify your scheduler (Cloud Scheduler, or whatever you configured per [Background cron jobs](#background-cron-jobs)) is firing and sending the correct `Authorization: Bearer $CRON_SECRET` header. `curl -s https://yourdomain.com/api/status | jq .economy` shows whether the economy heartbeat is ticking.
 
 ### Redis connection errors
 

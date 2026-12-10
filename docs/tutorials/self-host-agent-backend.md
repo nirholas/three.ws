@@ -248,6 +248,7 @@ Now open `http://localhost:3000` in a browser. You should land on the platform's
 
 - Database tables missing → re-run the schema in Step 3
 - R2 misconfigured → uploads fail with a 500; check the response body
+  (If you run on Google Cloud you can set `STORAGE_FALLBACK_BUCKET` to a private GCS bucket: writes the object store refuses for an infrastructure reason, such as a rejected credential, land there under the same key and stay readable through `/cdn/<key>`; see `api/_lib/storage-fallback.js`.)
 - LLM env vars unset → the chat input shows but messages return 500; set `ANTHROPIC_API_KEY` and reload
 
 If the avatar loads and you can send a chat message that gets a real model response, your local stack is healthy.
@@ -367,7 +368,7 @@ See [deploy-to-vercel-custom-domain](/tutorials/deploy-to-vercel-custom-domain) 
 
 Up to this point, anyone embedding an agent from your platform is loading the bundle from the platform's own origin. Two facts make the domain swap automatic:
 
-**1. The embed generator derives its URL from the page origin.** The "Copy embed" output is built by `src/editor/publish.js`, which emits `` `${origin}/dist-lib/agent-3d.js` `` from the origin the dashboard is running on. Once your fork is served from `agent.yourcompany.com`, every copied snippet already points at your domain — no build constant to set.
+**1. The embed generator derives its URL from the page origin.** The "Copy embed" output is built by `src/editor/publish.js`, which emits `` `${origin}/dist-lib/agent-3d.js` `` from the origin the dashboard is running on. Once your fork is served from `agent.yourcompany.com`, every copied snippet already points at your domain, no build constant to set. The same snippet ends with a visible credit link (`buildEmbedCredit`, "widget made with ..."), and it points at that same origin, so on a fork the credit links to your site, not three.ws. Whoever pastes the snippet can edit or drop it.
 
 **2. The bundle itself self-locates.** The element derives its API base from the script's own URL (`new URL(import.meta.url).origin`, the `apiBase` resolution in `src/element.js`), falling back to the page origin, and can be overridden per element with the `api-base` attribute. A third party who pastes your embed on `their-site.com` will have the script fetch agents from *your* domain, not theirs, and you can move infrastructure later without breaking existing embeds.
 
