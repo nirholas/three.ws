@@ -387,6 +387,7 @@ const UNPUBLISHED_DOCS = new Map([
 	['ibm-community-doc-freshness-post', 'internal: source draft of an IBM Community post'],
 	['ibm-community-long-running-mcp-tools-post', 'internal: source draft of an IBM Community post'],
 	['ibm-community-any-skeleton-animation-post', 'internal: source draft of an IBM Community post'],
+	['ibm-community-post-quantum-post', 'internal: source draft of an IBM Community post'],
 	['ibm-community-any-skeleton-animation-thread', 'internal: discussion-thread draft for the IBM Community user group, companion to its post'],
 	['ibm-community-doc-freshness-thread', 'internal: discussion-thread draft for the IBM Community user group, companion to its post'],
 	['ibm-community-long-running-mcp-tools-thread', 'internal: discussion-thread draft for the IBM Community user group, companion to its post'],
