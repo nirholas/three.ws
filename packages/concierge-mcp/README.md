@@ -18,6 +18,8 @@
 
 > A [Model Context Protocol](https://modelcontextprotocol.io) server that puts the [three.ws Concierge](https://three.ws/concierge), the embeddable AI chat widget with a talking 3D avatar, in reach of any AI assistant over stdio.
 
+concierge-mcp is a Model Context Protocol (MCP) server for Node.js, aimed at developers and AI assistant users, that answers questions about any web page grounded in its real text and generates the embed code for a three.ws Concierge chat widget.
+
 Three tools:
 
 | Tool | What it does | Network |
@@ -29,6 +31,8 @@ Three tools:
 No API key, no signer, no payment. `concierge_ask` runs on the public, free `POST /api/concierge` answer lane; the other two are pure local generators.
 
 ## Install
+
+Requires Node.js `^22.20.0` or `>=24.5.0`.
 
 ```bash
 npm install @three-ws/concierge-mcp
@@ -154,6 +158,29 @@ npm start   # run the server over stdio
 ```
 
 A live end-to-end check against a running three.ws (`test/_manual-e2e.mjs`) drives all three tools through a real stdio client; see the file header to run it.
+
+## FAQ
+
+### How do I add concierge-mcp to Claude Code or Cursor?
+Claude Code: run `claude mcp add concierge -- npx -y @three-ws/concierge-mcp`. Cursor and Claude Desktop: add an `mcpServers` entry with `command: "npx"` and `args: ["-y", "@three-ws/concierge-mcp"]` to `mcp.json` or `claude_desktop_config.json`. The server speaks MCP over stdio and needs Node.js `^22.20.0` or `>=24.5.0`.
+
+### Does it need an API key, an account or a payment?
+No. `concierge_ask` calls the public, free `POST /api/concierge` endpoint on three.ws, and `concierge_embed` and `concierge_avatars` run offline inside the process. The server holds no secret and signs nothing. The free lane is rate limited per IP, and a limit shows up as an `upstream_error` with `status` 429.
+
+### How can an AI assistant ask a website a question with it?
+Call `concierge_ask` with a `question` and a `url`. The server fetches the page itself (http or https only, HTML or plain text, about 2 MB at most), extracts the title, headings, navigation and main text, and posts that to the concierge answer endpoint. The reply carries `grounded_in` so you can see which page and which inputs were used.
+
+### Is the page content sent to three.ws?
+Yes. The page is fetched from your machine, but the extracted text (at most 6000 characters of body text, plus any `knowledge` you pass) is sent to `POST /api/concierge` on `THREE_WS_BASE`, which defaults to `https://three.ws`. If that is a problem, point `THREE_WS_BASE` at a deployment you run, or do not use `concierge_ask` on private pages.
+
+### Can concierge_ask answer from text instead of a URL?
+Yes. Pass `knowledge` (up to 8000 characters of curated facts) or `content` (up to 6000 characters of raw text) and leave `url` out. At least one of `url`, `knowledge` or `content` is required, otherwise the call fails with `bad_request`.
+
+### How do I add a Concierge to my own website?
+Call `concierge_embed` with your `siteName`, `accent`, `avatar` and optional `greeting` and `suggestions`. It returns paste-ready snippets: a one-tag `<script>`, the `<three-concierge>` web component, an npm snippet, and an imperative `mount()` call. Use `flavor` to ask for just one of them. Run `concierge_avatars` first to see the avatar ids you can use.
+
+### What is the difference between concierge-mcp and the concierge widget package?
+`@three-ws/concierge` is the browser widget that visitors see on a site. `@three-ws/concierge-mcp` is the MCP server that lets an AI assistant use the same answer engine and avatar catalog, or generate the code that installs the widget.
 
 ## License
 

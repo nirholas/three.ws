@@ -1,5 +1,7 @@
 # @three-ws/mcp-policy
 
+@three-ws/mcp-policy is a zero-dependency Node.js library for MCP server authors that decides which tools a session can see and enforces a confirm flag plus a fresh preview id before any tool that moves funds or cannot be undone.
+
 **One tool policy for every three.ws MCP server: read-only by default, money behind a named confirm flag and a fresh preview.**
 
 Every tool on every three.ws MCP server, hosted or stdio, is classified here by
@@ -16,19 +18,21 @@ packages all read the same table, so a rule changes in one place.
 
 ## Install
 
-The package is a workspace of this monorepo (`packages/mcp-policy`) and is not
-on the npm registry yet. A root `npm install` links it, after which
-`import '@three-ws/mcp-policy'` resolves from any file in the repo:
+Install it from npm:
 
 ```bash
-npm install
+npm install @three-ws/mcp-policy
+```
+
+Then check that the policy table loads:
+
+```bash
 node -e "import('@three-ws/mcp-policy').then((p) => console.log(Object.keys(p.POLICY).length, 'servers'))"
 ```
 
-Zero runtime dependencies. Node 20+. ESM only. Its `package.json` is already
-set for a public release (`publishConfig.access: public`, `files: src, README.md,
-LICENSE`), so publishing is `npm publish -w packages/mcp-policy`, an
-owner-approved step.
+Zero runtime dependencies. Node.js `^22.20.0` or `>=24.5.0`. ESM only. In the
+three.ws monorepo it is the workspace `packages/mcp-policy`, and a root
+`npm install` links it.
 
 ## The model
 
@@ -43,9 +47,9 @@ owner-approved step.
 ### Groups
 
 `agents`, `chat`, `runs`, `skills`, `trading`, `orders`, `perps`, `lending`,
-`predictions`, `launch`, `marketplace`, `cards`, `mail`, `x402`, `wallet`,
-`billing`, `intelligence`, `integrations`, `account`, `allowlist`, `assets`,
-`gateway`, `sandbox`, `utility`. Each has a label and a one-line summary in
+`predictions`, `launch`, `domains`, `marketplace`, `cards`, `mail`, `x402`,
+`wallet`, `commerce`, `billing`, `intelligence`, `integrations`, `account`,
+`allowlist`, `assets`, `gateway`, `sandbox`, `utility`. Each has a label and a one-line summary in
 `GROUPS` (exported), written for the person deciding whether to turn it on.
 
 ### Financial tools
@@ -240,6 +244,26 @@ against its handler is `npm run audit:mcp-safety`
 - [docs/mcp.md](../../docs/mcp.md): every three.ws MCP server.
 - [/mcp-tools](https://three.ws/mcp-tools): the searchable tool index and the allowlist builder.
 - [packages/three-ws-cli](../three-ws-cli): `npx three-ws tools` writes the stdio selection this package reads.
+
+## FAQ
+
+### How do I stop an AI agent from spending money through an MCP server?
+Classify every tool in a policy table and put `applyPolicy` (high-level `McpServer`) or `createStdioPolicy` (low-level `Server`) in front of the tool handlers. A tool in the `financial` tier is hidden by default, and when enabled it still refuses to run without its named confirm flag set to `true` and a preview id from the matching preview tool. The refusal is an MCP tool result with `isError: true` that the model can read and act on.
+
+### Why is a tool missing from my MCP client's tool list?
+Its tier or group is off for the session. A fresh session sees `read` and `write` tools only, and `financial` tools stay hidden until enabled. Turn them on with `THREE_WS_TOOLS=default,x402` (a group), `THREE_WS_TOOLS=default,pay_and_call` (one tool) or `all` in a stdio server's environment. A tool that has no row in the policy table is treated as financial and stays hidden too.
+
+### What is a preview id, and why does my call fail with preview_stale or preview_mismatch?
+A preview id (`preview_id`, or `quote_id` for quote tools) is stamped on the result of the preview tool, for example `inspect_endpoint` before `pay_and_call`. It expires after 10 minutes (`PREVIEW_TTL_MS`), belongs to the caller who previewed, and is burned once the financial call it authorized succeeds. `preview_stale` means it is older than 10 minutes, and `preview_mismatch` means the arguments, the caller or the preview tool differ from what was previewed. Run the preview tool again and pass the new id.
+
+### Does mcp-policy work with MCP servers that are not from three.ws?
+The runtime is generic: `createPolicy` accepts a custom `table` and `store`, so you can classify your own tools. The built-in `POLICY` table only covers the three.ws servers (47 server ids). It is a library you wire into your server, not a proxy in front of an arbitrary one.
+
+### Is the policy stored in memory or shared across processes?
+`createMemoryPreviewStore()` keeps preview ids in the current process, which fits a single stdio server. For several instances, pass your own `store` with `put`, `get` and `del` so a preview issued on one instance is honored on another. The hosted three.ws servers do this with a Redis-backed store.
+
+### How do I add a new tool to the policy?
+Add a row under its server in `src/table.js` with the `r`, `w`, `f` or `own` helper. A financial row needs a confirm flag from `CONFIRM_FLAGS`, the preview tool and the arguments that must match between preview and call. Then run `npm run audit:mcp-safety` in the monorepo to check annotations against handlers.
 
 ## License
 

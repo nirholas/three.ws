@@ -1,5 +1,7 @@
 # @three-ws/x402-fetch
 
+@three-ws/x402-fetch is a zero-dependency JavaScript library for browser, Node.js and agent developers that wraps `fetch` so it automatically pays x402 payment challenges with a signed USDC authorization and retries the request.
+
 A drop-in `fetch` that silently answers [x402](https://x402.org) payment
 challenges. Wrap a wallet once, then call any paid [three.ws](https://three.ws)
 (or CDP-x402 / agentic.market) endpoint as if it were free.
@@ -93,10 +95,34 @@ const pay = wrapFetchWithPayment(fetch, wallet);
 | `payment of $X exceeds maxPaymentUsd limit` | The challenge asked for more than your authorized ceiling. |
 | `user rejected payment` | The wallet user cancelled the signature. |
 | `payment submitted but server still returned 402` | The retry was still gated — usually an amount/recipient mismatch. |
+| `server returned 402 but no parseable payment challenge was found` | The 402 response carried neither a `PAYMENT-REQUIRED` header nor a JSON body with an `accepts` list. |
 
 ## Examples
 
 Runnable scripts live in [`examples/`](./examples): a zero-spend 402 discovery probe and a real env-gated paid call against the live three.ws Market Data API.
+
+## FAQ
+
+### How do I call a paid x402 endpoint from Node.js?
+Wrap a private-key wallet once and use the result like `fetch`: `const pay = withX402(privateKeyToWallet(process.env.WALLET_PRIVATE_KEY), { maxPaymentUsd: 0.05 }); const res = await pay(url);`. The first request goes out unchanged, and only if the server answers `402` does the wrapper sign a USDC authorization and retry once with an `X-PAYMENT` header. Any response that is not a 402 is returned untouched.
+
+### Can it pay Solana x402 endpoints?
+No. This package signs EVM EIP-3009 `transferWithAuthorization` messages for USDC only, so a server that offers only a Solana requirement makes it throw `no supported network/asset was found in accepts[]`. For paying x402 services in USDC or $THREE from a Solana key, use the `@three-ws/x402-mcp` server instead.
+
+### How do I stop it overspending?
+Set `maxPaymentUsd`, which defaults to `0.10` per request. The price is computed from the atomic amount using USDC's fixed 6 decimals and only for USDC contracts the package has pinned, never from values the server claims, and a challenge above the limit throws before anything is signed. Use `onPayment` to log or veto-by-throwing before each signature.
+
+### Does it need an API key or an account?
+No account. You supply a signer: a private key for Node, an EIP-1193 browser provider (the injected wallet object shown in the Browser example above), or any object with `address` and `signTypedData`. The wrapper builds and signs the authorization locally and sends the signed `X-PAYMENT` header to the server you are calling.
+
+### Does it work in the browser?
+Yes. It has no production dependencies and uses `globalThis.fetch`, `crypto.getRandomValues` and `btoa`, so it bundles for browsers. Pass the injected EIP-1193 provider and it will be asked for accounts and an `eth_signTypedData_v4` signature when a payment is needed.
+
+### How is it different from the upstream x402-fetch package?
+The signing stack (secp256k1, keccak256, EIP-712) is inlined, so there is no EVM client library dependency. `wrapFetchWithPayment(fetch, wallet, options)` is exported with the upstream fetch-first signature for drop-in use, and `withX402` also accepts that order.
+
+### Why did my call throw `payment of $X exceeds maxPaymentUsd limit`?
+The endpoint priced the call above your ceiling. Check the price with a free probe first (`examples/discover.mjs` prints the parsed challenge without paying), then raise `maxPaymentUsd` for that wrapper if you accept the price.
 
 ## License
 

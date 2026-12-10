@@ -1,5 +1,7 @@
 # @three-ws/render
 
+@three-ws/render is a pure-JavaScript software renderer for Node.js developers that turns rigged, animated glTF/GLB avatars into PNG, animated PNG and terminal images, with no GPU, no WebGL and no headless browser.
+
 Render rigged, animated 3D avatars to PNG, animated PNG, or truecolor terminal
 output. **No GPU. No WebGL. No headless browser.** A pure-JavaScript software
 rasterizer that runs anywhere Node runs: a serverless handler, a cron job, a
@@ -33,6 +35,8 @@ only ever does the work a still frame actually needs.
 ```bash
 npm install @three-ws/render
 ```
+
+Requires Node.js `^22.20.0` or `>=24.5.0`.
 
 `three` is the only required dependency (used for glTF parsing, animation
 sampling and matrix maths, never for rendering). `sharp` is optional and only
@@ -210,6 +214,7 @@ what `sharp`, `canvas`, `ImageData` and every encoder already expect.
 | `clip` | `null` | Clip name or index to play. |
 | `animation` | none | A second GLB whose clips are retargeted onto this rig. |
 | `maxBytes` | 64 MB | Cap on the fetched model. |
+| `timeoutMs` | `20000` | Abort a model download that takes longer than this many milliseconds. |
 | `maxTextureSize` | `1024` | Working texture resolution. |
 
 ## Rig support
@@ -244,6 +249,29 @@ rendering the same avatar more than once.
   `api/_lib/render-glb.js` tries this lane first and keeps chromium as failover.
 - [`GET /api/render/animate`](../../docs/api-reference.md), which turns any
   public avatar into an animated PNG you can drop in a README.
+
+## FAQ
+
+### How do I render a GLB avatar to a PNG without a GPU or a browser?
+Run `npx @three-ws/render model.glb --out avatar.png`, or call `renderAvatar(source, options)` and write `encodePng(frames[0])` to a file. Rasterization is done on the CPU in plain JavaScript, so it runs in a serverless handler, a container or CI with no display stack. The model can be a URL, a file path, an `ArrayBuffer` or a typed array.
+
+### How do I make an animated avatar image for a README?
+Pass `frames`, `fps` and a `clip`, then write `encodeApng(frames, { fps })`. On the CLI: `three-ws-tty avatar.glb --animation wave.glb --clip wave --frames 24 --bg transparent --out wave.png`. The output is an animated PNG, not a GIF, so it keeps full color and soft alpha edges, and current browsers play it.
+
+### Can I apply a Mixamo or other animation to my avatar?
+Yes. Set `animation` (or `--animation`) to a second GLB or a clip JSON file and its clips are retargeted onto your rig by normalized bone name. A clip whose rig shares fewer than four bones with the target is refused rather than played as a scramble.
+
+### Which models does it not render?
+Draco-compressed geometry (`KHR_draco_mesh_compression`) throws an error that tells you to re-export with `gltfpack -cc`. KTX2/Basis textures are skipped and the material uses its base colour, morph targets are not evaluated, and lighting is a Blinn-Phong approximation rather than physically based. Meshopt-compressed and quantized glTF files load fine.
+
+### Do I need sharp or a native build?
+No. `three` is the only required dependency, and PNG and APNG encoding use Node's `zlib`. `sharp` is an optional dependency that only decodes JPEG textures; without it a JPEG-textured model renders with its material colours instead of its maps.
+
+### How fast is it, and how do I render the same avatar many times?
+The README's measurements on one shared vCPU are about 520 ms for a 512x512 render and about 60 ms for 288x288 without supersampling, after a one-time model load of about one second. Hold the `AvatarModel` returned by `renderAvatar` (or from `AvatarModel.load`) and call `renderFrame` or `renderFrames` on it instead of reloading the file each time.
+
+### Can it draw an avatar in my terminal?
+Yes. `three-ws-tty avatar.glb` prints truecolor half-block pixels, and on terminals with an inline-image protocol (Kitty, Ghostty, WezTerm, iTerm2) it sends the real PNG instead. Add `--spin 360 --loop` to turn the model until you interrupt it.
 
 ## License
 

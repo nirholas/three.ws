@@ -1,5 +1,7 @@
 # @three-ws/assistant
 
+@three-ws/assistant is a JavaScript widget and npm package for website owners and front-end developers that adds a floating 3D avatar chatbot, which can also speak any line you give it aloud, to a page with one script tag or one `init()` call.
+
 A 3D avatar assistant for any website, in one script tag. A floating launcher opens a real, animated 3D avatar in a panel, standing directly on your page (transparent), or against a color or gradient. It has two modes:
 
 - **Chat**: a real chatbot. Replies stream into a speech bubble above the avatar's head and optionally speak aloud. Default answers come from the platform's free model chain (no key, no account). Visitors can switch to their own Groq or OpenRouter key in the widget settings; the key stays in their browser.
@@ -117,6 +119,29 @@ Serve this package root, not `examples/`: the example page loads the build you
 just made from `../dist/`, which a server rooted at `examples/` cannot reach.
 The page talks to the live `three.ws` frame, so chat, voice, and the avatar all
 work from `localhost` with no extra setup.
+
+## FAQ
+
+### How do I add a 3D avatar chatbot to my website?
+Paste the one-tag snippet from the Install section before `</body>`: `<script src="https://three.ws/assistant/v1.js" async data-name="..." data-greeting="..."></script>`. In a bundled app run `npm install @three-ws/assistant` and call `ThreeAssistant.init({ ... })`. Both paths mount a floating launcher in the corner you choose with `position`.
+
+### Does it need an API key or an account?
+No. Chat replies come from the platform's free model chain by default, and Speak mode uses the browser's text-to-speech with no model at all. A visitor can optionally enter their own Groq or OpenRouter key in the widget settings, and that key is sent from their browser to the provider.
+
+### Can the avatar speak a line I choose, without using an AI model?
+Yes. Call `ThreeAssistant.say('Welcome to the sale!')`: it opens the panel and the avatar speaks the text aloud with a speech bubble, using Web Speech text-to-speech. Text is capped at 600 characters per call, and a call made before the frame is ready is queued and played once it loads. Set `mode: 'speak'` if you want the widget to be Speak-only.
+
+### How do I teach the chatbot about my site?
+Set the `context` option (or `data-context`) to a description of your business, and `name` and `greeting` to shape the persona. The `context` text (cut to 500 characters inside the frame) is passed to the chatbot as background about your site. There is no document upload in this package.
+
+### Can I use my own avatar or a transparent background?
+Yes. `avatar` takes an avatar id, an `/avatars/*.glb` path or a GLB URL on an allow-listed host, and `agent` loads a three.ws agent's avatar. `bg` defaults to `transparent`, so the avatar stands directly on your page. Any color, preset or `gradient:` value paints a panel instead.
+
+### How do I react to what the widget does?
+Listen for the `three-assistant` event on `window`. `e.detail.type` is one of `ready`, `open`, `close`, `message`, `speak:start`, `speak:end` or `error`, and `e.detail.payload` carries the data, for example the `role` and `content` of a chat message.
+
+### The panel is blank or never loads. What should I check?
+The avatar runs in an iframe served from `https://three.ws/assistant-frame`, so your Content-Security-Policy must allow that origin in `frame-src` (and the script origin in `script-src` for the one-tag build). If you self-host the frame, set the `origin` option to your host.
 
 ## License
 
