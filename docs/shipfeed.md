@@ -142,9 +142,11 @@ curl -s 'https://three.ws/api/ship/feed?format=rss'      # a feed reader, with c
 
 ## What changed in the Telegram channel
 
-Two lanes post to the community channel, and they now share this one join.
+Two lanes post to the community channel ([t.me/three_ws](https://t.me/three_ws)), and they share this one join.
 
-**Release announcements** (`/api/cron/changelog-push`, every 20 minutes) carry a provenance footer:
+Since 2026-12-05 the Telegram lanes run on a free Cloudflare Worker ([cloudflare/telegram-feed/](../cloudflare/telegram-feed/README.md), a 5-minute cron) rather than on Cloud Run, because the essentials cron profile holds `changelog-push` and `commit-feed-push` off. Selection, formatting and the run loop live in two pure cores, `api/_lib/commit-feed-core.js` and `api/_lib/changelog-telegram-core.js`, that the Worker and the Cloud Run crons both drive, so the messages are byte-identical. Run one Telegram host at a time: they keep separate state, and two live hosts would post everything twice. The Worker reads changelog entries from `https://three.ws/changelog-recent.json`, so an entry is announced only after the deploy that ships it is live. The paragraphs below describe the lane behavior, which is the same on either host.
+
+**Release announcements** (`/api/cron/changelog-push`, every 20 minutes when that cron is switched on) carry a provenance footer:
 
 ```
 Update: Text-to-3D now has five independent image sources behind it
@@ -156,11 +158,13 @@ shipped in 4 commits          ← links to the GitHub compare view for the range
 three.ws/changelog/2026-08-27-text-to-3d-... · 2026-08-27 · #fix #infra
 ```
 
+A `launch` entry leads with "New on three.ws:" instead of "Update:".
+
 The footer is best-effort by design: if GitHub cannot be read at that moment, the announcement goes out without it rather than not going out. Entries are keyed by date and title, and repeats of one key within a batch are collapsed before sending, so a duplicated line in `data/changelog.json` never reaches the channel twice.
 
-The same cron also replies to the @trythreews X thread with every entry that passes `data/changelog-x-filter.json` (no wallet, payment, key, outage or security internals, and nothing that is only a fix). That lane is isolated from Telegram, so one failing never blocks the other, and its tweets carry no provenance footer: just the title, summary and changelog link inside the 280-character budget.
+The same cron also runs the X lane, which the Worker does not carry. Since 2026-12-08 it posts each release as its own post on @trythreews (replies under one anchor never showed on the profile). The post is the Telegram announcement minus the "Update:" lead, with the same "shipped in N commits" line (as a plain compare URL) when GitHub could be read, and a compact 280-character form for an account X will not take a long post from. Only entries that pass `data/changelog-x-filter.json` go out: nothing tagged `security`, nothing about wallets three.ws holds, funds, payment internals, keys or outages, and no project name the owner gated in `data/announce-gate-terms.json`. Bare fixes are allowed on this lane. Entries are ranked by what drew the most response to past posts (`data/changelog-x-priority.json`) and posted inside its window, under a daily cap of 15 (`X_CHANGELOG_DAILY_CAP`), 5 of which are a metered backfill of older entries Telegram carried (`X_CHANGELOG_BACKFILL_DAILY`). That lane is isolated from Telegram, so one failing never blocks the other.
 
-**The raw commit feed** (`/api/cron/commit-feed-push`, every 5 minutes) reads its headline from the same parser, so a scoped commit now says "Feature · resilience" rather than "feat(resilience)", and it skips commits the classifier calls noise: merges, `chore(deps):` bumps, and lockfile-only changes. A skipped commit still advances the lane's state, so nothing is ever re-read, and the tick reports `{ posted, skipped }` so the drop is visible in the logs rather than silent. If GitHub's rate limit is exhausted the lane returns `{ skipped: 'github_rate_limited' }` and retries on the next tick (a 200, not an error). Any other failure reading GitHub answers 502 `{ ok: false, error }` and releases the lane lock; state lives in `app_settings`, so the next tick resumes where this one stopped.
+**The raw commit feed** (`/api/cron/commit-feed-push`, every 5 minutes when that cron is switched on; the Worker's tick otherwise) reads its headline from the same parser, so a scoped commit now says "Feature · resilience" rather than "feat(resilience)", and it skips commits the classifier calls noise: merges, `chore(deps):` bumps, and lockfile-only changes. A skipped commit still advances the lane's state, so nothing is ever re-read, and the tick reports `{ posted, skipped }` so the drop is visible in the logs rather than silent. If GitHub's rate limit is exhausted the lane returns `{ skipped: 'github_rate_limited' }` and retries on the next tick (a 200, not an error). Any other failure reading GitHub answers 502 `{ ok: false, error }` and releases the lane lock; state lives in `app_settings`, so the next tick resumes where this one stopped.
 
 ---
 
@@ -197,8 +201,11 @@ The full reference, including the linking internals exported for tuning, is in t
 | Feed endpoint | [api/ship/feed.js](../api/ship/feed.js) |
 | Provenance for the changelog lane | [api/_lib/ship-provenance.js](../api/_lib/ship-provenance.js) |
 | The page | [public/ship/index.html](../public/ship/index.html) |
-| Release announcements | [api/_lib/changelog-push.js](../api/_lib/changelog-push.js) |
-| Raw commit feed | [api/_lib/commit-feed-push.js](../api/_lib/commit-feed-push.js) |
+| Release announcements and the X lane | [api/_lib/changelog-push.js](../api/_lib/changelog-push.js) |
+| Telegram release lane (shared core) | [api/_lib/changelog-telegram-core.js](../api/_lib/changelog-telegram-core.js) |
+| Raw commit feed (Cloud Run host) | [api/_lib/commit-feed-push.js](../api/_lib/commit-feed-push.js) |
+| Raw commit feed (shared core) | [api/_lib/commit-feed-core.js](../api/_lib/commit-feed-core.js) |
+| Telegram host on Cloudflare | [cloudflare/telegram-feed/](../cloudflare/telegram-feed/README.md) |
 
 ## Known limits
 

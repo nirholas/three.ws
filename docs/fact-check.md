@@ -35,7 +35,7 @@ The LLM routes through the platform's shared free-first policy (Groq and OpenRou
 
 **The attestation** is a tamper-evident content digest: `sha256:` followed by the SHA-256 of a JSON object of `{ verdict, confidence, claim, source URLs }`. It is returned as a string field you can recompute to confirm the verdict was not altered. Note that this is a content hash, not an on-chain record; it is distinct from the platform's [SAS credentialed attestations](./sas-attestations.md) and [3D provenance anchoring](./provenance.md), which do write to Solana.
 
-**The benchmark** (`GET /api/fact-check-benchmark`) scores a 40-claim fixture (10 per verdict class, deliberately time-stable and non-partisan) against the real chain. The API never fabricates a score: with no run available, `ran` is false and `report` is null, and the page renders a designed "not yet run" empty state. Both the claim set and the scoring runner are linked from the page for inspection. See [Running the benchmark](#running-the-benchmark) for how a run is produced and published.
+**The benchmark** (`GET /api/fact-check-benchmark`) scores a 40-claim fixture (10 per verdict class, deliberately time-stable and non-partisan) against the real chain. The API never fabricates a score: with no run available, `ran` is false and `report` is null, and the page renders a designed "not yet run" empty state. The claim set lives in `agents/fact-checker/benchmark/claims.json` and the scoring runner is `scripts/fact-check-benchmark.mjs`; both are linked from the page for inspection. See [Running the benchmark](#running-the-benchmark) for how a run is produced and published.
 
 ## Walkthrough
 
@@ -95,7 +95,7 @@ The response's `source` field says which one answered (`database` or `image`).
 
 ### Scheduled re-run
 
-`/api/cron/fact-check-benchmark` runs the suite weekly (Mondays 04:41 UTC, see `vercel.json`) in-process on Cloud Run, against the real chain with the Redis verdict cache disabled, and publishes to the DB. No credential is needed for this path: it calls the chain directly, below the x402 payment layer. Tune with `FACT_CHECK_BENCHMARK_CONCURRENCY` (default 6) and `FACT_CHECK_BENCHMARK_DEADLINE_MS` (default 240000, kept under Cloud Scheduler's 320s attempt deadline). The handler declares `maxDuration = 300` and passes it to `wrapCron` as `maxDurationMs`, so the cron answers its own clean 503 at 300s instead of `wrapCron`'s 120s default.
+`/api/cron/fact-check-benchmark` runs the suite weekly (Mondays 04:41 UTC, see `vercel.json`) in-process on Cloud Run, against the real chain with the Redis verdict cache disabled, and publishes to the DB. Production runs the essentials cron profile, which holds this cron off unless `fact-check-benchmark` is listed in `CRON_EXTRA` (see `api/_lib/cron-profile.js`); without it, runs come from the by-hand command below. No credential is needed for this path: it calls the chain directly, below the x402 payment layer. Tune with `FACT_CHECK_BENCHMARK_CONCURRENCY` (default 6) and `FACT_CHECK_BENCHMARK_DEADLINE_MS` (default 240000, kept under Cloud Scheduler's 320s attempt deadline). The handler declares `maxDuration = 300` and passes it to `wrapCron` as `maxDurationMs`, so the cron answers its own clean 503 at 300s instead of `wrapCron`'s 120s default.
 
 ### Running it by hand
 

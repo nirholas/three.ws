@@ -567,10 +567,10 @@
 			"note": "Historical coverage audit as of the 2026-08-09 scrape, not to be rewritten."
 		},
 		"docs/announcement-factory.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Refreshed surface, announced, never-announced, documentation and planned-slot counts from data/announcements.json and the plan."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/announcements/README.md": {
 			"commit": "4cf6b20f3",
@@ -621,10 +621,10 @@
 			"note": "Generated draft pack for a post the queue now marks posted; its Stage and Announced lines are as-drafted records and the README table now carries the queue status."
 		},
 		"docs/announcements/forged.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "It claimed a queue item at status review but none exists; price 0.15 in forge-tiers.js, api/forged.js, pay.js and forged-gallery.js claims re-checked and still hold."
+			"note": "dated record, kept as written"
 		},
 		"docs/announcements/galaxy.md": {
 			"commit": "4cf6b20f3",
@@ -940,6 +940,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Removed references to the deleted prompts/bnb-chain/00-CONTEXT.md and PROGRESS.md; onchain-presence.js change was a mechanical helper extraction."
+		},
+		"docs/bounties-and-build.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/brain.md": {
 			"commit": "4cf6b20f3",
@@ -1621,10 +1627,10 @@
 			"note": "Checked data/experiments.json, scripts/lib/experiments-index.mjs sections and required fields, nav.json and pages.json entries, and the two write-ups all still match the described process."
 		},
 		"docs/fact-check.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Free limit 3 per day, 100000 atomics price, cron 41 4 * * 1, maxDuration 300, benchmark env defaults, bypass routes and file paths all match current source and vercel.json."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/fade-radar.md": {
 			"commit": "4cf6b20f3",
@@ -1818,17 +1824,29 @@
 			"by": "agent",
 			"note": "The probe sample output was stale; set key lane to tools=56 prompts=6 to match the 40 allowlisted account tools plus 16 studio tools and the market-brief prompt. Tool list, prompts and rate limits match source."
 		},
+		"docs/grok-ecosystem-opportunities.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
+		"docs/grok-showcase-and-tools.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
+		},
 		"docs/grok.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Studio tool count fifteen became sixteen, added the served list_my_agents tool and removed list_skill_candidates, which is not on the GROK_ACCOUNT_TOOLS allowlist."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/growth-programs.md": {
-			"commit": "9c9d80bcc",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/guardian.md": {
 			"commit": "4cf6b20f3",
@@ -3657,10 +3675,10 @@
 			"note": "Added the fetchUpstream traceparent and client-span behavior from the tracing commit, and the coin-format formatters including formatTurnover's <0.001x rule."
 		},
 		"docs/shipfeed.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Only a CSS minmax change to public/ship/index.html; feed limit 200, 1..500, windowDays 4, cron schedules */20 and */5 and file paths all match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/shopify-app.md": {
 			"commit": "4cf6b20f3",
@@ -4521,10 +4539,10 @@
 			"note": "The trade-share claim still holds because api/trade-share.js builds an x.com intent URL from shareText with no account tag."
 		},
 		"docs/x-accounts.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Referral codes for gmgn, padre and fomo are unchanged in trading-terminals.js; the DEXTools commit added a counted redirect with no referral code."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x-archive.md": {
 			"commit": "4cf6b20f3",
@@ -4569,22 +4587,22 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x-partner-series.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Slots live under cadence.slots in queue.json, not a top-level slots key; fixed both mentions. Job name, schedule, timeout, lint limits and rotation checked against code."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x-posts/README.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added index rows for five drafts that were missing (android app, 100 stars, open-source ecosystem, first 19 weeks, NVIDIA forum) and changed the AR fix row from not yet deployed to deploy status unconfirmed; audit-docs top-level-only claim still true."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/x-posts/ar-quick-look-fix-x-post.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "The avatar AR page now runs on agent-3d ar rather than hand-rolled USDZ code, and the AR commits are on origin/main, so both statements were corrected."
+			"note": "dated record, kept as written"
 		},
 		"docs/x-posts/claims-ledger-thread.md": {
 			"commit": "5c826cca9",
@@ -4616,10 +4634,10 @@
 			"note": "NEWS_SOURCES still has 197 feeds, live stats show first article 2017-09-23, languages en and zh, and 889k articles so the 740k+ claim holds; cron and rights doc exist."
 		},
 		"docs/x-posts/open-weight-3d-forge-thread.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "Updated the check:vendored result from 46 copies across 47 workers to 65 across 50 (rows and post 8 copy); routing, failover and tier claims still match code and the live catalog."
+			"note": "dated record, kept as written"
 		},
 		"docs/x-posts/oracle-trading-mcp-x-post.md": {
 			"commit": "4cf6b20f3",
@@ -4628,10 +4646,10 @@
 			"note": "Registry names, npx package, smoke:mcp script, plan doc and /oracle/docs route all resolve, the draft is still gated on deploy, and I removed one stray emoji to match the folder rule."
 		},
 		"docs/x-posts/universal-retargeting-thread.md": {
-			"commit": "4cf6b20f3",
-			"kind": "verified",
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
 			"by": "agent",
-			"note": "HumanIK colonless names now map and fingerless bodies clear the clip floor via a body-track count, so posts 4 and 11, the claims table and do-not-claim list were rewritten (open gap is now Rigify numbered spine; gate constants moved to canonical-clip-gate.js; 710 tests)."
+			"note": "dated record, kept as written"
 		},
 		"docs/x-reply-playbook.md": {
 			"commit": "4cf6b20f3",

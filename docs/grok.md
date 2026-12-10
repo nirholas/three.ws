@@ -24,7 +24,7 @@ and [Grok Build](#grok-build) picks the same server up from a project
 | **Transport** | Streamable HTTP (JSON-RPC over `POST`) |
 | **Auth** | A free three.ws account to make or rig a model: OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth`, or a connector API key. None needed to connect, search the catalog or check a job |
 | **Protocol** | MCP `2025-06-18` |
-| **Tools** | The full free studio: the same sixteen tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
+| **Tools** | The full free studio: the same twenty-one tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
 
 ## Install
 
@@ -156,7 +156,7 @@ schedule, say). Two ways to give it one:
 - **Connector key (recommended for Grok Bot).** At [three.ws/dashboard/api](/dashboard/api) choose **New key**, then **For an AI agent (Grok Bot, schedules, CI)**, name it, and copy the key it shows once. Ask Grok Bot to add a custom MCP server at `https://three.ws/api/mcp-grok` with API key authentication, and store the key as a Bot secret. It is sent as `Authorization: Bearer sk_live_…`.
 - **OAuth 2.1.** Use `https://three.ws/api/mcp-grok?auth=oauth` as the server URL with OAuth authentication. The `?auth=oauth` form answers an anonymous client with `401` and a `WWW-Authenticate` challenge, which is what makes an MCP client start sign-in; the plain URL serves anonymous clients and so never would. The connector registers itself, you approve the consent screen once, and every token it holds is refused the moment you revoke the app in [Connected apps](/dashboard/settings#connected-apps).
 
-Signed in, `tools/list` adds these to the sixteen studio tools, each only when
+Signed in, `tools/list` adds these to the twenty-one studio tools, each only when
 the credential's scopes allow it and your [MCP tool settings](/settings/mcp-tools)
 leave it on:
 
@@ -309,7 +309,7 @@ render) and by a blind pairwise judge that is never a Grok model.
 
 ```bash
 npm run grok:eval-ref-image -- --prod-env                    # baseline column, all 40
-npm run grok:eval-ref-image -- --prod-env --providers xai    # add the Grok Imagine column
+GROK_API_KEY="$(cat <key file>)" npm run grok:eval-ref-image -- --prod-env --providers xai    # add the Grok Imagine column
 node scripts/grok-ref-image-live-check.mjs                   # a real forge job with the flag on
 ```
 
@@ -446,6 +446,7 @@ handler. A renamed tool fails the build rather than shipping a file that names i
 | `search_catalog`, `get_catalog_item`, `get_item_source` | Thousands of ready-made CC0 props, rigged characters and motion clips, plus paste-ready embed code. |
 | `search_docs` | Plain-words search of the three.ws documentation, for how-to questions about the platform itself. Free, never counts against the generation quota. |
 | `create_agent_persona`, `get_agent_persona`, `persona_say` | Save a rigged model as a named body, bring it back later, and make it speak a reply with lip-sync and emotion. |
+| `pano_capture_start`, `pano_capture_status`, `pano_capture_list`, `pano_scene_create`, `pano_scene_status` | Signed in only: turn 360 footage or one 360 photo, from a public URL, into a 3D scene (splat, GLB, viewer link) and follow the job. See [360 capture](./mcp-studio.md#360-capture). |
 
 Every finished model comes back with a `viewer_url` (an interactive viewer that
 opens in any browser), a `glb_url`, a `poster_png_url` and `embed_html`. Nothing
@@ -487,6 +488,12 @@ from xAI's cloud with no published timeout, so this surface answers every call
 within 40 seconds: with the model, or with a pending job and the seconds to
 wait. The server's instructions tell Grok to call `get_job(job_id)` until the
 model is done and keep going without asking the user.
+
+**Every failure says what to do next.** A failed studio call carries a stable
+`code`, a boolean `retryable`, `retry_after` seconds whenever it is retryable
+and a `help_url`, so a scheduled task waits, changes the call or hands a person
+the link without parsing prose. The codes are listed under
+[Errors](./mcp-studio.md#errors).
 
 **Retries never generate twice.** Every generation tool takes an optional
 `idempotency_key`. A scheduled task that passes its task id as the key and

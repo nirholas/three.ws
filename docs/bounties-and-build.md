@@ -33,7 +33,7 @@ Listings come from `api/_lib/bounties/sources/`: a hackathon platform, a hackath
 | `/api/cron/bounties-refresh` | every 30 minutes | Refresh every source, then triage new listings (LLM with a deterministic rules fallback). Answers 502 only if every source fails. |
 | `/api/cron/build-leaderboard` | every 30 minutes | Recompute each open round's leaderboard. |
 
-Cloud Scheduler picks the new crons up on the next deploy.
+Both are defined in `vercel.json` and fired by the one Cloud Scheduler tick. Production runs the essentials cron profile, which holds them off unless their ids (`bounties-refresh`, `build-leaderboard`) are listed in `CRON_EXTRA` (see `api/_lib/cron-profile.js`).
 
 ## Scoring
 

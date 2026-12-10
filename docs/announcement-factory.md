@@ -1,7 +1,7 @@
 # The announcement factory
 
-three.ws has shipped 522 surfaces and announced 38 of them. The other 415 are not a roadmap,
-they are inventory that already works and that nobody outside the repository has ever been told
+three.ws has shipped 585 surfaces and announced 39 of them on their own, with 69 more mentioned in
+passing. The other 477 are not a roadmap, they are inventory that already works and that nobody outside the repository has ever been told
 about. This is the machinery that works that backlog down without a person writing each
 announcement from scratch, and without the output reading like 300 posts from one template.
 
@@ -41,7 +41,7 @@ publishing rather than chosen here:
 
 | Decision | Where it comes from |
 |---|---|
-| How many posts a day, at what times, and which tier owns each one | The `cadence.slots` table of [`data/x-content/queue.json`](../data/x-content/queue.json), which is the same table the publisher fills from: T2 at 12:00 UTC, T1 at 15:30, T3 at 19:00, plus an X Article slot at 22:30 every second day. With no table declared, the times are derived from the daily cap, minimum gap and quiet hours instead, and a slot whose jitter window could land inside quiet hours is dropped rather than promised. |
+| How many posts a day, at what times, and which tier owns each one | The `cadence.slots` table of [`data/x-content/queue.json`](../data/x-content/queue.json), which is the same table the publisher fills from: five post slots a day (T2 at 12:00 UTC, T3 at 13:40, a T1 partner spotlight at 15:20, T2 at 17:00, T3 at 18:40), plus an X Article slot at 22:30 every second day. With no table declared, the times are derived from the daily cap, minimum gap and quiet hours instead, and a slot whose jitter window could land inside quiet hours is dropped rather than promised. |
 | What order, and which shape | The ledger's scores, then rotation: no more than `maximumSameLaneInARow` of one audience, no more than `maximumSamePatternInARow` of one post shape, from the same queue file. |
 | Which tier a surface is | What it is: a flagship (T1) is a `token`-lane surface or one that legitimately names a partner, proof of work (T3) is a package, worker or service, whose frame is a typeset card rather than a route, and everything with a page behind it is a feature (T2). The tier travels into the queue item, because the publisher gives each tier a slot of its own and an item with no tier is treated as a T2 feature. |
 | Which one jumps the queue | [`data/announce-priority.json`](../data/announce-priority.json), the mirror image of the deferrals. A surface listed there enters the sequencer ahead of the backlog and takes the earliest slot its own tier owns, with the reason recorded beside it. The pin buys position only: the cadence, the tier discipline and the lane and shape rotation are unchanged, and the pack still goes through review and approval like any other. |
@@ -145,7 +145,7 @@ item as `posts[].media[]` with its own alt text. `npm run check:announce` accept
 still fails a pack whose image carries no alt text, because that is the artifact the publisher
 actually sends.
 
-A surface with no route (124 of the 342 planned announcements are a package, a worker, or a
+A surface with no route (149 of the 281 dated announcements are a package, a worker, or a
 service) gets a title card instead: [`api/_lib/announce/card.js`](../api/_lib/announce/card.js)
 typesets its real name, its real description, the command a developer really runs, and the tools it
 really exposes, in the site's own fonts, and the same capture engine renders it. A post with no
@@ -156,7 +156,11 @@ option.
 model chain (Claude on Vertex AI, then gpt-oss-120b on Groq, Claude through OpenRouter, OpenAI,
 NVIDIA NIM) from the brief and nothing else. The prompt keeps a floor of 100 characters and the
 queue's `maximumLength` as the wall, and tells the model that the first 280 characters are what a
-reader sees rather than steering it into a short band. It is then held against every gate the queue enforces: the voice lint, the editorial lint,
+reader sees rather than steering it into a short band. The prompt also carries the reader brief for
+the surface's lane (who the post is for), the sentence shapes the voice lint rejects, and the
+phrases the account has already worn out (`voiceGuidance` in
+[`voice.js`](../api/_lib/x-content/voice.js)), and each draft is checked for reused phrasing
+(`ticProblems`) along with everything below. It is then held against every gate the queue enforces: the voice lint, the editorial lint,
 the claims ledger, the evidence list, and the account's own archive. Findings are handed back to
 the model verbatim and it writes again, up to three attempts. A draft that still fails is written
 to `data/announce-plan/drafts/<id>.rejected.json` instead of into the queue.
@@ -238,7 +242,7 @@ environment:
 | Knowable from the repository | Decided by the seed |
 |---|---|
 | The day an item is eligible | The minute inside its window |
-| That the account posts up to three times a day in a handful of anchor windows | Which of the day's items takes which anchor, and therefore the order |
+| That the account posts up to five times a day in a handful of anchor windows | Which of the day's items takes which anchor, and therefore the order |
 
 The seed keeps every property the cron needs: stable per item, so a preview, a retry and the real
 tick all agree, and a half-sent thread resumes at the same moment it was going to use. With no seed

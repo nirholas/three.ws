@@ -60,6 +60,29 @@ article is live on the Builder Center, and each lists the preconditions that mus
 | [`claims-ledger-thread.md`](claims-ledger-thread.md) | The publishing pipeline that refuses a claim it cannot prove: evidence, probes, proof reels, content-hash reviews |
 | [`open-weight-3d-forge-thread.md`](open-weight-3d-forge-thread.md) | How a prompt becomes a textured GLB on open-weight models: the lane router, the failover ladder, cold starts, and what the generation log says |
 
+## Grok for Startups threads and replies
+
+Dated drafts. Each file states its own status and the live checks it was written against. The [Grok Bot post](grok-bot-everything-x-post.md) is listed under launches above.
+
+| File | What it covers |
+| --- | --- |
+| [`2026-11-21-catch-up-plan.md`](2026-11-21-catch-up-plan.md) | Five posts ordered across 21 to 23 November 2026, written while auto-publish was still off, with the lint and claim checks each one passed |
+| [`2026-11-25-grok-for-startups-announcement.md`](2026-11-25-grok-for-startups-announcement.md) | The corrected Grok for Startups thread of 2026-11-27, which replaced the 2026-11-25 original, with its correction note and a source for every claim |
+| [`2026-11-27-grok-for-startups-repost.md`](2026-11-27-grok-for-startups-repost.md) | The repost thread (thirteen posts plus a companion X Article) carrying the Grok work built since, with its live checks |
+| [`2026-11-27-grok-bots-crew-reply.md`](2026-11-27-grok-bots-crew-reply.md) | A reply to the Grok Bots "specialized roles" post, and the Grok Bot studio crew it commits us to |
+| [`2026-11-27-grok-toolkit-reply.md`](2026-11-27-grok-toolkit-reply.md) | A reply to the "14 free GitHub repos" Grok post, linking [docs/grok-toolkit.md](../grok-toolkit.md) |
+
+## Post-quantum and the oracle study
+
+| File | What it covers |
+| --- | --- |
+| [`2026-12-03-ibm-post-quantum-reply.md`](2026-12-03-ibm-post-quantum-reply.md) | A reply to @IBM's post-quantum thread, with what was live and not live when it was written |
+| [`2026-12-03-yimily-pqc-correction-reply.md`](2026-12-03-yimily-pqc-correction-reply.md) | The correction reply that fixed the ML-DSA-87 wording of the IBM reply |
+| [`post-quantum-five-layers-x-post.md`](post-quantum-five-layers-x-post.md) | The "five layers already in production" card post, with its media in [`media/`](media/) |
+| [`ibm-community-post-quantum-x-posts.md`](ibm-community-post-quantum-x-posts.md) | Posts promoting the IBM Community post-quantum write-up, with the deadlines card |
+| [`nsa-post-quantum-article.html`](nsa-post-quantum-article.html) | The paste-ready X Article on the NSA's six post-quantum actions |
+| [`2026-12-09-oracle-x-impact-x-post.md`](2026-12-09-oracle-x-impact-x-post.md) | A hand-written post for the [/oracle/x-impact](../../pages/oracle-x-impact.html) study; not in the queue, owner decision needed |
+
 ## Video and narration scripts
 
 | File | What it covers |
@@ -84,9 +107,9 @@ article is live on the Builder Center, and each lists the preconditions that mus
 Posting from this folder is manual and owner-gated: nothing here is on an automated lane. Treat every
 file as copy waiting for a human to send. (Changelog entries are a separate, automatic lane:
 `/api/cron/changelog-push` posts each one as its own post, the text the Telegram channel gets
-without its "Update:" lead, ranked and timed by what moved $THREE volume (`data/changelog-x-priority.json`,
-from [the volume study](../x-archive/trythreews-volume-impact.md)): partnership news first, posted
-15:00 to 18:00 UTC. Preview
+without its "Update:" lead, ranked and timed by what drew the most response to past posts
+(`data/changelog-x-priority.json`, from [the post study](../x-archive/trythreews-volume-impact.md)):
+partnership news first, posted 15:00 to 18:00 UTC. Preview
 it with `npm run changelog:x:preview`, or the whole queue with `-- --rank=40`.)
 
 Not registered in `data/pages.json`, and doesn't need to be: `scripts/audit-docs.mjs` only checks

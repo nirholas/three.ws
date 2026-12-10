@@ -75,7 +75,7 @@ For each missing day, `daily`:
 
 1. Films the feature's scenario against production with `proveItem`. The run's read values (counts, statuses) become facts the copy may quote. A feature whose scenario fails is skipped for the rest of the run, and the next partner in the rotation takes the day.
 2. Builds a brief from the registry entry, the head and pattern, and the names of the other partners (so the copy can be checked for partners the feature does not involve).
-3. Asks the model chain (`callModelChain`) for `{ post, thread, headline, body, prompt, why }`, with the house voice ([announce-voice.md](announce-voice.md)) and the keeper exemplar in the system prompt.
+3. Asks the model chain (`callModelChain`) for `{ post, thread, headline, body, prompt, why }`, with the house voice ([announce-voice.md](announce-voice.md)), the keeper exemplar and a reader brief in the system prompt. The reader is a founder or product lead, or a developer when the feature's lane is `developer`. The prompt also lists the sentence shapes the language lint rejects and the phrases the account has already worn out (`accountTics`, `voiceGuidance` in [voice.js](../api/_lib/x-content/voice.js)), so the first draft avoids them instead of learning from a rejection.
 4. Lints the draft and sends every finding back for a rewrite, up to three attempts. Each language finding names the post it belongs to (`head`, `reply 2`, `headline`, `body`), and the links rule lists the links it found, including a bare `three.ws` that X turns into a link, so the rewrite touches the right post.
 5. Builds the queue item (`itemFor`), attaches the reel, builds the head from it (`rebuildHead`), validates it, writes the story to `data/x-content/stories/<id>.json`, and hands it to `x:content adopt` and `advance`.
 
@@ -89,7 +89,7 @@ The series lint (`seriesFindings`) adds these rules on top of the pipeline's own
 - No copy about where the media sits ("this reply", "the card above").
 - No other partner is named unless the feature's own facts name it.
 
-`draftFindings` then runs the pipeline's copy, language and claims checks, the head spec limits (a 90-character headline, a 200-character body), and a similarity check against the queue and the archive (limit 0.34).
+`draftFindings` then runs the pipeline's copy, language and claims checks, a reused-phrasing check against the account's worn-out phrases (`ticProblems`), the head spec limits (a 90-character headline, a 200-character body), and a similarity check against the queue and the archive (limit 0.34).
 
 Claims are never taken from the model. `claimsFor` builds them from the designation evidence, the registry facts the copy actually quotes, and the values the run read, so every number in a spotlight is one the ledger can prove.
 
@@ -100,8 +100,10 @@ The queue's tier 1 slot (under `cadence.slots`) belongs to the series:
 ```json
 "slots": [
 	{ "tier": 2, "at": "12:00" },
-	{ "tier": 1, "series": "partners", "at": "15:30" },
-	{ "tier": 3, "at": "19:00" },
+	{ "tier": 3, "at": "13:40" },
+	{ "tier": 1, "series": "partners", "at": "15:20" },
+	{ "tier": 2, "at": "17:00" },
+	{ "tier": 3, "at": "18:40" },
 	{ "kind": "article", "at": "22:30", "everyDays": 2, "from": "2026-10-08" }
 ]
 ```
@@ -144,6 +146,6 @@ npm run x:bundle -- pull --dir /tmp/x-overlay
 npm run x:partners -- daily --days 3 --overlay /tmp/x-overlay --ship
 ```
 
-That run is packaged as a Cloud Run Job. [deploy/x-partners/](../deploy/x-partners/) holds the image (Node, Chromium, ffmpeg and a colour emoji font, so the reels film the way they do on a workstation) and its entrypoint, which pulls the overlay and runs `daily --days 3 --ship`. `node scripts/create-x-partners-job.mjs` prints the plan; `--apply` builds the image, creates the job `three-ws-x-partners` with the production service's env and secret references, and schedules it daily at 08:10 UTC through Cloud Scheduler. The task times out after three hours (10800 s) and never retries, because three spotlights plus the weekly deep dive outran the earlier one-hour limit. Applying it ships posts unattended, so it is an owner-approved step.
+That run is packaged as a Cloud Run Job. [deploy/x-partners/](../deploy/x-partners/) holds the image (Node, Chromium, ffmpeg and a colour emoji font, so the reels film the way they do on a workstation) and its entrypoint, which pulls the overlay and runs `daily --days 3 --ship`. `node scripts/create-x-partners-job.mjs` prints the plan; `--apply` builds the image, creates the job `three-ws-x-partners` with the production service's env and secret references, and schedules it daily at 08:10 UTC through Cloud Scheduler. The same image runs a second job, `--job refill` (`three-ws-x-refill`, 06:20 UTC, ahead of the partner run), which is the queue's own upkeep: `x-content advance --refresh --ship` renews approved posts whose reel, head or review expired before they went out and alerts on any it could not renew ([x-content-pipeline.md](x-content-pipeline.md)). The task times out after three hours (10800 s) and never retries, because three spotlights plus the weekly deep dive outran the earlier one-hour limit. Applying it ships posts unattended, so it is an owner-approved step.
 
 Keeping three days in stock means a failed run, a flaky surface, or a model outage costs nothing: the slot still has a reviewed spotlight waiting.

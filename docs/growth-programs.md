@@ -25,7 +25,7 @@ node --env-file=.env.local scripts/growth-programs-report.mjs
 # The full report as JSON
 node --env-file=.env.local scripts/growth-programs-report.mjs --json
 
-# Against production (admin session or the ops secret)
+# Against production (admin session or the ops secret; an admin session must have passed two-step verification, otherwise 403 mfa_required)
 curl -s -H "x-ops-secret: $OPS_SECRET" https://three.ws/api/ops/growth-programs | jq .
 ```
 
@@ -64,7 +64,7 @@ https://three.ws/trade/a45efe3a-fdcf-4baa-9471-a6dd2e6c7cc3
 - The text must pass the same filter as the changelog lane on X ([`data/changelog-x-filter.json`](../data/changelog-x-filter.json): no wallet or money-movement internals, no other coins, no gated project names) and the account's voice lint ([`api/_lib/x-content/quality.js`](../api/_lib/x-content/quality.js): no hashtags, emoji, dashes or hype). A post that fails either is held back with the reason.
 - The agent's name is set by its owner, so a name containing a cashtag, an @handle, a hashtag or a link disqualifies the post instead of being printed.
 
-**Rate:** one post per run, at most `BIG_WIN_X_DAILY_CAP` in 24 hours, one per agent per `BIG_WIN_X_PER_AGENT_HOURS`, and never once the account has made `BIG_WIN_X_ACCOUNT_DAILY_CAP` automated posts in 24 hours across every lane (changelog replies and the content queue count too). A rate limit from X backs the lane off until X's own reset time.
+**Rate:** one post per run, at most `BIG_WIN_X_DAILY_CAP` in 24 hours, one per agent per `BIG_WIN_X_PER_AGENT_HOURS`, and never once the account has made `BIG_WIN_X_ACCOUNT_DAILY_CAP` automated posts in 24 hours across every lane (the changelog posts and the content queue count too). A rate limit from X backs the lane off until X's own reset time.
 
 Cron: `/api/cron/big-win-x` at minutes 11 and 41 of every hour. State lives in `app_settings` under `big_win_x`.
 
@@ -114,7 +114,7 @@ A bounded $THREE bonus for the first `EARLY_LEADER_SLOTS` traders whose record c
 | Realized P&L | above zero |
 | Max drawdown (share of capital deployed) | at most 50% |
 | Copyable | clears the copy-trading bar in [`copy-eligibility.js`](../api/_lib/copy-eligibility.js) |
-| Followers | at least 1 copier (never the leader's own account) with closed copies, whose net copy profit is zero or better, measured the way [copy trading](./copy-trading.md) bills performance fees |
+| Followers | at least 1 copier (never the leader's own account) with closed copies, whose net copy profit is zero or better, measured on realized copy profit from `copy-earnings.js` (copying is free, so there are no performance fees in the figure; see [copy trading](./copy-trading.md)) |
 | Eligibility | public agent, has a Solana wallet to pay, not owned by a platform account |
 
 P&L on a coin the trader launched is left out of the record, as on the Trader Card. "First" means by qualification time: the close at which the record first cleared every trading bar. Each owner account can hold one slot, and a slot once taken is kept. The bonus, `EARLY_LEADER_BONUS_USD`, is paid in $THREE at the live price to the agent's Solana wallet.
