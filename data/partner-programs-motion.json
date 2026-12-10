@@ -130,6 +130,18 @@
 		{
 			"name": "Ready Player Me",
 			"angle": "Retired; capture its refugees with the existing import page."
+		},
+		{
+			"name": "Khronos Group",
+			"angle": "Get listed in the glTF Ecosystem Explorer and on the glTF Industry Support graphic, pitch a guest blog post on rigged glTF avatars, and weigh Associate membership."
+		},
+		{
+			"name": "Metaverse Standards Forum",
+			"angle": "Join free as a Participant, work in the 3D Assets and AI x Metaverse groups, and ask the Outreach WG about the Speakers Bureau."
+		},
+		{
+			"name": "three.js",
+			"angle": "Post the <agent-3d> component and avatar viewer to the forum Showcase, the official route to the threejs.org homepage grid."
 		}
 	],
 	"programs": [
@@ -327,12 +339,12 @@
 			"fit": 5,
 			"reach": 4,
 			"access": 4,
-			"next": "Pitch the best showcase uploads for Staff Picks and ask the KitBash team whether a partner or API showcase route exists after the acquisition",
+			"next": "Send the ask in docs/partners/co-marketing-push-2026-12.md via help.sketchfab.com Contact Support: the post-KitBash partner contact, a Partners Directory or API showcase route, and Staff Picks eligibility for models tagged Created With AI",
 			"why": "KitBash acquired Sketchfab and ArtStation from Epic (announced 2026-08-10) with no immediate changes; Epic still runs Fab. Our showcase cron already uploads; refresh contact with the new owner and aim for Staff Picks. Evidence: api/cron/sketchfab-showcase.js.",
 			"promo": [
 				"showcase"
 			],
-			"promo_note": "Staff Picks are curated by Sketchfab staff; the only route is quality uploads plus the right tags (track record, no published submission form).",
+			"promo_note": "Staff Picks are editorial with no form or published criteria. Verified contact routes: Help Center Contact Support and the Get in Touch form on the Partners Directory page (may be stale after the KitBash sale). The Partners Directory states no application route. Ask text: docs/partners/co-marketing-push-2026-12.md.",
 			"assets": [
 				"api/cron/sketchfab-showcase.js"
 			],
@@ -1107,6 +1119,179 @@
 			],
 			"source": "https://variety.com/2025/digital/news/netflix-acquires-ready-player-me-games-avatar-creation-1236612915/",
 			"checked": "2026-11-06"
+		},
+		{
+			"id": "khronos-gltf-ecosystem-explorer",
+			"company": "Khronos Group",
+			"program": "glTF Ecosystem Explorer (formerly glTF Project Explorer) listing",
+			"kind": "directory",
+			"status": "eligible",
+			"url": "https://ecosystem.khronos.org/",
+			"apply": "Web form at https://ecosystem.khronos.org/submit/ (named in the KhronosGroup/glTF-Project-Explorer README; the form page itself returned HTTP 403 to our fetcher, so fields are unread). Older Khronos posts describe a pull request to github.com/KhronosGroup/glTF-Project-Explorer instead.",
+			"benefits": [
+				"Listing in the filterable registry Khronos links from khronos.org/gltf",
+				"Filter by task, tool type and language; Staff Picks curated by the glTF working group (per the 2018 launch post)"
+			],
+			"eligibility": "Open to glTF community projects, libraries, engines and tools; no fee or membership stated",
+			"cost": "free",
+			"cadence": "rolling",
+			"fit": 5,
+			"reach": 4,
+			"access": 5,
+			"next": "Submit three.ws (viewer, rigging and avatar export tools, MCP studio) at the submit form, then check whether the entry lands as a pull request on KhronosGroup/glTF-Project-Explorer",
+			"why": "The official Khronos directory of glTF tools, and our GLB pipeline is exactly its subject; a free, rolling listing with no gatekeeper fee.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Khronos links the explorer from its glTF page and encourages recommending tools for inclusion; Staff Picks are chosen by the glTF working group, no ask route stated.",
+			"source": "https://github.com/KhronosGroup/glTF-Project-Explorer ; https://www.khronos.org/gltf/ ; https://www.khronos.org/blog/introducing-the-gltf-project-explorer-find-the-gltf-tools-you-need",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "khronos-gltf-industry-support-list",
+			"company": "Khronos Group",
+			"program": "glTF Industry Support list (publicly stated support for glTF)",
+			"kind": "recognition",
+			"status": "eligible",
+			"url": "https://www.khronos.org/gltf/",
+			"apply": "Email webservices@khronosgroup.org with subject 'glTF Supporter Request' describing how the organization uses glTF",
+			"benefits": [
+				"Organization logo added to the Industry Support graphic on khronos.org/gltf"
+			],
+			"eligibility": "Any organization that uses glTF; no membership stated",
+			"cost": "free",
+			"cadence": "rolling",
+			"fit": 5,
+			"reach": 3,
+			"access": 5,
+			"next": "Send the supporter request email with our glTF/GLB usage summary (Forge output, meshopt, rig export, viewer) and a logo",
+			"why": "A free logo placement on the glTF page that Khronos points developers to, and the page says outright how to be added.",
+			"promo": [
+				"badge",
+				"showcase"
+			],
+			"promo_note": "Page states organizations may be added to the list by emailing a request; the list is an image so current entries are unreadable to us.",
+			"source": "https://www.khronos.org/gltf/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "khronos-guest-blog",
+			"company": "Khronos Group",
+			"program": "Khronos guest blog authoring",
+			"kind": "co-marketing",
+			"status": "eligible",
+			"url": "https://www.khronos.org/blog/blog-authoring-now-open-to-the-khronos-community",
+			"apply": "Email blog@khronos.org with a topic and short abstract; Khronos replies on fit",
+			"benefits": [
+				"Byline post on khronos.org/blog",
+				"Khronos says it will share the post on its social channels",
+				"Khronos marketing can help create an image"
+			],
+			"eligibility": "Topic must relate to Khronos technologies, events, updates or applications; brand-agnostic and informative; 800 words max (400 to 600 target); Khronos marketing edits and approves",
+			"cost": "free",
+			"cadence": "rolling; Khronos assigns the posting date after approval",
+			"fit": 4,
+			"reach": 4,
+			"access": 4,
+			"next": "Pitch a 500 word post such as 'Rigging and animating glTF avatars from text or a photo: what the glTF skin and animation extensions needed' with a short abstract",
+			"why": "Khronos has published outside glTF case studies on its blog (Ace Hardware with Epigraph, a Google Store guest blog per the Khronos forum), and our rigged-avatar glTF pipeline is a real technical story.",
+			"promo": [
+				"blog",
+				"social"
+			],
+			"promo_note": "Official guidelines say Khronos shares approved posts and asks authors to tag @TheKhronosGroup; the guidelines page is undated and appears old, so confirm blog@khronos.org is still the intake.",
+			"source": "https://www.khronos.org/blog/blog-authoring-now-open-to-the-khronos-community",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "khronos-associate-membership",
+			"company": "Khronos Group",
+			"program": "Khronos membership (Associate level) and Marketing Advisory Panel",
+			"kind": "partner-network",
+			"status": "eligible",
+			"url": "https://www.khronos.org/members/",
+			"apply": "Sign the Khronos Membership Agreement via DocuSign or PDF, review the Khronos IP Framework; Khronos returns a countersigned agreement and an invoice; active once the fee lands",
+			"benefits": [
+				"Join any working group (including the glTF and 3D Formats work), see drafts and conformance suites, attend three face-to-face meetings a year",
+				"Company logo and description on the Khronos website",
+				"Opportunities to present and demo at trade events such as SIGGRAPH, GDC and Supercomputing",
+				"Khronos promotes member events, webinars, product releases and press releases",
+				"Members can present in Khronos webinars and join the Marketing Advisory Panel"
+			],
+			"eligibility": "Associate is for companies with up to 100 employees; no formal voting rights. Other levels: Contributor $22,000, Non-Profit $9,000, Academic $1,000, Promoter $90,000. Khronos may ask for documentation of the rate claimed",
+			"cost": "Associate: $220 per employee per year, minimum $4,000 per year",
+			"cadence": "annual membership, rolling join",
+			"fit": 4,
+			"reach": 4,
+			"access": 3,
+			"next": "Decide on the $4,000 minimum: if yes, sign the Associate agreement; if no, start with the free listings (Ecosystem Explorer, Industry Support, guest blog) and revisit",
+			"why": "The one Khronos route with explicitly stated promotion (website listing, promoted press releases and webinars, event demo slots) plus a seat in the glTF working group; the only cost is the fee.",
+			"promo": [
+				"event",
+				"press",
+				"showcase",
+				"media"
+			],
+			"promo_note": "Membership page lists the marketing benefits for all levels, but its layout leaves per-level scope unclear for some items; confirm with Khronos that Associate gets the webinar and press promotion before paying.",
+			"source": "https://www.khronos.org/members/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "metaverse-standards-forum-participant",
+			"company": "Metaverse Standards Forum",
+			"program": "Metaverse Standards Forum membership (Participant, free) and Speakers Bureau",
+			"kind": "partner-network",
+			"status": "eligible",
+			"url": "https://metaverse-standards.org/members/",
+			"apply": "Complete the membership application form via 'Join the Forum' at metaverse-standards.org/members",
+			"benefits": [
+				"Free Participant tier: member plenaries and Domain Group activity access, no voting",
+				"Member Directory inclusion",
+				"Domain Groups include 3D Assets, AI x Metaverse, Digital Asset Management, Spatial Computing",
+				"Face-to-face and networking events"
+			],
+			"eligibility": "Open to organizations; unincorporated or bylaw-limited groups can use a liaison or invited expert route. Principal dues if wanted: up to 10 employees under USD 2M revenue is $50 per employee, up to 50 employees is $999, 51 to 250 is $4,999, over 250 is $9,999",
+			"cost": "Participant free; optional Principal tier from $50 per employee (micro) or $999 (small)",
+			"cadence": "rolling; memberships renew on anniversary",
+			"fit": 4,
+			"reach": 3,
+			"access": 5,
+			"next": "Join as a free Participant, enter the 3D Assets and AI x Metaverse groups, and ask the Outreach WG about the Speakers Bureau",
+			"why": "Free, direct line into the cross-standards group that connects glTF, USD and agent standards, with a directory listing and speaker access for avatar-agent work.",
+			"promo": [
+				"showcase",
+				"event"
+			],
+			"promo_note": "Official page lists directory inclusion for all members and priority seminar, webinar and Speakers Bureau access for Principals (Participants get them without priority); a search result says volunteers join the Speakers Bureau through the Outreach WG of the members portal. No member spotlight program is stated.",
+			"source": "https://metaverse-standards.org/members/ ; https://metaverse-standards.org/domain-groups/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "threejs-showcase-forum",
+			"company": "three.js",
+			"program": "three.js forum Showcase and threejs.org homepage featuring",
+			"kind": "recognition",
+			"status": "eligible",
+			"url": "https://discourse.threejs.org/c/showcase/7",
+			"apply": "Create a forum account and post once to the Showcase category (homepage 'submit project' link goes there); a moderator approves the post",
+			"benefits": [
+				"Public showcase thread seen by the three.js community",
+				"Considered for the threejs.org homepage project grid, updated a couple of times a year"
+			],
+			"eligibility": "Any project built with three.js; open-source projects are fine within their license rules; one thread per project, updated rather than reposted",
+			"cost": "free",
+			"cadence": "rolling; homepage refresh a couple of times a year",
+			"fit": 5,
+			"reach": 4,
+			"access": 4,
+			"next": "Post three.ws (<agent-3d>, WebXR/AR viewer, text-to-rigged-avatar) once in Showcase with a live link and a short clip, then update the same thread on later releases",
+			"why": "Our embeddable <agent-3d> component is built on three.js and the official route to the homepage is this category; free and moderator reviewed.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Category description states posts are considered for the homepage; featuring is at maintainer discretion and not guaranteed.",
+			"source": "https://discourse.threejs.org/t/about-the-showcase-category/25 ; https://threejs.org/",
+			"checked": "2026-12-10"
 		}
 	]
 }

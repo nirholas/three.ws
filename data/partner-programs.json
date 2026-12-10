@@ -611,7 +611,7 @@
 			"fit": 4,
 			"reach": 4,
 			"access": 3,
-			"next": "Ask the Google for Startups team whether the grant can move to the Scale AI tier (up to USD 350,000); keep spend inside the burn rules in docs/ops/gcp-credits-plan.md",
+			"next": "Ask the Google for Startups team whether the grant can move to the Scale AI tier (up to USD 350,000), and in the same message ask for a success story or social feature route (ask text in docs/partners/co-marketing-push-2026-12.md); keep spend inside the burn rules in docs/ops/gcp-credits-plan.md",
 			"why": "We already hold Google Cloud for Web3 Startups credits and run on Cloud Run and Vertex AI, so this is mostly an upgrade path; funded tiers need VC backing we lack.",
 			"assets": [
 				"docs/ops/gcp-credits-plan.md"
@@ -634,7 +634,12 @@
 				}
 			],
 			"source": "https://startup.google.com/cloud/",
-			"checked": "2026-11-06"
+			"checked": "2026-11-06",
+			"promo": [
+				"case-study",
+				"social"
+			],
+			"promo_note": "No public form: Google for Startups success stories and alumni stories are curated. Route is our Startup Success Manager if the welcome email names one, otherwise the Contact us button on cloud.google.com/web3 (unverified page) or cloud.google.com/contact; tag @googlestartups on X. Ask text: docs/partners/co-marketing-push-2026-12.md."
 		},
 		{
 			"id": "google-google-for-startups-gemini-program",
@@ -1152,7 +1157,12 @@
 				}
 			],
 			"source": "https://modelcontextprotocol.io/registry/quickstart",
-			"checked": "2026-12-10"
+			"checked": "2026-12-10",
+			"promo": [
+				"showcase",
+				"media"
+			],
+			"promo_note": "github.com/mcp is manually curated: post an onboarding request in github/github-mcp-server Discussion #1257 once the server is active and latest in the official registry (api.mcp.github.com returned 0 of our servers on 2026-12-10). Open Source Friday takes guest-invite issues in githubevents/open-source-friday (needs code of conduct, license, contributing guide, 100+ stars: all met). Release Radar was archived 2025-03-26. Ask text: docs/partners/co-marketing-push-2026-12.md."
 		},
 		{
 			"id": "github-open-source-friday",
@@ -1363,10 +1373,12 @@
 			"access": 5,
 			"why": "Member. The Foundational Technical Review and ISV Accelerate follow the Marketplace listing.",
 			"promo": [
-				"co-marketing"
+				"co-marketing",
+				"badge"
 			],
-			"promo_note": "APN partners access co-marketing and partner marketing programs via AWS Partner Central; landing page mentions incentives and events only generally.",
-			"checked": "2026-11-06"
+			"promo_note": "Demand Center (Partner Central, Go to Market) replaced Partner Marketing Central on 2026-11-20 and holds co-marketing campaigns and MDF; tracked as aws-partner-central-demand-center-mdf. The Qualified Software badge and Partner Solutions Finder need a Foundational Technical Review, which needs a live Marketplace product with an AWS-hosted architecture, so neither is claimable yet. Spotlight and APN Blog have no public form (PDM route). Ask text: docs/partners/co-marketing-push-2026-12.md.",
+			"checked": "2026-11-06",
+			"next": "Open a Partner Central case or write to our Partner Development Manager with the Demand Center, MDF and partner marketing questions in docs/partners/co-marketing-push-2026-12.md; do not request FTR or Partner Solutions Finder until a Marketplace product exists"
 		},
 		{
 			"id": "amazon-alexa-plus-for-builders",
@@ -2740,10 +2752,13 @@
 			"why": "Listing is live.",
 			"promo": [
 				"showcase",
-				"co-marketing"
+				"co-marketing",
+				"social",
+				"press"
 			],
-			"promo_note": "Join the Marketplace Co-sell Program to get logo placement on the International Marketplace home page, promoted articles or whitepapers, and co-hosted webinars.",
-			"checked": "2026-11-06"
+			"promo_note": "Co-sell tiers unlock home-page logo and banner placement, co-branded LinkedIn posts, PR resources and co-hosted webinars; the AI Alliance GTM Accelerator adds joint content and Marketplace blog posts. Route is the Business Development Manager (no public form) or contact.us@alibabacloud.com. Co-sell needs a signed contract, Marketplace exclusivity and 3 or more customer wins in region: owner reads those terms before any signature. Ask text: docs/partners/co-marketing-push-2026-12.md.",
+			"checked": "2026-11-06",
+			"next": "Ask our Business Development Manager (or contact.us@alibabacloud.com) for our current ISV tier, the AI Alliance GTM Accelerator and the full co-sell terms, using the ask in docs/partners/co-marketing-push-2026-12.md"
 		},
 		{
 			"id": "alibaba-alibaba-cloud-global-ai-isv",
@@ -5737,6 +5752,299 @@
 			"why": "No current batch dates found.",
 			"source": "https://ventures.grab.com/",
 			"checked": "2026-11-06"
+		},
+		{
+			"id": "google-ai-agent-ecosystem-cloud-ready-gemini-enterprise",
+			"company": "Google",
+			"program": "Google Cloud AI Agent Ecosystem program and Google Cloud Ready - Gemini Enterprise designation",
+			"kind": "partner-network",
+			"status": "research",
+			"url": "https://partners.cloud.google.com/resources/google-cloud-ai-agent-program",
+			"apply": "Application form linked from the November 2024 Google Cloud blog post, or via a partner representative. The program page itself needs a Google sign-in, so we could not read it. Google's agent listing docs say a Partner Network enrolment and a Marketplace vendor sign-up come first.",
+			"benefits": [
+				"Direct access to Google Cloud product and engineering teams for agent guidance",
+				"Early access to new AI technologies and go-to-market programs for AI agent solutions",
+				"Highlighted through targeted marketing resources, blogs and dedicated events (blog wording)",
+				"Google Cloud Ready - Gemini Enterprise designation for validated agents (A2A plus Gemini checks)",
+				"Validated agents can be searched in the Agent Finder and added to a customer's Gemini Enterprise Agent Gallery"
+			],
+			"eligibility": "Services and ISV partners. Marketplace A2A agents need an A2A Agent Card, must use Google or Model Garden models by default, and must be customer-ready and secure. The designation is a separate validation. Partner Network enrolment is required for the designation, per a third-party overview of the program. Not read on a Google page.",
+			"cost": "No program fee stated. Marketplace listing fees apply.",
+			"cadence": "Rolling",
+			"fit": 4,
+			"reach": 4,
+			"access": 3,
+			"next": "Finish the Google Cloud Partner Network enrolment, then submit the https://three.ws/.well-known/agent-card.json agent through Producer Portal and apply for the Gemini Enterprise validation.",
+			"why": "three.ws already publishes an A2A agent card and runs on Google Cloud, so it can meet the A2A plus Gemini validation.",
+			"promo": [
+				"co-marketing",
+				"blog",
+				"event",
+				"showcase",
+				"badge"
+			],
+			"promo_note": "The blog says partners are highlighted via marketing resources, blogs and dedicated events. The Agent Finder acts as the showcase for validated agents. Ask the Partner Advisor about co-marketing once the agent is validated. Overlaps the tracked Marketplace and Agent Finder entry, but the designation and program application are separate steps.",
+			"source": "https://cloud.google.com/blog/topics/partners/build-deploy-and-promote-ai-agents-through-the-google-cloud-ai-agent-ecosystem-program",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "google-isv-startup-springboard",
+			"company": "Google",
+			"program": "Google Cloud ISV Startup Springboard",
+			"kind": "accelerator",
+			"status": "research",
+			"url": "https://cloud.google.com/programs/startups/isv-startup-springboard",
+			"apply": "Co-founder or executive registers interest through the program form to join a future cohort. Registering does not guarantee a spot.",
+			"benefits": [
+				"12-week hands-on program with partner engineers on solution architecture",
+				"Custom video content creation, templates for marketing and sales kits, and messaging",
+				"Co-developed marketing assets amplified on Google Cloud Partner marketing channels",
+				"Becoming a Google Cloud Partner with a SaaS listing on Google Cloud Marketplace",
+				"1:1 orientation to Partner Marketing Studio and its content library"
+			],
+			"eligibility": "All three required: seed or Series A raised within the last 24 months (at least 3 million USD total at seed or 10 million USD at Series A), commitment to list a SaaS offering on Google Cloud Marketplace, and a primary focus on generative AI or cybersecurity. Our funding status does not appear to be confirmed, so eligibility is unconfirmed.",
+			"cost": "No fee stated on the page we read",
+			"cadence": "Cohort based. No open cohort date found; register interest.",
+			"fit": 4,
+			"reach": 4,
+			"access": 2,
+			"next": "Confirm whether the funding thresholds are met. If they are, register interest with the program form. If not, skip and rely on the Marketplace and Partner Network paths.",
+			"why": "It bundles a Marketplace listing, partner status and co-developed marketing assets for a generative AI company, but it is gated on venture funding.",
+			"promo": [
+				"co-marketing",
+				"media"
+			],
+			"promo_note": "Per the Google Cloud blog: co-developed marketing assets amplified on Google Cloud Partner marketing channels, plus custom video content. The program page itself returned only a title, so benefits and eligibility are from the official Google Cloud blog post describing the program.",
+			"source": "https://cloud.google.com/blog/topics/startups/isv-startup-springboard-accelerating-growth-ai-startups",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "google-adk-recipes-agent-garden",
+			"company": "Google",
+			"program": "ADK Recipes contrib/ and Agent Garden",
+			"kind": "developer-program",
+			"status": "eligible",
+			"url": "https://github.com/google/adk-recipes",
+			"apply": "Open a GitHub issue to propose a recipe, wait for approval, then open a PR to contrib/. Google CLA must be signed.",
+			"benefits": [
+				"A deployable agent recipe in the official google/adk-recipes repository",
+				"Possible curation into the Agent Garden gallery by the Agent Garden team",
+				"One-click install for any developer in a Google Cloud project once in the gallery"
+			],
+			"eligibility": "Recipe must have a Dockerfile, manifest.yaml with real ownership fields, an .env.example, a README of 100 or more words, a runnability test, at most 70 files and 2 MB, and a current Gemini model via env var. Gallery placement is a separate editorial decision.",
+			"cost": "free",
+			"cadence": "Rolling",
+			"fit": 3,
+			"reach": 3,
+			"access": 3,
+			"next": "Draft a small ADK recipe that calls the three.ws MCP studio server (text to rigged avatar), open the proposal issue on google/adk-recipes, and sign the CLA.",
+			"why": "A working recipe that generates rigged 3D avatars through our MCP server would be a distinct entry among the sample agents.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Placement in the Agent Garden gallery is editorial and not guaranteed (Google Developers Blog). The docs describe recipes as demonstrations and starting points, so this is exposure to developers, not a partner feature. No social or blog promotion is documented.",
+			"source": "https://developers.googleblog.com/three-layers-one-repo-a-tour-of-googleadk-recipes/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "google-cloud-next-2027",
+			"company": "Google",
+			"program": "Google Cloud Next 2027 (Las Vegas)",
+			"kind": "event",
+			"status": "research",
+			"url": "https://reg.googlecloudevents.com/flow/googlecloud/next27/vegas/page/home",
+			"apply": "No call for speakers or sponsor application is published. Session Catalog and Speakers pages are marked coming soon. Sponsor and speaker slots appear to run through partner and customer channels.",
+			"benefits": [
+				"April 13-15, 2027 at Mandalay Bay, with select programming on April 12",
+				"Expo floor access with every pass",
+				"Partner and startup visibility if a session, demo or partner feature is secured"
+			],
+			"eligibility": "Registration open to anyone. The page lists luminary sponsors (large integrators and vendors) and does not describe a startup program or how to sponsor.",
+			"cost": "Pass price not published when read",
+			"cadence": "Annual",
+			"fit": 3,
+			"reach": 5,
+			"access": 1,
+			"next": "Join the Next update list and, through the Partner Network or Marketplace contact, ask how startups and Marketplace partners get an expo demo or session slot.",
+			"why": "It is the main stage where Gemini Enterprise and partner-built agents are promoted, which fits a published A2A agent.",
+			"promo": [
+				"event"
+			],
+			"promo_note": "Event exposure only. The official page names no partner promotion program and no call for speakers.",
+			"source": "https://reg.googlecloudevents.com/flow/googlecloud/next27/vegas/page/home",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "aws-partner-central-demand-center-mdf",
+			"company": "Amazon",
+			"program": "AWS Partner Central Demand Center and Marketing Development Funds",
+			"kind": "co-marketing",
+			"status": "research",
+			"url": "https://aws.amazon.com/partners/marketing/",
+			"apply": "Sign in to AWS Partner Central, open Go to Market, choose Demand Center. Funding requests go through the Funding section of Partner Central.",
+			"benefits": [
+				"AI-generated co-marketing campaigns (email, social, banner) and pre-built partner-ready campaigns with approved AWS messaging",
+				"Joint Marketing Plan to use Marketing Development Funds (covers campaigns, events, content, lead generation)",
+				"Auto-generated case studies from won opportunities, publishable on AWS Marketplace",
+				"AWS-vetted agencies"
+			],
+			"eligibility": "The Demand Center page says every AWS Partner can launch co-marketing campaigns once registered in Partner Central. The funding page says MDF needs AWS Revenue Measurement and a Payee Central account. It gives no Software Path rules, and whether we qualify for MDF is unconfirmed. Funding and case studies are tied to AWS-attributed revenue, and three.ws runs on Google Cloud, so AWS-driven revenue would first need a Marketplace listing.",
+			"cost": "Demand Center free. MDF is AWS funding with partner matching rules to confirm in Partner Central.",
+			"cadence": "Rolling",
+			"fit": 3,
+			"reach": 3,
+			"access": 3,
+			"next": "Open Demand Center in Partner Central, check what the Software Path account is offered under Funding, and set up AWS Revenue Measurement if the Marketplace listing goes live.",
+			"why": "It is the main AWS co-marketing surface for existing APN members and it replaces the old Marketing Central.",
+			"promo": [
+				"co-marketing",
+				"case-study"
+			],
+			"promo_note": "Demand Center states co-marketing campaigns and auto-generated case studies published on Marketplace. Treat results as the partner's own co-branded campaigns, not an AWS editorial feature. We did not read an official page that confirms Software Path MDF rules.",
+			"source": "https://aws.amazon.com/partners/funding/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "aws-startup-showcase",
+			"company": "Amazon",
+			"program": "AWS Startup Showcase",
+			"kind": "directory",
+			"status": "research",
+			"url": "https://startups.aws.com/showcase/promote-your-startup",
+			"apply": "After an AWS Activate Credits application is approved, open Showcase, choose Promote your startup, then Edit startup details and publish the page.",
+			"benefits": [
+				"Public startup page in the AWS directory, filterable by industry, country and technology",
+				"Product images and descriptions visible to customers, investors and partners"
+			],
+			"eligibility": "Only startups with an approved AWS Activate Credits application. Activate covers bootstrapped through Series A startups founded within 10 years with a public website. The FAQ describes the Showcase as for startups that built and launched a product on AWS, so the fit is unconfirmed for a product hosted on Google Cloud.",
+			"cost": "free",
+			"cadence": "Rolling",
+			"fit": 2,
+			"reach": 2,
+			"access": 3,
+			"next": "Only pursue if an Activate Credits application is approved for an AWS-hosted component (for example the Marketplace MCP listing). Do not claim three.ws runs on AWS on the page.",
+			"why": "It is a self-serve public listing, but it assumes an AWS-hosted product, which three.ws is not.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Directory listing only. The FAQ describes no editorial feature, social post or blog coverage.",
+			"source": "https://startups.aws.com/faq",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "microsoft-for-startups-co-marketing",
+			"company": "Microsoft",
+			"program": "Microsoft for Startups Co-Marketing Opportunities (interest form) and PR toolkit",
+			"kind": "co-marketing",
+			"status": "research",
+			"url": "https://learn.microsoft.com/en-us/startups/investor-network-benefits/gtm-benefits/mfs-gtm-co-marketing",
+			"apply": "Startups do not apply directly; Microsoft contacts selected startups, but a co-marketing proposal can be sent through the interest form at https://aka.ms/mfs-startups-content (not opened or submitted by us)",
+			"benefits": [
+				"Features on Microsoft blogs, videos, case studies and Microsoft for Startups webpages",
+				"Social re-amplification through MfS channels and #BuiltWithMFS roundups",
+				"Select flagship event keynotes and panels where applicable",
+				"Guest thought-leadership post on the Microsoft for Startups blog; partner badge and social templates in the PR toolkit"
+			],
+			"eligibility": "Active, good standing Microsoft for Startups status, a solution aligned to Microsoft priorities and strong storytelling; selection by marketing priorities and capacity. Our tracker lists Founders Hub as eligible, not joined, and we do not claim membership",
+			"cost": "free",
+			"cadence": "rolling, subject to capacity",
+			"fit": 3,
+			"reach": 4,
+			"access": 2,
+			"next": "First enroll in Founders Hub (existing tracker row), then send the interest form with a story that uses an Azure or Foundry model path and our MCP servers",
+			"why": "The tracker row for Founders Hub says there is no application route for promotion; this official page supplies one (interest form) and names the formats.",
+			"promo": [
+				"blog",
+				"case-study",
+				"social",
+				"event",
+				"badge"
+			],
+			"promo_note": "Official: Microsoft may feature startups via blogs, videos, case studies, social and flagship events; do not use the word 'partnership' publicly or imply a joint announcement (PR toolkit rule); quotes from Microsoft need its 3PR approval via a Microsoft contact.",
+			"source": "https://learn.microsoft.com/en-us/startups/investor-network-benefits/gtm-benefits/mfs-gtm-co-marketing ; https://learn.microsoft.com/en-us/startups/pr-toolkit-for-startups",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "meta-quest-browser-new-tab-webxr",
+			"company": "Meta",
+			"program": "Meta Quest Browser New Tab Page WebXR submission",
+			"kind": "directory",
+			"status": "eligible",
+			"url": "https://developers.meta.com/horizon/documentation/web/browser-new-tab/",
+			"apply": "Public WebXR submission form at https://fb.me/ntp: initial review, then QA, content and technical reviews, developer iteration, curation",
+			"benefits": [
+				"Featured shelf on the Meta Quest Browser new tab page",
+				"Accepted experiences sit at the top of the shelf for an initial four weeks, then rank by monthly traffic"
+			],
+			"eligibility": "URL must open one experience (not a landing page); must be more than a technical demo; own the rights; tested on supported Meta VR devices; hand-tracked experiences need a clear WebXR exit; follow Content Guidelines and VRC",
+			"cost": "free",
+			"cadence": "rolling",
+			"fit": 3,
+			"reach": 4,
+			"access": 3,
+			"next": "Pick one standalone WebXR avatar experience URL, test it on a Quest, then submit it through fb.me/ntp",
+			"why": "Distinct from the tracked Horizon Store row: this is Meta's own featured-WebXR shelf, and our WebXR/AR viewer already runs in a browser.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Featuring is by multi-stage review and not guaranteed; the four week top placement is the official promotion.",
+			"source": "https://developers.meta.com/horizon/documentation/web/browser-new-tab/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "github-universe-the-source-and-sessions",
+			"company": "GitHub",
+			"program": "GitHub Universe: The Source (ex Open Source Zone) and Call for Sessions",
+			"kind": "event",
+			"status": "closed",
+			"url": "https://reg.githubuniverse.com/flow/github/universe26/cfs/page/cfs-landing",
+			"apply": "2025 cycle: Open Source Zone form at https://gh.io/open-source-zone (contact opensourcezone@github.com). 2026 Call for Sessions ran April 8 to May 1, 2026 via the reg.githubuniverse.com page",
+			"benefits": [
+				"Open Source Zone (2025 terms): booth with power and Wi-Fi, two free passes, travel stipends",
+				"Speaker perks: complimentary access to both days plus a pass for a friend"
+			],
+			"eligibility": "Closed: Universe 2026 was held October 28 to 29, 2026 and its Call for Sessions closed May 1, 2026; the Open Source Zone was renamed The Source for 2026 and no application page was found; no 2027 dates published",
+			"cost": "free to apply",
+			"cadence": "annual; Open Source Zone 2025 applications closed July 31, 2025; 2026 Call for Sessions closed May 1, 2026",
+			"fit": 4,
+			"reach": 5,
+			"access": 2,
+			"next": "Watch the Universe updates form and github.blog/tag/maintainers for the 2027 call (the 2026 sessions call opened April 8) and apply to The Source with the Apache-2.0 repo",
+			"why": "Open-source showcase at GitHub's flagship event suits our Apache-2.0 repo, but nothing is open until the 2027 call.",
+			"promo": [
+				"event",
+				"showcase"
+			],
+			"promo_note": "GitHub blog recaps of the Open Source Zone list participating projects; 2026 participant list for The Source was not found.",
+			"source": "https://blog.github.com/open-source/shine-a-spotlight-on-your-open-source-project/ ; https://blog.github.com/news-insights/company-news/github-universe-is-back-all-together-now-in-the-agentic-era/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "microsoft-reactor-speaker",
+			"company": "Microsoft",
+			"program": "Microsoft Reactor community sessions",
+			"kind": "event",
+			"status": "research",
+			"url": "https://developer.microsoft.com/en-us/reactor/",
+			"apply": "No public speaker form found; the Reactor page lists reactor@microsoft.com as its only contact",
+			"benefits": [
+				"Live and recorded developer sessions on AI agents, Agent Framework and Foundry; partner and community speakers appear (e.g. a Reactor session with NVIDIA, per search results)"
+			],
+			"eligibility": "Unconfirmed; page does not describe speaker selection",
+			"cost": "free",
+			"cadence": "rolling series",
+			"fit": 3,
+			"reach": 3,
+			"access": 2,
+			"next": "Hold until the Founders Hub or Microsoft AI Cloud Partner contact can route a Reactor proposal; do not cold pitch without a Microsoft point of contact",
+			"why": "Reactor is a live stage for AI agent builders, but there is no documented route in, so it stays research.",
+			"promo": [
+				"event",
+				"media"
+			],
+			"promo_note": "Sessions are public and recorded per the series pages; no stated way to request a slot.",
+			"source": "https://developer.microsoft.com/en-us/reactor/",
+			"checked": "2026-12-10"
 		}
 	]
 }

@@ -8,7 +8,7 @@ It is the wide net. The narrower docs stay authoritative for what they cover: [p
 
 Sibling pages: [big-tech partner programs](./big-tech-programs.md), [motion partner programs](./motion-programs.md), [global brand partner programs](./brand-programs.md), [crypto ecosystem partner programs](./crypto-programs.md), plus [who promotes partners](./promotion-programs.md) and [moonshots](./moonshots.md) across every sector.
 
-**105 programs across 77 companies.** 5 member / live, 1 submitted, waiting, 55 eligible, not started, 40 verify fit first, 4 retired or closed. We hold at least one membership at 5 of the 77 companies, and 34 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
+**108 programs across 78 companies.** 5 member / live, 1 submitted, waiting, 57 eligible, not started, 41 verify fit first, 4 retired or closed. We hold at least one membership at 5 of the 78 companies, and 39 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
 
 ## Using this page
 
@@ -27,7 +27,11 @@ npm run programs:build                    # regenerate this page after editing d
 
 ## Closing windows
 
-No dated deadline inside the next 90 days.
+Dated within 90 days of the last sweep. Miss these and the opportunity is gone for a cycle.
+
+| Deadline | Program | Company | Status | Next action |
+|---|---|---|---|---|
+| **2027-01-18** | [AGNTCon + MCPCon North America 2027 call for proposals](https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/) | Linux Foundation (Agentic AI Foundation) | Eligible, not started | Submit a technical live demo or session on serving rigged 3D avatar agents over MCP and A2A (protocol and interface lessons, no product pitch) before the deadline |
 
 ## The plan
 
@@ -35,12 +39,13 @@ Every active program sits in exactly one wave. Work the waves in order; inside a
 
 ### Wave 0: activate what we already hold
 
-Memberships we already have where a benefit sits unclaimed or a next step is open. Zero acquisition cost, so this always goes first. 2 programs.
+Memberships we already have where a benefit sits unclaimed or a next step is open. Zero acquisition cost, so this always goes first. 3 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
-| 1 | [Glama connector (claim and verify)](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Glama | 13 | Claim the connector and supply test credentials via /.well-known/glama.json so the failing health check turns green |
-| 2 | [E2B for Startups](https://e2b.dev/startups) | E2B | 12 | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. |
+| 1 | [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) | Hugging Face | 15 | Link the avatar-viewer Space to three-ws/avatars, then send the community-feature ask to press@huggingface.co |
+| 2 | [Glama connector (claim and verify)](https://glama.ai/mcp/connectors/io.github.nirholas/three.ws) | Glama | 13 | Claim the connector and supply test credentials via /.well-known/glama.json so the failing health check turns green |
+| 3 | [E2B for Startups](https://e2b.dev/startups) | E2B | 12 | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. |
 
 ### Wave 1: finish what is built
 
@@ -52,7 +57,7 @@ The product, package, or application already exists. What is left is ours: a por
 
 ### Wave 2: apply this month
 
-Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an application written, not a product built. 18 programs.
+Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an application written, not a product built. 20 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
@@ -62,18 +67,20 @@ Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an 
 | 4 | [Cursor Marketplace plugins](https://cursor.com/marketplace/publish) | Cursor (Anysphere) | 13 | Submit a public Git repo at cursor.com/marketplace/publish with .cursor-plugin/plugin.json; manual review |
 | 5 | [ElevenLabs Startup Grants](https://elevenlabs.io/startup-grants) | ElevenLabs | 13 | Application at elevenlabs.io/grants-application; decision typically within a week |
 | 6 | [LangChain integration listing](https://docs.langchain.com/oss/python/contributing/publish-langchain) | LangChain | 13 | Publish an independent package (langchain-yourprovider) then file an Integration listing issue; no manual PRs |
-| 7 | [LiveKit Startup Program](https://livekit.com/startups) | LiveKit | 13 | Online application at livekit.com/startups; approved teams get a promo code |
-| 8 | [Hugging Face MCP Server (MCP-compatible Spaces as tools)](https://huggingface.co/docs/hub/en/hf-mcp-server) | Hugging Face | 12 | Tag a Gradio Space with MCP support; users add it in HF MCP settings or via Dynamic Spaces |
-| 9 | [awesome-openrouter apps list](https://github.com/OpenRouterTeam/awesome-openrouter) | OpenRouter | 12 | Pull request to the OpenRouterTeam repository |
-| 10 | [Pipecat community integrations](https://docs.pipecat.ai) | Pipecat (Daily) | 12 | Open the community-integration docs PR (drafted in the repo) |
-| 11 | [Smithery registry](https://smithery.ai/new) | Smithery | 12 | Enter public HTTPS URL at smithery.ai/new and finish verification |
-| 12 | [Tripo Affiliate Program](https://www.tripo3d.ai/blog/tripo-affiliate-program) | Tripo (VAST) | 12 | Apply Now button goes to a PromoteKit sign-up (tripo.promotekit.com); approval then personalised link |
-| 13 | [Zapier Integration Partner Program (Bronze to Platinum)](https://zapier.com/developer-platform/partner-program) | Zapier | 12 | Automatic enrollment after launching a public integration on the Zapier Developer Platform; free |
-| 14 | [Composio Startups Program](https://composio.dev/startups) | Composio | 11 | Application form on the page; typically replies within a week |
-| 15 | [Mastra Templates gallery and Partner tag](https://mastra.ai/en/docs/community/contributing-templates) | Mastra | 11 | Submit a template per CONTRIBUTING.md in the Mastra monorepo; gallery has a separate Partner section |
-| 16 | [mcp.so directory](https://mcp.so/) | mcp.so | 11 | Submit repo URL and name; paid featured tier |
-| 17 | [Poe Creator Monetization](https://help.poe.com/hc/en-us/articles/21921312368020-Poe-Creator-Monetization-FAQs) | Poe (Quora) | 11 | Agree to creator terms in Poe and connect a payment processor |
-| 18 | [Together AI Startup Accelerator](https://www.together.ai/startup-accelerator) | Together AI | 11 | Application form on the accelerator page; selection-based |
+| 7 | [A2A Protocol partners list (a2aproject, Linux Foundation)](https://a2a-protocol.org/latest/partners/) | Linux Foundation (Agentic AI Foundation) | 13 | Read the PARTNER_GUIDE.md on PR 2450, then open a docs PR adding three.ws with a link to https://three.ws/.well-known/agent-card.json and an A2A write-up. |
+| 8 | [LiveKit Startup Program](https://livekit.com/startups) | LiveKit | 13 | Online application at livekit.com/startups; approved teams get a promo code |
+| 9 | [Hugging Face MCP Server (MCP-compatible Spaces as tools)](https://huggingface.co/docs/hub/en/hf-mcp-server) | Hugging Face | 12 | Tag a Gradio Space with MCP support; users add it in HF MCP settings or via Dynamic Spaces |
+| 10 | [AGNTCon + MCPCon North America 2027 call for proposals](https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/) | Linux Foundation (Agentic AI Foundation) | 12 | Submit a technical live demo or session on serving rigged 3D avatar agents over MCP and A2A (protocol and interface lessons, no product pitch) before the deadline |
+| 11 | [awesome-openrouter apps list](https://github.com/OpenRouterTeam/awesome-openrouter) | OpenRouter | 12 | Pull request to the OpenRouterTeam repository |
+| 12 | [Pipecat community integrations](https://docs.pipecat.ai) | Pipecat (Daily) | 12 | Open the community-integration docs PR (drafted in the repo) |
+| 13 | [Smithery registry](https://smithery.ai/new) | Smithery | 12 | Enter public HTTPS URL at smithery.ai/new and finish verification |
+| 14 | [Tripo Affiliate Program](https://www.tripo3d.ai/blog/tripo-affiliate-program) | Tripo (VAST) | 12 | Apply Now button goes to a PromoteKit sign-up (tripo.promotekit.com); approval then personalised link |
+| 15 | [Zapier Integration Partner Program (Bronze to Platinum)](https://zapier.com/developer-platform/partner-program) | Zapier | 12 | Automatic enrollment after launching a public integration on the Zapier Developer Platform; free |
+| 16 | [Composio Startups Program](https://composio.dev/startups) | Composio | 11 | Application form on the page; typically replies within a week |
+| 17 | [Mastra Templates gallery and Partner tag](https://mastra.ai/en/docs/community/contributing-templates) | Mastra | 11 | Submit a template per CONTRIBUTING.md in the Mastra monorepo; gallery has a separate Partner section |
+| 18 | [mcp.so directory](https://mcp.so/) | mcp.so | 11 | Submit repo URL and name; paid featured tier |
+| 19 | [Poe Creator Monetization](https://help.poe.com/hc/en-us/articles/21921312368020-Poe-Creator-Monetization-FAQs) | Poe (Quora) | 11 | Agree to creator terms in Poe and connect a payment processor |
+| 20 | [Together AI Startup Accelerator](https://www.together.ai/startup-accelerator) | Together AI | 11 | Application form on the accelerator page; selection-based |
 
 ### Wave 4: open, lower priority
 
@@ -105,65 +112,66 @@ Open to us today but a weaker fit, a smaller audience, or more paperwork (score 
 
 ### Wave 5: watch and verify
 
-Invite-only, a window that is not open yet, or eligibility we have not confirmed. Re-check on the cadence listed. 55 programs.
+Invite-only, a window that is not open yet, or eligibility we have not confirmed. Re-check on the cadence listed. 56 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
 | 1 | [ElevenLabs Partner / Affiliate Program](https://elevenlabs.io/partner-application) | ElevenLabs | 12 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 2 | [Featured Spaces and Spaces of the Week](https://huggingface.co/docs/hub/en/spaces-featured) | Hugging Face | 11 | No application form: author-owned Spaces get a star; Spaces of the Week is curated by HF staff |
-| 3 | [Gradio / Hugging Face community hackathons (Agents and MCP)](https://huggingface.co/MCP-1st-Birthday) | Hugging Face | 11 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 4 | [n8n Verified Community Node (partner program)](https://n8n.global/partners/) | n8n | 11 | Apply through the program page |
-| 5 | [AI SDK community providers and tools listing](https://ai-sdk.dev/providers/community-providers) | Vercel (AI SDK) | 11 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 6 | [Perplexity connector directory (MCP)](https://community.perplexity.ai/t/how-do-we-submit-our-mcp-server-so-it-shows-up-in-the-connectors-database-officially-not-as-a-custom-connector/6043) | Perplexity | 10 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 7 | [CrewAI ecosystem (no public partner program)](https://community.crewai.com) | CrewAI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 8 | [fal Startup Program](https://fal.ai/startup-program) | fal.ai | 9 | Form on fal.ai/startup-program (create a fal account first), intro call, optional partner referral code |
-| 9 | [Fireworks for Startups](https://fireworks.ai/startups) | Fireworks AI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 10 | [Inference Providers partner registration](https://huggingface.co/docs/inference-providers/register-as-a-provider) | Hugging Face | 9 | Contact HF to register the provider, then PR the JS and Python clients and create model mappings via the partners API |
-| 11 | [Lambda startup credits (via NVIDIA Inception and YC)](https://lambda.ai/) | Lambda | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 12 | [Luma API (Dream Machine API) integration partners](https://lumalabs.ai/api) | Luma AI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 13 | [MiniMax Developer Ambassador Program](https://x.com/MiniMax_AI/status/1990824997909418029) | MiniMax | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 14 | [Smithery MCP registry](https://smithery.ai) | Smithery (Arcade) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 15 | [Supabase Partner Program (Integration Partners)](https://supabase.com/partners) | Supabase | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 16 | [Tripo Game Hub Developer API Credits Program](https://www.tripo3d.ai/blog/tripo-game-hub-developer-api-credits-program-english) | Tripo (VAST) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 17 | [Z.ai Startup Program](https://z.ai/) | Z.ai (Zhipu) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 18 | [Convai Partner plan (revenue share)](https://convai.com) | Convai | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 19 | [Hyper3D Rodin API and developer ecosystem](https://developer.hyper3d.ai) | Hyper3D (Deemos) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 20 | [Inworld via LiveKit Startup Program and Consumer AI Accelerator](https://livekit.com/startups) | Inworld AI | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 21 | [Kling Open Platform (developer API)](https://github.com/api-evangelist/kling-ai) | Kling AI (Kuaishou) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 22 | [LangSmith for Startups](https://www.langchain.com/startups) | LangChain | 8 | Account on startup domain plus application form (Build or Scale tier) |
-| 23 | [MiniMax Design Creator Program (Design Directors)](https://design.minimax.io/) | MiniMax | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 24 | [Modal Startup and Academic credits](https://modal.com/startups) | Modal | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 25 | [Replit Community Ambassadors](https://community-hub.replit.app/ambassadors/) | Replit | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 26 | [Stability AI Strategic Partnerships (partners@stability.ai)](https://stability.ai/partners) | Stability AI | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 27 | [W&B for Startups (via Microsoft and Google perks)](https://wandb.ai/site/pricing) | Weights & Biases (CoreWeave) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 28 | [Z.ai Ambassador program and global hack tour](https://nosian.substack.com/p/nosian-talks-to-a-zai-ambassador) | Z.ai (Zhipu) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 29 | [Devin MCP Marketplace](https://cognition.com/blog/mcp-marketplace) | Cognition (Devin, Windsurf) | 7 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 30 | [CoreWeave Ventures and Startup Accelerator](https://www.coreweave.com/ventures) | CoreWeave | 7 | Apply to CoreWeave Ventures form; ventures@coreweave.com |
-| 31 | [Groq for Startups / Groq Partner Program](https://groq.com/groq-partner-program) | Groq | 7 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 32 | [Meshy Maker Program (3D-printing creators)](https://maker.meshy.ai/) | Meshy | 7 | Invite-only, no public application. Revisit when an introduction or invitation appears |
-| 33 | [Baseten Startup Program](https://www.baseten.co/startup-program) | Baseten | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 34 | [Character.AI partnerships](https://futurism.com/character-ai-seeking-partnerships-despite-lawsuits) | Character.AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 35 | [HeyGen Affiliate Creator Program](https://www.heygen.com/geniverse/affiliate-program) | HeyGen | 6 | Short application form on the page; approved creators get an affiliate link |
-| 36 | [Hume EVI Startup Grant Program](https://www.hume.ai/grant-program) | Hume AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 37 | [Kaedim Enterprise API / custom integrations](https://docs.kaedim3d.com/enterprise-features/custom-integrations/apis/web-api) | Kaedim | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 38 | [LangChain Partner Network](https://www.langchain.com/langchain-partner-network-form) | LangChain | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 39 | [Mistralship startup program](https://mistral.ai/) | Mistral AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 40 | [Runway Creative Partners Program](https://venturebeat.com/ai/runway-announces-creative-partners-program-giving-select-users-unlimited-plans-new-features) | Runway | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 41 | [Synthesia Technology Partner program](https://www.synthesia.io/partners/technology-partners) | Synthesia | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 42 | [Browserbase startup program](https://www.browserbase.com/pricing) | Browserbase | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 43 | [Cognition startup program](https://cognition.com/blog) | Cognition (Devin, Windsurf) | 5 | Create a Devin account, subscribe to Team, submit startup details for VC verification |
-| 44 | [CSM Cube API](https://github.com/api-evangelist/csm) | Common Sense Machines (Google) | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 45 | [D-ID Affiliate Program (invite) and Microsoft Azure partnership](https://www.d-id.com/affiliate-terms/) | D-ID | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
-| 46 | [Hedra API and enterprise partnerships](https://www.hedra.com/models/video/hedra/character-3) | Hedra | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 47 | [LlamaParse Startup Offer](https://www.llamaindex.ai/startups) | LlamaIndex | 5 | Apply now on the page |
-| 48 | [Manus for Startups](https://manus.im/startups) | Manus | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
-| 49 | [Perplexity for Startups](https://www.perplexity.ai/startups) | Perplexity | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 50 | [Pika API Program](https://pika.art/experiments) | Pika | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 51 | [Pika Creative Partner Program (CPP)](https://x.com/pika_labs/status/1902752666901737858) | Pika | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
-| 52 | [Replit for Startups](https://replit.com/startups) | Replit | 5 | Funds and accelerators apply to become partners; founders go through their fund |
-| 53 | [Replit Solutions Partner Program](https://replit.com/partners/solutions-partners) | Replit | 5 | Apply at replit.com/partners/solutions-partners |
-| 54 | [Runway Hundred Film Fund](https://runway.com/news/hundred-film-fund) | Runway | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
-| 55 | [Tavus partner / startup program](https://www.tavus.io/pricing) | Tavus | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 2 | [Agentic AI Foundation (AAIF) membership, home of MCP](https://aaif.io/members) | Linux Foundation (Agentic AI Foundation) | 12 | Use the Inquire About Membership form to get the written first-year total for a company under 100 employees, then decide; meanwhile the AGNTCon CFP below needs no membership |
+| 3 | [Featured Spaces and Spaces of the Week](https://huggingface.co/docs/hub/en/spaces-featured) | Hugging Face | 11 | No application form: author-owned Spaces get a star; Spaces of the Week is curated by HF staff |
+| 4 | [Gradio / Hugging Face community hackathons (Agents and MCP)](https://huggingface.co/MCP-1st-Birthday) | Hugging Face | 11 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 5 | [n8n Verified Community Node (partner program)](https://n8n.global/partners/) | n8n | 11 | Apply through the program page |
+| 6 | [AI SDK community providers and tools listing](https://ai-sdk.dev/providers/community-providers) | Vercel (AI SDK) | 11 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 7 | [Perplexity connector directory (MCP)](https://community.perplexity.ai/t/how-do-we-submit-our-mcp-server-so-it-shows-up-in-the-connectors-database-officially-not-as-a-custom-connector/6043) | Perplexity | 10 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 8 | [CrewAI ecosystem (no public partner program)](https://community.crewai.com) | CrewAI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 9 | [fal Startup Program](https://fal.ai/startup-program) | fal.ai | 9 | Form on fal.ai/startup-program (create a fal account first), intro call, optional partner referral code |
+| 10 | [Fireworks for Startups](https://fireworks.ai/startups) | Fireworks AI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 11 | [Inference Providers partner registration](https://huggingface.co/docs/inference-providers/register-as-a-provider) | Hugging Face | 9 | Contact HF to register the provider, then PR the JS and Python clients and create model mappings via the partners API |
+| 12 | [Lambda startup credits (via NVIDIA Inception and YC)](https://lambda.ai/) | Lambda | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 13 | [Luma API (Dream Machine API) integration partners](https://lumalabs.ai/api) | Luma AI | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 14 | [MiniMax Developer Ambassador Program](https://x.com/MiniMax_AI/status/1990824997909418029) | MiniMax | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 15 | [Smithery MCP registry](https://smithery.ai) | Smithery (Arcade) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 16 | [Supabase Partner Program (Integration Partners)](https://supabase.com/partners) | Supabase | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 17 | [Tripo Game Hub Developer API Credits Program](https://www.tripo3d.ai/blog/tripo-game-hub-developer-api-credits-program-english) | Tripo (VAST) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 18 | [Z.ai Startup Program](https://z.ai/) | Z.ai (Zhipu) | 9 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 19 | [Convai Partner plan (revenue share)](https://convai.com) | Convai | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 20 | [Hyper3D Rodin API and developer ecosystem](https://developer.hyper3d.ai) | Hyper3D (Deemos) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 21 | [Inworld via LiveKit Startup Program and Consumer AI Accelerator](https://livekit.com/startups) | Inworld AI | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 22 | [Kling Open Platform (developer API)](https://github.com/api-evangelist/kling-ai) | Kling AI (Kuaishou) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 23 | [LangSmith for Startups](https://www.langchain.com/startups) | LangChain | 8 | Account on startup domain plus application form (Build or Scale tier) |
+| 24 | [MiniMax Design Creator Program (Design Directors)](https://design.minimax.io/) | MiniMax | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 25 | [Modal Startup and Academic credits](https://modal.com/startups) | Modal | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 26 | [Replit Community Ambassadors](https://community-hub.replit.app/ambassadors/) | Replit | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 27 | [Stability AI Strategic Partnerships (partners@stability.ai)](https://stability.ai/partners) | Stability AI | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 28 | [W&B for Startups (via Microsoft and Google perks)](https://wandb.ai/site/pricing) | Weights & Biases (CoreWeave) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 29 | [Z.ai Ambassador program and global hack tour](https://nosian.substack.com/p/nosian-talks-to-a-zai-ambassador) | Z.ai (Zhipu) | 8 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 30 | [Devin MCP Marketplace](https://cognition.com/blog/mcp-marketplace) | Cognition (Devin, Windsurf) | 7 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 31 | [CoreWeave Ventures and Startup Accelerator](https://www.coreweave.com/ventures) | CoreWeave | 7 | Apply to CoreWeave Ventures form; ventures@coreweave.com |
+| 32 | [Groq for Startups / Groq Partner Program](https://groq.com/groq-partner-program) | Groq | 7 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 33 | [Meshy Maker Program (3D-printing creators)](https://maker.meshy.ai/) | Meshy | 7 | Invite-only, no public application. Revisit when an introduction or invitation appears |
+| 34 | [Baseten Startup Program](https://www.baseten.co/startup-program) | Baseten | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 35 | [Character.AI partnerships](https://futurism.com/character-ai-seeking-partnerships-despite-lawsuits) | Character.AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 36 | [HeyGen Affiliate Creator Program](https://www.heygen.com/geniverse/affiliate-program) | HeyGen | 6 | Short application form on the page; approved creators get an affiliate link |
+| 37 | [Hume EVI Startup Grant Program](https://www.hume.ai/grant-program) | Hume AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 38 | [Kaedim Enterprise API / custom integrations](https://docs.kaedim3d.com/enterprise-features/custom-integrations/apis/web-api) | Kaedim | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 39 | [LangChain Partner Network](https://www.langchain.com/langchain-partner-network-form) | LangChain | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 40 | [Mistralship startup program](https://mistral.ai/) | Mistral AI | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 41 | [Runway Creative Partners Program](https://venturebeat.com/ai/runway-announces-creative-partners-program-giving-select-users-unlimited-plans-new-features) | Runway | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 42 | [Synthesia Technology Partner program](https://www.synthesia.io/partners/technology-partners) | Synthesia | 6 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 43 | [Browserbase startup program](https://www.browserbase.com/pricing) | Browserbase | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 44 | [Cognition startup program](https://cognition.com/blog) | Cognition (Devin, Windsurf) | 5 | Create a Devin account, subscribe to Team, submit startup details for VC verification |
+| 45 | [CSM Cube API](https://github.com/api-evangelist/csm) | Common Sense Machines (Google) | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 46 | [D-ID Affiliate Program (invite) and Microsoft Azure partnership](https://www.d-id.com/affiliate-terms/) | D-ID | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
+| 47 | [Hedra API and enterprise partnerships](https://www.hedra.com/models/video/hedra/character-3) | Hedra | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 48 | [LlamaParse Startup Offer](https://www.llamaindex.ai/startups) | LlamaIndex | 5 | Apply now on the page |
+| 49 | [Manus for Startups](https://manus.im/startups) | Manus | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
+| 50 | [Perplexity for Startups](https://www.perplexity.ai/startups) | Perplexity | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 51 | [Pika API Program](https://pika.art/experiments) | Pika | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 52 | [Pika Creative Partner Program (CPP)](https://x.com/pika_labs/status/1902752666901737858) | Pika | 5 | Invite-only, no public application. Revisit when an introduction or invitation appears |
+| 53 | [Replit for Startups](https://replit.com/startups) | Replit | 5 | Funds and accelerators apply to become partners; founders go through their fund |
+| 54 | [Replit Solutions Partner Program](https://replit.com/partners/solutions-partners) | Replit | 5 | Apply at replit.com/partners/solutions-partners |
+| 55 | [Runway Hundred Film Fund](https://runway.com/news/hundred-film-fund) | Runway | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
+| 56 | [Tavus partner / startup program](https://www.tavus.io/pricing) | Tavus | 5 | Read the live program page, confirm eligibility and terms, then set eligible or skip |
 
 ### Waiting on them
 
@@ -180,19 +188,24 @@ The open programs on this page that will put three.ws in front of their audience
 | Program | Company | Promotion offered | How to get it | Status |
 |---|---|---|---|---|
 | [Zapier Integration Partner Program (Bronze to Platinum)](https://zapier.com/developer-platform/partner-program) | Zapier | Featured placement, Blog post, Newsletter, Social posts, Co-marketing | Per Zapier's benefits guide: Silver and above request the featured slot, Best-of blog card and newsletter spotlight by email; co-marketing invitations start at Platinum. | Eligible, not started |
+| [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) | Hugging Face | Featured placement, Social posts, Blog post | No submission route. Spaces of the Week is curated weekly by the HF team. Org blog posts reach the main /blog page only on a Team or Enterprise plan with 30 or more seats and a thumbnail; otherwise they sit in Community. Self-serve lever: link the avatar-viewer Space to the three-ws/avatars repo so it shows as author-owned. Ask press@huggingface.co. Ask text: docs/partners/co-marketing-push-2026-12.md. | Member / live |
 | [Dify Partner Program (Marketplace Partner) and plugin marketplace](https://dify.ai/partners) | Dify | Co-marketing, Featured placement | Page states co-marketing materials and a partner-section listing; ask in the application for a launch post. | Eligible, not started |
 | [ElevenLabs Startup Grants](https://elevenlabs.io/startup-grants) | ElevenLabs | Featured placement, Event or speaking slot | The page features grant startups and a showcase video; ask to be featured once a case study exists. | Eligible, not started |
 | [Cline MCP Marketplace](https://github.com/cline/mcp-marketplace) | Cline | Featured placement | Marketplace placement is the only stated exposure. | Eligible, not started |
 | [Cursor Directory (community plugins)](https://cursor.directory/plugins/new) | Cursor (Anysphere) | Featured placement | Directory listing is the placement; no stated social feature. | Eligible, not started |
 | [OpenRouter App Attribution, Rankings and Apps directory](https://openrouter.ai/docs/app-attribution) | OpenRouter | Featured placement | Rankings and the Apps tab are the placement; the docs describe no featured-app program, so the PR to the awesome-openrouter list is the only active ask. | Eligible, not started |
+| [E2B for Startups](https://e2b.dev/startups) | E2B | Featured placement, Case study | The terms ask us to post within 7 days and show the E2B badge (both met 2026-12-10) and promise no promotion from E2B. Routes to ask: hello@e2b.dev, a use case in Discord #guides, the featured startups on e2b.dev/startups. No case-study form. Ask text: docs/partners/co-marketing-push-2026-12.md. | Member / live |
+| [Agentic AI Foundation (AAIF) membership, home of MCP](https://aaif.io/members) | Linux Foundation (Agentic AI Foundation) | Press release, Event or speaking slot | Only announcement press releases naming new members are documented; no official statement of showcases, case studies or member spotlights was found. We hold no AAIF or Linux Foundation membership today. | Verify fit first |
 | [Meshy Partner Program (Reseller / Sales agent)](https://www.meshy.ai/partners) | Meshy | Co-marketing, Case study, Event or speaking slot | Stated on the page: joint webinars, co-written case studies and launch support, arranged with the named contact after the intro call. | Eligible, not started |
 | [Cursor Marketplace plugins](https://cursor.com/marketplace/publish) | Cursor (Anysphere) | Featured placement | Marketplace placement is the exposure; curated marketplace favors company integrations such as hosted MCP servers (per reviewtimes.fyi). | Eligible, not started |
 | [LangChain integration listing](https://docs.langchain.com/oss/python/contributing/publish-langchain) | LangChain | Featured placement | Integrations page placement; featured status is at maintainers' discretion. | Eligible, not started |
+| [A2A Protocol partners list (a2aproject, Linux Foundation)](https://a2a-protocol.org/latest/partners/) | Linux Foundation (Agentic AI Foundation) | Featured placement | Listing only. It is not an editorial feature, and the page does not describe social or blog promotion. Google started A2A; the project now sits under the Linux Foundation, not Google marketing. Draft line and PR steps: docs/partners/co-marketing-push-2026-12.md. | Eligible, not started |
 | [Gradio / Hugging Face community hackathons (Agents and MCP)](https://huggingface.co/MCP-1st-Birthday) | Hugging Face | Event or speaking slot, Featured placement | Winners are listed on gradio.app/hackathon-winners and sponsor tracks get named on the event org page. | Verify fit first |
 | [n8n Verified Community Node (partner program)](https://n8n.global/partners/) | n8n | Featured placement, Partner badge | Verified nodes are considered for campaigns and content per the page, no commitment; creators get a badge and directory listing. | Eligible, not started |
 | [Together AI Startup Accelerator](https://www.together.ai/startup-accelerator) | Together AI | Co-marketing, Event or speaking slot | The page promises joint go-to-market amplification and exclusive events; ask for the marketing track in the intro call after acceptance. | Eligible, not started |
 | [Luma Creative Partner Program (CPP)](https://lumalabs.ai/creative-partner-program) | Luma AI | Social posts, Event or speaking slot, Featured placement | Page states Luma offers amplification on its channels and speaking opportunities; condition is monthly posting crediting Luma. | Eligible, not started |
 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | E2B | Featured placement | Visibility is the list itself. | Submitted, waiting |
+| [AGNTCon + MCPCon North America 2027 call for proposals](https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/) | Linux Foundation (Agentic AI Foundation) | Event or speaking slot | Accepted talks are listed on the official schedule; the CFP states a no-pitch rule, so frame the talk around the protocol work. Deadline time is shown as PST (UTC-8) on the LF page and PDT on Sessionize, so submit early. | Eligible, not started |
 | [awesome-openrouter apps list](https://github.com/OpenRouterTeam/awesome-openrouter) | OpenRouter | Featured placement | Listing in the vendor-run curated list is the promotion; no stated social post. | Eligible, not started |
 | [Pipecat community integrations](https://docs.pipecat.ai) | Pipecat (Daily) | Featured placement | Listing in the docs is the visibility; no stated promotion. | Eligible, not started |
 | [Cartesia Startups Grant](https://www.cartesia.ai/startups) | Cartesia | Social posts, Partner badge | Stated: Cartesia may use your name and logo in marketing and may ask you to post about the grant, so promotion is conditional on you agreeing, not a promise of promotion. | Eligible, not started |
@@ -220,6 +233,7 @@ What we hold, what we are entitled to and have not claimed, and when each expire
 
 | State | Benefit | Value | Program | Received | Expires | Note |
 |---|---|---|---|---|---|---|
+| Entitled, not claimed | Author-owned Space badge (Space linked to the model repo) |  | [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) |  |  | Self-serve per huggingface.co/docs/hub/en/spaces-featured; not yet confirmed whether the Space is already linked (checked 2026-12-10). |
 | Received, in use | E2B credits + Pro tier | USD 20,000 | [E2B for Startups](https://e2b.dev/startups) | 2026-12-10 | **2027-12-10** | One year after redemption; Pro fee USD 150/month draws from it. Burn: npm run sandbox:e2b:usage. See docs/ops/e2b-credits.md. |
 
 ## Submissions log
@@ -236,7 +250,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 ## Company by company
 
-[Hugging Face](#hugging-face) · [Cline](#cline) · [Cursor (Anysphere)](#cursor-anysphere) · [Dify](#dify) · [OpenRouter](#openrouter) · [ElevenLabs](#elevenlabs) · [Glama](#glama) · [LangChain](#langchain) · [LiveKit](#livekit) · [E2B](#e2b) · [Pipecat (Daily)](#pipecat-daily) · [PulseMCP](#pulsemcp) · [Smithery](#smithery) · [Tripo (VAST)](#tripo-vast) · [Zapier](#zapier) · [Composio](#composio) · [LobeHub](#lobehub) · [Mastra](#mastra) · [mcp.so](#mcpso) · [n8n](#n8n) · [Poe (Quora)](#poe-quora) · [Together AI](#together-ai) · [Vercel (AI SDK)](#vercel-ai-sdk) · [Cartesia](#cartesia) · [Cerebras](#cerebras) · [Deepgram](#deepgram) · [Make](#make) · [Meshy](#meshy) · [Mistral AI](#mistral-ai) · [Perplexity](#perplexity) · [RunPod](#runpod) · [Runway](#runway) · [CrewAI](#crewai) · [fal.ai](#falai) · [Fireworks AI](#fireworks-ai) · [Lambda](#lambda) · [Luma AI](#luma-ai) · [MiniMax](#minimax) · [Pinecone](#pinecone) · [Smithery (Arcade)](#smithery-arcade) · [Spline](#spline) · [StackBlitz (Bolt)](#stackblitz-bolt) · [Supabase](#supabase) · [Z.ai (Zhipu)](#zai-zhipu) · [Convai](#convai) · [Hyper3D (Deemos)](#hyper3d-deemos) · [Inworld AI](#inworld-ai) · [Kling AI (Kuaishou)](#kling-ai-kuaishou) · [Manus](#manus) · [Modal](#modal) · [Replit](#replit) · [Stability AI](#stability-ai) · [Weights & Biases (CoreWeave)](#weights-biases-coreweave) · [Cognition (Devin, Windsurf)](#cognition-devin-windsurf) · [CoreWeave](#coreweave) · [Genspark](#genspark) · [Groq](#groq) · [Synthesia](#synthesia) · [Baseten](#baseten) · [Character.AI](#characterai) · [Cohere](#cohere) · [HeyGen](#heygen) · [Hume AI](#hume-ai) · [Kaedim](#kaedim) · [Browserbase](#browserbase) · [Common Sense Machines (Google)](#common-sense-machines-google) · [D-ID](#d-id) · [Hedra](#hedra) · [LlamaIndex](#llamaindex) · [Pika](#pika) · [Tavus](#tavus) · [Vapi](#vapi) · [Replicate](#replicate) · [AI21 Labs](#ai21-labs) · [DeepSeek](#deepseek) · [Lovable](#lovable) · [Moonshot AI (Kimi)](#moonshot-ai-kimi)
+[Hugging Face](#hugging-face) · [Cline](#cline) · [Cursor (Anysphere)](#cursor-anysphere) · [Dify](#dify) · [OpenRouter](#openrouter) · [ElevenLabs](#elevenlabs) · [Glama](#glama) · [LangChain](#langchain) · [LiveKit](#livekit) · [E2B](#e2b) · [Pipecat (Daily)](#pipecat-daily) · [PulseMCP](#pulsemcp) · [Smithery](#smithery) · [Tripo (VAST)](#tripo-vast) · [Zapier](#zapier) · [Composio](#composio) · [LobeHub](#lobehub) · [Mastra](#mastra) · [mcp.so](#mcpso) · [n8n](#n8n) · [Poe (Quora)](#poe-quora) · [Together AI](#together-ai) · [Vercel (AI SDK)](#vercel-ai-sdk) · [Cartesia](#cartesia) · [Cerebras](#cerebras) · [Deepgram](#deepgram) · [Make](#make) · [Meshy](#meshy) · [Mistral AI](#mistral-ai) · [Perplexity](#perplexity) · [RunPod](#runpod) · [Runway](#runway) · [CrewAI](#crewai) · [fal.ai](#falai) · [Fireworks AI](#fireworks-ai) · [Lambda](#lambda) · [Luma AI](#luma-ai) · [MiniMax](#minimax) · [Pinecone](#pinecone) · [Smithery (Arcade)](#smithery-arcade) · [Spline](#spline) · [StackBlitz (Bolt)](#stackblitz-bolt) · [Supabase](#supabase) · [Z.ai (Zhipu)](#zai-zhipu) · [Convai](#convai) · [Hyper3D (Deemos)](#hyper3d-deemos) · [Inworld AI](#inworld-ai) · [Kling AI (Kuaishou)](#kling-ai-kuaishou) · [Manus](#manus) · [Modal](#modal) · [Replit](#replit) · [Stability AI](#stability-ai) · [Weights & Biases (CoreWeave)](#weights-biases-coreweave) · [Cognition (Devin, Windsurf)](#cognition-devin-windsurf) · [CoreWeave](#coreweave) · [Genspark](#genspark) · [Groq](#groq) · [Synthesia](#synthesia) · [Baseten](#baseten) · [Character.AI](#characterai) · [Cohere](#cohere) · [HeyGen](#heygen) · [Hume AI](#hume-ai) · [Kaedim](#kaedim) · [Browserbase](#browserbase) · [Common Sense Machines (Google)](#common-sense-machines-google) · [D-ID](#d-id) · [Hedra](#hedra) · [LlamaIndex](#llamaindex) · [Pika](#pika) · [Tavus](#tavus) · [Vapi](#vapi) · [Replicate](#replicate) · [AI21 Labs](#ai21-labs) · [DeepSeek](#deepseek) · [Lovable](#lovable) · [Moonshot AI (Kimi)](#moonshot-ai-kimi) · [Linux Foundation (Agentic AI Foundation)](#linux-foundation-agentic-ai-foundation)
 
 ### Hugging Face
 
@@ -244,7 +258,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
-| [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) | Developer program | Org page on the Hub with a Space, a model repo and community articles; Spaces can be exposed as MCP tools through the HF MCP server (Gradio MCP apps) |  | Free HF account; ZeroGPU/PRO quotas are separate Cost: free. | Member / live | Apply: Already live (org, Avatar Viewer Space, avatars model repo, two articles). Cadence: rolling. [kit](../../docs/huggingface.md) [kit](../../docs/listings.md) [kit](../../api/_providers/huggingface.js) | 5·5·5 = **15** |
+| [Hugging Face org, Spaces and community blog](https://huggingface.co/three-ws) | Developer program | Org page on the Hub with a Space, a model repo and community articles; Spaces can be exposed as MCP tools through the HF MCP server (Gradio MCP apps) | Featured placement, Social posts, Blog post | Free HF account; ZeroGPU/PRO quotas are separate Cost: free. | Member / live | Link the avatar-viewer Space to three-ws/avatars, then send the community-feature ask to press@huggingface.co Apply: Already live (org, Avatar Viewer Space, avatars model repo, two articles). Cadence: rolling. [kit](../../docs/huggingface.md) [kit](../../docs/listings.md) [kit](../../api/_providers/huggingface.js) | 5·5·5 = **15** |
 | [Hugging Face MCP Server (MCP-compatible Spaces as tools)](https://huggingface.co/docs/hub/en/hf-mcp-server) | Store or directory | Space tools callable from any MCP client via hf.co/mcp; Discoverable with space_search mcp=true |  | Gradio app on a Space with MCP enabled Cost: free. | Eligible, not started | Tag a Gradio Space with MCP support; users add it in HF MCP settings or via Dynamic Spaces Cadence: rolling. [kit](../../docs/huggingface.md) | 4·4·4 = **12** |
 | [Featured Spaces and Spaces of the Week](https://huggingface.co/docs/hub/en/spaces-featured) | Store or directory | Star icon on author-owned official demo Spaces; Spaces of the Week weekly curated selection on huggingface.co/spaces | Featured placement | A public Space that is an official demo of your own model/dataset/paper (star), or one HF staff pick Cost: free. | Eligible, not started | No application form: author-owned Spaces get a star; Spaces of the Week is curated by HF staff Cadence: Spaces of the Week is weekly (latest listing 2 Nov 2026 per search). [kit](../../docs/huggingface.md) | 4·5·2 = **11** |
 | [Inference Providers partner registration](https://huggingface.co/docs/inference-providers/register-as-a-provider) | Partner network | Listed as an Inference Provider on the Hub and in huggingface.js / huggingface_hub; Model pages show the provider for mapped models; HF has said revenue-share deals may follow (per HF docs thread, not a stated benefit) |  | Provider must expose an API HF can test (OpenAI-compatible for chat; image/video/speech tasks also listed); register Hub org Cost: free (provider bears inference cost). | Eligible, not started | Contact HF to register the provider, then PR the JS and Python clients and create model mappings via the partners API Cadence: rolling. | 2·5·2 = **9** |
@@ -352,7 +366,7 @@ Every application, form, email, and portal action, newest first. Add one with `n
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
-| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier |  | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Member / live | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. Apply: Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals. Cadence: rolling. [kit](../../docs/ops/e2b-credits.md) [kit](../../docs/partners/e2b-startups-announcement.md) [kit](../../docs/agent-sandbox.md) | 5·3·4 = **12** |
+| [E2B for Startups](https://e2b.dev/startups) | Startup credits | $20,000 credits (per E2B); One-time $20,000 E2B credits and Pro tier | Featured placement, Case study | Raised under $5M, founded under three years ago, first-time E2B user; capacity limited; rejected teams reapply after 3 months Cost: free. | Member / live | Create the E2B API key, run npm run sandbox:e2b:template and set E2B_API_KEY on three-ws-api with --update-env-vars once GCP billing is reopened. Apply: Apply at e2b.dev/startups/apply; YC, a16z Speedrun and Antler apply through their own portals. Cadence: rolling. [kit](../../docs/ops/e2b-credits.md) [kit](../../docs/partners/e2b-startups-announcement.md) [kit](../../docs/agent-sandbox.md) | 5·3·4 = **12** |
 | [E2B awesome-ai-agents list](https://github.com/e2b-dev/awesome-ai-agents) | Store or directory | Listing in a 30K-star agents list (per repo submission doc) | Featured placement | Open submission Cost: free. | Submitted, waiting | Chase the maintainer on PR #1714 or fix review feedback Apply: Google Form submission drafted in the repo. Cadence: rolling. [kit](../../marketing/growth/submissions/e2b-awesome-ai-agents.md) | 4·3·5 = **12** |
 
 - **E2B for Startups.** Accepted 2026-12-10. The agent sandbox now has an e2b backend that runs each program in an E2B Firecracker microVM and fails over with the Cloud Run runner, so the credits pay for real agent code execution and keep it running while GCP is unavailable. Keep at least one E2B badge displayed (README, docs/agent-sandbox.md, docs/ops/e2b-credits.md); never resell or expose raw E2B access.
@@ -1055,6 +1069,20 @@ No partner, startup, listing, or grant program found in the 2026-11-06 sweep. Re
 **How we partner with Moonshot AI (Kimi):** No developer or partner program found beyond Kimi Code Beta; use Kimi via OpenRouter and HF, and watch platform.moonshot.ai.
 
 No partner, startup, listing, or grant program found in the 2026-11-06 sweep. Re-check on the next quarterly sweep.
+
+### Linux Foundation (Agentic AI Foundation)
+
+**How we partner with Linux Foundation (Agentic AI Foundation):** Get three.ws listed where the protocols it speaks are governed: the A2A partners list now, an AGNTCon + MCPCon talk, and AAIF membership once the price is confirmed.
+
+| Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
+|---|---|---|---|---|---|---|---|
+| [A2A Protocol partners list (a2aproject, Linux Foundation)](https://a2a-protocol.org/latest/partners/) | Store or directory | Public listing on the official A2A site beside about 184 organizations; Optional link to an A2A announcement or blog post; Visibility to the A2A community on GitHub and Discord | Featured placement | The page states no criteria. A pull request guide (PR 2450, still open and not on main) is being added. Merged examples are small companies with an agent card and an A2A endpoint, for example one reviewed after an agent card CLI check. Cost: free. | Eligible, not started | Read the PARTNER_GUIDE.md on PR 2450, then open a docs PR adding three.ws with a link to https://three.ws/.well-known/agent-card.json and an A2A write-up. Apply: Open a pull request against a2aproject/A2A adding one line to docs/partners.md. Recent partner PRs link the company's agent card or its A2A announcement or blog post.. Cadence: Rolling. Recent partner PRs were merged within days to a week.. | 5·3·5 = **13** |
+| [AGNTCon + MCPCon North America 2027 call for proposals](https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/) | Event or call | Stage at the AAIF flagship event, April 28 to 29, 2027, Moscone Center, San Francisco; One complimentary speaker pass per accepted submission and two guest attendee passes; Formats: 25 minute session or panel, 5 minute lightning talk or live demo, 90 minute workshop, birds of a feather, poster | Event or speaking slot | Open CFP; track list includes Agent Interfaces and Interaction, Security Identity and Control, plus MCP and A2A project tracks. Sales and marketing pitches are discouraged and the event bans vendor pitches; membership not required Cost: free to submit; attendee passes $399 until Feb 28, 2027 then $599 (speakers get a pass). | Eligible, not started | Submit a technical live demo or session on serving rigged 3D avatar agents over MCP and A2A (protocol and interface lessons, no product pitch) before the deadline Apply: Submit through Sessionize at https://sessionize.com/agntcon-mcpcon-north-america-2027/ (up to three submissions per person). Cadence: CFP opened 2026-11-02; notifications 2027-02-15; schedule 2027-02-18. | 4·5·3 = **12** |
+| [Agentic AI Foundation (AAIF) membership, home of MCP](https://aaif.io/members) | Partner network | Participation in general meetings, working groups and committee nominations (Silver, per third-party summary); New members are named in Linux Foundation press releases (the 43-member and 57-member announcements); AAIF hosts MCP, goose, AGENTS.md and, per a third-party wiki, A2A since August 2026 | Press release, Event or speaking slot | Official aaif.io page shows no tier or fee table (benefits heading is empty). Third-party sources report Silver priced by headcount, about $10,000 under 100 employees (or $5,000 for existing LF members), Gold $200,000 or $220,000, Platinum $350,000, Associate free for pre-approved non-profits and universities. Membership is NOT needed to use or contribute to the projects Cost: Unverified on the official page; third-party figures above, plus Linux Foundation Silver at $5,000 per year under 100 employees (LF agreement summary). Confirm before paying. | Verify fit first | Use the Inquire About Membership form to get the written first-year total for a company under 100 employees, then decide; meanwhile the AGNTCon CFP below needs no membership Apply: 'Join Now' enrollment link on aaif.io (LFX portal) or 'Inquire About Membership' at aaif.io/contact; Linux Foundation membership is reportedly a prerequisite. Cadence: rolling. | 4·5·3 = **12** |
+
+- **A2A Protocol partners list (a2aproject, Linux Foundation).** three.ws already serves an A2A agent card, and this is a low-friction, PR-based way to be listed on the protocol's official site.
+- **AGNTCon + MCPCon North America 2027 call for proposals.** The largest MCP and A2A audience of the year, an open CFP with a dated deadline 39 days out, and our MCP studio plus agent card are concrete content.
+- **Agentic AI Foundation (AAIF) membership, home of MCP.** AAIF governs MCP and A2A, the two protocols our servers and agent card speak, so membership would be the most on-brand standards seat; the cost and promotion terms are unconfirmed.
 
 ## Keeping it true
 

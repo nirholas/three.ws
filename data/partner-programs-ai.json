@@ -326,6 +326,10 @@
 			"name": "Moonshot AI (Kimi)",
 			"angle": "No developer or partner program found beyond Kimi Code Beta; use Kimi via OpenRouter and HF, and watch platform.moonshot.ai.",
 			"moonshot": true
+		},
+		{
+			"name": "Linux Foundation (Agentic AI Foundation)",
+			"angle": "Get three.ws listed where the protocols it speaks are governed: the A2A partners list now, an AGNTCon + MCPCon talk, and AAIF membership once the price is confirmed."
 		}
 	],
 	"programs": [
@@ -354,7 +358,21 @@
 				"api/_providers/huggingface.js"
 			],
 			"source": "https://huggingface.co/docs/hub/en/hf-mcp-server",
-			"checked": "2026-11-06"
+			"checked": "2026-11-06",
+			"promo": [
+				"showcase",
+				"social",
+				"blog"
+			],
+			"promo_note": "No submission route. Spaces of the Week is curated weekly by the HF team. Org blog posts reach the main /blog page only on a Team or Enterprise plan with 30 or more seats and a thumbnail; otherwise they sit in Community. Self-serve lever: link the avatar-viewer Space to the three-ws/avatars repo so it shows as author-owned. Ask press@huggingface.co. Ask text: docs/partners/co-marketing-push-2026-12.md.",
+			"next": "Link the avatar-viewer Space to three-ws/avatars, then send the community-feature ask to press@huggingface.co",
+			"received": [
+				{
+					"benefit": "Author-owned Space badge (Space linked to the model repo)",
+					"state": "claimable",
+					"note": "Self-serve per huggingface.co/docs/hub/en/spaces-featured; not yet confirmed whether the Space is already linked (checked 2026-12-10)."
+				}
+			]
 		},
 		{
 			"id": "hugging-face-hugging-face-mcp-server",
@@ -927,7 +945,12 @@
 					"expires": "2027-12-10",
 					"note": "One year after redemption; Pro fee USD 150/month draws from it. Burn: npm run sandbox:e2b:usage. See docs/ops/e2b-credits.md."
 				}
-			]
+			],
+			"promo": [
+				"showcase",
+				"case-study"
+			],
+			"promo_note": "The terms ask us to post within 7 days and show the E2B badge (both met 2026-12-10) and promise no promotion from E2B. Routes to ask: hello@e2b.dev, a use case in Discord #guides, the featured startups on e2b.dev/startups. No case-study form. Ask text: docs/partners/co-marketing-push-2026-12.md."
 		},
 		{
 			"id": "pipecat-pipecat-community-integrations",
@@ -3091,6 +3114,92 @@
 			],
 			"source": "https://guptadeepak.com/startup-offers/programs/replicate-startups",
 			"checked": "2026-11-06"
+		},
+		{
+			"id": "a2a-protocol-partners-list",
+			"company": "Linux Foundation (Agentic AI Foundation)",
+			"program": "A2A Protocol partners list (a2aproject, Linux Foundation)",
+			"kind": "directory",
+			"status": "eligible",
+			"url": "https://a2a-protocol.org/latest/partners/",
+			"apply": "Open a pull request against a2aproject/A2A adding one line to docs/partners.md. Recent partner PRs link the company's agent card or its A2A announcement or blog post.",
+			"benefits": [
+				"Public listing on the official A2A site beside about 184 organizations",
+				"Optional link to an A2A announcement or blog post",
+				"Visibility to the A2A community on GitHub and Discord"
+			],
+			"eligibility": "The page states no criteria. A pull request guide (PR 2450, still open and not on main) is being added. Merged examples are small companies with an agent card and an A2A endpoint, for example one reviewed after an agent card CLI check.",
+			"cost": "free",
+			"cadence": "Rolling. Recent partner PRs were merged within days to a week.",
+			"fit": 5,
+			"reach": 3,
+			"access": 5,
+			"next": "Read the PARTNER_GUIDE.md on PR 2450, then open a docs PR adding three.ws with a link to https://three.ws/.well-known/agent-card.json and an A2A write-up.",
+			"why": "three.ws already serves an A2A agent card, and this is a low-friction, PR-based way to be listed on the protocol's official site.",
+			"promo": [
+				"showcase"
+			],
+			"promo_note": "Listing only. It is not an editorial feature, and the page does not describe social or blog promotion. Google started A2A; the project now sits under the Linux Foundation, not Google marketing. Draft line and PR steps: docs/partners/co-marketing-push-2026-12.md.",
+			"source": "https://github.com/a2aproject/A2A/pulls?q=is%3Apr+partners",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "aaif-linux-foundation-membership",
+			"company": "Linux Foundation (Agentic AI Foundation)",
+			"program": "Agentic AI Foundation (AAIF) membership, home of MCP",
+			"kind": "partner-network",
+			"status": "research",
+			"url": "https://aaif.io/members",
+			"apply": "'Join Now' enrollment link on aaif.io (LFX portal) or 'Inquire About Membership' at aaif.io/contact; Linux Foundation membership is reportedly a prerequisite",
+			"benefits": [
+				"Participation in general meetings, working groups and committee nominations (Silver, per third-party summary)",
+				"New members are named in Linux Foundation press releases (the 43-member and 57-member announcements)",
+				"AAIF hosts MCP, goose, AGENTS.md and, per a third-party wiki, A2A since August 2026"
+			],
+			"eligibility": "Official aaif.io page shows no tier or fee table (benefits heading is empty). Third-party sources report Silver priced by headcount, about $10,000 under 100 employees (or $5,000 for existing LF members), Gold $200,000 or $220,000, Platinum $350,000, Associate free for pre-approved non-profits and universities. Membership is NOT needed to use or contribute to the projects",
+			"cost": "Unverified on the official page; third-party figures above, plus Linux Foundation Silver at $5,000 per year under 100 employees (LF agreement summary). Confirm before paying",
+			"cadence": "rolling",
+			"fit": 4,
+			"reach": 5,
+			"access": 3,
+			"next": "Use the Inquire About Membership form to get the written first-year total for a company under 100 employees, then decide; meanwhile the AGNTCon CFP below needs no membership",
+			"why": "AAIF governs MCP and A2A, the two protocols our servers and agent card speak, so membership would be the most on-brand standards seat; the cost and promotion terms are unconfirmed.",
+			"promo": [
+				"press",
+				"event"
+			],
+			"promo_note": "Only announcement press releases naming new members are documented; no official statement of showcases, case studies or member spotlights was found. We hold no AAIF or Linux Foundation membership today.",
+			"source": "https://aaif.io/members ; https://www.linuxfoundation.org/press/agentic-ai-foundation-adds-43-new-members-as-enterprise-and-government-adoption-of-open-agent-standards-accelerates ; fees from third-party https://latent.space/wiki/aaif/",
+			"checked": "2026-12-10"
+		},
+		{
+			"id": "agntcon-mcpcon-na-2027-cfp",
+			"company": "Linux Foundation (Agentic AI Foundation)",
+			"program": "AGNTCon + MCPCon North America 2027 call for proposals",
+			"kind": "event",
+			"status": "eligible",
+			"url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/",
+			"apply": "Submit through Sessionize at https://sessionize.com/agntcon-mcpcon-north-america-2027/ (up to three submissions per person)",
+			"benefits": [
+				"Stage at the AAIF flagship event, April 28 to 29, 2027, Moscone Center, San Francisco",
+				"One complimentary speaker pass per accepted submission and two guest attendee passes",
+				"Formats: 25 minute session or panel, 5 minute lightning talk or live demo, 90 minute workshop, birds of a feather, poster"
+			],
+			"eligibility": "Open CFP; track list includes Agent Interfaces and Interaction, Security Identity and Control, plus MCP and A2A project tracks. Sales and marketing pitches are discouraged and the event bans vendor pitches; membership not required",
+			"cost": "free to submit; attendee passes $399 until Feb 28, 2027 then $599 (speakers get a pass)",
+			"cadence": "CFP opened 2026-11-02; notifications 2027-02-15; schedule 2027-02-18",
+			"deadline": "2027-01-18",
+			"fit": 4,
+			"reach": 5,
+			"access": 3,
+			"next": "Submit a technical live demo or session on serving rigged 3D avatar agents over MCP and A2A (protocol and interface lessons, no product pitch) before the deadline",
+			"why": "The largest MCP and A2A audience of the year, an open CFP with a dated deadline 39 days out, and our MCP studio plus agent card are concrete content.",
+			"promo": [
+				"event"
+			],
+			"promo_note": "Accepted talks are listed on the official schedule; the CFP states a no-pitch rule, so frame the talk around the protocol work. Deadline time is shown as PST (UTC-8) on the LF page and PDT on Sessionize, so submit early.",
+			"source": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/program/cfp/ ; https://sessionize.com/agntcon-mcpcon-north-america-2027/",
+			"checked": "2026-12-10"
 		}
 	]
 }

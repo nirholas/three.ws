@@ -8,7 +8,7 @@ It is the wide net. The narrower docs stay authoritative for what they cover: [p
 
 Sibling pages: [big-tech partner programs](./big-tech-programs.md), [ai company partner programs](./ai-programs.md), [global brand partner programs](./brand-programs.md), [crypto ecosystem partner programs](./crypto-programs.md), plus [who promotes partners](./promotion-programs.md) and [moonshots](./moonshots.md) across every sector.
 
-**37 programs across 31 companies.** 1 member / live, 21 eligible, not started, 10 verify fit first, 5 retired or closed. We hold at least one membership at 1 of the 31 companies, and 7 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
+**43 programs across 34 companies.** 1 member / live, 27 eligible, not started, 10 verify fit first, 5 retired or closed. We hold at least one membership at 1 of the 34 companies, and 13 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
 
 ## Using this page
 
@@ -43,7 +43,7 @@ Memberships we already have where a benefit sits unclaimed or a next step is ope
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
-| 1 | [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Sketchfab | 13 | Pitch the best showcase uploads for Staff Picks and ask the KitBash team whether a partner or API showcase route exists after the acquisition |
+| 1 | [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Sketchfab | 13 | Send the ask in docs/partners/co-marketing-push-2026-12.md via help.sketchfab.com Contact Support: the post-KitBash partner contact, a Partners Directory or API showcase route, and Staff Picks eligibility for models tagged Created With AI |
 
 ### Wave 1: finish what is built
 
@@ -55,19 +55,25 @@ The product, package, or application already exists. What is left is ours: a por
 
 ### Wave 2: apply this month
 
-Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an application written, not a product built. 9 programs.
+Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an application written, not a product built. 15 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
-| 1 | [three-vrm open-source contributions](https://github.com/pixiv/three-vrm) | Pixiv | 14 | Upstream a real fix or example from our pose-solve work to pixiv/three-vrm, then ask to be listed among projects that use it |
-| 2 | [Mesh2Motion open-source animation app and CC0 library](https://github.com/Mesh2Motion) | Mesh2Motion | 13 | GitHub issues and PRs; mesh2motion.org (no sponsorship page found) |
-| 3 | [VRoid Hub API approved application](https://developer.vroid.com/en/api/) | Pixiv | 13 | Apply through the program page |
-| 4 | [Quaternius Patreon and Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) | Quaternius | 13 | Patreon at patreon.com/quaternius; email the contact address on their site (printed on the site) |
-| 5 | [Blender Development Fund corporate membership](https://fund.blender.org/corporate-memberships/) | Blender | 12 | Bronze, Silver, Gold via checkout at fund.blender.org; Platinum, Titanium, Patron via francesco@blender.org |
-| 6 | [Uthana API (text to motion, video to motion, retarget, auto-rig)](https://uthana.com/docs/api) | Uthana | 12 | Self-serve account; GraphQL API shares credits with the web app. Support support@uthana.com, Discord |
-| 7 | [DeepMotion Animate 3D API and SayMotion API partner access](https://www.deepmotion.com/animate-3d-api) | DeepMotion | 11 | Apply through the program page |
-| 8 | [Move AI Developer Partner Programme (Move API)](https://developers.move.ai/docs/pricing/) | Move AI | 11 | Sign-up page partners.moveaitech.com (could not be fetched from this environment, reported by search results) or Contact Sales on developers.move.ai |
-| 9 | [VRM Consortium supporting membership](https://vrm-consortium.org/en/) | VRM Consortium | 11 | Email membership inquiries to vrmc-pr@vrm-consortium.org |
+| 1 | [glTF Ecosystem Explorer (formerly glTF Project Explorer) listing](https://ecosystem.khronos.org/) | Khronos Group | 14 | Submit three.ws (viewer, rigging and avatar export tools, MCP studio) at the submit form, then check whether the entry lands as a pull request on KhronosGroup/glTF-Project-Explorer |
+| 2 | [three-vrm open-source contributions](https://github.com/pixiv/three-vrm) | Pixiv | 14 | Upstream a real fix or example from our pose-solve work to pixiv/three-vrm, then ask to be listed among projects that use it |
+| 3 | [glTF Industry Support list (publicly stated support for glTF)](https://www.khronos.org/gltf/) | Khronos Group | 13 | Send the supporter request email with our glTF/GLB usage summary (Forge output, meshopt, rig export, viewer) and a logo |
+| 4 | [Mesh2Motion open-source animation app and CC0 library](https://github.com/Mesh2Motion) | Mesh2Motion | 13 | GitHub issues and PRs; mesh2motion.org (no sponsorship page found) |
+| 5 | [VRoid Hub API approved application](https://developer.vroid.com/en/api/) | Pixiv | 13 | Apply through the program page |
+| 6 | [Quaternius Patreon and Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) | Quaternius | 13 | Patreon at patreon.com/quaternius; email the contact address on their site (printed on the site) |
+| 7 | [three.js forum Showcase and threejs.org homepage featuring](https://discourse.threejs.org/c/showcase/7) | three.js | 13 | Post three.ws (<agent-3d>, WebXR/AR viewer, text-to-rigged-avatar) once in Showcase with a live link and a short clip, then update the same thread on later releases |
+| 8 | [Blender Development Fund corporate membership](https://fund.blender.org/corporate-memberships/) | Blender | 12 | Bronze, Silver, Gold via checkout at fund.blender.org; Platinum, Titanium, Patron via francesco@blender.org |
+| 9 | [Khronos guest blog authoring](https://www.khronos.org/blog/blog-authoring-now-open-to-the-khronos-community) | Khronos Group | 12 | Pitch a 500 word post such as 'Rigging and animating glTF avatars from text or a photo: what the glTF skin and animation extensions needed' with a short abstract |
+| 10 | [Metaverse Standards Forum membership (Participant, free) and Speakers Bureau](https://metaverse-standards.org/members/) | Metaverse Standards Forum | 12 | Join as a free Participant, enter the 3D Assets and AI x Metaverse groups, and ask the Outreach WG about the Speakers Bureau |
+| 11 | [Uthana API (text to motion, video to motion, retarget, auto-rig)](https://uthana.com/docs/api) | Uthana | 12 | Self-serve account; GraphQL API shares credits with the web app. Support support@uthana.com, Discord |
+| 12 | [DeepMotion Animate 3D API and SayMotion API partner access](https://www.deepmotion.com/animate-3d-api) | DeepMotion | 11 | Apply through the program page |
+| 13 | [Khronos membership (Associate level) and Marketing Advisory Panel](https://www.khronos.org/members/) | Khronos Group | 11 | Decide on the $4,000 minimum: if yes, sign the Associate agreement; if no, start with the free listings (Ecosystem Explorer, Industry Support, guest blog) and revisit |
+| 14 | [Move AI Developer Partner Programme (Move API)](https://developers.move.ai/docs/pricing/) | Move AI | 11 | Sign-up page partners.moveaitech.com (could not be fetched from this environment, reported by search results) or Contact Sales on developers.move.ai |
+| 15 | [VRM Consortium supporting membership](https://vrm-consortium.org/en/) | VRM Consortium | 11 | Email membership inquiries to vrmc-pr@vrm-consortium.org |
 
 ### Wave 4: open, lower priority
 
@@ -111,8 +117,14 @@ The open programs on this page that will put three.ws in front of their audience
 | Program | Company | Promotion offered | How to get it | Status |
 |---|---|---|---|---|
 | [Blender Development Fund corporate membership](https://fund.blender.org/corporate-memberships/) | Blender | Social posts, Featured placement, Press release, Blog post | Tier dependent: logo/URL from Bronze, social mention and event credit from Gold, press release and tech blog post only at Patron. | Eligible, not started |
+| [Khronos membership (Associate level) and Marketing Advisory Panel](https://www.khronos.org/members/) | Khronos Group | Event or speaking slot, Press release, Featured placement, Podcast or video | Membership page lists the marketing benefits for all levels, but its layout leaves per-level scope unclear for some items; confirm with Khronos that Associate gets the webinar and press promotion before paying. | Eligible, not started |
+| [glTF Industry Support list (publicly stated support for glTF)](https://www.khronos.org/gltf/) | Khronos Group | Partner badge, Featured placement | Page states organizations may be added to the list by emailing a request; the list is an image so current entries are unreadable to us. | Eligible, not started |
+| [glTF Ecosystem Explorer (formerly glTF Project Explorer) listing](https://ecosystem.khronos.org/) | Khronos Group | Featured placement | Khronos links the explorer from its glTF page and encourages recommending tools for inclusion; Staff Picks are chosen by the glTF working group, no ask route stated. | Eligible, not started |
+| [Khronos guest blog authoring](https://www.khronos.org/blog/blog-authoring-now-open-to-the-khronos-community) | Khronos Group | Blog post, Social posts | Official guidelines say Khronos shares approved posts and asks authors to tag @TheKhronosGroup; the guidelines page is undated and appears old, so confirm blog@khronos.org is still the intake. | Eligible, not started |
+| [Metaverse Standards Forum membership (Participant, free) and Speakers Bureau](https://metaverse-standards.org/members/) | Metaverse Standards Forum | Featured placement, Event or speaking slot | Official page lists directory inclusion for all members and priority seminar, webinar and Speakers Bureau access for Principals (Participants get them without priority); a search result says volunteers join the Speakers Bureau through the Outreach WG of the members portal. No member spotlight program is stated. | Eligible, not started |
 | [VRoid Hub API approved application](https://developer.vroid.com/en/api/) | Pixiv | Featured placement | Approved applications appear in the VRoid Hub apps list; apply through the approval inquiry form (listing detail from prospects.md). | Eligible, not started |
-| [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Sketchfab | Featured placement | Staff Picks are curated by Sketchfab staff; the only route is quality uploads plus the right tags (track record, no published submission form). | Member / live |
+| [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Sketchfab | Featured placement | Staff Picks are editorial with no form or published criteria. Verified contact routes: Help Center Contact Support and the Get in Touch form on the Partners Directory page (may be stale after the KitBash sale). The Partners Directory states no application route. Ask text: docs/partners/co-marketing-push-2026-12.md. | Member / live |
+| [three.js forum Showcase and threejs.org homepage featuring](https://discourse.threejs.org/c/showcase/7) | three.js | Featured placement | Category description states posts are considered for the homepage; featuring is at maintainer discretion and not guaranteed. | Eligible, not started |
 | [Rokoko Sponsored Creator Program](https://www.rokoko.com/community/get-sponsored) | Rokoko | Social posts, Featured placement, Event or speaking slot | Apply via the form; Rokoko extends reach through its channels (partial tier) and invites complete-tier creators to livestreams and judging panels. The page gives no guaranteed post commitment. | Eligible, not started |
 | [VRM Consortium supporting membership](https://vrm-consortium.org/en/) | VRM Consortium | Featured placement | Members are listed on the consortium site; ask the secretariat about event slots. | Eligible, not started |
 | [Xsens Indie Program](https://www.xsens.com/entertainment/motion-capture-for-indies) | Xsens | Featured placement | Participants must share a behind-the-scenes story; contest entries are shown by Xsens (stated as prizes, featuring not explicitly promised). | Eligible, not started |
@@ -132,7 +144,7 @@ No submissions logged yet.
 
 ## Company by company
 
-[Pixiv](#pixiv) · [Blender](#blender) · [Mesh2Motion](#mesh2motion) · [Quaternius](#quaternius) · [Sketchfab](#sketchfab) · [Avaturn](#avaturn) · [Uthana](#uthana) · [DeepMotion](#deepmotion) · [Move AI](#move-ai) · [Rokoko](#rokoko) · [VRM Consortium](#vrm-consortium) · [Bones Studio](#bones-studio) · [CGTrader](#cgtrader) · [Plask](#plask) · [Reallusion](#reallusion) · [Sony](#sony) · [Genies](#genies) · [Kinetix](#kinetix) · [Meta](#meta) · [Cascadeur](#cascadeur) · [Mocap Online](#mocap-online) · [Truebones](#truebones) · [Xsens](#xsens) · [Noitom](#noitom) · [OptiTrack](#optitrack) · [Shutterstock](#shutterstock) · [Vicon](#vicon) · [Adobe](#adobe) · [Meshcapade](#meshcapade) · [Radical](#radical) · [Ready Player Me](#ready-player-me)
+[Pixiv](#pixiv) · [Blender](#blender) · [Mesh2Motion](#mesh2motion) · [Quaternius](#quaternius) · [Sketchfab](#sketchfab) · [Avaturn](#avaturn) · [Uthana](#uthana) · [DeepMotion](#deepmotion) · [Move AI](#move-ai) · [Rokoko](#rokoko) · [VRM Consortium](#vrm-consortium) · [Bones Studio](#bones-studio) · [CGTrader](#cgtrader) · [Plask](#plask) · [Reallusion](#reallusion) · [Sony](#sony) · [Genies](#genies) · [Kinetix](#kinetix) · [Meta](#meta) · [Cascadeur](#cascadeur) · [Mocap Online](#mocap-online) · [Truebones](#truebones) · [Xsens](#xsens) · [Noitom](#noitom) · [OptiTrack](#optitrack) · [Shutterstock](#shutterstock) · [Vicon](#vicon) · [Adobe](#adobe) · [Meshcapade](#meshcapade) · [Radical](#radical) · [Ready Player Me](#ready-player-me) · [Khronos Group](#khronos-group) · [Metaverse Standards Forum](#metaverse-standards-forum) · [three.js](#threejs)
 
 ### Pixiv
 
@@ -184,7 +196,7 @@ No submissions logged yet.
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
-| [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Store or directory | Data API v3 uploads and collections, Viewer API, Download API (glTF, GLB, USDZ), oEmbed; Large 3D audience for showcase uploads | Featured placement | Sketchfab account; Created With AI tag required for generated models (per prospects.md citing Sketchfab policy) Cost: free API. | Member / live | Pitch the best showcase uploads for Staff Picks and ask the KitBash team whether a partner or API showcase route exists after the acquisition Apply: OAuth app and API token through the Sketchfab developer docs; Staff Picks is editorial. Cadence: rolling. [kit](../../api/cron/sketchfab-showcase.js) | 5·4·4 = **13** |
+| [Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash)](https://www.epicgames.com/site/news/kitbash-acquires-artstation-and-sketchfab) | Store or directory | Data API v3 uploads and collections, Viewer API, Download API (glTF, GLB, USDZ), oEmbed; Large 3D audience for showcase uploads | Featured placement | Sketchfab account; Created With AI tag required for generated models (per prospects.md citing Sketchfab policy) Cost: free API. | Member / live | Send the ask in docs/partners/co-marketing-push-2026-12.md via help.sketchfab.com Contact Support: the post-KitBash partner contact, a Partners Directory or API showcase route, and Staff Picks eligibility for models tagged Created With AI Apply: OAuth app and API token through the Sketchfab developer docs; Staff Picks is editorial. Cadence: rolling. [kit](../../api/cron/sketchfab-showcase.js) | 5·4·4 = **13** |
 
 - **Sketchfab Data, Download and Viewer APIs, Staff Picks (now owned by KitBash).** KitBash acquired Sketchfab and ArtStation from Epic (announced 2026-08-10) with no immediate changes; Epic still runs Fab. Our showcase cron already uploads; refresh contact with the new owner and aim for Staff Picks. Evidence: api/cron/sketchfab-showcase.js.
 
@@ -445,6 +457,42 @@ Closed doors (do not re-research):
 Closed doors (do not re-research):
 
 - [Ready Player Me developer platform](https://variety.com/2025/digital/news/netflix-acquires-ready-player-me-games-avatar-creation-1236612915/): Retired or closed. No company to partner with; the migration audience is the opportunity (the /import/rpm page and Wolf3D skeleton support already exist). (checked 2026-11-06)
+
+### Khronos Group
+
+**How we partner with Khronos Group:** Get listed in the glTF Ecosystem Explorer and on the glTF Industry Support graphic, pitch a guest blog post on rigged glTF avatars, and weigh Associate membership.
+
+| Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
+|---|---|---|---|---|---|---|---|
+| [glTF Ecosystem Explorer (formerly glTF Project Explorer) listing](https://ecosystem.khronos.org/) | Store or directory | Listing in the filterable registry Khronos links from khronos.org/gltf; Filter by task, tool type and language; Staff Picks curated by the glTF working group (per the 2018 launch post) | Featured placement | Open to glTF community projects, libraries, engines and tools; no fee or membership stated Cost: free. | Eligible, not started | Submit three.ws (viewer, rigging and avatar export tools, MCP studio) at the submit form, then check whether the entry lands as a pull request on KhronosGroup/glTF-Project-Explorer Apply: Web form at https://ecosystem.khronos.org/submit/ (named in the KhronosGroup/glTF-Project-Explorer README; the form page itself returned HTTP 403 to our fetcher, so fields are unread). Older Khronos posts describe a pull request to github.com/KhronosGroup/glTF-Project-Explorer instead.. Cadence: rolling. | 5·4·5 = **14** |
+| [glTF Industry Support list (publicly stated support for glTF)](https://www.khronos.org/gltf/) | Recognition | Organization logo added to the Industry Support graphic on khronos.org/gltf | Partner badge, Featured placement | Any organization that uses glTF; no membership stated Cost: free. | Eligible, not started | Send the supporter request email with our glTF/GLB usage summary (Forge output, meshopt, rig export, viewer) and a logo Apply: Email webservices@khronosgroup.org with subject 'glTF Supporter Request' describing how the organization uses glTF. Cadence: rolling. | 5·3·5 = **13** |
+| [Khronos guest blog authoring](https://www.khronos.org/blog/blog-authoring-now-open-to-the-khronos-community) | Co-marketing | Byline post on khronos.org/blog; Khronos says it will share the post on its social channels; Khronos marketing can help create an image | Blog post, Social posts | Topic must relate to Khronos technologies, events, updates or applications; brand-agnostic and informative; 800 words max (400 to 600 target); Khronos marketing edits and approves Cost: free. | Eligible, not started | Pitch a 500 word post such as 'Rigging and animating glTF avatars from text or a photo: what the glTF skin and animation extensions needed' with a short abstract Apply: Email blog@khronos.org with a topic and short abstract; Khronos replies on fit. Cadence: rolling; Khronos assigns the posting date after approval. | 4·4·4 = **12** |
+| [Khronos membership (Associate level) and Marketing Advisory Panel](https://www.khronos.org/members/) | Partner network | Join any working group (including the glTF and 3D Formats work), see drafts and conformance suites, attend three face-to-face meetings a year; Company logo and description on the Khronos website; Opportunities to present and demo at trade events such as SIGGRAPH, GDC and Supercomputing; Khronos promotes member events, webinars, product releases and press releases; Members can present in Khronos webinars and join the Marketing Advisory Panel | Event or speaking slot, Press release, Featured placement, Podcast or video | Associate is for companies with up to 100 employees; no formal voting rights. Other levels: Contributor $22,000, Non-Profit $9,000, Academic $1,000, Promoter $90,000. Khronos may ask for documentation of the rate claimed Cost: Associate: $220 per employee per year, minimum $4,000 per year. | Eligible, not started | Decide on the $4,000 minimum: if yes, sign the Associate agreement; if no, start with the free listings (Ecosystem Explorer, Industry Support, guest blog) and revisit Apply: Sign the Khronos Membership Agreement via DocuSign or PDF, review the Khronos IP Framework; Khronos returns a countersigned agreement and an invoice; active once the fee lands. Cadence: annual membership, rolling join. | 4·4·3 = **11** |
+
+- **glTF Ecosystem Explorer (formerly glTF Project Explorer) listing.** The official Khronos directory of glTF tools, and our GLB pipeline is exactly its subject; a free, rolling listing with no gatekeeper fee.
+- **glTF Industry Support list (publicly stated support for glTF).** A free logo placement on the glTF page that Khronos points developers to, and the page says outright how to be added.
+- **Khronos guest blog authoring.** Khronos has published outside glTF case studies on its blog (Ace Hardware with Epigraph, a Google Store guest blog per the Khronos forum), and our rigged-avatar glTF pipeline is a real technical story.
+- **Khronos membership (Associate level) and Marketing Advisory Panel.** The one Khronos route with explicitly stated promotion (website listing, promoted press releases and webinars, event demo slots) plus a seat in the glTF working group; the only cost is the fee.
+
+### Metaverse Standards Forum
+
+**How we partner with Metaverse Standards Forum:** Join free as a Participant, work in the 3D Assets and AI x Metaverse groups, and ask the Outreach WG about the Speakers Bureau.
+
+| Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
+|---|---|---|---|---|---|---|---|
+| [Metaverse Standards Forum membership (Participant, free) and Speakers Bureau](https://metaverse-standards.org/members/) | Partner network | Free Participant tier: member plenaries and Domain Group activity access, no voting; Member Directory inclusion; Domain Groups include 3D Assets, AI x Metaverse, Digital Asset Management, Spatial Computing; Face-to-face and networking events | Featured placement, Event or speaking slot | Open to organizations; unincorporated or bylaw-limited groups can use a liaison or invited expert route. Principal dues if wanted: up to 10 employees under USD 2M revenue is $50 per employee, up to 50 employees is $999, 51 to 250 is $4,999, over 250 is $9,999 Cost: Participant free; optional Principal tier from $50 per employee (micro) or $999 (small). | Eligible, not started | Join as a free Participant, enter the 3D Assets and AI x Metaverse groups, and ask the Outreach WG about the Speakers Bureau Apply: Complete the membership application form via 'Join the Forum' at metaverse-standards.org/members. Cadence: rolling; memberships renew on anniversary. | 4·3·5 = **12** |
+
+- **Metaverse Standards Forum membership (Participant, free) and Speakers Bureau.** Free, direct line into the cross-standards group that connects glTF, USD and agent standards, with a directory listing and speaker access for avatar-agent work.
+
+### three.js
+
+**How we partner with three.js:** Post the <agent-3d> component and avatar viewer to the forum Showcase, the official route to the threejs.org homepage grid.
+
+| Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
+|---|---|---|---|---|---|---|---|
+| [three.js forum Showcase and threejs.org homepage featuring](https://discourse.threejs.org/c/showcase/7) | Recognition | Public showcase thread seen by the three.js community; Considered for the threejs.org homepage project grid, updated a couple of times a year | Featured placement | Any project built with three.js; open-source projects are fine within their license rules; one thread per project, updated rather than reposted Cost: free. | Eligible, not started | Post three.ws (<agent-3d>, WebXR/AR viewer, text-to-rigged-avatar) once in Showcase with a live link and a short clip, then update the same thread on later releases Apply: Create a forum account and post once to the Showcase category (homepage 'submit project' link goes there); a moderator approves the post. Cadence: rolling; homepage refresh a couple of times a year. | 5·4·4 = **13** |
+
+- **three.js forum Showcase and threejs.org homepage featuring.** Our embeddable <agent-3d> component is built on three.js and the official route to the homepage is this category; free and moderator reviewed.
 
 ## Keeping it true
 
