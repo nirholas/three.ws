@@ -503,15 +503,12 @@
 			"url": "https://mcp.socket.dev/",
 			"package": null,
 			"auth": {
-				"type": "none"
+				"type": "oauth",
+				"registration": "dynamic"
 			},
-			"toolCount": 7,
+			"toolCount": null,
 			"docs": "https://github.com/SocketDev/socket-mcp",
-			"tiers": {
-				"read": [
-					"*"
-				]
-			},
+			"tiers": null,
 			"official": true
 		},
 		{
@@ -1264,12 +1261,13 @@
 			"vendor": "Asana",
 			"category": "project",
 			"description": "Tasks, projects, goals and portfolios in Asana.",
-			"transport": "sse",
-			"url": "https://mcp.asana.com/sse",
+			"transport": "streamable-http",
+			"url": "https://mcp.asana.com/v2/mcp",
 			"package": null,
 			"auth": {
 				"type": "oauth",
-				"registration": "dynamic"
+				"registration": "platform",
+				"clientEnv": "MCP_OAUTH_ASANA"
 			},
 			"toolCount": null,
 			"docs": "https://developers.asana.com/docs/using-asanas-mcp-server",
