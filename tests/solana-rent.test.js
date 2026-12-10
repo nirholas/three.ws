@@ -17,6 +17,7 @@ import {
 	liveRentLamports,
 	knownRentLamports,
 	checkRentDrift,
+	lamportsAboveRent,
 	_resetRentCacheForTests,
 } from '../api/_lib/solana/rent.js';
 
@@ -123,5 +124,19 @@ describe('checkRentDrift', () => {
 		const r = await checkRentDrift(conn(async () => { throw new Error('rpc down'); }));
 		expect(r.drifted).toBe(false);
 		expect(r.unreadable).toBe(true);
+	});
+});
+
+describe('lamportsAboveRent', () => {
+	const c = conn(async (space) => (space + 128) * 2_575);
+
+	it('keeps back the rent for the account\'s own data length', async () => {
+		expect(await lamportsAboveRent(c, { lamports: 1_000_000, data: Buffer.alloc(0) })).toBe(670_400n);
+		expect(await lamportsAboveRent(c, { lamports: 1_000_000, data: Buffer.alloc(48) })).toBe(546_800n);
+	});
+
+	it('is zero for a missing account or one holding only its rent', async () => {
+		expect(await lamportsAboveRent(c, null)).toBe(0n);
+		expect(await lamportsAboveRent(c, { lamports: 300_000, data: Buffer.alloc(0) })).toBe(0n);
 	});
 });

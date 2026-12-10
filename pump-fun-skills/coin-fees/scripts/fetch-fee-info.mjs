@@ -45,8 +45,6 @@ Optional:
 Environment:
   SOLANA_RPC_URL or NEXT_PUBLIC_SOLANA_RPC_URL`;
 
-const MIN_RENT_EXEMPTION_LAMPORTS = new BN(890_880);
-
 async function main() {
   const { values } = parseArgs({
     args: process.argv.slice(2),
@@ -170,8 +168,13 @@ async function main() {
       let totalLamports = new BN(0);
 
       if (creatorVaultAccountInfo) {
+        // A claim leaves the vault its rent-exempt minimum for its own size, read
+        // live: rent has changed (SIMD-0437 cut it to 329,600 for a 0-byte account).
+        const rentLamports = await connection.getMinimumBalanceForRentExemption(
+          creatorVaultAccountInfo.data.length,
+        );
         const rawLamports = new BN(creatorVaultAccountInfo.lamports);
-        const adjusted = rawLamports.sub(MIN_RENT_EXEMPTION_LAMPORTS);
+        const adjusted = rawLamports.sub(new BN(rentLamports));
         totalLamports = totalLamports.add(adjusted.lt(new BN(0)) ? new BN(0) : adjusted);
       }
 

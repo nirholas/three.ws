@@ -135,6 +135,7 @@ import {
 // Wrapped SOL mint: required as the quoteMint for SOL-paired V2 instructions
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 import { solanaConnection, loadAgentForSigning } from '../_lib/agent-pumpfun.js';
+import { lamportsAboveRent } from '../_lib/solana/rent.js';
 import { connectPumpFunFeed } from '../_lib/pumpfun-ws-feed.js';
 import { makeRuntime } from '../_lib/skill-runtime.js';
 import { loadWallet } from '../_lib/solana-wallet.js';
@@ -5443,8 +5444,6 @@ async function handleCreateSocialFeePdaPrep(req, res) {
 // Public read (rate-limited) so anyone can inspect a coin's fee posture before
 // claiming a delegated share.
 
-const MIN_RENT_EXEMPTION_LAMPORTS = 890_880n;
-
 /**
  * Pure fee-routing read for `mintPk`: returns the same object handleFeeInfo
  * serves, or null when the mint has no bonding curve. Exported so other
@@ -5537,10 +5536,8 @@ export async function computeFeeInfo(mintPk, network) {
 		claimableLamports += unsweptLamports;
 		const nativeVault = creatorVaultPda(vaultCreator);
 		const nativeInfo = await connection.getAccountInfo(nativeVault);
-		if (nativeInfo) {
-			const adjusted = BigInt(nativeInfo.lamports) - MIN_RENT_EXEMPTION_LAMPORTS;
-			if (adjusted > 0n) claimableLamports += adjusted;
-		}
+		// A claim leaves the vault its rent-exempt minimum for its own size.
+		claimableLamports += await lamportsAboveRent(connection, nativeInfo);
 		try {
 			const ammAuthority = coinCreatorVaultAuthorityPda(vaultCreator);
 			const ammAta = coinCreatorVaultAtaPda(ammAuthority, NATIVE_MINT, TOKEN_PROGRAM_ID);
@@ -6064,7 +6061,7 @@ async function readSocialClaimAuthority(connection) {
 // Self-custodial "reward" delegation is the fee-sharing split (see
 // fee-sharing-agent / update-fee-shares-prep), which IS claimable directly.
 
-async function handleSocialFeeClaimStatus(req, res) {
+export async function handleSocialFeeClaimStatus(req, res) {
 	if (cors(req, res, { methods: 'GET,OPTIONS', origins: '*' })) return;
 	if (!method(req, res, ['GET'])) return;
 
@@ -6089,8 +6086,7 @@ async function handleSocialFeeClaimStatus(req, res) {
 		let decoded = null;
 		let claimableLamports = 0n;
 		if (info) {
-			claimableLamports = BigInt(info.lamports) - MIN_RENT_EXEMPTION_LAMPORTS;
-			if (claimableLamports < 0n) claimableLamports = 0n;
+			claimableLamports = await lamportsAboveRent(connection, info);
 			try {
 				const d = PUMP_SDK.decodeSocialFeePda(info);
 				decoded = {

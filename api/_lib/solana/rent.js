@@ -91,6 +91,19 @@ export async function liveRentLamports(conn, space, now = Date.now()) {
 }
 
 /**
+ * Lamports an account holds above its own rent-exempt minimum: what a program
+ * that keeps the account alive (a pump.fun fee vault claim) can pay out. Uses
+ * the account's real data length and the live rent for that size. 0n when the
+ * account is missing or holds only its rent.
+ */
+export async function lamportsAboveRent(conn, info) {
+	if (!info) return 0n;
+	const space = info.data?.length ?? 0;
+	const above = BigInt(info.lamports) - BigInt(await liveRentLamports(conn, space));
+	return above > 0n ? above : 0n;
+}
+
+/**
  * Compare live rent with the pinned values. `drifted` is true only when the
  * chain charges MORE than pinned (the floors built on the pinned values would
  * then be short). Cheaper rent leaves the floors safe and is reported as

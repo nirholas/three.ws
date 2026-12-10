@@ -240,7 +240,7 @@ Script: `fetch-fee-info.mjs` resolves this entire tree and outputs the destinati
 
 Creator fee vault balance is the sum of two sources:
 
-1. **Pump creator vault** (native SOL): `creatorVaultPda(creator)` lamports minus rent exemption (890,880 lamports)
+1. **Pump creator vault** (native SOL): `creatorVaultPda(creator)` lamports minus its rent-exempt minimum, read live with `getMinimumBalanceForRentExemption(data.length)` (329,600 lamports for the 0-byte vault since SIMD-0437; never hardcode it)
 2. **AMM creator vault** (WSOL token account): `coinCreatorVaultAtaPda(coinCreatorVaultAuthorityPda(creator), NATIVE_MINT)` token balance
 
 Total available = (1) + (2)
