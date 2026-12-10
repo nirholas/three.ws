@@ -19,6 +19,7 @@ import { recoverSolanaAgentKeypair } from '../../_lib/agent-wallet.js';
 import { solanaConnection } from '../../_lib/agent-pumpfun.js';
 import { validateSolanaAddress } from '../../_lib/agent-trade-guards.js';
 import { recordEvent } from '../../_lib/usage.js';
+import { liveRentLamports, SYSTEM_ACCOUNT_SPACE, TOKEN_ACCOUNT_SPACE } from '../../_lib/solana/rent.js';
 import {
 	PublicKey, SystemProgram, TransactionMessage, VersionedTransaction,
 } from '@solana/web3.js';
@@ -31,8 +32,6 @@ import {
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const USDC_DECIMALS = 6;
 const SOL_FEE_RESERVE_LAMPORTS = 20_000n;
-const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880n;
-const TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS = 2_039_280n;
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'POST,OPTIONS', credentials: true })) return;
@@ -115,9 +114,7 @@ export default wrap(async (req, res) => {
 	let tokenAccountRentLamports = 0n;
 
 	if (asset === 'SOL') {
-		let rentReserve;
-		try { rentReserve = BigInt(await conn.getMinimumBalanceForRentExemption(0)); }
-		catch { rentReserve = RENT_EXEMPT_FALLBACK_LAMPORTS; }
+		const rentReserve = BigInt(await liveRentLamports(conn, SYSTEM_ACCOUNT_SPACE));
 
 		let lamports;
 		if (isMax) {
@@ -153,9 +150,7 @@ export default wrap(async (req, res) => {
 		let destInfo;
 		try { destInfo = await conn.getAccountInfo(destAta); } catch { destInfo = null; }
 		if (!destInfo) {
-			let ataRent;
-			try { ataRent = BigInt(await conn.getMinimumBalanceForRentExemption(165)); }
-			catch { ataRent = TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS; }
+			const ataRent = BigInt(await liveRentLamports(conn, TOKEN_ACCOUNT_SPACE));
 			if (balanceLamports < SOL_FEE_RESERVE_LAMPORTS + ataRent) {
 				return error(res, 400, 'insufficient_sol_for_fees', 'need more SOL in master wallet for fees');
 			}

@@ -29,6 +29,8 @@ import {
 import { grindMintKeypair, estimateAttempts, BASE58_ALPHABET, addressMatchesPattern } from '../_lib/pump-vanity.js';
 import { randomUUID } from 'node:crypto';
 import { recordEvent } from '../_lib/usage.js';
+import { liveRentLamports, SYSTEM_ACCOUNT_SPACE } from '../_lib/solana/rent.js';
+import { associatedTokenAccountSpace } from '../_lib/solana/token-account-space.js';
 import { cacheGet, cacheSet } from '../_lib/cache.js';
 import { withDeadline, staleEnvelope } from '../_lib/rpc-degrade.js';
 import { logAudit } from '../_lib/audit.js';
@@ -71,8 +73,6 @@ const USDC_MINT_BY_CLUSTER = {
 // SOL "max" headroom: keep the account rent-exempt and leave fee budget so a
 // sweep can never brick the wallet or fail on fees.
 const SOL_FEE_RESERVE_LAMPORTS = 15_000n; // ~3× a single-signature base fee
-const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880n; // getMinimumBalanceForRentExemption(0)
-const TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS = 2_039_280n; // 165-byte SPL token account
 
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]+$/;
 
@@ -750,12 +750,7 @@ async function handleWithdraw(req, res, id) {
 	}
 
 	if (asset === 'SOL') {
-		let rentReserve;
-		try {
-			rentReserve = BigInt(await conn.getMinimumBalanceForRentExemption(0));
-		} catch {
-			rentReserve = RENT_EXEMPT_FALLBACK_LAMPORTS;
-		}
+		const rentReserve = BigInt(await liveRentLamports(conn, SYSTEM_ACCOUNT_SPACE));
 		if (isMax) {
 			const spendable = balanceLamports - rentReserve - SOL_FEE_RESERVE_LAMPORTS;
 			if (spendable <= 0n) {
@@ -826,11 +821,7 @@ async function handleWithdraw(req, res, id) {
 		destAtaExists = !!destInfo;
 		let ataRent = 0n;
 		if (!destAtaExists) {
-			try {
-				ataRent = BigInt(await conn.getMinimumBalanceForRentExemption(165));
-			} catch {
-				ataRent = TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS;
-			}
+			ataRent = BigInt(await liveRentLamports(conn, associatedTokenAccountSpace(tokenProgramId, mintInfo.tlvData)));
 		}
 		if (balanceLamports < SOL_FEE_RESERVE_LAMPORTS + ataRent) {
 			return error(res, 400, 'insufficient_sol_for_fees', 'the agent needs a little SOL to pay the network fee' + (destAtaExists ? '' : ' and open the recipient token account'));

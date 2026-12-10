@@ -70,7 +70,8 @@ vi.mock('../api/_lib/agent-commerce/assets.js', async (importActual) => ({
 
 const { agentTransfer } = await import('../api/_lib/agent-commerce/transfer.js');
 const { SOL_FEE_HEADROOM_LAMPORTS } = await import('../api/_lib/agent-trade-guards.js');
-const { associatedTokenAccountSpace, USDC_MINT_BY_NETWORK } = await import('../api/_lib/custody/builders.js');
+const { USDC_MINT_BY_NETWORK } = await import('../api/_lib/custody/builders.js');
+const { associatedTokenAccountSpace } = await import('../api/_lib/solana/token-account-space.js');
 const { _resetRentCacheForTests } = await import('../api/_lib/solana/rent.js');
 
 const FEES = Number(SOL_FEE_HEADROOM_LAMPORTS);

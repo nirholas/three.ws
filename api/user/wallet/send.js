@@ -12,6 +12,8 @@ import { recoverSolanaAgentKeypair } from '../../_lib/agent-wallet.js';
 import { solanaConnection } from '../../_lib/agent-pumpfun.js';
 import { validateSolanaAddress, lamportsToUsd } from '../../_lib/agent-trade-guards.js';
 import { recordEvent } from '../../_lib/usage.js';
+import { liveRentLamports, SYSTEM_ACCOUNT_SPACE } from '../../_lib/solana/rent.js';
+import { associatedTokenAccountSpace } from '../../_lib/solana/token-account-space.js';
 import {
 	PublicKey, SystemProgram, TransactionMessage, VersionedTransaction,
 } from '@solana/web3.js';
@@ -23,8 +25,6 @@ import {
 
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const SOL_FEE_RESERVE_LAMPORTS = 15_000n;
-const RENT_EXEMPT_FALLBACK_LAMPORTS = 890_880n;
-const TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS = 2_039_280n;
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'POST,OPTIONS', credentials: true })) return;
@@ -95,9 +95,7 @@ export default wrap(async (req, res) => {
 	let destAta = null;
 
 	if (asset === 'SOL') {
-		let rentReserve;
-		try { rentReserve = BigInt(await conn.getMinimumBalanceForRentExemption(0)); }
-		catch { rentReserve = RENT_EXEMPT_FALLBACK_LAMPORTS; }
+		const rentReserve = BigInt(await liveRentLamports(conn, SYSTEM_ACCOUNT_SPACE));
 
 		if (isMax) {
 			const spendable = balanceLamports - rentReserve - SOL_FEE_RESERVE_LAMPORTS;
@@ -147,8 +145,7 @@ export default wrap(async (req, res) => {
 
 		let ataRent = 0n;
 		if (!destAtaExists) {
-			try { ataRent = BigInt(await conn.getMinimumBalanceForRentExemption(165)); }
-			catch { ataRent = TOKEN_ACCOUNT_RENT_FALLBACK_LAMPORTS; }
+			ataRent = BigInt(await liveRentLamports(conn, associatedTokenAccountSpace(tokenProgramId, mintInfo.tlvData)));
 			ixs.push(createAssociatedTokenAccountIdempotentInstruction(
 				fromPk, destAta, destPk, mintPk, tokenProgramId, ASSOCIATED_TOKEN_PROGRAM_ID,
 			));

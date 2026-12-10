@@ -15,6 +15,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Keypair, PublicKey } from '@solana/web3.js';
+import { MintLayout, ACCOUNT_SIZE, TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-for-custody-withdraw';
 
@@ -76,7 +77,7 @@ vi.mock('../src/solana/sns.js', () => ({ reverseLookupAddress: vi.fn(async () =>
 // ── Solana RPC (fake connection) ──────────────────────────────────────────────
 const connState = {
 	balance: 2_000_000_000, // 2 SOL
-	rentExempt: 890_880,
+	rentExempt: 329_600, // getMinimumBalanceForRentExemption(0) since SIMD-0437
 	blockhash: Keypair.generate().publicKey.toBase58(), // valid 32-byte base58
 	sendSig: 'LIVESIG1111111111111111111111111111111111111',
 	confirmErr: null,
@@ -139,6 +140,7 @@ vi.mock('../api/_lib/agent-trade-guards.js', () => ({
 }));
 
 const { handleWithdraw } = await import('../api/agents/solana-wallet.js');
+const { _resetRentCacheForTests } = await import('../api/_lib/solana/rent.js');
 
 // ── request/response helpers ──────────────────────────────────────────────────
 function mockReq(body) {
@@ -170,6 +172,11 @@ function queueAgentRow() {
 }
 
 beforeEach(() => {
+	_resetRentCacheForTests();
+	fakeConn.getAccountInfo.mockImplementation(async () => null);
+	fakeConn.getTokenAccountBalance.mockImplementation(async () => ({ value: { amount: '0', uiAmount: 0, decimals: 6 } }));
+	fakeConn.getMinimumBalanceForRentExemption.mockImplementation(async () => connState.rentExempt);
+	connState.balance = 2_000_000_000;
 	sqlState.queue = [];
 	sqlState.calls = [];
 	sqlState.listing = [];
@@ -329,5 +336,48 @@ describe('handleWithdraw — live SOL max sweep', () => {
 		await handleWithdraw(mockReq({ asset: 'SOL', amount: 0.5, destination: Keypair.generate().publicKey.toBase58() }), res, 'agent-1');
 		expect(res.statusCode).toBe(200);
 		expect(connState.sent).toBe(1);
+	});
+});
+
+// A Token-2022 token's recipient account is not the 165 bytes a classic SPL
+// account is: the ATA program adds ImmutableOwner (170 bytes) and whatever
+// account-side state the mint's extensions need (a transfer-fee mint makes it
+// 182). Pricing it at 165 let an agent short of the real rent through the SOL
+// check, and the withdrawal then died in simulation instead of with a plain
+// "needs more SOL".
+describe('handleWithdraw: SPL recipient account rent', () => {
+	const mintPk = Keypair.generate().publicKey;
+	function transferFeeMintAccount() {
+		const data = Buffer.alloc(ACCOUNT_SIZE + 1 + 4 + 108);
+		MintLayout.encode({
+			mintAuthorityOption: 0, mintAuthority: PublicKey.default, supply: 1_000_000_000_000n, decimals: 6,
+			isInitialized: true, freezeAuthorityOption: 0, freezeAuthority: PublicKey.default,
+		}, data);
+		data[ACCOUNT_SIZE] = 1; // AccountType.Mint
+		data.writeUInt16LE(1, ACCOUNT_SIZE + 1); // ExtensionType.TransferFeeConfig
+		data.writeUInt16LE(108, ACCOUNT_SIZE + 3);
+		return { owner: TOKEN_2022_PROGRAM_ID, data, lamports: 1_461_600, executable: false };
+	}
+
+	it('prices a missing Token-2022 recipient account at its real size', async () => {
+		fakeConn.getAccountInfo.mockImplementation(async (pk) => (pk.equals(mintPk) ? transferFeeMintAccount() : null));
+		fakeConn.getTokenAccountBalance.mockImplementation(async () => ({ value: { amount: '5000000', uiAmount: 5, decimals: 6 } }));
+		const asked = [];
+		fakeConn.getMinimumBalanceForRentExemption.mockImplementation(async (space) => {
+			asked.push(space);
+			return (space + 128) * 2_575;
+		});
+		// Enough for the fee and a 165-byte account (754,475), short of the
+		// 182-byte account this mint needs (798,250).
+		connState.balance = 15_000 + 754_475;
+		queueAgentRow();
+		sqlState.queue.push([]);
+		sqlState.queue.push([{ id: 79 }]);
+		const res = mockRes();
+		await handleWithdraw(mockReq({ asset: mintPk.toBase58(), amount: 1, destination: Keypair.generate().publicKey.toBase58() }), res, 'agent-1');
+		expect(asked).toContain(182);
+		expect(res.statusCode).toBe(400);
+		expect(parse(res).error).toBe('insufficient_sol_for_fees');
+		expect(connState.sent).toBe(0);
 	});
 });
