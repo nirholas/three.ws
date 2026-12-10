@@ -187,7 +187,7 @@ No account and no API key. The only secret is `SOLANA_SECRET_KEY`, and only to s
 
 ### What does it cost?
 
-The server is free and Apache-2.0 licensed. Each paid call costs whatever the endpoint charges, settled in USDC from your wallet (or in $THREE with `token: "three"` when the endpoint offers it). The 17 named three.ws tools are priced from $0.001 to $0.01 per call, and `inspect_endpoint` shows the price of any other endpoint before you pay.
+The server is free and Apache-2.0 licensed. Each paid call costs whatever the endpoint charges, settled in USDC from your wallet (or in $THREE with `token: "three"` when the endpoint offers it). The 17 named three.ws tools are priced from $0.001 to $0.01 per call, and `inspect_endpoint` shows the price of any other endpoint before you pay. <!-- mcp-count-ignore -->
 
 ### Can the agent spend more than I intended?
 
