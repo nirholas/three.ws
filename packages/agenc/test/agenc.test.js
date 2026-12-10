@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createAgenc, ThreeWsError, AgenCError } from '../src/index.js';
 
 // A scripted fetch double: each call shifts the next queued response and records
-// the request. No network, no real endpoints — we assert on request shaping and
+// the request. No network, no real endpoints; we assert on request shaping and
 // response parsing, which is all the SDK is responsible for.
 function stubFetch(responses) {
 	const calls = [];
