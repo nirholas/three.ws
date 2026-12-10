@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T21:48:42.489Z",
+	"generated_at": "2026-12-10T22:50:05.415Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5122,
+	"total": 5123,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -287,6 +287,17 @@
 			"link": "/docs/agenc",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends",
+			"summary": "The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.",
+			"link": "/openapi.json",
+			"tags": [
+				"fix",
+				"docs"
 			]
 		},
 		{
@@ -1544,17 +1555,6 @@
 			"summary": "Pressing Generate without an account used to show a greyed-out Try again as the only button, with the way forward buried as a link in the sentence. The panel now has one primary Sign in button that brings you straight back to /forge with your prompt and settings kept, and Try again returns for every other kind of error. On a phone, the Fresh from the Forge header no longer squeezes its title, its Fresh and Top this week toggle and its links into one cramped row: the controls wrap under the title with full-size tap targets.",
 			"link": "/forge",
 			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-07",
-			"type": "update",
-			"title": "Forge compare: both models on one camera, under one light, with the facts that explain the difference",
-			"summary": "Comparing two Forge models side by side is now a fair test. Both panes share the main viewer's lighting, and dragging, zooming or using the arrow keys on one moves the other on the same frame, with zoom matched to each model's own framing so a smaller model is never zoomed into. The old link let the trailing pane drag the leading one back and ignored zoom entirely. You can unlink the cameras, reset both views, and the dialog says plainly that each model is scaled to fill its pane. Each side lists engine, options, generation time, triangle and vertex counts, file size and real dimensions. Use this one opens the winner in the main viewer, and the other model stays in your gallery. The dialog now loads its own 3D viewer, so it no longer opens to two blank panes when no model had been shown yet. On a phone the models stack at a usable size, and the whole dialog works from the keyboard with focus kept inside it and returned when it closes. The floating corner widgets and walk companion step aside while it is open, so they no longer cover the second model's Use this one button.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
 				"fix"
 			]
 		}

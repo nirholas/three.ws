@@ -223,6 +223,14 @@
 			<description>agenc_get_task with a creator and task id, and agenc_get_agent with an agent id, worked out the account address under an older AgenC program while reading from the current one, so they answered not found for accounts that exist. Both now use the program they read from, matching the three.ws AgenC bridge. agenc_list_tasks also returns each task's address, as its description always promised, so the result can go straight into agenc_get_task.</description>
 		</item>
 		<item>
+			<title>The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends</title>
+			<link>https://three.ws/openapi.json</link>
+			<guid isPermaLink="false">2026-12-10:The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.</description>
+		</item>
+		<item>
 			<title>The sitemap stays translated after every rebuild</title>
 			<link>https://three.ws/sitemap</link>
 			<guid isPermaLink="false">2026-12-10:The sitemap stays translated after every rebuild</guid>

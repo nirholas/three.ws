@@ -129,13 +129,29 @@ export const FORGE_OUTPUT_EXAMPLE = Object.freeze({
 	price_usdc: '0.15',
 });
 
-// Response schema. `status` is the only guaranteed field: a queued job carries
-// job_id + poll_url; a job that finishes inside the submit window (the free NIM
-// lane, typical for draft) carries glb_url with status:"done" and a null job_id.
+// Response schema, branched on `status` the way the handler answers: a queued
+// job carries a non-empty job_id + poll_url to poll; a job that finishes inside
+// the submit window (the free NIM lane, typical for draft) carries glb_url with
+// status:"done" and null job_id/poll_url. A "done" with no GLB or a "queued"
+// with no handle is not something an agent can use, so the schema rejects both
+// (issue #580). /openapi.json serves this same object for the POST 200.
 export const FORGE_OUTPUT_SCHEMA = Object.freeze({
 	$schema: 'https://json-schema.org/draft/2020-12/schema',
 	type: 'object',
 	required: ['status'],
+	allOf: [
+		{
+			if: { properties: { status: { const: 'queued' } }, required: ['status'] },
+			then: {
+				required: ['job_id', 'poll_url'],
+				properties: { job_id: { type: 'string', minLength: 1 }, poll_url: { type: 'string', minLength: 1 } },
+			},
+		},
+		{
+			if: { properties: { status: { const: 'done' } }, required: ['status'] },
+			then: { required: ['glb_url'], properties: { glb_url: { type: 'string', minLength: 1 } } },
+		},
+	],
 	properties: {
 		job_id: {
 			type: ['string', 'null'],

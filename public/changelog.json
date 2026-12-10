@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T21:48:42.462Z",
+	"generated_at": "2026-12-10T22:50:05.379Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -284,6 +284,17 @@
 			"link": "/docs/agenc",
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends",
+			"summary": "The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.",
+			"link": "/openapi.json",
+			"tags": [
+				"fix",
+				"docs"
 			]
 		},
 		{

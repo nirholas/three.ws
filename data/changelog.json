@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The Forge API spec now describes only jobs an agent can actually run, and every answer Forge really sends",
+			"summary": "The paid Forge endpoint's entry in /openapi.json used to accept a request with no prompt and no images, which earns a price quote but cannot become a 3D job once paid. It also required a job id and poll link on every success, so it rejected the real answer Forge gives when a model finishes inline. The spec now asks for exactly one input (a prompt or reference images), and it describes both answers: a queued job you poll, or a finished model with its GLB link. It serves the same schema the payment challenge already advertises, so the two cannot drift apart again. Thanks to epistemedeus for the report.",
+			"tags": [
+				"fix",
+				"docs"
+			],
+			"link": "/openapi.json"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Agent code can run in an E2B microVM, and the sandbox fails over between E2B and the Cloud Run runner",
 			"summary": "three.ws joined E2B for Startups. The agent sandbox gains an e2b backend that runs each program in its own E2B Firecracker microVM, with the same isolation, limits and per-execution price as the Cloud Run runner, plus a VM boundary around it. The microVM can reach only the bridge back to the agent's own tools. If one cloud backend cannot start a program, the other runs it, and a program that has started is never retried, so nothing runs twice. Owners can pick e2b as their default backend at /settings/sandbox. The backend is built and tested; it serves production once the E2B key and templates are in place.",
 			"tags": [

@@ -18,6 +18,7 @@ import { PAID_SERVICES } from './_lib/service-catalog/services/index.js';
 import { ROUTE_AUTH_HINTS, authMethodsFor } from './_lib/x402/route-auth-hints.js';
 import { agentsV1Paths, AGENTS_V1_TAGS } from './_lib/agents-v1/openapi.js';
 import { panoPaths, PANO_TAGS, PANO_SCHEMAS } from './_lib/pano-openapi.js';
+import { FORGE_INPUT_SCHEMA, FORGE_OUTPUT_SCHEMA } from './_lib/forge-listing.js';
 
 // Single source of truth for the protocol list on every paid operation. Each
 // entry is one supported payment protocol; per-network payment lanes (Base /
@@ -864,55 +865,21 @@ function buildBaseOpenApiDoc(origin) {
 						security: PAYMENT_ONLY_SECURITY,
 						summary: 'Paid: text→3D / image→3D generation (returns a job token)',
 						description:
-							'Pay per quality tier in USDC ($0.05 draft / $0.15 standard / $0.50 high) to generate a 3D model. Submit a prompt for text→3D, or up to four public https reference views of one object for image→3D. Runs the FLUX→TRELLIS pipeline. The response returns a job token; poll it for FREE at GET /api/forge?job=<id> to retrieve the finished GLB URL. The 402 challenge quotes the exact price for the requested tier.',
+							'Pay per quality tier in USDC ($0.05 draft / $0.15 standard / $0.50 high) to generate a 3D model. Submit exactly one input: a prompt for text→3D, or up to six public https reference views of one object for image→3D. The response returns a job token to poll for FREE at GET /api/forge?job=<id> (status "queued"), or the finished GLB URL inline (status "done"). The 402 challenge quotes the exact price for the requested tier.',
+						// The body and the 200 schema are the shared listing objects the
+						// live 402 advertises (api/_lib/forge-listing.js), so this spec
+						// cannot drift from it. The body stays optional: an empty POST is
+						// the unsigned price probe that returns the 402 quote. A job needs
+						// exactly one input, which the schema's oneOf states (issue #580).
 						requestBody: {
 							required: false,
-							content: {
-								'application/json': {
-									schema: {
-										type: 'object',
-										properties: {
-											prompt: {
-												type: 'string',
-												minLength: 3,
-												maxLength: 1000,
-												description: 'Describe one subject for text→3D. Omit when supplying image_urls.',
-											},
-											image_urls: {
-												type: 'array',
-												items: { type: 'string', format: 'uri' },
-												minItems: 1,
-												maxItems: 6,
-												description: 'Up to six public https reference views of one object for image→3D.',
-											},
-											tier: { type: 'string', enum: ['draft', 'standard', 'high'], default: 'standard' },
-											aspect_ratio: { type: 'string', enum: ['1:1', '4:3', '3:4', '16:9', '9:16'], default: '1:1' },
-										},
-									},
-								},
-							},
+							content: { 'application/json': { schema: FORGE_INPUT_SCHEMA } },
 						},
 						responses: {
 							200: {
-								description: 'Generation job accepted; poll poll_url for the GLB',
-								content: {
-									'application/json': {
-										schema: {
-											type: 'object',
-											required: ['job_id', 'status', 'poll_url'],
-											properties: {
-												job_id: { type: 'string' },
-												status: { type: 'string' },
-												poll_url: { type: 'string', description: 'Free, provider-aware status endpoint.' },
-												mode: { type: 'string', enum: ['text_to_3d', 'image_to_3d'] },
-												tier: { type: 'string' },
-												backend: { type: 'string' },
-												eta_seconds: { type: 'integer' },
-												price_usdc: { type: 'string' },
-											},
-										},
-									},
-								},
+								description:
+									'status "queued": poll poll_url (free) for the GLB. status "done": the model finished inline and glb_url is ready.',
+								content: { 'application/json': { schema: FORGE_OUTPUT_SCHEMA } },
 							},
 							400: { description: 'Missing or invalid input' },
 							402: { description: 'Payment Required (x402)' },
