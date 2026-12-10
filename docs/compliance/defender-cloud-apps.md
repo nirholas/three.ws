@@ -36,11 +36,11 @@ Evidence base URL: `https://three.ws`. "Trust" means `/trust`; sections are anch
 | 17 | Valid / trusted certificate | Google-managed certificate | https://three.ws | Met |
 | 18 | HTTP Strict-Transport-Security | `max-age=63072000; includeSubDomains; preload` | `npm run audit:security-headers` | Met |
 | 19 | X-Content-Type-Options | `nosniff` | audit script | Met |
-| 20 | Clickjacking protection (X-Frame-Options / frame-ancestors) | On every page except those meant to be embedded (widget, viewer) | audit script | Met (dev now, production on next deploy) |
+| 20 | Clickjacking protection (X-Frame-Options / frame-ancestors) | On every page except those meant to be embedded (widget, viewer) | audit script | Met |
 | 21 | Content-Security-Policy | Set on pages, stricter on auth and account pages | audit script | Met |
 | 22 | Referrer-Policy | Set | audit script | Met |
 | 23 | Permissions-Policy | Set | audit script | Met |
-| 24 | X-XSS-Protection | `0` (legacy filter disabled, per current OWASP guidance) | audit script | Met (production on next deploy) |
+| 24 | X-XSS-Protection | `0` (legacy filter disabled, per current OWASP guidance) | audit script | Met |
 | 25 | Multi-factor authentication | Opt-in TOTP with recovery codes on every sign-in path; Entra sign-ins inherit Conditional Access | Trust#authentication | Met |
 | 26 | Passkeys / WebAuthn | Not supported | Trust#authentication | Not held |
 | 27 | SAML support | SAML 2.0 service provider built, enabled per deployment, not enabled on three.ws today | Trust#authentication | Met (per deployment) |
@@ -95,7 +95,7 @@ Evidence base URL: `https://three.ws`. "Trust" means `/trust`; sections are anch
 | 66 | Subprocessor transparency | Published | /trust/subprocessors | Met |
 | 67 | Privacy policy | Published | /legal/privacy | Met |
 | 68 | Content / acceptable-use policy | Published | /legal/content-policy | Met |
-| 69 | DMCA / takedown process | Content reporting flow | /legal/content-policy | Policy |
+| 69 | DMCA / takedown process | Section 5a of the Terms: notice elements, counter-notice, repeat-infringer policy; plus a content reporting flow | https://three.ws/legal/tos#dmca and /legal/content-policy | Policy |
 | 70 | Terms of service | Published | /legal/tos | Met |
 | 71 | AI data use | Statement of what is sent to which model provider | Trust#ai | Met |
 
@@ -104,7 +104,7 @@ Evidence base URL: `https://three.ws`. "Trust" means `/trust`; sections are anch
 - `/trust` no longer says there is no second factor; it describes the shipped two-step verification and lists it as in place (tested in `tests/trust-page.test.js`).
 - `/trust` now documents team roles and the audit trail with its export.
 - Settings, Security tab links to the action log.
-- Headers, security.txt and the regression check already existed: `npm run audit:security-headers` passes against the dev server on :3140. Against production it still fails `X-XSS-Protection is not 0` everywhere and `X-Frame-Options is missing` on non-embeddable pages; the fix is in `server/security-headers.mjs` and ships with the next production deploy.
+- Headers, security.txt and the regression check already existed: `npm run audit:security-headers` checks them. Production now answers `X-XSS-Protection: 0` and `X-Frame-Options: SAMEORIGIN` (spot-checked 2026-12-10); the header set is defined in `server/security-headers.mjs`. Verified clean on 2026-12-10 with `npm run audit:security-headers -- --base https://three.ws`; re-run it before each score-update request.
 
 ## Remaining gaps (owner decisions)
 

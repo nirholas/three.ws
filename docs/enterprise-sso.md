@@ -5,9 +5,9 @@ Sign in with Microsoft works for everyone: work, school and personal Microsoft a
 - Sign-in: [/login](https://three.ws/login) (Continue with Microsoft). Link or unlink an existing account in [Settings > Sign-in methods](https://three.ws/dashboard/settings#sign-in-methods).
 - Organisation settings: open a team you own at [/teams](https://three.ws/teams), then Settings > Your organisation.
 - SCIM base URL: `https://three.ws/scim/v2`
-- Code: `api/_lib/entra-oidc.js` (OpenID Connect), `api/auth/microsoft/[action].js` (sign-in round trip), `api/_lib/identities.js` (account linking rules), `api/_lib/team-enterprise.js` (tenant claims, people, tokens, events), `api/_lib/scim.js` and `api/scim/v2.js` (SCIM)
-- Tables: `team_tenant_claims`, `team_people`, `team_scim_tokens`, `team_scim_groups`, `team_scim_group_members`, `team_enterprise_events` (migration `20261111160232_enterprise_sso_scim.sql`)
-- Tests: `tests/entra-oidc.test.js`, `tests/entra-gallery-oidc.test.js`, `tests/identity-login-rules.test.js`, `tests/scim.test.js`, `tests/scim-entra-conformance.test.js`, `tests/teams-ui-handlers.test.js`
+- Code: `api/_lib/entra-oidc.js` (OpenID Connect), `api/auth/microsoft/[action].js` (sign-in round trip), `api/_lib/identities.js` (account linking rules), `api/_lib/team-enterprise.js` (tenant claims, people, tokens, events), `api/_lib/scim.js` and `api/scim/v2.js` (SCIM), `api/scim/token.js` (OAuth client credentials token endpoint, `/scim/oauth/token`)
+- Tables: `team_tenant_claims`, `team_people`, `team_scim_tokens`, `team_scim_clients`, `team_scim_access_tokens`, `team_scim_groups`, `team_scim_group_members`, `team_enterprise_events` (migrations `20261111160232_enterprise_sso_scim.sql` and `20261116160500_scim_oauth_clients.sql`)
+- Tests: `tests/entra-oidc.test.js`, `tests/entra-gallery-oidc.test.js`, `tests/identity-login-rules.test.js`, `tests/scim.test.js`, `tests/scim-oauth-client-credentials.test.js`, `tests/scim-entra-conformance.test.js`, `tests/teams-ui-handlers.test.js`
 - Step-by-step for a customer's Entra administrator, in the Microsoft gallery tutorial layout: [Microsoft Entra SSO and provisioning tutorial](entra-gallery-tutorial.md)
 
 ## Sign in with Microsoft
@@ -22,6 +22,7 @@ The button uses one multitenant Entra app on the `common` authority, so any orga
   - If Microsoft vouches for the email (the `xms_edov` claim, or a verified primary email on a personal account) and it matches a verified three.ws account, the person sees a confirm page and must prove they own that account before the identity is linked.
   - An email Microsoft does not vouch for never reaches an existing account. A new account is created with a private placeholder address instead of the unproven one, and the person can add a real address later.
   - With no match, a new account is created.
+- **Two-step verification.** When Entra reports that it ran its own multi-factor step (`amr` contains `mfa`, read from the ID token or the Microsoft Graph access token from the same exchange), the session is marked verified and an account with three.ws two-step verification is not asked for a second code.
 - **Unlinking** in Settings requires proof from the last five minutes (your password, or a fresh Microsoft sign-in), and is refused when Microsoft is the account's only way in.
 
 ### Launch from My Apps
@@ -51,17 +52,21 @@ Choose what happens when someone from the tenant signs in with Microsoft:
 
 Members from the tenant get read access to the team, including a private team. People you removed, or that SCIM deactivated or deleted, are never re-admitted by sign-in or automatic join. Personal Microsoft accounts are never matched to a tenant.
 
-Unclaiming stops new joins and revokes the SCIM token. People already on the team keep their access until you remove them in the People list.
+Unclaiming stops new joins and revokes the SCIM token and every OAuth client. People already on the team keep their access until you remove them in the People list.
 
 ## SCIM setup
 
-Provisioning lets Microsoft Entra ID add people to the team, keep their names and emails current, and remove their access when they leave or are unassigned. Claim the tenant first: the token only exists for a claimed tenant.
+Provisioning lets Microsoft Entra ID add people to the team, keep their names and emails current, and remove their access when they leave or are unassigned. Claim the tenant first: credentials only exist for a claimed tenant. There are two ways to authenticate Entra. The three.ws app in the Entra gallery uses **OAuth 2.0 client credentials** (the Microsoft gallery requirement, described below). A non-gallery enterprise application uses the long-lived **secret token** in the steps that follow.
 
 ### 1. Generate the token on three.ws
 
 1. Open the team, go to **Settings > Your organisation > SCIM provisioning**.
 2. Copy the **Tenant URL** (`https://three.ws/scim/v2`).
 3. Select **Generate token** and copy it. It starts with `tws_scim_` and is shown once; three.ws keeps only a hash. If you lose it, select **Rotate token**: the old token stops working at that moment.
+
+#### OAuth client credentials (gallery app)
+
+Under **Settings > Your organisation > SCIM provisioning**, choose a lifetime of 1, 2 or 3 years and select **Create client**. Copy the client ID and the client secret; the secret is shown once and three.ws keeps only a hash. A team holds at most five active clients, so you can create the next one, add it in Entra and then revoke the old one without downtime. In the enterprise app's **Provisioning** page choose **OAuth2 Client Credentials Grant** and paste the Tenant URL, the token endpoint (`https://three.ws/scim/oauth/token`), the client ID and the secret. Entra posts `grant_type=client_credentials` (credentials in the form body or as HTTP Basic) and receives a bearer access token that lives for one hour and is accepted on every `/scim/v2` call. An expired, revoked or unclaimed client gets `401 invalid_client`.
 
 ### 2. Create the enterprise application in Microsoft Entra
 
@@ -126,7 +131,7 @@ All endpoints are under `https://three.ws/scim/v2` and answer `application/scim+
 | `/Groups` | GET (list, filter, paging), POST |
 | `/Groups/{id}` | GET, PUT, PATCH, DELETE |
 
-- **Authentication.** `Authorization: Bearer tws_scim_...`. Each token reaches only its own team. Discovery endpoints do not need a token.
+- **Authentication.** `Authorization: Bearer tws_scim_...` (the secret token) or `Authorization: Bearer <access token>` from `POST /scim/oauth/token`. Each credential reaches only its own team. Discovery endpoints do not need a token.
 - **Filters.** `eq` comparisons joined with `and`. Users: `userName`, `externalId`, `id`, `displayName`, `emails`, `emails.value`, `emails[type eq "work"].value`, `active`. Groups: `displayName`, `externalId`, `id`, `members`. Any other filter is a `400 invalidFilter`, never silently ignored.
 - **Paging.** `startIndex` (1-based) and `count`, up to 200 per page.
 - **PATCH.** The shapes Entra sends: capitalised op names, `"False"` and `"True"` as strings, no-path replace with dotted keys (`name.givenName`), value-filtered paths (`emails[type eq "work"].value`, `members[value eq "<id>"]`), and member removal by filter or by value list. Up to 100 operations per request.
@@ -136,7 +141,7 @@ All endpoints are under `https://three.ws/scim/v2` and answer `application/scim+
 
 ## Admin activity and export
 
-Every change an owner makes to a team is recorded: creating, renaming, changing visibility, status or policy, archiving, repairing, adding, narrowing and removing specialists, and everything on the organisation settings (tenant claim and unclaim, join mode, SCIM token generation, rotation and revocation, deactivating or restoring a person). Entra SCIM calls and member sign-ins land in the same history. Records carry the actor, the action, a small detail payload (never a secret) and a timestamp.
+Every change an owner makes to a team is recorded: creating, renaming, changing visibility, status or policy, archiving, repairing, adding, narrowing and removing specialists, and everything on the organisation settings (tenant claim and unclaim, join mode, SCIM token generation, rotation and revocation, OAuth client creation and revocation, deactivating or restoring a person). Entra SCIM calls and member sign-ins land in the same history. Records carry the actor, the action, a small detail payload (never a secret) and a timestamp.
 
 Owners see the full history under **Admin activity** in the team settings, with Load more, **Download CSV** and **Download JSON**. The same data is available over the API, owner only:
 
@@ -149,7 +154,7 @@ Event types the owner can trigger: `team_created`, `team_updated`, `team_archive
 
 | Symptom | Cause and fix |
 | --- | --- |
-| Test Connection fails with 401 | The token was rotated, revoked or mistyped, or the tenant was unclaimed. Generate a new token and paste it again. |
+| Test Connection fails with 401 | The token was rotated, revoked or mistyped, or the tenant was unclaimed. Generate a new token and paste it again. With OAuth client credentials, the client may be expired or revoked: create a new client and paste its ID and secret. |
 | Test Connection fails with 404 | The Tenant URL is wrong. Use `https://three.ws/scim/v2` exactly, with no trailing path. |
 | A provisioned person does not appear as a member | They have not signed in with Microsoft yet. They join on first sign-in, matched by their `userPrincipalName` or email. |
 | "That Microsoft account is not a directory administrator" when claiming | Sign in with one of the four admin roles listed above. |

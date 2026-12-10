@@ -1055,6 +1055,12 @@
 			"by": "agent",
 			"note": "Leaderboard commit only excludes self-follows from follower counts; settled_min usage and follower-count grounding are unchanged."
 		},
+		"docs/closed-products.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/coin-control.md": {
 			"commit": "cbf104bcd",
 			"kind": "verified",
@@ -1130,6 +1136,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Retry-button CSP fix does not change behavior described; empty competitions.json, fields, API and migration path verified."
+		},
+		"docs/compliance/defender-cloud-apps.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/compose.md": {
 			"commit": "4cf6b20f3",
@@ -1330,10 +1342,10 @@
 			"note": "Only an i18n commit touched the page; src/docs-world files, avatar param, camera key, reduced-motion handling, test rule and route exist."
 		},
 		"docs/domains.md": {
-			"commit": "0a10f48c2",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/draft-agent-mint.md": {
 			"commit": "4cf6b20f3",
@@ -1391,6 +1403,12 @@
 		},
 		"docs/engine-store-publishing.md": {
 			"commit": "02616ba92",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/enterprise-sso.md": {
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -2027,10 +2045,10 @@
 			"note": "Added the socket-drop resend behavior for boutique and paid-spin settles; sell prices, wheel cooldown, cost, level gate, split and slot constants all match source."
 		},
 		"docs/inference-billing.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Deposit wallet fallback is X402_PAY_TO_SOLANA then the treasury wallet, not treasury directly; other claims (bonus bps, USDC rate, free tier, paid_fallback surfaces) match source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/inference-node-operator.md": {
 			"commit": "4cf6b20f3",
@@ -2224,6 +2242,12 @@
 			"by": "agent",
 			"note": "Added the temporal fact fields validFrom, sourceRef and supersedes for remote mode and a link to the as_of recall doc."
 		},
+		"docs/microsoft-admin-deployment.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/microsoft-marketplace-offer-plan.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -2231,10 +2255,10 @@
 			"note": "Paths, npm package scripts, routes in vercel.json, plan ids, dimensions, env vars, manifest share target and the Microsoft sign-in button all match current source."
 		},
 		"docs/microsoft-marketplace-saas.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Cron 7 * * * *, 23 hour lookback, batch size 25, error codes, statuses and tables all match the code."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/minecraft-export.md": {
 			"commit": "02616ba92",
@@ -2912,6 +2936,12 @@
 			"kind": "snapshot",
 			"by": "agent",
 			"note": "Dated audit of IBM Partner Plus entitlements (verified 2026-09-09 plus October 2026 newsletter triage with dated event actions)."
+		},
+		"docs/partners/microsoft/sources.md": {
+			"commit": "cbf104bcd",
+			"kind": "snapshot",
+			"by": "agent",
+			"note": "dated record, kept as written"
 		},
 		"docs/partners/openai-ibm-nvidia-growth-plan.md": {
 			"commit": "4cf6b20f3",
@@ -3848,6 +3878,18 @@
 			"by": "agent",
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
+		"docs/teams-live-share.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
+		"docs/teams.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/terminal.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3973,6 +4015,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Network order is now Solana first after the x402 fix, and Bearer or SIWX callers skip payment; corrected both."
+		},
+		"docs/trust.md": {
+			"commit": "cbf104bcd",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/tty-avatar.md": {
 			"commit": "4cf6b20f3",
@@ -4383,10 +4431,10 @@
 			"note": "full sweep: read against the drifted commits and corrected where wrong"
 		},
 		"docs/viability.md": {
-			"commit": "4cf6b20f3",
+			"commit": "cbf104bcd",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Pulse drift only swapped the avatar thumbnail URL helper; 45s cache, max-age=20, LIMIT 6 lists, fee clamp 1000 bps and 60s/15s refresh all still match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/video-to-motion.md": {
 			"commit": "4cf6b20f3",

@@ -60,7 +60,7 @@ while the first read is in flight, `live read failed` when nothing has landed,
 
 Only already-public activity is eligible. Every query joins to
 `agent_identities` and requires the agent to be non-deleted, `is_public = true`,
-and not opted out via `meta.pulse_opt_out`. Private custody categories
+and not opted out via `meta.pulse_opt_out`. Platform-operated agents (`meta.circulation`, `meta.ring_persona`) and purchases made by machine accounts (`users.service_account`) are left out of every figure on the page, because platform activity is not demand (closed product `synthetic_activity`, see [closed-products.md](./closed-products.md)). Private custody categories
 (withdrawals, vanity swaps, limit changes, key recovery) are excluded at the
 query level and never reach this page.
 

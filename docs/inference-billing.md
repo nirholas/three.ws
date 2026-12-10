@@ -281,13 +281,15 @@ surfaces that can honor it: `/api/brain/chat`, `POST /api/agents/:id/copilot`
 and `POST /api/v1/agents/:id/messages`. The v1 lane wraps the same body under
 `error.details`.
 
+Paid calls bill at one flat published rate whichever lane answered: $0.50 per million input tokens and $3.00 per million output tokens (`INFERENCE_USD_PER_MTOK` in [api/_lib/pricing/catalog.js](../api/_lib/pricing/catalog.js)), never less than $0.0001 a call. The output rate sits above the cost of the paid Vertex lane the chain falls back to, and a test fails the suite if a lane change would put it under cost.
+
 ### Bring your own key
 
 Store a provider key with `PATCH /api/user/provider-keys` (`{ "anthropic":
 "sk-ant-..." }`, `null` to remove) or from the account page. Calls that route
 to that provider are billed by the provider and never metered against the
 free tier or your credits. The `GET` returns only which providers are set,
-never a value; keys are encrypted at rest.
+never a value; keys are encrypted at rest. A value that cannot be a real key for its provider (whitespace, non-printable characters, the wrong vendor prefix, an out-of-range length) is refused with `400 validation_error` before it is stored, and the message never repeats it.
 
 ## Configuration
 

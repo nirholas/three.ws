@@ -52,7 +52,7 @@ A dimension must be declared on the plan in Partner Center before Microsoft acce
    - links the subscription, activates it with Microsoft, and recomputes the account's plan
 5. The page reloads into its activated state. Every failure lands on `/microsoft/activate?error=<code>`, which says what went wrong and how to recover. The codes are listed in `ERRORS` in `src/microsoft-activate.js`, for example `tenant_mismatch`, `already_linked`, `admin_consent_required` and `activation_failed`.
 
-Microsoft sign-in on `/login` uses the same Entra app. It only signs in an identity that a purchase already linked, so it never creates stray accounts.
+Microsoft sign-in on `/login` uses the same Entra app (`MS_ENTRA_SSO_*`), through `/api/auth/microsoft/start`. It is separate from the purchase link: it signs in any work, school or personal Microsoft account, linking it to an existing account only under the rules in [enterprise-sso.md](./enterprise-sso.md).
 
 ## Entitlement
 
@@ -97,7 +97,7 @@ Each subscription card has:
 
 - the three.ws plan the Partner Center plan grants, and the Microsoft status in plain language: `PendingFulfillmentStart` is *Waiting for activation*, `Subscribed` is *Active*, `Suspended` is *Suspended*, `Unsubscribed` is *Cancelled*, each with a sentence on what it means for the account;
 - the renewal date (the term end when recurring billing is on), or the end date when it is off;
-- this billing period's metered usage per dimension against the amount the plan includes. The period is the monthly window anchored on the term start, so it lines up with Microsoft's invoice. Each meter counts rows Microsoft accepted, rows still being reported, and rows it rejected or let expire (not billed);
+- this billing period's metered usage per dimension against the amount the plan includes. The period is the monthly window anchored on the term start, so it lines up with Microsoft's invoice. When Microsoft reports a term that ends where it starts (its emulator does), the window is anchored on the activation instead, so usage since activation is not dropped. Each meter counts rows Microsoft accepted, rows still being reported, and rows it rejected or let expire (not billed);
 - for per-user plans, the seat roster (see below);
 - **Manage in Microsoft** links to the [Microsoft 365 admin center](https://admin.microsoft.com/Adminportal/Home?#/subscriptions) and the [Azure portal](https://portal.azure.com/#home). Microsoft's [SaaS lifecycle guide](https://learn.microsoft.com/en-us/marketplace/saas-subscription-lifecycle-management) documents both: in the Azure portal, search **SaaS** and open the subscription to change the plan or seat count, edit recurring billing, or cancel; invoices are in the admin center under **Bills & payments**;
 - what suspension and cancellation do. three.ws never changes or cancels a purchase itself: plan, seat count, payment and cancellation stay with Microsoft.
@@ -146,7 +146,7 @@ Microsoft's subscription object carries `isFreeTrial: true` while the trial runs
 | Column | Meaning |
 |---|---|
 | `is_free_trial` | Microsoft's current `isFreeTrial` |
-| `trial_started_at` | First time the activated subscription was seen in trial (the term start). A purchase still waiting for activation has not started its trial |
+| `trial_started_at` | First time the activated subscription was seen in trial (the term start, or the moment it was first seen when Microsoft reports a start in the future). A purchase still waiting for activation has not started its trial |
 | `trial_ends_at` | Last day of the trial (`term.endDate`). Kept after the trial so reporting can show it |
 | `trial_converted_at` | Set once when `isFreeTrial` flips to false on a `Subscribed` row: the trial ended, or the buyer upgraded early |
 | `trial_cancelled_at` | Set once when the subscription goes `Unsubscribed` during the trial. A cancelled trial never converts |

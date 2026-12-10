@@ -21,7 +21,7 @@ Agents can search, price, check and register real web domains, and serve their p
 
 ### The daily quota
 
-Search, availability and register count against the 300/day quota, which resets about 07:00 UTC. The platform treats it as a first-class limit: pricing is served from the snapshot and costs no calls, search is cached 1 hour and check 5 minutes, public lookups are limited to 40 per hour per caller, and a 429 from Google trips a flag so callers get a clear `domains_quota_exhausted` answer with `resetsInSeconds` instead of repeated failures. `GET /api/domains/quota` reports the state. A raise to 3000/day was requested (quota preference `domains-sensitive-per-day`).
+Search, availability and register count against the 300/day quota, which resets about 07:00 UTC. The platform treats it as a first-class limit: pricing is served from the snapshot and costs no calls, search is cached 1 hour and check 5 minutes, public lookups are limited to 40 per hour per caller, and a 429 from Google trips a flag so callers get a clear `domains_quota_exhausted` answer with `resetsInSeconds` instead of repeated failures. `GET /api/domains/quota` reports the state. Google meters the quota per project, so the counter and the exhausted flag are keyed by the registrar project: moving the registrar starts the new project with its own quota. A raise to 3000/day was requested (quota preference `domains-sensitive-per-day`).
 
 ## MCP tools
 
@@ -85,4 +85,4 @@ Once live, `https://<domain>/` serves the agent's public page (`/agents/<id>`), 
 
 ## Operations
 
-The API's Cloud Run identity impersonates the dedicated service account `three-ws-domains@aerial-vehicle-466722-p5.iam.gserviceaccount.com`, which alone can register domains and edit DNS and certificates. See [docs/ops/gcp-production.md](ops/gcp-production.md#web-domains). Tests: [tests/domains-service.test.js](../tests/domains-service.test.js).
+The API's Cloud Run identity impersonates the dedicated service account `three-ws-domains@aerial-vehicle-466722-p5.iam.gserviceaccount.com`, which alone can register domains and edit DNS and certificates. Registrations, zones, certificates and that account live in the project that registered them, which defaults to the API's own project (`GOOGLE_CLOUD_PROJECT`, falling back to `aerial-vehicle-466722-p5`). Set `DOMAINS_GCP_PROJECT` when the API runs in a different project than the registrar, and `DOMAINS_SERVICE_ACCOUNT` to override the account name. See [docs/ops/gcp-production.md](ops/gcp-production.md#web-domains). Tests: [tests/domains-service.test.js](../tests/domains-service.test.js).

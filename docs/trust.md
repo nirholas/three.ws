@@ -23,7 +23,9 @@ Linked from the site footer and legal drawer, the Microsoft Marketplace activati
 
 `data/subprocessors.json` is the single source. Each entry has `name`, `group` (one of `groups[].id`), `purpose`, `data[]`, `region`, `evidence[]` (repo files that call the provider) and `terms` (the provider's DPA or data page). The list was built from the environment variable names on the `three-ws-api` Cloud Run service (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed.
 
-Re-review whenever a provider key is added to or removed from the service, then bump `lastReviewed`:
+Providers that need no key (the keyless text and image fallbacks) have no variable to find, so they are read from the provider chains in [api/_lib/llm.js](../api/_lib/llm.js) and [api/_lib/ai-image-lanes.js](../api/_lib/ai-image-lanes.js) and listed when a production request path reaches them. Analytics providers sit in their own `analytics` group because they load only after a visitor accepts the cookie banner.
+
+Re-review whenever a provider key is added to or removed from the service, or a provider is added to or dropped from one of those chains, then bump `lastReviewed`:
 
 ```bash
 gcloud run services describe three-ws-api --region us-central1 \

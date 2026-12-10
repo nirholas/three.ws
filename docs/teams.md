@@ -88,6 +88,17 @@ A team is private by default. Making it public opens the team page and its
 board to anyone with the link, read-only. The spend policy, wallet balances and
 trade limits stay visible to the owner only.
 
+## Your organisation
+
+The owner's team settings also hold an **organisation** section, so a company can run a team without handing out invitations one by one:
+
+- **Claim a Microsoft Entra tenant.** A work or school tenant can belong to one team. People who sign in with Microsoft from it find the team on `/teams/<id>?join=1`, as an offer to accept or decline, or are joined automatically when the owner sets the join mode to `auto`.
+- **SCIM provisioning.** A per-team token or an OAuth client (for the Entra gallery app) lets Entra create, update and deactivate people. A deactivated or SCIM-deleted person loses the team and their sessions are revoked.
+- **Require two-step verification.** People the team admitted through a tenant join or SCIM open it only from a browser session that passed an authenticator code or Entra MFA. The owner needs two-step on first (`owner_needs_mfa`), and only a browser session, never a bearer token, can change the setting (`session_required`).
+- **Activity log.** Every claim, token, client and membership change is recorded and can be downloaded as CSV or JSON from `GET /api/teams/:id/events`.
+
+Setup, endpoints and troubleshooting are in [Enterprise SSO and SCIM](./enterprise-sso.md).
+
 ## API
 
 All endpoints accept the session cookie (with an `x-csrf-token` header on
@@ -121,7 +132,8 @@ curl -N -b cookies.txt https://three.ws/api/teams/$TEAM/findings/stream
   1 minute to 24 hours.
 - Writes are limited to 20 an hour and specialist runs to 60 every 10 minutes
   per account.
-- A live trade needs the signed real-funds agreement, `confirm: true`, and for a
+- A live trade needs the signed real-funds agreement (which also screens the wallet
+  against sanctions lists and answers 451 on a match), `confirm: true`, and for a
   bearer token the `wallet:write` scope.
 - A bearer token also needs `wallet:write` to change the spend caps
   (`per_trade_sol`, `daily_budget_sol`) with `PATCH /api/teams/:id`, because the
@@ -133,6 +145,8 @@ Runtime [api/_lib/teams/](../api/_lib/teams/) (roles and ceilings, the board,
 research, the runners), endpoints [api/teams/](../api/teams/), migration
 `api/_lib/migrations/20261010120000_teams.sql`, page
 [pages/teams.html](../pages/teams.html) with [src/teams.js](../src/teams.js),
-tests [tests/teams-runtime.test.js](../tests/teams-runtime.test.js). Related:
+tests [tests/teams-runtime.test.js](../tests/teams-runtime.test.js). Organisation endpoints live in `api/teams/[id].js` over
+[api/_lib/team-enterprise.js](../api/_lib/team-enterprise.js). Related:
+[Enterprise SSO and SCIM](./enterprise-sso.md),
 [Trading swarms](./swarms.md) pool capital across agents; a team keeps every
 agent in one owner's account.

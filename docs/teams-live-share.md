@@ -30,6 +30,8 @@ composer or drawer. Every control has hover, active and focus-visible states.
 | Side panel | `sidePanel`, or `?view=panel` | Pick a model and press **Share to stage**, which calls `meeting.shareAppContentToStage` with the stage URL for that model. |
 | Config | `settings`, or `?view=config` | The configurable tab's save page; it registers the stage as the tab's content URL. |
 
+Theme: inside a live meeting (the stage and the side panel) the page is always dark, as the Teams Store meeting rule requires. The config page follows the Teams theme (light, dark or high contrast) instead of the saved site theme. The logic is in [`theme.js`](../src/microsoft-teams-stage/theme.js).
+
 ### Outside Teams
 
 Opened in an ordinary browser tab, the stage runs in single-user mode: the same
