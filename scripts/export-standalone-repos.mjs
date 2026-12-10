@@ -15,6 +15,13 @@
 // data/standalone-repos.json. --publish reads the token from GITHUB_TOKEN or the
 // file named by GITHUB_TOKEN_FILE; the token is passed per command and never
 // written to a remote URL or git config.
+//
+// Repo names come from data/standalone-mirrors.json, like every other exporter.
+// A target is published only when the manifest assigns its path to this
+// exporter (exporter "standalone-repos"): a path mirrored by another exporter is
+// that exporter's repo, and a path with no entry gets one before a repo exists.
+// Choosing names here once created a second public repo for about thirty
+// packages; tests/export-standalone-repos.test.js keeps that from returning.
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,16 +38,20 @@ const flag = (name) => argv.includes(name);
 const value = (name) => (argv.indexOf(name) === -1 ? null : argv[argv.indexOf(name) + 1]);
 const OUT = resolve(value('--out') || join(REPO, 'dist', 'standalone-repos'));
 const config = JSON.parse(readFileSync(join(REPO, 'data', 'standalone-repos.json'), 'utf8'));
+const mirrorManifest = JSON.parse(readFileSync(join(REPO, 'data', 'standalone-mirrors.json'), 'utf8'));
 const API = 'https://api.github.com';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const topicOk = (t) => /^[a-z0-9][a-z0-9-]{0,49}$/.test(t);
 
-function meta(target) {
+export function meta(target) {
 	const pkg = JSON.parse(readFileSync(join(REPO, target.source, 'package.json'), 'utf8'));
 	const slug = `${config.owner}/${target.repo}`;
 	return {
 		pkg,
+		// GitHub, crawlers and every generated file get the description without
+		// em-dashes or en-dashes (house style); package.json itself is left alone.
+		description: plainDashes(String(pkg.description || '')),
 		slug,
 		repoUrl: `https://github.com/${slug}`,
 		pagesUrl: `https://${config.owner}.github.io/${target.repo}/`,
@@ -68,7 +79,7 @@ function badges(m, target) {
 	const npm = encodeURIComponent(m.pkg.name);
 	return [
 		`[![npm](https://img.shields.io/npm/v/${npm}?color=cb3837&logo=npm)](https://www.npmjs.com/package/${m.pkg.name})`,
-		`[![license](https://img.shields.io/badge/license-${encodeURIComponent(m.pkg.license || 'Apache-2.0').replace(/-/g, '--')}-blue)](LICENSE)`,
+		...(m.pkg.license ? [`[![license](https://img.shields.io/badge/license-${encodeURIComponent(m.pkg.license).replace(/-/g, '--')}-blue)](LICENSE)`] : []),
 		`[![node](https://img.shields.io/node/v/${npm}?color=339933&logo=node.js)](package.json)`,
 		`[![zero deps](https://img.shields.io/badge/runtime%20deps-${Object.keys(m.pkg.dependencies || {}).length}-brightgreen)](package.json)`,
 		`[![docs](https://img.shields.io/badge/docs-site-7c3aed)](${m.pagesUrl})`,
@@ -89,14 +100,14 @@ function readme(m, target) {
 	return md.trimEnd() + '\n' + footer;
 }
 
-function agentsMd(m, target) {
+export function agentsMd(m, target) {
 	return `# AGENTS.md
 
 Instructions for AI coding agents working in or with \`${m.pkg.name}\`.
 
 ## What this is
 
-${m.pkg.description}
+${m.description}
 
 ## Use it
 
@@ -108,7 +119,7 @@ Full API reference: [README.md](README.md). Machine-readable summary: [llms.txt]
 
 ## Work on it
 
-- Node 20 or newer, ESM only.
+- ${m.pkg.engines?.node ? `Node ${m.pkg.engines.node}, ESM only` : 'ESM only'}.
 - Run the tests with \`npm test\` before proposing a change.
 - Keep runtime dependencies at their current count. Prefer a well-maintained library over new hand-rolled code, and say why in the pull request.
 - No mocks, placeholders or TODO comments in committed code.
@@ -120,16 +131,15 @@ This repository is exported from ${config.monorepo}/tree/main/${target.source}. 
 `;
 }
 
-function llmsTxt(m, target) {
+export function llmsTxt(m, target) {
 	return `# ${m.pkg.name}
 
-> ${m.pkg.description}
+> ${m.description}
 
 - Repository: ${m.repoUrl}
 - Documentation: ${m.pagesUrl}
 - npm: https://www.npmjs.com/package/${m.pkg.name}
-- License: ${m.pkg.license || 'Apache-2.0'}
-- Part of three.ws: ${config.site}
+${m.pkg.license ? `- License: ${m.pkg.license}\n` : ''}- Part of three.ws: ${config.site}
 
 ## Docs
 
@@ -208,22 +218,21 @@ const PR = `## What changed and why
 - [ ] README updated if the public API changed
 `;
 
-const citation = (m) => `cff-version: 1.2.0
+export const citation = (m) => `cff-version: 1.2.0
 message: If you use this software, please cite it as below.
 title: "${m.pkg.name}"
-abstract: "${String(m.pkg.description).replace(/"/g, "'")}"
+abstract: "${m.description.replace(/"/g, "'")}"
 type: software
 authors:
   - name: three.ws contributors
 repository-code: "${m.repoUrl}"
 url: "${m.pagesUrl}"
-license: ${m.pkg.license || 'Apache-2.0'}
-version: ${m.pkg.version}
+${m.pkg.license ? `license: ${m.pkg.license}\n` : ''}version: ${m.pkg.version}
 `;
 
 async function ogImage(m, target, dest) {
 	const title = esc(m.pkg.name);
-	const words = String(m.pkg.description).split(' ');
+	const words = m.description.split(' ');
 	const lines = [];
 	for (const w of words) {
 		const last = lines[lines.length - 1];
@@ -231,21 +240,21 @@ async function ogImage(m, target, dest) {
 		else lines.push(w);
 	}
 	const body = lines.slice(0, 3).map((l, i) => `<text x="80" y="${330 + i * 54}" font-size="38" fill="#cbd5e1" font-family="Helvetica, Arial, sans-serif">${esc(l)}</text>`).join('');
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs><rect width="1280" height="640" fill="url(#g)"/><rect x="80" y="90" width="64" height="8" rx="4" fill="#8b5cf6"/><text x="80" y="220" font-size="72" font-weight="700" fill="#fff" font-family="Helvetica, Arial, sans-serif">${title}</text>${body}<text x="80" y="570" font-size="30" fill="#a78bfa" font-family="Helvetica, Arial, sans-serif">open source  |  Apache-2.0  |  three.ws</text></svg>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient></defs><rect width="1280" height="640" fill="url(#g)"/><rect x="80" y="90" width="64" height="8" rx="4" fill="#8b5cf6"/><text x="80" y="220" font-size="72" font-weight="700" fill="#fff" font-family="Helvetica, Arial, sans-serif">${title}</text>${body}<text x="80" y="570" font-size="30" fill="#a78bfa" font-family="Helvetica, Arial, sans-serif">${esc([m.pkg.license, 'three.ws'].filter(Boolean).join('  |  '))}</text></svg>`;
 	await sharp(Buffer.from(svg)).png().toFile(dest);
 }
 
 function siteHtml(m, target, bodyHtml) {
-	const title = `${m.pkg.name}: ${String(m.pkg.description).split('.')[0]}`.slice(0, 110);
+	const title = `${m.pkg.name}: ${m.description.split('.')[0]}`.slice(0, 110);
 	const ld = {
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareSourceCode',
 		name: m.pkg.name,
-		description: m.pkg.description,
+		description: m.description,
 		codeRepository: m.repoUrl,
 		url: m.pagesUrl,
 		programmingLanguage: 'JavaScript',
-		license: `https://spdx.org/licenses/${m.pkg.license || 'Apache-2.0'}`,
+		...(m.pkg.license && !/^(UNLICENSED|SEE LICENSE)/i.test(m.pkg.license) ? { license: `https://spdx.org/licenses/${m.pkg.license}` } : {}),
 		version: m.pkg.version,
 		runtimePlatform: 'Node.js',
 		isPartOf: { '@type': 'WebSite', '@id': WEBSITE_ID, name: 'three.ws', url: config.site },
@@ -256,11 +265,11 @@ function siteHtml(m, target, bodyHtml) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(m.pkg.description)}">
+<meta name="description" content="${esc(m.description)}">
 <link rel="canonical" href="${m.pagesUrl}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(m.pkg.name)}">
-<meta property="og:description" content="${esc(m.pkg.description)}">
+<meta property="og:description" content="${esc(m.description)}">
 <meta property="og:url" content="${m.pagesUrl}">
 <meta property="og:image" content="${m.pagesUrl}og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -383,7 +392,7 @@ async function gh(method, path, body, tok) {
 async function publish(target, m, dest, tok) {
 	const exists = await gh('GET', `/repos/${m.slug}`, null, tok);
 	if (exists.status === 404) {
-		const made = await gh('POST', '/user/repos', { name: target.repo, description: String(m.pkg.description).slice(0, 350), homepage: m.pagesUrl, has_issues: true, has_projects: false, has_wiki: false, has_discussions: true, auto_init: false }, tok);
+		const made = await gh('POST', '/user/repos', { name: target.repo, description: m.description.slice(0, 350), homepage: m.pagesUrl, has_issues: true, has_projects: false, has_wiki: false, has_discussions: true, auto_init: false }, tok);
 		if (made.status !== 201) throw new Error(`create ${m.slug} failed: ${made.status} ${made.json?.message}`);
 	} else if (exists.status !== 200) throw new Error(`lookup ${m.slug} failed: ${exists.status}`);
 
@@ -420,7 +429,9 @@ async function publish(target, m, dest, tok) {
 		}
 	}
 
-	await gh('PATCH', `/repos/${m.slug}`, { description: String(m.pkg.description).slice(0, 350), homepage: m.pagesUrl, has_discussions: true }, tok);
+	await gh('PATCH', `/repos/${m.slug}`, { description: m.description.slice(0, 350), homepage: m.pagesUrl, has_discussions: true, has_projects: false, has_wiki: false }, tok);
+	// SECURITY.md sends reporters to the private advisory form, which 404s until this is on.
+	await gh('PUT', `/repos/${m.slug}/private-vulnerability-reporting`, undefined, tok);
 	const topics = await gh('PUT', `/repos/${m.slug}/topics`, { names: m.topics }, tok);
 	const pages = await gh('POST', `/repos/${m.slug}/pages`, { source: { branch: 'main', path: '/docs' } }, tok);
 	for (const [name, color, description] of [['good first issue', '7057ff', 'Good for newcomers'], ['help wanted', '008672', 'Extra attention is needed']]) {
@@ -441,7 +452,7 @@ function topicsFor(pkg, dir) {
 	return [...t].filter(topicOk);
 }
 
-function autoTargets() {
+function autoTargets(config) {
 	const auto = config.auto;
 	if (!auto) return [];
 	const listed = new Set(config.targets.map((t) => t.source));
@@ -462,28 +473,86 @@ function autoTargets() {
 	return out;
 }
 
-config.targets = [...config.targets, ...autoTargets()].map((t) => {
-	const hold = t.hold || config.auto?.hold?.[t.source];
-	return hold ? { ...t, hold } : t;
-});
+const EXPORTER_SCRIPTS = {
+	sync: 'scripts/sync-standalone-repos.mjs',
+	'growth-satellites': 'scripts/export-growth-satellites.mjs',
+	examples: 'scripts/export-satellites.mjs',
+	awesome: 'scripts/build-awesome.mjs --standalone',
+	'skill-repos': 'scripts/build-standalone-skill-repos.mjs',
+};
 
-const targets = config.targets.filter((t) => (value('--target') ? t.repo === value('--target') && !t.hold : !t.hold));
-if (!targets.length) throw new Error(`unknown target: ${value('--target')}`);
-mkdirSync(OUT, { recursive: true });
-const tok = flag('--publish') ? token() : null;
-const report = [];
-for (const target of targets) {
-	try {
-		const { m, dest } = await buildTree(target);
-		if (!flag('--skip-tests')) verify(target, dest);
-		const row = { repo: m.slug, version: m.pkg.version, topics: m.topics.length, files: readdirSync(dest).length, site: m.pagesUrl };
-		if (tok) Object.assign(row, await publish(target, m, dest, tok));
-		report.push(row);
-	} catch (err) {
-		const secrets = tok ? [tok, Buffer.from(`x-access-token:${tok}`).toString('base64')] : [];
-		const detail = [String(err.message).split('\n')[0], err.stderr ? String(err.stderr).trim().split('\n').pop() : ''].filter(Boolean).join(' | ');
-		report.push({ repo: `${config.owner}/${target.repo}`, error: secrets.reduce((text, secret) => text.split(secret).join('***'), detail).slice(0, 300) });
+// Every target this exporter knows: the listed ones, then one per publishable
+// package under the auto roots, each carrying its hold reason if it has one.
+// data/standalone-mirrors.json is the one list of which repo mirrors which path
+// (docs/contributing.md), so a package it mirrors is exported under that name,
+// whatever standalone-repos.json or the three-ws-<dir> rule would pick. A name
+// the manifest gives to another path is refused: exporting it would publish a
+// second public repo for one package. Only paths the manifest assigns to this
+// exporter ("standalone-repos") can be published: a repo another exporter owns
+// is that exporter's to push, and a path with no manifest entry gets one first.
+export function resolveTargets(cfg = config, manifest = mirrorManifest) {
+	const outbound = new Map();
+	for (const m of manifest.mirrors) {
+		if (m.direction === 'out' && m.repo) outbound.set(m.path, [...(outbound.get(m.path) || []), m]);
 	}
+	const owner = new Map(manifest.mirrors.filter((m) => m.repo).map((m) => [m.repo, m.path]));
+	const targets = [...cfg.targets, ...autoTargets(cfg)].map((t) => {
+		const entries = outbound.get(t.source) || [];
+		const entry = entries.length === 1 ? entries[0] : null;
+		const repo = entry ? entry.repo : t.repo;
+		if (owner.has(repo) && owner.get(repo) !== t.source) {
+			throw new Error(`${t.source}: repo ${repo} belongs to ${owner.get(repo)} in data/standalone-mirrors.json`);
+		}
+		let hold = t.hold || cfg.auto?.hold?.[t.source];
+		if (!hold && !entries.length) hold = `not in data/standalone-mirrors.json; add an entry with exporter "standalone-repos" before this exporter creates nirholas/${repo}`;
+		if (!hold && entries.some((m) => m.exporter !== 'standalone-repos')) {
+			const other = entries.find((m) => m.exporter !== 'standalone-repos');
+			hold = `mirrored to nirholas/${other.repo} by ${EXPORTER_SCRIPTS[other.exporter] || other.exporter}, which owns that repo`;
+		}
+		return { ...t, repo, ...(hold ? { hold } : {}) };
+	});
+	const seen = new Map();
+	for (const t of targets) {
+		if (seen.has(t.repo)) throw new Error(`repo ${t.repo} is the target of both ${seen.get(t.repo)} and ${t.source}`);
+		seen.set(t.repo, t.source);
+	}
+	return targets;
 }
-console.table(report);
-if (report.some((r) => r.error)) process.exitCode = 1;
+
+async function main() {
+	const all = resolveTargets();
+	const wanted = value('--target');
+	const held = wanted && all.find((t) => t.repo === wanted && t.hold);
+	if (held) throw new Error(`${wanted} is held: ${held.hold}`);
+	const targets = all.filter((t) => (wanted ? t.repo === wanted : !t.hold));
+	if (wanted && !targets.length) throw new Error(`unknown target: ${wanted}`);
+	if (!targets.length) {
+		console.log('No target can be published: every one is held. Run with --target <repo> to see why one is held.');
+		return;
+	}
+	mkdirSync(OUT, { recursive: true });
+	const tok = flag('--publish') ? token() : null;
+	const report = [];
+	for (const target of targets) {
+		try {
+			const { m, dest } = await buildTree(target);
+			if (!flag('--skip-tests')) verify(target, dest);
+			const row = { repo: m.slug, version: m.pkg.version, topics: m.topics.length, files: readdirSync(dest).length, site: m.pagesUrl };
+			if (tok) Object.assign(row, await publish(target, m, dest, tok));
+			report.push(row);
+		} catch (err) {
+			const secrets = tok ? [tok, Buffer.from(`x-access-token:${tok}`).toString('base64')] : [];
+			const detail = [String(err.message).split('\n')[0], err.stderr ? String(err.stderr).trim().split('\n').pop() : ''].filter(Boolean).join(' | ');
+			report.push({ repo: `${config.owner}/${target.repo}`, error: secrets.reduce((text, secret) => text.split(secret).join('***'), detail).slice(0, 300) });
+		}
+	}
+	console.table(report);
+	if (report.some((r) => r.error)) process.exitCode = 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+	await main().catch((err) => {
+		console.error(err.message);
+		process.exitCode = 1;
+	});
+}

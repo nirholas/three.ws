@@ -2,7 +2,7 @@
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"$id": "https://three.ws/schemas/standalone-mirrors.schema.json",
 	"title": "three.ws standalone mirrors",
-	"description": "One entry per monorepo directory that has (or could have) a public, generated, read-only GitHub mirror. scripts/sync-standalone-repos.mjs and the other exporters (export-growth-satellites.mjs, build-awesome.mjs, build-standalone-skill-repos.mjs) read this manifest instead of hardcoding repo names. The monorepo stays the canonical source; mirrors are one-way snapshots.",
+	"description": "One entry per monorepo directory that has (or could have) a public, generated, read-only GitHub mirror. scripts/sync-standalone-repos.mjs and the other exporters (export-growth-satellites.mjs, build-awesome.mjs, build-standalone-skill-repos.mjs, export-standalone-repos.mjs) read this manifest instead of hardcoding repo names. The monorepo stays the canonical source; mirrors are one-way snapshots.",
 	"type": "object",
 	"required": ["mirrors"],
 	"properties": {
@@ -36,8 +36,8 @@
 				},
 				"exporter": {
 					"type": "string",
-					"enum": ["sync", "growth-satellites", "examples", "awesome", "skill-repos"],
-					"description": "Which script produces/consumes this mirror: sync-standalone-repos.mjs, export-growth-satellites.mjs, export-satellites.mjs, build-awesome.mjs --standalone, or build-standalone-skill-repos.mjs."
+					"enum": ["sync", "growth-satellites", "examples", "awesome", "skill-repos", "standalone-repos"],
+					"description": "Which script produces/consumes this mirror: sync-standalone-repos.mjs, export-growth-satellites.mjs, export-satellites.mjs, build-awesome.mjs --standalone, build-standalone-skill-repos.mjs, or export-standalone-repos.mjs (the only paths that exporter may publish)."
 				},
 				"npm": {
 					"type": ["string", "null"],

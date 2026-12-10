@@ -42,6 +42,174 @@
 			"reason": "Duplicate of robinhood-chain-traders (both titled hood-traders). robinhood-chain-traders is the repo three.ws keeps in sync with robinhood/hood-traders in this monorepo (data/standalone-mirrors.json).",
 			"replacedByText": "github.com/nirholas/robinhood-chain-traders (synced from robinhood/hood-traders)",
 			"replacedByUrl": "https://github.com/nirholas/robinhood-chain-traders"
+		},
+		{
+			"repo": "three-ws-agenc",
+			"reason": "Duplicate of nirholas/agenc: a second public copy of the @three-ws/agenc npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/agenc is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/agenc",
+			"replacedByUrl": "https://github.com/nirholas/agenc"
+		},
+		{
+			"repo": "agent-cli",
+			"reason": "Duplicate of nirholas/three-ws-agent: a second public copy of the @three-ws/agent npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-agent is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-agent",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-agent"
+		},
+		{
+			"repo": "three-ws-agent-cli",
+			"reason": "Duplicate of nirholas/three-ws-agent: a second public copy of the @three-ws/agent npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-agent is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-agent",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-agent"
+		},
+		{
+			"repo": "agents-sdk",
+			"reason": "Duplicate of nirholas/three-ws-agents: a second public copy of the @three-ws/agents npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-agents is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-agents",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-agents"
+		},
+		{
+			"repo": "three-ws-assets-cli",
+			"reason": "Duplicate of nirholas/three-ws-assets: a second public copy of the @three-ws/assets npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-assets is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-assets",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-assets"
+		},
+		{
+			"repo": "assets-cli",
+			"reason": "Duplicate of nirholas/three-ws-assets: a second public copy of the @three-ws/assets npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-assets is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-assets",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-assets"
+		},
+		{
+			"repo": "three-ws-avatar-cli",
+			"reason": "Duplicate of nirholas/avatar-cli: a second public copy of the @three-ws/avatar-cli npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/avatar-cli is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/avatar-cli",
+			"replacedByUrl": "https://github.com/nirholas/avatar-cli"
+		},
+		{
+			"repo": "three-ws",
+			"reason": "Duplicate of nirholas/three-ws-cli: a second public copy of the @three-ws/cli npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-cli is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-cli",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-cli"
+		},
+		{
+			"repo": "forge",
+			"reason": "Duplicate of nirholas/three-ws-forge: a second public copy of the @three-ws/forge npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-forge is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-forge",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-forge"
+		},
+		{
+			"repo": "guardian",
+			"reason": "Duplicate of nirholas/three-ws-guardian: a second public copy of the @three-ws/guardian npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-guardian is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-guardian",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-guardian"
+		},
+		{
+			"repo": "irl",
+			"reason": "Duplicate of nirholas/three-ws-irl: a second public copy of the @three-ws/irl npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-irl is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-irl",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-irl"
+		},
+		{
+			"repo": "three-ws-knock-sdk",
+			"reason": "Duplicate of nirholas/three-ws-knock: a second public copy of the @three-ws/knock npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-knock is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-knock",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-knock"
+		},
+		{
+			"repo": "knock-sdk",
+			"reason": "Duplicate of nirholas/three-ws-knock: a second public copy of the @three-ws/knock npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-knock is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-knock",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-knock"
+		},
+		{
+			"repo": "motion",
+			"reason": "Duplicate of nirholas/three-ws-motion: a second public copy of the @three-ws/motion npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-motion is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-motion",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-motion"
+		},
+		{
+			"repo": "names",
+			"reason": "Duplicate of nirholas/three-ws-names: a second public copy of the @three-ws/names npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-names is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-names",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-names"
+		},
+		{
+			"repo": "portal",
+			"reason": "Duplicate of nirholas/three-ws-portal: a second public copy of the @three-ws/portal npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-portal is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-portal",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-portal"
+		},
+		{
+			"repo": "render",
+			"reason": "Duplicate of nirholas/three-ws-render: a second public copy of the @three-ws/render npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-render is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-render",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-render"
+		},
+		{
+			"repo": "retarget",
+			"reason": "Duplicate of nirholas/three-ws-retarget: a second public copy of the @three-ws/retarget npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-retarget is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-retarget",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-retarget"
+		},
+		{
+			"repo": "scene-mcp",
+			"reason": "Duplicate of nirholas/3d-scene-mcp: a second public copy of the @three-ws/scene-mcp npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/3d-scene-mcp is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/3d-scene-mcp",
+			"replacedByUrl": "https://github.com/nirholas/3d-scene-mcp"
+		},
+		{
+			"repo": "see",
+			"reason": "Duplicate of nirholas/three-ws-see: a second public copy of the @three-ws/see npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-see is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-see",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-see"
+		},
+		{
+			"repo": "shipfeed",
+			"reason": "Duplicate of nirholas/three-ws-shipfeed: a second public copy of the @three-ws/shipfeed npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-shipfeed is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-shipfeed",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-shipfeed"
+		},
+		{
+			"repo": "three-ws-sign-language",
+			"reason": "Duplicate of nirholas/sign-language: a second public copy of the @three-ws/sign-language npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/sign-language is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/sign-language",
+			"replacedByUrl": "https://github.com/nirholas/sign-language"
+		},
+		{
+			"repo": "three-ws-skill-license",
+			"reason": "Duplicate of nirholas/skill-license: a second public copy of the @three-ws/skill-license npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/skill-license is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/skill-license",
+			"replacedByUrl": "https://github.com/nirholas/skill-license"
+		},
+		{
+			"repo": "three-ws-viewer-presets",
+			"reason": "Duplicate of nirholas/viewer-presets: a second public copy of the @three-ws/viewer-presets npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/viewer-presets is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/viewer-presets",
+			"replacedByUrl": "https://github.com/nirholas/viewer-presets"
+		},
+		{
+			"repo": "vision-mcp",
+			"reason": "Duplicate of nirholas/image-analysis-mcp: a second public copy of the @three-ws/vision-mcp npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/image-analysis-mcp is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/image-analysis-mcp",
+			"replacedByUrl": "https://github.com/nirholas/image-analysis-mcp"
+		},
+		{
+			"repo": "voice",
+			"reason": "Duplicate of nirholas/three-ws-voice: a second public copy of the @three-ws/voice npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-voice is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-voice",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-voice"
+		},
+		{
+			"repo": "three-ws-walk-sdk",
+			"reason": "Duplicate of nirholas/3d-avatar-companion: a second public copy of the @three-ws/walk npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/3d-avatar-companion is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/3d-avatar-companion",
+			"replacedByUrl": "https://github.com/nirholas/3d-avatar-companion"
+		},
+		{
+			"repo": "witness",
+			"reason": "Duplicate of nirholas/three-ws-witness: a second public copy of the @three-ws/witness npm package, created when an older exporter picked its own repo name instead of the one in data/standalone-mirrors.json. nirholas/three-ws-witness is the mirror the monorepo publishes to and keeps current.",
+			"replacedByText": "nirholas/three-ws-witness",
+			"replacedByUrl": "https://github.com/nirholas/three-ws-witness"
 		}
 	]
 }

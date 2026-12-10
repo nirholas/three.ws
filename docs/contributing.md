@@ -241,9 +241,21 @@ mirror; the monorepo stays canonical). [`data/standalone-mirrors.json`](../data/
 is the single source of truth for "which directory is which public repo, in
 which direction": every exporter (`sync-standalone-repos.mjs`,
 `export-growth-satellites.mjs`, `build-awesome.mjs --standalone`,
-`build-standalone-skill-repos.mjs`) reads repo names from it instead of
-hardcoding its own list. A `direction: "in"` entry (the `robinhood/*` copies)
-is a reference copy of an external repo; no exporter pushes those.
+`build-standalone-skill-repos.mjs`, `export-standalone-repos.mjs`) reads repo
+names from it instead of hardcoding its own list. A `direction: "in"` entry
+(the `robinhood/*` copies) is a reference copy of an external repo; no exporter
+pushes those.
+
+Each repo has exactly one owning exporter, the entry's `exporter` field. The
+legacy package exporter `scripts/export-standalone-repos.mjs` (docs site,
+`llms.txt`, `AGENTS.md`, citation) once picked its own names and created a
+second public repo for about thirty packages (`three-ws-walk-sdk` beside
+`3d-avatar-companion`, and so on). It now takes the manifest name and holds
+any target whose path belongs to another exporter or has no entry; give a path
+`"exporter": "standalone-repos"` to let it publish there.
+`tests/export-standalone-repos.test.js` fails if a target's name drifts from
+the manifest. The duplicates themselves are listed in
+`data/retired-repos.json` and retired as described there.
 
 `scripts/sync-standalone-repos.mjs` only **stages**; it never pushes and never
 calls the GitHub API:

@@ -74,7 +74,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-agenc",
+			"repo": "agenc",
 			"source": "packages/agenc",
 			"topics": [
 				"agent-commerce",
@@ -83,7 +83,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-agent-cli",
+			"repo": "three-ws-agent",
 			"source": "packages/agent-cli",
 			"topics": [
 				"cli",
@@ -92,7 +92,7 @@
 			]
 		},
 		{
-			"repo": "agent-sniper",
+			"repo": "solana-sniper-mcp",
 			"source": "packages/agent-sniper",
 			"topics": [
 				"sdk",
@@ -101,7 +101,7 @@
 			"hold": "names third-party DEX projects; needs owner approval before it is committed to a new repo"
 		},
 		{
-			"repo": "agents-sdk",
+			"repo": "three-ws-agents",
 			"source": "packages/agents-sdk",
 			"topics": [
 				"sdk",
@@ -110,7 +110,7 @@
 			"hold": "imports ../../../solana-agent-sdk outside the package; not standalone yet"
 		},
 		{
-			"repo": "three-ws-assets-cli",
+			"repo": "three-ws-assets",
 			"source": "packages/assets-cli",
 			"topics": [
 				"cli",
@@ -130,7 +130,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-avatar-cli",
+			"repo": "avatar-cli",
 			"source": "packages/avatar-cli",
 			"topics": [
 				"cli",
@@ -177,7 +177,7 @@
 			]
 		},
 		{
-			"repo": "intel",
+			"repo": "three-ws-intel",
 			"source": "packages/intel",
 			"topics": [
 				"sdk",
@@ -195,7 +195,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-knock-sdk",
+			"repo": "three-ws-knock",
 			"source": "packages/knock-sdk",
 			"topics": [
 				"messaging",
@@ -204,7 +204,7 @@
 			]
 		},
 		{
-			"repo": "marketplace-mcp",
+			"repo": "nft-marketplace-mcp",
 			"source": "packages/marketplace-mcp",
 			"topics": [
 				"mcp",
@@ -242,7 +242,7 @@
 			]
 		},
 		{
-			"repo": "naming-mcp",
+			"repo": "token-naming-mcp",
 			"source": "packages/naming-mcp",
 			"topics": [
 				"mcp",
@@ -253,7 +253,7 @@
 			]
 		},
 		{
-			"repo": "notifications-mcp",
+			"repo": "push-notifications-mcp",
 			"source": "packages/notifications-mcp",
 			"topics": [
 				"mcp",
@@ -273,7 +273,7 @@
 			]
 		},
 		{
-			"repo": "portfolio-mcp",
+			"repo": "crypto-portfolio-mcp",
 			"source": "packages/portfolio-mcp",
 			"topics": [
 				"mcp",
@@ -329,7 +329,7 @@
 			]
 		},
 		{
-			"repo": "scene-mcp",
+			"repo": "3d-scene-mcp",
 			"source": "packages/scene-mcp",
 			"topics": [
 				"mcp",
@@ -358,7 +358,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-sign-language",
+			"repo": "sign-language",
 			"source": "packages/sign-language",
 			"topics": [
 				"accessibility",
@@ -367,7 +367,7 @@
 			]
 		},
 		{
-			"repo": "signals-mcp",
+			"repo": "crypto-signals-mcp",
 			"source": "packages/signals-mcp",
 			"topics": [
 				"mcp",
@@ -378,7 +378,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-skill-license",
+			"repo": "skill-license",
 			"source": "packages/skill-license",
 			"topics": [
 				"licensing",
@@ -419,7 +419,7 @@
 			]
 		},
 		{
-			"repo": "tutor-mcp",
+			"repo": "ai-tutor-mcp",
 			"source": "packages/tutor-mcp",
 			"topics": [
 				"mcp",
@@ -439,7 +439,7 @@
 			]
 		},
 		{
-			"repo": "vanity-mcp",
+			"repo": "solana-vanity-mcp",
 			"source": "packages/vanity-mcp",
 			"topics": [
 				"mcp",
@@ -450,7 +450,7 @@
 			]
 		},
 		{
-			"repo": "three-ws-viewer-presets",
+			"repo": "viewer-presets",
 			"source": "packages/viewer-presets",
 			"topics": [
 				"viewer",
@@ -459,7 +459,7 @@
 			]
 		},
 		{
-			"repo": "vision-mcp",
+			"repo": "image-analysis-mcp",
 			"source": "packages/vision-mcp",
 			"topics": [
 				"mcp",
@@ -497,7 +497,7 @@
 			]
 		},
 		{
-			"repo": "x402-mcp",
+			"repo": "x402-payments-mcp",
 			"source": "packages/x402-mcp",
 			"topics": [
 				"mcp",
@@ -520,7 +520,7 @@
 		"rename": {
 			"sdk": "three-ws-sdk",
 			"solana-agent-sdk": "solana-agent-sdk",
-			"walk-sdk": "three-ws-walk-sdk",
+			"walk-sdk": "3d-avatar-companion",
 			"avatar-sdk": "three-ws-avatar-sdk",
 			"packages/three-ws-cli": "three-ws-cli",
 			"packages/threews-avatar-mcp": "threews-avatar-mcp",
