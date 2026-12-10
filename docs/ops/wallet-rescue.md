@@ -29,7 +29,7 @@ Nothing is signed or sent and no secret key is needed. The script reads the comp
 
 Options: `--tip-sol` (default 0.001, clamped to `MAX_JITO_TIP_SOL`), `--priority` (micro-lamports per compute unit), `--no-sol` (leave the SOL), `--json`.
 
-The fee payer needs roughly 0.002 SOL per destination token account that does not exist yet, plus fees and the tip. The simulation checks this for real; a fee payer that is too poor shows up as a failed simulation.
+The fee payer needs roughly 0.00077 SOL per destination token account that does not exist yet (0.00075 for a classic SPL account, more for a Token-2022 mint with extensions), plus fees and the tip. The simulation checks this for real; a fee payer that is too poor shows up as a failed simulation.
 
 The destination must pass `RECIPIENT_ALLOWLIST` if one is configured. The fee payer must not be the compromised wallet.
 

@@ -22,7 +22,8 @@
 //      crept up) or runaway volume burning more SOL than budgeted.
 //
 //   2. ATA RENT RECLAIM (recovery). Every new receiver ATA the ring creates
-//      locks 2,039,280 lamports of rent — one-time, but reclaimable by closing
+//      locks 754,475 lamports of rent (2,039,280 before the SIMD-0437 rent cut of
+//      2026-12-09): one-time, but reclaimable by closing
 //      the account once it is empty. This job enumerates the USDC token accounts
 //      owned by the ring's role wallets and closes any that are (a) zero-balance
 //      AND (b) not one of the three ACTIVE role ATAs (payer / treasury / sponsor

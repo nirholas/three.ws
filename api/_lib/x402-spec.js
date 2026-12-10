@@ -1487,7 +1487,8 @@ export async function settlePayment(args) {
 		// genuinely unexplained settle failures stay 502.
 		// `fee_wallet_cannot_cover_settle` is the same class: the wallet clears the
 		// floor but not by this settle's own cost (an ATA-create for a mint the
-		// recipient has never held carries ~0.00204 SOL of rent). Same cure, a
+		// recipient has never held carries ATA rent, budgeted at the pre-SIMD-0437
+		// ceiling of ~0.00204 SOL; ~0.00075 SOL on chain since 2026-12-09). Same cure, a
 		// top-up, so it must not read as a broken endpoint either.
 		if (/^(fee_wallet_below_floor|fee_wallet_cannot_cover_settle|sponsor_sol_floor|sol_floor)/.test(reason)) {
 			throw new X402Error(

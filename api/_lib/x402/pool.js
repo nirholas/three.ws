@@ -4,7 +4,7 @@
 //
 // Design (see docs/x402-ring-economy.md "Payer pool"):
 //   • REUSED, not throwaway. A fresh wallet per call would add a funding hop plus
-//     ~0.00204 SOL of USDC-ATA rent EVERY settle and still cluster on-chain to the
+//     ~0.00075 SOL of USDC-ATA rent EVERY settle and still cluster on-chain to the
 //     one float that funds them. A reused pool pays that rent once per wallet, keeps
 //     the settle on the 1-signature self-pay hot path, and rotates least-recently-
 //     used-first so a few hundred wallets yield unlimited distinct-payer sequences.

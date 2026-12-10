@@ -11,7 +11,9 @@ import { NETWORK, rpcFor, SOLANA_DEFAULT_SECRET } from '../config.js';
 export const LAMPORTS_PER_SOL = 1_000_000_000;
 
 // Conservative cost ceilings, mirrored from the three.ws deploy pipeline:
-// a Core mint is ~0.004 SOL (rent + fee), the identity PDA ~0.003 SOL.
+// a Core mint is ~0.004 SOL (about 0.0022 SOL of asset rent at the
+// post-SIMD-0437 rate plus Core's 0.0015 SOL create fee), the identity PDA
+// ~0.003 SOL.
 export const EST_MINT_LAMPORTS = Math.floor(0.004 * LAMPORTS_PER_SOL);
 export const EST_REGISTER_LAMPORTS = Math.floor(0.003 * LAMPORTS_PER_SOL);
 

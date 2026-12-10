@@ -46,7 +46,7 @@ function num(envName, dflt) {
 	return Number.isFinite(v) && v >= 0 ? v : dflt;
 }
 
-// The floor exists to cover the master's OWN rent-exemption (~0.00089 SOL for a
+// The floor exists to cover the master's OWN rent-exemption (~0.00033 SOL for a
 // System account) and transaction fees (~0.000005 SOL each) — not to gate the
 // master behind an arbitrary balance. 0.02 SOL covers rent-exemption plus
 // thousands of fee-only transactions, so the guard stays real even when the

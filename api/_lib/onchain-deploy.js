@@ -47,8 +47,13 @@ export const SOLANA_REFS = {
 	devnet: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
 };
 
-// A Core asset minted into a collection costs ~0.0037 SOL rent + fee; deploying
-// the Collection account on first run costs ~0.003 SOL rent + fee.
+// A Core asset minted into a collection costs its account rent plus Core's
+// 0.0015 SOL create fee. Measured on a 2026-06-06 mainnet mint: a 725-byte
+// asset, 5,936,880 lamports of rent at the pre-SIMD-0437 rate (7.45M in all,
+// over this estimate); at the 2,575 lamports/byte rate in force since
+// 2026-12-09 the same mint is 2,196,475 + 1,500,000 = ~0.0037 SOL. Deploying the
+// Collection account (331 bytes on mainnet) on first run costs ~0.0012 SOL rent
+// + fee.
 export const EST_MINT_LAMPORTS = Math.floor(0.004 * LAMPORTS_PER_SOL);
 export const EST_COLLECTION_LAMPORTS = Math.floor(0.005 * LAMPORTS_PER_SOL);
 // Registering an asset's Agent Identity PDA costs ~0.0025 SOL rent + fee.

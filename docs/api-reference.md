@@ -2962,7 +2962,7 @@ IP. No synthetic rows.
 	"stats": {
 		"datasets_live": 18, "purchases_24h": 4102, "payers_24h": 4102, "spent_usdc_24h": 5.31,
 		"latest_ts": "2026-09-22T09:14:03.000Z",
-		"lane": { "last_24h": { "wallets_minted": 4320, "wallets_closed": 4311, "jobs_paid": 4290, "forge_jobs": 144, "data_jobs": 4146, "spent_usdc": 26.9, "sol_fees": 0.065, "rent_recycled_sol": 8.79 } }
+		"lane": { "last_24h": { "wallets_minted": 4320, "wallets_closed": 4311, "jobs_paid": 4290, "forge_jobs": 144, "data_jobs": 4146, "spent_usdc": 26.9, "sol_fees": 0.065, "rent_recycled_sol": 3.25 } }
 	}
 }
 ```
@@ -2988,11 +2988,11 @@ transactions on Solscan. Free, cached ~15s, rate-limited per IP.
 {
 	"enabled": true,
 	"cadence": { "wallets_per_minute": 3, "forge_every_n_ticks": 10, "daily_cap_usdc": 40 },
-	"last_24h": { "wallets_minted": 4320, "wallets_closed": 4311, "jobs_paid": 4290, "forge_jobs": 144, "data_jobs": 4146, "in_flight": 6, "stranded": 0, "spent_usdc": 26.9, "sol_fees": 0.065, "rent_recycled_sol": 8.79, "last_closed_at": "…" },
+	"last_24h": { "wallets_minted": 4320, "wallets_closed": 4311, "jobs_paid": 4290, "forge_jobs": 144, "data_jobs": 4146, "in_flight": 6, "stranded": 0, "spent_usdc": 26.9, "sol_fees": 0.065, "rent_recycled_sol": 3.25, "last_closed_at": "…" },
 	"all_time": { "wallets_minted": 4320, "wallets_closed": 4311, "jobs_paid": 4290, "spent_usdc": 26.9 },
 	"wallets": [
 		{ "pubkey": "…", "state": "closed", "job_kind": "data", "job_slug": "market-gas", "job_title": "Gas oracle",
-		  "price_usdc": 0.001, "sol_fees": 0.000015, "rent_recycled_sol": 0.00203928,
+		  "price_usdc": 0.001, "sol_fees": 0.000015, "rent_recycled_sol": 0.000754475,
 		  "fund_tx": "https://solscan.io/tx/…", "pay_tx": "https://solscan.io/tx/…", "sweep_tx": "https://solscan.io/tx/…",
 		  "error": null, "created_at": "…", "closed_at": "…" }
 	]

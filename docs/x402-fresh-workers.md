@@ -63,7 +63,7 @@ mint ──▶ fund ──▶ pay ──▶ sweep + close
    zero. State `closed`.
 
 Net cost per job: three base fees, roughly 15,000 lamports. The ATA rent
-(2,039,280 lamports) leaves the funder in step 2 and comes back in step 4.
+(754,475 lamports at the post-SIMD-0437 rate; 2,039,280 before 2026-12-09) leaves the funder in step 2 and comes back in step 4.
 The USDC leaves the treasury in step 2 and returns as the endpoint's revenue
 in step 3, so the treasury's USDC position is flat across a job.
 

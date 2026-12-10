@@ -100,7 +100,7 @@ is `decideMoonbagAction` in `workers/agent-sniper/exit-logic.js`; it needs migra
 
 Because loss exits still sell out completely, rugs close fully and only *winners*
 leave a bag behind. Every full exit now also closes the coin's token account, so
-its rent (about 0.0015-0.002 SOL) returns to the wallet; only a retained bag keeps
+its rent (about 0.00077 SOL since the 2026-12-09 rent cut; about 0.002 SOL before) returns to the wallet; only a retained bag keeps
 its account open. Before 2026-10-01 no exit closed the account, and the sniper
 wallets had accumulated more than 2 SOL of stranded rent (see the
 [fleet review](ops/sniper-fleet-review-2026-10-01.md) and

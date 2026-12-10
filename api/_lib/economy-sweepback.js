@@ -49,9 +49,10 @@ function num(envName, dflt) {
 export const MIN_SWEEP_SOL = num('ECONOMY_SWEEPBACK_MIN_SOL', 0.01);
 /**
  * Lamports a drained signer keeps: fees for its own sweep transactions PLUS the
- * ~890,880-lamport rent-exempt minimum. The runtime rejects any transfer that
- * leaves a system account above zero but below rent exemption
- * (InsufficientFundsForRent), so a drain must leave at least this — 0.001 SOL —
+ * rent-exempt minimum (329,600 lamports since the SIMD-0437 rent cut of
+ * 2026-12-09; 890,880 before). The runtime rejects any transfer that leaves a
+ * system account above zero but below rent exemption (InsufficientFundsForRent),
+ * so a drain must leave at least this (0.001 SOL, which covers the old rate too)
  * or the drain transaction itself would fail.
  */
 export const DRAIN_HEADROOM_LAMPORTS = 1_000_000;

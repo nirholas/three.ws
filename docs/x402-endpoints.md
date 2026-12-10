@@ -75,8 +75,9 @@ Solana normally settles in sponsor mode: the platform's fee wallet
 (`X402_FEE_PAYER_SOLANA`) co-signs and pays the network fee. The
 self-facilitator refuses a sponsored settle whenever that wallet would end below
 `X402_SPONSOR_SOL_FLOOR_LAMPORTS` (default 0.02 SOL) **after paying the settle's
-own cost** (including ~0.00204 SOL of ATA rent when the receiver has never held
-the mint), which protects the wallet from being drained to zero mid-flight.
+own cost** (including ATA rent when the receiver has never held the mint, budgeted
+at the pre-SIMD-0437 ceiling of ~0.00204 SOL so a transaction from any client
+passes; the chain has charged ~0.00075 SOL since 2026-12-09), which protects the wallet from being drained to zero mid-flight.
 
 Sponsoring gas is a convenience, not a precondition for being paid. When we
 settle in-house (the self-hosted facilitator) and the sponsor cannot co-sign (no

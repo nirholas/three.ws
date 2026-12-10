@@ -400,8 +400,9 @@ then kept in a verified, watched, auto-fundable state:
   - **SOL floor.** Below `X402_SPONSOR_SOL_FLOOR_LAMPORTS` (default 0.02 SOL) the
     sponsor cannot settle, pausing the loop before it can drain your SOL. The floor
     is a **reserve that must survive the settle**, not a line the balance merely has
-    to sit above: the estimated fee, including the ~0.00204 SOL of ATA rent when the
-    recipient has never held this mint, is subtracted first, so a first payment in a
+    to sit above: the estimated fee, including the ATA rent when the recipient has
+    never held this mint (budgeted at the pre-SIMD-0437 ceiling of ~0.00204 SOL;
+    the chain has charged ~0.00075 SOL since 2026-12-09), is subtracted first, so a first payment in a
     new token cannot pass the gate and then die on chain with
     `InsufficientFundsForRent`. Sponsor mode refuses that as
     `fee_wallet_cannot_cover_settle` (a 503, ours to top up); self-pay refuses it as
@@ -777,7 +778,8 @@ For a monthly gross target `V` at per-call size `p`:
 - SOL fee ≈ `V / p × ~0.000005 SOL` (self-pay 1-sig floor, the default; ~0.00001
   in sponsor mode), measured per-tx: **≤ 5,060 lamports self-pay**, capped by
   `X402_RING_MAX_FEE_PER_TX_LAMPORTS` (default 10,000)
-- one-time ATA rent ≈ 0.002 SOL per new wallet pair, **reclaimed automatically**
+- one-time ATA rent ≈ 0.00075 SOL per new token account (0.002 SOL before the
+  SIMD-0437 rent cut of 2026-12-09), **reclaimed automatically**
   by the nightly fee audit (closes empty non-role ATAs, rent → owner)
 - charity/facilitator leak = **$0** when `X402_CHARITY_AUDIT_BPS=0` and the
   self-hosted facilitator is used
@@ -972,7 +974,7 @@ extra hop and ATA rent described next; see
 [Fresh-wallet workers](./x402-fresh-workers.md#one-fresh-buyer-for-every-ring-call-x402_ring_fresh_payer).
 
 **Reused, not throwaway: the efficiency call (the default).** A fresh wallet per call would add
-a funding hop **and** a one-time USDC-ATA rent (~0.00204 SOL ≈ $0.15) on *every*
+a funding hop **and** a one-time USDC-ATA rent (~0.00075 SOL since the 2026-12-09 rent cut) on *every*
 settle, roughly tripling the per-settle cost, and the wallets would still cluster
 on-chain in one hop (they are all funded from the same float, the textbook cluster
 signature). A **reused pool** pays that rent once per wallet, keeps each settle on
