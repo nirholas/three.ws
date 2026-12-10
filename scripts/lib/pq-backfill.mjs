@@ -22,8 +22,14 @@ import { cosignHireAttestation, verifyHireAttestation } from '../../api/_lib/tru
 import { cosignInferenceReceipt, verifyInferenceReceipt } from '../../api/_lib/inference-settlement.js';
 import { cosignAgentManifestEnvelope, verifyAgentManifest, envelopeBytes } from '../../api/_lib/agent-manifest-sign.js';
 import { cosignCredentialEnvelope, decideVerdict } from '../../api/_lib/provenance-3d.js';
+import { evaluateReceiptPq, receiptPqStatement } from '../../src/shared/x402-receipt-pq.js';
 
 export const SURFACES = Object.freeze(['run-receipts', 'hire-attestations', 'inference-receipts', 'agent-manifests', 'provenance']);
+
+// Surfaces whose missing co-signature never fails verification, because the
+// buyer holds a copy that can never gain one (see BUYER_HELD_PQ_PURPOSES). They
+// are backfilled for the buyer's benefit and excluded from outstanding().
+export const ADVISORY_SURFACES = Object.freeze(['x402-receipts']);
 
 const PAGE = 200;
 
@@ -336,7 +342,62 @@ async function provenance(ctx) {
 	return tally;
 }
 
+// Stored x402 Offer & Receipt receipts. The wire copy in the PAYMENT-RESPONSE
+// header can never carry a 6 KB signature, so the stored copy is the one that
+// gains `pq`. A co-signature is only added to a receipt whose classical
+// signature verifies under the issuer key this environment is configured with:
+// a receipt from a retired issuer key, or a forged one, is refused.
+async function x402Receipts(ctx) {
+	const { sql, pq, policy, trusted, apply, limit, log } = ctx;
+	const tally = emptyTally();
+	const verifyClassical = trusted.x402ReceiptVerifier;
+	if (!verifyClassical) {
+		const [{ n }] = await sql`select count(*)::int as n from x402_receipts where format in ('eip712', 'jws') and receipt->'pq' is null`;
+		if (n) tally.skipped.no_receipt_issuer_key = n;
+		return tally;
+	}
+	let after = '00000000-0000-0000-0000-000000000000';
+	while (tally.scanned < limit) {
+		const rows = await sql`
+			select id, receipt from x402_receipts
+			where format in ('eip712', 'jws') and receipt->'pq' is null and id > ${after}::uuid
+			order by id limit ${Math.min(PAGE, limit - tally.scanned)}
+		`;
+		if (!rows.length) break;
+		for (const row of rows) {
+			after = row.id;
+			const receipt = parseJson(row.receipt);
+			const label = `x402_receipts ${row.id}`;
+			if (!(await verifyClassical(receipt))) {
+				tally.scanned++;
+				bump(tally.refused, 'classical_invalid');
+				continue;
+			}
+			await processRecord(tally, {
+				apply,
+				log,
+				label,
+				cosign: () => {
+					const statement = receiptPqStatement(receipt);
+					if (!statement) throw new Error('receipt names no resource origin to bind');
+					return pq.cosign(statement);
+				},
+				verify: (cosig) => evaluateReceiptPq({ ...receipt, pq: cosig }, policy),
+				write: async (cosig) =>
+					(
+						await sql`
+							update x402_receipts set receipt = receipt || jsonb_build_object('pq', ${JSON.stringify(cosig)}::jsonb)
+							where id = ${row.id} and receipt->'pq' is null returning id
+						`
+					).length === 1,
+			});
+		}
+	}
+	return tally;
+}
+
 const RUNNERS = {
+	'x402-receipts': x402Receipts,
 	'run-receipts': runReceipts,
 	'hire-attestations': hireAttestations,
 	'inference-receipts': inferenceReceipts,
@@ -353,7 +414,7 @@ const RUNNERS = {
  * @param {Function|null} o.pin        (bytes, filename) => {cid}, or null when IPFS pinning is unconfigured
  * @param {object} o.pq               the ML-DSA-87 signer (api/_lib/pq-attester.js pqSignerFromSeed)
  * @param {Array} o.keys              the committed key list; o.pq.kid must be in it
- * @param {{attester:string, inferenceSigner?:string|null}} o.trusted  base58 platform public keys
+ * @param {{attester:string, inferenceSigner?:string|null, x402ReceiptVerifier?:Function|null}} o.trusted  base58 platform public keys, and an async (receipt) => boolean that checks an x402 receipt's classical signature under the configured issuer
  * @param {boolean} [o.apply=false]
  * @param {number} [o.limit=Infinity] records per surface
  * @param {string[]} [o.surfaces=SURFACES]
@@ -367,7 +428,7 @@ export async function backfillPqCosignatures({ sql, storage = null, pin = null, 
 		throw new Error(`the signing key ${pq.kid} is not in the committed key list; publish and deploy it before backfilling`);
 	}
 	const unknown = surfaces.filter((s) => !RUNNERS[s]);
-	if (unknown.length) throw new Error(`unknown surface(s): ${unknown.join(', ')} (known: ${SURFACES.join(', ')})`);
+	if (unknown.length) throw new Error(`unknown surface(s): ${unknown.join(', ')} (known: ${[...SURFACES, ...ADVISORY_SURFACES].join(', ')})`);
 	const policy = { keys, require: true };
 	const ctx = { sql, storage, pin, pq, policy, trusted, apply, limit, log };
 	const report = {};
@@ -388,7 +449,8 @@ const NOT_BLOCKING = new Set(['ed25519_invalid', 'already_cosigned', 'cosigned_c
  */
 export function outstanding(report) {
 	let n = 0;
-	for (const t of Object.values(report)) {
+	for (const [surface, t] of Object.entries(report)) {
+		if (ADVISORY_SURFACES.includes(surface)) continue;
 		n += t.wouldCosign;
 		for (const [reason, count] of [...Object.entries(t.refused), ...Object.entries(t.skipped)]) {
 			if (!NOT_BLOCKING.has(reason)) n += count;

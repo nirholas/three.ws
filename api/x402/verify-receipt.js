@@ -1,7 +1,7 @@
 // POST/GET /api/x402/verify-receipt
 //
-// x402 receipt verifier — FREE, keyless. Two independent checks; supply either
-// or both, and the response says exactly what was and wasn't verifiable.
+// x402 receipt verifier: FREE, keyless. Three independent checks; supply any of
+// them, and the response says exactly what was and wasn't verifiable.
 //
 //   1. Attestation integrity — pass a three.ws paid-response object that carries
 //      a "sha256:…" attestation (fact-check style). We recompute the digest over
@@ -13,7 +13,17 @@
 //      is confirmed on that chain. RPC unavailable → reported as "unverifiable",
 //      never a false "confirmed".
 //
-// Body: { result?: object, tx?: { hash: string, network: string } }
+//   3. Post-quantum co-signature: pass an x402 Offer & Receipt `receipt` as
+//      /api/x402/my-receipts serves it. When it carries the platform's
+//      ML-DSA-87 co-signature (`pq`, purpose "x402-receipt") we verify it
+//      against the pinned key list and report `receiptPq`. This checks the
+//      co-signature only. Check the receipt's own EIP-712 / JWS signature with
+//      the @x402/extensions verifiers against our /.well-known/did.json.
+//      A receipt with no `pq` (the one in your PAYMENT-RESPONSE header, which
+//      is too small a channel for a 4.6 KB signature) is reported as absent,
+//      not as a failure.
+//
+// Body: { result?: object, tx?: { hash: string, network: string }, receipt?: object }
 //   result.attestation — the "sha256:…" string; result must also carry the
 //                        attested fields (verdict, confidence, claim, sources).
 //   tx.network         — CAIP-2 ("solana:…", "eip155:8453") or shorthand
@@ -27,6 +37,8 @@
 import { wrap, cors, method, json, error, readJson, rateLimited, setRateLimitHeaders } from '../_lib/http.js';
 import { clientIp, limits } from '../_lib/rate-limit.js';
 import { verifyAttestation } from '../_lib/x402/dev-tools.js';
+import { evaluateStoredReceipt } from '../_lib/x402/offer-receipt-pq.js';
+import { receiptPqStatement } from '../../src/shared/x402-receipt-pq.js';
 
 const ROUTE = '/api/x402/verify-receipt';
 
@@ -108,9 +120,10 @@ async function handle(req, res) {
 	}
 
 	const result = body.result;
+	const receipt = body.receipt;
 	const tx = body.tx !== undefined ? body.tx : txFromQuery(req);
-	if (result === undefined && tx === undefined) {
-		return error(res, 400, 'nothing_to_verify', 'POST `result` (an attested paid response) and/or `tx` ({ hash, network }); or GET ?hash=<tx>&network=<chain> to confirm a settlement only', {
+	if (result === undefined && tx === undefined && receipt === undefined) {
+		return error(res, 400, 'nothing_to_verify', 'POST `result` (an attested paid response), `receipt` (an x402 offer-receipt receipt) and/or `tx` ({ hash, network }); or GET ?hash=<tx>&network=<chain> to confirm a settlement only', {
 			example: { result: { verdict: 'true', confidence: 0.9, claim: '…', sources: ['https://…'], attestation: 'sha256:…' }, tx: { hash: '…', network: 'solana' } },
 			getExample: `${ROUTE}?hash=<settlement-signature-or-hash>&network=solana`,
 		});
@@ -124,6 +137,15 @@ async function handle(req, res) {
 		} else {
 			out.attestation = verifyAttestation(result);
 		}
+	}
+
+	if (receipt !== undefined) {
+		const statement = receipt && typeof receipt === 'object' ? receiptPqStatement(receipt) : null;
+		out.receiptPq = {
+			...evaluateStoredReceipt(receipt),
+			purpose: statement?.purpose ?? null,
+			issuer: statement?.issuer ?? null,
+		};
 	}
 
 	if (tx !== undefined) {

@@ -28,6 +28,8 @@ import {
 	pqKeyId,
 	toBase64url,
 	evaluatePqCosign,
+	PQ_PURPOSES,
+	PQ_OPERATOR_PURPOSES,
 } from '../../src/shared/pq-cosign.js';
 
 // A filesystem path, not a `new URL(...)`: under a jsdom test environment the
@@ -135,7 +137,7 @@ export function trustedPqKeys() {
  * attestation the platform holds, and these stay "checked when present": a
  * co-signature that is there must verify, a missing one is reported, not fatal.
  */
-export const BUYER_HELD_PQ_PURPOSES = Object.freeze(['vanity-receipt', 'vanity-certificate']);
+export const BUYER_HELD_PQ_PURPOSES = Object.freeze(['vanity-receipt', 'vanity-certificate', 'x402-receipt']);
 
 /**
  * The verification policy server-side verifiers pass to the pure cores.
@@ -176,6 +178,10 @@ export function publishedPqKeysDocument() {
 		spec: 'https://three.ws/docs/post-quantum',
 		required: env.PQ_COSIGN_REQUIRED,
 		notRequiredFor: [...BUYER_HELD_PQ_PURPOSES],
+		// Every purpose the platform key co-signs, and the ones that only a
+		// node operator's own key signs (see packages/node-operator).
+		purposes: PQ_PURPOSES.filter((p) => !PQ_OPERATOR_PURPOSES.includes(p)),
+		operatorPurposes: [...PQ_OPERATOR_PURPOSES],
 		keys,
 	};
 }

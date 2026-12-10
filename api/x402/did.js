@@ -33,6 +33,8 @@ import { buildBazaarSchema } from '../_lib/x402-spec.js';
 import { withService } from '../_lib/x402/bazaar-helpers.js';
 import { installAccessControl } from '../_lib/x402/access-control.js';
 import { sql } from '../_lib/db.js';
+import { trustedPqKeys } from '../_lib/pq-attester.js';
+import { toBase64url } from '../../src/shared/pq-cosign.js';
 import { priceFor } from '../_lib/x402-prices.js';
 
 const ROUTE = '/api/x402/did';
@@ -87,6 +89,24 @@ export async function buildDidDocument() {
 		});
 	}
 
+	// The platform's ML-DSA-87 keys, so a verifier resolving this DID can check
+	// an "x402-receipt" co-signature (see src/shared/x402-receipt-pq.js). The JWK
+	// is the IETF JOSE ML-DSA draft's AKP key type (kty "AKP", alg "ML-DSA-87",
+	// the raw FIPS 204 public key in `pub`). Retired keys stay listed so receipts
+	// co-signed under them keep verifying, but only active keys may assert.
+	const pqKeys = trustedPqKeys();
+	const pqIds = [];
+	for (const k of pqKeys) {
+		const methodId = `${id}#${k.kid}`;
+		verificationMethod.push({
+			id: methodId,
+			type: 'JsonWebKey2020',
+			controller: id,
+			publicKeyJwk: { kty: 'AKP', alg: 'ML-DSA-87', kid: k.kid, pub: toBase64url(k.publicKey) },
+		});
+		if (k.status === 'active') pqIds.push(methodId);
+	}
+
 	return {
 		'@context': [
 			DID_V1_CONTEXT,
@@ -99,13 +119,20 @@ export async function buildDidDocument() {
 		// is the W3C term that maps cleanly onto "this key signs claims about the
 		// service". authentication is included so DID-aware clients can also use
 		// the key for SIWX-style flows if we wire them up later.
-		assertionMethod: [built.kid],
+		assertionMethod: [built.kid, ...pqIds],
 		authentication: [built.kid],
 		service: [
 			{
 				id: `${id}#x402`,
 				type: 'x402PaymentService',
 				serviceEndpoint: env.APP_ORIGIN,
+			},
+			// Which attestation purposes the ML-DSA-87 keys above co-sign, and
+			// which of them a verifier may require.
+			{
+				id: `${id}#pq-cosign`,
+				type: 'ThreeWsPqCosign',
+				serviceEndpoint: `${publicOrigin()}/.well-known/three-ws-pq-keys`,
 			},
 		],
 	};

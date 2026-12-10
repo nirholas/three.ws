@@ -1483,7 +1483,7 @@ export const env = {
 	get OFFER_RECEIPT_JWK() {
 		return opt('OFFER_RECEIPT_JWK');
 	},
-	// JWS algorithm (default EdDSA — Ed25519). Other supported: ES256K (secp256k1).
+	// JWS algorithm (default EdDSA, Ed25519). Other supported: ES256, ES384, ES512.
 	get OFFER_RECEIPT_JWS_ALG() {
 		return opt('OFFER_RECEIPT_JWS_ALG', 'EdDSA');
 	},

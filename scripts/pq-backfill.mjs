@@ -8,7 +8,10 @@
 //   npm run pq:backfill -- --prod-env --json             machine-readable report
 //
 // Surfaces: run-receipts, hire-attestations, inference-receipts, agent-manifests
-// (current manifest per agent, re-pinned to IPFS), provenance (R2 envelopes).
+// (current manifest per agent, re-pinned to IPFS), provenance (R2 envelopes),
+// and x402-receipts (advisory: stored x402 Offer & Receipt receipts, co-signed
+// only when their classical signature verifies under the configured issuer key;
+// never counted by --check because that purpose is checked-when-present).
 //
 // --prod-env  read DATABASE_URL, the ed25519 issuer keys, PQ_ATTEST_SEED, S3_*
 //             and the IPFS pinning tokens from the three-ws-api Cloud Run service
@@ -32,18 +35,18 @@
 import './lib/gcloud-path.mjs';
 import { PROJECT, loadCloudRunEnv } from './lib/cloud-run-env.mjs';
 import { committedKeysDocument, readSeedVersion, seedSecretVersions, PQ_SEED_ENV, PQ_SEED_SECRET } from './lib/pq-attest-secret.mjs';
-import { SURFACES, backfillPqCosignatures, outstanding } from './lib/pq-backfill.mjs';
+import { SURFACES, ADVISORY_SURFACES, backfillPqCosignatures, outstanding } from './lib/pq-backfill.mjs';
 import { fromBase64url, normalizePqKeys } from '../src/shared/pq-cosign.js';
 
 function usage(msg) {
 	if (msg) console.error(`pq:backfill: ${msg}\n`);
 	console.error('Usage: npm run pq:backfill -- [--prod-env] [--apply] [--check] [--json] [--surface a,b] [--limit N] [--seed-version N]');
-	console.error(`Surfaces: ${SURFACES.join(', ')}`);
+	console.error(`Surfaces: ${[...SURFACES, ...ADVISORY_SURFACES].join(', ')}`);
 	process.exit(2);
 }
 
 function parseArgs(argv) {
-	const out = { prodEnv: false, apply: false, check: false, json: false, surfaces: [...SURFACES], limit: Infinity, seedVersion: null };
+	const out = { prodEnv: false, apply: false, check: false, json: false, surfaces: [...SURFACES, ...ADVISORY_SURFACES], limit: Infinity, seedVersion: null };
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
 		const next = () => argv[++i] ?? usage(`${a} needs a value`);
@@ -81,7 +84,7 @@ if (opts.prodEnv) {
 	let n = 0;
 	try {
 		n = loadCloudRunEnv({
-			wanted: /^(DATABASE_URL|ATTEST_AGENT_SECRET_KEY|INFERENCE_SIGNING_KEY|INFERENCE_RECEIPT_SIGNING_KEY|PQ_ATTEST_SEED|S3_[A-Z_]+|STORAGE_FALLBACK_[A-Z_]+|PINATA_JWT|WEB3_STORAGE_TOKEN)$/,
+			wanted: /^(DATABASE_URL|ATTEST_AGENT_SECRET_KEY|INFERENCE_SIGNING_KEY|INFERENCE_RECEIPT_SIGNING_KEY|OFFER_RECEIPT_[A-Z_]+|SERVER_DOMAIN|PQ_ATTEST_SEED|S3_[A-Z_]+|STORAGE_FALLBACK_[A-Z_]+|PINATA_JWT|WEB3_STORAGE_TOKEN)$/,
 			required: ['DATABASE_URL', 'ATTEST_AGENT_SECRET_KEY'],
 		});
 	} catch (err) {
@@ -123,7 +126,11 @@ seedBytes.fill(0);
 const attester = loadAttesterKeypair().publicKey.toBase58();
 const inferenceSecret = process.env.INFERENCE_RECEIPT_SIGNING_KEY || process.env.INFERENCE_SIGNING_KEY || '';
 const inferenceSigner = inferenceSecret ? signerPublicKey(inferenceSecret) : null;
-for (const k of ['ATTEST_AGENT_SECRET_KEY', 'INFERENCE_SIGNING_KEY', 'INFERENCE_RECEIPT_SIGNING_KEY', PQ_SEED_ENV]) delete process.env[k];
+// The x402 receipt issuer key is only ever used to learn its PUBLIC half: the
+// verifier below checks a receipt's classical signature against it.
+const { classicalReceiptVerifier } = await import('../api/_lib/x402/offer-receipt-pq.js');
+const x402ReceiptVerifier = await classicalReceiptVerifier();
+for (const k of ['ATTEST_AGENT_SECRET_KEY', 'INFERENCE_SIGNING_KEY', 'INFERENCE_RECEIPT_SIGNING_KEY', 'OFFER_RECEIPT_SIGNING_PRIVATE_KEY', 'OFFER_RECEIPT_JWK', PQ_SEED_ENV]) delete process.env[k];
 
 const committed = committedKeysDocument();
 const keys = normalizePqKeys(committed);
@@ -137,6 +144,7 @@ if (!keys.some((k) => k.kid === pq.kid)) {
 
 say(`signing key: ${pq.kid} (${seedSource})`);
 say(`ed25519 issuers pinned: attester ${attester}${inferenceSigner ? `, inference receipts ${inferenceSigner}` : ', inference receipts: no key on this environment'}`);
+say(`x402 receipt issuer: ${x402ReceiptVerifier ? 'configured' : 'no key on this environment (x402-receipts will be skipped)'}`);
 
 // ── storage, pinning, database ───────────────────────────────────────────────
 
@@ -187,7 +195,7 @@ const report = await backfillPqCosignatures({
 	pin,
 	pq,
 	keys,
-	trusted: { attester, inferenceSigner },
+	trusted: { attester, inferenceSigner, x402ReceiptVerifier },
 	apply: opts.apply,
 	limit: opts.limit,
 	surfaces: opts.surfaces,

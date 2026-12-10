@@ -143,7 +143,7 @@ describe('pq-attester (server signer)', () => {
 		expect(evaluatePqCosign(undefined, statement, pqVerifyPolicy({ buyerHeld: true })).reason).toBe('pq_absent');
 		const doc = publishedPqKeysDocument();
 		expect(doc.required).toBe(true);
-		expect(doc.notRequiredFor).toEqual(['vanity-receipt', 'vanity-certificate']);
+		expect(doc.notRequiredFor).toEqual(['vanity-receipt', 'vanity-certificate', 'x402-receipt']);
 		expect(BUYER_HELD_PQ_PURPOSES).toEqual(doc.notRequiredFor);
 	});
 

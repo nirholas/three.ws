@@ -20,8 +20,8 @@
 //     Signs with a JWK private key from OFFER_RECEIPT_JWK (JSON string). The
 //     kid is did:web:<SERVER_DOMAIN>#key-1 — verifiers fetch
 //     https://<SERVER_DOMAIN>/.well-known/did.json (see api/x402/did.js) to
-//     resolve the public key. Default algorithm is EdDSA (Ed25519); ES256K
-//     (secp256k1) is also accepted via OFFER_RECEIPT_JWS_ALG. Vercel has no
+//     resolve the public key. Default algorithm is EdDSA (Ed25519); ES256,
+//     ES384 and ES512 are also accepted via OFFER_RECEIPT_JWS_ALG. Vercel has no
 //     KMS — for production-grade key management, swap this for a managed
 //     KMS signer (GCP KMS, AWS KMS, HashiCorp Vault) and have the sign()
 //     callback delegate to the KMS API.
@@ -112,6 +112,15 @@ async function buildEip712Issuer() {
 	};
 }
 
+// WebCrypto parameters that produce a raw JWS signature (RFC 7518: r||s for
+// ECDSA, the plain 64-byte signature for Ed25519) for the algorithms we accept.
+function jwsSignParams(algorithm, privateKey) {
+	if (algorithm === 'EdDSA') return { name: privateKey.algorithm.name };
+	const hash = { ES256: 'SHA-256', ES384: 'SHA-384', ES512: 'SHA-512' }[algorithm];
+	if (hash) return { name: 'ECDSA', hash };
+	throw new Error(`OFFER_RECEIPT_JWS_ALG "${algorithm}" is not supported (use EdDSA, ES256, ES384 or ES512)`);
+}
+
 async function buildJwsIssuer() {
 	const rawJwk = env.OFFER_RECEIPT_JWK;
 	if (!rawJwk) return null;
@@ -124,18 +133,19 @@ async function buildJwsIssuer() {
 	const algorithm = env.OFFER_RECEIPT_JWS_ALG;
 	const privateKey = await jose.importJWK(jwk, algorithm);
 	const kid = `did:web:${env.SERVER_DOMAIN}#key-1`;
+	const params = jwsSignParams(algorithm, privateKey);
 	const jwsSigner = {
 		kid,
 		algorithm,
 		format: 'jws',
-		// The SDK calls sign(bytes) and expects a base64url-encoded raw
-		// signature string. jose.FlattenedSign gives us full JWS control;
-		// we strip the wrapper and return only the signature field.
-		async sign(payloadBytes) {
-			const sig = await new jose.FlattenedSign(payloadBytes)
-				.setProtectedHeader({ alg: algorithm, kid })
-				.sign(privateKey);
-			return sig.signature;
+		// The SDK builds the protected header and payload itself and hands us the
+		// finished signing input ("<header>.<payload>"). The signature must be
+		// over exactly those bytes, returned as raw base64url. Wrapping them in a
+		// second JWS (jose.FlattenedSign) signs a different string, and no
+		// verifier can ever validate the result.
+		async sign(signingInput) {
+			const sig = await crypto.subtle.sign(params, privateKey, signingInput);
+			return jose.base64url.encode(new Uint8Array(sig));
 		},
 	};
 	const issuer = createJWSOfferReceiptIssuer(kid, jwsSigner);

@@ -1,9 +1,11 @@
 // Post-quantum co-signatures for three.ws attestations.
 //
 // Every platform attestation (agent manifests, 3D provenance credentials, run
-// receipts, hire attestations, x402 preflights, inference receipts, vanity
-// proof-of-grind certificates and verifiable-grind receipts) is signed
-// with an ed25519 key. That key is classical: an attacker who can solve the
+// receipts, hire attestations, x402 preflights, inference receipts, x402
+// offer-and-receipt receipts, vanity proof-of-grind certificates and
+// verifiable-grind receipts) is signed with a classical key (ed25519, or
+// secp256k1 for the x402 receipts). Node operators sign their own work receipts
+// and registrations the same way with their own ML-DSA-87 key. That key is classical: an attacker who can solve the
 // discrete log on Curve25519, by a quantum computer or by a classical
 // advance of the kind the December 2026 NSA advisory (PP-26-4956) warns of, can
 // forge it. A co-signature with ML-DSA-87 (FIPS 204, the CNSA 2.0 signature)
@@ -61,7 +63,17 @@ export const PQ_PURPOSES = Object.freeze([
 	'inference-receipt',
 	'vanity-certificate',
 	'vanity-receipt',
+	'x402-receipt',
+	'node-register',
+	'node-result',
 ]);
+
+/**
+ * The purposes an inference node operator signs with its OWN ML-DSA-87 key
+ * (packages/node-operator). The platform key never signs these: the platform
+ * pins the operator's key at registration and verifies against that.
+ */
+export const PQ_OPERATOR_PURPOSES = Object.freeze(['node-register', 'node-result']);
 
 const enc = new TextEncoder();
 

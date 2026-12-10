@@ -7,12 +7,15 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import * as jose from 'jose';
 
 import {
 	OFFER_RECEIPT,
 	verifyOfferSignatureEIP712,
 	verifyReceiptSignatureEIP712,
 	verifyReceiptMatchesOffer,
+	verifyOfferSignatureJWS,
+	verifyReceiptSignatureJWS,
 	extractOfferPayload,
 	extractReceiptPayload,
 } from '@x402/extensions';
@@ -177,5 +180,43 @@ describe('buildReceiptExtension + storage hand-off', () => {
 		expect(
 			await buildReceiptExtension(RESOURCE_URL, { payer: '0xabc' }, {}),
 		).toBeNull();
+	});
+});
+
+// The SDK hands a JWS signer the finished signing input ("<header>.<payload>")
+// and expects the raw signature over exactly those bytes back. A signer that
+// re-wraps the bytes in a header of its own signs a different string, and no
+// verifier can ever validate the result.
+describe.each([
+	['EdDSA', () => jose.generateKeyPair('EdDSA', { extractable: true })],
+	['ES256', () => jose.generateKeyPair('ES256', { extractable: true })],
+])('JWS offers and receipts (%s)', (alg, generate) => {
+	it('verify with the public key the DID document publishes', async () => {
+		const saved = { ...process.env };
+		try {
+			const { privateKey } = await generate();
+			const jwk = await jose.exportJWK(privateKey);
+			process.env.OFFER_RECEIPT_FORMAT = 'jws';
+			process.env.OFFER_RECEIPT_JWS_ALG = alg;
+			process.env.OFFER_RECEIPT_JWK = JSON.stringify(jwk);
+			process.env.SERVER_DOMAIN = 'three.ws';
+			_resetIssuerForTests();
+			const built = await getIssuer();
+			expect(built.format).toBe('jws');
+			const publicKey = await jose.importJWK({ ...built.publicKey.jwk, alg }, alg);
+
+			const offers = (await buildOffersExtension(RESOURCE_URL, PAID_TO_REQUIREMENTS.slice(0, 1), {}))[OFFER_RECEIPT].info.offers;
+			const offerPayload = await verifyOfferSignatureJWS(offers[0], publicKey);
+			expect(offerPayload.resourceUrl).toBe(RESOURCE_URL);
+
+			const payer = privateKeyToAccount(generatePrivateKey()).address;
+			const { extensionFragment } = await buildReceiptExtension(RESOURCE_URL, { payer, network: 'eip155:8453' }, {});
+			const receiptPayload = await verifyReceiptSignatureJWS(extensionFragment[OFFER_RECEIPT].info.receipt, publicKey);
+			expect(receiptPayload.payer).toBe(payer);
+		} finally {
+			for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+			Object.assign(process.env, saved);
+			_resetIssuerForTests();
+		}
 	});
 });

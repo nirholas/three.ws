@@ -10,6 +10,7 @@
 import { OFFER_RECEIPT, convertNetworkStringToCAIP2 } from '@x402/extensions';
 
 import { getIssuer } from './offer-receipt-issuer.js';
+import { cosignReceipt } from './offer-receipt-pq.js';
 
 // Spec §4.1 — the offer-receipt info.offers[] meta-schema. Copied from
 // @x402/extensions' internal OFFER_SCHEMA (it isn't exported as a constant)
@@ -155,7 +156,11 @@ export async function buildOffersExtension(resourceUrl, requirements, declaratio
  * routes that feed reputation systems where on-chain verifiability matters more.
  *
  * Returns `{ extensionFragment, signedReceipt }` so the caller can persist the
- * receipt to the durable log alongside emitting it on the wire.
+ * receipt to the durable log alongside emitting it on the wire. The wire copy
+ * is the classical receipt only; `signedReceipt` (the stored copy) also carries
+ * the platform's ML-DSA-87 co-signature under `pq` when a key is configured. An
+ * ML-DSA-87 signature is about 6.2 KB as base64url, far too large for the
+ * X-PAYMENT-RESPONSE header the fragment travels in.
  *
  * @param {string} resourceUrl
  * @param {{ payer?: string, network?: string, transaction?: string }} settled
@@ -186,6 +191,14 @@ export async function buildReceiptExtension(resourceUrl, settled, declaration = 
 		console.error(`[offer-receipt] failed to sign receipt: ${err.message}`);
 		return null;
 	}
+	let storedReceipt = signedReceipt;
+	try {
+		storedReceipt = cosignReceipt(signedReceipt);
+	} catch (err) {
+		// A misconfigured PQ key must be loud, but the buyer's classical receipt
+		// is still valid and must not be lost with it.
+		console.error(`[offer-receipt] x402-receipt co-signing failed, storing the classical receipt only: ${err.message}`);
+	}
 	return {
 		extensionFragment: {
 			[OFFER_RECEIPT]: {
@@ -193,6 +206,6 @@ export async function buildReceiptExtension(resourceUrl, settled, declaration = 
 				schema: RECEIPT_SCHEMA,
 			},
 		},
-		signedReceipt,
+		signedReceipt: storedReceipt,
 	};
 }
