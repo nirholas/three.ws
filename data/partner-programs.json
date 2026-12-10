@@ -49,7 +49,7 @@
 		},
 		{
 			"name": "IBM",
-			"angle": "We are a Partner Plus Build member with an unclaimed marketing benefit. Agent Connect puts our agents in the watsonx Orchestrate catalog, and the Champions window is open now.",
+			"angle": "We are a Partner Plus Build member with an unclaimed marketing benefit. Agent Connect puts our agents in the watsonx Orchestrate catalog. Our live ML-KEM TLS and ML-DSA-87 receipts make us a reference case for IBM Quantum Safe, and the Quantum Startup Program is the door into the IBM Quantum Network.",
 			"moonshot": true
 		},
 		{
@@ -2614,6 +2614,40 @@
 			],
 			"source": "https://www.ibm.com/products/watsonx-orchestrate/agent-catalog",
 			"checked": "2026-11-06"
+		},
+		{
+			"id": "ibm-quantum-startup-program",
+			"company": "IBM",
+			"program": "IBM Quantum Network Startup Program",
+			"kind": "accelerator",
+			"status": "eligible",
+			"url": "https://www.ibm.com/quantum/ibm-quantum-network",
+			"apply": "Startup Program form https://forms.monday.com/forms/f72f4253406545c3c49c764aa9f256db?r=use1, then an interview with the IBM Quantum startup team",
+			"benefits": [
+				"IBM Quantum Network membership without a Flex or Premium contract",
+				"Startup office hours with IBM Quantum researchers, member Slack and events",
+				"Startup Demo Days in front of the Network",
+				"Deeper hardware access for projects that need more qubits"
+			],
+			"eligibility": "Startups building software or services on IBM's quantum stack; admission by interview",
+			"cost": "free to apply",
+			"cadence": "rolling",
+			"fit": 3,
+			"reach": 3,
+			"access": 3,
+			"wave": 3,
+			"next": "Ship the Open Plan quantum skill with ML-DSA-87 signed QPU receipts, then apply with that demo linked and ask about QPU resale terms in the interview",
+			"why": "The only door into the IBM Quantum Network that does not start with a $72/min Flex contract. Our pitch is verifiable quantum jobs for AI agents, which matches IBM's 2026 trusted quantum computation message. Plan in docs/research/ibm-quantum-partnership-2026-12.md.",
+			"promo": [
+				"event",
+				"showcase"
+			],
+			"promo_note": "Members demo at IBM Quantum startup Demo Days and appear in the Network community.",
+			"assets": [
+				"docs/research/ibm-quantum-partnership-2026-12.md"
+			],
+			"source": "https://www.ibm.com/quantum/ibm-quantum-network",
+			"checked": "2026-12-10"
 		},
 		{
 			"id": "oracle-oracle-partnernetwork-plus-oracle-marketplace",

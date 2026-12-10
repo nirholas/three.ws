@@ -4,7 +4,7 @@
 
 Most partner programs list you. Some also **promote** you: a co-marketing campaign, a post on their social accounts, a feature on their blog, a case study, a newsletter slot, a featured placement, a speaking slot, a podcast, a joint press release, or a partner badge. This page pulls those programs out of every sector tracker so an application can be chosen for the audience it buys, not just the listing.
 
-**149 open programs offer promotion** across [Big tech](./big-tech-programs.md), [AI](./ai-programs.md), [Motion](./motion-programs.md), [Brands](./brand-programs.md), [Crypto](./crypto-programs.md). A tag is set only where the program states the benefit or has a documented record of doing it for partners; the note says which, and how to ask.
+**150 open programs offer promotion** across [Big tech](./big-tech-programs.md), [AI](./ai-programs.md), [Motion](./motion-programs.md), [Brands](./brand-programs.md), [Crypto](./crypto-programs.md). A tag is set only where the program states the benefit or has a documented record of doing it for partners; the note says which, and how to ask.
 
 ```sh
 npm run programs:promo                    # the best single asks, across sectors
@@ -21,8 +21,8 @@ npm run programs -- --benefit <id> --name "Blog post" --state received --note "<
 | [Blog post](#blog-post) | 8 | 1 | 1 | 1 | 5 | **16** |
 | [Case study](#case-study) | 7 | 1 | 0 | 2 | 0 | **10** |
 | [Newsletter](#newsletter) | 0 | 3 | 0 | 0 | 0 | **3** |
-| [Featured placement](#featured-placement) | 26 | 21 | 6 | 8 | 13 | **74** |
-| [Event or speaking slot](#event-or-speaking-slot) | 22 | 8 | 1 | 8 | 8 | **47** |
+| [Featured placement](#featured-placement) | 27 | 21 | 6 | 8 | 13 | **75** |
+| [Event or speaking slot](#event-or-speaking-slot) | 23 | 8 | 1 | 8 | 8 | **48** |
 | [Podcast or video](#podcast-or-video) | 5 | 0 | 0 | 3 | 2 | **10** |
 | [Press release](#press-release) | 1 | 0 | 1 | 4 | 1 | **7** |
 | [Partner badge](#partner-badge) | 14 | 2 | 0 | 1 | 1 | **18** |
@@ -248,6 +248,7 @@ Ranked by promotion value: the program score (fit, reach, access) plus two point
 | [TikTok Effect House - Effect Creator Rewards](https://www.tiktok.com/creator-academy/en/article/effect-creator-rewards) | ByteDance | Big tech | Publish effects that rank in Effect House Top Creators or the in-app Trending tab; the official Effect House account also runs a recurring creator spotlight series (track record, not a stated benefit). | Eligible, not started | 9 |
 | [3DEXPERIENCE Lab Startup Acceleration Program](https://www.3ds.com/3dexperiencelab/startup-programs/application) | Dassault Systemes | Brands | Lab startups are featured on the Dassault Systemes blog and Lab site; documented via their press and blog posts. | Eligible, not started | 9 |
 | [IBM Champions](https://www.ibm.com/community/champions-program/) | IBM | Big tech | Champions get Credly digital badges, highlighted profiles and spotlight interviews; nominated and renewed annually. | Ready, one human step | 9 |
+| [IBM Quantum Network Startup Program](https://www.ibm.com/quantum/ibm-quantum-network) | IBM | Big tech | Members demo at IBM Quantum startup Demo Days and appear in the Network community. | Eligible, not started | 9 |
 | [Luma Creative Partner Program (CPP)](https://lumalabs.ai/creative-partner-program) | Luma AI | AI | Page states Luma offers amplification on its channels and speaking opportunities; condition is monthly posting crediting Luma. | Eligible, not started | 9 |
 | [OpenAI Developers Showcase](https://developers.openai.com/) | OpenAI | Big tech | The Developers Showcase is a featured gallery of projects built on OpenAI; submission route not verified. | Ready, one human step | 9 |
 | [AgentExchange ISV Track (AppExchange)](https://appexchange.salesforce.com/) | Salesforce | Big tech | Progress through the AgentExchange ISV Track tiers; MDF, the ISV Marketing Resource Hub, featured AppExchange listings and Dreamforce visibility unlock at higher tiers. | Eligible, not started | 9 |
@@ -304,6 +305,7 @@ Ranked by promotion value: the program score (fit, reach, access) plus two point
 | [GTC 2027 call for submissions (technical posters)](https://www.nvidia.com/gtc/call-for-submissions/) | NVIDIA | Big tech | Accepted poster submissions are presented at GTC. | Ready, one human step | 10 |
 | [Arbitrum Mentorship Program Cohort 2 (with Robinhood Chain)](https://mentorship.arbitrum.io/) | Robinhood Chain | Crypto | Cohort ends with a Demo Day to investors (per Arbitrum Foundation); no other promotion stated. | Eligible, not started | 10 |
 | [Champions Innovate: Madrid 2027](https://www.uefa.com/uefachampionsleague/news/02aa-21e3725c852e-b764b1c6bbed-1000/) | UEFA | Brands | Selected pilots present at a UEFA networking event in Madrid on 3 June 2027; UEFA published the selected startups of prior editions on uefa.com. | Eligible, not started | 10 |
+| [IBM Quantum Network Startup Program](https://www.ibm.com/quantum/ibm-quantum-network) | IBM | Big tech | Members demo at IBM Quantum startup Demo Days and appear in the Network community. | Eligible, not started | 9 |
 | [Luma Creative Partner Program (CPP)](https://lumalabs.ai/creative-partner-program) | Luma AI | AI | Page states Luma offers amplification on its channels and speaking opportunities; condition is monthly posting crediting Luma. | Eligible, not started | 9 |
 | [Microsoft for Startups Founders Hub](https://www.microsoft.com/en-us/startups) | Microsoft | Big tech | Microsoft states startups may be featured in the program blog, events and founder stories, and get pre-built marketing materials; no stated application route. | Eligible, not started | 9 |
 | [Inception Startup Pavilion at GTC](https://www.nvidia.com/gtc/) | NVIDIA | Big tech | Inception members can exhibit in the startup pavilion at GTC; apply through Inception. | Eligible, not started | 9 |

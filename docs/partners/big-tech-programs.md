@@ -8,7 +8,7 @@ It is the wide net. The narrower docs stay authoritative for what they cover: [p
 
 Sibling pages: [ai company partner programs](./ai-programs.md), [motion partner programs](./motion-programs.md), [global brand partner programs](./brand-programs.md), [crypto ecosystem partner programs](./crypto-programs.md), plus [who promotes partners](./promotion-programs.md) and [moonshots](./moonshots.md) across every sector.
 
-**206 programs across 80 companies.** 14 member / live, 2 submitted, waiting, 9 in progress, 16 ready, one human step, 90 eligible, not started, 58 verify fit first, 2 decided not to pursue, 3 not eligible, 12 retired or closed. We hold at least one membership at 9 of the 80 companies, and 61 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
+**207 programs across 80 companies.** 14 member / live, 2 submitted, waiting, 9 in progress, 16 ready, one human step, 91 eligible, not started, 58 verify fit first, 2 decided not to pursue, 3 not eligible, 12 retired or closed. We hold at least one membership at 9 of the 80 companies, and 62 of the open programs offer some form of promotion. Last full research sweep: 2026-11-06.
 
 ## Using this page
 
@@ -116,7 +116,7 @@ Open, self-serve or near it, and a strong fit (score 11 or more). Each needs an 
 
 ### Wave 3: build, then apply
 
-A real fit that needs an integration, package, or app shipped before the application is credible. 5 programs.
+A real fit that needs an integration, package, or app shipped before the application is credible. 6 programs.
 
 | # | Program | Company | Score | Next action |
 |---|---|---|---|---|
@@ -124,7 +124,8 @@ A real fit that needs an integration, package, or app shipped before the applica
 | 2 | [Twitch Extensions](https://dev.twitch.tv/docs/extensions/) | Amazon | 10 | Build a Twitch panel or overlay extension that shows the streamer's three.ws avatar, then submit for review |
 | 3 | [AWS ISV Accelerate](https://aws.amazon.com/partners/programs/isv-accelerate/) | Amazon | 9 | Apply once the AWS Marketplace listing is live; ISV Accelerate requires a co-sell ready Marketplace offer |
 | 4 | [Google Play (Android XR) publishing](https://developer.android.com/develop/xr) | Google | 9 | Wrap the installable web app as a Trusted Web Activity with Android XR support, then publish to Play |
-| 5 | [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) | Apple | 8 | Enrol the same day the first App Store app is approved |
+| 5 | [IBM Quantum Network Startup Program](https://www.ibm.com/quantum/ibm-quantum-network) | IBM | 9 | Ship the Open Plan quantum skill with ML-DSA-87 signed QPU receipts, then apply with that demo linked and ask about QPU resale terms in the interview |
+| 6 | [App Store Small Business Program](https://developer.apple.com/app-store/small-business-program/) | Apple | 8 | Enrol the same day the first App Store app is approved |
 
 ### Wave 4: open, lower priority
 
@@ -313,6 +314,7 @@ The open programs on this page that will put three.ws in front of their audience
 | [Unity Asset Store Publisher program](https://docs.unity.com/en-us/asset-store) | Unity | Featured placement | Publish on the Asset Store; Unity runs a weekly Publisher of the Week promotion and seasonal sales (track record from third-party roundups, no documented application). | Eligible, not started |
 | [TikTok Effect House - Effect Creator Rewards](https://www.tiktok.com/creator-academy/en/article/effect-creator-rewards) | ByteDance | Featured placement, Social posts | Publish effects that rank in Effect House Top Creators or the in-app Trending tab; the official Effect House account also runs a recurring creator spotlight series (track record, not a stated benefit). | Eligible, not started |
 | [IBM Champions](https://www.ibm.com/community/champions-program/) | IBM | Partner badge, Featured placement | Champions get Credly digital badges, highlighted profiles and spotlight interviews; nominated and renewed annually. | Ready, one human step |
+| [IBM Quantum Network Startup Program](https://www.ibm.com/quantum/ibm-quantum-network) | IBM | Event or speaking slot, Featured placement | Members demo at IBM Quantum startup Demo Days and appear in the Network community. | Eligible, not started |
 | [ServiceNow Store + Build Partner Program](https://www.servicenow.com/partners.html) | ServiceNow | Co-marketing, Featured placement | Join the Build Partner Program; tiers unlock co-marketing programs and Store placement designations such as best seller. | Eligible, not started |
 | [Workers Launchpad](https://blog.cloudflare.com/expanding-startups-for-nonprofits/) | Cloudflare | Blog post, Event or speaking slot, Podcast or video | Be accepted into a Launchpad cohort; Cloudflare publishes cohort startup spotlight blog posts and hosts Demo Day broadcasts on Cloudflare TV. | Verify fit first |
 | [Claude Community Ambassadors](https://claude.com/community/ambassador) | Anthropic | Event or speaking slot | Anthropic promotes ambassadors' events through its own channels; apply on the ambassador page. | Eligible, not started |
@@ -618,7 +620,7 @@ Closed doors (do not re-research):
 
 ### IBM
 
-**How we partner with IBM:** We are a Partner Plus Build member with an unclaimed marketing benefit. Agent Connect puts our agents in the watsonx Orchestrate catalog, and the Champions window is open now.
+**How we partner with IBM:** We are a Partner Plus Build member with an unclaimed marketing benefit. Agent Connect puts our agents in the watsonx Orchestrate catalog. Our live ML-KEM TLS and ML-DSA-87 receipts make us a reference case for IBM Quantum Safe, and the Quantum Startup Program is the door into the IBM Quantum Network.
 
 | Program | Type | What it gives | Promotion | Who qualifies | Status | Next action | F·R·A |
 |---|---|---|---|---|---|---|---|
@@ -627,12 +629,14 @@ Closed doors (do not re-research):
 | [IBM watsonx Orchestrate Agent Connect and Agent Catalog](https://www.ibm.com/products/watsonx-orchestrate/agent-connect) | Store or directory | List your agent in the watsonx Orchestrate Agent Catalog; Route to market via IBM sales channels and partner network; Integrate agents built elsewhere via Agent Connect Framework (A2A via ADK) |  | ISV/partner; agents must follow ACF; formal criteria not on page Cost: unclear. | Ready, one human step | Email IBMAgentConnect@ibm.com for the BYOL APP_ID, then publish the agent to the Orchestrate catalog Apply: Agent Connect page; partner listing portal connect.watson-orchestrate.ibm.com (direct listing URL returned 404 when fetched). Cadence: rolling. [kit](../../docs/ibm-visibility-map.md) | 5·4·3 = **12** |
 | [IBM Champions](https://www.ibm.com/community/champions-program/) | Recognition | Recognition as non-employee expert, IBM visibility and events | Partner badge, Featured placement | Advocacy: blogs, videos, user groups, TechXchange talks Cost: free. | Ready, one human step | Owner self-nominates for the Class of 2027 in the IBM Community Champions group and records qualifying activities before 2026-12-04 Apply: Nominate self or peer on IBM Community during the annual window. Cadence: Class of 2026 nominations closed Nov 21, 2025; next window likely ~Sept-Nov 2026 (inferred, verify). [kit](../../docs/ibm-visibility-map.md) | 3·3·3 = **9** |
 | [IBM TechXchange call for speakers](https://community.ibm.com/community/user/blogs/christopher-vollmar/2026/04/14/ibm-techxchange-2026-call-for-speakers) | Event or call | Session slot at TechXchange; Counts as advocacy toward IBM Rising Champions badges | Event or speaking slot | Technical, non-promotional talks aligned to enterprise AI Cost: free to submit. | Eligible, not started | Watch for the TechXchange 2027 call for speakers (spring 2027) and submit a talk on agents with 3D bodies Apply: IBM Community CFP, open to clients and Business Partners. Cadence: 2026 CFP closed May 22, conference Oct 26-29 2026 passed; 2027 CFP expected spring (inferred, unconfirmed). | 4·4·3 = **11** |
+| [IBM Quantum Network Startup Program](https://www.ibm.com/quantum/ibm-quantum-network) | Accelerator | IBM Quantum Network membership without a Flex or Premium contract; Startup office hours with IBM Quantum researchers, member Slack and events; Startup Demo Days in front of the Network; Deeper hardware access for projects that need more qubits | Event or speaking slot, Featured placement | Startups building software or services on IBM's quantum stack; admission by interview Cost: free to apply. | Eligible, not started | Ship the Open Plan quantum skill with ML-DSA-87 signed QPU receipts, then apply with that demo linked and ask about QPU resale terms in the interview Apply: Startup Program form https://forms.monday.com/forms/f72f4253406545c3c49c764aa9f256db?r=use1, then an interview with the IBM Quantum startup team. Cadence: rolling. [kit](../../docs/research/ibm-quantum-partnership-2026-12.md) | 3·3·3 = **9** |
 
 - **IBM Partner Plus (Build track).** Already joined; next step is a validated watsonx integration to reach Build Silver and unlock credits and co-marketing.
 - **IBM Community user group.** We run the group already.
 - **IBM watsonx Orchestrate Agent Connect and Agent Catalog.** Strongest IBM fit: our MCP-served 3D avatar/generation agents could be listed as connectable agents; builds on existing Partner Plus status. Production has no WATSONX_* credentials, so the BYOL route is the one to take.
 - **IBM Champions.** Individual recognition for the owner after IBM-focused content; low effort once there are published watsonx posts. Individual recognition for the owner. Class of 2027 nominations are open; the 2026-12-04 close date comes from a community post of 2026-10-25, so confirm it in the official announcement.
 - **IBM TechXchange call for speakers.** Next-cycle CFP is a good watch item; a talk on MCP + 3D agents in Orchestrate would fit.
+- **IBM Quantum Network Startup Program.** The only door into the IBM Quantum Network that does not start with a $72/min Flex contract. Our pitch is verifiable quantum jobs for AI agents, which matches IBM's 2026 trusted quantum computation message. Plan in docs/research/ibm-quantum-partnership-2026-12.md.
 
 Closed doors (do not re-research):
 
