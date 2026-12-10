@@ -19,7 +19,9 @@ import { WebSocket } from 'ws';
 
 import {
 	BINANCE_FORCE_ORDER_WS,
+	BINANCE_SILENT_MS,
 	TRACKED,
+	binanceLaneVerdict,
 	buildSnapshot,
 	bybitTopics,
 	createStore,
@@ -33,7 +35,10 @@ import { createOkxContractRegistry } from './okx-contracts.js';
 const RECONNECT_MS = 5_000;
 const PING_MS = 20_000;
 const BINANCE_RECHECK_MS = 60 * 60 * 1000;
-const BINANCE_PING_URL = 'https://fapi.binance.com/fapi/v1/ping';
+// Both Binance endpoints can be overridden (a regional mirror, or a local
+// stand-in in the boot test); the defaults are Binance's public hosts.
+const BINANCE_PING_URL = process.env.BINANCE_PING_URL || 'https://fapi.binance.com/fapi/v1/ping';
+const BINANCE_STREAM_URL = process.env.BINANCE_STREAM_URL || BINANCE_FORCE_ORDER_WS;
 
 const store = createStore();
 const okxContracts = createOkxContractRegistry();
@@ -77,61 +82,86 @@ function track(ws) {
 // ---------------------------------------------------------------------------
 // Binance: BINANCE_FORCE_ORDER_WS (the /market/ws route, see collector.js)
 //
-// Binance answers 451 "restricted location" to US-hosted callers, and its
-// WebSocket endpoint accepts the connection but never pushes a frame, so an
-// open socket proves nothing. We probe the public REST ping first and report
-// the lane as `restricted` (rechecked hourly) rather than pretending to be
-// connected. Hosting the service outside a restricted region lights it up
-// with no code change.
+// The lane is judged by the stream it uses. Binance's REST API answers 451 to
+// some hosts (ours included) whose market WebSocket still streams, so the REST
+// ping never gates the connect. The socket itself is the probe:
+//   - an upgrade refused with 451/403 benches the lane as `restricted`;
+//   - BINANCE_SILENT_MS without a frame recycles the socket, and if that socket
+//     never delivered anything, the REST ping explains why (451/403 benches it).
+// A benched lane is retried hourly, so a host move lights it up with no code
+// change. The decision itself is binanceLaneVerdict(), shared with the Worker.
 // ---------------------------------------------------------------------------
 
-async function binanceAccessible() {
+/** Status of the Binance REST ping, or null when it is unreachable. Diagnostic only. */
+async function binanceRestStatus() {
 	try {
 		const resp = await fetch(BINANCE_PING_URL, { signal: AbortSignal.timeout(10_000) });
-		if (resp.ok) return { ok: true, reason: '' };
-		if (resp.status === 451) {
-			return { ok: false, reason: 'Binance blocks this host region (HTTP 451); host the collector outside a restricted region to enable this lane' };
-		}
-		return { ok: false, reason: `Binance ping responded ${resp.status}` };
-	} catch (err) {
-		return { ok: false, reason: `Binance ping failed: ${err.message}` };
+		return resp.status;
+	} catch {
+		return null;
 	}
-}
-
-async function startBinance() {
-	if (shuttingDown) return;
-	const access = await binanceAccessible();
-	if (!access.ok) {
-		setState('Binance', 'restricted', access.reason);
-		console.warn(`[Binance] lane disabled: ${access.reason}`);
-		setTimeout(startBinance, BINANCE_RECHECK_MS).unref?.();
-		return;
-	}
-	connectBinance();
 }
 
 function connectBinance() {
+	if (shuttingDown) return;
 	setState('Binance', 'connecting');
-	const ws = new WebSocket(BINANCE_FORCE_ORDER_WS);
+	const ws = new WebSocket(BINANCE_STREAM_URL);
 	track(ws);
 	let ping;
+	let silence;
+	let framesSeen = false;
+	let wentSilent = false;
+	let refusedStatus = null;
+
+	const armSilence = () => {
+		clearTimeout(silence);
+		silence = setTimeout(() => {
+			wentSilent = true;
+			console.warn(`[Binance] no frames for ${BINANCE_SILENT_MS / 60_000} min, recycling socket`);
+			ws.terminate();
+		}, BINANCE_SILENT_MS);
+		silence.unref?.();
+	};
+
+	ws.on('unexpected-response', (_req, res) => {
+		refusedStatus = res.statusCode;
+		ws.terminate();
+	});
 
 	ws.on('open', () => {
 		setState('Binance', 'connected');
 		console.log('[Binance] connected');
 		ping = setInterval(() => ws.ping(), PING_MS);
+		armSilence();
 	});
 
 	ws.on('message', (data) => {
+		framesSeen = true;
+		armSilence();
 		record('Binance', parseBinanceMessage(data.toString(), TRACKED));
 	});
 
-	ws.on('close', () => {
+	ws.on('close', async () => {
 		clearInterval(ping);
+		clearTimeout(silence);
 		if (shuttingDown) return;
-		setState('Binance', 'reconnecting');
-		console.log('[Binance] disconnected, reconnecting in 5s');
-		setTimeout(startBinance, RECONNECT_MS).unref?.();
+		let verdict = { restricted: false, note: '' };
+		if (refusedStatus !== null) {
+			verdict = binanceLaneVerdict({ upgradeStatus: refusedStatus });
+		} else if (wentSilent && !framesSeen) {
+			verdict = binanceLaneVerdict({ framesSeen, restStatus: await binanceRestStatus() });
+		}
+		if (shuttingDown) return;
+		if (verdict.restricted) {
+			setState('Binance', 'restricted', verdict.note);
+			console.warn(`[Binance] lane benched for an hour: ${verdict.note}`);
+			setTimeout(connectBinance, BINANCE_RECHECK_MS).unref?.();
+			return;
+		}
+		const note = refusedStatus !== null ? `stream upgrade answered HTTP ${refusedStatus}` : '';
+		setState('Binance', 'reconnecting', note);
+		console.log(`[Binance] disconnected, reconnecting in ${RECONNECT_MS / 1000}s`);
+		setTimeout(connectBinance, RECONNECT_MS).unref?.();
 	});
 
 	ws.on('error', (err) => {
@@ -309,7 +339,7 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 await okxContracts.refresh();
 okxContracts.start();
 
-startBinance();
+connectBinance();
 connectBybit();
 connectOKX();
 

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The liquidation collector's Binance lane runs wherever the Binance stream does, not only where its REST API answers",
+			"summary": "The collector used to bench its Binance lane whenever Binance's REST ping answered 451, but the lane never uses REST: it only reads the market liquidation stream, and that stream delivers to hosts whose REST ping is refused. Both the Node service and the Cloudflare Worker now connect to the stream directly and judge the lane by what it delivers. Only a refused stream upgrade, or a socket that stays silent for 15 minutes while REST also refuses the host, marks the lane restricted, and it re-probes hourly.",
+			"tags": [
+				"fix"
+			],
+			"link": "/coins"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "The liquidations pulse on /coins gets Binance liquidations again",
 			"summary": "Binance retired its old futures stream addresses, so the liquidation collector's Binance socket opened but never received an event, and the lane showed connected with nothing in it. The collector and its Cloudflare port now subscribe on Binance's current market stream route, which delivers liquidations again. Thanks to harbourlark for the report.",
 			"tags": [

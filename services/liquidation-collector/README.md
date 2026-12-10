@@ -11,7 +11,8 @@ via the proxy endpoint [`api/coin/liquidations.js`](../../api/coin/liquidations.
 Originally ported from a battle-tested SperaxOS collector, then hardened:
 per-topic Bybit subscribe acks (the retired `liquidation.{SYMBOL}` topic used
 to fail silently), OKX contract-size conversion (the raw `sz` field counts
-contracts, not coins), a Binance geo-restriction probe, and per-lane health
+contracts, not coins), a Binance lane judged by its own stream (not by the
+REST API, which can answer 451 to a host whose stream works), and per-lane health
 reporting on `/health`. Parsing and aggregate math live in
 [`src/collector.js`](src/collector.js) as pure functions covered by
 [`tests/liquidation-collector.test.js`](../../tests/liquidation-collector.test.js)
@@ -43,9 +44,11 @@ minute or two of connecting.
 
 ## Env vars
 
-| Var    | Default | Description                                  |
-| ------ | ------- | --------------------------------------------- |
-| `PORT` | `3033`  | HTTP port the REST API listens on             |
+| Var                  | Default                                               | Description                                                                 |
+| -------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------- |
+| `PORT`               | `3033`                                                | HTTP port the REST API listens on                                           |
+| `BINANCE_STREAM_URL` | `wss://fstream.binance.com/market/ws/!forceOrder@arr` | Binance liquidation stream (override for a regional mirror or a local test) |
+| `BINANCE_PING_URL`   | `https://fapi.binance.com/fapi/v1/ping`               | REST ping consulted only to explain a Binance socket that stayed silent     |
 
 ## HTTP surface
 
@@ -62,14 +65,15 @@ delivery, so each lane exposes its state and event counters.
 	"uptime": 5821.4,
 	"okxContracts": 446,
 	"streams": {
-		"Binance": { "state": "restricted", "events": 0, "lastEventAt": null, "note": "Binance blocks this host region (HTTP 451); host the collector outside a restricted region to enable this lane" },
+		"Binance": { "state": "connected", "events": 51, "lastEventAt": 1786611801422, "note": "" },
 		"Bybit": { "state": "connected", "events": 87, "lastEventAt": 1786611799168, "note": "" },
 		"OKX": { "state": "connected", "events": 402, "lastEventAt": 1786611800234, "note": "" }
 	}
 }
 ```
 
-- `state` is one of `starting`, `connecting`, `connected`, `reconnecting`, `degraded` (Bybit rejected one or more subscribe topics), `error`, or `restricted` (Binance answers HTTP 451 to this host region; the probe rechecks hourly and the lane lights up with no code change once the service is hosted outside a restricted region. US-hosted deployments, including Cloud Run `us-central1`, run with Bybit + OKX only).
+- `state` is one of `starting`, `connecting`, `connected`, `reconnecting`, `degraded` (Bybit rejected one or more subscribe topics), `error`, or `restricted` (Binance refused this host: the stream upgrade answered HTTP 451/403, or the socket stayed silent for 15 minutes and the REST ping answered 451/403; the lane re-probes hourly and lights up with no code change once Binance allows the host).
+- The Binance lane is judged by the stream it uses. Binance's REST API answers 451 to some hosts whose market WebSocket still streams (verified 2026-12-10: REST ping 451, `/market/ws` delivering frames from the same host), so the REST ping never gates the connect. A socket that delivers nothing for 15 minutes is recycled.
 - `okxContracts` is the number of OKX swap contract specifications loaded; OKX liquidations for unknown instruments are dropped rather than sized by guesswork, because `sz` counts contracts (one BTC-USDT-SWAP contract is 0.01 BTC), not coins.
 
 ### `GET /liquidations`

@@ -72,10 +72,13 @@ So the design is:
 4. **The cron is a second way back up.** Every 5 minutes the Worker calls
    `wake()`. That starts the object after the first deploy and restarts the
    alarm chain if it ever breaks.
-5. **Binance geo-probe.** Same as the Node service: the REST ping is checked
-   first, because a geo-blocked host still gets a successful WebSocket upgrade
-   (101) and then never receives a frame. A blocked lane reports `restricted`
-   and is re-probed hourly.
+5. **Binance is judged by its stream.** Same as the Node service: the lane
+   connects straight to the market WebSocket, because Binance's REST API can
+   answer 451/403 to a host whose stream still delivers frames. An upgrade
+   refused with 451/403, or a socket that goes stale without a single frame
+   while the REST ping answers 451/403, reports `restricted` and is re-probed
+   hourly. (The old "geo-blocked hosts get a silent 101" observation came from
+   the retired root `/ws` route, which went quiet for every host.)
 
 ### Does the window need storage? Yes
 
@@ -98,8 +101,11 @@ reset with the object, as they did when the Node process restarted.
 
 ### Placement and the Binance lane
 
-Binance answers HTTP 451 to US hosts. That is why the Cloud Run
-`us-central1` deployment only ever ran Bybit and OKX. The Worker passes
+Binance's REST API answers HTTP 451 to US hosts. The Cloud Run `us-central1`
+deployment used to bench its Binance lane on that answer, but the lane only
+uses the market WebSocket, and that stream delivers frames to hosts whose REST
+ping answers 451 (verified 2026-12-10 from a US host). The lane is now judged
+by the stream alone. The Worker passes
 `locationHint: "weur"` (the `LOCATION_HINT` var) when it first creates the
 object, so the sockets egress from Western Europe. Hints are best effort and
 are honoured **only when the object is first created**. To move an existing
@@ -107,12 +113,12 @@ instance, change both `LOCATION_HINT` and `COLLECTOR_INSTANCE` (a new name
 creates a new object, starting with an empty window), then redeploy.
 
 **Observed in production (2026-11-25):** Binance's REST ping answers **HTTP
-403** to this Worker. That is not the 451 geo-block. Binance is refusing
-Cloudflare's egress addresses, so the placement hint does not help. The lane
-reports `restricted` with the note `Binance ping responded 403`, and it
-re-probes hourly at no cost. The collector runs on Bybit + OKX, which is the
-same coverage the Cloud Run deployment had. A Binance lane would need a
-non-US host that is not on Cloudflare.
+403** to this Worker, that is Binance refusing Cloudflare's egress addresses
+for REST. At the time the lane was gated on that ping, so it never tried the
+stream. It now connects to the stream directly; if Cloudflare egress is also
+refused for the stream (upgrade 451/403, or 15 minutes with no frame while
+REST answers 403), `/health` reports `restricted` with that reason and the
+lane re-probes hourly.
 
 ## Run locally
 
@@ -126,8 +132,9 @@ npm test               # unit tests for this folder
 ```
 
 The first request starts the object. After that the alarm keeps it running.
-A US-located dev machine will show Binance as `restricted`. That is the geo-block,
-not a bug.
+Binance's REST ping answers 451 to a US-located dev machine, but the lane
+uses only the market stream, so Binance should still report `connected` and
+count events. `restricted` means Binance refused the stream itself.
 
 To run the Node service's parser tests (`tests/liquidation-collector.test.js`)
 with this folder's vitest (the repo root has no `node_modules`):
@@ -153,7 +160,8 @@ curl -s https://three-ws-liquidation-collector.<account-subdomain>.workers.dev/h
 class (SQLite-backed, migration `v1`), and the `*/5 * * * *` cron. The cron
 starts the object within 5 minutes, and the `curl` above starts it at once.
 Bybit and OKX should report `connected` within seconds. Binance reports
-`restricted` (HTTP 403 from Cloudflare egress, see "Placement" above).
+`connected` if Binance serves the stream to Cloudflare egress, or `restricted`
+with the refusal reason if it does not (see "Placement" above).
 
 Live deployment: `https://three-ws-liquidation-collector.ninabrekkerese.workers.dev`.
 

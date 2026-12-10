@@ -12,10 +12,13 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { WebSocketServer } from 'ws';
 
 import {
 	BINANCE_FORCE_ORDER_WS,
 	TRACKED,
+	binanceLaneVerdict,
 	MAX_CACHE,
 	MAX_AGE_MS,
 	buildSnapshot,
@@ -91,6 +94,38 @@ describe('Binance liquidation stream route', () => {
 			const imports = src.match(/import\s*\{([^}]*)\}\s*from\s*'[^']*collector\.js'/);
 			expect(imports?.[1] ?? '', rel).toMatch(/\bBINANCE_FORCE_ORDER_WS\b/);
 		}
+	});
+});
+
+describe('binanceLaneVerdict', () => {
+	// The Binance lane uses only the market WebSocket. Binance's REST API can
+	// answer 451 (or 403) to a host whose stream still delivers frames, so the
+	// REST answer is a diagnostic for a silent socket, never a gate on its own.
+	it('never benches a lane whose stream delivered frames, whatever REST answers', () => {
+		for (const restStatus of [451, 403, 500, null]) {
+			expect(binanceLaneVerdict({ framesSeen: true, restStatus })).toEqual({ restricted: false, note: '' });
+		}
+	});
+
+	it('benches the lane when Binance refuses the stream upgrade with 451 or 403', () => {
+		for (const upgradeStatus of [451, 403]) {
+			const verdict = binanceLaneVerdict({ upgradeStatus });
+			expect(verdict.restricted).toBe(true);
+			expect(verdict.note).toContain(`HTTP ${upgradeStatus}`);
+		}
+	});
+
+	it('benches a stream that stayed silent when REST confirms the host is blocked', () => {
+		const verdict = binanceLaneVerdict({ framesSeen: false, restStatus: 451 });
+		expect(verdict.restricted).toBe(true);
+		expect(verdict.note).toMatch(/no frames.*HTTP 451/);
+	});
+
+	it('just reconnects a silent stream when REST does not report a block', () => {
+		for (const restStatus of [200, 500, null]) {
+			expect(binanceLaneVerdict({ framesSeen: false, restStatus }).restricted).toBe(false);
+		}
+		expect(binanceLaneVerdict({ upgradeStatus: 502 }).restricted).toBe(false);
 	});
 });
 
@@ -398,33 +433,39 @@ describe('buildSnapshot', () => {
 	});
 });
 
+function spawnService(port, extraEnv = {}) {
+	const child = spawn(process.execPath, ['src/index.js'], {
+		cwd: SERVICE_DIR,
+		env: { ...process.env, PORT: String(port), NODE_ENV: 'test', ...extraEnv },
+		stdio: ['ignore', 'pipe', 'pipe'],
+	});
+	let out = '';
+	child.stdout.on('data', (c) => { out += c; });
+	child.stderr.on('data', (c) => { out += c; });
+	const listening = new Promise((resolve, reject) => {
+		const fail = setTimeout(() => reject(new Error(`service never listened; output:\n${out}`)), 60_000);
+		const poll = setInterval(() => {
+			if (out.includes(`listening on :${port}`)) {
+				clearTimeout(fail);
+				clearInterval(poll);
+				resolve();
+			}
+		}, 200);
+		child.on('exit', (code) => {
+			clearTimeout(fail);
+			clearInterval(poll);
+			reject(new Error(`service exited early (code ${code}); output:\n${out}`));
+		});
+	});
+	return { child, listening, output: () => out };
+}
+
 describe('service boot smoke', () => {
 	it('boots the real service, serves /health and /liquidations, exits on SIGTERM', async () => {
 		const port = 3900 + (process.pid % 100);
-		const child = spawn(process.execPath, ['src/index.js'], {
-			cwd: SERVICE_DIR,
-			env: { ...process.env, PORT: String(port), NODE_ENV: 'test' },
-			stdio: ['ignore', 'pipe', 'pipe'],
-		});
-		let out = '';
-		child.stdout.on('data', (c) => { out += c; });
-		child.stderr.on('data', (c) => { out += c; });
+		const { child, listening } = spawnService(port);
 		try {
-			await new Promise((resolve, reject) => {
-				const fail = setTimeout(() => reject(new Error(`service never listened; output:\n${out}`)), 60_000);
-				const poll = setInterval(() => {
-					if (out.includes(`listening on :${port}`)) {
-						clearTimeout(fail);
-						clearInterval(poll);
-						resolve();
-					}
-				}, 200);
-				child.on('exit', (code) => {
-					clearTimeout(fail);
-					clearInterval(poll);
-					reject(new Error(`service exited early (code ${code}); output:\n${out}`));
-				});
-			});
+			await listening;
 
 			const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json();
 			expect(health.ok).toBe(true);
@@ -453,6 +494,76 @@ describe('service boot smoke', () => {
 			expect(code).toBe(0);
 		} finally {
 			if (child.exitCode === null) child.kill('SIGKILL');
+		}
+	}, 90_000);
+
+	it('streams Binance liquidations even when the Binance REST ping answers 451', async () => {
+		// Our host gets 451 from fapi.binance.com while the market WebSocket
+		// streams fine. A stand-in REST ping answers 451 and a stand-in stream
+		// pushes one tracked forceOrder frame per connection.
+		const rest = createServer((req, res) => {
+			res.writeHead(451, { 'content-type': 'application/json' });
+			res.end('{"code":0,"msg":"Service unavailable from a restricted location"}');
+		});
+		await new Promise((resolve) => rest.listen(0, '127.0.0.1', resolve));
+		const stream = new WebSocketServer({ port: 0, host: '127.0.0.1' });
+		await new Promise((resolve) => stream.on('listening', resolve));
+		stream.on('connection', (socket) => {
+			socket.send(JSON.stringify({
+				e: 'forceOrder',
+				E: Date.now(),
+				o: { s: 'BTCUSDT', S: 'SELL', q: '0.5', p: '60000', ap: '60000', T: Date.now() },
+			}));
+		});
+
+		const port = 3800 + (process.pid % 100);
+		const { child, listening } = spawnService(port, {
+			BINANCE_PING_URL: `http://127.0.0.1:${rest.address().port}/fapi/v1/ping`,
+			BINANCE_STREAM_URL: `ws://127.0.0.1:${stream.address().port}/market/ws/!forceOrder@arr`,
+		});
+		try {
+			await listening;
+			let binance;
+			for (let i = 0; i < 50; i++) {
+				binance = (await (await fetch(`http://127.0.0.1:${port}/health`)).json()).streams.Binance;
+				if (binance.events > 0) break;
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			}
+			expect(binance.state).toBe('connected');
+			expect(binance.events).toBeGreaterThan(0);
+		} finally {
+			if (child.exitCode === null) child.kill('SIGKILL');
+			stream.close();
+			rest.close();
+		}
+	}, 90_000);
+
+	it('benches the Binance lane as restricted when the stream upgrade itself answers 451', async () => {
+		const blocked = createServer((req, res) => {
+			res.writeHead(451, { 'content-type': 'application/json' });
+			res.end('{"code":0,"msg":"Service unavailable from a restricted location"}');
+		});
+		await new Promise((resolve) => blocked.listen(0, '127.0.0.1', resolve));
+		const at = `127.0.0.1:${blocked.address().port}`;
+
+		const port = 3700 + (process.pid % 100);
+		const { child, listening } = spawnService(port, {
+			BINANCE_PING_URL: `http://${at}/fapi/v1/ping`,
+			BINANCE_STREAM_URL: `ws://${at}/market/ws/!forceOrder@arr`,
+		});
+		try {
+			await listening;
+			let binance;
+			for (let i = 0; i < 50; i++) {
+				binance = (await (await fetch(`http://127.0.0.1:${port}/health`)).json()).streams.Binance;
+				if (binance.state === 'restricted') break;
+				await new Promise((resolve) => setTimeout(resolve, 200));
+			}
+			expect(binance.state).toBe('restricted');
+			expect(binance.note).toContain('HTTP 451');
+		} finally {
+			if (child.exitCode === null) child.kill('SIGKILL');
+			blocked.close();
 		}
 	}, 90_000);
 });

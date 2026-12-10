@@ -28,6 +28,7 @@ import {
 	BINANCE_FORCE_ORDER_WS,
 	MAX_AGE_MS,
 	TRACKED,
+	binanceLaneVerdict,
 	buildSnapshot,
 	bybitTopics,
 	createStore,
@@ -181,11 +182,16 @@ export class LiquidationCollector extends DurableObject {
 				if (lane.ws && isStale(exchange, lane, now)) {
 					console.warn(`[${exchange}] no frames for too long, recycling socket`);
 					const ws = lane.ws;
+					const neverDelivered = lane.lastFrameAt === null;
 					this.dropLane(exchange, ws);
 					try {
 						ws.close(4000, 'stale');
 					} catch {
 						// Already closing; the lane is detached either way.
+					}
+					if (exchange === 'Binance' && neverDelivered) {
+						const verdict = binanceLaneVerdict({ framesSeen: false, restStatus: await this.binanceRestStatus() });
+						if (verdict.restricted) this.benchBinance(verdict.note);
 					}
 				}
 			}
@@ -256,34 +262,32 @@ export class LiquidationCollector extends DurableObject {
 	// -------------------------------------------------------------------------
 
 	async start(exchange) {
-		if (exchange === 'Binance') {
-			const access = await this.binanceAccessible();
-			if (!access.ok) {
-				this.setState('Binance', 'restricted', access.reason);
-				this.lanes.Binance.retryAt = Date.now() + BINANCE_RECHECK_MS;
-				console.warn(`[Binance] lane disabled: ${access.reason}`);
-				return;
-			}
-		}
 		await this.connect(exchange);
 	}
 
 	/**
-	 * Binance answers 451 to restricted host regions, while its WebSocket
-	 * endpoint accepts the upgrade and then never pushes a frame. Probe the
-	 * public REST ping first, exactly like the Node service.
+	 * The Binance lane is judged by the stream it uses, exactly like the Node
+	 * service: Binance's REST API can answer 451/403 to a host whose market
+	 * WebSocket still streams, so the REST ping never gates the connect. It is
+	 * only consulted to explain a socket that went stale without a single
+	 * frame (see binanceLaneVerdict in collector.js).
+	 *
+	 * @returns {Promise<number|null>} the ping's HTTP status, or null when unreachable
 	 */
-	async binanceAccessible() {
+	async binanceRestStatus() {
 		try {
 			const resp = await fetch(BINANCE_PING_URL, { signal: AbortSignal.timeout(10_000) });
-			if (resp.ok) return { ok: true, reason: '' };
-			if (resp.status === 451) {
-				return { ok: false, reason: 'Binance blocks this host region (HTTP 451); host the collector outside a restricted region to enable this lane' };
-			}
-			return { ok: false, reason: `Binance ping responded ${resp.status}` };
-		} catch (err) {
-			return { ok: false, reason: `Binance ping failed: ${err.message}` };
+			return resp.status;
+		} catch {
+			return null;
 		}
+	}
+
+	/** Bench the Binance lane as `restricted` and re-probe it in an hour. */
+	benchBinance(note) {
+		this.setState('Binance', 'restricted', note);
+		this.lanes.Binance.retryAt = Date.now() + BINANCE_RECHECK_MS;
+		console.warn(`[Binance] lane benched for an hour: ${note}`);
 	}
 
 	async upgrade(exchange) {
@@ -295,7 +299,11 @@ export class LiquidationCollector extends DurableObject {
 		try {
 			const resp = await Promise.race([attempt, timeout]);
 			const ws = resp.webSocket;
-			if (!ws) throw new Error(`WebSocket upgrade refused (HTTP ${resp.status})`);
+			if (!ws) {
+				const refused = new Error(`WebSocket upgrade refused (HTTP ${resp.status})`);
+				refused.status = resp.status;
+				throw refused;
+			}
 			return ws;
 		} catch (err) {
 			// If the upgrade lands after we gave up, close it instead of leaking it.
@@ -317,6 +325,13 @@ export class LiquidationCollector extends DurableObject {
 			ws = await this.upgrade(exchange);
 		} catch (err) {
 			lane.connecting = false;
+			if (exchange === 'Binance' && err.status) {
+				const verdict = binanceLaneVerdict({ upgradeStatus: err.status });
+				if (verdict.restricted) {
+					this.benchBinance(verdict.note);
+					return;
+				}
+			}
 			this.setState(exchange, 'error', err.message);
 			console.error(`[${exchange}] error`, err.message);
 			this.scheduleReconnect(exchange);

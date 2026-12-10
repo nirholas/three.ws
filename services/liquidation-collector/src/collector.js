@@ -61,6 +61,42 @@ function isFinitePositive(n) {
 
 export const BINANCE_FORCE_ORDER_WS = 'wss://fstream.binance.com/market/ws/!forceOrder@arr';
 
+/** Silence after which a Binance socket is recycled (its all-market stream can legitimately pause). */
+export const BINANCE_SILENT_MS = 15 * 60 * 1000;
+
+/** Statuses Binance uses to refuse a host: 451 (restricted region) and 403 (refused egress, e.g. Cloudflare). */
+const BINANCE_BLOCK_STATUSES = new Set([403, 451]);
+
+/**
+ * Whether the Binance lane should be benched as `restricted` (rechecked
+ * hourly) after its socket closed or went silent. The lane uses only the
+ * market WebSocket, so it is judged by that stream: Binance's REST API can
+ * answer 451 to a host whose stream still delivers frames, and the REST
+ * answer is only consulted to explain a socket that stayed silent.
+ *
+ * @param {{ upgradeStatus?: number|null, framesSeen?: boolean, restStatus?: number|null }} probe
+ *   upgradeStatus: HTTP status of a refused WebSocket upgrade, if any.
+ *   framesSeen: whether the socket delivered at least one frame.
+ *   restStatus: status of the REST ping taken after a silent socket (null if unreachable).
+ * @returns {{ restricted: boolean, note: string }}
+ */
+export function binanceLaneVerdict({ upgradeStatus = null, framesSeen = false, restStatus = null } = {}) {
+	if (BINANCE_BLOCK_STATUSES.has(upgradeStatus)) {
+		return {
+			restricted: true,
+			note: `Binance refused the stream upgrade (HTTP ${upgradeStatus}); host the collector where Binance allows market streams to enable this lane`,
+		};
+	}
+	if (framesSeen) return { restricted: false, note: '' };
+	if (BINANCE_BLOCK_STATUSES.has(restStatus)) {
+		return {
+			restricted: true,
+			note: `Binance stream delivered no frames and Binance answers this host HTTP ${restStatus}; host the collector where Binance allows market streams to enable this lane`,
+		};
+	}
+	return { restricted: false, note: '' };
+}
+
 export function parseBinanceMessage(raw, tracked = TRACKED) {
 	let msg;
 	try {

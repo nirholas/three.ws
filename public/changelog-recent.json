@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T23:31:55.570Z",
+	"generated_at": "2026-12-10T23:37:58.254Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5125,
+	"total": 5126,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -298,6 +298,16 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The liquidation collector's Binance lane runs wherever the Binance stream does, not only where its REST API answers",
+			"summary": "The collector used to bench its Binance lane whenever Binance's REST ping answered 451, but the lane never uses REST: it only reads the market liquidation stream, and that stream delivers to hosts whose REST ping is refused. Both the Node service and the Cloudflare Worker now connect to the stream directly and judge the lane by what it delivers. Only a refused stream upgrade, or a socket that stays silent for 15 minutes while REST also refuses the host, marks the lane restricted, and it re-probes hourly.",
+			"link": "/coins",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1545,16 +1555,6 @@
 			"title": "Webcam sign input gets a word mode, ready for its model",
 			"summary": "The webcam on /sign-language and the camera button in agent chat can now read whole signs from a 250-word everyday vocabulary, not just fingerspelling, as soon as the word model is installed. Until then the choice stays hidden instead of showing a switch that fails. In chat the camera opens a small tray to pick Fingerspelling or Word signs, and a word capture ends in tappable guesses that drop the chosen word into your message; unsure guesses are marked as such. When recognition is switched off for the site, or the recognizer is waking up, you now get a plain sentence saying so instead of a raw error. The model is trained on PopSign ASL v1.0 (Georgia Tech, RIT and DPAN, CC BY 4.0) using its own signer-disjoint splits, and goes in only after it reads at least 80% of signs correctly from signers it never saw.",
 			"link": "/docs/sign-language",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "x402 batch settlement on Solana: one deposit, many paid calls",
-			"summary": "Paid endpoints can now offer x402 batch settlement on Solana. A buyer opens a payment channel with one deposit and pays every later call with a signed off-chain voucher, so a 20-call session costs three on-chain transactions instead of twenty. Vouchers are stored durably in Postgres and redeemed on chain every 5 minutes, well inside the window in which a buyer could reclaim unclaimed funds, and operators are alerted before any voucher value is at risk. The offer is opt-in per route and per deployment; with it off, every payment challenge is exactly what it was.",
-			"link": null,
 			"tags": [
 				"feature"
 			]
