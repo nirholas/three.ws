@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-10
+
+- **x402 receipts and inference-node work receipts get a post-quantum co-signature**: The last two classical-only signers now have an ML-DSA-87 backstop. The x402 receipts three.ws stores (served at /api/x402/my-receipts) carry a co-signature that /api/x402/verify-receipt checks, and the post-quantum keys are published in the did:web document at /.well-known/did.json. The receipt in the payment response header stays classical, because a post-quantum signature is too large for a header. Operators of inference nodes get their own post-quantum key: the client creates it on first start, registers it, and co-signs every work receipt. Once a node has registered a key the platform rejects its receipts without a valid co-signature, so the node cannot be downgraded to Ed25519 alone. Nodes that have not upgraded keep working. A bug that made receipts signed in the JWS format fail every verifier is fixed too. (`/docs/post-quantum`) `[security]`
+
 ## 2026-12-09
 
 - **Instant Agent: One Sentence to a Live 3D Agent** (`/instant`): Describe an agent in one sentence and watch it stand up: a written character, a rigged 3D body from the library, a signature move, and a live conversation, with no account needed until you keep it.

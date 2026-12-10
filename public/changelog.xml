@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>x402 receipts and inference-node work receipts get a post-quantum co-signature</title>
+			<link>https://three.ws/docs/post-quantum</link>
+			<guid isPermaLink="false">2026-12-10:x402 receipts and inference-node work receipts get a post-quantum co-signature</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>The last two classical-only signers now have an ML-DSA-87 backstop. The x402 receipts three.ws stores (served at /api/x402/my-receipts) carry a co-signature that /api/x402/verify-receipt checks, and the post-quantum keys are published in the did:web document at /.well-known/did.json. The receipt in the payment response header stays classical, because a post-quantum signature is too large for a header. Operators of inference nodes get their own post-quantum key: the client creates it on first start, registers it, and co-signs every work receipt. Once a node has registered a key the platform rejects its receipts without a valid co-signature, so the node cannot be downgraded to Ed25519 alone. Nodes that have not upgraded keep working. A bug that made receipts signed in the JWS format fail every verifier is fixed too.</description>
+		</item>
+		<item>
 			<title>Instant Agent: One Sentence to a Live 3D Agent</title>
 			<link>https://three.ws/instant</link>
 			<guid isPermaLink="false">2026-12-09:Instant Agent: One Sentence to a Live 3D Agent</guid>

@@ -47,6 +47,14 @@ All base64url values are unpadded (RFC 4648 section 5).
 | x402 preflight ([spec](https://github.com/nirholas/three.ws/blob/main/specs/x402-preflight.md)) | `x402-preflight` | envelope `issuer` | UTF-8 `"threews.x402.preflight.v1:" + digest` | envelope `pq` |
 | Vanity verifiable-grind receipt (`three-vanity/v1`) | `vanity-receipt` | receipt `servicePublicKey` | `"three-vanity/receipt/v1"` followed by the canonical signed core (`SIGNED_FIELDS` only) | `receipt.pq` |
 | Vanity proof-of-grind certificate (`three-pog/v1`) | `vanity-certificate` | certificate `servicePublicKey` | the certificate tag followed by the canonical signed core (`SIGNED_FIELDS` only) | `certificate.pq` |
+| Stored x402 receipt (Offer & Receipt extension) | `x402-receipt` | `did:web:<host of the receipt's resourceUrl>` | the receipt `{ format, payload?, signature }` as JSON with keys sorted recursively, `pq` removed (the classical signature is inside the bytes) | `receipt.pq` on the stored copy |
+
+Two purposes are signed by operators' own ML-DSA-87 keys, not the platform's, and are listed in the next table.
+
+| Operator attestation | `purpose` | `issuer` | `message` | Where `pq` lives |
+| --- | --- | --- | --- | --- |
+| Node registration (proof of possession) | `node-register` | the node's base58 ed25519 key | UTF-8 `threews-node-register-pq:{node}:{registeredAt}:{kid}` | `pq.proof` in the register request |
+| Node work receipt | `node-result` | the node's base58 ed25519 key | UTF-8 bytes of `receipt.payload` | `receipt.pq` |
 
 Canonical JSON in this table means object keys sorted recursively, no whitespace, as each surface's own spec defines it. The verifier for each surface rebuilds `message` exactly as it does for ed25519 and hands the same bytes to the co-signature check.
 
@@ -55,6 +63,8 @@ Notes on specific surfaces:
 - **Provenance credentials.** `credentialHash`, and the on-chain anchor that commits to it, cover the credential only. The co-signature sits beside the credential, so adding one never changes the hash or the anchor.
 - **Agent manifests and preflights.** `pq` is outside the `digest`, so adding it never changes what the ed25519 signature attests to.
 - **Vanity receipts and certificates.** `pq` is outside `SIGNED_FIELDS`, so verifiers that predate it still pass. `/.well-known/three-vanity.json` repeats the key list under `pqCosign`, and `/vanity/verify`, `scripts/verify-vanity-receipt.mjs` (`--pq-keys`, `--require-pq`) and `@three-ws/solana-agent` (`fetchPqPolicy()`) check it. Receipts and certificates live with the buyer, so the ones issued before the key was bound cannot be backfilled. The server never keeps a receipt (its `serverSeed` is key-equivalent) and keeps only public metadata for a certificate, so there is no copy to co-sign and no complete list of digests to grandfather. They are therefore outside `PQ_COSIGN_REQUIRED`: `/.well-known/three-vanity.json` always publishes `pqCosign.required: false`, the key document lists them under `notRequiredFor`, and the gallery, the verify page, the SDK and the CLI check a co-signature when one is present and report its absence otherwise. A buyer who wants the stronger guarantee can pass `--require-pq` (CLI) or `{ require: true }` (SDK) for a receipt issued after the key was bound.
+- **x402 receipts.** The wire receipt in `X-PAYMENT-RESPONSE` stays classical: a 4,627-byte signature is about 6.2 KB as base64url, and the production load balancer silently drops headers that large (it already dropped an 8 KB `PAYMENT-REQUIRED` once). The platform co-signs the copy it stores in `x402_receipts`, which `/api/x402/my-receipts` serves and `/api/x402/verify-receipt` checks (`{ receipt }` in the body; the response reports `receiptPq`). A buyer's own wire receipt can therefore never gain a co-signature, so `x402-receipt` is in `notRequiredFor`: a `pq` that is present must verify, a missing one is reported and never fatal. The message covers the classical signature, so the co-signature attests to the exact (payload, signature) pair. Both classical formats work (EIP-712 over secp256k1, the default, and JWS). Offers are valid for at most 300 seconds, travel in the 402 body and are never stored, so they stay classical-only. The `did:web` document at `/.well-known/did.json` carries the ML-DSA-87 keys: every trusted key (active and retired) as a `JsonWebKey2020` verification method with `publicKeyJwk` `{ kty: "AKP", alg: "ML-DSA-87", kid, pub }`, only active keys in `assertionMethod`, none in `authentication`, and a `ThreeWsPqCosign` service pointing at `/.well-known/three-ws-pq-keys`.
+- **Node operators.** The operator package holds its own ML-DSA-87 key (`node-identity.pq.json` beside the identity file, or `OPERATOR_PQ_SEED`) and the platform never signs for it. The key is registered with the node (`POST /api/nodes/register`, `pq: { publicKey, proof, signature }`: the proof is a `node-register` co-signature, and the node's ed25519 key signs the same statement so a captured registration cannot be replayed with another key). The platform pins a node's first key and then requires a `node-result` co-signature under exactly that key on every receipt that node submits (`401 bad_receipt` otherwise), so the platform's published key list, retired keys included, plays no part. Nodes that never registered a key verify as before. It is trust on first use with no rotation yet: a different key is `409 pq_key_mismatch`, and a node that loses its seed needs a new identity. Spec: [specs/inference-nodes.md](https://github.com/nirholas/three.ws/blob/main/specs/inference-nodes.md).
 - **Inference responses.** `responsePq` is inside the receipt core the receipt-level signatures cover. It is checked when present and is never required, because the receipt-level `pq` already binds the response.
 
 ## Verification rules
@@ -87,7 +97,9 @@ There are two sources, and you should prefer the first.
   "alg": "ML-DSA-87",
   "spec": "https://three.ws/docs/post-quantum",
   "required": true,
-  "notRequiredFor": ["vanity-receipt", "vanity-certificate"],
+  "notRequiredFor": ["vanity-receipt", "vanity-certificate", "x402-receipt"],
+  "purposes": ["run-receipt", "hire-attestation", "...", "x402-receipt"],
+  "operatorPurposes": ["node-register", "node-result"],
   "keys": [
     {
       "kid": "mldsa87:3f9a0c...",
@@ -102,7 +114,8 @@ There are two sources, and you should prefer the first.
 
 - `signing: true` marks the key the serving revision signs new attestations with.
 - `required` says whether the server's own verifiers require a co-signature.
-- `notRequiredFor` lists the purposes `required` never covers: buyer-held vanity receipts and certificates (see below). A co-signature on one of them that is present must still verify.
+- `notRequiredFor` lists the purposes `required` never covers: buyer-held vanity receipts and certificates, and x402 receipts (see below). A co-signature on one of them that is present must still verify.
+- `purposes` lists every purpose the platform key signs. `operatorPurposes` lists the two that operators sign with their own keys (`node-register`, `node-result`), which this key list never verifies.
 - The response is cached for five minutes.
 
 If the live document ever lists a kid the committed file does not, the server holds a key that was installed before it was published. Treat that as a reason to stop trusting new co-signatures until the git list catches up. The server logs an error in that case too.
@@ -188,12 +201,14 @@ Per surface:
 - **3D provenance credentials.** The stored envelope gains `pq`. `credentialHash` is byte-identical, so the on-chain anchor still matches.
 - **Agent manifests.** Only an agent's current manifest is co-signed. It is re-pinned to IPFS with the co-signature, which gives it a new CID (the digest, `signedAt` and ed25519 signature are unchanged), and the agent's `manifest_cid` moves to the new pin. Superseded manifests are not re-pinned: IPFS content is immutable and nothing points at them. Fetched by their old CID and verified with a co-signature required, they fail with `pq_required`.
 - **x402 preflights.** Short-lived and never stored, so there is nothing to backfill.
+- **x402 receipts.** `x402-receipts` is an advisory surface: `npm run pq:backfill -- --prod-env` reports it and `--apply` writes it, but `--check` and `pq:attest-key -- require` ignore it, because buyer-held copies are outside the requirement anyway. Each row's classical signature is first verified under the configured issuer key (a receipt this platform did not sign, or signed under a retired key, is refused as `classical_invalid`; with no issuer key configured the surface is skipped), and the write is conditional on the stored receipt having no `pq` yet.
 - **Vanity receipts and certificates.** Held by the buyer, not by the platform, so they cannot be backfilled. Only grinds after the key is bound carry a co-signature.
 
 ## What this does not cover
 
 - **Wallet and chain signatures.** Solana transactions and agent wallets sign with ed25519 because the chain requires it. Moving those is a protocol-level change on Solana itself, outside what an application can co-sign.
 - **TLS, DNS and session tokens.** Covered separately. The public edge already negotiates hybrid ML-KEM-768 key exchange, and session tokens are HMAC-SHA256, a symmetric construction that stays safe.
-- **x402 offer receipts.** These follow a cross-vendor JWS format verified by other implementations, so a three.ws-only field would not be checked by anyone else.
+- **x402 offers and the wire receipt.** They follow a cross-vendor format verified by other implementations, so a three.ws-only field would not be checked by anyone else, and the size would not fit in a header. Only the stored copy of a receipt is co-signed (see the x402 receipts note above).
+- **Node operators who never register a key.** Their receipts stay ed25519-only until they upgrade the client.
 
 The full inventory of where each kind of cryptography is used, and its post-quantum status, is maintained in the repository at `docs/security/crypto-inventory.md`.
