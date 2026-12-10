@@ -77,7 +77,7 @@
 		/* controls */
 		.bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
 		.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; background: var(--panel); }
-		.seg button { border: 0; background: none; padding: 7px 12px; font-size: 13px; color: var(--muted); cursor: pointer; transition: background .15s, color .15s; }
+		.seg button { border: 0; background: none; padding: 7px 12px; font-size: 13px; color: var(--muted); cursor: pointer; transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 		.seg button + button { border-left: 1px solid var(--line); }
 		.seg button:hover { color: var(--ink); background: var(--line-2); }
 		.seg button:active { background: var(--line); }
@@ -102,7 +102,7 @@
 		.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
 		.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 		.chip.moved::before { background: var(--v-moved); } .chip.rode::before { background: var(--v-rode); } .chip.flat::before { background: var(--v-flat); } .chip.quiet::before { background: var(--v-quiet); }
-		.xlink { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 11px; text-decoration: none; transition: border-color .15s, background .15s; }
+		.xlink { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 11px; text-decoration: none; transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard); }
 		.xlink:hover { border-color: var(--stroke-strong); background: var(--line-2); }
 		.xlink:active { background: var(--line); }
 		.postlist { display: grid; gap: 10px; margin-top: 4px; }
@@ -117,14 +117,14 @@
 		th button:hover { color: var(--ink); }
 		th button[aria-sort="descending"]::after { content: " \2193"; }
 		td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-		tbody tr { cursor: pointer; transition: background .12s; }
+		tbody tr { cursor: pointer; transition: background var(--duration-fast) var(--ease-standard); }
 		tbody tr:hover { background: var(--line-2); }
 		tbody tr:active { background: var(--line); }
 		tbody tr[aria-selected="true"] { background: var(--line); }
 		td.text { max-width: 520px; }
 		td.text .muted { color: var(--muted); font-style: italic; }
 		.more { margin-top: 12px; }
-		.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-sm); padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, transform .15s; }
+		.btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r-sm); padding: 8px 14px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 		.btn:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
 		.btn:active { transform: translateY(0); background: var(--line-2); }
 
@@ -154,7 +154,7 @@
 		.hzero { position: absolute; left: 0; right: 0; height: 1px; background: var(--stroke-strong); }
 		.hcol .t { font-size: 11px; font-family: var(--mono); color: var(--muted); }
 		.hcol:hover .hbar i { filter: brightness(1.2); }
-		.tip { position: fixed; z-index: 80; pointer-events: none; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); max-width: 300px; opacity: 0; transition: opacity .1s; }
+		.tip { position: fixed; z-index: 80; pointer-events: none; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 12.5px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.5); max-width: 300px; opacity: 0; transition: opacity var(--duration-instant) var(--ease-standard); }
 		.tip.on { opacity: 1; }
 
 		.method { padding: 18px 20px; font-size: 14px; color: var(--muted); }

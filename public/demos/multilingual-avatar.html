@@ -52,7 +52,7 @@
 			.field { display: flex; flex-direction: column; gap: 5px; }
 			.count { font-size: 11px; color: #6a6d75; text-align: right; }
 			.langs { display: flex; flex-wrap: wrap; gap: 8px; }
-			.lang { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 96px; background: rgba(255,255,255,0.04); color: #eee; border: 1px solid #1f2a21; border-radius: 10px; padding: 8px 11px; font: inherit; cursor: pointer; text-align: left; transition: background var(--duration-fast, 120ms) var(--ease-standard, ease), border-color var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-instant, 60ms) var(--ease-standard, ease); }
+			.lang { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 96px; background: rgba(255,255,255,0.04); color: #eee; border: 1px solid #1f2a21; border-radius: 10px; padding: 8px 11px; font: inherit; cursor: pointer; text-align: left; transition: background var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
 			.lang .native { font-size: 15px; font-weight: 600; }
 			.lang .english { font-size: 11px; color: #8a8d98; }
 			.lang:hover:not(:disabled) { background: rgba(118,224,161,0.08); border-color: #2c6b46; }
@@ -74,7 +74,7 @@
 			.notice.warn { background: rgba(255,210,122,0.07); border: 1px solid rgba(255,210,122,0.28); color: #ffe2a8; }
 			.notice .detail { color: #d9d2c6; font-size: 12.5px; overflow-wrap: anywhere; }
 			.notice .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-			.btn { background: #76e0a1; color: #06140c; border: 0; border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: filter var(--duration-fast, 120ms) var(--ease-standard, ease), transform var(--duration-instant, 60ms) var(--ease-standard, ease); }
+			.btn { background: #76e0a1; color: #06140c; border: 0; border-radius: 9px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: filter var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard); }
 			.btn:hover:not(:disabled) { filter: brightness(1.07); }
 			.btn:active:not(:disabled) { transform: translateY(1px); }
 			.btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
