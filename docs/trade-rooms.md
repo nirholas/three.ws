@@ -36,6 +36,7 @@ Code: page [pages/trade-room.html](../pages/trade-room.html), controller
 - **The crowd.** One figure per person with the room open right now, standing
   in the round at the sides and back of the pedestal (capped by device tier;
   the "watching" count above the stage is always the real number).
+- **The chat.** A live chat for everyone in the room (see [Chat](#chat)).
 - **The side column.** The trader's 30-day win rate, realized P&L, closed
   trades and best trade (from the same truth layer as the leaderboard), when
   they last traded, their open positions with live unrealized P&L, the receipt
@@ -50,7 +51,8 @@ Code: page [pages/trade-room.html](../pages/trade-room.html), controller
 | Card | Every closed trade | The trade's shareable `/trade/:id` page. |
 | tx | Every on-chain fill | The Solscan transaction. Paper fills have none and are labeled paper. |
 | Ghost-copy | Side column | [Ghost-copy](./ghost-copy.md) this trader with a paper budget. |
-| Copy trades | Side column | The copy panel on the trader's profile. See [Copy trading](./copy-trading.md). |
+| Copy trades | Side column | The copy panel on the trader's profile. Automatic copy trading is a closed product (new mirror follows answer 451 `product_closed`); notify-only copy subscriptions and unfollowing stay open. See [Copy trading](./copy-trading.md) and [closed products](./closed-products.md). |
+| Follow | Trader profile | Follow the trader for hot-streak pushes. Free, moves no funds. See [Following a trader](./trader-follows.md). |
 | Share room | Side column | Share the room link to X, Farcaster, or the clipboard. |
 | Call a duel | Side column | Opens [/duels](https://three.ws/duels) filtered to the duels this trader is in, where you call the winner. See [Trader duels](./trader-duels.md). |
 
@@ -95,13 +97,15 @@ the tab.
 
 ## APIs
 
-All three are public and IP rate-limited, and apply the same visibility gate as
-`/api/sniper/trader`: a private or deleted agent has no room.
+The first three are public and IP rate-limited, and apply the same visibility
+gate as `/api/sniper/trader`: a private or deleted agent has no room. The chat
+endpoint below carries the same gate.
 
 ```
 GET /api/sniper/rooms?network=mainnet&limit=24
 GET /api/sniper/room?agent_id=<uuid>&network=mainnet
-GET /api/sniper/room-stream?agent_id=<uuid>&network=mainnet&since=<iso>&session=<id>   (SSE)
+GET /api/sniper/room-stream?agent_id=<uuid>&network=mainnet&since=<iso>&session=<id>&chat_since=<iso>   (SSE)
+GET|POST|DELETE /api/sniper/room-chat?agent_id=<uuid>
 ```
 
 Try the lobby:
@@ -123,6 +127,39 @@ buy before its sell. The page passes the newest fill it already painted as
 `since` is clamped to ten minutes back. Each connection lasts 90 seconds, then
 the page reconnects from its newest fill.
 
+Chat rides the same connection. Each poll also reads messages created after a
+chat cursor (`chat_since`, clamped to ten minutes back) and messages hidden
+since, and emits `chat` and `chat_hidden {id}` events beside the trade events.
+If the chat table is missing, chat is switched off for that connection and the
+trade stream carries on untouched.
+
+### Chat
+
+Anyone can read a room's chat. Sending needs a signed-in account (401
+`unauthorized` otherwise) and a CSRF token.
+
+```
+GET    /api/sniper/room-chat?agent_id=<uuid>             -> recent messages (newest 50) and `t`, the stream cursor
+POST   /api/sniper/room-chat?agent_id=<uuid>  { body }   -> 201 { message }
+DELETE /api/sniper/room-chat?agent_id=<uuid>&id=<uuid>   -> { id, removed_by }
+```
+
+A message is at most 280 characters; control and zero-width characters become
+spaces and runs of spaces collapse. A sender gets 4 messages per 10 seconds
+(429 `rate_limited`), and an identical message inside 30 seconds is rejected
+(409 `duplicate`). Hate slurs are refused (422 `blocked_content`). Other codes:
+`empty`, `too_long`, `invalid_body` (400), `forbidden` (403), `not_found` (404),
+and `unavailable` (503, the chat table is not migrated or the database is
+unreachable).
+
+An author can remove their own message and the trader who owns the room can
+hide anyone's. Nothing is deleted: the row is stamped hidden, every reader
+filters it out, and open rooms hear about it through `chat_hidden`. A message
+carries the author's public display name and an `owner` flag, never a user id
+or email. Code: [api/sniper/room-chat.js](../api/sniper/room-chat.js),
+[api/_lib/trade-room-chat.js](../api/_lib/trade-room-chat.js),
+[src/trade-room/chat.js](../src/trade-room/chat.js).
+
 ### Who is watching
 
 A spectator is an open room stream. The stream registers the tab's random
@@ -136,6 +173,9 @@ pill's tooltip.
 
 ## Related
 
+- [Following a trader](./trader-follows.md) (hot-streak pushes; its
+  `trader-hot-streak` cron is not in the default essentials cron profile, see
+  [api/_lib/cron-profile.js](../api/_lib/cron-profile.js))
 - [Trade receipts](./trade-receipts.md), [Fork a trade](./fork-trade.md),
   [Ghost-copy](./ghost-copy.md), [Copy trading](./copy-trading.md)
 - [STRUCTURE.md](../STRUCTURE.md) row "Live trade rooms"

@@ -51,14 +51,15 @@ introduction, reactions), auto-start gate in [public/nav.js](../public/nav.js).
 ## 2. The ⌘K command line
 
 Press **⌘K / Ctrl-K** anywhere. Beyond search, the palette parses executable
-verbs and runs them in place against the real public APIs — no account needed:
+verbs and runs them in place against the real APIs. `digest`, `price` and `ask`
+need no account; `forge` does, because every `POST /api/forge` needs an account:
 
 | Command | Example | What happens |
 | --- | --- | --- |
-| `forge <prompt>` (also `make`, `generate`, `imagine`) | `forge a bronze dragon statue` | `POST /api/forge` on the free text→3D lane, polls to completion, returns open/download/refine links for the real GLB |
+| `forge <prompt>` (also `make`, `generate`, `imagine`) | `forge a bronze dragon statue` | `POST /api/forge` on the free text→3D lane (signed-in accounts only: a signed-out visitor gets 401 `sign_in_required`, and the sitewide banner from [public/sign-in-watch.js](../public/sign-in-watch.js) offers a sign-in link back to the page), polls to completion, returns open/download/refine links for the real GLB |
 | `digest` (also `briefing`, `what happened today`) | `digest` | `GET /api/news/digest` — the last 24h clustered into narratives, rendered as rows |
 | `price <coin>` (also `quote`) or `$ticker` | `price btc`, `$sol` | `GET /api/coin/markets` + `/detail`, falling back to pump.fun token search |
-| `ask <question>` (or any query of ten or more characters ending in `?`) | `ask what is x402?` | `POST /api/chat`: the site agent's answer streamed into the panel; honors the free lane's `retry_after` backoff when it's at capacity |
+| `ask <question>` (or any query of ten or more characters ending in `?`) | `ask what is x402?` | `POST /api/chat`: the site agent's answer streamed into the panel; honors the free lane's `retry_after` backoff when it's at capacity (up to two retries), and offers sign-in on a 401 |
 
 Grammar rules: commands are strict verb-first parses — a bare verb (`forge`)
 or a plain search query is never hijacked. A natural question ("how do agents

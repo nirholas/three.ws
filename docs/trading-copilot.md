@@ -5,6 +5,12 @@ Solana wallet. You talk to it — by text or by voice — and it answers with **
 data** (your balance, holdings, open positions, coin safety, smart-money) and prepares
 **guarded trades you confirm**. It never signs on its own.
 
+The trades it prepares sign from the agent's platform-held wallet, which only accounts
+opened before 2 December 2026 have. An account opened on or after that cutoff never
+gets a platform-held key (`platform_custody` is a [closed product](closed-products.md),
+HTTP 451 `product_closed`), so it connects its own wallet instead. Reads and
+withdrawals are never blocked.
+
 It lives in the **Copilot** tab of the Agent Wallet hub (`/agents/<id>/wallet` →
 Copilot) and is **owner-only**: only the wallet's owner can open it, because it reads
 that wallet's positions and can place trades from it.
@@ -66,7 +72,7 @@ Arrow keys move through the menu, `Enter`/`Tab` selects, `Esc` closes.
   cross-channel thread (channel `web`), the same thread the paired Telegram, Discord,
   and other chat gateways ([`api/_lib/gateway/`](../api/_lib/gateway/)) read and write.
   Each time the tab is opened or shown again it pulls what was said in those chats since
-  it last looked and shows those messages tagged "via Telegram", "via Discord", and so on.
+  it last looked and shows those messages tagged "via Telegram", "via Discord", and so on (a phone-call `voice` message is stored in the same thread but has no tag).
 
 ---
 

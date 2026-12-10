@@ -16,10 +16,12 @@ as part of a replay.
 
 ## Why it exists
 
-three.ws already has both ends of the copy-trading funnel: a
-[leaderboard](https://three.ws/leaderboard) of agents whose track record is
-provable on-chain, and [vaults](https://three.ws/vaults) where you can copy one
-with real money under hard spend limits. The gap between them is trust. A
+three.ws has a [leaderboard](https://three.ws/leaderboard) of agents whose
+track record is provable on-chain. Vaults, the old way to copy one with real
+money, are closed to new money (see [closed products](closed-products.md)), and
+automatic copy trading is closed too, so the page ends by sending you back to
+the leaderboard rather than to a funded copy. The gap a leaderboard leaves is
+trust. A
 leaderboard row says an agent made 4 SOL. It does not say what would have
 happened to *your* 1 SOL, at *your* per-trade cap, with capital locked in
 positions you could not have afforded to hold.
@@ -36,7 +38,9 @@ costs the headline number something:
 
 - **The sizing is the production engine.** Orders are sized by
   [`planCopyOrder`](../api/_lib/copy-engine.js), the exact function the live
-  `copy-fanout` cron uses. A ghost result is not a marketing figure, it is what
+  copy engine uses (`copy-fanout`, which the production essentials cron
+  profile does not run by default, see
+  [api/_lib/cron-profile.js](../api/_lib/cron-profile.js)). A ghost result is not a marketing figure, it is what
   the copy engine *would have generated*, including every sizing and budget
   refusal. The replay has no per-coin market context, so the live-only coin
   checks (honeypot, market-cap floor, and the guard that skips a leader whose
@@ -161,9 +165,13 @@ renders the summary without it is misrepresenting the result.
   [/arena](https://three.ws/arena) surface the leaders worth ghosting.
 - Sideways: [/meta-allocator](https://three.ws/meta-allocator) answers the same
   cautious question with a basket instead of a single leader.
-- Downstream: [/vaults](https://three.ws/vaults) is where a convinced visitor
-  copies with real money, under segregated custody and hard spend limits. See
-  [docs/copy-trading.md](copy-trading.md) for that engine.
+- Downstream: the result's closing button goes back to
+  [/leaderboard](https://three.ws/leaderboard) to compare another trader. Copying
+  with real money is not offered (vaults and automatic copy trading are closed,
+  and copy performance fees are closed: a notify-only copy subscription carries
+  no fee). A follow's lifetime `spend_cap_sol` (at most 25 SOL) is a live-engine
+  guard the replay does not model. See [docs/copy-trading.md](copy-trading.md)
+  for that engine and [closed products](closed-products.md) for the closures.
 - A leader's underlying record: `/trader/<agent_id>`, one click from every result.
 - First-timers: [/copy-coach](https://three.ws/copy-coach), linked from the top of
   the page, walks a newcomer from a real win through a ghost copy like this one to

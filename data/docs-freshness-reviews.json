@@ -201,10 +201,10 @@
 			"note": "Reputation, reserves, unlocks and reputation-batch routes all exist; the api/agents.js drift commits are unrelated to the tab."
 		},
 		"docs/agent-abilities/wallet/07-signals.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added that POST /api/signals/subscribe needs the wallet:write spend scope for API keys; thresholds, clamps, risk_ack gate and 2-minute cron confirmed."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-abilities/wallet/08-trade.md": {
 			"commit": "4cf6b20f3",
@@ -375,10 +375,10 @@
 			"note": "Added the CLI --json and --non-interactive behavior that the script-friendly CLI commit introduced; routes, errors and the 500 daily cap still match the code."
 		},
 		"docs/agent-shell.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Checked the data-shell page list, nav.js auto-summon gates (skip regex, 1.2s quiet, 20s give-up, saveData, data-walk-auto), palette verbs and endpoints in public/search.js, and the vite view-transitions plugin; drift commits do not touch described behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agent-skills.md": {
 			"commit": "4cf6b20f3",
@@ -1771,10 +1771,10 @@
 			"note": "MUTATION_MAX 0.12, record threshold 0.04 and the 6 hour BREED_COOLDOWN_MS match source; the eleven.js change only added an optional withTimestamps mode and the agents.js commits do not touch breeding."
 		},
 		"docs/ghost-copy.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "The claim that the replay includes every copy-engine refusal was too broad: the replay passes no coin context, so the new leader_linked_to_creator guard and the honeypot and mcap checks are live-only; the doc now says so."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/github-growth.md": {
 			"commit": "9c9d80bcc",
@@ -3902,6 +3902,12 @@
 			"by": "agent",
 			"note": "Compared all 79 table rows against packages/*/package.json names and generator-normalised descriptions; no mismatches."
 		},
+		"docs/strategy-battle.md": {
+			"commit": "4205ba18a",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+		},
 		"docs/strategy-objects.md": {
 			"commit": "4cf6b20f3",
 			"kind": "verified",
@@ -3915,10 +3921,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/syndicates.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added that a copy is skipped with leader_linked_to_creator when the leader's wallet links to the coin's creator."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/syndication.md": {
 			"commit": "9c9d80bcc",
@@ -3993,10 +3999,10 @@
 			"note": "Receipt API errors, cache windows, trade_receipt and trader_profile trade_id match current source; the drift commits are an XSS escape and MCP client logging."
 		},
 		"docs/trade-rooms.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Board of 6, 20fps give-up threshold, 2 s poll, 90 s stream and presence key match source; drift commits only change how the watchdog is fed real frame time and an avatar resolver."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/trader-card.md": {
 			"commit": "4cf6b20f3",
@@ -4011,10 +4017,10 @@
 			"note": "Rules (100 allowance, 10 to 100 stake, 2x, 15 XP), challenge TTL 48 h, 20 pending, 280 chars, 15 minute cron and all listed files exist; vercel.json drift is unrelated routes."
 		},
 		"docs/trader-wrapped.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "trader-stats.js commit only exported helpers and extracted fetchLeaderboardPositions; windows, min closed, keys, picker limit and file table still match source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/trading-arenas.md": {
 			"commit": "4cf6b20f3",
@@ -4023,10 +4029,10 @@
 			"note": "The rivalries commit is a behavior-preserving refactor of the shared scoring module; arena-tick cron, share and og files all still exist as described."
 		},
 		"docs/trading-copilot.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Provider chain order in llm-tool-chain.js still matches (NVIDIA model id change not named in doc), copilot turn limits, error codes and per-counterparty guard confirmed in source."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/trading-experiment.md": {
 			"commit": "4cf6b20f3",
@@ -4059,10 +4065,10 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/trenches.md": {
-			"commit": "4cf6b20f3",
+			"commit": "4205ba18a",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Drift is server/index.mjs only; proxy views, 503 pulse_offline, polling backoff and deploy settings still match api/trenches.js and src/trenches.js."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/triage.md": {
 			"commit": "4cf6b20f3",

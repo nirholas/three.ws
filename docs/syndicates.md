@@ -19,6 +19,12 @@ member signs. Joining creates ordinary copy subscriptions; leaving stops them.
 That keeps a syndicate fully reversible: nothing about it can move a member's
 funds that a solo follow could not.
 
+A syndicate carries no fee. Copy performance fees are a closed product, so a
+copy subscription (and therefore a join) always stores a 0 bps fee, and
+`/api/copy/settle-fee` answers 451 `product_closed`. Automatic copy trading
+(`agent_mirror`) is closed as well: a syndicate is notify-only, and leaving or
+pausing stays open. See [closed products](closed-products.md).
+
 ## How it works
 
 1. **Found one.** Pick a name (it becomes the address, `three.ws/syndicates/<slug>`),
@@ -39,7 +45,10 @@ funds that a solo follow could not.
    any subscription it created are rolled back.
 3. **Ride together.** When a leader trades, each member gets a sized, safety
    checked intent on [/dashboard/copy](https://three.ws/dashboard/copy), exactly
-   like a solo follow. Pause, resume or change caps per leader there.
+   like a solo follow. Pause, resume or change caps per leader there. Intents
+   are produced by the `copy-fanout` cron, which the production essentials cron
+   profile skips unless it is added to `CRON_EXTRA` or `CRON_PROFILE=all` is set
+   (see [api/_lib/cron-profile.js](../api/_lib/cron-profile.js)).
    A copy is skipped, with the reason shown on the skipped row
    (`leader_linked_to_creator`), when the leader's wallet scores as the same
    controller as that coin's creator, so nobody mirrors a creator's own buy of
@@ -55,8 +64,9 @@ memberships would also count the same copy twice in two group curves.
 
 - **Group P&L** is the sum, over every member's acted copies whose leader
   position has closed, of `planned_sol x leader realized return`. That is the
-  same profit basis the performance fee uses (`api/_lib/copy-earnings.js`), so a
-  syndicate cannot look better than what its members would be billed on.
+  same profit basis the copier's own results use (`api/_lib/copy-earnings.js`,
+  reported for information only, since there is no performance fee), so a
+  syndicate cannot look better than its members' own numbers.
   Losers count. Only copies made while a member was in the syndicate count.
 - **Leaders since formed** is what the followed leaders did on-chain since the
   syndicate was founded: live closes only (paper trades never generate copy
@@ -139,7 +149,8 @@ Join:
 ```
 
 Every tunable `/api/copy/subscriptions` accepts is accepted here and applied to
-each leader. `201 { joined: true, membership }`, or `200 { already: true }` when
+each leader, including an optional lifetime `spend_cap_sol` (at most 25 SOL, and
+not below `per_trade_cap_sol`) that stops further copies once reached. `201 { joined: true, membership }`, or `200 { already: true }` when
 already a member. Refusals: `invalid_wallet`, `invalid_config` (400),
 `self_copy` (403), `already_in_syndicate` (409, with `current`),
 `leader_not_copyable` (409).
@@ -158,7 +169,7 @@ whether the join created them). Code: `api/_lib/syndicates.js`,
 
 ## Related
 
-- [Copy trading](copy-trading.md): the engine underneath, the fee and the caps
+- [Copy trading](copy-trading.md): the engine underneath and the caps (there is no fee)
 - [Ghost-copy](ghost-copy.md): paper-copy a leader before joining anything
 - [Trading quests](trading-quests.md): daily goals and XP around the same loop
 - Every trader profile (`/trader/<id>`) lists the syndicates following that trader
