@@ -109,7 +109,7 @@
 		"three": "^0.184.0"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"publishConfig": {
 		"access": "public"

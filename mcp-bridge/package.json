@@ -48,7 +48,7 @@
 		"inspect": "npx -y @modelcontextprotocol/inspector node src/index.js"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"dependencies": {
 		"@modelcontextprotocol/sdk": "^1.29.0",

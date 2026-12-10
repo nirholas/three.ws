@@ -1,5 +1,12 @@
 # three.ws for Home Assistant
 
+**three.ws for Home Assistant is a HACS custom integration that connects a Home Assistant on your
+local network to [three.ws](https://three.ws), so a 3D AI agent with a voice can see and control
+your smart home, over one outbound connection and with no port forwarding.**
+
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nirholas&repository=three-ws-home-assistant&category=integration)
+[![Open your Home Assistant instance and start setting up three.ws.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=three_ws)
+
 Put a 3D agent with a voice in front of your house, from a Home Assistant that only exists on
 your own network.
 
@@ -23,6 +30,8 @@ Assistant 2024.12.0 or newer.
 ## Install
 
 ### Through HACS
+
+The first button above does steps 1 to 3 for you. By hand:
 
 1. Open HACS, then the three-dot menu, **Custom repositories**.
 2. Add `https://github.com/nirholas/three-ws-home-assistant`, category **Integration**.
@@ -118,6 +127,47 @@ three.ws, so check that this machine reaches `https://three.ws` directly.
 **The connection sensor is off**: the integration is not dialled in. It retries with backoff and
 comes back on its own. `last_error` says why. Nothing needs re-pairing.
 
+## FAQ
+
+### Do I need to forward a port, open a firewall rule or run a tunnel?
+
+No. The integration opens one outgoing WebSocket from your Home Assistant to three.ws and keeps
+it open. Nothing listens on your network, and there is no tunnel daemon or third-party relay
+account.
+
+### Does three.ws get my Home Assistant access token?
+
+No. The integration creates its own local system user and signs in to Home Assistant on your
+machine. That credential never leaves the house, and deleting the integration deletes it.
+
+### Which Home Assistant installs does it work on?
+
+Home Assistant OS, Supervised, Container and Core, on Home Assistant 2024.12.0 or newer.
+
+### What can the three.ws agent do in my home?
+
+Read entity states, read your floor, area, device and entity registries, follow live state
+changes, and call device services. Everything else is refused by an allowlist that runs on your
+own machine (see [What three.ws can do through this](#what-threews-can-do-through-this)).
+
+### Can it unlock my door or disarm my alarm?
+
+Yes, when you ask it to, and only after a person approves that specific action on the three.ws
+side. Every unlock, open and disarm is written to an audit log on three.ws and to your own Home
+Assistant logbook.
+
+### My Home Assistant already has a public https address. Do I need this?
+
+No. three.ws can connect to a Home Assistant with a remote https address directly. This
+integration is for the installs that have no public address at all.
+
+### What happens if three.ws itself is compromised?
+
+The [threat model](https://github.com/nirholas/three.ws/blob/main/docs/home-relay-threat-model.md)
+answers that in detail. The allowlist is enforced on your machine, independently of three.ws, so
+a compromised relay still cannot run code on the host, administer Home Assistant or reach
+anything else on your network.
+
 ## Developing on it
 
 ```
@@ -141,6 +191,10 @@ pytest
 The relay side, the protocol and its tests live in the
 [three.ws repository](https://github.com/nirholas/three.ws): `services/home-relay/`,
 `docs/home-relay.md`, and `tests/home-relay-*.test.js`.
+
+## Security
+
+Report a vulnerability privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 

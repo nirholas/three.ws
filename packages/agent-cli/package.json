@@ -48,7 +48,7 @@
     "test": "vitest run tests"
   },
   "engines": {
-    "node": ">=22.13"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "publishConfig": {
     "access": "public"

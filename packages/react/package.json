@@ -28,7 +28,7 @@
     "prepublishOnly": "npm run build"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "peerDependencies": {
     "react": ">=17.0.0",

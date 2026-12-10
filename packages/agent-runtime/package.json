@@ -52,7 +52,7 @@
     "url": "https://github.com/nirholas/three.ws/issues"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "dependencies": {
     "tokenx": "^2.2.2"

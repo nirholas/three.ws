@@ -61,7 +61,7 @@
 		"access": "public"
 	},
 	"engines": {
-		"node": ">=18"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"devDependencies": {
 		"jsdom": "31.0.1"

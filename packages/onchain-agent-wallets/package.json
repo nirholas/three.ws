@@ -51,7 +51,7 @@
 		"./lib/policy": "./src/lib/policy.js"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"scripts": {
 		"start": "node src/index.js",

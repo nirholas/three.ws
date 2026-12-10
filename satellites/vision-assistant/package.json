@@ -12,7 +12,7 @@
   "type": "module",
   "packageManager": "pnpm@10.17.1",
   "engines": {
-    "node": ">=22.18"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "scripts": {
     "dev": "vite",

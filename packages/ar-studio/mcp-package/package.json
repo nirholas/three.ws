@@ -40,7 +40,7 @@
 		"3d-ar-studio": "^0.3.2"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"publishConfig": {
 		"access": "public"

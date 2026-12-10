@@ -64,7 +64,7 @@
 		"three": ">=0.150.0"
 	},
 	"engines": {
-		"node": ">=18"
+		"node": "^22.20.0 || >=24.5.0"
 	},
 	"publishConfig": {
 		"access": "public"

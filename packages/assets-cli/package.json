@@ -42,7 +42,7 @@
     "test": "node --test test/*.test.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "bugs": {
     "url": "https://github.com/nirholas/three.ws/issues"
