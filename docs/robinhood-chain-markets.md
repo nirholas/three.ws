@@ -137,7 +137,11 @@ math; Chainlink feed prices are already multiplier-adjusted, so they're never re
   of blocks, inside the public RPC's range cap), with curve reserves, graduation progress and
   supply from one multicall; Odyssey from Blockscout's log API filtered by event topic; every
   other venue and the deployer grading from the robinhood-feed worker
-  (`api/_lib/robinhood-feed.js`). Each source fails on its own, so one indexer outage never empties the feed.
+  (`api/_lib/robinhood-feed.js`). Where the market lane and the worker both saw a token, the
+  market row wins and the worker's grading is laid over it (`mergeFeedLaunches`). The market lane
+  reads name, symbol and block time over the public RPC and falls back to null when that throttles,
+  so exactly those three gaps are filled from the worker's row. Each source fails on its own, so
+  one indexer outage never empties the feed.
 
 ## Related surfaces
 

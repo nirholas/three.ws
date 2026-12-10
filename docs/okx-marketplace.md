@@ -238,7 +238,10 @@ the viewer, the AR launch and the page.
   the model in a human's actual room, which is usually what an agent's user wanted.
 - `pageUrl` is the model's public page: the model spinning in a viewer with AR and
   fullscreen, download, embed code, share, comments and likes. It is the one link to hand a
-  human when they should get everything.
+  human when they should get everything. Every paid row submits as an unlisted on-behalf
+  platform job (the settled payment answers for the buyer, so no three.ws account is needed),
+  which means the model is born unlisted: all of these links work for anyone holding them, and
+  the model stays out of public galleries unless its owner publishes it.
 - `previewImageUrl` is the painted concept view the forge produces before the mesh, so you
   can show something the moment it exists.
 

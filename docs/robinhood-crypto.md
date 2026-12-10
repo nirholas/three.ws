@@ -39,6 +39,7 @@ Every buy is checked on the server against two caps you set:
 - Sells are not capped. They reduce your exposure rather than add to it.
 - When an order is placed, its value is reserved against the daily cap under a per-account database lock. Two agents placing at the same moment cannot both squeeze into the last dollars of the cap.
 - If Robinhood never answers (a timeout or a 5xx), the order is marked `unknown` and **stays counted** against the cap. Check Robinhood before retrying. If Robinhood definitely rejects it, the reservation is released.
+- Placing an order, and switching trading on, need the account's signed real-funds agreements (Terms of Service, Risk Disclosure and Agent Wallet Agreement, signed once at [/legal/agreements](/legal/agreements)). Both also refuse requests from sanctioned regions (HTTP 451 `region_not_supported`; the country list is `SANCTIONED_COUNTRIES` in [api/_lib/real-funds-agreement.js](../api/_lib/real-funds-agreement.js), overridable with `REAL_FUNDS_BLOCKED_COUNTRIES`, and an unknown country never blocks). Previews, reads and switching trading off are not gated. If the signature check cannot reach the database the action fails closed.
 - **Pause trading** on the settings page refuses every new preview and order at once. Reads keep working.
 - Credentials and caps can only be changed from a signed-in browser. No API key, connector or agent can paste a key or raise its own cap.
 
@@ -90,6 +91,10 @@ Replace `ASSET-USD` with a pair Robinhood lists for you.
 | `not_connected` | 409 | No key saved. Connect at /settings/robinhood |
 | `credentials_rejected` | 424 | Robinhood refused the key or signature. Check the registered public key matches, or replace the key |
 | `credentials_unreadable` | 424 | The saved key can no longer be decrypted. Paste it again |
+| `credentials_temporarily_unavailable` | 503 | Cloud KMS could not be reached to open the saved key. The key is intact. Retry in a minute, do not paste it again |
+| `risk_ack_required` | 403 | Sign the real-funds agreements at /legal/agreements (`details` carries the sign URL). Nothing was sent |
+| `region_not_supported` | 451 | Real-funds features are not available in your region because of sanctions law. Nothing was sent |
+| `agreement_check_unavailable` | 503 | The signed-agreement check could not run, so nothing was sent. Retry shortly |
 | `trading_paused` | 403 | Trading is paused on the settings page |
 | `over_per_order_cap`, `over_daily_cap` | 403 | The buy is over a cap. `details.caps` shows what is left |
 | `confirm_required` | 400 | `confirm_order: true` was missing |

@@ -14,7 +14,7 @@ Data commands (validated in `hq-bridge-protocol.ts`, answered with the same `id`
 | --- | --- |
 | `host:get-panel-data {id, key}` | `hq:panel-data {id, key, data, updatedAt}` (JSON snapshot of a registered panel) |
 | `host:run-query {id, tool+args or question}` | `hq:query-result` |
-| `host:get-portfolio-risk {id, positions}` | `hq:query-result` |
+| `host:get-portfolio-risk {id, positions}` or `{id, address, chain?}` (exactly one of `positions` and `address`) | `hq:query-result` |
 
 Failures arrive as `hq:error` with a code: `bad_request`, `unknown_panel`, `too_large` (256 KB cap), `upstream_failed`, `timeout`. A query has 20 seconds end to end, including reading the reply body; a body that is cut off, unreadable or not a JSON object is an error, never an empty `hq:query-result`. Panels expose data with `registerPanelData` (`panel-data-registry.ts`). Registered keys: `markets`, `polymarket`, `news-clusters`, `panels`; DeFi data (yields, TVL, health, funding) is reached through `host:run-query` instead.
 
@@ -32,7 +32,7 @@ hq.on('hq:ready', async () => {
 });
 ```
 
-`getPanelData(key)` resolves the data alone; `getPanelSnapshot(key)` resolves `{key, data, updatedAt}`.
+`getPanelData(key)` resolves the data alone; `getPanelSnapshot(key)` resolves `{key, data, updatedAt}`. `getPortfolioRisk(input, { chain })` takes either a public wallet address (a base58 Solana address or a `0x` EVM address; `chain` is `solana`, `evm`, `ethereum`, `base`, `arbitrum` or `optimism` and only applies with an address) or an array of `{symbol, usd, protocol?, chain?}` positions.
 
 ## Alerts to agent proposals
 
@@ -40,7 +40,7 @@ HQ price/funding/gas alerts are compound rules (up to 4 clauses, all/any) in the
 
 ## Agent tools API
 
-`GET /api/agent-tools` lists the catalog. `POST` takes `{tool, args}` or `{question, narrate?}`. Tools: `top_yields`, `chain_tvl`, `protocol_health`, `funding_rates`, `liquidations`, `venue_spread`, `whale_activity`, `gas`, `portfolio_risk`. Read-only, CORS and IP rate limited.
+`GET /api/agent-tools` lists the catalog. `POST` takes `{tool, args}` or `{question, narrate?}`. Tools: `top_yields`, `chain_tvl`, `protocol_health`, `funding_rates`, `liquidations`, `venue_spread`, `whale_activity`, `gas`, `portfolio_risk`. Read-only, CORS and IP rate limited. `portfolio_risk` scores either supplied `positions` or a public wallet `address` (Solana first; an EVM address reads Ethereum, Base, Arbitrum and Optimism, or one network with `chain`), pricing the holdings it reads; it answers 404 when the wallet has no priced holdings, and a question that carries an address plus a risk word ("portfolio risk of <address>") routes to it.
 
 `top_yields` takes `chain`, `symbol`, `minTvl`, `stablecoinOnly`, `limit`. `symbol` keeps single-asset pools of that token only (a `SOL-USDC` LP is not a USDC pool). The question router fills `chain` and `symbol` from the text, so "best USDC yield on Solana" becomes `{chain: 'Solana', symbol: 'USDC'}`.
 
