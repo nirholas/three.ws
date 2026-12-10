@@ -13,6 +13,7 @@ import {
 import {
 	createTransferCheckedInstruction, getMint, getAssociatedTokenAddressSync,
 	createAssociatedTokenAccountInstruction,
+	getExtensionTypes, getAccountTypeOfMintType, getAccountLen, ExtensionType, ACCOUNT_SIZE,
 	TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import { jupiterQuote, jupiterSwapTx } from '../token/jupiter.js';
@@ -77,7 +78,25 @@ export async function resolveMint(connection, mintPk) {
 	} catch {
 		throw clientError('invalid_mint', 'could not read token mint');
 	}
-	return { programId, decimals: info.decimals };
+	return { programId, decimals: info.decimals, ataSpace: associatedTokenAccountSpace(programId, info.tlvData) };
+}
+
+/**
+ * Data length of the associated token account the ATA program opens for a mint,
+ * which is what its rent is charged on. A classic SPL account is 165 bytes. A
+ * Token-2022 one always carries ImmutableOwner (170 bytes) plus whatever
+ * account-side extension the mint's own extensions require: a transfer-fee mint
+ * makes it 182.
+ * @param {PublicKey} programId the mint's owning token program
+ * @param {Buffer} [mintTlvData] the mint's extension data (Mint.tlvData)
+ */
+export function associatedTokenAccountSpace(programId, mintTlvData) {
+	if (!programId.equals(TOKEN_2022_PROGRAM_ID)) return ACCOUNT_SIZE;
+	// Mint extensions with no account-side counterpart map to Uninitialized.
+	const accountExtensions = getExtensionTypes(mintTlvData ?? Buffer.alloc(0))
+		.map(getAccountTypeOfMintType)
+		.filter((t) => t !== ExtensionType.Uninitialized);
+	return getAccountLen([...new Set([...accountExtensions, ExtensionType.ImmutableOwner])]);
 }
 
 /**

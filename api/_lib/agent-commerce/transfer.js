@@ -24,8 +24,9 @@ import {
 import { solanaConnection } from '../solana/connection.js';
 import { submitProtected } from '../execution-engine.js';
 import { loadBuyerAgentKeypair } from '../agent-purchase.js';
+import { liveRentLamports, TOKEN_ACCOUNT_SPACE } from '../solana/rent.js';
 import {
-	SOL_FEE_HEADROOM_LAMPORTS, ATA_RENT_LAMPORTS, SpendLimitError,
+	SOL_FEE_HEADROOM_LAMPORTS, SpendLimitError,
 	reserveSpendUsd, releaseSpendReservation, updateCustodyEvent,
 } from '../agent-trade-guards.js';
 import { MEMO_PROGRAM_ID, MEMO_MAX_BYTES, associatedTokenAddress, resolveMint } from '../custody/builders.js';
@@ -34,12 +35,14 @@ import { CommerceError, assetSpec, atomicsToUsd, formatAtomics } from './assets.
 /**
  * Lamports and token balance the agent wallet needs before a transfer is
  * attempted, so a short wallet gets a plain message instead of a simulation
- * error.
+ * error. An SPL send also funds the recipient's token account when it does not
+ * exist yet, so its rent is held back then, and only then, at the live rate for
+ * that account's real size.
  */
-async function assertFunded({ connection, owner, spec, atomics, mintInfo }) {
+async function assertFunded({ connection, owner, to, spec, atomics, mintInfo }) {
 	const lamports = BigInt(await connection.getBalance(owner, 'confirmed'));
-	const feeNeed = SOL_FEE_HEADROOM_LAMPORTS + (spec.native ? 0n : ATA_RENT_LAMPORTS);
 	if (spec.native) {
+		const feeNeed = SOL_FEE_HEADROOM_LAMPORTS;
 		if (lamports < atomics + feeNeed) {
 			throw new CommerceError(
 				'insufficient_balance',
@@ -50,7 +53,8 @@ async function assertFunded({ connection, owner, spec, atomics, mintInfo }) {
 		}
 		return;
 	}
-	const ata = associatedTokenAddress(new PublicKey(spec.mint), owner, mintInfo.programId, 'sender');
+	const mint = new PublicKey(spec.mint);
+	const ata = associatedTokenAddress(mint, owner, mintInfo.programId, 'sender');
 	let held = 0n;
 	try {
 		held = BigInt((await connection.getTokenAccountBalance(ata, 'confirmed')).value.amount);
@@ -65,11 +69,25 @@ async function assertFunded({ connection, owner, spec, atomics, mintInfo }) {
 			{ balance: formatAtomics(held, spec.decimals), needed: formatAtomics(atomics, spec.decimals) },
 		);
 	}
+	const toAta = associatedTokenAddress(mint, to, mintInfo.programId, 'recipient');
+	let recipientAccount = null;
+	try {
+		recipientAccount = await connection.getAccountInfo(toAta, 'confirmed');
+	} catch {
+		// Unknown: assume the send opens it, so the check errs toward enough SOL.
+		recipientAccount = null;
+	}
+	const rentNeed = recipientAccount
+		? 0n
+		: BigInt(await liveRentLamports(connection, mintInfo.ataSpace ?? TOKEN_ACCOUNT_SPACE));
+	const feeNeed = SOL_FEE_HEADROOM_LAMPORTS + rentNeed;
 	if (lamports < feeNeed) {
+		const what = rentNeed > 0n ? 'network fees and opening the recipient\'s token account' : 'network fees';
 		throw new CommerceError(
 			'insufficient_sol_for_fees',
-			`The agent wallet needs about ${formatAtomics(feeNeed, 9)} SOL for network fees and the recipient's token account; it holds ${formatAtomics(lamports, 9)} SOL.`,
+			`The agent wallet needs about ${formatAtomics(feeNeed, 9)} SOL for ${what}; it holds ${formatAtomics(lamports, 9)} SOL.`,
 			402,
+			{ balance: formatAtomics(lamports, 9), needed: formatAtomics(feeNeed, 9) },
 		);
 	}
 }
@@ -188,7 +206,7 @@ export async function agentTransfer({
 		if (mintInfo && mintInfo.decimals !== spec.decimals) {
 			throw new CommerceError('mint_mismatch', `${spec.symbol} on ${network} reports ${mintInfo.decimals} decimals, expected ${spec.decimals}.`, 409);
 		}
-		await assertFunded({ connection, owner: keypair.publicKey, spec, atomics: amount, mintInfo });
+		await assertFunded({ connection, owner: keypair.publicKey, to, spec, atomics: amount, mintInfo });
 		const instructions = buildInstructions({ from: keypair.publicKey, to, spec, atomics: amount, mintInfo, reference, memo });
 		({ signature } = await submitProtected({ network, connection, payer: keypair, instructions }));
 	} catch (err) {

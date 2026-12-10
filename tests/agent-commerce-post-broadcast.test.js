@@ -51,7 +51,6 @@ vi.mock('../api/_lib/agent-trade-guards.js', () => {
 	return {
 		SpendLimitError,
 		SOL_FEE_HEADROOM_LAMPORTS: 10_000n,
-		ATA_RENT_LAMPORTS: 2_039_280n,
 		reserveSpendUsd: async () => ({ reservationId: 'res-1' }),
 		releaseSpendReservation: async (id, reason) => h.released.push({ id, reason }),
 		updateCustodyEvent: async (id, patch) => {
