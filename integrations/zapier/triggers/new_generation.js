@@ -6,6 +6,7 @@
 // creation row, so each finished model shows up here exactly once.
 
 const { ORIGIN, json, viewerUrl } = require('../lib/api');
+const samples = require('../lib/samples');
 
 const toGeneration = (m) => ({ ...m, viewerUrl: viewerUrl(m.glbUrl) });
 
@@ -38,19 +39,6 @@ module.exports = {
 			{ key: 'renamed', label: 'Renamed', type: 'boolean' },
 			{ key: 'createdAt', label: 'Created At', type: 'datetime' },
 		],
-		sample: toGeneration({
-			id: 'c6a4f43e-1049-4bee-86fc-4bba9f0b4b91',
-			title: 'Low-poly game asset: blocky treasure chest with curved lid, front lock, and...',
-			renamed: false,
-			prompt: 'Low-poly game asset: blocky treasure chest with curved lid, front lock, and straps.',
-			previewImageUrl: `${ORIGIN}/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.jpg`,
-			glbUrl: `${ORIGIN}/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.glb`,
-			webGlbUrl: `${ORIGIN}/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.web.glb`,
-			category: 'scene',
-			visibility: 'unlisted',
-			exportable: true,
-			modelUrl: `${ORIGIN}/m/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91`,
-			createdAt: '2026-12-08T07:42:37.322Z',
-		}),
+		sample: samples.newGeneration,
 	},
 };

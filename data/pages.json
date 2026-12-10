@@ -7580,6 +7580,14 @@
 					"added": "2026-11-28"
 				},
 				{
+					"path": "/docs/zapier",
+					"title": "Docs · three.ws for Zapier",
+					"description": "Generate 3D models, keep them in your three.ws library, and create, message and run AI agents from any Zap, with triggers for finished models, agent replies and finished agent runs.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-10"
+				},
+				{
 					"path": "/docs/ibm",
 					"title": "Docs · IBM watsonx and Granite",
 					"description": "three.ws agents can think on IBM Granite foundation models served through IBM watsonx.ai. The whole integration for developers and operators: model selection, credentials, request shapes, and the fallback behind it.",

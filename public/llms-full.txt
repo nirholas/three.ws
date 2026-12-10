@@ -5845,6 +5845,12 @@ URL: https://three.ws/docs/make
 
 Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.
 
+### Docs · three.ws for Zapier
+
+URL: https://three.ws/docs/zapier
+
+Generate 3D models, keep them in your three.ws library, and create, message and run AI agents from any Zap, with triggers for finished models, agent replies and finished agent runs.
+
 ### Docs · IBM watsonx and Granite
 
 URL: https://three.ws/docs/ibm

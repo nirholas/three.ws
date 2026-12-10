@@ -1174,6 +1174,10 @@
 					"path": "make"
 				},
 				{
+					"label": "Zapier",
+					"path": "zapier"
+				},
+				{
 					"label": "NVIDIA free models",
 					"path": "nvidia-models"
 				},

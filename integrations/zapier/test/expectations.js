@@ -4,7 +4,6 @@
 // and in replay.
 
 const assert = require('node:assert/strict');
-const { PROMPT } = require('./scenario');
 
 const errorJson = (err) => {
 	try {
@@ -14,7 +13,7 @@ const errorJson = (err) => {
 	}
 };
 
-function assertScenario({ steps, agentId, modelId }) {
+function assertScenario({ steps, agentId, modelId, prompt }) {
 	assert.match(steps.auth.userId, /^[0-9a-f-]{36}$/);
 	assert.equal(steps.auth.canWriteAgents, true, 'the key needs agents:write (use the Connector preset)');
 	assert.equal(steps.auth.canGenerate, true, 'the key needs generate (use the Connector preset)');
@@ -38,18 +37,20 @@ function assertScenario({ steps, agentId, modelId }) {
 	assert.ok(steps.newAgentMessageAny.some((m) => m.role === 'user'), 'Both includes the message sent to the agent');
 	assert.equal(new Set(steps.newAgentMessageAny.map((m) => m.id)).size, steps.newAgentMessageAny.length, 'message IDs are unique');
 	assert.equal(steps.startRun.agentId, agentId);
+	assert.ok(['completed', 'failed', 'budget_exhausted'].includes(steps.startRun.status), `Start Agent Run follows a short run to its end (got ${steps.startRun.status})`);
 	const finished = steps.agentRunFinished.find((r) => r.id === steps.startRun.id);
 	assert.ok(finished, 'the run shows up in Agent Run Finished once it ends');
 	assert.ok(['completed', 'failed', 'cancelled', 'budget_exhausted'].includes(finished.status));
 
-	assert.match(steps.generateModel.jobId, /\S/);
-	assert.equal(steps.generateModel.prompt, PROMPT);
+	assert.match(steps.generateModel.jobId, /\S/, 'a fresh prompt gets a real job (a cache hit has none)');
+	assert.equal(steps.generateModel.prompt, prompt);
 	assert.ok(['queued', 'running', 'done'].includes(steps.generateModel.status), `unexpected status ${steps.generateModel.status}`);
 	const done = steps.findGeneration[0];
 	assert.equal(done.status, 'done', `generation ended ${done.status}: ${done.error || ''}`);
+	assert.equal(done.jobId, steps.generateModel.jobId);
 	assert.match(done.glbUrl, /^https:\/\/.+\.glb/);
 	assert.match(done.viewerUrl, /^https:\/\/three\.ws\/viewer\?src=/);
-	assert.ok(steps.newGeneration.some((g) => g.id === done.creationId), 'New 3D Model Generated sees the finished job');
+	assert.ok(steps.newGeneration.some((g) => g.glbUrl === done.glbUrl), 'New 3D Model Generated sees the finished job');
 	assert.ok(steps.generationFailed.every((g) => g.status === 'failed' || g.stalled));
 
 	assert.match(modelId, /^[0-9a-f-]{36}$/);

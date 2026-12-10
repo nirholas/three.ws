@@ -10,9 +10,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/",
-    "validate": "zapier validate --without-style",
-    "live": "ZAPIER_LIVE=1 node --test test/"
+    "test": "node --test test/*.test.js",
+    "validate": "DISABLE_ZAPIER_ANALYTICS=1 zapier-platform validate --without-style",
+    "live": "ZAPIER_LIVE=1 node --test test/*.test.js"
   },
   "dependencies": {
     "zapier-platform-core": "19.3.0"

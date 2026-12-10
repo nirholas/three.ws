@@ -28,26 +28,6 @@ const agentOutputFields = [
 	{ key: 'updatedAt', label: 'Updated At', type: 'datetime' },
 ];
 
-const agentSample = {
-	id: '3f3d27b8-096e-4456-b2a0-55fc03f3258e',
-	name: 'My First Agent',
-	persona: 'A friendly starter agent. Edit the personality and attach a 3D avatar and it goes live immediately.',
-	systemPrompt: null,
-	model: null,
-	temperature: null,
-	strategy: null,
-	inferenceBudget: null,
-	skills: [],
-	status: 'running',
-	statusChangedAt: null,
-	wallet: { solana: null, evm: null },
-	avatarId: null,
-	isPublic: true,
-	url: `${ORIGIN}/agents/3f3d27b8-096e-4456-b2a0-55fc03f3258e`,
-	createdAt: '2026-12-08T06:10:49.772Z',
-	updatedAt: '2026-12-08T06:10:49.772Z',
-};
-
 const agentIdField = (extra = {}) => ({
 	key: 'agentId',
 	label: 'Agent',
@@ -169,7 +149,6 @@ const generationFrom = (body, extra = {}) => {
 
 module.exports = {
 	agentOutputFields,
-	agentSample,
 	agentIdField,
 	agentSettingsFields,
 	modelOutputFields,

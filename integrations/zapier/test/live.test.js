@@ -7,20 +7,23 @@
 // starts a two-step run, submits one draft generation and saves one private
 // model to the key's library (Connector keys cannot delete models, so it stays):
 //
-//   ZAPIER_LIVE=1 THREE_WS_API_KEY=<Connector key> node --test test/
+//   ZAPIER_LIVE=1 THREE_WS_API_KEY=<Connector key> npm test
 //
 // ZAPIER_RECORD=1 also rewrites test/fixtures/live-run.json, which
 // replay.test.js replays offline. Request headers (and so the key) are never
 // recorded, and the recording is refused if the key appears anywhere in it.
+// test/minimize.js trims each response to what the fixture needs.
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { writeFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { tmpdir } = require('node:os');
 const zapier = require('zapier-platform-core');
 const App = require('../index');
 const { runScenario } = require('./scenario');
 const { assertScenario } = require('./expectations');
+const { minimize } = require('./minimize');
 
 const LIVE = process.env.ZAPIER_LIVE === '1';
 const KEY = process.env.THREE_WS_API_KEY || '';
@@ -48,7 +51,7 @@ describe('three.ws Zapier app, live against production', { skip: !LIVE && 'set Z
 				body: parse(response.request.body),
 				status: response.status,
 				retryAfter: response.getHeader('retry-after') || null,
-				response: parse(response.content),
+				response: minimize(response.request.url, response.status, parse(response.content)),
 			});
 			return response;
 		};
@@ -68,10 +71,21 @@ describe('three.ws Zapier app, live against production', { skip: !LIVE && 'set Z
 		const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 		const stamp = new Date().toISOString().slice(0, 16);
 
-		const result = await runScenario({ call, wait, stamp });
-		assertScenario(result);
+		const serialize = () => JSON.stringify({ recordedAt: new Date().toISOString(), stamp, exchanges }, null, '\t');
+		try {
+			assertScenario(await runScenario({ call, wait, stamp }));
+		} catch (err) {
+			// Keep what happened for diagnosis, outside the repo.
+			const recording = serialize();
+			if (!recording.includes(KEY)) {
+				const path = join(tmpdir(), `three-ws-zapier-failed-run-${Date.now()}.json`);
+				writeFileSync(path, recording);
+				err.message += `\nRecorded exchanges: ${path}`;
+			}
+			throw err;
+		}
 
-		const recording = JSON.stringify({ recordedAt: new Date().toISOString(), stamp, exchanges }, null, '\t');
+		const recording = serialize();
 		assert.equal(recording.includes(KEY), false, 'the API key must never be recorded');
 		if (process.env.ZAPIER_RECORD === '1') writeFileSync(FIXTURE, `${recording}\n`);
 	});

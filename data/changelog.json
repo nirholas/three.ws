@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "three.ws for Zapier: 3D models and agents in your Zaps",
+			"summary": "three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.",
+			"tags": ["feature"],
+			"link": "/docs/zapier"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "Older AgenC devnet tasks answer not found instead of a server error",
 			"summary": "Opening one of the August devnet tasks listed in the AgenC recent-tasks feed returned a server error, because those accounts were written by an earlier AgenC deployment in a shorter layout that the current decoder cannot read. The bridge now answers with its normal not-found response for them, naming the program it reads.",
 			"tags": ["fix"],

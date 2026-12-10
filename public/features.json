@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T07:11:57.641Z",
+	"generated_at": "2026-12-10T07:15:15.195Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -11608,6 +11608,18 @@
 					"title": "Docs · three.ws for Make",
 					"description": "Generate 3D models, manage your model library and create and talk to AI agents from Make scenarios, with an instant trigger for every three.ws webhook event.",
 					"added": "2026-11-28",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/zapier",
+					"title": "Docs · three.ws for Zapier",
+					"description": "Generate 3D models, keep them in your three.ws library, and create, message and run AI agents from any Zap, with triggers for finished models, agent replies and finished agent runs.",
+					"added": "2026-12-10",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

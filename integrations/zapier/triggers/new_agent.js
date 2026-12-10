@@ -1,7 +1,8 @@
 'use strict';
 
 const { ORIGIN, json } = require('../lib/api');
-const { agentOutputFields, agentSample } = require('../lib/fields');
+const { agentOutputFields } = require('../lib/fields');
+const samples = require('../lib/samples');
 
 const perform = async (z) => {
 	const response = await z.request({ url: `${ORIGIN}/api/v1/agents`, params: { limit: 100 } });
@@ -15,5 +16,5 @@ module.exports = {
 		label: 'New Agent',
 		description: 'Triggers when an agent is created on your account.',
 	},
-	operation: { perform, outputFields: agentOutputFields, sample: agentSample },
+	operation: { perform, outputFields: agentOutputFields, sample: samples.agent },
 };

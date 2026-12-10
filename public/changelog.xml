@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · three.ws for Zapier</title>
+			<link>https://three.ws/docs/zapier</link>
+			<guid isPermaLink="false">2026-12-10:Docs · three.ws for Zapier</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Generate 3D models, keep them in your three.ws library, and create, message and run AI agents from any Zap, with triggers for finished models, agent replies and finished agent runs.</description>
+		</item>
+		<item>
 			<title>AgenC task lists load on devnet again</title>
 			<link>https://three.ws/docs/agenc</link>
 			<guid isPermaLink="false">2026-12-10:AgenC task lists load on devnet again</guid>
@@ -77,6 +85,14 @@
 			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
 			<category>docs</category>
 			<description>Version 1.4.1 of the Cursor plugin opens with a one-sentence definition and adds an FAQ: how to generate a 3D model in Cursor, cost and quotas, the GLB format, rigging your own model, sign-in without an API key, what runs locally, and who can see the models you make. Every exported plugin repository (Cursor, Grok Build, Hermes, Gemini CLI) now also ships an AGENTS.md that tells coding agents where the plugin is really edited, and a SECURITY.md with the private reporting channels.</description>
+		</item>
+		<item>
+			<title>three.ws for Zapier: 3D models and agents in your Zaps</title>
+			<link>https://three.ws/docs/zapier</link>
+			<guid isPermaLink="false">2026-12-10:three.ws for Zapier: 3D models and agents in your Zaps</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>three.ws now has an app for Zapier. A Zap can turn a form entry or a spreadsheet row into a textured 3D model, save it to your library, create an agent, send it a message or give it a goal, and start the moment a model finishes, an agent replies or a run ends. Connect with a Connector API key, which can never spend funds. Every trigger polls, so it works on every plan without using webhook slots. The app goes through Zapier's review before it appears in the Zap editor for everyone.</description>
 		</item>
 		<item>
 			<title>x402 receipts and inference-node work receipts get a post-quantum co-signature</title>

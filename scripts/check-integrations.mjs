@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Verifies the listing packages under integrations/ (Zed, Raycast, Airtable extension, n8n,
 // Gradio Space, Poe bot, Docker MCP Catalog entry, Monid connector, Gemini CLI extension,
-// Supabase integration, EmDash CMS plugin, Make custom app).
+// Supabase integration, EmDash CMS plugin, Make custom app, Zapier app).
 // Each package is tested and built with its own toolchain. A package whose toolchain is not
 // installed is reported as skipped and makes the run exit 2, so a green exit means everything ran.
 //
@@ -222,6 +222,21 @@ const packages = {
 			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
 		}
 		return { ok: 'review rules pass, recorded production run replays, push plan builds' };
+	},
+	zapier: () => {
+		// The definition against Zapier's schema and review rules, the request
+		// plumbing, and the strict replay of the recorded production run, then
+		// Zapier's own CLI validator.
+		const cwd = dir('zapier');
+		if (!existsSync(join(cwd, 'node_modules'))) return { skip: 'run npm install in integrations/zapier' };
+		for (const [cmd, args] of [
+			['npm', ['test']],
+			['npm', ['run', 'validate']],
+		]) {
+			const r = run(cwd, cmd, args, { ZAPIER_LIVE: '' });
+			if (!r.ok) return { fail: `${cmd} ${args.join(' ')}\n${r.out.slice(-1500)}` };
+		}
+		return { ok: 'schema and review rules pass, recorded production run replays, zapier-platform validate passes' };
 	},
 	zed: () => {
 		const cargo = run(dir('zed'), 'cargo', ['--version'], { PATH: cargoPath });

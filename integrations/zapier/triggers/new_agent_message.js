@@ -5,6 +5,7 @@
 
 const { ORIGIN, json } = require('../lib/api');
 const { agentIdField } = require('../lib/fields');
+const samples = require('../lib/samples');
 
 const perform = async (z, bundle) => {
 	const { agentId, role } = bundle.inputData;
@@ -42,16 +43,6 @@ module.exports = {
 			{ key: 'model', label: 'Model' },
 			{ key: 'createdAt', label: 'Created At', type: 'datetime' },
 		],
-		sample: {
-			id: 48213,
-			agentId: '3f3d27b8-096e-4456-b2a0-55fc03f3258e',
-			role: 'assistant',
-			content: 'Hi! I am your three.ws agent. Ask me about your 3D models or anything else.',
-			channel: 'api',
-			model: 'llama-3.3-70b',
-			toolCalls: [],
-			signatures: [],
-			createdAt: '2026-12-10T06:52:10.000Z',
-		},
+		sample: samples.agentMessage,
 	},
 };

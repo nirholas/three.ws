@@ -5,11 +5,12 @@
 // account with more than one page still sees every entry.
 
 const { ORIGIN, json, compact } = require('../lib/api');
+const samples = require('../lib/samples');
 
-const hidden = (key, noun, perform, sample, extra = {}) => ({
+const hidden = (key, noun, plural, perform, sample, extra = {}) => ({
 	key,
 	noun,
-	display: { label: `List ${noun}s`, description: `Lists your ${noun.toLowerCase()}s for a dropdown.`, hidden: true },
+	display: { label: `List ${plural}`, description: `Lists the ${plural} you can pick from in a dropdown.`, hidden: true },
 	operation: { perform, sample, ...extra },
 });
 
@@ -62,8 +63,8 @@ const listStrategies = async (z) => {
 };
 
 module.exports = {
-	listAgents: hidden('list_agents', 'Agent', listAgents, { id: '3f3d27b8-096e-4456-b2a0-55fc03f3258e', name: 'My First Agent' }, { canPaginate: true }),
-	listModels: hidden('list_models', '3D Model', listModels, { id: 'b2a7f1d0-5c4e-4b8a-9f3d-1e2c3d4e5f60', name: 'Wooden chair' }, { canPaginate: true }),
-	listChatModels: hidden('list_chat_models', 'Language Model', listChatModels, { id: 'claude-sonnet-5', label: 'Claude Sonnet 5 (Anthropic)' }),
-	listStrategies: hidden('list_strategies', 'Strategy', listStrategies, { id: 'momentum', name: 'Momentum', summary: 'Watches Solana tokens with accelerating price and volume.' }),
+	listAgents: hidden('list_agents', 'Agent', 'Agents', listAgents, samples.listAgent, { canPaginate: true }),
+	listModels: hidden('list_models', '3D Model', '3D Models', listModels, samples.listModel, { canPaginate: true }),
+	listChatModels: hidden('list_chat_models', 'Language Model', 'Language Models', listChatModels, samples.listChatModel),
+	listStrategies: hidden('list_strategies', 'Strategy', 'Strategies', listStrategies, samples.listStrategy),
 };

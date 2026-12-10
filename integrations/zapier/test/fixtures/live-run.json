@@ -1,0 +1,2265 @@
+{
+	"recordedAt": "2026-12-10T07:08:45.815Z",
+	"stamp": "2026-12-10T07:07",
+	"exchanges": [
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/me",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"userId": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+					"auth": {
+						"source": "apikey",
+						"scopes": [
+							"read",
+							"avatars:read",
+							"memory:read",
+							"agents:read",
+							"wallet:read",
+							"generate",
+							"avatars:write",
+							"agents:write",
+							"memory:write"
+						],
+						"apiKeyId": null,
+						"clientId": null
+					},
+					"freeTier": {
+						"limit": 100,
+						"used": 2,
+						"remaining": 98,
+						"period": "utc_day",
+						"resetsAt": "2026-12-11T00:00:00.000Z",
+						"models": [
+							"llama-3.3-70b",
+							"deepseek-v4-flash",
+							"mistral-small",
+							"qwen3.8-27b"
+						]
+					}
+				},
+				"meta": {
+					"requestId": "dca281af-0368-41e0-aa5d-8585b9f87cea",
+					"timestamp": "2026-12-10T07:07:32.030Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"name": "My First Agent",
+						"persona": "A friendly starter agent. Edit the personality and attach a 3D avatar, it goes live immediately.",
+						"systemPrompt": null,
+						"model": null,
+						"temperature": null,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"isPublic": true,
+						"url": "https://three.ws/agents/3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"createdAt": "2026-12-08T06:10:49.772Z",
+						"updatedAt": "2026-12-10T07:01:23.559Z"
+					}
+				],
+				"meta": {
+					"requestId": "a3be492a-5d7a-4e2e-9fa5-2d161c4239c3",
+					"timestamp": "2026-12-10T07:07:32.211Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/models",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"agent_models": [
+					{
+						"id": "claude-sonnet-5",
+						"label": "Claude Sonnet 5",
+						"family": "Anthropic",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "claude-sonnet-4-6",
+						"label": "Claude Sonnet 4.6",
+						"family": "Anthropic",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "claude-opus-5",
+						"label": "Claude Opus 5",
+						"family": "Anthropic",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "claude-opus-4-7",
+						"label": "Claude Opus 4.7",
+						"family": "Anthropic",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "claude-fable-5",
+						"label": "Claude Fable 5",
+						"family": "Anthropic",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "deepseek-v4-flash",
+						"label": "DeepSeek V4.1 Flash",
+						"family": "DeepSeek",
+						"tools": true,
+						"available": true,
+						"free": true
+					},
+					{
+						"id": "deepseek-v3.1",
+						"label": "DeepSeek V3.1",
+						"family": "DeepSeek",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "deepseek-r1",
+						"label": "DeepSeek R1",
+						"family": "DeepSeek",
+						"tools": false,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gemini-2.5-flash",
+						"label": "Gemini 2.5 Flash",
+						"family": "Google",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gemini-2.5-pro",
+						"label": "Gemini 2.5 Pro",
+						"family": "Google",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "llama-3.3-70b",
+						"label": "Llama 3.3 70B",
+						"family": "Meta",
+						"tools": true,
+						"available": true,
+						"free": true
+					},
+					{
+						"id": "llama-4-scout",
+						"label": "Llama 4 Scout",
+						"family": "Meta",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "llama-4-maverick",
+						"label": "Llama 4 Maverick",
+						"family": "Meta",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "microsoft/Phi-4-mini-instruct",
+						"label": "Phi-4 mini",
+						"family": "Microsoft",
+						"tools": true,
+						"available": false,
+						"free": true
+					},
+					{
+						"id": "mistral-small",
+						"label": "Mistral Small 3",
+						"family": "Mistral",
+						"tools": true,
+						"available": true,
+						"free": true
+					},
+					{
+						"id": "mistral-large",
+						"label": "Mistral Large",
+						"family": "Mistral",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "kimi-k2",
+						"label": "Kimi K2 Thinking",
+						"family": "Moonshot",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.4-nano",
+						"label": "GPT-5.4 nano",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.4-mini",
+						"label": "GPT-5.4 mini",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.6-luna",
+						"label": "GPT-5.6 Luna",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.3-codex",
+						"label": "GPT-5.3 Codex",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "o3",
+						"label": "o3",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.6-terra",
+						"label": "GPT-5.6 Terra",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.4",
+						"label": "GPT-5.4",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.6-sol",
+						"label": "GPT-5.6 Sol",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.5",
+						"label": "GPT-5.5",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "o3-pro",
+						"label": "o3-pro",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.5-pro",
+						"label": "GPT-5.5 Pro",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "gpt-5.4-pro",
+						"label": "GPT-5.4 Pro",
+						"family": "OpenAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "qwen3.8-27b",
+						"label": "Qwen 3.8 27B",
+						"family": "Qwen",
+						"tools": true,
+						"available": true,
+						"free": true
+					},
+					{
+						"id": "qwen3-235b",
+						"label": "Qwen 3 235B",
+						"family": "Qwen",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "grok-4.3",
+						"label": "Grok 4.3",
+						"family": "xAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					},
+					{
+						"id": "grok-4.20-0309-non-reasoning",
+						"label": "Grok 4.20 Fast",
+						"family": "xAI",
+						"tools": true,
+						"available": false,
+						"free": false
+					},
+					{
+						"id": "grok-4.7",
+						"label": "Grok 4.7",
+						"family": "xAI",
+						"tools": true,
+						"available": true,
+						"free": false
+					}
+				]
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/strategies",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": "macro-hedge",
+						"name": "Macro hedge",
+						"summary": "Reads the broader market every morning and flags regime changes that should change how much risk the agent takes."
+					},
+					{
+						"id": "conservative",
+						"name": "Conservative",
+						"summary": "A careful assistant that answers questions with sourced data, checks safety first, and only notifies you. No trading automations."
+					}
+				]
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/v1/agents",
+			"body": {
+				"name": "Zapier review agent 2026-12-10T07:07",
+				"persona": "A test agent created by the three.ws Zapier app review run.",
+				"systemPrompt": "Answer in one short sentence.",
+				"temperature": 0.3,
+				"skills": [
+					"greet",
+					"remember"
+				]
+			},
+			"status": 201,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"agent": {
+						"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"name": "Zapier review agent 2026-12-10T07:07",
+						"persona": "A test agent created by the three.ws Zapier app review run.",
+						"systemPrompt": "Answer in one short sentence.",
+						"model": null,
+						"temperature": 0.3,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [
+							"greet",
+							"remember"
+						],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": null,
+						"isPublic": true,
+						"url": "https://three.ws/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"createdAt": "2026-12-10T07:07:32.702Z",
+						"updatedAt": "2026-12-10T07:07:32.702Z"
+					},
+					"automations": []
+				},
+				"meta": {
+					"requestId": "47b3c879-a02a-4c51-8f77-91366fd3e7b1",
+					"timestamp": "2026-12-10T07:07:33.029Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"name": "Zapier review agent 2026-12-10T07:07",
+						"persona": "A test agent created by the three.ws Zapier app review run.",
+						"systemPrompt": "Answer in one short sentence.",
+						"model": null,
+						"temperature": 0.3,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [
+							"greet",
+							"remember"
+						],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": null,
+						"isPublic": true,
+						"url": "https://three.ws/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"createdAt": "2026-12-10T07:07:32.702Z",
+						"updatedAt": "2026-12-10T07:07:32.702Z"
+					},
+					{
+						"id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"name": "My First Agent",
+						"persona": "A friendly starter agent. Edit the personality and attach a 3D avatar, it goes live immediately.",
+						"systemPrompt": null,
+						"model": null,
+						"temperature": null,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"isPublic": true,
+						"url": "https://three.ws/agents/3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"createdAt": "2026-12-08T06:10:49.772Z",
+						"updatedAt": "2026-12-10T07:01:23.559Z"
+					}
+				],
+				"meta": {
+					"requestId": "0ee58c1c-046f-433f-a6ce-51a3d2c38641",
+					"timestamp": "2026-12-10T07:07:33.163Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"name": "Zapier review agent 2026-12-10T07:07",
+					"persona": "A test agent created by the three.ws Zapier app review run.",
+					"systemPrompt": "Answer in one short sentence.",
+					"model": null,
+					"temperature": 0.3,
+					"strategy": null,
+					"inferenceBudget": null,
+					"skills": [
+						"greet",
+						"remember"
+					],
+					"status": "running",
+					"statusChangedAt": null,
+					"wallet": {
+						"solana": null,
+						"evm": null
+					},
+					"avatarId": null,
+					"isPublic": true,
+					"url": "https://three.ws/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"createdAt": "2026-12-10T07:07:32.702Z",
+					"updatedAt": "2026-12-10T07:07:32.702Z"
+				},
+				"meta": {
+					"requestId": "74436ca8-b027-43bb-aa97-63b49e65db33",
+					"timestamp": "2026-12-10T07:07:33.311Z"
+				}
+			}
+		},
+		{
+			"method": "PATCH",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+			"body": {
+				"name": "Zapier review agent 2026-12-10T07:07 (renamed)"
+			},
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"name": "Zapier review agent 2026-12-10T07:07 (renamed)",
+					"persona": "A test agent created by the three.ws Zapier app review run.",
+					"systemPrompt": "Answer in one short sentence.",
+					"model": null,
+					"temperature": 0.3,
+					"strategy": null,
+					"inferenceBudget": null,
+					"skills": [
+						"greet",
+						"remember"
+					],
+					"status": "running",
+					"statusChangedAt": null,
+					"wallet": {
+						"solana": null,
+						"evm": null
+					},
+					"avatarId": null,
+					"isPublic": true,
+					"url": "https://three.ws/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"createdAt": "2026-12-10T07:07:32.702Z",
+					"updatedAt": "2026-12-10T07:07:33.458Z"
+				},
+				"meta": {
+					"requestId": "5503b238-9470-4d68-bf10-625fc9136546",
+					"timestamp": "2026-12-10T07:07:33.528Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"name": "Zapier review agent 2026-12-10T07:07 (renamed)",
+						"persona": "A test agent created by the three.ws Zapier app review run.",
+						"systemPrompt": "Answer in one short sentence.",
+						"model": null,
+						"temperature": 0.3,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [
+							"greet",
+							"remember"
+						],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": null,
+						"isPublic": true,
+						"url": "https://three.ws/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"createdAt": "2026-12-10T07:07:32.702Z",
+						"updatedAt": "2026-12-10T07:07:33.458Z"
+					},
+					{
+						"id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"name": "My First Agent",
+						"persona": "A friendly starter agent. Edit the personality and attach a 3D avatar, it goes live immediately.",
+						"systemPrompt": null,
+						"model": null,
+						"temperature": null,
+						"strategy": null,
+						"inferenceBudget": null,
+						"skills": [],
+						"status": "running",
+						"statusChangedAt": null,
+						"wallet": {
+							"solana": null,
+							"evm": null
+						},
+						"avatarId": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"isPublic": true,
+						"url": "https://three.ws/agents/3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"createdAt": "2026-12-08T06:10:49.772Z",
+						"updatedAt": "2026-12-10T07:01:23.559Z"
+					}
+				],
+				"meta": {
+					"requestId": "17e27c77-9cd4-4371-af57-5725b4e4ae39",
+					"timestamp": "2026-12-10T07:07:33.661Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/messages",
+			"body": {
+				"message": "Say hello in five words.",
+				"channel": "api"
+			},
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"id": 36,
+					"role": "assistant",
+					"content": "Hello! Great to chat.",
+					"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+					"provider": "nvidia",
+					"usage": {
+						"inputTokens": 1079,
+						"outputTokens": 7,
+						"modelCalls": 1,
+						"estimated": false
+					},
+					"costCredits": 0,
+					"shortfallCredits": 0,
+					"freeTier": true,
+					"toolCalls": [],
+					"signatures": [],
+					"channel": "api",
+					"createdAt": "2026-12-10T07:07:34.997Z"
+				},
+				"meta": {
+					"requestId": "9a9f5b11-51a3-455c-839a-bd96a18d06df",
+					"timestamp": "2026-12-10T07:07:35.023Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/messages?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": 36,
+						"role": "assistant",
+						"content": "Hello! Great to chat.",
+						"channel": "api",
+						"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+						"toolCalls": [],
+						"signatures": [],
+						"createdAt": "2026-12-10T07:07:34.997Z"
+					},
+					{
+						"id": 35,
+						"role": "user",
+						"content": "Say hello in five words.",
+						"channel": "api",
+						"model": null,
+						"toolCalls": [],
+						"signatures": [],
+						"createdAt": "2026-12-10T07:07:33.938Z"
+					}
+				],
+				"meta": {
+					"requestId": "0d1af2fd-a215-4ffb-b5c3-e17c44ef3fc6",
+					"timestamp": "2026-12-10T07:07:35.204Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/messages?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": 36,
+						"role": "assistant",
+						"content": "Hello! Great to chat.",
+						"channel": "api",
+						"model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+						"toolCalls": [],
+						"signatures": [],
+						"createdAt": "2026-12-10T07:07:34.997Z"
+					},
+					{
+						"id": 35,
+						"role": "user",
+						"content": "Say hello in five words.",
+						"channel": "api",
+						"model": null,
+						"toolCalls": [],
+						"signatures": [],
+						"createdAt": "2026-12-10T07:07:33.938Z"
+					}
+				],
+				"meta": {
+					"requestId": "21e779d6-0ed3-4b91-86dd-0aa6f2cbc8d6",
+					"timestamp": "2026-12-10T07:07:35.466Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/runs",
+			"body": {
+				"goal": "Reply with the single word ready.",
+				"maxSteps": 2
+			},
+			"status": 201,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"id": "f4b842e5-1bfc-48e9-a040-0d63098227b6",
+					"agentId": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"goal": "Reply with the single word ready.",
+					"status": "queued",
+					"model": null,
+					"temperature": null,
+					"toolsAllowed": null,
+					"maxSteps": 2,
+					"stepCount": 0,
+					"budget": {
+						"creditsUsd": 0,
+						"usd": 0
+					},
+					"spent": {
+						"creditsUsd": 0,
+						"usd": 0
+					},
+					"scheduleCron": null,
+					"scheduledFor": null,
+					"result": null,
+					"error": null,
+					"summary": null,
+					"source": "api",
+					"automationId": null,
+					"cancelRequested": false,
+					"createdAt": "2026-12-10T07:07:35.682Z",
+					"updatedAt": "2026-12-10T07:07:35.682Z",
+					"startedAt": null,
+					"finishedAt": null
+				},
+				"meta": {
+					"requestId": "6e2ca80d-1879-4cb6-a50f-254f8e9a66e4",
+					"timestamp": "2026-12-10T07:07:35.755Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/runs/f4b842e5-1bfc-48e9-a040-0d63098227b6/events?maxSeconds=20",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": "id: 1\nevent: step\ndata: {\"seq\":1,\"kind\":\"status\",\"provider\":null,\"model\":null,\"tool\":null,\"input\":null,\"output\":{\"note\":\"run created\",\"status\":\"queued\"},\"usage\":null,\"costUsd\":null,\"latencyMs\":null,\"receipt\":\"cc43496c4c68c6d4952bcd78bbaa2651147e49ecd12ce1a88a44e8ade9e7dc68\",\"at\":\"2026-12-10T07:07:35.727Z\"}\n\nevent: status\ndata: {\"id\":\"f4b842e5-1bfc-48e9-a040-0d63098227b6\",\"agentId\":\"34ce6931-c3ff-4212-834a-c430fd2fee1d\",\"goal\":\"Reply with the single word ready.\",\"status\":\"queued\",\"model\":null,\"temperature\":null,\"toolsAllowed\":null,\"maxSteps\":2,\"stepCount\":0,\"budget\":{\"creditsUsd\":0,\"usd\":0},\"spent\":{\"creditsUsd\":0,\"usd\":0},\"scheduleCron\":null,\"scheduledFor\":null,\"result\":null,\"error\":null,\"summary\":null,\"source\":\"api\",\"automationId\":null,\"cancelRequested\":false,\"createdAt\":\"2026-12-10T07:07:35.682Z\",\"updatedAt\":\"2026-12-10T07:07:35.682Z\",\"startedAt\":null,\"finishedAt\":null}\n\nid: 2\nevent: step\ndata: {\"seq\":2,\"kind\":\"model_call\",\"provider\":\"nvidia\",\"model\":\"nvidia/nemotron-3.5-lightning-30b-a3b\",\"tool\":null,\"input\":null,\"output\":{\"free\":true,\"content\":\"ready\",\"estimated\":false,\"toolCalls\":[]},\"usage\":{\"input\":1093,\"output\":2},\"costUsd\":0,\"latencyMs\":265,\"receipt\":\"8bfeb885316ed8ef5f7befb3fe53f4978bb0fd628b3475f0ea0e811f2409b092\",\"at\":\"2026-12-10T07:07:39.949Z\"}\n\nevent: status\ndata: {\"id\":\"f4b842e5-1bfc-48e9-a040-0d63098227b6\",\"agentId\":\"34ce6931-c3ff-4212-834a-c430fd2fee1d\",\"goal\":\"Reply with the single word ready.\",\"status\":\"running\",\"model\":null,\"temperature\":null,\"toolsAllowed\":null,\"maxSteps\":2,\"stepCount\":1,\"budget\":{\"creditsUsd\":0,\"usd\":0},\"spent\":{\"creditsUsd\":0,\"usd\":0},\"scheduleCron\":null,\"scheduledFor\":null,\"result\":null,\"error\":null,\"summary\":null,\"source\":\"api\",\"automationId\":null,\"cancelRequested\":false,\"createdAt\":\"2026-12-10T07:07:35.682Z\",\"updatedAt\":\"2026-12-10T07:07:39.995Z\",\"startedAt\":\"2026-12-10T07:07:36.051Z\",\"finishedAt\":null}\n\nid: 3\nevent: step\ndata: {\"seq\":3,\"kind\":\"final\",\"provider\":null,\"model\":null,\"tool\":null,\"input\":null,\"output\":{\"note\":null,\"error\":null,\"result\":\"ready\",\"status\":\"completed\"},\"usage\":null,\"costUsd\":null,\"latencyMs\":null,\"receipt\":\"ab10f6150a76417b3019eadadbd8b1e53a71cdfcfa1a9f1475d4e261dc8cfa15\",\"at\":\"2026-12-10T07:07:40.957Z\"}\n\nevent: status\ndata: {\"id\":\"f4b842e5-1bfc-48e9-a040-0d63098227b6\",\"agentId\":\"34ce6931-c3ff-4212-834a-c430fd2fee1d\",\"goal\":\"Reply with the single word ready.\",\"status\":\"completed\",\"model\":null,\"temperature\":null,\"toolsAllowed\":null,\"maxSteps\":2,\"stepCount\":2,\"budget\":{\"creditsUsd\":0,\"usd\":0},\"spent\":{\"creditsUsd\":0,\"usd\":0},\"scheduleCron\":null,\"scheduledFor\":null,\"result\":\"ready\",\"error\":null,\"summary\":\"Completed after 1 model turn in 5s. Made no tool calls. Ran on free model lanes only, with no credit spend. Result: ready\",\"source\":\"api\",\"automationId\":null,\"cancelRequested\":false,\"createdAt\":\"2026-12-10T07:07:35.682Z\",\"updatedAt\":\"2026-12-10T07:07:40.671Z\",\"startedAt\":\"2026-12-10T07:07:36.051Z\",\"finishedAt\":\"2026-12-10T07:07:40.671Z\"}\n\nevent: done\ndata: {\"id\":\"f4b842e5-1bfc-48e9-a040-0d63098227b6\",\"agentId\":\"34ce6931-c3ff-4212-834a-c430fd2fee1d\",\"goal\":\"Reply with the single word ready.\",\"status\":\"completed\",\"model\":null,\"temperature\":null,\"toolsAllowed\":null,\"maxSteps\":2,\"stepCount\":2,\"budget\":{\"creditsUsd\":0,\"usd\":0},\"spent\":{\"creditsUsd\":0,\"usd\":0},\"scheduleCron\":null,\"scheduledFor\":null,\"result\":\"ready\",\"error\":null,\"summary\":\"Completed after 1 model turn in 5s. Made no tool calls. Ran on free model lanes only, with no credit spend. Result: ready\",\"source\":\"api\",\"automationId\":null,\"cancelRequested\":false,\"createdAt\":\"2026-12-10T07:07:35.682Z\",\"updatedAt\":\"2026-12-10T07:07:40.671Z\",\"startedAt\":\"2026-12-10T07:07:36.051Z\",\"finishedAt\":\"2026-12-10T07:07:40.671Z\"}\n\n"
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/runs?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": [
+					{
+						"id": "f4b842e5-1bfc-48e9-a040-0d63098227b6",
+						"agentId": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"goal": "Reply with the single word ready.",
+						"status": "completed",
+						"model": null,
+						"temperature": null,
+						"toolsAllowed": null,
+						"maxSteps": 2,
+						"stepCount": 2,
+						"budget": {
+							"creditsUsd": 0,
+							"usd": 0
+						},
+						"spent": {
+							"creditsUsd": 0,
+							"usd": 0
+						},
+						"scheduleCron": null,
+						"scheduledFor": null,
+						"result": "ready",
+						"error": null,
+						"summary": "Completed after 1 model turn in 5s. Made no tool calls. Ran on free model lanes only, with no credit spend. Result: ready",
+						"source": "api",
+						"automationId": null,
+						"cancelRequested": false,
+						"createdAt": "2026-12-10T07:07:35.682Z",
+						"updatedAt": "2026-12-10T07:07:40.671Z",
+						"startedAt": "2026-12-10T07:07:36.051Z",
+						"finishedAt": "2026-12-10T07:07:40.671Z"
+					}
+				],
+				"meta": {
+					"requestId": "7886e8db-28e1-4e6e-8955-972ed2b7fc7b",
+					"timestamp": "2026-12-10T07:07:41.492Z",
+					"hasMore": false,
+					"nextCursor": null
+				}
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/forge",
+			"body": {
+				"prompt": "a small marble chair with red accents",
+				"tier": "draft",
+				"path": "image",
+				"aspect_ratio": "1:1"
+			},
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"creation_id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+				"status": "queued",
+				"mode": "text_to_3d",
+				"path": "image",
+				"tier": "draft",
+				"backend": "trellis_selfhost",
+				"prompt": "a small marble chair with red accents",
+				"directed_prompt": null,
+				"direction": {
+					"status": "skipped",
+					"reason": "chain_failed",
+					"ms": 8003
+				},
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"reference_image_urls": [
+					"https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg"
+				],
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"text_to_image_model": "black-forest-labs/flux.2-klein-4b",
+				"cold_start": false,
+				"eta_seconds": 36,
+				"estimated_credits": null
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 3,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 33
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 7,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 29
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 10,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 26
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 13,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 23
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 16,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 20
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 20,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 16
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 25,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 11
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"status": "running",
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg",
+				"elapsed_seconds": 31,
+				"eta_seconds": 36,
+				"eta_remaining_seconds": 5
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"job_id": "f1.eyJwIjoiZ2NwIiwiayI6bnVsbCwidCI6ImV5SnRiMlJsSWpvaWRISmxiR3hwY3lJc0luUmhjMnRKWkNJNkltRmtZemMxWlRFNUxUTTBNREF0TkRRMk1TMWhOelV3TFRVM01UbGpaamM0TkRWbVpTSXNJbUpoYzJWVmNtd2lPaUpvZEhSd2N6b3ZMMjF2WkdWc0xYUnlaV3hzYVhNdGJIQTJOREpyTTJ0d1lTMTFZeTVoTG5KMWJpNWhjSEFpTENKeVpYTjFiSFJMWlhraU9pSnlaWE4xYkhSZloyTnpYM1Z5YkNKOSIsIngiOjE3OTc0OTEyNzZ9.wB9TuuFSdYtBnFSWe61Tzk4Bzz7qsgFAsZ_4sB-qphE",
+				"creation_id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+				"status": "done",
+				"glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+				"durable": true,
+				"quality": {
+					"valid": true,
+					"flag": "ok",
+					"score": 0.922,
+					"reasons": [],
+					"metrics": {
+						"sizeBytes": 1641696,
+						"vertexCount": 5856,
+						"triangleCount": 9198,
+						"meshCount": 1,
+						"primitiveCount": 1,
+						"bboxDiagonal": 1.397269,
+						"flatness": 0.677209,
+						"thinAxis": "x",
+						"planar": false,
+						"veryHeavy": false,
+						"hasMaterials": true,
+						"hasTextures": true,
+						"materialCount": 1,
+						"textureCount": 3,
+						"imageCount": 3,
+						"isIndexed": true,
+						"watertightish": true,
+						"generator": "glTF-Transform v4.5.1"
+					}
+				},
+				"quality_gate": {
+					"pass": true,
+					"score": 88,
+					"realism": 80,
+					"completeness": 100,
+					"subject": "object",
+					"subject_detected": "small marble chair with red accents",
+					"is_photoreal": false,
+					"defects": [
+						"low_detail"
+					],
+					"reason": "The model is complete, has correct proportions, and accurately represents the requested subject.",
+					"suggested_retry_hint": "Improve material detail for better PBR look.",
+					"provider": "nvidia",
+					"model": "nvidia/nemotron-3.5-bolt-e4b",
+					"qa_available": true,
+					"render_source": "rendered_glb"
+				},
+				"compression": null,
+				"worker_stats": {
+					"elapsed_ms": 32195
+				},
+				"views_requested": 1,
+				"views_used": 1,
+				"multiview": false,
+				"backend": "trellis_selfhost",
+				"tier": "draft",
+				"path": "image",
+				"engine_version": null,
+				"preview_image_url": "https://three.ws/cdn/forge/refs/259f53e7-fe39-417b-b33b-c034f276175e.jpg"
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge/mine?limit=48",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"models": [
+					{
+						"id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+						"title": "A small marble chair with red accents",
+						"renamed": false,
+						"prompt": "a small marble chair with red accents",
+						"previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.web.glb",
+						"category": "item",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+						"createdAt": "2026-12-10T07:07:56.200Z"
+					},
+					{
+						"id": "e34f5c54-e9b3-4f57-bddf-ec08382de371",
+						"title": "A small wooden chair",
+						"renamed": false,
+						"prompt": "a small wooden chair",
+						"previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.web.glb",
+						"category": "item",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/e34f5c54-e9b3-4f57-bddf-ec08382de371",
+						"createdAt": "2026-12-10T06:59:45.874Z"
+					},
+					{
+						"id": "c6a4f43e-1049-4bee-86fc-4bba9f0b4b91",
+						"title": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and...",
+						"renamed": false,
+						"prompt": "Low-poly game asset: blocky treasure chest with curved lid, front lock, and straps. Distinct geometric parts joined by sharp facets. Flat-shaded materials: matte brown wood, stylized gold trim, dark iron hardware. Coherent stylized voxel art style. Simple blocky design, low polygon count, crisp edges. Isolated on plain neutral background, centered, one camera angle, even studio lighting, no text, no watermark.",
+						"previewImageUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/anon/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91.web.glb",
+						"category": "scene",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/c6a4f43e-1049-4bee-86fc-4bba9f0b4b91",
+						"createdAt": "2026-12-08T07:42:37.322Z"
+					},
+					{
+						"id": "15254c49-6a69-429f-82a6-946d7b092f3e",
+						"title": "Low-poly wooden treasure chest, faceted geometry. Curved hinged lid on...",
+						"renamed": false,
+						"prompt": "Low-poly wooden treasure chest, faceted geometry. Curved hinged lid on rectangular base, joined with simple gussets; symmetric front metal lock. Material: rough, unvarnished wood with visible low-poly flat shading; dark wrought-iron bands and lock with matte metallic finish. Stylized game asset aesthetic, clean edges, 3D rendered look. Fine surface detail includes simplified wood grain facets and metallic band rivets. Full subject in frame, centered, isolated on a plain neutral background, one camera angle, even studio lighting, no cropping, no motion blur, no text or watermark, no collage or multi-view grid, no second subject.",
+						"previewImageUrl": "https://three.ws/cdn/forge/anon/15254c49-6a69-429f-82a6-946d7b092f3e.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/anon/15254c49-6a69-429f-82a6-946d7b092f3e.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/anon/15254c49-6a69-429f-82a6-946d7b092f3e.web.glb",
+						"category": "scene",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/15254c49-6a69-429f-82a6-946d7b092f3e",
+						"createdAt": "2026-12-08T07:28:08.282Z"
+					},
+					{
+						"id": "00015484-087b-4b8f-914f-76b338d49ece",
+						"title": "A wall-mounted iron rack holding six curved horseshoes, rusted black metal with...",
+						"renamed": false,
+						"prompt": "A wall-mounted iron rack holding six curved horseshoes, rusted black metal with nail holes and worn edges. Style: Aged iron, charcoal dust, muted earth tones, candlelit gloom, hammered metalwork aesthetic.",
+						"previewImageUrl": "https://three.ws/cdn/forge/342d0dc5c45e/00015484-087b-4b8f-914f-76b338d49ece.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/00015484-087b-4b8f-914f-76b338d49ece.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/00015484-087b-4b8f-914f-76b338d49ece.web.glb",
+						"category": "other",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/00015484-087b-4b8f-914f-76b338d49ece",
+						"createdAt": "2026-12-08T07:22:29.208Z"
+					},
+					{
+						"id": "52fd42fd-f3d6-4df2-a584-27eee576808b",
+						"title": "Low-poly treasure chest, cubic wooden base with hinged arched lid, blocky gold...",
+						"renamed": false,
+						"prompt": "Low-poly treasure chest, cubic wooden base with hinged arched lid, blocky gold bars and loose coins piled inside. Face-flat shading, faceted geometry with clean hard edges, no smoothing. Materials: rough painted wood with visible flat color facets, shiny untextured metallic gold plating with high specular sharpness. Stylized game asset aesthetic, consistent polygonal language. Full subject centered, isolated on plain neutral background, single camera angle, even studio lighting, no cropping, no motion blur, no text, no watermark.",
+						"previewImageUrl": "https://three.ws/cdn/forge/anon/52fd42fd-f3d6-4df2-a584-27eee576808b.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/anon/52fd42fd-f3d6-4df2-a584-27eee576808b.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/anon/52fd42fd-f3d6-4df2-a584-27eee576808b.web.glb",
+						"category": "scene",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/52fd42fd-f3d6-4df2-a584-27eee576808b",
+						"createdAt": "2026-12-08T07:20:26.397Z"
+					},
+					{
+						"id": "53c8abf6-b1c7-4dc9-836f-0fb67e21cc9f",
+						"title": "A large wooden bellows with canvas sides, leather bellows nozzles and a wooden...",
+						"renamed": false,
+						"prompt": "A large wooden bellows with canvas sides, leather bellows nozzles and a wooden frame, covered in soot and dust. Style: Aged iron, charcoal dust, muted earth tones, candlelit gloom, hammered metalwork aesthetic.",
+						"previewImageUrl": "https://three.ws/cdn/forge/342d0dc5c45e/53c8abf6-b1c7-4dc9-836f-0fb67e21cc9f.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/53c8abf6-b1c7-4dc9-836f-0fb67e21cc9f.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/53c8abf6-b1c7-4dc9-836f-0fb67e21cc9f.web.glb",
+						"category": "item",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/53c8abf6-b1c7-4dc9-836f-0fb67e21cc9f",
+						"createdAt": "2026-12-08T07:15:27.917Z"
+					},
+					{
+						"id": "9e4deb3d-0d49-49b9-a26b-54b628ead636",
+						"title": "A pair of heavy metal tongs with long handles and curved gripping jaws, worn...",
+						"renamed": false,
+						"prompt": "A pair of heavy metal tongs with long handles and curved gripping jaws, worn leather straps and scorched iron finish. Style: Aged iron, charcoal dust, muted earth tones, candlelit gloom, hammered metalwork aesthetic.",
+						"previewImageUrl": "https://three.ws/cdn/forge/342d0dc5c45e/9e4deb3d-0d49-49b9-a26b-54b628ead636.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/9e4deb3d-0d49-49b9-a26b-54b628ead636.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/9e4deb3d-0d49-49b9-a26b-54b628ead636.web.glb",
+						"category": "other",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/9e4deb3d-0d49-49b9-a26b-54b628ead636",
+						"createdAt": "2026-12-08T07:12:44.658Z"
+					},
+					{
+						"id": "5659f28a-9b46-4016-bd41-e094f3c4724d",
+						"title": "A massive chunky anvil with a polished flat face, curved horns and pitted...",
+						"renamed": false,
+						"prompt": "A massive chunky anvil with a polished flat face, curved horns and pitted texture, forged iron gray with streaks of black soot. Style: Aged iron, charcoal dust, muted earth tones, candlelit gloom, hammered metalwork aesthetic.",
+						"previewImageUrl": "https://three.ws/cdn/forge/342d0dc5c45e/5659f28a-9b46-4016-bd41-e094f3c4724d.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/5659f28a-9b46-4016-bd41-e094f3c4724d.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/342d0dc5c45e/5659f28a-9b46-4016-bd41-e094f3c4724d.web.glb",
+						"category": "other",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/5659f28a-9b46-4016-bd41-e094f3c4724d",
+						"createdAt": "2026-12-08T07:09:36.279Z"
+					},
+					{
+						"id": "1afdc399-41ea-4934-888d-3cb7dbd53af7",
+						"title": "Low-poly treasure chest with distinct geometric planes, sharp angular edges,...",
+						"renamed": false,
+						"prompt": "Low-poly treasure chest with distinct geometric planes, sharp angular edges, and chunky proportions. Symmetrical construction with a hinged lid, reinforced metal bands, and sturdy latch mechanism. Materials feature flat-shaded matte wood with visible polygonal grain, rough cast iron metal bands, and a simple diamond-cut gemstone texture. Consistent low-poly art style throughout with clean hard edges. Fine surface detail includes visible vertex connections and faceted panel lines. Full subject in frame, centered, isolated on a plain neutral background, one camera angle, even studio lighting, no cropping, no motion blur, no text or watermark, no collage or multi-view grid, no second subject.",
+						"previewImageUrl": null,
+						"glbUrl": "https://three.ws/cdn/forge/anon/1afdc399-41ea-4934-888d-3cb7dbd53af7.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/anon/1afdc399-41ea-4934-888d-3cb7dbd53af7.web.glb",
+						"category": "vehicle",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/1afdc399-41ea-4934-888d-3cb7dbd53af7",
+						"createdAt": "2026-12-08T06:46:36.587Z"
+					}
+				],
+				"nextBefore": null
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge/mine?limit=1&include=unfinished",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"models": [
+					{
+						"id": "3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+						"title": "A small marble chair with red accents",
+						"renamed": false,
+						"prompt": "a small marble chair with red accents",
+						"previewImageUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.jpg",
+						"glbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+						"webGlbUrl": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.web.glb",
+						"category": "item",
+						"visibility": "unlisted",
+						"exportable": true,
+						"modelUrl": "https://three.ws/m/3ddf10f4-1d26-48a9-9301-cab3ab31d830",
+						"createdAt": "2026-12-10T07:07:56.200Z"
+					}
+				],
+				"nextBefore": "2026-12-10T07:07:56.200Z",
+				"unfinished": [
+					{
+						"id": "f19b5cbc-969e-4d78-9f16-70e74a81811d",
+						"title": "Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded...",
+						"prompt": "Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded surfaces. Rectangular base, hinged curved lid, front lock plate. Rich natural wood tones with visible faceted plank lines, simple golden metal hinges and lock. Clean cel-shaded art style, sharp edges, no ambient occlusion, no textures. Full subject in frame, centered, isolated on a plain neutral background, one camera angle, even studio lighting, no cropping, no motion blur, no text or watermark, no collage or multi-view grid, no second subject.",
+						"previewImageUrl": null,
+						"status": "failed",
+						"stalled": false,
+						"retryPrompt": "Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded surfaces. Rectangular base, hinged curved lid, front lock plate. Rich natural wood tones with visible faceted plank lines, simple golden metal hinges and lock. Clean cel-shaded art style, sharp edges, no ambient occlusion, no textures. Full subject in frame, centered, isolated on a plain neutral background, one camera angle, even studio lighting, no cropping, no motion blur, no text or watermark, no collage or multi-view grid, no second subject.",
+						"createdAt": "2026-12-08T06:45:24.912Z"
+					}
+				]
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/avatars/from-forge",
+			"body": {
+				"glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+				"name": "Zapier review chair 2026-12-10T07:07",
+				"visibility": "private",
+				"tags": [
+					"zapier",
+					"review"
+				],
+				"source_prompt": "a small marble chair with red accents"
+			},
+			"status": 201,
+			"retryAfter": null,
+			"response": {
+				"avatar": {
+					"id": "6a902c28-0947-401e-93af-20d3e254a426",
+					"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+					"slug": "studio-eigvbi",
+					"name": "Zapier review chair 2026-12-10T07:07",
+					"description": null,
+					"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+					"size_bytes": 1641696,
+					"content_type": "model/gltf-binary",
+					"source": "studio",
+					"source_meta": {
+						"generator": "chat-forge-avatar",
+						"is_rigged": false,
+						"mesh_count": 1,
+						"source_prompt": "a small marble chair with red accents",
+						"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+						"animation_count": 0,
+						"client_claimed_rigged": false
+					},
+					"forked_from": null,
+					"fork_count": 0,
+					"model_category": "avatar",
+					"visibility": "private",
+					"tags": [
+						"zapier",
+						"review"
+					],
+					"version": 1,
+					"alt_text": null,
+					"view_count": 0,
+					"created_at": "2026-12-10T07:08:43.959Z",
+					"updated_at": "2026-12-10T07:08:43.959Z",
+					"model_url": null,
+					"base_model_url": null,
+					"parent_avatar_id": null,
+					"thumbnail_url": null,
+					"usdz_url": null,
+					"halfbody_url": null,
+					"appearance": null,
+					"appearance_hash": null,
+					"baked": false,
+					"baked_at": null,
+					"agent_id": null,
+					"agent_wallet_address": null,
+					"agent_solana_address": null,
+					"agent_solana_vanity_prefix": null,
+					"agent_solana_vanity_suffix": null,
+					"onchain": null
+				},
+				"view_url": "https://three.ws/avatars/6a902c28-0947-401e-93af-20d3e254a426"
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/avatars/6a902c28-0947-401e-93af-20d3e254a426",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatar": {
+					"id": "6a902c28-0947-401e-93af-20d3e254a426",
+					"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+					"slug": "studio-eigvbi",
+					"name": "Zapier review chair 2026-12-10T07:07",
+					"description": null,
+					"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+					"size_bytes": 1641696,
+					"content_type": "model/gltf-binary",
+					"source": "studio",
+					"source_meta": {
+						"generator": "chat-forge-avatar",
+						"is_rigged": false,
+						"mesh_count": 1,
+						"source_prompt": "a small marble chair with red accents",
+						"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+						"animation_count": 0,
+						"client_claimed_rigged": false
+					},
+					"forked_from": null,
+					"fork_count": 0,
+					"model_category": "avatar",
+					"visibility": "private",
+					"tags": [
+						"zapier",
+						"review"
+					],
+					"version": 1,
+					"alt_text": null,
+					"view_count": 0,
+					"created_at": "2026-12-10T07:08:43.959Z",
+					"updated_at": "2026-12-10T07:08:43.959Z",
+					"model_url": null,
+					"base_model_url": null,
+					"parent_avatar_id": null,
+					"thumbnail_url": null,
+					"usdz_url": null,
+					"halfbody_url": null,
+					"appearance": null,
+					"appearance_hash": null,
+					"baked": false,
+					"baked_at": null,
+					"agent_id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"agent_wallet_address": null,
+					"agent_solana_address": null,
+					"agent_solana_vanity_prefix": null,
+					"agent_solana_vanity_suffix": null,
+					"onchain": null,
+					"url": "https://three.ws/api/avatars/6a902c28-0947-401e-93af-20d3e254a426/glb",
+					"cdn": false,
+					"price": null
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/avatars?limit=200",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatars": [
+					{
+						"id": "6a902c28-0947-401e-93af-20d3e254a426",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-eigvbi",
+						"name": "Zapier review chair 2026-12-10T07:07",
+						"description": null,
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+						"size_bytes": 1641696,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small marble chair with red accents",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:08:43.959Z",
+						"updated_at": "2026-12-10T07:08:43.959Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "1cce81f6-a91c-4b6c-a13a-5f2ab39dc94c",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-nl2a7w",
+						"name": "Zapier review chair 2026-12-10T07:02",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-nl2a7w/mxh7p1kq.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:04:38.761Z",
+						"updated_at": "2026-12-10T07:04:39.300Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-kdhcgd",
+						"name": "Zapier review chair 2026-12-10T06:56",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-kdhcgd/mxh7kv2u.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:01:23.418Z",
+						"updated_at": "2026-12-10T07:01:35.735Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					}
+				],
+				"next_cursor": null
+			}
+		},
+		{
+			"method": "PATCH",
+			"url": "https://three.ws/api/avatars/6a902c28-0947-401e-93af-20d3e254a426",
+			"body": {
+				"description": "Saved by the three.ws Zapier app review run.",
+				"tags": [
+					"zapier",
+					"review",
+					"chair"
+				]
+			},
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatar": {
+					"id": "6a902c28-0947-401e-93af-20d3e254a426",
+					"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+					"slug": "studio-eigvbi",
+					"name": "Zapier review chair 2026-12-10T07:07",
+					"description": "Saved by the three.ws Zapier app review run.",
+					"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+					"size_bytes": 1641696,
+					"content_type": "model/gltf-binary",
+					"source": "studio",
+					"source_meta": {
+						"generator": "chat-forge-avatar",
+						"is_rigged": false,
+						"mesh_count": 1,
+						"source_prompt": "a small marble chair with red accents",
+						"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+						"animation_count": 0,
+						"client_claimed_rigged": false
+					},
+					"forked_from": null,
+					"fork_count": 0,
+					"model_category": "avatar",
+					"visibility": "private",
+					"tags": [
+						"zapier",
+						"review",
+						"chair"
+					],
+					"version": 1,
+					"alt_text": null,
+					"view_count": 0,
+					"created_at": "2026-12-10T07:08:43.959Z",
+					"updated_at": "2026-12-10T07:08:44.422Z",
+					"model_url": null,
+					"base_model_url": null,
+					"parent_avatar_id": null,
+					"thumbnail_url": null,
+					"usdz_url": null,
+					"halfbody_url": null,
+					"appearance": null,
+					"appearance_hash": null,
+					"baked": false,
+					"baked_at": null,
+					"agent_id": null,
+					"agent_wallet_address": null,
+					"agent_solana_address": null,
+					"agent_solana_vanity_prefix": null,
+					"agent_solana_vanity_suffix": null,
+					"onchain": null
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/avatars?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatars": [
+					{
+						"id": "6a902c28-0947-401e-93af-20d3e254a426",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-eigvbi",
+						"name": "Zapier review chair 2026-12-10T07:07",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+						"size_bytes": 1641696,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small marble chair with red accents",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:08:43.959Z",
+						"updated_at": "2026-12-10T07:08:44.422Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "1cce81f6-a91c-4b6c-a13a-5f2ab39dc94c",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-nl2a7w",
+						"name": "Zapier review chair 2026-12-10T07:02",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-nl2a7w/mxh7p1kq.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:04:38.761Z",
+						"updated_at": "2026-12-10T07:04:39.300Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-kdhcgd",
+						"name": "Zapier review chair 2026-12-10T06:56",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-kdhcgd/mxh7kv2u.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:01:23.418Z",
+						"updated_at": "2026-12-10T07:01:35.735Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					}
+				],
+				"next_cursor": null
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/avatars?limit=100",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatars": [
+					{
+						"id": "6a902c28-0947-401e-93af-20d3e254a426",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-eigvbi",
+						"name": "Zapier review chair 2026-12-10T07:07",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+						"size_bytes": 1641696,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small marble chair with red accents",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:08:43.959Z",
+						"updated_at": "2026-12-10T07:08:44.422Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "1cce81f6-a91c-4b6c-a13a-5f2ab39dc94c",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-nl2a7w",
+						"name": "Zapier review chair 2026-12-10T07:02",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-nl2a7w/mxh7p1kq.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:04:38.761Z",
+						"updated_at": "2026-12-10T07:04:39.300Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-kdhcgd",
+						"name": "Zapier review chair 2026-12-10T06:56",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-kdhcgd/mxh7kv2u.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:01:23.418Z",
+						"updated_at": "2026-12-10T07:01:35.735Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					}
+				],
+				"next_cursor": null
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/avatars?limit=100&visibility=private",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"avatars": [
+					{
+						"id": "6a902c28-0947-401e-93af-20d3e254a426",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-eigvbi",
+						"name": "Zapier review chair 2026-12-10T07:07",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-eigvbi/mxh7uauh.glb",
+						"size_bytes": 1641696,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small marble chair with red accents",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/3ddf10f4-1d26-48a9-9301-cab3ab31d830.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:08:43.959Z",
+						"updated_at": "2026-12-10T07:08:44.422Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "1cce81f6-a91c-4b6c-a13a-5f2ab39dc94c",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-nl2a7w",
+						"name": "Zapier review chair 2026-12-10T07:02",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-nl2a7w/mxh7p1kq.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:04:38.761Z",
+						"updated_at": "2026-12-10T07:04:39.300Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": null,
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					},
+					{
+						"id": "96c9e542-abeb-4e81-a14f-faf4801d92f5",
+						"owner_id": "f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845",
+						"slug": "studio-kdhcgd",
+						"name": "Zapier review chair 2026-12-10T06:56",
+						"description": "Saved by the three.ws Zapier app review run.",
+						"storage_key": "u/f01d5bf4-b475-4e32-bcfd-a5b5a4a8d845/studio-kdhcgd/mxh7kv2u.glb",
+						"size_bytes": 1750536,
+						"content_type": "model/gltf-binary",
+						"source": "studio",
+						"source_meta": {
+							"generator": "chat-forge-avatar",
+							"is_rigged": false,
+							"mesh_count": 1,
+							"source_prompt": "a small wooden chair",
+							"source_glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+							"animation_count": 0,
+							"client_claimed_rigged": false
+						},
+						"forked_from": null,
+						"fork_count": 0,
+						"model_category": "avatar",
+						"visibility": "private",
+						"tags": [
+							"zapier",
+							"review",
+							"chair"
+						],
+						"version": 1,
+						"alt_text": null,
+						"view_count": 0,
+						"created_at": "2026-12-10T07:01:23.418Z",
+						"updated_at": "2026-12-10T07:01:35.735Z",
+						"model_url": null,
+						"base_model_url": null,
+						"parent_avatar_id": null,
+						"thumbnail_url": null,
+						"usdz_url": null,
+						"halfbody_url": null,
+						"appearance": null,
+						"appearance_hash": null,
+						"baked": false,
+						"baked_at": null,
+						"agent_id": "3f3d27b8-096e-4456-b2a0-55fc03f3258e",
+						"agent_wallet_address": null,
+						"agent_solana_address": null,
+						"agent_solana_vanity_prefix": null,
+						"agent_solana_vanity_suffix": null,
+						"onchain": null
+					}
+				],
+				"next_cursor": null
+			}
+		},
+		{
+			"method": "DELETE",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+			"body": null,
+			"status": 200,
+			"retryAfter": null,
+			"response": {
+				"data": {
+					"id": "34ce6931-c3ff-4212-834a-c430fd2fee1d",
+					"deleted": true
+				},
+				"meta": {
+					"requestId": "b6250a7d-58a8-4cbe-9bab-5d3962ebe738",
+					"timestamp": "2026-12-10T07:08:45.030Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d",
+			"body": null,
+			"status": 404,
+			"retryAfter": null,
+			"response": {
+				"error": {
+					"code": "not_found",
+					"message": "No agent with that id.",
+					"details": null
+				},
+				"meta": {
+					"requestId": "9f61b4b1-0b50-49aa-94d5-6b404831f907",
+					"timestamp": "2026-12-10T07:08:45.212Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/forge?job=f1.not-a-job",
+			"body": null,
+			"status": 400,
+			"retryAfter": null,
+			"response": {
+				"error": "invalid_job",
+				"message": "Malformed job id."
+			}
+		},
+		{
+			"method": "POST",
+			"url": "https://three.ws/api/v1/agents/34ce6931-c3ff-4212-834a-c430fd2fee1d/messages",
+			"body": {
+				"message": "Are you there?",
+				"channel": "api"
+			},
+			"status": 404,
+			"retryAfter": null,
+			"response": {
+				"error": {
+					"code": "not_found",
+					"message": "No agent with that id.",
+					"details": null
+				},
+				"meta": {
+					"requestId": "516a0c9b-46cb-42e0-a415-169b465882e5",
+					"timestamp": "2026-12-10T07:08:45.669Z"
+				}
+			}
+		},
+		{
+			"method": "GET",
+			"url": "https://three.ws/api/v1/me",
+			"body": null,
+			"status": 401,
+			"retryAfter": null,
+			"response": {
+				"error": {
+					"code": "unauthorized",
+					"message": "Authenticate with a three.ws API key (`Authorization: Bearer sk_live_…`) or sign in. Create a key at /dashboard/developers.",
+					"details": null
+				},
+				"meta": {
+					"requestId": "43393c13-c994-4e23-98fd-07146ad8d6cd",
+					"timestamp": "2026-12-10T07:08:45.784Z"
+				}
+			}
+		}
+	]
+}

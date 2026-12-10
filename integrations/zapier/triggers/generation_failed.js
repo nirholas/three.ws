@@ -6,6 +6,7 @@
 // image or rig pipeline rather than typed words).
 
 const { ORIGIN, json } = require('../lib/api');
+const samples = require('../lib/samples');
 
 const perform = async (z, bundle) => {
 	const response = await z.request({ url: `${ORIGIN}/api/forge/mine`, params: { limit: 1, include: 'unfinished' } });
@@ -41,15 +42,6 @@ module.exports = {
 			{ key: 'previewImageUrl', label: 'Preview Image URL' },
 			{ key: 'createdAt', label: 'Created At', type: 'datetime' },
 		],
-		sample: {
-			id: 'f19b5cbc-969e-4d78-9f16-70e74a81811d',
-			title: 'Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded...',
-			prompt: 'Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded surfaces.',
-			previewImageUrl: null,
-			status: 'failed',
-			stalled: false,
-			retryPrompt: 'Low-poly stylized wooden treasure chest, faceted geometry, flat-shaded surfaces.',
-			createdAt: '2026-12-08T07:30:12.000Z',
-		},
+		sample: samples.generationFailed,
 	},
 };

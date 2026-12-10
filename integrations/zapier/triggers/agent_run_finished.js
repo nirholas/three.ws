@@ -5,6 +5,7 @@
 
 const { ORIGIN, TERMINAL_RUN, json } = require('../lib/api');
 const { agentIdField } = require('../lib/fields');
+const samples = require('../lib/samples');
 
 const perform = async (z, bundle) => {
 	const { agentId, status } = bundle.inputData;
@@ -47,30 +48,6 @@ module.exports = {
 			{ key: 'startedAt', label: 'Started At', type: 'datetime' },
 			{ key: 'finishedAt', label: 'Finished At', type: 'datetime' },
 		],
-		sample: {
-			id: '9d1c6a57-2b0e-4f7c-8d0a-3e4b5c6d7e8f',
-			agentId: '3f3d27b8-096e-4456-b2a0-55fc03f3258e',
-			goal: 'Summarize the newest 3D models in my library.',
-			status: 'completed',
-			model: 'llama-3.3-70b',
-			temperature: null,
-			toolsAllowed: null,
-			maxSteps: 8,
-			stepCount: 2,
-			budget: { creditsUsd: 0.05, usd: 0 },
-			spent: { creditsUsd: 0.0011, usd: 0 },
-			scheduleCron: null,
-			scheduledFor: null,
-			result: 'You have two models: a wooden chair and a treasure chest.',
-			error: null,
-			summary: 'Listed two models.',
-			source: 'api',
-			automationId: null,
-			cancelRequested: false,
-			createdAt: '2026-12-10T06:55:00.000Z',
-			updatedAt: '2026-12-10T06:55:09.000Z',
-			startedAt: '2026-12-10T06:55:01.000Z',
-			finishedAt: '2026-12-10T06:55:09.000Z',
-		},
+		sample: samples.runFinished,
 	},
 };

@@ -1,0 +1,56 @@
+{
+	"recordedAt": "2026-12-10T07:04:41.380Z",
+	"note": "POST /api/forge answered from the prompt cache: done at submit, no job id.",
+	"exchange": {
+		"method": "POST",
+		"url": "https://three.ws/api/forge",
+		"body": {
+			"prompt": "a small wooden chair",
+			"tier": "draft",
+			"path": "image",
+			"aspect_ratio": "1:1"
+		},
+		"status": 200,
+		"retryAfter": null,
+		"response": {
+			"job_id": null,
+			"creation_id": null,
+			"status": "done",
+			"glb_url": "https://three.ws/cdn/forge/479ca32889f6/e34f5c54-e9b3-4f57-bddf-ec08382de371.glb",
+			"durable": true,
+			"cached": true,
+			"cached_at": "2026-12-10",
+			"mode": "text_to_3d",
+			"path": "image",
+			"tier": "draft",
+			"backend": "trellis_selfhost",
+			"prompt": "a small wooden chair",
+			"quality": {
+				"valid": true,
+				"flag": "ok",
+				"score": 0.933,
+				"reasons": [],
+				"metrics": {
+					"sizeBytes": 1750536,
+					"vertexCount": 7263,
+					"triangleCount": 11658,
+					"meshCount": 1,
+					"primitiveCount": 1,
+					"bboxDiagonal": 1.31162,
+					"flatness": 0.586622,
+					"thinAxis": "x",
+					"planar": false,
+					"veryHeavy": false,
+					"hasMaterials": true,
+					"hasTextures": true,
+					"materialCount": 1,
+					"textureCount": 3,
+					"imageCount": 3,
+					"isIndexed": true,
+					"watertightish": true,
+					"generator": "glTF-Transform v4.5.1"
+				}
+			}
+		}
+	}
+}
