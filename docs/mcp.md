@@ -53,7 +53,7 @@ The MCP server configuration is at `.mcp.json` in the project root, which Claude
 
 ## The full three.ws MCP ecosystem
 
-This page documents the hosted avatar/3D server at `/api/mcp`, but it's one of **55 three.ws MCP servers** (nine hosted, forty-six on npm, listed below), and the [official MCP registry](https://registry.modelcontextprotocol.io/?q=io.github.nirholas) carries 80 `io.github.nirholas` entries for them as of 2026-11-04, so any MCP-compatible client can discover them by name.
+This page documents the hosted avatar/3D server at `/api/mcp`, but it's one of **<!-- mcp-count:all.servers -->56<!-- /mcp-count --> three.ws MCP servers** (<!-- mcp-count:hosted.servers -->11<!-- /mcp-count --> hosted, <!-- mcp-count:stdio.servers -->45<!-- /mcp-count --> on npm, listed below), and the [official MCP registry](https://registry.modelcontextprotocol.io/?q=io.github.nirholas) carries 80 `io.github.nirholas` entries for them as of 2026-11-04, so any MCP-compatible client can discover them by name.
 
 The hosted servers are also self-describing: [`https://three.ws/.well-known/mcp.json`](https://three.ws/.well-known/mcp.json) is a machine-readable directory of every hosted endpoint with its transport, auth model, and a one-line description, so an agent can enumerate all of them with a single fetch. Its `clients` block adds per-client setup (recommended server, auth mode, exact connector settings); see [Setup an agent can read](#setup-an-agent-can-read-the-clients-block).
 
@@ -168,7 +168,7 @@ npx -y @three-ws/tutor-mcp         # itemized learning-session ledger
 npx -y @three-ws/loom-mcp          # browse & contribute to the Loom 3D-creation gallery
 ```
 
-Every one is also registered in the MCP registry under the `io.github.nirholas/*` namespace.
+Every one that ships a `server.json` manifest is also registered in the MCP registry under the `io.github.nirholas/*` namespace. `@three-ws/hq-mcp` has no manifest yet, so install it by package name.
 
 ### Find these servers across MCP directories
 

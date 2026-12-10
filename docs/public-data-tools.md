@@ -126,6 +126,23 @@ to thirty minutes old) is served instead of an error.
 - **Not a news feed.** These are reference sources. For events of the last few hours use a
   search tool.
 
+## Source terms
+
+The sources are free to read, and some ask for attribution or a notice wherever their data is
+shown. If you put these answers in front of your own users, carry the same terms:
+
+| Source | What it asks |
+|---|---|
+| NIST National Vulnerability Database | Show the notice: "This product uses the NVD API but is not endorsed or certified by the NVD." |
+| US Food and Drug Administration | Label text is reference material, not medical advice, and the FDA does not endorse a product that shows it. |
+| NASA | Credit NASA for its media. Do not suggest that NASA endorses a product, and do not use its insignia. |
+| Wikipedia, Stack Overflow | Text is licensed CC BY-SA. Link to the article or question, which every result includes. |
+| European Central Bank | The rates are the ECB's euro reference rates, delivered by the open-source Frankfurter service. They are for information, not for transactions. |
+| Hacker News | Search is provided by Algolia's HN Search API. |
+| GitHub, npm, PyPI, Docker Hub, Hugging Face, Apple | Names are used to say where an answer came from. None of them endorses three.ws. |
+
+Every result names its `source`, so an agent can cite it and a reader can check it.
+
 ## Operator notes
 
 The tools work with no configuration. Two optional environment variables improve them:

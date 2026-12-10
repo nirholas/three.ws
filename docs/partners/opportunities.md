@@ -19,6 +19,9 @@ does not restate the reference docs:
   [global brand programs](./brand-programs.md) apply the same format to those sectors,
   [moonshots](./moonshots.md) names the easiest door into every household name, and [who promotes partners](./promotion-programs.md) indexes
   every program that offers co-marketing, social posts, blog posts or featured placement.
+- [The integration post audit](./live-on-three-ws-audit.md) lists every third-party MCP server,
+  API and tool an agent on three.ws can reach, as a possible "X is live on three.ws" post with
+  its demo, its wording and what blocks it.
 
 This page is the part those three do not answer: **what is actually stuck, on whom, and
 what unblocks it.**
