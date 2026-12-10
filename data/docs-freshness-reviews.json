@@ -27,7 +27,7 @@
 			"note": "Checked tier prices and tier table against api/_lib/forge-tiers.js, the 5-entry 3D catalog, 32 MiB inspect cap, generate error shapes and Solana-only x402 forge; drift commits (A2A, AR counters, region and world limits) do not change the documented behavior."
 		},
 		"docs/3d-asset-pipeline.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -459,7 +459,7 @@
 			"note": "Agent update now refuses an avatar the caller does not own (404, api/agents.js), so the avatar_id PATCH answer says so."
 		},
 		"docs/agora.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1456,7 +1456,7 @@
 			"note": "Added intro pointer to the off-by-default staked variant; cron schedules, points and feed config verified against source."
 		},
 		"docs/event-readiness/01-play-first-impression.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1474,7 +1474,7 @@
 			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
 		},
 		"docs/event-readiness/04-play-multiplayer-net.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1492,7 +1492,7 @@
 			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
 		},
 		"docs/event-readiness/07-platform-smoke-sweep.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1516,7 +1516,7 @@
 			"note": "Scripts, event:override flags, LIVE-OPS anchor and ops docs exist; mobile repro script is still the named escalation tool."
 		},
 		"docs/event-readiness/11-event-live-ops.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1561,7 +1561,7 @@
 			"note": "Results echo item said the jumbotron and ticker row were still open; noteWarResult and the portal onResult hook now ship them, so item 4 is marked shipped."
 		},
 		"docs/event-readiness/19-forge-props-live.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1603,7 +1603,7 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/event-readiness/README.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1699,7 +1699,7 @@
 			"note": "Finalizer grace, TTL, batch, concurrency, cron schedules, resume window and health thresholds match source; gcp.js and forge.js drift added unrelated lanes and tracing."
 		},
 		"docs/forge-input-security.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1723,7 +1723,7 @@
 			"note": "Limits (1000 chars, 12 photos, 50 prompts, 200 nodes, 600 links), templates, storage key and 760px breakpoint match source; the api/forge.js drift (territory, funnel, attribution) does not change the described node behavior."
 		},
 		"docs/forge.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -1753,7 +1753,7 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/generation-watch.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -2615,7 +2615,7 @@
 			"note": "Export manifest (2 agents, 9 embeds, 3 tutorials, held-out examples), npm script, forge-embed-snippets vendoring, site.examples in pages.json and the LICENSE copy still match; model-viewer bumps do not affect the doc."
 		},
 		"docs/ops/forge-caches.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -2645,13 +2645,13 @@
 			"note": "Point-in-time A3 hand-off for the June 2026 forge multi-view migrations, already labelled historical."
 		},
 		"docs/ops/forge-storage-failover.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/forge-walkthrough.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -2674,7 +2674,7 @@
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/gcp-model-workers.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -2716,7 +2716,7 @@
 			"note": "vercel.json flags, forge-upload response shape and 503 code, read-service-env flags and check-secrets behavior match source; the 2026-09-15 incident record is a dated section."
 		},
 		"docs/ops/ibm-hosted-page-audit.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -3112,7 +3112,7 @@
 			"note": "Added the lite-client handoff and boot error card actions, the not-switched-on wheel copy for an unconfigured $THREE rail, and netErrorMessage use; named symbols and thresholds re-checked."
 		},
 		"docs/play-live-events.md": {
-			"commit": "7b47788d9",
+			"commit": "d7539f752",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -3597,7 +3597,7 @@
 			"note": "Rig stage still reads back via analyzeGlb in run-receipt-store.js, 2.5s write and 10s inspect budgets unchanged; rig-report.js drift is a grammar fix and gate/collision work that keeps the documented behavior."
 		},
 		"docs/scene-forge.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -4059,7 +4059,7 @@
 			"note": "Added the retry and late-landing behavior (earlier attempt that confirmed is returned as late_confirm) from the 2026-11-05 execution-engine fix."
 		},
 		"docs/trellis2-lab.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
@@ -4413,7 +4413,7 @@
 			"note": "Drift is only vercel.json route additions (play lite, human tasks) unrelated to the onboarding flows; audit-ux-flows still resolves every cited route and file."
 		},
 		"docs/ux-flows/02-forge-text-to-3d.md": {
-			"commit": "62accb5ce",
+			"commit": "483bc221f",
 			"kind": "verified",
 			"by": "agent",
 			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
