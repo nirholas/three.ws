@@ -89,6 +89,19 @@ describe('canonical, og:url and JSON-LD agree on every page', () => {
 		}
 	});
 
+	it('routed pages outside the catalog still declare a canonical address', () => {
+		// The meta injector only covers pages listed in data/pages.json, so these
+		// carry their own tag. /x-pricing is a variant of /pricing and says so.
+		const expected = {
+			'pages/bounties.html': 'https://three.ws/bounties',
+			'pages/city.html': 'https://three.ws/city',
+			'pages/x-pricing.html': 'https://three.ws/pricing',
+		};
+		for (const [rel, url] of Object.entries(expected)) {
+			expect(addresses(headOf(join(ROOT, rel))).canonical, rel).toBe(url);
+		}
+	});
+
 	it('every exempt page still exists', () => {
 		for (const rel of EXEMPT.keys()) expect(() => statSync(join(ROOT, rel)), rel).not.toThrow();
 	});
