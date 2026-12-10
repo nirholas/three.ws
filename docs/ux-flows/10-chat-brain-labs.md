@@ -27,7 +27,7 @@ modules. Routes resolved via `vercel.json` rewrites.
 ---
 
 ### Agent Profile / Directory — `/agent`
-- **Source:** `/agent` is a **301 redirect to `/agents`** (`vercel.json`). The directory `/agents` → `pages/agents/index.html`; a single agent `/agents/:id` → `pages/agent-detail.html` → `src/agent-detail.js`. Supporting: `src/shared/agent-3d.js` (`seeInWorldHref`, `agentAvatarGlb`), `src/shared/agent-wallet-chip.js`, `src/shared/agent-coin.js`, `src/agent-detail-market.js`. (`src/agent-home.js` is a related presence component used by `/app` + `/app-demo`, not by `/agents/:id`.)
+- **Source:** `/agent` is a **301 redirect to `/agents`** (`vercel.json`). The directory `/agents` → `public/agents/index.html`; a single agent `/agents/:id` → `pages/agent-detail.html` → `src/agent-detail.js`. Supporting: `src/shared/agent-3d.js` (`seeInWorldHref`, `agentAvatarGlb`), `src/shared/agent-wallet-chip.js`, `src/shared/agent-coin.js`, `src/agent-detail-market.js`. (`src/agent-home.js` is a related presence component used by `/app` + `/app-demo`, not by `/agents/:id`.)
 - **Entry point:** `/agent` (redirect) → `/agents` directory grid → click an agent → `/agents/:id` profile.
 - **Prerequisites / gates:** None to view. Editing (`/agents/:id/edit` → `agent-edit.html`; the older `/agent/:id/…` subroutes still resolve but every link now uses the canonical `/agents/:id/…` form) and owner actions require wallet/owner auth. No $THREE gate to browse.
 - **Steps (4):**
