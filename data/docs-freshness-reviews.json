@@ -4473,10 +4473,10 @@
 			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
 		},
 		"docs/ux-flows/12-home-and-content.md": {
-			"commit": "cbf104bcd",
+			"commit": "953c7436f",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: corrected the mini-Forge sign-in gate against src/home-forge.js"
 		},
 		"docs/ux-flows/13-additional-routes.md": {
 			"commit": "4cf6b20f3",
