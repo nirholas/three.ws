@@ -83,8 +83,8 @@
     "repo": "https://github.com/dingguoliang8-eng/TalkAlive",
     "category": "avatar-agents",
     "chain": "none",
-    "description": "Apache-2.0 modular digital human runtime (MuseTalk 1.5/Wav2Lip/QuickTalk, 25fps WebRTC, ~3.4GB VRAM, 9-state emotion choreography, 60s zero-GPU quickstart).",
-    "status": "active",
+    "description": "Open-source real-time digital human runtime that streams MuseTalk, Wav2Lip or QuickTalk lip-sync over WebRTC, with LLM-driven emotion states.",
+    "status": "early",
     "added": "2026-12-04"
   },
   {
