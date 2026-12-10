@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "Launch quotes, wallet sends, claims and agent tools count Solana rent at today's lower rate",
+			"summary": "Solana's rent cut on 2026-12-09 (SIMD-0437) made a new token account cost about 0.00075 SOL instead of 0.002, and an empty wallet's minimum about 0.00033 SOL instead of 0.00089. Everything that still used the old figures now uses the new ones. A pump.fun launch quote now prices the accounts a launch really opens, so it is several times lower than before. Creator and social fee claims show the amount a claim actually pays out. A sniper wallet holding 0.0095 SOL can trade. Agent and wallet token sends set aside rent only when the recipient has no token account yet, and price a Token-2022 account at its real size. The avatar MCP fee collect leaves only the live minimum on the creator. The portfolio MCP transfer preview warns before a SOL send would leave the wallet below the minimum. Oracle Desk paper trades charge the rent a live buy would lock up. The repo-launch tool now funds each wallet with 0.011 SOL instead of 0.027. A daily check alerts if rent ever rises above these values.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-10",
 			"title": "three.ws can be bought through Google Cloud Marketplace",
 			"summary": "The integration for a three.ws SaaS product in Google Cloud Marketplace is built. A buyer who signs up from the Cloud console lands on a new activation page, links their Google Cloud account to a three.ws account once, and the Pro, Team or Enterprise plan they bought switches on. Plan changes and cancellations made in the Cloud console follow automatically, and a Google plan never lowers a plan bought another way. Sign-up tokens and Pub/Sub events are verified against Google's published keys before anything is applied, and each event is applied once. Usage-based pricing can report hourly usage to Google. Purchases stay off until the listing is created in Producer Portal and connected.",
 			"tags": [
