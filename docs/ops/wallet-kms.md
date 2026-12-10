@@ -123,7 +123,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
        CLOUDSDK_CORE_ACCOUNT=nich@sperax.io npm run deploy:gcp:full   # three-ws-api, rebuilds the shared image
        npm run deploy:sniper                                          # agent-sniper
 
-3. **Give every reader the key, the API last** (API done 2026-12-08, revision three-ws-api-00579; the sniper is scaled to zero and `npm run deploy:sniper` carries the API's custody env on its next rollout). Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
+3. **Give every reader the key, the API last** (API done 2026-12-08, revision three-ws-api-00579; sniper done 2026-12-10, revision agent-sniper-00042-mr6, by `npm run deploy:sniper`, which carried the API's custody env). Config-only updates are pre-approved. `--update-env-vars` keeps the rest of the env. With `WALLET_KMS_WRITES` unset this only lets the services open KMS envelopes and lets owners opt in; default writes stay on the env key.
 
        K=projects/aerial-vehicle-466722-p5/locations/us-central1/keyRings/wallet-custody/cryptoKeys/secret-box
        gcloud run services update agent-sniper --region us-central1 --project aerial-vehicle-466722-p5 --account nich@sperax.io --update-env-vars WALLET_KMS_KEY=$K
@@ -197,7 +197,7 @@ The order matters. Code older than this change cannot read `kms1:` rows, so no s
 
    **The x402 ring and fresh wallets (14,208) were deliberately left on the env key.** The custody trigger in `20261121120100_x402_wallet_custody.sql` copies the old `encrypted_secret` into the append-only `x402_wallet_key_history` on every rewrite. A re-seal would leave an env-key copy of each wallet there permanently, so a dump plus `WALLET_ENCRYPTION_KEY` would still open them. Meanwhile every payment would gain a KMS unwrap. Closing that exposure needs a history design that stores the archived copy sealed (as `custodial_reseal_backup` does with `kmsbak1:`) before these two tables are re-sealed. Each of these rows already has a second copy under the x402 backup KMS key.
 
-   The sniper (`agent-sniper`) is the one other reader. It is scaled to zero and does not carry `WALLET_KMS_KEY` yet; `npm run deploy:sniper` adds it on the next rollout (2912d371f0). Until then a sniper revived any other way cannot open a re-sealed agent wallet: it fails to sign rather than signing wrongly.
+   The sniper (`agent-sniper`) is the one other reader. Its revision of 2026-11-25 predated this code and could not open a re-sealed agent wallet (it fails to sign rather than signing wrongly). Revision agent-sniper-00042-mr6 (2026-12-10) runs current code with `WALLET_KMS_KEY`; through the sniper's own `loadAgentKeypair`, all 11 enabled mainnet strategies' `kms1:` keys opened and derived their stored addresses.
 
 7. **Confirm** with a second dry run. Every target should report zero `resealable`, and `current` should equal the resealable count of the first run. The undecryptable and mismatched rows stay as they were.
 
