@@ -1,5 +1,7 @@
 # @three-ws/glb-diff
 
+`@three-ws/glb-diff` is a JavaScript library and command line tool that compares two glTF or GLB 3D models and reports what changed, for developers and CI pipelines that ship 3D assets.
+
 **Structural diff for glTF/GLB.** Tells you what actually changed between two 3D
 models: geometry, materials, textures, skeletons, and animations, with git-style
 rename and move detection.
@@ -13,6 +15,9 @@ consumer of that model is about to break.
 ```bash
 npm install @three-ws/glb-diff
 ```
+
+Requires Node `^22.20.0 || >=24.5.0`. To run the CLI without installing:
+`npx @three-ws/glb-diff before.glb after.glb`.
 
 ## Library
 
@@ -46,6 +51,7 @@ glb-diff base.glb candidate.glb --fail-on major
 | `--markdown` | A Markdown report, sized for a pull-request comment |
 | `--fail-on <level>` | Exit 1 once severity reaches this level |
 | `--verbose` | Include unchanged totals in the table |
+| `--no-color` | Turn off ANSI colour (colour is also off when output is piped or `NO_COLOR` is set) |
 
 Exit codes are the contract a CI job depends on, so they are deliberate:
 
@@ -104,6 +110,36 @@ against exactly the kind of change it is not supposed to make:
 `skins` and `animations` sections, to let an edit operation declare which of
 topology/UVs/skeleton/skin/clips it keeps and verify that promise against the
 real diff instead of trusting its own say-so.
+
+## FAQ
+
+### How do I compare two GLB files from the command line?
+
+Run `npx @three-ws/glb-diff before.glb after.glb`. Either argument can be a file path or an `http(s)` URL, so you can compare a local build against the copy already on a CDN. Add `--markdown` for a pull-request comment or `--json` for the full change set.
+
+### How do I fail a CI build when a model changes?
+
+Pass `--fail-on <level>` with one of `cosmetic`, `minor`, `major` or `breaking`. The CLI exits `1` once the diff reaches that severity and `0` below it. Exit `2` means the tool itself could not run (bad arguments, an unreadable file or an unparseable model), so a pipeline can tell a regression from a broken input.
+
+### Does it need an account, an API key or a network connection?
+
+No. It parses both files locally with `@gltf-transform/core` and makes no network call of its own. The only fetch is the one the CLI makes when you pass an `http(s)` URL as an input.
+
+### Can it read meshopt-compressed models?
+
+Yes, when the optional `meshoptimizer` peer dependency is installed. The decoder is loaded lazily, and if it is missing, a model that uses `EXT_meshopt_compression` cannot be read and the CLI exits `2`. Install it with `npm install meshoptimizer` if you diff optimized web assets.
+
+### Does it accept `.gltf` files with separate `.bin` and image files?
+
+It is built for GLB and for self-contained `.gltf` JSON. The reader calls `readJSON` with no external resources, so buffers and images that a `.gltf` references by URI are not fetched. Convert such a model to GLB first.
+
+### How is a rename different from a removal?
+
+The matcher works like git's rename detection. It pairs entries by name first, then by identical content under a different name, then by similarity above a threshold, so a renamed node, mesh or material is reported as `renamed` or `moved` rather than as a deletion plus an addition. A deleted bone, clip or skin that consumers reference by name is reported as `breaking`.
+
+### Does it work in a browser?
+
+The library takes bytes (`Uint8Array`) and has no Node-only import. The `glb-diff` CLI is the Node-only part, because it reads files with `node:fs`.
 
 ## Related
 

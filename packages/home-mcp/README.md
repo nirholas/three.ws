@@ -2,6 +2,8 @@
 
 **Give any MCP assistant safe control of a real house.**
 
+`@three-ws/home-mcp` is a Model Context Protocol (MCP) server for Home Assistant that lets an AI assistant read and control a smart home over stdio, for people who run Home Assistant and want an agent in front of it that cannot unlock the door.
+
 An [MCP](https://modelcontextprotocol.io) server that connects straight to a
 [Home Assistant](https://www.home-assistant.io) instance and hands your assistant six tools:
 read the house, list what is in it, list the scenes the household already built, preview which one a phrase would run, run one, and
@@ -46,6 +48,8 @@ claude mcp add home \
   }
 }
 ```
+
+Requires Node `^22.20.0 || >=24.5.0` (`npx` downloads the package on first use) and a running Home Assistant instance.
 
 ## What you need from your house
 
@@ -245,6 +249,40 @@ live tests need no environment of their own.
 - [docs/smart-home.md](../../docs/smart-home.md): why Home Assistant owns the device layer, what
   else was evaluated, and where this goes.
 - [`@three-ws/home-bridge`](../home-bridge): the client library this wraps.
+
+## FAQ
+
+### How do I add this to Claude Code, Claude Desktop or Cursor?
+
+For Claude Code, run `claude mcp add home -e HOME_ASSISTANT_URL=... -e HOME_ASSISTANT_TOKEN=... -- npx -y @three-ws/home-mcp`. For Claude Desktop, Cursor or any client that reads a JSON config, add an `mcpServers` entry that runs `npx -y @three-ws/home-mcp` with those two variables in `env`. Both snippets are in [Install](#install).
+
+### Does it need a three.ws account or an API key?
+
+No. It talks directly from your machine to your own Home Assistant instance using your long-lived access token, and it makes no call to three.ws. The only credentials are `HOME_ASSISTANT_URL` and `HOME_ASSISTANT_TOKEN`.
+
+### Can the assistant unlock my front door?
+
+Not by default. Over stdio, `unlock`, `open_cover` or `open_valve` on a door, gate or garage, `alarm_disarm` and `toggle` on any of them are refused with `refused: true`, and no tool argument changes that. The only way through is `HOME_ALLOWED_ENTITIES`, a per-entity list that the person starting the server sets by hand and that no tool can edit.
+
+### Can it lock the door, close the garage or arm the alarm?
+
+Yes. `lock`, `close_cover`, `close_valve` and `alarm_arm_*` always run and never prompt, because they move the house toward safety. Lights, climate, switches, fans, media players and ordinary covers also run.
+
+### What do I do if it reports `unreachable` or `auth`?
+
+`unreachable` means this process cannot route to `HOME_ASSISTANT_URL`. A LAN address such as `homeassistant.local` only works if the server runs on that network, so otherwise use a remote https URL (Home Assistant Cloud or your own reverse proxy). `auth` means the long-lived access token is wrong or revoked, so create a new one in your Home Assistant profile under Security.
+
+### What is the difference between `call_service` and `run_macro`?
+
+`call_service` runs one Home Assistant service on one entity, for example `light.turn_on` on `light.kitchen`. `run_macro` resolves a phrase like "good night" to one of the scenes or scripts your household already built and runs it, and a phrase that matches nothing runs nothing. Use `preview_macro` or `dry_run` to see which scene a phrase would pick before anything runs.
+
+### Does it support Zigbee, Z-Wave or Matter devices directly?
+
+No. It contains no device code. Home Assistant owns the device layer, and this server exposes whatever entities Home Assistant already has.
+
+### How many tools does it expose?
+
+Six: `home_overview`, `list_entities`, `list_macros`, `call_service`, `preview_macro` and `run_macro`. Four are read-only and two (`call_service`, `run_macro`) can change the house, both through the gate.
 
 ## License
 

@@ -2,6 +2,8 @@
 
 **Ask an x402 seller whether it can actually settle, before you sign anything.**
 
+`@three-ws/x402-preflight` is a JavaScript client and CLI that fetches and verifies an x402 seller's signed payability attestation, for developers whose agents pay x402 endpoints and should not sign a payment the seller cannot settle.
+
 x402 tells your agent what a resource *costs*. It says nothing about whether the
 seller can currently *settle* what it charges. Those look identical right up
 until your agent has already signed, and the difference is paid for by the buyer:
@@ -19,6 +21,8 @@ const fetch402 = guardedFetch({ prefer: ['solana:mainnet'] });
 
 const res = await fetch402('https://three.ws/api/x402/echo');
 ```
+
+Requires Node `^22.20.0` or `>=24.5.0`. The verifier in `@three-ws/x402-preflight/verify` has no Node built-ins and also runs in browsers and edge runtimes.
 
 That's it. Before the request that could trigger payment, the seller's signed
 payability attestation is fetched once (cached for its own lifetime), verified
@@ -246,6 +250,40 @@ If you measure nothing yet, report `"unknown"`. That is honest and still useful:
 a client learns you are not claiming health you cannot back up.
 
 [spec]: https://github.com/nirholas/three.ws/blob/main/specs/x402-preflight.md
+
+## FAQ
+
+### What is x402 Preflight and what does it check?
+
+It is a client for a signed JSON document that an x402 seller publishes at `/.well-known/x402-preflight`. The document says, per network, whether the seller can settle a payment right now (`payable` is `true`, `false` or `"unknown"`), with a reason, a retry time and the settle rate over a stated window. `preflight(origin)` fetches it and verifies the ed25519 signature, the digest, the expiry and that the subject matches the origin you asked about.
+
+### Does it need an account, an API key or a wallet?
+
+No. The package never signs or sends a payment. It makes one `GET` to the seller's `/.well-known/x402-preflight` and verifies the answer offline with your own copy of the code.
+
+### How do I use it in CI or a shell script?
+
+Run `npx @three-ws/x402-preflight https://three.ws --network solana:mainnet && ./pay.sh`. The exit code is `0` when payable, `1` when the verified answer is not payable, and `2` when the attestation could not be verified (missing, bad signature, expired or timed out). Without `--network`, exit `0` means at least one network is payable.
+
+### What happens when the seller does not publish an attestation?
+
+`guardedFetch` passes the request straight through when the seller answers `404` for the attestation or the preflight request fails at the transport level, because most x402 sellers publish nothing yet. Pass `requirePreflight: true` to throw instead. A seller that answers with another error status, or with an attestation that does not verify, always throws a `PreflightError`.
+
+### Why is an `unknown` verdict treated as not payable?
+
+Paying is irreversible, so `assertPayable` reads "I cannot tell" as "do not pay". Pass `allowUnknown: true` if you accept that risk, and the choice is then visible at the call site.
+
+### Is a payable verdict a guarantee that my payment will settle?
+
+No. It is the seller's own signed, time-limited assessment, and a rail can fail seconds after it was signed. What it gives you is an attributable statement and an expiry that rejects stale copies, so a seller cannot replay a healthy attestation through an outage.
+
+### How do I pin the seller's key?
+
+Pass `issuer` (the public key you trust) to `preflight`, `assertPayable` or `guardedFetch`, or `--issuer <pubkey>` on the CLI. Without it, the signature is checked against the key in the envelope, which proves integrity but not who the signer is. For the post-quantum co-signature, pass `pq: { keys, require: true }` to `preflight` or `verifyPreflight` with a key list you pinned (`guardedFetch` does not take `pq`).
+
+### What else does the package export?
+
+Beyond `preflight`, `assertPayable`, `guardedFetch` and `PreflightError`, the main entry exports `chooseNetwork`, `clearPreflightCache`, `PREFLIGHT_WELL_KNOWN`, and the verifier helpers `verifyPreflight`, `networkVerdict`, `payableNetworks` and `normalizeOrigin`. `guardedFetch` sets an `x-preflight-network` header naming the rail it picked.
 
 ## License
 

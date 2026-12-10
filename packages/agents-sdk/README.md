@@ -2,10 +2,12 @@
 
 **The typed TypeScript client for the three.ws v1 Agents API.**
 
+`@three-ws/agents` is a zero-dependency TypeScript SDK for the three.ws v1 Agents API, for developers who create, start and chat with AI agents from code.
+
 Construct a client with an API key, then create, start and chat with agents,
-run goals, schedule automations, and move funds from Solana agent wallets, with
-retries, timeouts, idempotency keys, typed errors and a client-side confirm gate
-on every call that moves money.
+run goals, schedule automations, read Solana agent wallets and quote swaps, with
+retries, timeouts, idempotency keys and typed errors. The client has no method
+that moves funds (see [Status](#status)).
 
 ```ts
 import { ThreeAgents } from "@three-ws/agents";
@@ -33,10 +35,12 @@ console.log(reply.content);
 
 Read this before building on the package.
 
-- **Not on npm yet.** `@three-ws/agents` returns 404 from the registry. Build it
-  from this directory (below) and depend on the built `dist/`. Publishing is an
-  owner-approved step: `npm run release` from this directory runs `npm publish
-  --access public`, and `prepublishOnly` gates it on `typecheck`, `test` and `build`.
+- **On npm, but older than this README.** `npm install @three-ws/agents` installs
+  the release on the registry (0.1.1 when this was written; this directory is
+  0.1.2), so a method listed below may be missing from it. To use exactly what
+  this README describes, build from this directory (below) and depend on the
+  built `dist/`. Publishing is an owner-approved step: `npm run release` runs `npm
+  publish --access public`, and `prepublishOnly` gates it on `typecheck`, `test` and `build`.
 - **Every method hits a mounted route.** The `/api/v1` routes are served by
   `api/v1/rest.js` (agents, runs, automations, webhooks, skills, strategies,
   `me/*`, `intel/*` and the read side of the agent wallet) and the trading router
@@ -53,7 +57,11 @@ Read this before building on the package.
 
 ## Install and build
 
-From the repo root (`tsup` and `typescript` resolve from the root `node_modules`):
+```bash
+npm install @three-ws/agents
+```
+
+To build from a checkout instead, from the repo root (`tsup` and `typescript` resolve from the root `node_modules`):
 
 ```bash
 cd packages/agents-sdk
@@ -64,7 +72,7 @@ npx tsc --noEmit  # type check
 One entry, ESM and CJS, with declarations and source maps. The on-chain error
 classes are imported from [solana-agent-sdk/src/errors.ts](../../solana-agent-sdk/src/errors.ts)
 by relative path and inlined by tsup, so the built package has **zero runtime
-dependencies**. It runs on Node 20+, Deno, Bun and browsers (anything with `fetch`).
+dependencies**. It needs Node `^22.20.0` or `>=24.5.0` (the range in `package.json`), and also runs on Deno, Bun and browsers (anything with `fetch`).
 
 ## Getting a key
 
@@ -79,10 +87,10 @@ This runs today against production. Save it as `example.mjs` in this directory
 after building:
 
 ```js
-import { ThreeAgents, ConfirmationRequiredError, VERSION } from "./dist/index.js";
+import { ThreeAgents, VERSION } from "./dist/index.js";
 
 const client = new ThreeAgents({ apiKey: process.env.THREE_WS_API_KEY ?? "sk_live_example" });
-console.log(VERSION, client.baseUrl); // 0.1.0 https://three.ws/api/v1
+console.log(VERSION, client.baseUrl); // the version constant in src/version.ts, https://three.ws/api/v1
 
 // Free-tier allowance and the models it covers.
 console.log(await client.getFreeTierStatus());
@@ -90,13 +98,6 @@ console.log(await client.getFreeTierStatus());
 
 // The model catalog.
 console.log(await client.getModels());
-
-// Fund-moving calls are refused before any request unless confirm is literally true.
-try {
-  await client.transfer("agent-id", { quoteId: "q" });
-} catch (err) {
-  console.log(err instanceof ConfirmationRequiredError, err.confirmFlag, err.previewMethod); // true confirm transferQuote
-}
 ```
 
 ```bash
@@ -155,7 +156,7 @@ for await (const agent of client.paginate((cursor) => client.listAgents({ cursor
 
 ## API reference
 
-Paths are relative to `baseUrl`. Every route is mounted in `api/v1/rest.js` or the trading router, and [`tests/agents-sdk-route-parity.test.js`](https://github.com/nirholas/three.ws/blob/main/tests/agents-sdk-route-parity.test.js) in the three.ws monorepo fails if a method points at a path that is not. Live means production answered it on 2026-10-08.
+Paths are relative to `baseUrl`. Every route is mounted in `api/v1/rest.js` or the trading router, and [`tests/agents-sdk-route-parity.test.js`](https://github.com/nirholas/three.ws/blob/main/tests/agents-sdk-route-parity.test.js) in the three.ws monorepo fails if a method points at a path that is not. Live means production answered it on 2026-10-08. An unauthenticated check on 2026-12-10 found `GET /agents`, `/intel/price` and `/automations` answering 401 and `/skills` answering 200 instead of 404, so the `no` rows are out of date for routes that are now mounted.
 
 ### Agents
 
@@ -276,7 +277,41 @@ Also exported: `parseSse(stream)` (the SSE parser `streamRun` uses), `VERSION`,
 
 ## Requirements
 
-Node 20+ (or any runtime with `fetch`, `AbortSignal` and `ReadableStream`).
+Node `^22.20.0` or `>=24.5.0`, or any runtime with `fetch`, `AbortSignal` and `ReadableStream`.
+
+## FAQ
+
+### How do I install it and make a first call?
+
+Run `npm install @three-ws/agents`, then `new ThreeAgents({ apiKey })` and call a method such as `client.createAgent({ name, strategy })`. `getModels()` and `getFreeTierStatus()` are the quickest calls to confirm a key works. If you need a method that the published release lacks, build from this directory with `npx tsup`.
+
+### How do I get an API key?
+
+Create one with `npx three-ws setup` or on the dashboard API page at `https://three.ws/dashboard/api`. It starts with `sk_live_`. Model calls need the `inference` scope, agent writes need `agents:write`, and wallet reads need `wallet:read`.
+
+### Can it send funds or execute a swap?
+
+No. The client has no transfer, swap-execution or withdrawal-address method on purpose. `swapQuote` compares routes and, with an `agentId`, runs the trade guard chain against that agent's wallet, but it never signs or sends. Wallet reads (`getWallet`, `getWalletHistory`) are read only.
+
+### What is the difference between `sendMessage` and `createRun`?
+
+`sendMessage` is one chat turn and returns the reply with usage, cost, tool calls and any transaction signatures. `createRun` gives the agent a goal and lets the server-side tool loop work toward it inside a credit budget, an on-chain budget and a step limit. Follow a run with `streamRun` (Server-Sent Events, resumed from the last event id) or `getRunSteps`.
+
+### Does it retry failed requests, and are retries safe?
+
+Yes. It retries 5xx responses, network errors and timeouts (`retries: 2` by default, with exponential backoff and up to 20% jitter). Every non-GET request carries an `Idempotency-Key` that is reused across retries, so a retried create acts at most once. You can pass your own `idempotencyKey` per call.
+
+### Why do I get `NotFoundError`, `AuthenticationError` or `PermissionError`?
+
+`AuthenticationError` (401) means the key is missing, malformed, revoked or expired. `PermissionError` (403) means the key lacks a scope, and its `scope` field names it. `NotFoundError` (404) can also mean the route is not deployed to production yet, as noted in [Status](#status). Every error carries a `requestId` you can quote to support.
+
+### Does it work in a browser, Deno or Bun?
+
+Yes. The built package has no runtime dependencies and uses only `fetch`, `AbortSignal` and `ReadableStream`, with ESM and CJS builds. Keep the API key out of client-side code that ships to untrusted users.
+
+### How is it different from `@three-ws/solana-agent`?
+
+`@three-ws/agents` is an HTTP client for the hosted v1 Agents API (agents, runs, automations, skills, market intel and read-only wallet data). `@three-ws/solana-agent` holds the on-chain wallet and swap primitives, and this package only reuses its error classes.
 
 ## Related
 

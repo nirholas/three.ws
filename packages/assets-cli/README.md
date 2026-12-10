@@ -1,5 +1,7 @@
 # @three-ws/assets
 
+`@three-ws/assets` is a command-line tool and small Node library that searches the free three.ws catalog of 3D props, rigged characters and motion clips and adds the one you pick to your web or game project, with code that renders it.
+
 Find a ready-made 3D prop, rigged character, or motion clip on [three.ws](https://three.ws)
 and put it in your project, with the code that renders it.
 
@@ -45,7 +47,7 @@ Nothing to install. `npx @three-ws/assets <command>` runs the current version. T
 npm install --save-dev @three-ws/assets
 ```
 
-Requires Node 18 or newer (it uses the built-in `fetch`).
+Requires Node `^22.20.0` or `>=24.5.0` (the range in `package.json`). It has no dependencies and uses the built-in `fetch`.
 
 ## Commands
 
@@ -67,12 +69,13 @@ three-ws-assets search --kind character --json
 | `--limit <n>` | 1 to 50, default 12 |
 | `--offset <n>` | Page offset, printed as `more:` when there are more results |
 | `--json` | Raw JSON on stdout |
+| `--api <origin>` | Catalog origin, default `https://three.ws` (see [Configuration](#configuration)) |
 
 Every word of the query has to match something (title, name, tag, or category), which is what
 keeps a two-word search precise. If nothing matches all of the words, you get the partial
 matches with a warning on stderr rather than an empty list.
 
-Exits `1` when nothing matches, so a script can branch on it.
+Exits `1` when nothing matches, so a script can branch on it. `--version` (or `-V`) prints the CLI version and `--help` (or `-h`) works on every command.
 
 ### `show <id>`
 
@@ -170,6 +173,40 @@ The main server at `https://three.ws/api/mcp` lists the same tools, but an MCP c
 adds it is asked to sign in to a three.ws account first.
 
 See [docs/mcp.md](https://three.ws/docs/mcp) for the tool schemas.
+
+## FAQ
+
+### How do I add a 3D model to my website from the command line?
+
+Run `npx @three-ws/assets search <terms>` to find an id, then `npx @three-ws/assets add <id>`. The GLB is downloaded into `public/three-ws/` (or `three-ws-assets/` when the project has no `public/`), and a snippet for `model-viewer`, `agent-3d`, three.js or React is printed with its `src` pointing at the local copy.
+
+### Does it need an account, an API key or a payment?
+
+No. The CLI only sends unauthenticated `GET` requests to `/api/catalog` on three.ws and downloads the files from the CDN URLs that response lists. There is no login step and nothing to sign.
+
+### Can I use the downloaded assets commercially?
+
+Objects in the CC0 library are public domain, so yes, with no attribution required. Characters and motion clips each carry their own `license` field, which `show` and `add` print and `--json` includes. Read it before you ship.
+
+### Which assets can I find, and which framework does each get?
+
+There are three kinds: `object` (CC0 props), `character` (rigged humanoids) and `animation` (retargetable motion clips). Without `--framework`, a prop gets `model-viewer`, a character gets `agent-3d` and a clip gets `three`, and `--framework` can switch to `agent-3d`, `model-viewer`, `three` or `react` when the catalog offers that source for the item.
+
+### Is it safe to run `add` again, or in a setup script?
+
+Yes. A re-run that would write identical bytes reports the file as already up to date and changes nothing. If you edited the file since it was added, `add` exits `1` and leaves it alone unless you pass `--force`.
+
+### Why does `search` exit with code 1 or show a warning?
+
+It exits `1` when nothing matches, so a script can branch on it. Every word of your query has to match a title, name, tag or category, and when no item matches all the words you get the partial matches with a warning on stderr. Try fewer words, drop `--kind`, or use `--category` or `--tag` values from a previous result.
+
+### Can I use it from code, or from an AI assistant?
+
+From code, import `resolveApi`, `searchCatalog`, `fetchItem` and `downloadAsset` from `@three-ws/assets/api`. From an assistant, the same catalog is exposed as the free `search_catalog`, `get_catalog_item` and `get_item_source` MCP tools on the keyless studio server at `https://three.ws/api/mcp-studio`.
+
+### Can I point it at a local or preview server?
+
+Yes. Pass `--api http://localhost:3000` to any command or set `THREE_WS_API`, and the flag wins over the variable. The value must be an http or https origin, otherwise the command fails with a message saying so.
 
 ## License
 

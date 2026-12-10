@@ -1,5 +1,7 @@
 # `@three-ws/tty-3d`
 
+`@three-ws/tty-3d` is a Node.js library and command line tool that renders a rigged, animated GLB 3D model as coloured text in a terminal, for developers and AI agents that work in a shell with no GPU or display.
+
 Render a rigged, animated 3D model in a terminal. GLB in, coloured text out.
 
 No GPU, no browser, no display server, no WebGL. It is a software rasterizer: it
@@ -35,7 +37,7 @@ animation and rasterization.
 npm install @three-ws/tty-3d
 ```
 
-Requires Node 18 or newer.
+Requires Node `^22.20.0` or `>=24.5.0`. `--video` also needs `ffmpeg` on your PATH.
 
 ## CLI
 
@@ -190,6 +192,40 @@ npx vitest run packages/tty-3d/tests
 The fixtures are the Khronos sample models this repository already ships
 (`cesium-man`, a skinned walk cycle with a Z-up skeleton root; `brainstem`, many
 primitives and materials).
+
+## FAQ
+
+### How do I view a GLB file in my terminal?
+
+Run `npx @three-ws/tty-3d ./avatar.glb`. It draws the model with half-block characters and plays its first animation clip. Arrow keys orbit, `+` and `-` zoom, space pauses and `q` quits. The installed command is `three-tty`.
+
+### Does it need a GPU, a browser or WebGL?
+
+No. It is a CPU software rasterizer, so it runs the same over SSH, in CI and in a container with no display. It decodes the glTF, evaluates the animation, skins vertices on the CPU and draws into a z-buffered framebuffer sized to your terminal.
+
+### Does it need an account or an API key?
+
+Not to draw a GLB file or URL, or to run a built-in `--scene`. Making a model from `--prompt`, a photo (`--image`), a video frame (`--video`) or `--find` uploads to three.ws and needs a free account with `THREE_WS_API_KEY` set. If the key is missing, the CLI prints where to create one.
+
+### How do I get a still frame for a README or a log?
+
+Add `--once`, for example `three-tty avatar.glb --once --width 72 --color mono > frame.txt`. When stdout is not a terminal the CLI draws a single frame by default, so a pipe never turns into an endless animation. Use `--frames <n>` to capture a fixed number of frames.
+
+### Why are the colours wrong, or why do I see escape codes?
+
+Colour depth is detected from the environment, and `NO_COLOR` is honoured. Force a mode with `--color truecolor`, `--color ansi256` or `--color mono`, or set `THREE_TTY_COLOR` to one of those values.
+
+### Does it render textures?
+
+It colours each triangle from its material's base colour factor with lighting, and it does not sample texture images. Skinning and animation are real, so a textured avatar shows its shape and motion in flat material colours.
+
+### Does it read meshopt-compressed models?
+
+Yes. `EXT_meshopt_compression` is decoded unconditionally, because most real avatars use it and skipping the decoder reads garbage vertex data.
+
+### How is this different from `@three-ws/tty-avatar`?
+
+`@three-ws/tty-3d` is the renderer core: skeletal animation and rasterization, for any GLB. `@three-ws/tty-avatar` builds on it with moods, avatar-id resolution and Claude Code hooks.
 
 ## License
 

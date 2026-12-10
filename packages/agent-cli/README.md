@@ -2,6 +2,8 @@
 
 **Run a three.ws agent on your own machine: the platform's tools and wallet over MCP, your files and shell in a sandbox, every risky call behind an approval gate.**
 
+`@three-ws/agent` is a Node.js terminal agent and library that runs a three.ws agent loop locally, for developers who want an AI agent with file, shell and three.ws MCP tools on their own machine or VPS, with every write, shell and financial call gated behind approval.
+
 This package is the local runtime behind `three-ws-agent`. It runs the same
 agent loop the server uses ([@three-ws/agent-runtime](../agent-runtime)) on this
 machine, with tools from two places:
@@ -20,13 +22,17 @@ local llama.cpp, Ollama or vLLM server, or a hosted lane with its own key.
 Complete in this repository: the runtime core, the `three-ws-agent` command, the
 Ink terminal UI with slash commands, SQLite sessions with full-text search,
 parallel subagents, natural-language cron (local and three.ws server mode), the
-Telegram gateway, and a test suite (`npm test` in this directory). The package
-is not on npm yet; install it from a checkout as below. Full user guide:
-[docs/agent-cli.md](../../docs/agent-cli.md).
+Telegram gateway, and a test suite (`npm test` in this directory). Full user
+guide: [docs/agent-cli.md](../../docs/agent-cli.md).
+
+This README describes version 0.2.0 in this repository. The release currently on
+npm is an older 0.1.x that predates the terminal UI and the commands below, so
+install from a checkout as shown in the quick start to get everything described
+here.
 
 ## Requirements
 
-Node **22.13+**: the session store uses the built-in `node:sqlite`, so there is
+Node **`^22.20.0` or `>=24.5.0`** (the range in `package.json`): the session store uses the built-in `node:sqlite`, so there is
 no native addon to compile and the same install works on Linux, macOS, Windows,
 WSL and Termux.
 
@@ -64,6 +70,10 @@ winget install ThreeWs.Agent        # once the package is merged into winget-pkg
 winget install --manifest distributions\winget\manifests\t\ThreeWs\Agent\0.2.0
 three-ws-agent --version
 ```
+
+No Windows build has been released yet: `data/agent-cli-releases.json` lists no
+releases, so the `winget` command above does not resolve until the first one is
+published. On Windows today, use the Node install from the quick start.
 
 The zips (exe, LICENSE, README) are in the write-once archive listed in
 [data/agent-cli-releases.json](../../data/agent-cli-releases.json) with their
@@ -302,6 +312,40 @@ money-moving scopes are opt-in. Files are written atomically with mode `0600`.
 | `src/gateway.js` | `startTelegramGateway`, `parseAllowlist`, `approvalText`, `telegramClient`, `GatewayError` |
 | `src/approval.js` | `financialFacts(args)` (recipient, amount, token, chain), `summarizeArgs` |
 | `src/tui/app.js`, `src/tui/slash.js` | the Ink `App`, the slash registry (`COMMANDS`, `complete`, `runSlash`) |
+
+## FAQ
+
+### How do I install and start it?
+
+From a checkout of this repository, run `npm install` at the root, then `npm link --workspace @three-ws/agent` to put `three-ws-agent` on your PATH. Run `three-ws-agent doctor` to check Node, config, credential, model and MCP, `three-ws-agent login` to sign in through a browser device link, then `three-ws-agent` to open the terminal UI.
+
+### Does it need a three.ws account?
+
+Only for the default setup. The default model is the metered three.ws endpoint, which needs a key with the `inference` scope (from `three-ws-agent login` or `THREE_WS_API_KEY`) and bills your account's credits, and the remote MCP tools also use that key. If you point the agent at your own OpenAI-compatible model with `THREE_WS_AGENT_BASE_URL` and `THREE_WS_AGENT_MODEL`, the local file, shell and fetch tools work without a three.ws account.
+
+### Can I use a local model such as Ollama or llama.cpp?
+
+Yes. Set `model.provider` to `openai` with a `baseUrl` and `model` in `~/.config/three-ws/agent.json`, or set `THREE_WS_AGENT_BASE_URL` and `THREE_WS_AGENT_MODEL`. Any endpoint that speaks the OpenAI chat-completions wire format works, with an optional key from `THREE_WS_AGENT_API_KEY` or `OPENAI_API_KEY`.
+
+### Will the agent run shell commands or move funds without asking?
+
+Not by default. Writes, shell commands and financial MCP tools are in the `ask` class, so a person has to approve each call, and with nobody at the keyboard the gate refuses them. `financial` can never be set to `allow`: a config that says so is read as `ask`.
+
+### Is the shell sandboxed?
+
+Shell commands run with a wall-time limit, CPU and file-size `ulimit`s on POSIX, capped output, and a scrubbed environment: any variable whose name contains KEY, TOKEN, SECRET, PASSWORD, CREDENTIAL, PRIVATE, MNEMONIC, SEED, COOKIE or SESSION is removed unless you list it in `sandbox.passEnv`. File tools refuse paths outside the workspace root, including symlinks that point out.
+
+### Where are my sessions stored, and can I search them?
+
+In one SQLite file at `~/.local/share/three-ws/agent/agent.db` (or the Windows and `THREE_WS_AGENT_HOME` equivalents), with an FTS5 full-text index. Use `three-ws-agent sessions search <words>`, resume with `--resume <id>`, and export with `three-ws-agent sessions export <id>`.
+
+### Can it run on a schedule or answer me on Telegram?
+
+Yes. `three-ws-agent cron add "every weekday at 9am" "<prompt>"` schedules a prompt in plain language, locally or with `--server` as a three.ws automation that runs while your machine is off. `three-ws-agent gateway --allow <chat id>` answers your own Telegram bot from this machine, using `TELEGRAM_BOT_TOKEN`, and refuses to start with an empty allowlist.
+
+### Which Node version does it need?
+
+Node `^22.20.0` or `>=24.5.0`. The session store uses the built-in `node:sqlite`, so there is no native addon to compile.
 
 ## Related
 

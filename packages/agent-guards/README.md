@@ -68,7 +68,7 @@ a settings panel.
 npm install @three-ws/agent-guards
 ```
 
-Zero runtime dependencies. Works in Node 18+ and the browser (uses `fetch`).
+Zero runtime dependencies. Requires Node `^22.20.0` or `>=24.5.0`. The local guards and the hosted client use only `fetch`; `verifyDelegationSignature` uses `node:crypto`.
 Setting or reading a policy is an owner-only action and requires the agent owner's
 session cookie or bearer token.
 
@@ -183,8 +183,9 @@ normalized and bounded server-side (`max_price_impact_pct` clamps to 0–100,
 
 ### `.checkTrade({ side, mint, amount, ... }) → Promise<Decision>`
 
-Pre-flight a trade against every guard without moving funds — wraps the live
-`POST /api/agents/:id/trade` with `simulate: true`. Returns:
+Pre-flight a trade against every guard without moving funds. It calls the live
+`POST /api/agents/:id/trade/quote` endpoint, which returns the guard verdict and the
+numbers behind it, and never signs or records anything. Returns:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -208,8 +209,8 @@ exceed the policy `checkTrade` reported on.
 | `amount` | `number \| 'max'` | Buy: SOL to spend. Sell: tokens to sell, or `'max'`. |
 | `slippageBps` | `number` | Slippage in bps. Clamped to `max_slippage_bps`. |
 | `network` | `string` | `mainnet` (default) or `devnet`. |
-| `simulate` | `boolean` | Dry run — never signs or records. `checkTrade` sets this for you. |
-| `idempotency_key` | `string` | De-dupe retries of the same trade. |
+| `simulate` | `boolean` | Dry run on `trade()`. Never signs or records. `checkTrade` does not need it: it uses the quote endpoint. |
+| `idempotencyKey` | `string` | De-dupe retries of the same trade. The client sends it to the API as `idempotency_key`; passing `idempotency_key` to the client is ignored. |
 
 Buys are gated on the per-trade cap, daily SOL budget, concurrency ceiling, the
 cross-path USD ceiling, and a SOL fee/rent headroom floor (~0.003 SOL kept above
@@ -218,7 +219,8 @@ the kill switch, the price-impact breaker, and the headroom floor.
 
 ### `.getSpendLimits()` / `.setSpendLimits(patch)`
 
-The cross-path USD spend policy (distinct from the SOL trade limits above), stored
+The cross-path USD spend policy (distinct from the SOL trade limits above), read and
+written through `GET` and `PUT /api/agents/:id/wallet/limits` (both accept a `network` option), stored
 at `meta.spend_limits` and enforced uniformly across trade, snipe, x402 pay, and
 withdraw. Patch semantics are identical to the trade limits.
 
@@ -426,7 +428,7 @@ async function agentBuy({ mint, sol }) {
   if (!check.allowed) {
     return { ok: false, reason: check.reason, message: check.message };
   }
-  return a.trade({ side: 'buy', mint, amount: sol, idempotency_key: crypto.randomUUID() });
+  return a.trade({ side: 'buy', mint, amount: sol, idempotencyKey: crypto.randomUUID() });
 }
 ```
 
@@ -445,6 +447,40 @@ const res = await fetch(`https://three.ws/api/agents/${agentId}/trade/limits`, {
 });
 const { data } = await res.json(); // { limits, defaults }
 ```
+
+## FAQ
+
+### How do I stop an AI agent from overspending its wallet?
+
+Set a per-trade SOL cap, a rolling 24-hour SOL budget and a USD ceiling with `setTradeLimits` and `setSpendLimits`, and keep the kill switch (`kill_switch: true`) or freeze (`frozen: true`) ready. The platform enforces the same policy on the agent's trade, snipe, x402 pay and withdraw paths, so a cap set once applies everywhere. An unset ceiling means no global cap, so nothing changes until the owner tightens the policy.
+
+### Do I need an account or a token?
+
+Not for the local guards. `policy()` and `guard()` are pure functions that fetch nothing and sign nothing, so they run in a test, a simulator or a browser with no token. The hosted client (`guards(agentId, { token })`) reads and sets an agent's real policy, which is owner-only and needs the owner's bearer token or session cookie.
+
+### How do I check a trade before it is signed?
+
+Call `checkTrade({ side, mint, amount })`. It uses the quote endpoint to run the guard pipeline and returns `{ allowed, reason, message, detail }` without moving funds. If `allowed` is `true`, call `trade()`, which runs the same pipeline and cannot exceed the policy the check reported.
+
+### What is the difference between `guard()` and `checkTrade()`?
+
+`guard(tx, policy)` is local: you supply the live numbers (amount, price impact, open positions, rolling spend) and it returns `{ allow, reason, message, detail }`. `checkTrade()` asks the hosted API, which fetches those numbers itself and returns `allowed` instead of `allow`. The `reason` codes are the same in both.
+
+### What happens when a trade is blocked, and can I still withdraw?
+
+A blocked trade comes back as a structured `4xx` with a `reason` such as `per_trade_cap`, `daily_budget`, `price_impact` or `kill_switch`, a plain-language `message` and a `detail` object with the numbers. The freeze (`frozen: true`) stops every autonomous path but leaves the owner's own withdraw open, so locking down an agent does not trap its funds.
+
+### Which assets and networks does it cover?
+
+Trades are SOL-quoted on Solana, and `trade()` defaults to `mainnet` with `devnet` as the other option. The spend delegation format uses base58 Solana owner addresses and Ed25519 message signatures.
+
+### What is a signed spend delegation?
+
+It is a spend cap the owner signs with their wallet's message-signing feature, never a transaction. `verifyDelegationSignature(delegation, signatureBase64)` checks it offline with `node:crypto`, and `checkDelegationCap` compares a proposed debit against the cap using the realized spend you pass in. The platform registers and enforces one through `POST /api/agent/guard`.
+
+### Which base URL does it call, and can I change it?
+
+It calls `https://three.ws` by default. Pass `baseUrl` to `guards()` or `createGuards()`, or set the `THREE_WS_BASE_URL` environment variable.
 
 ## Related
 
