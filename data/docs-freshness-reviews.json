@@ -447,10 +447,10 @@
 			"note": "Agent update now refuses an avatar the caller does not own (404, api/agents.js), so the avatar_id PATCH answer says so."
 		},
 		"docs/agora.md": {
-			"commit": "4cf6b20f3",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Cartographer still calls the compose action of /api/diorama and returns a plan; the new diorama goal feature does not change it, AGORA_CARTOGRAPHER_TIMEOUT_MS and the agora routes in vercel.json still match."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/agora/tasks/00-INDEX.md": {
 			"commit": "4cf6b20f3",
@@ -1408,10 +1408,10 @@
 			"note": "Added intro pointer to the off-by-default staked variant; cron schedules, points and feed config verified against source."
 		},
 		"docs/event-readiness/01-play-first-impression.md": {
-			"commit": "03b956211",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-readiness/02-play-mobile.md": {
 			"commit": "4cf6b20f3",
@@ -1426,10 +1426,10 @@
 			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
 		},
 		"docs/event-readiness/04-play-multiplayer-net.md": {
-			"commit": "4cf6b20f3",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Added moderator removal as a terminal state, the report and moderation tooling plus chat scrollback, and the private-world 404 state in persistence; other claims checked."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-readiness/05-play-economy-loops.md": {
 			"commit": "9c9d80bcc",
@@ -1444,10 +1444,10 @@
 			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
 		},
 		"docs/event-readiness/07-platform-smoke-sweep.md": {
-			"commit": "4cf6b20f3",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Every npm script exists, audit-console env defaults (5, 3000, 240000, 20000) and empty baseline match, play.html still uses /api/page-og."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-readiness/08-api-production-health.md": {
 			"commit": "4cf6b20f3",
@@ -1468,10 +1468,10 @@
 			"note": "Scripts, event:override flags, LIVE-OPS anchor and ops docs exist; mobile repro script is still the named escalation tool."
 		},
 		"docs/event-readiness/11-event-live-ops.md": {
-			"commit": "4cf6b20f3",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Noted that the lite client runs the meetup agenda and banners without the three.js fireworks; announce caps, secret fallback, event-config reads and tests verified."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-readiness/12-photo-mode-share.md": {
 			"commit": "4cf6b20f3",
@@ -1513,10 +1513,10 @@
 			"note": "Results echo item said the jumbotron and ticker row were still open; noteWarResult and the portal onResult hook now ship them, so item 4 is marked shipped."
 		},
 		"docs/event-readiness/19-forge-props-live.md": {
-			"commit": "03b956211",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "Rechecked against de28cbd41 and cec72ccb1, which change coin name resolution and keep the pinned lobby card visible on a feed error; the doc cites these files only as locations and describes neither behavior."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-readiness/20-world-chat-scrollback.md": {
 			"commit": "03b956211",
@@ -1555,10 +1555,10 @@
 			"note": "dated record, kept as written"
 		},
 		"docs/event-readiness/README.md": {
-			"commit": "9c9d80bcc",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "freshness sweep 2026-11-04: checked against the drifted commits"
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/event-souvenirs.md": {
 			"commit": "4cf6b20f3",
@@ -2512,10 +2512,10 @@
 			"note": "vercel.json flags, forge-upload response shape and 503 code, read-service-env flags and check-secrets behavior match source; the 2026-09-15 incident record is a dated section."
 		},
 		"docs/ops/ibm-hosted-page-audit.md": {
-			"commit": "4cf6b20f3",
+			"commit": "7b47788d9",
 			"kind": "verified",
 			"by": "agent",
-			"note": "VERBATIM_DIST_DIRS, atlas.js import.meta.url origin, CORS grants, audit script env vars and assertions match current source; the atlas chip commit was cosmetic."
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/ops/image-selfie-3d-review-2026-10-09.md": {
 			"commit": "4cf6b20f3",
@@ -2882,6 +2882,12 @@
 			"kind": "verified",
 			"by": "agent",
 			"note": "Added the lite-client handoff and boot error card actions, the not-switched-on wheel copy for an unconfigured $THREE rail, and netErrorMessage use; named symbols and thresholds re-checked."
+		},
+		"docs/play-live-events.md": {
+			"commit": "7b47788d9",
+			"kind": "verified",
+			"by": "agent",
+			"note": "freshness sweep 2026-12-10: checked against the drifted commits"
 		},
 		"docs/play-parties.md": {
 			"commit": "9c9d80bcc",

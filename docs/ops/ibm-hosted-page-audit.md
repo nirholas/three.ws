@@ -68,10 +68,12 @@ file in `dist/` rather than only Vite's inputs, so it reached all three IBM
 artifacts *after* `build-ibm-shell.mjs`'s root-relative guard had already passed
 them, and injected `<link rel="stylesheet" href="/mobile.css">` into each. On
 three.ws that is correct and invisible; on IBM's domain it is a 404 for a
-stylesheet only we have. `VERBATIM_DIST_DIRS` in `vite.config.js` now keeps that
-sweep out of `dist/ibm/`. Any future post-build pass over `dist/` owes these
-files the same exemption, and the guard in the builder cannot catch it, because
-by then the builder has already run.
+stylesheet only we have. `VERBATIM_DIST_DIRS` (now in `scripts/lib/verbatim-dist.mjs`, imported by
+`vite.config.js`) keeps that sweep out of `dist/ibm/`, and `scripts/inject-*.mjs`
+walk `dist/` through the same `listDistHtml` helper. Any future post-build pass
+over `dist/` owes these files the same exemption (a new verbatim tree is one
+entry in that set), and the guard in the builder cannot catch it, because by
+then the builder has already run.
 
 ## Running it
 

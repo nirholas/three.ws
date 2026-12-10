@@ -11,7 +11,7 @@ Schedule a window in it, redeploy, and the event exists. Reset it and the world
 goes back to normal with no code change and no dead pixels.
 
 **Between events the file carries an explicit no-event state, and that is the
-resting state.** The file always exists (four /play readers fetch `/event.json`
+resting state.** The file always exists (several /play readers fetch `/event.json`
 per load, and its absence would put a 404 in every visitor's console), but its
 window is explicitly null, so every surface below mounts nothing and the world
 runs as a plain world. Scheduling an event means writing a real window into the
@@ -97,10 +97,9 @@ they are in.
 | `afterglow` | 20 min after the end | chip invites a commemorative photo |
 | `ended` | after that | the layer tears itself down completely |
 
-The chip docks itself under the King of the Totem card when that card is up, so
-the two never overlap, and it hides under zen mode (`Z`) with every other
+The chip docks itself under whatever is already pinned to the top of the screen: the HUD's coin bar (identity, Friends, Shop, Buy) and the King of the Totem card when it is up (`_placeChip()`, re-run on resize). On a phone (640 px and narrower) it sits on the left edge, so it never covers the Shop, Buy and Friends buttons. It hides under zen mode (`Z`) with every other
 overlay. While it is mounted, the generic countdown pill stands down: one
-countdown on screen at a time.
+countdown on screen at a time. The pill's dismissal is remembered in `localStorage`; where storage is blocked (Safari private mode, hardened privacy settings) the countdown keeps running and the dismissal lasts until reload.
 
 ## The fireworks show
 
@@ -133,7 +132,7 @@ derived from the wall clock with no packet, the same way the fireworks sync
 
 | When | What happens |
 |---|---|
-| 60 s before | Gold banner: "Group photo in 1 minute. Gather at the totem." |
+| 60 s before | Gold banner: "Group photo in 1 minute. Gather at the totem." The photo-mode chunk (and the event document it stamps the card with) is prefetched now, so the shutter finds it ready on a slow link. Skipped in lite and director seats. |
 | 10 s before | A large 10..1 countdown overlay; the agenda drawer closes so it is not in the shot |
 | 3 s before | Every avatar plays the configured emote (sent over the normal emote channel, so neighbours see the pose) and a firework volley launches to burst overhead at the shutter |
 | 0 s | Each client opens photo mode on its own view; the shot is stamped with the event name and offered for download or copy |
@@ -165,7 +164,7 @@ first press, so nobody who never invites pays for it.
   ends in 00:45:00"), and the share text names the event. Everywhere else
   it is the plain invite.
 - **Share.** Uses the Web Share sheet where the browser has one; otherwise
-  it offers post-to-X and send-to-Telegram links. Copy falls back to
+  it offers post-to-X (built through `xIntentUrl()` in `src/shared/share-targets.js`, which fits the text to X's weighted length and never trims the URL) and send-to-Telegram links. Copy falls back to
   selecting the field when the clipboard is blocked, and says so.
 - **The unfurl.** `server/play-head.mjs` rewrites the `/play` shell's head
   for any `?coin=<mint>` request (production in `server/index.mjs`, dev in

@@ -10,7 +10,7 @@ Suggested order and parallelism (audits):
 | 2 | [02-play-mobile.md](02-play-mobile.md) | /play on phones (stability + touch) | 7, 8 |
 | 3 | [03-play-performance.md](03-play-performance.md) | /play load weight, FPS, memory | 7, 8 |
 | 4 | [04-play-multiplayer-net.md](04-play-multiplayer-net.md) | WebSocket, reconnects, voice, crowd | 1, 5 |
-| 5 | [05-play-economy-loops.md](05-play-economy-loops.md) | Store, bank, wheel, combat, quests, cosmetics | 1, 4 |
+| 5 | [05-play-economy-loops.md](05-play-economy-loops.md) | Store, bank, free-spin wheel, combat, quests, cosmetics | 1, 4 |
 | 6 | [06-play-auth-errors.md](06-play-auth-errors.md) | Sign-in, gates, error/empty states, console | after 1 |
 | 7 | [07-platform-smoke-sweep.md](07-platform-smoke-sweep.md) | Every page on the live site | 1, 2, 3 |
 | 8 | [08-api-production-health.md](08-api-production-health.md) | Cloud Run, crons, logs, DB, x402 | 1, 2, 3 |
@@ -71,7 +71,7 @@ npm run audit:event-client -- --json docs/event-readiness/results/2026-11-06.jso
 | `mobile:chromium` | `scripts/play-mobile-repro.mjs` in an emulated iPhone | over a limit in the baseline (time to a visible world, transfer MB, peak heap, heap growth, worst frame while walking), a duplicate GLB or clip download, a page error, a console error from our code, or a socket that dropped and never came back |
 | `mobile:webkit` | the same harness in WebKit | the same checks; WebKit reproduces the iOS Safari memory kills |
 | `touch` | `scripts/mobile-touch-audit.mjs` on /play | a visible control under 44 px, a canvas without `touch-action`, a fixed bar ignoring the safe-area inset, sideways overflow |
-| `console` | `scripts/audit-console.mjs /play` | any console error or warning on desktop or phone beyond the accepted ones in `scripts/audit-console.baseline.json` (currently none; a new error fails, an improvement is reported) |
+| `console` | `scripts/audit-console.mjs /play` | any console error or warning on desktop or phone beyond the accepted ones in `scripts/audit-console.baseline.json` (currently none; a new error fails, an improvement is reported; the report names the audited target) |
 | `failures` | `scripts/audit-play-failure-modes.mjs` | a broken state with no session, blocked IPFS or GLB, hostile query strings, or an expired pass |
 
 The limits live in `scripts/audit-event-client.baseline.json`, one block per engine. They describe the production bundle, so they are judged only against a built deploy (`--base https://three.ws`). Against a Vite dev server, which serves every module unbundled, the run still fails on duplicate downloads, page errors, console errors and dropped sockets, and says it skipped the ceilings. Each run prints the folder holding every harness summary and full log (GLB call stacks, failed requests). The limits are set from measured production runs with headroom for a shared machine; tighten them when a performance fix lands and note the new numbers in the commit. The verdict logic is `scripts/lib/event-client-verdict.mjs`, unit-tested in `tests/audit-event-client-verdict.test.js`.

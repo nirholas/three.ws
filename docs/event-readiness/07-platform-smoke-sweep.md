@@ -8,11 +8,11 @@ Run these against production first to find real user-facing breakage, then again
 
 - `npm run smoke:prod`: sweeps every page in `data/pages.json` against the live site.
 - `npm run audit:web`: unauthenticated browser sweep. `npm run audit:web:login`: authed sweep using the QA account (`AUDIT_EMAIL`/`AUDIT_PASSWORD` in `.env`). Both accept route paths as arguments to narrow the sweep and `--engine webkit` or `--engine firefox` to run it outside Chromium (`npx playwright install webkit` once); a WebKit run counts one failed resource as one finding, not three. `npm run ui:review` is the visual sweep over the same route list.
-- `npm run audit:links`: dead links. `npm run audit:pages` and `npm run check:pages`: pages.json integrity.
+- `npm run audit:links`: dead links, stub hrefs, and public docs that embed an image the build keeps off the site (it renders on the dev server and 404s in production). `npm run audit:pages` and `npm run check:pages`: pages.json integrity.
 - `npm run audit:console`: console errors per page. `npm run audit:overlays`, `npm run audit:inline-handlers`, `npm run audit:routes`, `npm run audit:route-shadowing`: overlay/handler/route health.
 - `npm run audit:docs`: dead doc links and commands naming scripts that no longer exist.
 
-`audit:console` exits non-zero only when a route and viewport exceed `scripts/audit-console.baseline.json` (accepted error counts, currently empty), so a new console error fails it and a fixed one is reported as an improvement; `--update-baseline` rewrites the file and `docs/audit/README.md` carries the quiet-box rule for a trustworthy run. `AUDIT_BASE=https://three.ws` sweeps production directly (http and https bases both work). It drives a real browser per route, so a machine already busy with
+`audit:console` exits non-zero only when a route and viewport exceed `scripts/audit-console.baseline.json` (accepted error counts, currently empty), so a new console error fails it and a fixed one is reported as an improvement; `--update-baseline` rewrites the file and `docs/audit/README.md` carries the quiet-box rule for a trustworthy run. The report names the server it swept (`**Target:**`), because findings against the live site and against a local tree mean different things. `AUDIT_BASE=https://three.ws` sweeps production directly (http and https bases both work). It drives a real browser per route, so a machine already busy with
 other browser fleets or test workers distorts it: navigations blow the 30s
 budget and the dev server itself can miss its boot window, and both land in the
 report as page failures they are not. It reuses a dev server already answering
@@ -31,7 +31,7 @@ red, and re-run it when the machine is quiet.
 2. **Fix priority order:** pages that 404 or render blank, then console errors, then dead links/buttons, then layout breakage at 320px/768px/1440px.
 3. **The event funnel gets extra depth.** Walk these by hand, signed out, as a stranger would: home page, /play (canonical $THREE URL in `docs/event-readiness/README.md`), /launches, /changelog, the nav between them. Every step must be obvious and fast.
 4. **Cross-linking check.** From /play, can a curious visitor find what three.ws is and how to launch their own coin world? If the path is more than 2 clicks or invisible, wire it (a HUD link, a share control, whatever fits the existing design language).
-5. **OG cards.** The event link will be pasted into Telegram/X/Discord. Verify /play and the home page return correct og:image, title, and description (play.html uses /api/page-og; confirm it renders live).
+5. **OG cards.** The event link will be pasted into Telegram/X/Discord. Verify /play and the home page return correct og:image, title, and description (play.html uses /api/page-og; confirm it renders live, and that the 1200x630 card shows the section pill and the bottom route and tagline row, which `tests/page-og-layout.test.js` pins).
 6. Re-run the battery until clean, fixing as you go. A false positive that will confuse the next person gets its audit rule adjusted, not ignored.
 
 ## Verify
