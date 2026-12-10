@@ -33,6 +33,7 @@ import { sql as defaultSql } from '../../db.js';
 import { env } from '../../env.js';
 import { logger } from '../../usage.js';
 import { solanaConnection } from '../../solana/connection.js';
+import { rentLamports, SYSTEM_ACCOUNT_SPACE } from '../../solana/rent.js';
 import { blockhashKey, getRecentBlockhashInfo, mintDecimals } from '../../solana/read-guards.js';
 import { loadSeedKeypair, USDC_MINT } from '../pay.js';
 import { ECONOMY_MASTER_ADDRESS } from '../../economy-master.js';
@@ -49,8 +50,10 @@ function loadKp(b58) {
 // A system account must keep this many lamports to stay rent-exempt; a fee
 // payer that would dip under it is refused by the chain with
 // InsufficientFundsForRent on account 0. FEE_HEADROOM covers the base fee plus
-// the priority fee these transfers set, with room for a few retries.
-export const RENT_EXEMPT_SYSTEM_LAMPORTS = 890_880;
+// the priority fee these transfers set, with room for a few retries. Pinned to
+// the post-SIMD-0437 rate (329,600; it was 890,880 before 2026-12-09); the
+// fee-audit cron alerts if the chain ever charges more.
+export const RENT_EXEMPT_SYSTEM_LAMPORTS = rentLamports(SYSTEM_ACCOUNT_SPACE);
 const FEE_HEADROOM_LAMPORTS = 50_000;
 
 /** Can a wallet holding `lamports` pay one more fee and stay rent-exempt? */
