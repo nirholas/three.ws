@@ -546,6 +546,15 @@
 					"indexable": false
 				},
 				{
+					"path": "/google-cloud/activate",
+					"title": "Activate a Google Cloud Marketplace purchase",
+					"description": "Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.",
+					"priority": 0.2,
+					"changefreq": "monthly",
+					"added": "2026-12-10",
+					"indexable": false
+				},
+				{
 					"path": "/microsoft/activate",
 					"title": "Activate a Microsoft Marketplace purchase",
 					"description": "Where a Microsoft Marketplace buyer lands after purchasing a three.ws plan: sign in with Microsoft Entra ID to link the subscription to a three.ws account and switch the plan on.",

@@ -3000,6 +3000,10 @@
 			"dest": "/microsoft-activate.html"
 		},
 		{
+			"src": "/google-cloud/activate/?",
+			"dest": "/google-cloud-activate.html"
+		},
+		{
 			"src": "/sidebar/?",
 			"dest": "/sidebar.html"
 		},
@@ -6525,6 +6529,10 @@
 			"dest": "/api/microsoft-marketplace/[action]?action=$1"
 		},
 		{
+			"src": "/api/google-cloud-marketplace/(status|signup|session|link|entitlements|pubsub)/?",
+			"dest": "/api/google-cloud-marketplace/[action]?action=$1"
+		},
+		{
 			"src": "/api/microsoft-365/connect/(start|callback)/?",
 			"dest": "/api/microsoft-365/[action]?action=connect-$1"
 		},
@@ -7931,6 +7939,10 @@
 		{
 			"path": "/api/cron/microsoft-metering",
 			"schedule": "7 * * * *"
+		},
+		{
+			"path": "/api/cron/google-cloud-metering",
+			"schedule": "11 * * * *"
 		},
 		{
 			"path": "/api/cron/microsoft-trial-reminders",

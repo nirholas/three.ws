@@ -1184,6 +1184,7 @@ const appConfig = {
 				'coin-control': resolve(__dirname, 'pages/coin-control.html'),
 				'agent-invoice': resolve(__dirname, 'pages/agent-invoice.html'),
 				'microsoft-activate': resolve(__dirname, 'pages/microsoft-activate.html'),
+				'google-cloud-activate': resolve(__dirname, 'pages/google-cloud-activate.html'),
 				'enterprise-admin-consent': resolve(__dirname, 'pages/enterprise-admin-consent.html'),
 				enterprise: resolve(__dirname, 'pages/enterprise.html'),
 				trust: resolve(__dirname, 'pages/trust.html'),
@@ -2940,6 +2941,10 @@ const appConfig = {
 					// Mirrors vercel.json.
 					else if (!filePath && /^\/microsoft\/activate\/?$/.test(path))
 						filePath = resolve(root, 'pages/microsoft-activate.html');
+					// /google-cloud/activate → the Google Cloud Marketplace SaaS landing page.
+					// Mirrors vercel.json.
+					else if (!filePath && /^\/google-cloud\/activate\/?$/.test(path))
+						filePath = resolve(root, 'pages/google-cloud-activate.html');
 					// /auth/microsoft/redirect → MSAL popup bridge for OneDrive in Forge. Mirrors vercel.json.
 					else if (!filePath && /^\/auth\/microsoft\/redirect\/?$/.test(path))
 						filePath = resolve(root, 'pages/microsoft-auth-redirect.html');

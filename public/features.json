@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-10T18:57:45.075Z",
+	"generated_at": "2026-12-10T19:11:10.784Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -723,6 +723,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.1,
+					"job": "explore"
+				},
+				{
+					"path": "/google-cloud/activate",
+					"title": "Activate a Google Cloud Marketplace purchase",
+					"description": "Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.",
+					"added": "2026-12-10",
+					"auth": null,
+					"indexable": false,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.2,
 					"job": "explore"
 				},
 				{

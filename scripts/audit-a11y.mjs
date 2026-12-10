@@ -86,6 +86,7 @@ export async function auditedSet(base) {
 		...top.map((path) => ({ path, group: 'top-priority' })),
 		{ path: '/login', group: 'enterprise' },
 		{ path: '/microsoft/activate', group: 'enterprise' },
+		{ path: '/google-cloud/activate', group: 'enterprise' },
 		{ path: '/microsoft/teams-tab', group: 'enterprise' },
 		{ path: '/forge', group: 'forge' },
 		{ path: `/agents/${agentId}`, group: 'agent' },

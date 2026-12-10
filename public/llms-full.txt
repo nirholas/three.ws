@@ -339,6 +339,13 @@ Indexable: no (excluded from sitemap)
 
 Where web+threews: links from Windows, Teams, Outlook and documents land: a valid agent, model or forge link opens straight away, and anything else is explained.
 
+### Activate a Google Cloud Marketplace purchase
+
+URL: https://three.ws/google-cloud/activate
+Indexable: no (excluded from sitemap)
+
+Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.
+
 ### Activate a Microsoft Marketplace purchase
 
 URL: https://three.ws/microsoft/activate
