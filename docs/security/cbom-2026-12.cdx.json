@@ -1,0 +1,2500 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:935cc144-cb24-44ba-bb61-53289072ed85",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T00:00:00Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "three.ws",
+      "name": "three.ws",
+      "description": "Cryptography Bill of Materials for the three.ws platform repository: custody and data-at-rest encryption, Solana and EVM wallet keys, platform attestations with ML-DSA-87 co-signatures, edge TLS, tokens and sessions, DNS authentication. Built from docs/security/crypto-inventory.md and confirmed against the code, plus live probes of the public edge and DNS on 2026-12-10."
+    },
+    "properties": [
+      {
+        "name": "three.ws:source",
+        "value": "docs/security/crypto-inventory.md"
+      },
+      {
+        "name": "three.ws:source",
+        "value": "docs/security/nsa-pqc-advisory-2026-12.md"
+      },
+      {
+        "name": "three.ws:source",
+        "value": "docs/post-quantum.md"
+      },
+      {
+        "name": "three.ws:source",
+        "value": "docs/ops/wallet-kms.md"
+      },
+      {
+        "name": "three.ws:remeasure",
+        "value": "npm run check:tls; npm run check:dns; npm run pq:scan; npm run pq:attest-key -- status"
+      },
+      {
+        "name": "three.ws:scope-note",
+        "value": "Describes what three.ws operates or ships. Wallet and chain primitives that users bring (their own Solana and EVM keys) are listed only where three.ws code verifies or seals them."
+      },
+      {
+        "name": "three.ws:not-included",
+        "value": "Devbox SSH and editor TLS (not configured in this repository), desktop app vendor signing (Authenticode, notarization, electron-updater), and Python GPU worker TLS (OpenSSL 3.0, classical groups only; listed in the inventory as an open item)."
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ed25519",
+      "name": "Ed25519 (EdDSA over Curve25519)",
+      "description": "Solana wallet keys and sign-in (SIWS), the platform attestation signature (agent manifests, 3D provenance credentials, run receipts, hire attestations, inference receipts, x402 preflights, vanity receipts and certificates), detached signatures on hosted CLI scripts, inference-node operator identities and work receipts, and the optional EdDSA JWS format for x402 offer receipts (default format is EIP-712 over secp256k1). Broken by Shor's algorithm once a public key is known. Platform attestations carry an ML-DSA-87 co-signature (three.ws/pq-cosign/v1); Solana wallet signatures cannot, because the chain verifies only Ed25519.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify",
+            "keygen"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "Curve25519"
+        },
+        "oid": "1.3.101.112"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/siws.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-wallet.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-manifest-sign.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/provenance-3d.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/attest-event.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/inference-nodes.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-issuer.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "packages/node-operator/src/signing.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable. Solana use: accepted until the chain supports a post-quantum signature; phase-out horizon 2035 per Canada ITSP.40.111 v5 (EdDSA without a post-quantum companion is to be retired by end of 2035). Platform attestation, CLI script and node receipt use: already paired with an ML-DSA-87 companion signature, so compliant with that rule."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-secp256k1",
+      "name": "ECDSA secp256k1",
+      "description": "EVM account signing for agent wallets and user wallets, EVM wallet sign-in (EIP-4361), the default x402 offer and receipt format (EIP-712 typed data signed by X402_RECEIPT_SIGNING_KEY, via viem), and the key behind secp256k1 ECIES in the paid 3D vault. Broken by Shor's algorithm once a public key is on-chain.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify",
+            "keygen"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "secp256k1"
+        },
+        "oid": "1.3.132.0.10"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/siwe.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-issuer.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-wallet.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/vault/unlock.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable, chain-level, accepted until the EVM chains support a post-quantum signature. Wire receipts stay classical; the platform co-signs the receipts it stores with ML-DSA-87 (purpose x402-receipt). Phase-out horizon 2035 (NIST IR 8547 disallows quantum-vulnerable public-key signatures after 2035)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdsa-p256-sha256",
+      "name": "ECDSA P-256 with SHA-256 (ES256)",
+      "description": "Persona OIDC token signing when PERSONA_JWKS_PRIVATE_KEY_PEM is set, APNs provider tokens (Apple requires ES256), verification of Privy access tokens against Privy's JWKS when PRIVY_APP_ID is set (the algorithm is Privy's choice), the DNSSEC zone signing algorithm for three.ws (algorithm 13), and the ephemeral ECDH keys of the private-key export seal.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify",
+            "keygen"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "secp256r1"
+        },
+        "oid": "1.2.840.10045.4.3.2"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/persona/[action].js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/apns.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/auth.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable. Persona ES256 migrates when relying parties accept ML-DSA (ES384 is the interim). APNs is Apple-controlled. DNSSEC waits on algorithm standards and registry support. Phase-out horizon 2035."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "DNSSEC algorithm 13 and DS digest type 2 read from live DNS (dig DS and DNSKEY three.ws, key tag 62777) on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+      "name": "RSA-2048 PKCS#1 v1.5 with SHA-256 (RS256)",
+      "description": "Public key and CA signatures of the three.ws edge certificate chain (Google Trust Services WR3), GCP service-account JWT assertions (RS256, Google's requirement), verification of Google sign-in ID tokens against Google's JWKS (RS256, Google's choice), and the 2048-bit DKIM key for team mail (default selector).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2048",
+          "padding": "pkcs1v15"
+        },
+        "oid": "1.2.840.113549.1.1.11"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/gcp-auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/identities.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable. Key type is chosen by Google-managed certificates and by Google for service-account assertions, so three.ws cannot change it; the move to ML-DSA certificates comes with Google's CA. Watch, no action. Phase-out horizon 2035."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Leaf, WR3 and DKIM key sizes read live on 2026-12-10 (openssl s_client against three.ws, dig TXT default._domainkey.three.ws); npm run check:tls reports leaf RSA 2048."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/rsa-4096-pkcs1-sha256",
+      "name": "RSA-4096 PKCS#1 v1.5 with SHA-256",
+      "description": "Public key of the GTS Root R1 trust anchor at the top of the served edge chain.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "4096",
+          "padding": "pkcs1v15"
+        },
+        "oid": "1.2.840.113549.1.1.11"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable. Trust anchor controlled by Google Trust Services; watch, no action."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "npm run check:tls on 2026-12-10: CA chain WR3 (RSA 2048) > GTS Root R1 (RSA 4096)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ml-dsa-87",
+      "name": "ML-DSA-87",
+      "description": "FIPS 204 post-quantum signature (the CNSA 2.0 signature). Co-signs every platform attestation over the same bytes as the Ed25519 signature (three.ws/pq-cosign/v1: header \"three.ws/pq-cosign/v1\" + purpose + issuer + message, pure mode, empty context; 2592-byte public key, 4627-byte signature, 32-byte seed). Also signs hosted CLI scripts (.sig.mldsa87), the stored x402 receipts (purpose x402-receipt), and, with keys the operators generate themselves, inference-node registrations and work receipts. Public keys are published at /.well-known/three-ws-pq-keys and as RFC 9964 AKP JWKs in the did:web document. Implemented with @noble/post-quantum and node:crypto (OpenSSL 3.5).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify",
+            "keygen"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "ML-DSA-87"
+        },
+        "oid": "2.16.840.1.101.3.4.3.19"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/pq-attester.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/shared/pq-cosign.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/shared/x402-receipt-pq.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-pq.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "packages/node-operator/src/pq-identity.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/x402/did.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "data/pq-attest-keys.json"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/post-quantum.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Live: platform attestations (co-signature required since 2026-12-09 via PQ_COSIGN_REQUIRED=1) and hosted CLI scripts. Built, live on the next deploy: x402-receipt co-signatures, ML-DSA-87 keys in did.json, node-operator co-signatures. Buyer-held x402 wire receipts stay classical because a 4627-byte signature does not fit the X-PAYMENT-RESPONSE header."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Code read 2026-12-10 (pq-cosign.js constants PQ_PUBLIC_KEY_BYTES 2592, PQ_SIGNATURE_BYTES 4627, PQ_SEED_BYTES 32); data/pq-attest-keys.json lists one active and one retired key."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "name": "AES-256-GCM",
+      "description": "Every at-rest secret the platform stores: the secret box (custodial agent wallet keys, master wallets, x402 wallets, vaults, launch intents, MCP connection credentials), the data-key layer of the Cloud KMS envelopes, provider API keys, GitHub and VRoid tokens, webhook secrets, companion data, the passphrase-sealed wallet export file, the export seal, the vanity sealed envelope, the paid 3D vault object encryption, and the TLS 1.3 bulk cipher. Grover's algorithm leaves roughly 128-bit security.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "256",
+          "mode": "gcm"
+        },
+        "oid": "2.16.840.1.101.3.4.1.46"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/kms-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/vanity-vault.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/provider-keys.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/github-token.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/vroid/token-crypto.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/webhook-auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/companion/crypto.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/wallet/export.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/custody/export-seal.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/sealed-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/vault.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/memory/crypto.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe (CNSA 2.0 symmetric algorithm). No action."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Code read 2026-12-10; the edge negotiated TLS_AES_256_GCM_SHA384 in the live TLS 1.3 probe."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-128-gcm",
+      "name": "AES-128-GCM",
+      "description": "TLS bulk cipher accepted by the public edge (TLS_AES_128_GCM_SHA256 on TLS 1.3, ECDHE-RSA-AES128-GCM-SHA256 on TLS 1.2). Not used for any data three.ws stores. NIST category 1 against quantum key search.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128",
+          "mode": "gcm"
+        },
+        "oid": "2.16.840.1.101.3.4.1.6"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/tls-policy.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Accepted for session keys that are never stored; the RESTRICTED SSL policy keeps it for client compatibility. Not CNSA 2.0 (which requires AES-256), so it is the one symmetric suite on the edge below category 5. No stored data uses it."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Live handshake against three.ws on 2026-12-10 with TLS_AES_128_GCM_SHA256 offered alone (accepted)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/chacha20-poly1305",
+      "name": "ChaCha20-Poly1305",
+      "description": "TLS bulk cipher accepted by the public edge (TLS_CHACHA20_POLY1305_SHA256 on TLS 1.3, ECDHE-RSA-CHACHA20-POLY1305 on TLS 1.2).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "oid": "1.2.840.113549.1.9.16.3.18"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/tls-policy.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe at 256-bit key size. Kept for clients without AES hardware. No stored data uses it."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Live handshake against three.ws on 2026-12-10 (TLS 1.3 and TLS 1.2 both accepted it when offered alone)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/gcp-kms-aes-256",
+      "name": "Google Cloud KMS symmetric encryption (HSM, AES-256-GCM)",
+      "description": "Wraps the per-secret data key inside \"kms1:\" envelopes. The custody key is created with protection level HSM, 90-day automatic rotation and a 120-day destroy hold by scripts/gcp/wallet-kms-setup.sh, so key material never leaves Google's HSMs. Every unwrap is an IAM-checked, audit-logged call made as the Cloud Run runtime service account.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "hardware",
+          "implementationPlatform": "generic",
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5,
+          "parameterSetIdentifier": "256",
+          "mode": "gcm"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/kms-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/vanity-vault.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/wallet-kms-setup.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/reseal-custodial-wallets.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/wallet-kms.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Opt-in write mode since 2026-12-08 (WALLET_KMS_WRITES default opt-in); 2,178 existing secrets resealed on 2026-12-09 per docs/ops/wallet-kms.md. New writes stay on the env-derived key until WALLET_KMS_WRITES=all."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hmac-sha256",
+      "name": "HMAC-SHA256",
+      "description": "Session and API JWTs (HS256, via jose), agent session, extension and LiveKit tokens, A2A mandates (HS256), outbound webhook signatures, and the HMAC-SHA256 inbound webhook checks (Slack v0, Meta X-Hub-Signature-256).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag",
+            "verify"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "oid": "1.2.840.113549.2.9"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/agent/session.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/extension-token.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/agents/_id/livekit-token.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/a2a/mandate.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/a2a/cart-mandate.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/webhook-dispatch.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/gateway/webhooks.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. No action. (CNSA 2.0 would prefer SHA-384 or SHA-512 for a PRF; three.ws is not a National Security System.)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hmac-sha1",
+      "name": "HMAC-SHA1",
+      "description": "TOTP one-time codes for MFA (RFC 6238 default, what authenticator apps expect) and the X-Twilio-Signature check on Twilio voice webhooks (Twilio's scheme).",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "mac",
+          "cryptoFunctions": [
+            "tag",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1
+        },
+        "oid": "1.2.840.113549.2.7"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/totp.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/gateway/webhooks.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/gateway/voice.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Not broken as a MAC. Interoperability requirement set by RFC 6238 and by Twilio; cannot be changed unilaterally."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hkdf-sha256",
+      "name": "HKDF-SHA256",
+      "description": "Derives the AES-256 key from WALLET_ENCRYPTION_KEY for secret-box v2 records (random 16-byte salt per record), from JWT_SECRET or dedicated secrets for webhook secrets, provider keys, GitHub and VRoid tokens and companion data, and derives the key in the export seal, the vanity sealed envelope and the vault ECIES wrap.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/provider-keys.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/github-token.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/webhook-auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/vroid/token-crypto.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/companion/crypto.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/custody/export-seal.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/sealed-envelope.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. No action. (CNSA 2.0 would want SHA-384 or SHA-512 as the KDF hash; NIST accepts SHA-256 through 2035.)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/pbkdf2-hmac-sha256",
+      "name": "PBKDF2-HMAC-SHA256 (600,000 iterations)",
+      "description": "Derives the AES-256-GCM key that seals the wallet key export file from a passphrase typed in the page. Import refuses an iteration count below 100,000.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "oid": "1.2.840.113549.1.5.12"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "src/wallet/export.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Strength is bounded by the passphrase, not the primitive."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/pbkdf2-hmac-sha512",
+      "name": "PBKDF2-HMAC-SHA512 (BIP-39, 2048 iterations)",
+      "description": "Mnemonic to seed derivation for the vanity wallet mnemonic grinder, as BIP-39 specifies.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "oid": "1.2.840.113549.1.5.12"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/mnemonic.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Fixed by the BIP-39 standard."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/bcrypt",
+      "name": "bcrypt (cost 11)",
+      "description": "Account password hashing (bcryptjs, cost from PASSWORD_ROUNDS, default 11). The login path runs a compare against a fixed dummy hash when the account does not exist, so response time does not reveal which accounts exist.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "cost-11"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/[action].js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-commerce/step-up.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe for password storage (Grover gives a square-root speed-up on guessing, not a break). No action."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/scrypt",
+      "name": "scrypt",
+      "description": "Hashes static admin keys at rest (storage form scrypt$salt$hash, 16-byte random salt, 32-byte output, node:crypto defaults). Rows written before hashing existed hold plaintext until their next successful use upgrades them.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kdf",
+          "cryptoFunctions": [
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 1
+        },
+        "oid": "1.3.6.1.4.1.11591.4.11"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/admin-key-hash.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe for secret storage. Not listed in docs/security/crypto-inventory.md as of 2026-12-10; found by code search for this CBOM."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha-256",
+      "name": "SHA-256",
+      "description": "TLS transcripts and certificate signatures, JWT and HMAC constructions, HKDF and PBKDF2, key identifiers (the kid of an ML-DSA-87 key is the first 32 hex characters of sha256 of its public key), CLI script checksums, DNSSEC DS digests, Subresource Integrity pins.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 2
+        },
+        "oid": "2.16.840.1.101.3.4.2.1"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "src/shared/pq-cosign.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/crypto.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. No action."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha-384",
+      "name": "SHA-384",
+      "description": "Transcript hash of TLS_AES_256_GCM_SHA384, the suite the edge negotiates in the live TLS 1.3 probe.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 384,
+          "nistQuantumSecurityLevel": 4
+        },
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. No action."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "npm run check:tls on 2026-12-10: TLSv1.3 TLS_AES_256_GCM_SHA384 X25519MLKEM768."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/keccak-256",
+      "name": "Keccak-256",
+      "description": "EVM address derivation and EIP-712 / EIP-191 hashing inside viem and the SIWE verifier.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/siwe.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-issuer.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Fixed by the EVM specification."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/md5",
+      "name": "MD5 (non-security use)",
+      "description": "Only the Content-MD5 upload checksum that the object stores require. Protects nothing.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.2.840.113549.2.5"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/r2.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/firehose-archive.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/db-archive.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Broken for collision resistance; listed so nobody mistakes it for a protection. Required by the storage API, not removable."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/sha-1",
+      "name": "SHA-1 (non-security use)",
+      "description": "Cache keys, de-duplication keys and git blob ids (skill import). Also the HMAC-SHA1 constructions listed separately. Protects nothing.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 0,
+          "nistQuantumSecurityLevel": 0
+        },
+        "oid": "1.3.14.3.2.26"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/solana/shared-reads.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/avatars.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/skill-import-sources.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Broken for collision resistance; used only where a collision has no security consequence."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/x25519",
+      "name": "X25519",
+      "description": "Classical TLS key exchange offered to clients without ML-KEM support (the live TLS 1.2 probe lands on X25519), the key agreement in the vanity sealed envelope and sealed wallet drops, and the classical half of X25519MLKEM768.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keygen",
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "Curve25519"
+        },
+        "oid": "1.3.101.110"
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/sealed-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "solana-agent-sdk/src/vanity/sealed.ts"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/drop-protocol.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable. TLS fallback: harvestable for clients that do not speak ML-KEM; cannot be dropped without breaking old clients. Sealed envelope and drops: deliberately not upgraded, because the payload is a wallet secret whose address is already public (docs/security/crypto-inventory.md section 4); every such line carries a pq-allow comment."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "npm run check:tls on 2026-12-10: TLS 1.2 handshake lands on X25519."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/x25519mlkem768",
+      "name": "X25519MLKEM768",
+      "description": "Hybrid post-quantum key exchange (FIPS 203 ML-KEM-768 with X25519) on TLS 1.3. Served by the Google Front End on three.ws and www.three.ws, pinned on by the SSL policy (post-quantum key exchange ENABLED), and offered first by every outbound Node 24 (OpenSSL 3.5) connection from Cloud Run.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "kem",
+          "cryptoFunctions": [
+            "encapsulate",
+            "decapsulate",
+            "keygen"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "ML-KEM-768"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/tls-policy.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/check-tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "Dockerfile"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe while ML-KEM holds, whatever happens to X25519. ML-KEM-1024 (SecP384r1MLKEM1024, CNSA 2.0) is not offered by the Google Front End yet. Open: GPU worker images use Python with OpenSSL 3.0 and negotiate classical groups only (inventory section 1)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "npm run check:tls on 2026-12-10: PASS for three.ws and www.three.ws, TLS 1.3 PQ-first negotiates X25519MLKEM768; Dockerfile base node:24-slim."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecdh-p256",
+      "name": "ECDH P-256",
+      "description": "Key agreement of the private-key export seal (browser ephemeral key, server ephemeral key, HKDF-SHA256, AES-256-GCM), carried inside the post-quantum TLS session.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keygen",
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "secp256r1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/custody/export-seal.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable, deliberately not upgraded: it carries a Solana or EVM key whose public half is already on-chain, so post-quantum wrapping would not protect it from a quantum attacker."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/ecies-secp256k1",
+      "name": "ECDH secp256k1 (ECIES key wrap)",
+      "description": "Wraps the content key of each paid 3D vault object to the buyer's EVM wallet key (ECDH on secp256k1, HKDF-SHA256, AES-256-GCM). Wire format in specs/vault-manifest.md.",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "executionEnvironment": "software-plain-ram",
+          "implementationPlatform": "generic",
+          "primitive": "key-agree",
+          "cryptoFunctions": [
+            "keygen",
+            "keyderive"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0,
+          "curve": "secp256k1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/vault/unlock.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/vault.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "specs/vault-manifest.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable and the one wrap whose payload is not a wallet key: ciphertext and wrapped keys sit on public storage, so a quantum attacker who derives a buyer's key from the chain could unwrap that buyer's models. Wrapping to ML-KEM would not help while access is defined by the wallet key. Exposure is paid 3D models, not money or credentials."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls-1.3",
+      "name": "TLS 1.3",
+      "description": "Public edge (three.ws, www.three.ws, agent custom domains) on the Google global external load balancer, SSL policy three-ws-tls: profile RESTRICTED, minimum TLS 1.2, post-quantum key exchange ENABLED. Key exchange X25519MLKEM768 first, classical X25519, P-256 and P-384 as fallback. Probed live 2026-12-10.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_128_GCM_SHA256",
+              "algorithms": [
+                "crypto/algorithm/aes-128-gcm",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x13,0x01"
+              ]
+            },
+            {
+              "name": "TLS_AES_256_GCM_SHA384",
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0x13,0x02"
+              ]
+            },
+            {
+              "name": "TLS_CHACHA20_POLY1305_SHA256",
+              "algorithms": [
+                "crypto/algorithm/chacha20-poly1305",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x13,0x03"
+              ]
+            }
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/tls-policy.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/check-tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/gcp-production.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Post-quantum key exchange live. Re-measure with npm run check:tls (also runs in the deep production sweep)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "npm run check:tls on 2026-12-10: PASS on both hosts; TLS 1.0, 1.1 and CBC-only TLS 1.2 refused."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls-1.2",
+      "name": "TLS 1.2",
+      "description": "Minimum version on the public edge (RESTRICTED profile: ECDHE with AES-GCM or ChaCha20-Poly1305 only; CBC suites refused). Key exchange observed on X25519 with an RSA-2048 leaf. TLS 1.0 and 1.1 refused since 2026-12-05.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2",
+          "cipherSuites": [
+            {
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256",
+              "algorithms": [
+                "crypto/algorithm/aes-128-gcm",
+                "crypto/algorithm/sha-256",
+                "crypto/algorithm/rsa-2048-pkcs1-sha256",
+                "crypto/algorithm/x25519"
+              ],
+              "identifiers": [
+                "0xc0,0x2f"
+              ]
+            },
+            {
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384",
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/sha-384",
+                "crypto/algorithm/rsa-2048-pkcs1-sha256",
+                "crypto/algorithm/x25519"
+              ],
+              "identifiers": [
+                "0xc0,0x30"
+              ]
+            },
+            {
+              "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256",
+              "algorithms": [
+                "crypto/algorithm/chacha20-poly1305",
+                "crypto/algorithm/sha-256",
+                "crypto/algorithm/rsa-2048-pkcs1-sha256",
+                "crypto/algorithm/x25519"
+              ],
+              "identifiers": [
+                "0xcc,0xa8"
+              ]
+            }
+          ]
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/tls-policy.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Classical key exchange only (no ML-KEM in TLS 1.2): sessions from clients limited to TLS 1.2 are harvestable. Kept as the floor every client still needs. Not changeable without breaking old clients."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Live handshakes against three.ws on 2026-12-10 accepted each suite listed when offered alone."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/pq-cosign-v1",
+      "name": "three.ws/pq-cosign/v1 (Ed25519 plus ML-DSA-87 co-signature)",
+      "description": "Detached ML-DSA-87 co-signature over the exact bytes an Ed25519 signature covers, with a domain-separating header (scheme, purpose, issuer). Purposes: agent-manifest, provenance-3d, run-receipt, hire-attestation, x402-preflight, inference-response, inference-receipt, vanity-certificate, vanity-receipt, x402-receipt, node-register, node-result. Specified in docs/post-quantum.md so it can be verified without three.ws code.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "src/shared/pq-cosign.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/pq-attester.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/post-quantum.md"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "data/pq-attest-keys.json"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Live for platform purposes; PQ_COSIGN_REQUIRED=1 since 2026-12-09, so verifiers reject a platform-held attestation without a valid co-signature. Buyer-held vanity and x402 receipts are checked-when-present. Node purposes are signed by operators' own keys, never by the platform key."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/did-web",
+      "name": "did:web document (/.well-known/did.json)",
+      "description": "W3C DID document for the x402 offer and receipt signer. Verification methods: EcdsaSecp256k1RecoveryMethod2020 (default EIP-712 format) or a JsonWebKey2020 JWK when OFFER_RECEIPT_FORMAT=jws (EdDSA by default, ES256, ES384 or ES512 selectable), plus one JsonWebKey2020 per trusted ML-DSA-87 key as an RFC 9964 AKP JWK (kty AKP, alg ML-DSA-87), with a ThreeWsPqCosign service pointing at /.well-known/three-ws-pq-keys. Retired keys stay listed so older receipts verify; only active keys may assert.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/x402/did.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-issuer.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/shared/x402-receipt-pq.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Classical method stays on the wire; the ML-DSA-87 methods are built and go live with the next deploy. With the default EIP-712 format the classical key is secp256k1, not Ed25519; Ed25519 appears here only when the issuer is switched to the JWS format."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/siwe",
+      "name": "EVM wallet sign-in (EIP-4361, SIWE)",
+      "description": "Wallet sign-in for EVM accounts: secp256k1 personal_sign over an EIP-4361 message.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/siwe.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable (secp256k1), chain-level. Accepted until the chain supports a post-quantum signature."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/siws",
+      "name": "Sign-In with Solana (SIWS)",
+      "description": "Wallet sign-in for Solana accounts: the wallet's Ed25519 signature over the sign-in message, verified with @noble/curves.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/siws.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable (Ed25519), chain-level. Accepted until Solana supports a post-quantum signature; phase-out horizon 2035 per Canada ITSP.40.111 v5."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/jwt-hs256",
+      "name": "JWT sessions and tokens (HS256)",
+      "description": "Session and API access tokens signed with HMAC-SHA256 (jose SignJWT, algorithms pinned to HS256 on verify), and the agent session, extension, LiveKit, A2A mandate and Shopify session tokens. Persona OIDC tokens use ES256 when PERSONA_JWKS_PRIVATE_KEY_PEM is set and otherwise fall back to HS256 (verifier tries ES256 first, then HS256).",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "RFC 7519"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/agent/session.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/extension-token.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/persona/[action].js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/shopify/session-token.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Symmetric, quantum-safe. Persona ES256 is the one quantum-vulnerable token signature (see ECDSA P-256)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/secret-box-formats",
+      "name": "Custodial secret box formats (v1, v2, kms1)",
+      "description": "Stored ciphertext formats of api/_lib/secret-box.js. v2: \"v2:\" + base64(salt[16] || iv[12] || ciphertext+tag), AES-256-GCM under an HKDF-SHA256 key from WALLET_ENCRYPTION_KEY. kms1: \"kms1:\" + base64 JSON {v, k, dek, iv, ct}, a fresh 256-bit data key per secret encrypts with AES-256-GCM and Cloud KMS wraps the data key. v1 (JWT_SECRET with a constant salt) opens through a legacy branch and is never written. A write with WALLET_KMS_KEY set fails closed when KMS is unreachable.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "2"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/kms-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/vanity-vault.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/wallet-kms.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe (symmetric 256-bit). The x402 ring and fresh wallets stay on the env-derived key on purpose until WALLET_KMS_WRITES=all, because the append-only x402_wallet_key_history would keep an env-key copy of each."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/wallet-key-wraps",
+      "name": "Wallet secret delivery and wrap formats (export seal, vanity sealed envelope, sealed drops, vault key wrap, export file)",
+      "description": "ECDH P-256 + HKDF-SHA256 + AES-256-GCM (export seal), X25519 + HKDF-SHA256 + AES-256-GCM (vanity sealed envelope and sealed drops, scheme x25519-hkdf-sha256-aes256gcm/v1), secp256k1 ECIES + AES-256-GCM (paid 3D vault), PBKDF2-HMAC-SHA256 + AES-256-GCM (wallet export file). Each classical key-establishment line carries a pq-allow comment that points at the inventory.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/custody/export-seal.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/sealed-envelope.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/solana/vanity/drop-protocol.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/sealed-drop-store.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/vault/unlock.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "src/wallet/export.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Classical key establishment, deliberately not upgraded for the wallet-key payloads (address already public). Export file is passphrase-based and quantum-safe."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/webhook-signatures",
+      "name": "Webhook signatures",
+      "description": "Outbound webhooks carry HMAC-SHA256 (spec form, base64, and the original three.ws base64url form). Inbound: Slack v0 and Meta X-Hub-Signature-256 are HMAC-SHA256, Twilio is HMAC-SHA1.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/webhook-dispatch.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/gateway/webhooks.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "HMAC-SHA256 quantum-safe; HMAC-SHA1 is Twilio's scheme and vendor-controlled."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/totp",
+      "name": "TOTP (RFC 6238)",
+      "description": "Multi-factor authentication codes: HMAC-SHA1, 6 digits, 30-second steps.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "RFC 6238"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/totp.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/account-mfa.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/auth/mfa/[action].js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Interoperability requirement (authenticator apps expect SHA-1); not broken as a MAC."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/cli-script-signing",
+      "name": "Hosted CLI script signing",
+      "description": "Each public/cli/*.sh ships a SHA-256 checksum, a raw 64-byte Ed25519 detached signature (.sig) and a raw 4627-byte ML-DSA-87 detached signature (.sig.mldsa87), made by scripts/sign-cli-scripts.mjs. npm run check:cli-scripts requires both while public/cli/signing-key-mldsa87.pem is committed.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "public/cli/signing-key.pem"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "public/cli/signing-key-mldsa87.pem"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "CNSA 2.0 software-signing algorithm in place since 2026-12-03. Both signatures must be valid, so the Ed25519 signature alone no longer carries the trust."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/dnssec",
+      "name": "DNSSEC for three.ws",
+      "description": "Zone signed with ECDSA P-256 and SHA-256 (algorithm 13); DS record digest type 2 (SHA-256), key tag 62777 at the .ws registry.",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "RFC 4034"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/dns-security.md"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/check-dns-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable; migration waits on DNSSEC algorithm standards and registry support. Interim per the NSA advisory reading: P-384 (algorithm 14)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Live DNS on 2026-12-10: DS 62777 13 2, DNSKEY flags 256 and 257 algorithm 13. npm run check:dns reads it with a validating resolver."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/tls-leaf-public",
+      "name": "Public key of the three.ws edge certificate",
+      "description": "RSA-2048 subject key of the certificate served for three.ws and www.three.ws.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+          "size": 2048,
+          "state": "active",
+          "format": "X.509 SubjectPublicKeyInfo"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Google-managed; key type not selectable by three.ws."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws on 2026-12-10 (Public-Key: 2048 bit)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/tls-wr3-public",
+      "name": "Public key of the Google Trust Services WR3 intermediate",
+      "description": "RSA-2048 subject key of the issuing intermediate.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+          "size": 2048,
+          "state": "active",
+          "format": "X.509 SubjectPublicKeyInfo"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Controlled by Google Trust Services."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/tls-gts-root-r1-public",
+      "name": "Public key of GTS Root R1",
+      "description": "RSA-4096 subject key of the trust anchor.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/rsa-4096-pkcs1-sha256",
+          "size": 4096,
+          "state": "active",
+          "format": "X.509 SubjectPublicKeyInfo"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Controlled by Google Trust Services."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/three.ws",
+      "name": "TLS certificate for three.ws and www.three.ws",
+      "description": "Served by the Google global external load balancer (Google-managed certificate), read live 2026-12-10. Subject alternative names: three.ws, www.three.ws.",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectName": "CN=three.ws",
+          "issuerName": "C=US, O=Google Trust Services, CN=WR3",
+          "notValidBefore": "2026-10-22T20:24:22Z",
+          "notValidAfter": "2027-01-20T21:16:55Z",
+          "signatureAlgorithmRef": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+          "subjectPublicKeyRef": "crypto/key/tls-leaf-public"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "RSA-2048 with SHA-256: a signature, so not harvestable. Moves to ML-DSA when Google's CA issues it. Renewed automatically by Google; npm run check:tls reports days left."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws and www.three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/gts-wr3",
+      "name": "Google Trust Services WR3 intermediate certificate",
+      "description": "Issuing intermediate in the served chain.",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectName": "C=US, O=Google Trust Services, CN=WR3",
+          "issuerName": "C=US, O=Google Trust Services LLC, CN=GTS Root R1",
+          "notValidBefore": "2023-12-13T09:00:00Z",
+          "notValidAfter": "2029-02-20T14:00:00Z",
+          "signatureAlgorithmRef": "crypto/algorithm/rsa-4096-pkcs1-sha256",
+          "subjectPublicKeyRef": "crypto/key/tls-wr3-public"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Third-party CA certificate; watch only. No P-256 CA in the chain, so Chrome's 2027-03-15 P-256 CA cutoff does not affect three.ws (npm run check:tls fails if one appears)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/certificate/gts-root-r1",
+      "name": "GTS Root R1 certificate (as served, cross-signed)",
+      "description": "Top of the served chain: GTS Root R1 as cross-signed by GlobalSign Root CA, with RSA-4096.",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "subjectName": "C=US, O=Google Trust Services LLC, CN=GTS Root R1",
+          "issuerName": "C=BE, O=GlobalSign nv-sa, OU=Root CA, CN=GlobalSign Root CA",
+          "notValidBefore": "2020-06-19T00:00:42Z",
+          "notValidAfter": "2028-01-28T00:00:42Z",
+          "signatureAlgorithmRef": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+          "subjectPublicKeyRef": "crypto/key/tls-gts-root-r1-public"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/lib/tls-posture.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Third-party trust anchor; watch only. The cross-signature is made by GlobalSign Root CA, whose key size was not read in this review, so signatureAlgorithmRef records the signature hash and padding (RSA PKCS#1 v1.5 with SHA-256) with the 2048-bit parameter set as the closest listed algorithm."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "openssl s_client against three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/solana-wallet-keys",
+      "name": "Solana wallet keys (agent, master and launch wallets)",
+      "description": "Server-held Ed25519 private keys for custodial agent, master and launch wallets. Stored only as secret-box ciphertext: AES-256-GCM under an HKDF key from WALLET_ENCRYPTION_KEY, or a kms1 envelope whose data key is wrapped by the HSM-backed Cloud KMS key. User-held wallets never reach the server. A Solana address is the public key, so a quantum attacker could derive any key from its address.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ed25519",
+          "size": 256,
+          "state": "active",
+          "securedBy": {
+            "mechanism": "AES-256-GCM under an HKDF-SHA256 key, or a Cloud KMS HSM data-key envelope",
+            "algorithmRef": "crypto/algorithm/aes-256-gcm"
+          }
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-wallet.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/agents/solana-wallet.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/economy-sweepback.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable, the largest long-term exposure, chain-level: only a Solana protocol change fixes it. Accepted until the chain supports a post-quantum signature; horizon 2035 per Canada ITSP.40.111 v5 (EdDSA without a post-quantum companion). Per-agent spend policy bounds product-path abuse."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/evm-wallet-keys",
+      "name": "EVM wallet keys (agent wallets)",
+      "description": "Server-held secp256k1 private keys for custodial EVM agent wallets, sealed the same way as the Solana keys.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ecdsa-secp256k1",
+          "size": 256,
+          "state": "active",
+          "securedBy": {
+            "mechanism": "AES-256-GCM under an HKDF-SHA256 key, or a Cloud KMS HSM data-key envelope",
+            "algorithmRef": "crypto/algorithm/aes-256-gcm"
+          }
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-wallet.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable once an address has sent a transaction (its public key is then on-chain). Chain-level; accepted until the chain supports a post-quantum signature."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/secret-box-master",
+      "name": "Secret box master secret (WALLET_ENCRYPTION_KEY)",
+      "description": "Dedicated at-rest master secret from which every v2 record key is derived with HKDF-SHA256 and a random per-record salt. Kept separate from JWT_SECRET; production fails closed when it is missing or short. Retired values stay in WALLET_ENCRYPTION_KEY_PREVIOUS so older records open.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key",
+          "algorithmRef": "crypto/algorithm/aes-256-gcm",
+          "state": "active"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/env.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Opens nothing sealed under KMS. Still needed for rows written before the 2026-12-09 reseal and for secrets derived from it when their own variable is unset."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/wallet-kms-key",
+      "name": "Cloud KMS custody key (wallet-custody/secret-box)",
+      "description": "HSM-protected symmetric key in project aerial-vehicle-466722-p5 (WALLET_KMS_KEY), 90-day automatic rotation, 120-day destroy hold, created 2026-12-08 after the first key became unreachable with its project's billing.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key",
+          "algorithmRef": "crypto/algorithm/gcp-kms-aes-256",
+          "state": "active",
+          "creationDate": "2026-12-08T00:00:00Z",
+          "size": 256
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/gcp/wallet-kms-setup.sh"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/wallet-kms.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. IAM binding limited to the production API service account, the sniper worker service account and one operator login (docs/ops/wallet-kms.md)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "Creation and rotation settings come from docs/ops/wallet-kms.md and scripts/gcp/wallet-kms-setup.sh; the live key was not queried in this review."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/pq-attest-seed",
+      "name": "ML-DSA-87 attestation seed (PQ_ATTEST_SEED)",
+      "description": "32-byte FIPS 204 seed of the active platform co-signing key mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea. Durable copy in Secret Manager (pq-attest-seed, version 1, project aerial-vehicle-466722-p5, created 2026-12-08), injected into Cloud Run as PQ_ATTEST_SEED. The server refuses to sign if the live key is not listed in data/pq-attest-keys.json.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "seed",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 256,
+          "state": "active",
+          "creationDate": "2026-12-08T00:00:00Z"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/pq-attester.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "data/pq-attest-keys.json"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Active; all new platform attestations are co-signed under it."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "data/pq-attest-keys.json lists this kid as active, created 2026-12-08."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/pq-public-key-active",
+      "name": "ML-DSA-87 public key mldsa87:33800b0d7b2eae480ef7f28c0aaf2bea",
+      "description": "Active platform co-signing public key (2592 bytes). Pinned in data/pq-attest-keys.json, served at /.well-known/three-ws-pq-keys and as an AKP JWK in did.json.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 20736,
+          "state": "active",
+          "creationDate": "2026-12-08T00:00:00Z",
+          "format": "FIPS 204 raw public key, base64url"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "data/pq-attest-keys.json"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/x402/did.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe. Public by design."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/pq-public-key-retired",
+      "name": "ML-DSA-87 public key mldsa87:bc2f71734de2e61d0097889b2091ba5e (retired)",
+      "description": "First platform co-signing key. Its seed was stranded in project three-ws when that project's billing ended on 2026-12-07 and it never signed anything; kept listed so a verifier can still resolve it. Marked retired in data/pq-attest-keys.json.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 20736,
+          "state": "deactivated",
+          "format": "FIPS 204 raw public key, base64url"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "data/pq-attest-keys.json"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Retired. Created 2026-12-05 (data/pq-attest-keys.json)."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "data/pq-attest-keys.json status retired."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/attestation-ed25519-key",
+      "name": "Platform attestation Ed25519 signing key",
+      "description": "Ed25519 key that signs agent manifests, 3D provenance credentials, run receipts, hire attestations, inference receipts, x402 preflights and vanity certificates. Each signature is co-signed by the ML-DSA-87 key above over the same bytes.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ed25519",
+          "size": 256,
+          "state": "active"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/agent-manifest-sign.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/provenance-3d.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/attest-event.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/pq-attester.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable alone, but paired with an ML-DSA-87 companion signature, which satisfies the 2035 horizon in Canada ITSP.40.111 v5 for this use."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/x402-receipt-signing-key",
+      "name": "x402 offer and receipt signing key (X402_RECEIPT_SIGNING_KEY)",
+      "description": "secp256k1 key that signs EIP-712 offers and receipts (default format). With OFFER_RECEIPT_FORMAT=jws the issuer signs a JWS instead (EdDSA, ES256, ES384 or ES512).",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ecdsa-secp256k1",
+          "size": 256,
+          "state": "active"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/x402/offer-receipt-issuer.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/x402/did.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/env.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable. Stored receipts are co-signed with ML-DSA-87 (purpose x402-receipt); offers live at most 300 seconds and are never stored."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/cli-signing-key-ed25519",
+      "name": "Hosted CLI script Ed25519 public key",
+      "description": "Committed public half of the key that signs public/cli/*.sh.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/ed25519",
+          "size": 256,
+          "state": "active",
+          "format": "PEM SubjectPublicKeyInfo"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "public/cli/signing-key.pem"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable alone; paired with the ML-DSA-87 CLI signature below."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/cli-signing-key-mldsa87",
+      "name": "Hosted CLI script ML-DSA-87 public key",
+      "description": "Committed public half of the ML-DSA-87 key that signs public/cli/*.sh (.sig.mldsa87). The private half is named THREE_WS_CLI_SIGNING_KEY_MLDSA87 in the signing tool and belongs in Secret Manager beside the Ed25519 one.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 20736,
+          "state": "active",
+          "format": "PEM SubjectPublicKeyInfo"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "public/cli/signing-key-mldsa87.pem"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/sign-cli-scripts.mjs"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/jwt-secret",
+      "name": "Session signing secret (JWT_SECRET, HS256)",
+      "description": "HMAC key for session and API tokens. Fingerprints of WALLET_ENCRYPTION_KEY and JWT_SECRET are compared so the two cannot be the same value in production (a session-secret leak must not be a custody leak).",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key",
+          "algorithmRef": "crypto/algorithm/hmac-sha256",
+          "state": "active"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/auth.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/secret-box.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/node-operator-keys",
+      "name": "Inference-node operator identity keys",
+      "description": "Per-node Ed25519 identity (tweetnacl) and a separate ML-DSA-87 key (node-identity.pq.json beside the identity file, mode 0600, or OPERATOR_PQ_SEED). Held on the operator's own machine, never by three.ws. The platform pins a node's first ML-DSA-87 key (trust on first use, no rotation yet: 409 pq_key_mismatch) and from then on requires a valid co-signature on every receipt.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 256,
+          "state": "active"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "packages/node-operator/src/signing.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "packages/node-operator/src/pq-identity.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/_lib/inference-nodes.js"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "api/nodes/register.js"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-safe once the node registers an ML-DSA-87 key; nodes with no registered key verify with Ed25519 only until their operator upgrades and re-registers after the next deploy."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/dnssec-ksk",
+      "name": "DNSSEC key-signing key for three.ws",
+      "description": "ECDSA P-256 public key (key tag 62777) whose digest is the DS record at the .ws registry; a zone-signing key with flags 256 sits beside it. Signed by the DNS host.",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/ecdsa-p256-sha256",
+          "size": 256,
+          "state": "active",
+          "format": "DNSKEY"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/dns-security.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable. Moving DNS hosts must remove the DS first."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "dig DS and DNSKEY three.ws on 2026-12-10."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/key/dkim-team-mail",
+      "name": "Team mail DKIM public key (default selector)",
+      "description": "RSA-2048 public key published at default._domainkey.three.ws. App mail DKIM at resend._domainkey is not published yet (the plan is in scripts/resend-dns-plan.mjs).",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "public-key",
+          "algorithmRef": "crypto/algorithm/rsa-2048-pkcs1-sha256",
+          "size": 2048,
+          "state": "active",
+          "format": "DKIM TXT (SubjectPublicKeyInfo)"
+        }
+      },
+      "properties": [
+        {
+          "name": "three.ws:used-in",
+          "value": "scripts/resend-dns-plan.mjs"
+        },
+        {
+          "name": "three.ws:used-in",
+          "value": "docs/ops/dns-security.md"
+        },
+        {
+          "name": "three.ws:status",
+          "value": "Quantum-vulnerable signature, not harvestable. Mail-provider controlled."
+        },
+        {
+          "name": "three.ws:verified-by",
+          "value": "dig TXT default._domainkey.three.ws on 2026-12-10 returned an RSA key of 2048 bits; resend._domainkey returned nothing."
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/protocol/tls-1.3",
+      "dependsOn": [
+        "crypto/algorithm/x25519mlkem768",
+        "crypto/algorithm/x25519",
+        "crypto/algorithm/aes-128-gcm",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/chacha20-poly1305",
+        "crypto/algorithm/sha-256",
+        "crypto/algorithm/sha-384",
+        "crypto/algorithm/rsa-2048-pkcs1-sha256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/tls-1.2",
+      "dependsOn": [
+        "crypto/algorithm/x25519",
+        "crypto/algorithm/aes-128-gcm",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/chacha20-poly1305",
+        "crypto/algorithm/sha-256",
+        "crypto/algorithm/sha-384",
+        "crypto/algorithm/rsa-2048-pkcs1-sha256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/pq-cosign-v1",
+      "dependsOn": [
+        "crypto/algorithm/ed25519",
+        "crypto/algorithm/ml-dsa-87",
+        "crypto/algorithm/sha-256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/did-web",
+      "dependsOn": [
+        "crypto/algorithm/ecdsa-secp256k1",
+        "crypto/algorithm/ed25519",
+        "crypto/algorithm/ml-dsa-87"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/siwe",
+      "dependsOn": [
+        "crypto/algorithm/ecdsa-secp256k1",
+        "crypto/algorithm/keccak-256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/siws",
+      "dependsOn": [
+        "crypto/algorithm/ed25519"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/jwt-hs256",
+      "dependsOn": [
+        "crypto/algorithm/hmac-sha256",
+        "crypto/algorithm/ecdsa-p256-sha256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/secret-box-formats",
+      "dependsOn": [
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/hkdf-sha256",
+        "crypto/algorithm/gcp-kms-aes-256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/wallet-key-wraps",
+      "dependsOn": [
+        "crypto/algorithm/ecdh-p256",
+        "crypto/algorithm/x25519",
+        "crypto/algorithm/ecies-secp256k1",
+        "crypto/algorithm/hkdf-sha256",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/pbkdf2-hmac-sha256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/webhook-signatures",
+      "dependsOn": [
+        "crypto/algorithm/hmac-sha256",
+        "crypto/algorithm/hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/totp",
+      "dependsOn": [
+        "crypto/algorithm/hmac-sha1"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/cli-script-signing",
+      "dependsOn": [
+        "crypto/algorithm/ed25519",
+        "crypto/algorithm/ml-dsa-87",
+        "crypto/algorithm/sha-256"
+      ]
+    },
+    {
+      "ref": "crypto/protocol/dnssec",
+      "dependsOn": [
+        "crypto/algorithm/ecdsa-p256-sha256",
+        "crypto/algorithm/sha-256"
+      ]
+    },
+    {
+      "ref": "crypto/certificate/three.ws",
+      "dependsOn": [
+        "crypto/algorithm/rsa-2048-pkcs1-sha256",
+        "crypto/key/tls-leaf-public"
+      ]
+    },
+    {
+      "ref": "crypto/certificate/gts-wr3",
+      "dependsOn": [
+        "crypto/algorithm/rsa-4096-pkcs1-sha256",
+        "crypto/key/tls-wr3-public"
+      ]
+    },
+    {
+      "ref": "crypto/certificate/gts-root-r1",
+      "dependsOn": [
+        "crypto/algorithm/rsa-2048-pkcs1-sha256",
+        "crypto/key/tls-gts-root-r1-public"
+      ]
+    }
+  ]
+}
