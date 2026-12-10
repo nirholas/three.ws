@@ -98,7 +98,7 @@ export function classifyField({ desc = '', type = 'text', tag = 'input', context
 	if (/\btags?\b|keywords?/.test(d)) return 'tags';
 	if (/pric(e|ing)|business model|monetiz/.test(d)) return 'pricing';
 	if (/categor|industry|topic/.test(d)) return 'category';
-	if (/\burl\b|website|link|homepage|domain|\bsite\b/.test(d)) return 'website';
+	if (/url\b|\burl|website|link|homepage|domain|\bsite\b/.test(d)) return 'website';
 	if (/tagline|slogan|headline|one[- ]?liner|subtitle|short desc|pitch|catchphrase|summary|elevator/.test(d)) return 'tagline';
 	if (/desc|about|detail|overview|what does|tell us|explain/.test(d)) return 'description';
 	if (/\bname\b|title|\bproduct\b|\btool\b|startup|project|\bapp\b/.test(d)) return 'name';
@@ -266,12 +266,20 @@ async function fillPage(page, entry, copy) {
 async function fillFrame(frame, page, fields, entry, copy, { filled, unfilled, files }) {
 	for (const f of fields) {
 		if (f.type === 'checkbox' && f.checked && f.visible && !f.disabled && isMarketingOptIn(f.desc)) {
-			await frame
-				.locator(`[data-launch-submit="${f.index}"]`)
-				.first()
-				.uncheck({ timeout: ACTION_MS })
-				.then(() => filled.push({ kind: 'opt-out', desc: f.desc, value: 'unticked a pre-ticked newsletter box' }))
-				.catch(() => {});
+			const box = frame.locator(`[data-launch-submit="${f.index}"]`).first();
+			try {
+				// A cookie banner or sticky footer often sits over the box, so fall back to clearing it directly.
+				await box.uncheck({ timeout: ACTION_MS }).catch(() =>
+					box.evaluate((n) => {
+						n.checked = false;
+						n.dispatchEvent(new Event('input', { bubbles: true }));
+						n.dispatchEvent(new Event('change', { bubbles: true }));
+					}),
+				);
+				filled.push({ kind: 'opt-out', desc: f.desc, value: 'unticked a pre-ticked newsletter box' });
+			} catch (err) {
+				filled.push({ kind: 'opt-out', desc: f.desc, error: `could not untick it, untick it by hand (${err instanceof Error ? err.message.split('\n')[0] : err})` });
+			}
 			continue;
 		}
 		if (!f.visible || f.disabled || !f.empty) continue;

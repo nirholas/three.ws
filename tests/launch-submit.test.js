@@ -83,6 +83,13 @@ describe('classifyField', () => {
 		expect(classifyField({ desc: 'Your Email * | submitter_email', type: 'email', context: 'form submit-tool Submit your tool' })).toBe('email');
 	});
 
+	// Launching Next names its URL field "startupurl" with no label (dry run, 2026-12-10).
+	it('reads a run-together field name ending in url as the website', () => {
+		expect(classifyField({ desc: 'startupurl' })).toBe('website');
+		expect(classifyField({ desc: 'product_url' })).toBe('website');
+		expect(classifyField({ desc: 'startupname' })).toBe('name');
+	});
+
 	it('does not mistake a social link for the website', () => {
 		expect(c('Twitter URL')).toBe('x');
 		expect(c('GitHub link')).toBe('github');
