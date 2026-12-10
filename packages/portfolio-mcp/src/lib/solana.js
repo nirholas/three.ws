@@ -291,9 +291,59 @@ export async function sendTransfer({ secret, to, amount, mint, priorityMicroLamp
 	};
 }
 
-// Rent for a new associated token account (165 bytes), paid by the sender when
-// the recipient has none yet. Read live when possible; this is the fallback.
-const ATA_RENT_LAMPORTS_FALLBACK = 2_039_280;
+// Rent is (space + 128) x the per-byte rate: 2,575 lamports since SIMD-0437
+// step 3 went live on mainnet on 2026-12-09 (it was 6,960). Read live whenever
+// possible; this rate is the fallback when the RPC cannot answer.
+const RENT_LAMPORTS_PER_BYTE = 2_575;
+const pinnedRentLamports = (space) => (space + 128) * RENT_LAMPORTS_PER_BYTE;
+
+async function liveRentLamports(conn, space) {
+	try {
+		const v = Number(await conn.getMinimumBalanceForRentExemption(space));
+		if (Number.isFinite(v) && v > 0) return v;
+	} catch {
+		// RPC failure: use the pinned post-cut rate.
+	}
+	return pinnedRentLamports(space);
+}
+
+/**
+ * Rent the sender pays to open the recipient's associated token account, at
+ * the size the ATA program opens it: 165 bytes for a classic SPL mint; for a
+ * Token-2022 mint, ImmutableOwner (170 bytes) plus whatever account-side
+ * extension the mint's own extensions require (a transfer-fee mint makes 182).
+ * @param {{ getMinimumBalanceForRentExemption: (space: number) => Promise<number> }} conn
+ * @param {PublicKey} programId the mint's owning token program
+ * @param {Buffer} [mintTlvData] the mint's extension data (Mint.tlvData)
+ */
+export async function recipientAccountRentLamports(conn, programId, mintTlvData) {
+	const {
+		TOKEN_2022_PROGRAM_ID, ACCOUNT_SIZE, ExtensionType,
+		getExtensionTypes, getAccountTypeOfMintType, getAccountLen,
+	} = await splToken();
+	let space = ACCOUNT_SIZE;
+	if (programId.equals(TOKEN_2022_PROGRAM_ID)) {
+		// Mint extensions with no account-side counterpart map to Uninitialized.
+		const accountExtensions = getExtensionTypes(mintTlvData ?? Buffer.alloc(0))
+			.map(getAccountTypeOfMintType)
+			.filter((t) => t !== ExtensionType.Uninitialized);
+		space = getAccountLen([...new Set([...accountExtensions, ExtensionType.ImmutableOwner])]);
+	}
+	return liveRentLamports(conn, space);
+}
+
+/**
+ * Whether a SOL send would leave the sender holding more than 0 but less than
+ * its rent-exempt minimum, which the runtime refuses. A sender that was
+ * already below rent may shrink further.
+ * @param {bigint} beforeLamports @param {bigint} afterLamports @param {number} rentLamports
+ */
+export function strandsBelowRent(beforeLamports, afterLamports, rentLamports) {
+	const rent = BigInt(rentLamports);
+	if (beforeLamports < rent) return false;
+	return afterLamports > 0n && afterLamports < rent;
+}
+
 const BASE_FEE_LAMPORTS = 5000;
 const TRANSFER_COMPUTE_UNITS = 200_000;
 
@@ -330,6 +380,11 @@ export async function previewTransfer({ secret, to, amount, mint, priorityMicroL
 		}
 		if (solLamports < lamports + BigInt(feeLamports)) {
 			blockers.push({ code: 'insufficient_balance', message: `Sender holds ${Number(solLamports) / LAMPORTS_PER_SOL} SOL; this needs ${Number(lamports + BigInt(feeLamports)) / LAMPORTS_PER_SOL} SOL including the fee.` });
+		} else {
+			const rent = await liveRentLamports(conn, 0);
+			if (strandsBelowRent(solLamports, solLamports - lamports - BigInt(feeLamports), rent)) {
+				blockers.push({ code: 'below_rent_exempt', message: `This would leave the sender ${Number(solLamports - lamports - BigInt(feeLamports)) / LAMPORTS_PER_SOL} SOL, under the ${rent / LAMPORTS_PER_SOL} SOL rent-exempt minimum, which the network refuses. Send less to keep at least ${rent / LAMPORTS_PER_SOL} SOL, or send everything except the fee to empty the wallet.` });
+			}
 		}
 		return {
 			action: 'send_transfer',
@@ -366,7 +421,7 @@ export async function previewTransfer({ secret, to, amount, mint, priorityMicroL
 	if (isValidPubkey(to)) {
 		const recipientAta = await getAssociatedTokenAddress(mintPk, new PublicKey(to), false, programId);
 		if (!(await conn.getAccountInfo(recipientAta))) {
-			ataRent = await conn.getMinimumBalanceForRentExemption(165).catch(() => ATA_RENT_LAMPORTS_FALLBACK);
+			ataRent = await recipientAccountRentLamports(conn, programId, mintInfo.tlvData);
 		}
 	}
 	if (solLamports < BigInt(feeLamports + ataRent)) {

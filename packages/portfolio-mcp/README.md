@@ -145,7 +145,7 @@ The three account-scoped reads need `THREE_WS_SESSION`. `get_trades_feed` and `g
 Only through `send_transfer`, and only with a key you supply. It signs locally and the three.ws API never sees the key. It refuses without `confirm: true` while `REQUIRE_CONFIRM` is on, caps native SOL sends at `MAX_SOL_PER_TX` (default 0.5 SOL), and honors `RECIPIENT_ALLOWLIST` when set.
 
 ### How do I see what a transfer will do before sending it?
-Call `preview_transfer` with the same arguments. It signs and broadcasts nothing, and returns the sender, the exact base units, the sender's balances, any recipient token-account rent, the network fee, `would_execute` and a list of `blockers` such as `over_spend_cap`, `recipient_not_allowed` or `insufficient_balance`.
+Call `preview_transfer` with the same arguments. It signs and broadcasts nothing, and returns the sender, the exact base units, the sender's balances, any recipient token-account rent, the network fee, `would_execute` and a list of `blockers` such as `over_spend_cap`, `recipient_not_allowed`, `insufficient_balance` or `below_rent_exempt` (a SOL send that would leave the sender above 0 but under its rent-exempt minimum, which the network refuses). A new recipient token account is priced at the size the token program opens it: 165 bytes for classic SPL, 170 or more for Token-2022.
 
 ### What is the difference between portfolio value and realized PnL here?
 `get_portfolio_summary` and `get_portfolio_asset` report live holdings priced in USD. `get_trades_feed` reports realized PnL on closed positions across the platform (entry and exit in SOL, profit percent, hold time), filterable by `mint` and `window`. They answer different questions, so a rising portfolio value does not imply a closed-trade profit.
