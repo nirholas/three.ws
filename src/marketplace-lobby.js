@@ -29,7 +29,6 @@ import {
 	Scene,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 	ACESFilmicToneMapping,
 	SRGBColorSpace,
 } from 'three';
@@ -39,6 +38,8 @@ import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-
 import { EffectComposer, RenderPass, SelectiveBloomEffect, EffectPass } from 'postprocessing';
 import { getMeshoptDecoder } from './viewer/internal.js';
 import { log } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS } from './render/standards.js';
 
 // Accelerate click-to-select raycasting with a BVH. Patches the Three.js
 // prototypes once at module load — idempotent if the main viewer already did so.
@@ -57,22 +58,22 @@ export async function mountLobby(canvas, avatars, options = {}) {
 	const slots = (avatars || []).slice(0, 5);
 	if (!slots.length) return { dispose: () => {} };
 
-	const renderer = new WebGLRenderer({
+	const renderer = createRenderer({
 		canvas,
 		antialias: true,
 		alpha: true,
 		powerPreference: 'high-performance',
-	});
+	}, { fallback: canvas });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 
 	const scene = new Scene();
 	scene.background = null;
 	scene.fog = new Fog(0x07090c, 6, 14);
 
-	const camera = new PerspectiveCamera(28, 1, 0.1, 100);
+	const camera = new PerspectiveCamera(LENS.tele, 1, 0.1, 100);
 	const baseCamPos = new Vector3(0, 1.55, 5.6);
 	camera.position.copy(baseCamPos);
 	camera.lookAt(0, 1.0, 0);

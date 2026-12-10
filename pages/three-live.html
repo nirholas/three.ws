@@ -328,6 +328,8 @@
 		import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 		import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 		import { emptyStateHTML } from '/src/shared/state-kit.js';
+		import { createRenderer } from '/src/webgl-support.js';
+		import { EXPOSURE, ORBIT } from '/src/render/standards.js';
 
 		// ── Config / live data sources ───────────────────────────────────────
 		const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
@@ -391,11 +393,11 @@
 		const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 600);
 		camera.position.set(0, 6, 64);
 
-		const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+		const renderer = createRenderer({ antialias: true, powerPreference: 'high-performance' }, { fallback: host, dismiss: introEl });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.1;
+		renderer.toneMappingExposure = EXPOSURE.stage;
 		host.appendChild(renderer.domElement);
 
 		const composer = new EffectComposer(renderer);
@@ -406,7 +408,7 @@
 
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
-		controls.dampingFactor = 0.06;
+		controls.dampingFactor = ORBIT.dampingFactor;
 		controls.rotateSpeed = 0.55;
 		controls.zoomSpeed = 0.7;
 		controls.minDistance = 26;

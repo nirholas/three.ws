@@ -20,7 +20,6 @@ import {
 	Scene,
 	ShadowMaterial,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
@@ -29,6 +28,7 @@ import { AnimationManager } from './animation-manager.js';
 import { reserveWebGLContext } from './webgl-budget.js';
 import { log } from './shared/log.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
 
 const AVATAR_URL = '/avatars/default.glb';
 const ANIMATIONS_MANIFEST_URL = '/animations/manifest.json';
@@ -66,7 +66,7 @@ export function initWalkPreview(container) {
 	// software rendering disabled) — tell the user instead of crashing.
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+		renderer = createRenderer({ canvas, antialias: true, alpha: true });
 	} catch (err) {
 		log.warn('[walk-preview] WebGL unavailable, skipping 3D preview:', err?.message);
 		const loadingEl = container.querySelector('[data-walk-loading]');

@@ -950,6 +950,8 @@
 		import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 		import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 		import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+		import { createRenderer } from '/src/webgl-support.js';
+		import { EXPOSURE, LENS, ORBIT, idleMotionAllowed } from '/src/render/standards.js';
 
 		// Every "no value yet" slot renders this one glyph. Declared as an escape
 		// sequence because the literal character is banned in this repo's source.
@@ -1043,7 +1045,7 @@
 		scene.background = new THREE.Color(0x05060a);
 		scene.fog = new THREE.Fog(0x05060a, 80, 220);
 
-		const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 500);
+		const camera = new THREE.PerspectiveCamera(LENS.wide, 1, 0.1, 500);
 		// Start far out so we can fly in once data arrives.
 		camera.position.set(0, 14, 180);
 
@@ -1067,11 +1069,11 @@
 
 		if (webglOK) {
 			try {
-				renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+				renderer = createRenderer({ antialias: true, powerPreference: 'high-performance' });
 				renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 				renderer.outputColorSpace = THREE.SRGBColorSpace;
 				renderer.toneMapping = THREE.ACESFilmicToneMapping;
-				renderer.toneMappingExposure = 1.05;
+				renderer.toneMappingExposure = EXPOSURE.stage;
 				host.appendChild(renderer.domElement);
 
 				// Post-processing — bloom gives emissive (live red, accent purple) cinematic glow.
@@ -1083,12 +1085,12 @@
 
 				controls = new OrbitControls(camera, renderer.domElement);
 				controls.enableDamping = true;
-				controls.dampingFactor = 0.06;
+				controls.dampingFactor = ORBIT.dampingFactor;
 				controls.rotateSpeed = 0.6;
 				controls.zoomSpeed = 0.7;
 				controls.minDistance = 8;
 				controls.maxDistance = 160;
-				controls.autoRotate = true;
+				controls.autoRotate = idleMotionAllowed();
 				controls.autoRotateSpeed = 0.35;
 
 				// A context lost after creation (driver reset, mobile GPU recycle) would
@@ -1713,7 +1715,7 @@
 			}
 			detailEl.classList.remove('is-open');
 			detailEl.setAttribute('aria-hidden', 'true');
-			if (controls) controls.autoRotate = true;
+			if (controls) controls.autoRotate = idleMotionAllowed();
 			highlightLegend(null);
 		}
 

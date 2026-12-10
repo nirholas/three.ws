@@ -41,6 +41,7 @@ import { mountEmotionPanel } from './emotion-panel.js';
 import '../game/vrm-boot.js';
 import { installVrmPlugin, prepareVrmModel } from '../game/vrm-loader.js';
 import { isSafeQueryModelUrl } from '../shared/safe-model-url.js';
+import { createRenderer } from '../webgl-support.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -152,7 +153,7 @@ function paintMeters(getter) {
 }
 
 // ── Three.js viewer ────────────────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = createRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(host.clientWidth, host.clientHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;

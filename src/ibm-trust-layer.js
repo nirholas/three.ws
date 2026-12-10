@@ -26,6 +26,8 @@ import {
 	levelColorHex,
 	escapeHtml,
 } from './ibm-trust-layer-logic.js';
+import { createRenderer } from './webgl-support.js';
+import { ORBIT, idleMotionAllowed } from './render/standards.js';
 
 // ── 3D sentinel ring config ───────────────────────────────────────────────────
 const SENTINELS = SHOWCASE_RISKS.map((key) => ({
@@ -98,7 +100,7 @@ function levelColorThree(t) {
 
 function initScene() {
 	try {
-		renderer = new THREE.WebGLRenderer({ canvas: els.scene, antialias: true, alpha: true });
+		renderer = createRenderer({ canvas: els.scene, antialias: true, alpha: true });
 	} catch {
 		els.scene.style.display = 'none';
 		els.nodeLabels.style.display = 'none';
@@ -115,11 +117,11 @@ function initScene() {
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping  = true;
-	controls.dampingFactor  = 0.08;
+	controls.dampingFactor  = ORBIT.dampingFactor;
 	controls.enablePan      = false;
 	controls.minDistance    = 5.5;
 	controls.maxDistance    = 13;
-	controls.autoRotate     = true;
+	controls.autoRotate     = idleMotionAllowed();
 	controls.autoRotateSpeed = 0.55;
 
 	scene.add(new THREE.AmbientLight(0x6b7a9c, 0.7));

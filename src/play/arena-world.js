@@ -10,7 +10,7 @@
 // Ready Player Me, Mixamo, CharacterStudio — performs the same emotes.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Group,
+	Scene, PerspectiveCamera, Group,
 	AmbientLight, DirectionalLight, PointLight, HemisphereLight,
 	PMREMGenerator, Color, Fog, Vector3, Box3,
 	CircleGeometry, RingGeometry, TorusGeometry, CylinderGeometry, BoxGeometry, PlaneGeometry,
@@ -24,6 +24,8 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { AnimationManager } from '../animation-manager.js';
 import { gltfLoader } from '../loaders/gltf.js';
 import { normalizeFloor } from '../shared/mm-render.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 const MANIFEST_URL = '/animations/manifest.json';
 
@@ -66,8 +68,9 @@ const TOUR_STOPS = {
 };
 
 export class ArenaWorld {
-	constructor(canvas, { onAgentClick } = {}) {
+	constructor(canvas, { onAgentClick, loadingEl = null } = {}) {
 		this.canvas = canvas;
+		this.loadingEl = loadingEl;
 		this.onAgentClick = onAgentClick || (() => {});
 		this.agents = new Map();   // id -> ArenaAvatar
 		this.player = null;        // ArenaAvatar (spectator)
@@ -95,13 +98,13 @@ export class ArenaWorld {
 	// ── Renderer / scene ──────────────────────────────────────────────────────
 
 	_initRenderer() {
-		const r = new WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+		const r = createRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }, { fallback: this.canvas, dismiss: this.loadingEl });
 		r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		r.setSize(this.canvas.clientWidth || window.innerWidth, this.canvas.clientHeight || window.innerHeight, false);
 		r.shadowMap.enabled = true;
 		r.outputColorSpace = SRGBColorSpace;
 		r.toneMapping = ACESFilmicToneMapping;
-		r.toneMappingExposure = 1.05;
+		r.toneMappingExposure = EXPOSURE.stage;
 		this.renderer = r;
 		this.loader = gltfLoader(r);
 	}

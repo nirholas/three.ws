@@ -10,6 +10,8 @@
 // `duration`, `currentTime`, `seek(t)`, `play()`, `pause()`, `setRange(a, b)`,
 // `onTime(fn)`, `dispose()`.
 
+import { LENS } from './render/standards.js';
+
 const PREVIEW_FALLBACK = "Preview isn't available in this browser. Your file will still work; we stitch it on our servers.";
 
 export const PREVIEW_MESSAGES = Object.freeze({
@@ -110,7 +112,7 @@ export async function mountSpherePlayer(host, file) {
 	}
 
 	host.innerHTML = '';
-	const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ antialias: false, powerPreference: 'high-performance' });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	const canvas = renderer.domElement;
 	canvas.className = 'c3-canvas';
@@ -139,7 +141,7 @@ export async function mountSpherePlayer(host, file) {
 	texture.generateMipmaps = false;
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 1100);
+	const camera = new THREE.PerspectiveCamera(LENS.immersive, 1, 0.1, 1100);
 	const geometry = new THREE.SphereGeometry(500, 64, 40);
 	geometry.scale(-1, 1, 1);
 	const material = new THREE.MeshBasicMaterial({ map: texture });

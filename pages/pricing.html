@@ -818,16 +818,18 @@
 			import * as THREE from 'three';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+			import { createRenderer } from '/src/webgl-support.js';
+			import { EXPOSURE } from '/src/render/standards.js';
 
 			const canvas = document.getElementById('avatar-canvas');
 			const tierCards = [...document.querySelectorAll('.pricing-tier-card')];
 			if (!canvas || !tierCards.length) throw new Error('Missing pricing DOM');
 
-			const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+			const renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas });
 			renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 			renderer.outputColorSpace = THREE.SRGBColorSpace;
 			renderer.toneMapping = THREE.ACESFilmicToneMapping;
-			renderer.toneMappingExposure = 1.1;
+			renderer.toneMappingExposure = EXPOSURE.stage;
 
 			const scene = new THREE.Scene();
 			const PX_PER_UNIT = 120;

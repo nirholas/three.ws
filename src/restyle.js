@@ -37,6 +37,7 @@ import { createRestyleEffects } from './restyle-effects.js';
 import { DEFAULT_STAGE_AVATAR_URL } from './default-stage-avatar.js';
 import { appendLaneCredit } from './shared/image-lane-credit.js';
 import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 // A small, always-present local sample so the page is never an empty void: the
 // house default humanoid with its idle clip baked in, so it never stands in bind
@@ -130,7 +131,7 @@ async function buildScene() {
 	}
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	el['canvas-wrap'].appendChild(renderer.domElement);
 	state.renderer = renderer;
@@ -151,13 +152,13 @@ async function buildScene() {
 	scene.add(rim);
 	scene.add(new THREE.AmbientLight(0xffffff, 0.4));
 
-	const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 200);
+	const camera = new THREE.PerspectiveCamera(LENS.portrait, 1, 0.05, 200);
 	camera.position.set(0, 1.4, 4);
 	state.camera = camera;
 
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.target.set(0, 1, 0);
 	state.controls = controls;
 

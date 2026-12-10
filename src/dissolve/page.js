@@ -20,6 +20,8 @@ import { buildShapeCloud } from './shape.js';
 import { MicLevels } from './audio.js';
 import { CanvasRecorder, extensionFor } from './recorder.js';
 import { SHELF, PRESETS, QUALITY, shelfEntry, parseModelUrl, readState, writeState } from './shelf.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, ORBIT } from '../render/standards.js';
 
 const FOV = 40;
 const MORPH_SECONDS = 3.4;
@@ -170,10 +172,10 @@ if (!support.ok) {
 }
 
 function boot() {
-	const renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+	const renderer = createRenderer({ canvas: el.canvas, antialias: false, powerPreference: 'high-performance', alpha: false }, { fallback: el.canvas });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.0;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 	renderer.setClearColor(0x04060b, 1);
 
 	const scene = new THREE.Scene();
@@ -183,7 +185,7 @@ function boot() {
 	const controls = new OrbitControls(camera, el.canvas);
 	controls.target.set(0, -0.1, 0);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.07;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 1.6;
 	controls.maxDistance = 14;
 	controls.maxPolarAngle = Math.PI * 0.62;

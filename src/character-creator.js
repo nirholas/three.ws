@@ -18,7 +18,7 @@
 
 import { isReadyPlayerMeOrigin } from './rpm-origin.js';
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Group,
+	Scene, PerspectiveCamera, Group,
 	HemisphereLight, DirectionalLight, Color, PMREMGenerator,
 	Mesh, CircleGeometry, MeshStandardMaterial, ACESFilmicToneMapping, SRGBColorSpace,
 } from 'three';
@@ -32,6 +32,8 @@ import { setPlayAvatar, setPlayName, setPlayCosmetics, playAs, getPlayAvatar } f
 import { purchaseCosmetic, fetchOwnedCosmetics, resolveShopAccount } from './game/cosmetics-purchase.js';
 import { log } from './shared/log.js';
 import { rippleOnce } from './ui-juice.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -90,10 +92,10 @@ class CharacterCreator {
 	_initScene() {
 		const canvas = $('cc-canvas');
 		const wrap = $('cc-stage');
-		const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+		const renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas });
 		renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 		renderer.toneMapping = ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 0.95;
+		renderer.toneMappingExposure = EXPOSURE.neutral;
 		renderer.outputColorSpace = SRGBColorSpace;
 		this.renderer = renderer;
 

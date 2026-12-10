@@ -6,6 +6,7 @@
 
 import { log } from '../shared/log.js';
 import { loadModule } from '../shared/load-module.js';
+import { EXPOSURE, LENS, ORBIT, STAGE, idleMotionAllowed } from '../render/standards.js';
 (async function initArtifact() {
 	const container = document.getElementById('agent3d');
 	if (!container) return;
@@ -84,7 +85,7 @@ import { loadModule } from '../shared/load-module.js';
 		const height = container.clientHeight;
 
 		const scene = new THREE.Scene();
-		scene.background = new THREE.Color(0x000000);
+		scene.background = new THREE.Color(STAGE.black);
 		scene.fog = new THREE.Fog(0x000000, 1, 1000);
 
 		// Lighting
@@ -101,10 +102,11 @@ import { loadModule } from '../shared/load-module.js';
 		scene.add(directionalLight);
 
 		// Camera
-		const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+		const camera = new THREE.PerspectiveCamera(LENS.immersive, width / height, 0.1, 1000);
 		camera.position.set(0, 1.5, 3);
 
 		// Renderer
+		// 3d-ok: standalone artifact bundle, three comes from the CDN at runtime so the factory's own three would be a second copy
 		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
 		renderer.setSize(width, height);
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -112,7 +114,7 @@ import { loadModule } from '../shared/load-module.js';
 		renderer.shadowMap.type = THREE.PCFShadowMap;
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.0;
+		renderer.toneMappingExposure = EXPOSURE.neutral;
 
 		const canvas = container.querySelector('canvas');
 		if (canvas) canvas.remove();
@@ -121,9 +123,9 @@ import { loadModule } from '../shared/load-module.js';
 		// Controls
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
-		controls.dampingFactor = 0.05;
+		controls.dampingFactor = ORBIT.dampingFactor;
 		controls.enableZoom = true;
-		controls.autoRotate = true;
+		controls.autoRotate = idleMotionAllowed();
 		controls.autoRotateSpeed = 2;
 		controls.enablePan = false;
 		controls.minDistance = 2;

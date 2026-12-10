@@ -354,6 +354,7 @@ export function initTheater(root) {
 		overlay: refs.overlay,
 		reducedMotion: reduced,
 		environmentUrl: envUrl,
+		loadingEl: refs.loading,
 		onSelect: (id) => openPanel(id),
 	});
 

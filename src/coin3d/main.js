@@ -31,7 +31,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Group,
 	Color,
 	CylinderGeometry,
@@ -63,6 +62,8 @@ import { dextoolsTokenUrl } from '../shared/trading-terminals.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from '../shared/cinematic-render.js';
 import { proxiedImageURL, resolveURI } from '../ipfs.js';
 import { shortAddress } from '../shared/address.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, ORBIT, idleMotionAllowed } from '../render/standards.js';
 
 const MCP_ENDPOINT = '/api/pump-fun-mcp';
 // The one and only coin — featured on the no-mint landing.
@@ -429,7 +430,7 @@ let coinGlow = 0; // decaying 0..1 pulse driven by trades
 let coinGlowColor = new Color(0x6ea8ff);
 
 function initScene() {
-	renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+	renderer = createRenderer({ canvas, antialias: true, alpha: true });
 	// Shared cinematic bar: ACES tone mapping + sRGB output color space +
 	// tiered pixel ratio cap (replaces the old sRGB-only line). The medallion
 	// is a real textured/metallic MeshStandardMaterial product shot, so it
@@ -442,15 +443,15 @@ function initScene() {
 	scene = new Scene();
 	loadEnvironment(renderer, scene, tier === 'mobile' ? null : 'studio');
 
-	camera = new PerspectiveCamera(45, 1, 0.1, 200);
+	camera = new PerspectiveCamera(LENS.standard, 1, 0.1, 200);
 	camera.position.set(0, 1.6, 6.2);
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 3.5;
 	controls.maxDistance = 14;
-	controls.autoRotate = true;
+	controls.autoRotate = idleMotionAllowed();
 	controls.autoRotateSpeed = 0.6;
 
 	scene.add(new HemisphereLight(0xbfd4ff, 0x0a0a16, 0.9));

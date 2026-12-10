@@ -17,7 +17,6 @@
 
 import {
 	Timer,
-	WebGLRenderer,
 	Scene,
 	AmbientLight,
 	DirectionalLight,
@@ -31,6 +30,8 @@ import { applyCinematicDefaults, loadEnvironment, detectQualityTier, updateGroun
 import { computeFraming, CAMERA_PRESETS } from './camera-presets.js';
 import { TalkEmotes } from './talk-emotes.js';
 import { getMeshoptDecoder } from '../viewer/internal.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from '../render/standards.js';
 
 export class TalkScene {
 	constructor() {
@@ -88,7 +89,7 @@ export class TalkScene {
 		// `canvas.toBlob` — required for the snapshot pipeline (see
 		// avatar-snapshot.js) to capture a valid JPEG after a render. The perf
 		// cost is small for avatar-scale scenes; large at fullscreen-game scale.
-		this.renderer = new WebGLRenderer({
+		this.renderer = createRenderer({
 			antialias: true,
 			alpha: true,
 			preserveDrawingBuffer: true,
@@ -96,7 +97,7 @@ export class TalkScene {
 		// Cinematic defaults (ACES tone mapping, sRGB output, soft shadows,
 		// pixel-ratio cap) shared with every other viewer on the platform.
 		const qualityTier = detectQualityTier();
-		applyCinematicDefaults(this.renderer, { exposure: 1.0, tier: qualityTier });
+		applyCinematicDefaults(this.renderer, { exposure: EXPOSURE.neutral, tier: qualityTier });
 
 		const { width, height } = sizeOf(container);
 		this.renderer.setSize(width, height, false);
@@ -128,12 +129,12 @@ export class TalkScene {
 		rim.position.set(-3, 2, -2);
 		this.scene.add(rim);
 
-		this.camera = new PerspectiveCamera(35, width / height, 0.05, 100);
+		this.camera = new PerspectiveCamera(LENS.portrait, width / height, 0.05, 100);
 		this.camera.position.set(0, 1.55, 2.0);
 
 		this.controls = new OrbitControls(this.camera, this.renderer.domElement);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.08;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.target.set(0, 1.4, 0);
 		this.controls.minDistance = 0.5;
 		this.controls.maxDistance = 6;

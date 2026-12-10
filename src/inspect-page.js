@@ -19,6 +19,7 @@
 // on a renderer bundle. The gate runs and paints before the viewer boots.
 
 import { gateMesh, explainMeshGate, SEED_GATE_VERSION } from '../api/_lib/seed-mesh-gate.js';
+import { EXPOSURE, ORBIT } from './render/standards.js';
 
 // Real models this site already serves, chosen because they demonstrate
 // genuinely different verdicts rather than showcasing only passes. `mannequin`
@@ -70,10 +71,10 @@ class Viewer {
 		]);
 		this.THREE = THREE;
 
-		const renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true });
+		const renderer = (await import('./webgl-support.js')).createRenderer({ canvas: this.canvas, antialias: true, alpha: true });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.05;
+		renderer.toneMappingExposure = EXPOSURE.stage;
 		this.renderer = renderer;
 
 		this.scene = new THREE.Scene();
@@ -83,7 +84,7 @@ class Viewer {
 		this.camera = new THREE.PerspectiveCamera(38, 1, 0.01, 1000);
 		this.controls = new OrbitControls(this.camera, renderer.domElement);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.06;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.enablePan = false;
 		this.controls.minDistance = 0.4;
 		this.controls.maxDistance = 40;

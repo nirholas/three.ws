@@ -28,6 +28,8 @@ import {
 	partActionIcon,
 	classifyStartFailure,
 } from './segment-parts.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const POLL_INTERVAL_MS = 2000;
 const MAX_POLL_MS = 4 * 60 * 1000;
@@ -92,12 +94,12 @@ function initThree() {
 	if (renderer) return;
 	const mount = els.viewport;
 
-	renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
+	renderer = createRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false }, { fallback: mount });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.setSize(mount.clientWidth, mount.clientHeight, false);
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	mount.appendChild(renderer.domElement);
 	renderer.domElement.style.display = 'block';
 	renderer.domElement.style.touchAction = 'none';
@@ -107,7 +109,7 @@ function initThree() {
 	pmrem = new THREE.PMREMGenerator(renderer);
 	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-	camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.01, 1000);
+	camera = new THREE.PerspectiveCamera(LENS.standard, mount.clientWidth / mount.clientHeight, 0.01, 1000);
 	camera.position.set(0, 1.2, 4);
 
 	const hemi = new THREE.HemisphereLight(0xffffff, 0x202028, 0.9);
@@ -118,7 +120,7 @@ function initThree() {
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.addEventListener('change', requestFrame);
 
 	raycaster = new THREE.Raycaster();

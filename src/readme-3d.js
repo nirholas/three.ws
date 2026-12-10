@@ -53,7 +53,7 @@ async function ensurePreview() {
 		import('three/addons/loaders/STLLoader.js'),
 		import('three/addons/controls/OrbitControls.js'),
 	]);
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true, alpha: true });
 	const scene = new THREE.Scene();
 	applyStudioLook(renderer, scene, { environmentIntensity: 0.7 });
 	const camera = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 2000);

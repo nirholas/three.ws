@@ -212,6 +212,7 @@ function boot(artifact) {
 
 	let renderer;
 	try {
+		// 3d-ok: synchronous boot with its own designed no-WebGL state in the catch below
 		renderer = new THREE.WebGLRenderer({ antialias: !isCoarse, alpha: true });
 	} catch {
 		// No WebGL context available: show the designed error state.

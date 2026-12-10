@@ -30,7 +30,6 @@ import {
 	SphereGeometry,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -68,6 +67,8 @@ import { AnimationLibrary } from './animation-library.js';
 import { putSceneHandoff } from './shared/scene-handoff.js';
 import { isSafeQueryModelUrl } from './shared/safe-model-url.js';
 import { log } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 // ─── DOM helpers ────────────────────────────────────────────────────────
 const $ = (sel) => document.querySelector(sel);
@@ -197,14 +198,14 @@ function setupScene(canvas, hudStatus) {
 	const scene = new Scene();
 	scene.background = new Color('#0b0b10');
 
-	const camera = new PerspectiveCamera(45, 1, 0.05, 100);
+	const camera = new PerspectiveCamera(LENS.standard, 1, 0.05, 100);
 	camera.position.set(2.2, 1.65, 3.0);
 
-	const renderer = new WebGLRenderer({
+	const renderer = createRenderer({
 		canvas,
 		antialias: true,
 		preserveDrawingBuffer: true, // needed for toDataURL screenshots / thumbnails
-	});
+	}, { fallback: canvas, dismiss: document.getElementById('pose-status') });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.shadowMap.enabled = true;
 	// PCFSoftShadowMap is deprecated in three.js and silently downgrades to hard
@@ -214,14 +215,14 @@ function setupScene(canvas, hudStatus) {
 	// Filmic response + image-based lighting, matching the IRL/avatar-sdk render
 	// stack — PBR materials read flat and plasticky under bare analytic lights.
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.1;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 
 	const pmrem = new PMREMGenerator(renderer);
 	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 	const controls = new OrbitControls(camera, canvas);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 0.6;
 	controls.maxDistance = 12;
 	controls.maxPolarAngle = Math.PI * 0.96;

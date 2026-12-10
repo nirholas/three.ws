@@ -35,7 +35,6 @@ import {
 	ShadowMaterial,
 	SphereGeometry,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -90,6 +89,8 @@ import {
 import { resolveClip, PLATFORM_DEFAULTS } from './avatar-animation-identity.js';
 import { Minimap } from './game/hud/minimap.js';
 import './game/hud/world-hud.css';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 // Walk-Browse: on /marketplace-walk the page boots with ?gallery=marketplace and
 // the engine becomes a strollable 3D marketplace hall. See marketplace-gallery.js.
@@ -470,12 +471,12 @@ function esc(s) {
 // preserveDrawingBuffer is required so the canvas pixels remain readable for
 // the "Record" feature, without it, drawImage(renderer.domElement, …) into
 // the offscreen compositor canvas returns blank pixels after the next paint.
-const renderer = new WebGLRenderer({
+const renderer = createRenderer({
 	canvas,
 	antialias: true,
 	alpha: true,
 	preserveDrawingBuffer: true,
-});
+}, { fallback: canvas, dismiss: loadingOverlay });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = true;
@@ -485,7 +486,7 @@ renderer.shadowMap.type = VSMShadowMap;
 // Filmic response to match the IRL/avatar-sdk render stack, the IBL below
 // already supplies real ambient light; ACES keeps its highlights from clipping.
 renderer.toneMapping = ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = EXPOSURE.stage;
 
 const scene = new Scene();
 

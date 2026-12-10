@@ -1,5 +1,4 @@
 import {
-	WebGLRenderer,
 	SRGBColorSpace,
 	ACESFilmicToneMapping,
 	Scene,
@@ -19,6 +18,8 @@ import { reserveWebGLContext } from './webgl-budget.js';
 import { log } from './shared/log.js';
 import { resolveDevR2Url } from './shared/dev-r2-proxy.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 export function initAvatarDrop(sectionEl) {
 	const canvas  = sectionEl.querySelector('#drop-canvas');
@@ -31,7 +32,7 @@ export function initAvatarDrop(sectionEl) {
 	// crashing the whole page module.
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+		renderer = createRenderer({ canvas, antialias: true, alpha: true });
 	} catch (err) {
 		log.warn('[avatar-drop] WebGL unavailable, leaving section static:', err?.message);
 		canvas.remove();
@@ -40,7 +41,7 @@ export function initAvatarDrop(sectionEl) {
 	renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.1;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	// Count this context against the shared budget so <agent-3d> grids on the
 	// same page leave room for it (see webgl-budget.js / element.js).
 	reserveWebGLContext();

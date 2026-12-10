@@ -43,13 +43,14 @@ import {
 	SpriteMaterial,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createFrameGovernor, FPS_ACTIVE, FPS_IDLE, FPS_SAVER, getPowerSaver, onPowerSaverChange, trackWindowFocus } from '../shared/frame-governor.js';
 import { diffScene } from './scene-model.js';
 import { applyStudioLook } from '../render/index.js';
+import { createRenderer } from '../webgl-support.js';
+import { ORBIT } from '../render/standards.js';
 
 /** Real point lights cost shader time per fragment; emissive glow does not. */
 const MAX_ROOM_LIGHTS = 12;
@@ -159,7 +160,7 @@ function addMissingMarker(node) {
  * @param {() => void} [options.onFirstFrame]
  */
 export function createHomeScene(container, options = {}) {
-	const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }, { fallback: container });
 	renderer.setClearColor(0x000000, 0);
 	container.appendChild(renderer.domElement);
 	renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -181,7 +182,7 @@ export function createHomeScene(container, options = {}) {
 	// Reassigned by the reduced-motion watcher below, which cannot run before
 	// the controls exist.
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.maxPolarAngle = Math.PI * 0.49;
 	controls.minDistance = 4;
 	controls.maxDistance = 140;

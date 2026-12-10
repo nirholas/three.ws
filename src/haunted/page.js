@@ -9,7 +9,7 @@ import {
 	ACESFilmicToneMapping, AnimationMixer, BufferAttribute, BufferGeometry, CanvasTexture, Clock, Color,
 	DirectionalLight, FogExp2, Group, HemisphereLight, LoopOnce, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial,
 	PCFSoftShadowMap, PerspectiveCamera, PlaneGeometry, PointLight, Points, PointsMaterial, Raycaster, RepeatWrapping,
-	Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+	Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -19,6 +19,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { applyStudioLook, createRenderLoop } from '../render/index.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, ORBIT } from '../render/standards.js';
 
 const BASE = '/objects/kenney-graveyard/glb/';
 const $ = (id) => document.getElementById(id);
@@ -170,9 +172,9 @@ async function start() {
 
 async function run() {
 	// ----- renderer, scene, camera -----
-	const renderer = new WebGLRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ canvas, antialias: !coarse, powerPreference: 'high-performance' });
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = PCFSoftShadowMap;
 
@@ -190,7 +192,7 @@ async function run() {
 	const controls = new OrbitControls(camera, canvas);
 	controls.target.set(0, 0.9, 1.5);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 2.2;
 	controls.maxDistance = 22;
 	controls.maxPolarAngle = Math.PI * 0.49;

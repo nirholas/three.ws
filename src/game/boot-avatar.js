@@ -17,7 +17,7 @@
 // WebGL/asset failure) so a missing avatar can never wedge the loader open.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Vector3,
+	Scene, PerspectiveCamera, Vector3,
 	HemisphereLight, DirectionalLight, AmbientLight,
 } from 'three';
 import { AnimationManager } from '../animation-manager.js';
@@ -28,6 +28,8 @@ import {
 import { getRequestedAvatar } from './play-handoff.js';
 import { log } from '../shared/log.js';
 import { applyCinematicDefaults, loadEnvironment } from '../shared/cinematic-render.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, LENS } from '../render/standards.js';
 
 const REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const TURN_SPEED = 0.5; // radians/sec — a slow, premium turntable
@@ -42,12 +44,12 @@ function boot() {
 	const done = () => { resolveReady?.(); resolveReady = null; };
 
 	try {
-		renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+		renderer = createRenderer({ canvas, alpha: true, antialias: true });
 		// Cinematic defaults (ACES tone mapping, sRGB output). This view is on
 		// screen for well under 6s (the loader's own safety net), so the
 		// environment uses the procedural fallback (no HDRI network fetch) to
 		// never compete with the real scene bundle's download.
-		applyCinematicDefaults(renderer, { exposure: 1.1, tier: 'medium' });
+		applyCinematicDefaults(renderer, { exposure: EXPOSURE.stage, tier: 'medium' });
 		sizeToBox();
 
 		scene = new Scene();
@@ -59,7 +61,7 @@ function boot() {
 		rim.position.set(-1.8, 1.4, -2.0);
 		scene.add(key, rim, new AmbientLight(0xffffff, 0.4));
 
-		camera = new PerspectiveCamera(28, 1, 0.05, 100);
+		camera = new PerspectiveCamera(LENS.tele, 1, 0.05, 100);
 	} catch (err) {
 		// No WebGL — reveal the static fallback mark and let the loader proceed.
 		log.warn('[boot-avatar] WebGL unavailable:', err?.message);

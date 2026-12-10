@@ -178,7 +178,7 @@ export async function playForgeReveal({ container, glbUrl, waitFor }) {
 		container.appendChild(overlay);
 		cleanupFns.push(() => overlay.remove());
 
-		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+		const renderer = (await import('./webgl-support.js')).createRenderer({ antialias: true, alpha: true });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		renderer.toneMappingExposure = 1.6;

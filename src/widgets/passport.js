@@ -26,6 +26,7 @@ import {
 import { resolveURI, isDecentralizedURI } from '../ipfs.js';
 import { log } from '../shared/log.js';
 import { shortAddress } from '../shared/address.js';
+import { idleMotionAllowed } from '../render/standards.js';
 
 const CACHE_PREFIX = 'erc8004-passport:';
 const STALE_TTL_MS = 1000 * 60 * 60 * 24; // 24h hard ceiling on stale cache
@@ -443,8 +444,8 @@ function _poweredByHTML(_config) {
 function _applyTurntable(viewer, config) {
 	if (!viewer || !viewer.controls) return;
 	if (config.autoRotate === false) return;
-	viewer.state.autoRotate = true;
-	viewer.controls.autoRotate = true;
+	viewer.state.autoRotate = idleMotionAllowed();
+	viewer.controls.autoRotate = idleMotionAllowed();
 	viewer.controls.autoRotateSpeed = (config.rotationSpeed ?? 0.6) * 4;
 	viewer.invalidate?.();
 }

@@ -33,7 +33,6 @@ import {
 	TorusGeometry,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 	WebGLRenderTarget,
 } from 'three';
 import { applyCinematicDefaults, loadEnvironment, detectQualityTier } from './shared/cinematic-render.js';
@@ -97,6 +96,8 @@ import { initIrlDrops } from './shared/irl-drops.js';
 import { walletChipEl, hasWallet } from './shared/agent-wallet-chip.js';
 import { buildSolanaPayUri } from './shared/solana-pay.js';
 import { renderQRToSVG } from './erc8004/qr.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 const AVATAR_URL_DEFAULT = '/avatars/default.glb';
 const ANIMATIONS_MANIFEST_URL = '/animations/manifest.json';
@@ -208,13 +209,13 @@ function setStatus(msg, { error = false, warn = false, loading = false, sticky =
 }
 
 // ── Renderer / scene ──────────────────────────────────────────────────────
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+const renderer = createRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }, { fallback: canvas });
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.setClearColor(0x000000, 0);
 // Filmic tone mapping + VSM soft shadows + IBL from a real HDRI: the shared
 // bar every viewer on the platform now matches (src/shared/cinematic-render.js).
 const qualityTier = detectQualityTier();
-applyCinematicDefaults(renderer, { exposure: 1.15, tier: qualityTier });
+applyCinematicDefaults(renderer, { exposure: EXPOSURE.world, tier: qualityTier });
 
 const scene = new Scene();
 loadEnvironment(renderer, scene, qualityTier === 'mobile' ? null : 'studio');

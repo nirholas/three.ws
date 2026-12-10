@@ -32,7 +32,6 @@ import {
 	ShadowMaterial,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import nipplejs from 'nipplejs';
@@ -46,6 +45,7 @@ import {
 	OUTBOUND,
 	installEmbedBridge,
 } from './walk-embed-events.js';
+import { createRenderer } from './webgl-support.js';
 
 const AVATAR_URL_DEFAULT = '/avatars/default.glb';
 
@@ -322,7 +322,7 @@ function emit(type, payload = {}) {
 }
 
 // ── Renderer / scene ──────────────────────────────────────────────────────
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+const renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas, dismiss: posterEl });
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 const HAS_SOLID_BG = !!(BG_PARAM && BG_PARAM !== 'transparent');
 // Paint the actual bg color (not opaque black) so ?bg=#101820 renders the

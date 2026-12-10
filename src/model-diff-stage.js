@@ -31,12 +31,13 @@ import {
 	Plane,
 	Scene,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { getDecoders } from './viewer/internal.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS, ORBIT, STAGE } from './render/standards.js';
 
 // Ghost blue for the baseline, warm amber for edits, green for additions, red
 // for what is gone. The same five values the page legend prints, so the picture
@@ -181,13 +182,13 @@ class Side {
  * @param {HTMLElement} container
  */
 export async function createDiffStage(container) {
-	const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ antialias: true, powerPreference: 'high-performance' }, { fallback: container });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.localClippingEnabled = true;
 	container.appendChild(renderer.domElement);
 
 	const scene = new Scene();
-	scene.background = new Color(0x0a0a0a);
+	scene.background = new Color(STAGE.base);
 
 	const pmrem = new PMREMGenerator(renderer);
 	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -197,12 +198,12 @@ export async function createDiffStage(container) {
 	key.position.set(2.5, 4, 3);
 	scene.add(key);
 
-	const camera = new PerspectiveCamera(45, 1, 0.01, 2000);
+	const camera = new PerspectiveCamera(LENS.standard, 1, 0.01, 2000);
 	camera.position.set(0, 1.4, 3.4);
 
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.target.set(0, 0.9, 0);
 
 	const sides = { a: new Side('a'), b: new Side('b') };

@@ -15,7 +15,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	HemisphereLight,
 	DirectionalLight,
 	Color,
@@ -26,6 +25,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getDecoders } from '../viewer/internal.js';
 import { applyStudioLook } from '../render/index.js';
 import { applyThumbnailPose, sampleClipPose, THUMBNAIL_POSE_TIME, THUMBNAIL_POSE_URL } from '../thumbnail-pose.js';
+import { createRenderer } from '../webgl-support.js';
 
 let _poseClipPromise = null;
 
@@ -67,7 +67,7 @@ export async function glbFileToThumbnail(
 	const canvas = document.createElement('canvas');
 	canvas.width = size;
 	canvas.height = size;
-	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+	const renderer = createRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true }, { fallback: canvas });
 	renderer.setPixelRatio(1);
 	renderer.setSize(size, size, false);
 

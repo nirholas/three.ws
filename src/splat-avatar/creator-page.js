@@ -8,7 +8,7 @@
 // through show(), which keeps the progress rail, the side cards and the stage
 // overlays in step, and moves focus to the card that just opened.
 
-import { AxesHelper, Box3, Box3Helper, Color, GridHelper, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { AxesHelper, Box3, Box3Helper, Color, GridHelper, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { PREPARE_STEPS, RIG_STEPS, canonicalMatrix, cropScan, prepareScan, rigScan, setOrientation } from './rig-from-scan.js';
 import { filterPackedSplats } from './scan/spark-scan.js';
@@ -17,6 +17,7 @@ import { watchContextLoss } from './context-loss.js';
 import { MAX_SCAN_BYTES, ScanError, describeScanError } from './scan/scan-errors.js';
 import { LIKENESS_CONSENT_SUBJECTS, LIKENESS_CONSENT_TEXT, LIKENESS_CONSENT_VERSION } from './consent.js';
 import { apiFetch } from '../api.js';
+import { createRenderer } from '../webgl-support.js';
 
 const STEP_LABELS = {
 	read: 'Read the file',
@@ -293,7 +294,7 @@ function previewChanged() {
 function ensurePreview(SPARK) {
 	if (preview.renderer) return;
 	const host = el.canvas;
-	const renderer = new WebGLRenderer({ antialias: false });
+	const renderer = createRenderer({ antialias: false });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	host.replaceChildren(renderer.domElement);
 	const scene = new Scene();

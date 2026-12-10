@@ -27,7 +27,7 @@ function progress(pct, label) {
 async function main() {
 	progress(5, 'Setting up renderer…');
 
-	const { renderer, scene, camera } = createCityScene(canvas);
+	const { renderer, scene, camera } = createCityScene(canvas, { fallback: canvas, dismiss: loadingEl });
 
 	progress(22, 'Building sky…');
 

@@ -8,7 +8,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Mesh,
 	MeshBasicMaterial,
 	DoubleSide,
@@ -23,6 +22,8 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
 import { backdropGrid, clampOffset, deviceQuaternion, walkRadius } from './pano-scene-core.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS, STAGE } from './render/standards.js';
 
 const DRAG_SPEED = 0.0042;
 const KEY_SPEED_MPS = 0.9;
@@ -56,10 +57,10 @@ export class PanoSceneStage {
 		this._quat = new Quaternion();
 
 		this.scene = new Scene();
-		this.scene.background = new Color('#0a0a0a');
-		this.camera = new PerspectiveCamera(75, 1, 0.01, 500);
+		this.scene.background = new Color(STAGE.base);
+		this.camera = new PerspectiveCamera(LENS.immersive, 1, 0.01, 500);
 
-		this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+		this.renderer = createRenderer({ antialias: true, powerPreference: 'high-performance' });
 		this.renderer.outputColorSpace = SRGBColorSpace;
 		this.renderer.toneMapping = NoToneMapping;
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));

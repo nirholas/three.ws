@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { gltfLoader } from '../loaders/gltf.js';
+import { createRenderer } from '../webgl-support.js';
 
 export const VIEW_MODES = Object.freeze(['texture', 'wireframe', 'normal']);
 
@@ -51,7 +52,7 @@ export class LabViewer {
 	constructor(host) {
 		this.host = host;
 		this.mode = 'texture';
-		this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
+		this.renderer = createRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
 		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;

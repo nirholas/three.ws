@@ -10,6 +10,7 @@
 // All three share one camera and one output size, so they register exactly.
 
 import { VIDEO_FORMATS } from '../model-use/lib.js';
+import { STAGE } from '../render/standards.js';
 
 // Sizes and their platform hints come from the "Use it anywhere" studio
 // (src/model-use/lib.js VIDEO_FORMATS). Pixels are the generation sizes the worker
@@ -154,7 +155,7 @@ export async function renderPasses({ source, aspect = '1:1', size, layout = 'tab
 	const productBox = new THREE.Box3().setFromObject(product);
 	if (productBox.isEmpty()) throw new Error('This model has no visible geometry to place.');
 
-	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+	const renderer = (await import('../webgl-support.js')).createRenderer({ antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
 	renderer.setPixelRatio(1);
 	renderer.setSize(width, height, false);
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -196,7 +197,7 @@ export async function renderPasses({ source, aspect = '1:1', size, layout = 'tab
 		camera.far = far + backPad;
 		camera.updateProjectionMatrix();
 
-		renderer.setClearColor(0x000000, 1);
+		renderer.setClearColor(STAGE.black, 1);
 		scene.overrideMaterial = new THREE.MeshDepthMaterial();
 		renderer.render(scene, camera);
 		const depth = await canvasToBlob(renderer.domElement);

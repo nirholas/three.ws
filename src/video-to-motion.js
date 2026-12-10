@@ -18,6 +18,7 @@ import {
 	isRawCameraFile,
 	reframeUrlOf,
 } from './motion-360.js';
+import { LENS, STAGE } from './render/standards.js';
 
 const STOCK_AVATARS = [
 	{ id: 'default', name: 'Standard', url: '/avatars/default.glb' },
@@ -243,14 +244,14 @@ async function bootThree() {
 		import('three/addons/loaders/GLTFLoader.js'),
 	]);
 	const canvas = $('vtm-canvas');
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true });
 
 	const scene = new THREE.Scene();
-	scene.background = new THREE.Color(0x0b0b0b);
+	scene.background = new THREE.Color(STAGE.base);
 	// The studio environment gives avatar metal and PBR materials something to
 	// reflect; the hemisphere fill is trimmed so it supplements instead of washing out.
 	applyStudioLook(renderer, scene, { environmentIntensity: 0.6 });
-	const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 50);
+	const camera = new THREE.PerspectiveCamera(LENS.portrait, 16 / 9, 0.1, 50);
 	camera.position.set(0, 1.2, 3.4);
 	camera.lookAt(0, 1, 0);
 

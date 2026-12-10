@@ -16,6 +16,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { track, ANALYTICS_EVENTS } from './analytics.js';
 import { walletChipHTML, wireWalletChips } from './shared/agent-wallet-chip.js';
 import { shortAddress as shortAddr } from './shared/address.js';
+import { createRenderer } from './webgl-support.js';
+import { ORBIT } from './render/standards.js';
 
 const REDUCED_MOTION =
 	typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -117,7 +119,19 @@ function boot() {
 	// Engagement: the galaxy visualizer surface opened.
 	track(ANALYTICS_EVENTS.SURFACE_OPENED, { surface: 'visualizer:galaxy' });
 	cacheEls();
-	setupThree();
+	try {
+		setupThree();
+	} catch (err) {
+		if (!err?.webglUnavailable) throw err;
+		// No WebGL, no galaxy to fly through. Say so in the designed error state,
+		// which hands the visitor the same agents as a list (retrying cannot help).
+		showError(
+			'The galaxy needs 3D graphics',
+			'This browser or device could not start a 3D (WebGL) view. Every agent in the galaxy is also on the agents page.',
+			false,
+		);
+		return;
+	}
 	bindUI();
 	loadGalaxy(false);
 }
@@ -569,7 +583,7 @@ function deselect() {
 
 // ── Three.js scene ───────────────────────────────────────────────────────────
 function setupThree() {
-	renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+	renderer = createRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
 	renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 	renderer.setClearColor(0x000000, 0);
 	els.gxCanvas.appendChild(renderer.domElement);
@@ -582,7 +596,7 @@ function setupThree() {
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.enablePan = false;
 	controls.minDistance = 60;
 	controls.maxDistance = 760;

@@ -5,6 +5,8 @@
 
 import * as THREE from 'three';
 import { applyStudioLook } from './render/index.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
 
@@ -20,7 +22,7 @@ const ORACLE_X = 3.8;
 // ─── Scene setup ────────────────────────────────────────────────────────────
 
 export function createScene(canvas) {
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+	const renderer = createRenderer({ canvas, antialias: true, alpha: false });
 	// `false` keeps three.js from writing inline px width/height onto the canvas.
 	// With inline sizes the canvas stops obeying its `width:100%` CSS, so it can
 	// never shrink again: the ResizeObserver below watches an element whose size
@@ -29,7 +31,7 @@ export function createScene(canvas) {
 	const viewport = canvas.parentElement || canvas;
 	renderer.setSize(viewport.clientWidth, viewport.clientHeight, false);
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 0.95;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 
 	const scene = new THREE.Scene();
 	// Dark showroom lit by coloured rim lights: a low environment adds gloss to the

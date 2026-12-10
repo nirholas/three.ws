@@ -13,7 +13,7 @@
 // co-location, nonce, signature, cap, and idempotency enforcement.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, AmbientLight, DirectionalLight,
+	Scene, PerspectiveCamera, AmbientLight, DirectionalLight,
 	RingGeometry, Mesh, MeshBasicMaterial, Group,
 } from 'three';
 import { getMeshoptDecoder } from '../viewer/internal.js';
@@ -21,6 +21,8 @@ import { mountPinIdle } from './pin-idle.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from '../shared/cinematic-render.js';
 import { applyAvatarMaterialRealism, looksLikeAvatarMesh } from '../shared/avatar-material-realism.js';
 import { shortAddress } from '../shared/address.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS } from '../render/standards.js';
 
 // The quest agent is a person you meet, so it gets the same skin/eye/hair
 // treatment the /avatar viewer and the /irl pins get (one shared module, never
@@ -330,7 +332,7 @@ export class WorldLineCeremony {
 		if (!canvas || !this.avatarUrl) return;
 		try {
 			const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-			const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+			const renderer = createRenderer({ canvas, alpha: true, antialias: true });
 			const qualityTier = detectQualityTier();
 			applyCinematicDefaults(renderer, { tier: qualityTier });
 			const size = 160;
@@ -339,7 +341,7 @@ export class WorldLineCeremony {
 			loadEnvironment(renderer, scene, qualityTier === 'mobile' ? null : 'studio');
 			scene.add(new AmbientLight(0xffffff, 1.1));
 			const key = new DirectionalLight(0xffffff, 1.2); key.position.set(1, 2, 2); scene.add(key);
-			const cam = new PerspectiveCamera(35, 1, 0.1, 100);
+			const cam = new PerspectiveCamera(LENS.portrait, 1, 0.1, 100);
 			cam.position.set(0, 1.4, 2.6);
 			const root = new Group(); scene.add(root);
 			const loader = new GLTFLoader();
@@ -380,7 +382,7 @@ export class WorldLineCeremony {
 	async enterAR() {
 		if (!(await WorldLineCeremony.arSupported())) return this._begin();
 		try {
-			const renderer = new WebGLRenderer({ alpha: true, antialias: true });
+			const renderer = createRenderer({ alpha: true, antialias: true });
 			renderer.xr.enabled = true;
 			const arQualityTier = detectQualityTier();
 			applyCinematicDefaults(renderer, { tier: arQualityTier });

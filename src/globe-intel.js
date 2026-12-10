@@ -42,7 +42,6 @@ import {
 	SpriteMaterial,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { escapeHtml } from './shared/coin-format.js';
 import { safeUrl } from './safe-url.js';
@@ -68,6 +67,7 @@ import {
 	serializeGlobeState,
 	zoomFromDistance,
 } from './globe-intel-core.js';
+import { createRenderer } from './webgl-support.js';
 
 // ── constants ────────────────────────────────────────────────────────────────
 
@@ -218,7 +218,7 @@ function pointMaterial(isRing) {
 
 function initRenderer() {
 	try {
-		renderer = new WebGLRenderer({ canvas: dom.canvas, antialias: true, alpha: true });
+		renderer = createRenderer({ canvas: dom.canvas, antialias: true, alpha: true });
 	} catch {
 		return false;
 	}

@@ -1,0 +1,276 @@
+{
+	"total": 101,
+	"rules": {
+		"unguarded-renderer": 0,
+		"pixel-ratio": 0,
+		"exposure": 6,
+		"lens": 68,
+		"stage": 27,
+		"damping": 0,
+		"idle-motion": 0
+	},
+	"perFile": {
+		"src/agent-screen-world.js": {
+			"lens": 1
+		},
+		"src/agent-screen.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/agent-trade.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/agora/glb-viewer.js": {
+			"stage": 1
+		},
+		"src/agora/live-view.js": {
+			"lens": 1
+		},
+		"src/animations-live-preview.js": {
+			"lens": 1
+		},
+		"src/ar-studio.js": {
+			"lens": 1
+		},
+		"src/assembly.js": {
+			"lens": 1
+		},
+		"src/assistant-frame.js": {
+			"lens": 1
+		},
+		"src/avatar-artifact.js": {
+			"lens": 1
+		},
+		"src/avatar-picker.js": {
+			"lens": 1
+		},
+		"src/character-creator.js": {
+			"lens": 1
+		},
+		"src/city/city-scene.js": {
+			"exposure": 1,
+			"lens": 1
+		},
+		"src/club-entrance.js": {
+			"stage": 1
+		},
+		"src/club.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/constellation/main.js": {
+			"stage": 1
+		},
+		"src/demo-economy.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/desktop/grid/index.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/desktop/world/campus.js": {
+			"exposure": 1,
+			"lens": 1
+		},
+		"src/diorama/renderer.js": {
+			"lens": 2
+		},
+		"src/dissolve/page.js": {
+			"stage": 1
+		},
+		"src/docs-world/world.js": {
+			"lens": 1
+		},
+		"src/feature-tour/guide-avatar.js": {
+			"lens": 1
+		},
+		"src/footer-bot.js": {
+			"exposure": 1
+		},
+		"src/forge-minecraft.js": {
+			"lens": 1
+		},
+		"src/forge-reveal.js": {
+			"exposure": 1,
+			"lens": 1
+		},
+		"src/galaxy.js": {
+			"lens": 1
+		},
+		"src/game/avatar-thumb.js": {
+			"lens": 1
+		},
+		"src/game/dance-off.js": {
+			"lens": 1
+		},
+		"src/garment-tryon.js": {
+			"lens": 1
+		},
+		"src/globe-intel.js": {
+			"lens": 1
+		},
+		"src/haunted/page.js": {
+			"lens": 1
+		},
+		"src/hero-stage.js": {
+			"lens": 1
+		},
+		"src/holo.js": {
+			"exposure": 1,
+			"lens": 1
+		},
+		"src/home/scene-render.js": {
+			"lens": 1
+		},
+		"src/home-pose.js": {
+			"lens": 1
+		},
+		"src/ibm-galaxy.js": {
+			"stage": 1
+		},
+		"src/ibm-trust-layer.js": {
+			"lens": 1
+		},
+		"src/inspect-page.js": {
+			"lens": 1
+		},
+		"src/instant-agent-stage.js": {
+			"lens": 1
+		},
+		"src/irl/world-line-ar.js": {
+			"lens": 1
+		},
+		"src/irl.js": {
+			"lens": 1
+		},
+		"src/lab-trellis2/viewer.js": {
+			"lens": 1
+		},
+		"src/live-economy.js": {
+			"stage": 1
+		},
+		"src/mind-palace.js": {
+			"lens": 1
+		},
+		"src/motion-stage.js": {
+			"lens": 1
+		},
+		"src/oracle-graph.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/pill.js": {
+			"lens": 1
+		},
+		"src/play/arena-world.js": {
+			"lens": 1
+		},
+		"src/play/war-world.js": {
+			"lens": 1
+		},
+		"src/play-agent-wallet.js": {
+			"lens": 1
+		},
+		"src/portal/render.js": {
+			"lens": 1
+		},
+		"src/pose-studio.js": {
+			"stage": 1
+		},
+		"src/product-shots/passes.js": {
+			"lens": 1
+		},
+		"src/pumpkin/page.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/readme-3d.js": {
+			"lens": 1
+		},
+		"src/scene-compose.js": {
+			"stage": 1
+		},
+		"src/sentiment-heatmap-3d.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/shared/agent-watch-panel.js": {
+			"lens": 1
+		},
+		"src/shared/model-stage.js": {
+			"exposure": 1
+		},
+		"src/splat-avatar/creator-page.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/stage.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/synthetic/page.js": {
+			"lens": 1
+		},
+		"src/theater-stage.js": {
+			"lens": 1
+		},
+		"src/timeline.js": {
+			"stage": 1
+		},
+		"src/trade-room/scene.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/twin/view3d.js": {
+			"stage": 1,
+			"lens": 1
+		},
+		"src/viewer.js": {
+			"lens": 1
+		},
+		"src/voice/digital-human-page.js": {
+			"lens": 1
+		},
+		"src/walk-embed-preview.js": {
+			"lens": 1
+		},
+		"src/walk-embed.js": {
+			"lens": 1
+		},
+		"src/walk.js": {
+			"lens": 1
+		},
+		"src/workbench/viewport.js": {
+			"lens": 1
+		},
+		"src/workspace/thumbnail.js": {
+			"stage": 1
+		},
+		"pages/pump-visualizer.html": {
+			"stage": 1
+		},
+		"pages/three-live.html": {
+			"stage": 1,
+			"lens": 1
+		},
+		"public/artifact.js": {
+			"lens": 1
+		},
+		"public/chat/forge-viewer.html": {
+			"stage": 1
+		},
+		"public/demos/agents/auto-rig.html": {
+			"lens": 1
+		},
+		"public/demos/button-jump.html": {
+			"lens": 1,
+			"stage": 1
+		},
+		"public/demos/button.html": {
+			"lens": 1,
+			"stage": 1
+		}
+	}
+}

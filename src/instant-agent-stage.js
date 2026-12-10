@@ -14,6 +14,7 @@
  */
 
 import { log } from './shared/log.js';
+import { EXPOSURE } from './render/standards.js';
 
 const BODY_HEIGHT = 1.7;
 const MANIFEST_URL = '/animations/manifest.json';
@@ -59,6 +60,7 @@ export async function createStage(host) {
 
 	let renderer;
 	try {
+		// 3d-ok: this stage acquires the context itself above and owns the failure path below
 		renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
 	} catch (err) {
 		// The page already holds the browser's maximum number of live contexts, or
@@ -67,7 +69,7 @@ export async function createStage(host) {
 		return null;
 	}
 	reserveWebGLContext();
-	applyCinematicDefaults(renderer, { exposure: 1.0 });
+	applyCinematicDefaults(renderer, { exposure: EXPOSURE.neutral });
 	host.appendChild(canvas);
 
 	const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;

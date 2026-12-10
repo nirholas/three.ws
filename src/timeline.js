@@ -38,7 +38,6 @@ import {
 	Timer,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -47,6 +46,8 @@ import { getMeshoptDecoder } from './viewer/internal.js';
 import { AnimationManager } from './animation-manager.js';
 import { log } from './shared/log.js';
 import { applyStudioLook, createRenderLoop } from './render/index.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const DATA_URL = '/data/timeline.json';
 const AVATAR_URL = '/avatars/default.glb';
@@ -353,9 +354,9 @@ function mountTimeline(container, data) {
 	canvas.tabIndex = 0;
 	container.appendChild(canvas);
 
-	const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }, { fallback: canvas });
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 
 	const scene = new Scene();
 	// The tour-guide avatar is a PBR glTF; the studio environment gives it fill and
@@ -367,7 +368,7 @@ function mountTimeline(container, data) {
 	scene.add(makeStarfield());
 
 	const pathLength = (events.length - 1) * SPACING;
-	const camera = new PerspectiveCamera(55, 1, 0.1, 400);
+	const camera = new PerspectiveCamera(LENS.wide, 1, 0.1, 400);
 	camera.position.set(0, 5.5, Math.min(24, pathLength * 0.35 + 8));
 
 	scene.add(new AmbientLight(0x8899cc, 0.3));
@@ -389,7 +390,7 @@ function mountTimeline(container, data) {
 
 	const controls = new OrbitControls(camera, canvas);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 4;
 	controls.maxDistance = 60;
 	controls.maxPolarAngle = Math.PI * 0.49;

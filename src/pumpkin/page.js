@@ -24,7 +24,6 @@ import {
 	CatmullRomCurve3,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 	DoubleSide,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -46,6 +45,7 @@ import {
 	surfaceNormal,
 	triangleCount,
 } from './geometry.js';
+import { createRenderer } from '../webgl-support.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'twx_pumpkin_v1';
@@ -141,7 +141,7 @@ function buildStem() {
 }
 
 function initScene() {
-	renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+	renderer = createRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = PCFShadowMap;
 

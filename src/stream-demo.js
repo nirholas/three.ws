@@ -17,7 +17,6 @@ import {
 	PerspectiveCamera,
 	Scene,
 	Vector3,
-	WebGLRenderer,
 	AnimationMixer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -28,6 +27,8 @@ import { applyStudioLook, createRenderLoop } from './render/index.js';
 import { describeVerdict } from './stream-verdict.js';
 import { A3SPlayer } from '../packages/avatar-stream/src/three.js';
 import { A3SStream } from '../packages/avatar-stream/src/reader.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS } from './render/standards.js';
 
 /**
  * Install the meshopt decoder on a loader.
@@ -96,11 +97,11 @@ async function meter(byteLength, bytesPerSecond, onProgress, signal) {
 class Stage {
 	constructor(canvas) {
 		this.canvas = canvas;
-		this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+		this.renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas });
 		this.scene = new Scene();
 		this.scene.background = null;
 		applyStudioLook(this.renderer, this.scene, { environmentIntensity: 0.7 });
-		this.camera = new PerspectiveCamera(35, 1, 0.05, 100);
+		this.camera = new PerspectiveCamera(LENS.portrait, 1, 0.05, 100);
 		this.camera.position.set(0, 1.35, 3.1);
 		this.scene.add(new AmbientLight(0xffffff, 0.3));
 		const key = new DirectionalLight(0xffffff, 2.2);

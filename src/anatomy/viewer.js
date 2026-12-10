@@ -20,6 +20,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { buildShape } from './shapes.js';
 import { buildEffect, buildFlow } from './effects.js';
 import { ISO_DIR as ISO_DIR_XYZ, partColor } from './plot.js';
+import { createRenderer } from '../webgl-support.js';
+import { ORBIT } from '../render/standards.js';
 
 const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -72,7 +74,7 @@ export class AnatomyViewer {
 		this.themePref = opts.theme || 'auto';
 		this.themeName = resolveTheme(this.themePref);
 
-		this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+		this.renderer = createRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
 		// Adaptive resolution: the ceiling is the screen's own ratio, and a GPU
 		// that cannot hold the frame rate gets fewer pixels instead of a stutter.
 		this.maxPixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -107,7 +109,7 @@ export class AnatomyViewer {
 		this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
 		this.controls = new OrbitControls(this.camera, this.canvas);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.09;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.zoomToCursor = true;
 		this.controls.minZoom = 0.25;
 		this.controls.maxZoom = 12;

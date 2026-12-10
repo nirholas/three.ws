@@ -245,7 +245,7 @@ async function bootThree() {
 		import('three/addons/loaders/GLTFLoader.js'),
 	]);
 	const canvas = $('ms-canvas');
-	const renderer = new THREE.WebGLRenderer({
+	const renderer = (await import('./webgl-support.js')).createRenderer({
 		canvas,
 		antialias: true,
 		preserveDrawingBuffer: true,

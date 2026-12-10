@@ -14,6 +14,8 @@
 // Both return a data URL the API forwards untouched. MIME parameters (codecs=...)
 // are dropped from the data URL: the worker accepts the bare container type.
 
+import { STAGE } from './render/standards.js';
+
 const GEOMETRY = { 480: { width: 832, height: 480 }, 720: { width: 1280, height: 720 } };
 const RECORD_SECONDS = 4;
 const RECORD_FPS = 30;
@@ -177,7 +179,7 @@ export async function recordControl({ viewer, avatarUrl, mode, resolution, onPro
 	const canvas = document.createElement('canvas');
 	canvas.width = width;
 	canvas.height = height;
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 	renderer.setPixelRatio(1);
 	renderer.setSize(width, height, false);
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -203,7 +205,7 @@ export async function recordControl({ viewer, avatarUrl, mode, resolution, onPro
 	const camera = new THREE.PerspectiveCamera(cam.fov, width / height, 0.01, 1000);
 
 	if (mode === 'depth') {
-		scene.background = new THREE.Color(0x000000);
+		scene.background = new THREE.Color(STAGE.black);
 		scene.overrideMaterial = new THREE.MeshDepthMaterial();
 	} else {
 		scene.background = new THREE.Color(EDGE_BACKGROUND);

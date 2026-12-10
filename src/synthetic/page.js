@@ -18,6 +18,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { LIMITS, PRICING, SCENES, quoteRecipe, validateRecipe } from './recipe.js';
 import { recipeToYaml } from './recipe-yaml.js';
 import { clipBox, idColor, kelvinToRgb, sampleScene } from './preview-math.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, STAGE } from '../render/standards.js';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -235,7 +237,8 @@ const normalsMaterial = () =>
 function initThree() {
 	let renderer;
 	try {
-		renderer = new THREE.WebGLRenderer({ canvas: el.gl, antialias: false, powerPreference: 'high-performance' });
+		// 3d-ok: sizeCanvases() sizes the buffer in device pixels itself, capped at 2x, so the ratio stays 1
+		renderer = createRenderer({ canvas: el.gl, antialias: false, powerPreference: 'high-performance' });
 	} catch {
 		return null;
 	}
@@ -397,7 +400,7 @@ function renderPass(t, pass, d) {
 	const cache = setPassMaterials(t, pass, d);
 	const rgb = pass === 'rgb';
 	t.renderer.toneMapping = rgb ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-	t.renderer.toneMappingExposure = 1;
+	t.renderer.toneMappingExposure = EXPOSURE.neutral;
 	t.scene.background = new THREE.Color(rgb ? t.look.bg : '#000000');
 	t.scene.fog = rgb ? new THREE.Fog(t.look.bg, d * 2, d * 7) : null;
 	t.ground.receiveShadow = rgb;
@@ -434,7 +437,7 @@ function readIds(t, cw, ch, only) {
 	t.ground.material = groundMat;
 	const prevBg = t.scene.background;
 	const prevTone = t.renderer.toneMapping;
-	t.scene.background = new THREE.Color('#000000');
+	t.scene.background = new THREE.Color(STAGE.black);
 	t.renderer.toneMapping = THREE.NoToneMapping;
 	t.renderer.setRenderTarget(t.target);
 	t.renderer.render(t.scene, t.camera);

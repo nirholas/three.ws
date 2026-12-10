@@ -19,6 +19,8 @@ import { attachGarment, applySkinOcclusion, supportsWardrobe } from './avatar-ga
 import { parseClipJSON, retargetClipToObject } from './animation-retarget.js';
 import { clampOccludes } from './garment-taxonomy.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 export const TRYON_BODY_URL = '/avatars/parametric-base.glb';
 export const TRYON_WALK_URL = '/animations/clips/walk.json';
@@ -37,11 +39,11 @@ const VIEW_AZIMUTH = { front: 0, right: Math.PI / 2, back: Math.PI, left: -Math.
  *   Rejects with an Error whose message says why the garment cannot be worn.
  */
 export async function mountTryOn(container, { glbUrl, slot, occludes }) {
-	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+	const renderer = createRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }, { fallback: container });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 
 	const scene = new THREE.Scene();
 	const pmrem = new THREE.PMREMGenerator(renderer);

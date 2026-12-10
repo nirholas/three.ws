@@ -12,7 +12,7 @@
 // the same idle/walk/celebrate set instead of T-posing.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Group, Vector3,
+	Scene, PerspectiveCamera, Group, Vector3,
 	AmbientLight, DirectionalLight, HemisphereLight,
 	Color, Fog, MathUtils,
 	PlaneGeometry, CircleGeometry, RingGeometry, BoxGeometry, CylinderGeometry, SphereGeometry,
@@ -24,6 +24,8 @@ import { applyStudioLook } from '../render/index.js';
 import { AnimationManager } from '../animation-manager.js';
 import { gltfLoader } from '../loaders/gltf.js';
 import { ArenaAvatar } from './arena-world.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 const MANIFEST_URL = '/animations/manifest.json';
 
@@ -82,9 +84,9 @@ export class WarWorld {
 	}
 
 	_initRenderer() {
-		this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+		this.renderer = createRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }, { fallback: this.canvas });
 		this.renderer.toneMapping = ACESFilmicToneMapping;
-		this.renderer.toneMappingExposure = 1.05;
+		this.renderer.toneMappingExposure = EXPOSURE.stage;
 		this._onResize = () => this._resize();
 		addEventListener('resize', this._onResize);
 		this._resize();

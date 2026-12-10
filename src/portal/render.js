@@ -19,6 +19,8 @@ import { getMeshoptDecoder } from '../viewer/internal.js';
 import { AnimationManager } from '../animation-manager.js';
 import { collidersFor } from './layout.js';
 import { log } from '../shared/log.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 const AVATAR_URL = '/avatars/default.glb';
 const MANIFEST_URL = '/animations/manifest.json';
@@ -76,9 +78,9 @@ function makeLabel(text, { color = '#ffffff', background = 'rgba(6,8,14,0.72)', 
  * @param {{ canvas: HTMLCanvasElement, world: object, onDoor?: (door:object|null)=>void, onReady?: ()=>void }} opts
  */
 export function createPortalWorld({ canvas, world, onDoor, onReady }) {
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }, { fallback: canvas });
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFShadowMap;
 

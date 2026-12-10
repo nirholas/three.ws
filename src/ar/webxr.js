@@ -18,6 +18,7 @@ import {
 } from '../../packages/ar-studio/src/studio/anchor-lifecycle.js';
 import { DepthOcclusion } from '../../packages/ar-studio/src/studio/depth-occlusion.js';
 import { createPinchState, pinchEnd, pinchMove, pinchStart, touchDist } from '../../packages/ar-studio/src/studio/pinch.js';
+import { STAGE } from '../render/standards.js';
 
 /** prefers-reduced-motion: calm, static reticle/confirm states when set. */
 function _prefersReducedMotion() {
@@ -718,7 +719,7 @@ export class WebXRSession {
 
 		// Restore background
 		viewer.scene.background = this._savedBg;
-		renderer.setClearColor(0x000000, 1);
+		renderer.setClearColor(STAGE.black, 1);
 
 		// Restore agent content to its pre-AR transform (a pinch-resized scale is
 		// persisted on the pin, not carried back into the non-AR view).

@@ -17,7 +17,7 @@
 // the captions, tips, and leaderboard still work (audio + text, no 3D).
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Color, Fog,
+	Scene, PerspectiveCamera, Color, Fog,
 	AmbientLight, DirectionalLight, SpotLight, PointLight,
 	Mesh, CylinderGeometry, CircleGeometry, PlaneGeometry,
 	MeshStandardMaterial, MeshBasicMaterial, Group,
@@ -31,6 +31,8 @@ import { tipAgent, TipError } from './shared/agent-tip.js';
 import { THREE_MINT, THREE_DECIMALS, TIP_PRESETS } from './shared/stage-tip.js';
 import { StageVoice, MouthTarget, findHead, modelHeight } from './shared/stage-voice.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 const REACTIONS = [
 	{ id: 'clap', emoji: '👏' },
@@ -511,11 +513,11 @@ class StageScene {
 		this.listener = new AudioListener();
 		this.camera.add(this.listener);
 
-		this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+		this.renderer = createRenderer({ canvas, antialias: true, alpha: false });
 		this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 		this.renderer.outputColorSpace = SRGBColorSpace;
 		this.renderer.toneMapping = ACESFilmicToneMapping;
-		this.renderer.toneMappingExposure = 1.1;
+		this.renderer.toneMappingExposure = EXPOSURE.stage;
 
 		// Real HDRI image-based lighting so the host/audience avatars' PBR
 		// materials pick up believable reflections. Falls back to a procedural

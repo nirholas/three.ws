@@ -29,7 +29,6 @@ import {
 	SphereGeometry,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
@@ -38,6 +37,8 @@ import { JOINT_LABELS, JOINT_AXIS_LABELS } from './pose-mannequin.js';
 import { getPresetById } from './pose-presets.js';
 import { encodePose } from './pose-share.js';
 import { log } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
+import { ORBIT, STAGE } from './render/standards.js';
 
 // Curated spread of presets for the lite demo — one or two from each group so
 // the chip row reads like a tour without overwhelming the homepage.
@@ -109,7 +110,7 @@ export function initHomePose(root) {
 	// software rendering disabled) — surface a hint instead of crashing.
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({
+		renderer = createRenderer({
 			canvas,
 			antialias: true,
 			alpha: true,
@@ -134,7 +135,7 @@ export function initHomePose(root) {
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.target.set(0, 0.95, 0);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.enablePan = false;
 	controls.minDistance = 2.0;
 	controls.maxDistance = 5.5;
@@ -503,7 +504,7 @@ export function initHomePose(root) {
 		const hadBg = scene.background;
 		const markerWasVisible = marker.visible;
 		marker.visible = false;
-		scene.background = new Color(0x0a0a0b);
+		scene.background = new Color(STAGE.base);
 		renderer.setSize(W, H, false);
 		camera.aspect = W / H;
 		camera.updateProjectionMatrix();

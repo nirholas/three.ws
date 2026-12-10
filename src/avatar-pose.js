@@ -13,7 +13,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Box3,
 	Vector3,
 	Timer,
@@ -36,6 +35,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AnimationManager } from './animation-manager.js';
 import { dracoLoader } from './game/avatar-rig.js';
 import { log } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const MANIFEST_URL = '/animations/manifest.json';
 
@@ -116,11 +117,11 @@ export class PoseStage {
 		if (this._mounted) return { supported: this.anim.supportsCanonicalClips() };
 		this._mounted = true;
 
-		const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+		const renderer = createRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }, { fallback: this.host });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.outputColorSpace = SRGBColorSpace;
 		renderer.toneMapping = ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.0;
+		renderer.toneMappingExposure = EXPOSURE.neutral;
 		// Shadows are the difference between a figure that is lit and a figure
 		// that is THERE: the shadow under a chin, an arm falling across a chest,
 		// and a contact shadow at the feet are what stop a rig reading as a
@@ -180,7 +181,7 @@ export class PoseStage {
 
 		const w = this.host.clientWidth || 1;
 		const h = this.host.clientHeight || 1;
-		this.camera = new PerspectiveCamera(35, w / h, 0.01, 100);
+		this.camera = new PerspectiveCamera(LENS.portrait, w / h, 0.01, 100);
 
 		// The wheel gate must attach to the HOST (capture phase) so it runs
 		// before OrbitControls' own wheel listener on the canvas: a plain scroll
@@ -200,7 +201,7 @@ export class PoseStage {
 
 		this.controls = new OrbitControls(this.camera, renderer.domElement);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.08;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		// Pan moves the avatar around the frame: right-drag or two-finger drag.
 		this.controls.enablePan = true;
 		this.controls.screenSpacePanning = true;

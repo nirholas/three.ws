@@ -147,6 +147,12 @@ vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
 vi.mock('three/addons/environments/RoomEnvironment.js', () => ({ RoomEnvironment: class {} }));
 vi.mock('../src/viewer/internal.js', () => ({ getMeshoptDecoder: async () => ({}) }));
 vi.mock('../src/shared/dev-r2-proxy.js', () => ({ resolveDevR2Url: (url) => url }));
+// The reveal builds its renderer through the guarded factory. jsdom has no
+// WebGL, so the factory hands back the fake renderer above without probing.
+vi.mock('../src/webgl-support.js', async () => {
+	const { WebGLRenderer } = await import('three');
+	return { createRenderer: (options) => new WebGLRenderer(options) };
+});
 
 beforeEach(() => {
 	trackTimers();

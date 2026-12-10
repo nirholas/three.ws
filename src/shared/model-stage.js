@@ -127,7 +127,7 @@ export async function createModelStage(modelUrl, { width, height, backdrop, fov 
 	const { THREE, GLTFLoader, DRACOLoader, MeshoptDecoder, cinematic } = await loadThree();
 
 	const canvas = document.createElement('canvas');
-	const renderer = new THREE.WebGLRenderer({
+	const renderer = (await import('../webgl-support.js')).createRenderer({
 		canvas,
 		antialias: true,
 		alpha: true,

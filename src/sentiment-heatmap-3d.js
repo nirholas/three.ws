@@ -18,7 +18,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Color,
 	Group,
 	Mesh,
@@ -38,6 +37,7 @@ import {
 } from 'three';
 import { momentumColor, glowIntensity } from './sentiment-heatmap-data.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
 
 const SPACING = 1.55; // grid cell spacing
 const BASE_H = 0.18; // minimum pillar height (so a flat token still has presence)
@@ -104,12 +104,12 @@ export class SentimentHeatmap3D {
 		this.hoverId = null;
 		this.anchorPos = new Vector3(0, 0, 0);
 
-		const renderer = new WebGLRenderer({
+		const renderer = createRenderer({
 			canvas,
 			antialias: true,
 			alpha: true,
 			preserveDrawingBuffer: true, // required for toDataURL frame capture
-		});
+		}, { fallback: canvas });
 		// Shared cinematic bar: ACES tone mapping + sRGB output + tiered pixel
 		// ratio cap. Pillars use MeshStandardMaterial (roughness/metalness),
 		// so a real HDRI below gives them genuine specular reflections, not

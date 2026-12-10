@@ -35,7 +35,7 @@ function init() {
 	const el = collectElements();
 	if (!el.stage) return;
 
-	const renderer = createDioramaRenderer(el.stage, {});
+	const renderer = createDioramaRenderer(el.stage, { loadingEl: el.stageLoader });
 
 	/** Live controller state for the world currently on the stage. */
 	const state = {

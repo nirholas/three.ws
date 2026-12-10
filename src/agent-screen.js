@@ -21,7 +21,6 @@
 
 import {
 	PerspectiveCamera,
-	WebGLRenderer,
 	Scene,
 	AmbientLight,
 	DirectionalLight,
@@ -76,6 +75,7 @@ import { LipSyncAnalyser } from './lip-sync-analyser.js';
 import { createVisemeDriver } from './runtime/lipsync.js';
 import { classifyTaskInput, ensureSessionId } from './shared/ask-routing.js';
 import { createTeamTaskPanel } from './agent-screen-team.js';
+import { createRenderer } from './webgl-support.js';
 
 // One meshopt-aware loader, built once. Optimized agent avatars ship with
 // EXT_meshopt_compression, so the decoder must be wired before the loader can
@@ -1054,7 +1054,7 @@ async function boot(id) {
 	const qaSessionId = ensureSessionId();
 
 	// ── avatar webcam ──────────────────────────────────────────────────────
-	const webcamRenderer = new WebGLRenderer({ antialias: true, alpha: true });
+	const webcamRenderer = createRenderer({ antialias: true, alpha: true });
 	webcamRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	webcamRenderer.setClearColor(0x0a0d1a, 1);
 	// ACES + sRGB + soft shadows, shared bar (src/shared/cinematic-render.js).

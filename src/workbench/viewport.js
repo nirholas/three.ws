@@ -7,6 +7,7 @@
 
 import { getDecoders } from '../viewer/internal.js';
 import { collectMeshes, countScene } from './mesh-tools.js';
+import { EXPOSURE, ORBIT } from '../render/standards.js';
 
 const HISTORY_LIMIT = 6;
 
@@ -47,11 +48,11 @@ export async function mountViewport(container, { onStats, onHistory } = {}) {
 		import('three/addons/environments/RoomEnvironment.js'),
 	]);
 
-	const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+	const renderer = (await import('../webgl-support.js')).createRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.0;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 	container.appendChild(renderer.domElement);
 	renderer.domElement.setAttribute('aria-label', '3D viewport. Drag to orbit, scroll to zoom, right-drag to pan.');
 	renderer.domElement.setAttribute('role', 'img');
@@ -71,7 +72,7 @@ export async function mountViewport(container, { onStats, onHistory } = {}) {
 	camera.position.set(2.6, 1.7, 3.4);
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.autoRotateSpeed = 1.6;
 
 	const grid = new THREE.Mesh(

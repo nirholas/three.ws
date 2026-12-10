@@ -36,7 +36,6 @@ import {
 	ShadowMaterial,
 	Timer,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -53,6 +52,7 @@ import {
 	BYOK_DEFAULT_MODELS,
 	BYOK_ENDPOINTS,
 } from './assistant-widget-core.js';
+import { createRenderer } from './webgl-support.js';
 
 const AVATAR_URL_DEFAULT = '/avatars/default.glb';
 const ANIMATIONS_MANIFEST_URL = '/animations/manifest.json';
@@ -284,7 +284,7 @@ async function resolveAvatarUrl() {
 }
 
 // ── Renderer / scene ──────────────────────────────────────────────────────
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+const renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas, dismiss: posterEl });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 if (BG.kind === 'solid') renderer.setClearColor(new Color(BG.css), 1);
 else renderer.setClearColor(0x000000, 0); // transparent + gradient: body paints, canvas stays clear

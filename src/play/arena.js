@@ -126,7 +126,7 @@ function ingest(data) {
 (async function boot() {
 	const canvas = $('scene');
 	labelLayer = $('labels');
-	world = new ArenaWorld(canvas, { onAgentClick: focusAgent });
+	world = new ArenaWorld(canvas, { onAgentClick: focusAgent, loadingEl: $('loading') });
 	window.__arenaWorld = world; // debug/support hook
 
 	// Coin World Tour hook. The on-demand Playwright caster (workers/agent-screen-pool)

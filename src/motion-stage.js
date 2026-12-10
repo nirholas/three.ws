@@ -21,7 +21,6 @@ import {
 	PerspectiveCamera,
 	Scene,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -36,6 +35,7 @@ import {
 	retargetClipToObject,
 } from './animation-retarget.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
+import { createRenderer } from './webgl-support.js';
 
 /** Fraction of the avatar's height the camera looks at (chest, not feet). */
 const TARGET_HEIGHT_FRACTION = 0.52;
@@ -61,7 +61,7 @@ const MIN_COVERAGE = 0.3;
  * @returns {Promise<MotionStage>}
  */
 export async function createMotionStage(host, hooks = {}) {
-	const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }, { fallback: host });
 	renderer.setClearColor(new Color(0x000000), 0);
 	renderer.domElement.setAttribute('role', 'img');
 	renderer.domElement.setAttribute('aria-label', '3D avatar performing the motion');

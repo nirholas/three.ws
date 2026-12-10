@@ -38,6 +38,8 @@ import { buildPlan3D, collide } from './floorplan/build3d.js';
 import { furnishHouse } from './homes/furnish.js';
 import { putSceneHandoff } from './shared/scene-handoff.js';
 import { exportUsd, hingedText } from './forge-openusd.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1614,12 +1616,12 @@ function ensure3D() {
 	if (three.tried) return three.ok;
 	three.tried = true;
 	try {
-		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+		const renderer = createRenderer({ antialias: true, alpha: true });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.shadowMap.enabled = true;
 		renderer.shadowMap.type = THREE.PCFShadowMap;
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.05;
+		renderer.toneMappingExposure = EXPOSURE.stage;
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		el.view3d.append(renderer.domElement);
 		renderer.domElement.setAttribute('aria-label', '3D model of the floor plan');
@@ -1642,11 +1644,11 @@ function ensure3D() {
 		sun.shadow.normalBias = 0.02;
 		scene.add(sun, sun.target);
 
-		const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
+		const camera = new THREE.PerspectiveCamera(LENS.standard, 1, 0.05, 500);
 		camera.rotation.order = 'YXZ';
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
-		controls.dampingFactor = 0.09;
+		controls.dampingFactor = ORBIT.dampingFactor;
 		controls.maxPolarAngle = Math.PI / 2 - 0.04;
 		controls.addEventListener('change', () => (three.dirty = true));
 

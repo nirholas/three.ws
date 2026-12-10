@@ -26,7 +26,7 @@
 import {
 	AnimationMixer, Box3, CanvasTexture, Color, DirectionalLight, Fog, GridHelper, Group,
 	HemisphereLight, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry,
-	Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer,
+	Raycaster, RingGeometry, Scene, Vector2, Vector3,
 } from 'three';
 import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './shared/cinematic-render.js';
@@ -64,6 +64,7 @@ import { mountPinIdle } from './irl/pin-idle.js';
 import { clampPitch, isFiniteReading, resolveLockYaw, screenPitchDeg } from './irl/sensor-fusion.js';
 import { captureComposite, shareOrDownload } from './irl/share-frame.js';
 import { createLogger } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
 
 const log = createLogger('ar-studio');
 
@@ -130,9 +131,9 @@ if (!canvas || !hud) {
 }
 
 // ── Renderer / scene ─────────────────────────────────────────────────────────
-const renderer = new WebGLRenderer({
+const renderer = createRenderer({
 	canvas, alpha: true, antialias: true, preserveDrawingBuffer: true,
-});
+}, { fallback: canvas });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setClearColor(0x000000, 0);
 // Filmic tone mapping + correct sRGB output + soft shadows: the shared bar

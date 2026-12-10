@@ -655,7 +655,9 @@
 
 			// ── Three.js viewer ──────────────────────────────────────
 			let renderer, scene, camera, controls, mixer, clock, current;
-			let autoRotate = true;
+			// The turntable is idle motion: it starts off for a visitor who asked the
+			// system for less motion. The Rotate button still turns it on.
+			let autoRotate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			let frameInfo = null;
 			let loadedGlbUrl = null;
 
@@ -670,7 +672,7 @@
 				renderer.setSize(innerWidth, innerHeight, false);
 				renderer.outputColorSpace = THREE.SRGBColorSpace;
 				renderer.toneMapping = THREE.ACESFilmicToneMapping;
-				renderer.toneMappingExposure = 1.05;
+				renderer.toneMappingExposure = 1.1;
 				renderer.shadowMap.enabled = true;
 				renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -685,8 +687,8 @@
 
 				controls = new OrbitControls(camera, renderer.domElement);
 				controls.enableDamping = true;
-				controls.dampingFactor = 0.07;
-				controls.autoRotate = true;
+				controls.dampingFactor = 0.08;
+				controls.autoRotate = autoRotate;
 				controls.autoRotateSpeed = 1.4;
 				controls.addEventListener('start', () => {
 					autoRotate = false;

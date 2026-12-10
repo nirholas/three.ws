@@ -20,6 +20,7 @@
 
 import { log } from './shared/log.js';
 import { applyStudioLook } from './render/index.js';
+import { EXPOSURE } from './render/standards.js';
 
 const MODEL_URL = '/avatars/pumpfun-pill-cupsey.glb';
 const POSTER_URL = '/avatars/thumbs/pumpfun-pill-cupsey.png';
@@ -132,9 +133,9 @@ async function boot() {
 		return;
 	}
 
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 
 	const scene = new THREE.Scene();
 	// The studio room gives the glossy mascot something to reflect; the hemisphere

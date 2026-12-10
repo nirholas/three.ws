@@ -17,6 +17,8 @@ import { buildPlan3D, collide } from './floorplan/build3d.js';
 import { applyMaterialEffect, buildShell, setViewMode } from './homes/house.js';
 import { furnishHouse } from './homes/furnish.js';
 import { activeEffects, applyChoice, availability, decodeSelection, defaultSelection, encodeSelection, offeredOnPlan, priceSelection, validateOptions } from './homes/rules.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const EYE_M = 1.6;
 const WALKER_R = 0.22;
@@ -260,12 +262,12 @@ function syncUrl() {
 
 function initThree() {
 	try {
-		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+		const renderer = createRenderer({ antialias: true, alpha: true });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.shadowMap.enabled = true;
 		renderer.shadowMap.type = THREE.PCFShadowMap;
 		renderer.toneMapping = THREE.ACESFilmicToneMapping;
-		renderer.toneMappingExposure = 1.05;
+		renderer.toneMappingExposure = EXPOSURE.stage;
 		renderer.outputColorSpace = THREE.SRGBColorSpace;
 		el.view.append(renderer.domElement);
 		renderer.domElement.setAttribute('aria-label', `3D model of ${state.home.name}. Drag to orbit, scroll to zoom.`);
@@ -283,11 +285,11 @@ function initThree() {
 		sun.shadow.bias = -0.0004;
 		sun.shadow.normalBias = 0.02;
 		scene.add(sun, sun.target, three.world);
-		const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
+		const camera = new THREE.PerspectiveCamera(LENS.standard, 1, 0.05, 500);
 		camera.rotation.order = 'YXZ';
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.enableDamping = true;
-		controls.dampingFactor = 0.09;
+		controls.dampingFactor = ORBIT.dampingFactor;
 		controls.maxPolarAngle = Math.PI / 2 - 0.04;
 		controls.addEventListener('change', () => (three.dirty = true));
 		Object.assign(three, { ok: true, renderer, scene, camera, controls, sun });

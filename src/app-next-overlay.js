@@ -5,6 +5,7 @@ import { log } from './shared/log.js';
 import { xIntentUrl } from './shared/share-targets.js';
 import { buildEmbedCredit } from '../api/_lib/embed.js';
 import { isDefaultStageAvatar } from './default-stage-avatar.js';
+import { idleMotionAllowed } from './render/standards.js';
 
 const STORAGE_HINT_KEY = 'nxt:first-hint-dismissed';
 const CHIP_ROTATE_MS = 9000;
@@ -309,8 +310,8 @@ function startCameraDrift(viewer) {
 	let resumeTimer = null;
 
 	const enableDrift = () => {
-		viewer.state.autoRotate = true;
-		viewer.controls.autoRotate = true;
+		viewer.state.autoRotate = idleMotionAllowed();
+		viewer.controls.autoRotate = idleMotionAllowed();
 		viewer.controls.autoRotateSpeed = 0.35;
 		viewer.invalidate?.();
 	};

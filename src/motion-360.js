@@ -19,6 +19,8 @@
 // The first half of this file is pure logic (covered by tests/motion-360.test.js);
 // the second half builds the DOM and loads three.js lazily.
 
+import { LENS } from './render/standards.js';
+
 export const MAX_MOTION_UPLOAD_BYTES = 256 * 1024 * 1024;
 export const EQUIRECT_RATIO_TOLERANCE = 0.03;
 const RAW_EXTENSIONS = ['.insv', '.insp', '.lrv'];
@@ -298,10 +300,10 @@ async function createSpherePicker(view, file, { onPick, onReady, onUnplayable })
 	const objectUrl = URL.createObjectURL(file);
 	video.src = objectUrl;
 
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: false, alpha: false });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	const scene = new THREE.Scene();
-	const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 50);
+	const camera = new THREE.PerspectiveCamera(LENS.immersive, 16 / 9, 0.1, 50);
 	camera.rotation.order = 'YXZ';
 
 	// Sphere whose vertex at texture (u, v) sits exactly in the direction the

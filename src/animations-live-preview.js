@@ -13,6 +13,7 @@
 // card replays instantly.
 
 import { DEFAULT_STAGE_RIG_URL } from './default-stage-avatar.js';
+import { EXPOSURE } from './render/standards.js';
 
 const MODEL_URL = DEFAULT_STAGE_RIG_URL;
 
@@ -74,7 +75,7 @@ export class AnimationLivePreview {
 			this._three = THREE;
 			this._retargetMod = retarget;
 
-			const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+			const renderer = (await import('./webgl-support.js')).createRenderer({ antialias: true, alpha: true });
 			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 			renderer.shadowMap.enabled = true;
 			// PCFSoftShadowMap is deprecated and silently downgrades to hard
@@ -82,7 +83,7 @@ export class AnimationLivePreview {
 			// VSMShadowMap is the still-supported soft-shadow type.
 			renderer.shadowMap.type = THREE.VSMShadowMap;
 			renderer.toneMapping = THREE.ACESFilmicToneMapping;
-			renderer.toneMappingExposure = 1.05;
+			renderer.toneMappingExposure = EXPOSURE.stage;
 			renderer.domElement.className = 'alp-canvas';
 			renderer.domElement.setAttribute('aria-hidden', 'true');
 			this._renderer = renderer;

@@ -11,7 +11,7 @@
 // the side panel in lockstep. No mocks: the $0.01 leaves the wallet for real.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Group, Timer, Color, FogExp2,
+	Scene, PerspectiveCamera, Group, Timer, Color, FogExp2,
 	HemisphereLight, DirectionalLight, Mesh, MeshStandardMaterial, MeshBasicMaterial,
 	CircleGeometry, BoxGeometry, PlaneGeometry, RingGeometry, CylinderGeometry,
 	CanvasTexture, SRGBColorSpace, DoubleSide, GridHelper, Vector3, MathUtils,
@@ -24,6 +24,8 @@ import {
 import { CC_AVATAR_KEY } from './game/play-handoff.js';
 import { applyCinematicDefaults, loadEnvironment, detectQualityTier } from './shared/cinematic-render.js';
 import { shortAddress } from './shared/address.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, ORBIT } from './render/standards.js';
 
 // ── config ──────────────────────────────────────────────────────────────────
 
@@ -107,11 +109,11 @@ scene.fog = new FogExp2(0x0a0a0c, 0.055);
 const camera = new PerspectiveCamera(46, 1, 0.1, 80);
 camera.position.set(-1.6, 2.5, 6.4);
 
-const renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = createRenderer({ antialias: true, powerPreference: 'high-performance' }, { fallback: stageEl });
 // Cinematic defaults (ACES tone mapping, sRGB output, VSM soft shadows,
 // pixel-ratio cap) shared with every other viewer on the platform.
 const qualityTier = detectQualityTier();
-applyCinematicDefaults(renderer, { exposure: 1.15, tier: qualityTier });
+applyCinematicDefaults(renderer, { exposure: EXPOSURE.world, tier: qualityTier });
 loadEnvironment(renderer, scene, qualityTier === 'mobile' ? null : 'studio');
 stageEl.appendChild(renderer.domElement);
 
@@ -120,7 +122,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 // between them is the thing being watched.
 controls.target.set(-0.2, 1.0, 0.7);
 controls.enableDamping = true;
-controls.dampingFactor = 0.08;
+controls.dampingFactor = ORBIT.dampingFactor;
 controls.minDistance = 2.5;
 controls.maxDistance = 14;
 controls.maxPolarAngle = Math.PI * 0.495;

@@ -20,6 +20,8 @@ import { disposeTree, ghostMaterial } from './assembly/materials.js';
 import { triangleCount } from './assembly/parts.js';
 import { track, ANALYTICS_EVENTS } from './analytics.js';
 import { xIntentUrl } from './shared/share-targets.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, ORBIT } from './render/standards.js';
 
 const MACHINES = [radial, locomotive];
 const byId = new Map(MACHINES.map((m) => [m.spec.id, m]));
@@ -40,11 +42,11 @@ const state = {
 /* ── renderer ───────────────────────────────────────────────────────── */
 
 const host = $('maCanvas');
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+const renderer = createRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true }, { fallback: host, dismiss: document.querySelector('.ma-loading') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = EXPOSURE.stage;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 host.appendChild(renderer.domElement);
@@ -53,7 +55,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.dampingFactor = 0.07;
+controls.dampingFactor = ORBIT.dampingFactor;
 controls.minDistance = 0.6;
 controls.maxDistance = 60;
 controls.maxPolarAngle = Math.PI * 0.495;

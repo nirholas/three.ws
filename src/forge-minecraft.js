@@ -180,7 +180,7 @@ async function createPreview(canvas) {
 	const THREE = await import('three');
 	const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(40, 4 / 3, 0.1, 2000);

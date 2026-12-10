@@ -14,7 +14,6 @@ import {
 	PerspectiveCamera,
 	Scene,
 	ShadowMaterial,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
@@ -27,6 +26,8 @@ import { canUseSceneViewer, openSceneViewer } from './ar/scene-viewer.js';
 import { log } from './shared/log.js';
 import { createAvatarPicker } from './avatar-picker.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS, STAGE } from './render/standards.js';
 
 // ── DOM ──────────────────────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ function setStatus(msg, type = 'idle') {
 
 // ── Three.js setup ───────────────────────────────────────────────────────────
 
-const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+const renderer = createRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }, { fallback: canvas, dismiss: loadingEl });
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 // Filmic tone mapping + correct sRGB output + soft VSM shadows: the shared bar
 // every viewer on the platform now matches (src/shared/cinematic-render.js).
@@ -64,7 +65,7 @@ applyCinematicDefaults(renderer, { tier: qualityTier });
 const scene = new Scene();
 loadEnvironment(renderer, scene, qualityTier === 'mobile' ? null : 'studio');
 
-const camera = new PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.01, 100);
+const camera = new PerspectiveCamera(LENS.portrait, window.innerWidth / window.innerHeight, 0.01, 100);
 camera.position.set(0, 1.4, 2.6);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -268,7 +269,7 @@ function disableCameraAR() {
 	document.getElementById('xr-stage').classList.remove('is-ar');
 	groundOpaque.visible = true;
 	groundShadow.visible = false;
-	renderer.setClearColor(0x000000, 1);
+	renderer.setClearColor(STAGE.black, 1);
 	setStatus('Preview', 'idle');
 	enterArBtn.textContent = _arBtnLabel();
 	enterArBtn.classList.remove('active');

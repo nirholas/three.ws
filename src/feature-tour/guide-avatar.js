@@ -17,10 +17,10 @@ import {
 	PerspectiveCamera,
 	Scene,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { loadWalkAvatar } from '../../walk-sdk/src/internal/load-avatar.js';
 import { resolveConfig, resolveAvatarEntry } from '../../walk-sdk/src/config.js';
+import { createRenderer } from '../webgl-support.js';
 
 const CANVAS_W = 168;
 const CANVAS_H = 240;
@@ -154,7 +154,7 @@ export class GuideAvatar {
 	}
 
 	async _buildScene() {
-		const renderer = new WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true });
+		const renderer = createRenderer({ canvas: this.canvas, alpha: true, antialias: true }, { fallback: this.canvas });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 		renderer.setSize(CANVAS_W, CANVAS_H, false);
 		this.renderer = renderer;

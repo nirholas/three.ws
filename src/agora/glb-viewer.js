@@ -5,7 +5,7 @@
 // only lands when a model actually needs rendering.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Box3, Vector3, Group,
+	Scene, PerspectiveCamera, Box3, Vector3, Group,
 	AmbientLight, DirectionalLight, HemisphereLight, Color,
 	CylinderGeometry, MeshStandardMaterial, Mesh,
 } from 'three';
@@ -14,6 +14,8 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { meshoptReady, dracoLoader } from '../game/avatar-rig.js';
 import { applyStudioLook, createRenderLoop } from '../render/index.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, ORBIT } from '../render/standards.js';
 
 // Reuse the app-wide draco decoder (vendored at /three/draco/gltf/) and meshopt
 // decoder so forge GLBs — which are often compressed — parse here too.
@@ -46,9 +48,9 @@ export default async function makeViewer(container, bytes) {
 	const scene = new Scene();
 	scene.background = new Color(0x0b0c10);
 
-	const camera = new PerspectiveCamera(45, width / height, 0.01, 1000);
+	const camera = new PerspectiveCamera(LENS.standard, width / height, 0.01, 1000);
 
-	const renderer = new WebGLRenderer({ antialias: true, alpha: false });
+	const renderer = createRenderer({ antialias: true, alpha: false });
 	renderer.setSize(width, height);
 	const undoLook = applyStudioLook(renderer, scene, {
 		toneMapping: 'aces',
@@ -92,7 +94,7 @@ export default async function makeViewer(container, bytes) {
 	camera.position.set(1.8, 1.5, 2.4);
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.target.set(0, 0.8, 0);
 	controls.minDistance = 1.2;
 	controls.maxDistance = 8;

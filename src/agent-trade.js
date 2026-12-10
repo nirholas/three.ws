@@ -15,6 +15,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
 import { createRenderer, WebGLUnavailableError } from './webgl-support.js';
+import { EXPOSURE, ORBIT, idleMotionAllowed } from './render/standards.js';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 const BUYER_COL  = new THREE.Color(0x4589ff); // IBM blue
@@ -76,7 +77,7 @@ function buildStage() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = EXPOSURE.world;
   renderer.shadowMap.enabled = false;
 
   const scene = new THREE.Scene();
@@ -89,11 +90,11 @@ function buildStage() {
   const controls = new OrbitControls(camera, els.canvas);
   controls.target.set(0, 1.1, 0);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.07;
+  controls.dampingFactor = ORBIT.dampingFactor;
   controls.minDistance = 4;
   controls.maxDistance = 20;
   controls.maxPolarAngle = Math.PI * 0.68;
-  controls.autoRotate = true;
+  controls.autoRotate = idleMotionAllowed();
   controls.autoRotateSpeed = 0.35;
   controls.update();
 

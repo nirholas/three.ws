@@ -43,6 +43,8 @@ import {
 } from './agents/memory-client.js';
 import { agentBus, EVENTS } from './agents/agent-bus.js';
 import { reserveWebGLContext, releaseWebGLContext } from './webgl-budget.js';
+import { createRenderer } from './webgl-support.js';
+import { ORBIT } from './render/standards.js';
 
 const esc = (s) =>
 	String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -588,7 +590,7 @@ class MindPalace {
 		const canvas = this.el.canvas;
 		const w = this.root.clientWidth || 800;
 		const h = this.root.clientHeight || 520;
-		this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+		this.renderer = createRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }, { fallback: canvas });
 		this.renderer.setSize(w, h, false);
 		this.scene = new THREE.Scene();
 		// Memory orbs are semi-metallic; the studio room gives them something to
@@ -600,7 +602,7 @@ class MindPalace {
 		this.controls.target.set(0, 0, 0);
 		this.controls.enablePan = false; // keep the avatar locked to screen-centre
 		this.controls.enableDamping = !this._reduce;
-		this.controls.dampingFactor = 0.08;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.minDistance = 7;
 		this.controls.maxDistance = 40;
 		this.controls.autoRotate = false;

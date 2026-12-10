@@ -19,12 +19,13 @@ import {
 	SRGBColorSpace,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PMREMGenerator } from 'three';
 import { isUsdName, openUsd, usdRuntimeSupport } from './usd/usd-loader.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS } from './render/standards.js';
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -101,7 +102,7 @@ function stepProgress(stage) {
 // --------------------------------------------------------------- viewport
 
 function createViewport() {
-	const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
+	const renderer = createRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
 	renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
@@ -117,7 +118,7 @@ function createViewport() {
 	sun.position.set(3, 6, 4);
 	scene.add(sun);
 
-	const camera = new PerspectiveCamera(45, 1, 0.01, 5000);
+	const camera = new PerspectiveCamera(LENS.standard, 1, 0.01, 5000);
 	camera.position.set(2, 1.5, 3);
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;

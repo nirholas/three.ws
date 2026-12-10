@@ -18,6 +18,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { MOOD_LIGHT, ISLAND_RADIUS, OBJECT_FOOTPRINT, defaultPalette } from './schema.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, ORBIT } from '../render/standards.js';
 
 // Decoder binaries are copied into /public/three/draco/ by the repo's
 // postinstall (scripts/copy-three-decoders.mjs) — the same path every other
@@ -405,12 +407,12 @@ export function createDioramaRenderer(container, opts = {}) {
 	const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 	camera.position.set(9, 7, 11);
 
-	const renderer = new THREE.WebGLRenderer({
+	const renderer = createRenderer({
 		antialias: true,
 		alpha: true,
 		powerPreference: 'high-performance',
 		preserveDrawingBuffer: Boolean(opts.preserveDrawingBuffer),
-	});
+	}, { fallback: container, dismiss: opts.loadingEl });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.shadowMap.enabled = true;
 	// PCFSoftShadowMap is deprecated in three.js and silently downgrades to hard
@@ -443,7 +445,7 @@ export function createDioramaRenderer(container, opts = {}) {
 	// controls
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.06;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.minDistance = 6;
 	controls.maxDistance = 30;
 	controls.minPolarAngle = 0.15;
@@ -1496,7 +1498,7 @@ export async function renderThumbnail(canvas, diorama) {
 	const width = canvas.width || canvas.clientWidth || 320;
 	const height = canvas.height || canvas.clientHeight || 200;
 
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+	const renderer = createRenderer({ canvas, antialias: true, alpha: true }, { fallback: canvas });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.setSize(width, height, false);
 	renderer.shadowMap.enabled = true;
@@ -1505,7 +1507,7 @@ export async function renderThumbnail(canvas, diorama) {
 	// supported soft-shadow type.
 	renderer.shadowMap.type = THREE.VSMShadowMap;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.0;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 	const scene = new THREE.Scene();

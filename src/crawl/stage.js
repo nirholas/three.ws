@@ -25,7 +25,6 @@ import {
 	PlaneGeometry,
 	Scene,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -33,6 +32,7 @@ import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js'
 import { getMeshoptDecoder } from '../viewer/internal.js';
 import { AnimationManager } from '../animation-manager.js';
 import { resolveDevR2Url } from '../shared/dev-r2-proxy.js';
+import { createRenderer } from '../webgl-support.js';
 
 const FALLBACK_AVATAR = '/avatars/default.glb';
 const MANIFEST_URL = '/animations/manifest.json';
@@ -318,7 +318,7 @@ class View {
 export function createStage({ canvas, clipTop = () => 0 }) {
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+		renderer = createRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
 	} catch {
 		return null; // no WebGL: the page still works, just without bodies
 	}

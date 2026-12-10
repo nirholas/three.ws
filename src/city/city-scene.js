@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { createRenderer } from '../webgl-support.js';
 
 // Shared City substrate — the renderer, scene (fog + lights + sky), and camera
 // that both /city (src/city/city-world.js) and /agora (src/agora/agora-world.js)
@@ -11,10 +12,15 @@ import { Sky } from 'three/addons/objects/Sky.js';
 // owns the OSM city geometry (buildCity), the camera controller, and the render
 // loop — this only assembles the shared environment so both worlds match.
 //
+// `guard` is the second argument of createRenderer (src/webgl-support.js): /city
+// passes its canvas and boot loader so the shared "3D unavailable" panel shows,
+// /agora passes nothing because it draws its own failure card.
+//
 // @param {HTMLCanvasElement} canvas
+// @param {{ fallback?: Element, dismiss?: Element | Element[] }} [guard]
 // @returns {{ renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, sun: THREE.DirectionalLight, sky: Sky }}
-export function createCityScene(canvas) {
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+export function createCityScene(canvas, guard = {}) {
+	const renderer = createRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }, guard);
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.setSize(window.innerWidth, window.innerHeight);
 	renderer.shadowMap.enabled = true;

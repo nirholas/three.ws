@@ -17,6 +17,7 @@ import { rankRoster, stateProgress, stateLabel } from './task-progress.js';
 import { taskTypeBadge, isArena } from './task-types.js';
 import { professionColor, professionLabelFor } from './professions.js';
 import { explorerTxUrl, shortId } from './format.js';
+import { createRenderer } from '../webgl-support.js';
 
 const POLL_MS = 4000;
 const POLL_MAX_BACKOFF = 30000;
@@ -99,7 +100,7 @@ export class LiveView {
 		if (this._three) return this._three;
 		const width = this.stageEl.clientWidth || 880;
 		const height = this.stageEl.clientHeight || 300;
-		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+		const renderer = createRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
 		renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 		renderer.setSize(width, height, false);
 		renderer.setClearColor(0x000000, 0);

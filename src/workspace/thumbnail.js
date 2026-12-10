@@ -7,6 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS } from '../render/standards.js';
 
 const W = 480;
 const H = 360;
@@ -27,7 +29,7 @@ export async function renderThumbnail(buffer) {
 	const canvas = document.createElement('canvas');
 	canvas.width = W;
 	canvas.height = H;
-	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+	const renderer = createRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }, { fallback: canvas });
 	renderer.setPixelRatio(1);
 	renderer.setSize(W, H, false);
 	try {
@@ -41,7 +43,7 @@ export async function renderThumbnail(buffer) {
 		const size = box.getSize(new THREE.Vector3());
 		const center = box.getCenter(new THREE.Vector3());
 		const radius = Math.max(size.length() / 2, 1e-3);
-		const camera = new THREE.PerspectiveCamera(35, W / H, radius / 100, radius * 100);
+		const camera = new THREE.PerspectiveCamera(LENS.portrait, W / H, radius / 100, radius * 100);
 		const dist = radius / Math.sin((camera.fov * Math.PI) / 360);
 		camera.position.copy(center).add(new THREE.Vector3(0.9, 0.55, 1).normalize().multiplyScalar(dist * 1.05));
 		camera.lookAt(center);

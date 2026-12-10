@@ -10,6 +10,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildPlan3D } from '../floorplan/build3d.js';
+import { createRenderer } from '../webgl-support.js';
 
 const COLORS = { machine: 0x6f8fa6, rack: 0x4f6f9a, box: 0xc79a5b, pending: 0x8a7a55, selected: 0x7cc4ff };
 
@@ -23,7 +24,7 @@ export function heatColor(h) {
 }
 
 export function createView3d(container) {
-	const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false });
+	const renderer = createRenderer({ antialias: true, preserveDrawingBuffer: false }, { fallback: container });
 	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 	renderer.shadowMap.enabled = true;
 	container.appendChild(renderer.domElement);

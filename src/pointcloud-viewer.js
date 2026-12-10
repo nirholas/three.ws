@@ -9,7 +9,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Points,
 	BufferGeometry,
 	BufferAttribute,
@@ -22,6 +21,8 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
 import { applyCinematicDefaults, detectQualityTier } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS, ORBIT } from './render/standards.js';
 
 export const COLOR_MODES = ['rgb', 'mono', 'height', 'depth'];
 
@@ -41,11 +42,11 @@ export class PointCloudViewer {
 		this.scene = new Scene();
 		this.scene.background = new Color(background);
 
-		this.camera = new PerspectiveCamera(55, 1, 0.01, 5000);
+		this.camera = new PerspectiveCamera(LENS.wide, 1, 0.01, 5000);
 		this.camera.position.set(0, 0, 4);
 
 		// preserveDrawingBuffer so screenshot()/toDataURL reliably capture the frame.
-		this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+		this.renderer = createRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true }, { fallback: host });
 		// Shared cinematic bar for ACES tone mapping + sRGB output + tiered
 		// pixel ratio cap - this still improves the color reproduction of
 		// vertex-coloured points. No HDRI/IBL and no ground-contact shadow:
@@ -56,7 +57,7 @@ export class PointCloudViewer {
 
 		this.controls = new OrbitControls(this.camera, this.renderer.domElement);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.08;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.rotateSpeed = 0.7;
 		this.controls.addEventListener('change', () => { this._needsRender = true; });
 

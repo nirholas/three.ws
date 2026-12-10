@@ -27,7 +27,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Group,
 	Box3,
 	Vector3,
@@ -58,6 +57,8 @@ import { agentAvatarGlb, MANNEQUIN_GLB } from './shared/agent-3d.js';
 import { log } from './shared/log.js';
 import { scaleToHeight, groundFeet } from './shared/avatar-fit.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 // Reaction vocabulary mapped onto the real pre-baked clip library
 // (public/animations/manifest.json). Each kind picks deterministically from its
@@ -158,12 +159,12 @@ function deskSlot(index, total) {
 	return { x, z, scale, row };
 }
 
-export function createStage({ canvas, overlay, onSelect, reducedMotion = false, environmentUrl = null }) {
-	const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+export function createStage({ canvas, overlay, onSelect, reducedMotion = false, environmentUrl = null, loadingEl = null }) {
+	const renderer = createRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }, { fallback: canvas, dismiss: loadingEl });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.12;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 
 	const scene = new Scene();
 	scene.fog = new Fog(0x05050a, 16, 46);

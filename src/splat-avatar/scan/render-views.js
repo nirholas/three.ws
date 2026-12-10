@@ -20,6 +20,7 @@ export async function renderViews({ THREE, SPARK, packed, matrix, cameras, backg
 	const glCanvas = document.createElement('canvas');
 	glCanvas.width = width;
 	glCanvas.height = height;
+	// 3d-ok: offscreen capture on the three module the caller injects, nothing to show a panel in
 	const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, alpha: false, preserveDrawingBuffer: false });
 	renderer.setPixelRatio(1);
 	renderer.setSize(width, height, false);

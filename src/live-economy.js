@@ -7,6 +7,8 @@
  */
 import * as THREE from 'three';
 import { applyStudioLook, createRenderLoop } from './render/index.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 // ── Scene constants ───────────────────────────────────────────────────────
 const W   = () => window.innerWidth;
@@ -22,10 +24,10 @@ const TV_POS      = new THREE.Vector3( 0, 4.2, -6);
 
 // ── Renderer ──────────────────────────────────────────────────────────────
 const canvas   = document.getElementById('world-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+const renderer = createRenderer({ canvas, antialias: true, alpha: false }, { fallback: canvas });
 renderer.setSize(W(), H());
 renderer.toneMapping      = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.1;
+renderer.toneMappingExposure = EXPOSURE.stage;
 
 const scene  = new THREE.Scene();
 scene.background = new THREE.Color(0x04050b);

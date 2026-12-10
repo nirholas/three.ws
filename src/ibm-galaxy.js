@@ -12,6 +12,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { log } from './shared/log.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS, ORBIT, idleMotionAllowed } from './render/standards.js';
 
 const RADIUS = 100; // matches the server's projection half-width
 
@@ -65,7 +67,7 @@ const EXAMPLES = [
 ];
 
 function initThree() {
-	renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+	renderer = createRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' }, { fallback: canvas });
 	renderer.setClearColor(0x05070d, 1);
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -73,16 +75,16 @@ function initThree() {
 	scene = new THREE.Scene();
 	scene.fog = new THREE.FogExp2(0x05070d, 0.0016);
 
-	camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 4000);
+	camera = new THREE.PerspectiveCamera(LENS.wide, window.innerWidth / window.innerHeight, 0.1, 4000);
 	camera.position.set(0, 48, RADIUS * 2.7);
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.rotateSpeed = 0.6;
 	controls.minDistance = 30;
 	controls.maxDistance = RADIUS * 6;
-	controls.autoRotate = true;
+	controls.autoRotate = idleMotionAllowed();
 	controls.autoRotateSpeed = 0.35;
 	controls.target.set(0, 0, 0);
 	controls.addEventListener('start', () => { controls.autoRotate = false; idleTimer = 0; if (tour.active) stopTour(); });
@@ -200,7 +202,7 @@ function animate() {
 	// Idle → resume gentle auto-rotate after a few seconds of no interaction.
 	if (!controls.autoRotate && !fly.active) {
 		idleTimer += dt;
-		if (idleTimer > 4) controls.autoRotate = true;
+		if (idleTimer > 4) controls.autoRotate = idleMotionAllowed();
 	}
 
 	if (fly.active) {

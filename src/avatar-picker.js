@@ -5,6 +5,7 @@
 //   picker.open(currentAvatarId);
 
 import { escapeHtml } from './shared/coin-format.js';
+import { EXPOSURE } from './render/standards.js';
 
 const DEFAULT_AVATAR = {
 	id: null,
@@ -138,20 +139,22 @@ const _thumbCache = new Map(); // glbUrl → data:image/png
 
 async function getOffscreenCtx() {
 	if (_offscreenCtx) return _offscreenCtx;
-	const [{ WebGLRenderer, Scene, PerspectiveCamera, AmbientLight, DirectionalLight, Box3, Vector3 },
+	const [{ Scene, PerspectiveCamera, AmbientLight, DirectionalLight, Box3, Vector3 },
 	       { GLTFLoader }, { getMeshoptDecoder },
-	       { applyCinematicDefaults, loadEnvironment }] = await Promise.all([
+	       { applyCinematicDefaults, loadEnvironment },
+	       { createRenderer }] = await Promise.all([
 		import('three'),
 		import('three/addons/loaders/GLTFLoader.js'),
 		import('./viewer/internal.js'),
 		import('./shared/cinematic-render.js'),
+		import('./webgl-support.js'),
 	]);
 	const cvs = document.createElement('canvas');
 	cvs.width = 256; cvs.height = 256;
-	const renderer = new WebGLRenderer({ canvas: cvs, antialias: true, alpha: true });
+	const renderer = createRenderer({ canvas: cvs, antialias: true, alpha: true });
 	// Cinematic defaults (ACES tone mapping, sRGB output) shared with every other
 	// viewer on the platform; product-shot studio HDRI for the picker thumbnails.
-	applyCinematicDefaults(renderer, { exposure: 1.1, tier: 'medium' });
+	applyCinematicDefaults(renderer, { exposure: EXPOSURE.stage, tier: 'medium' });
 	renderer.setPixelRatio(1);
 	renderer.setSize(256, 256);
 	renderer.setClearColor(0x000000, 0);

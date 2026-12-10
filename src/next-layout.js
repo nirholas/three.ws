@@ -22,6 +22,7 @@
  */
 
 import { LoopOnce, LoopRepeat } from 'three';
+import { idleMotionAllowed } from './render/standards.js';
 
 const STORAGE_KEY_INTERACTED = '3dagent:viewer-interacted';
 const POLL_INTERVAL_MS = 100;
@@ -642,7 +643,7 @@ export class NextLayout {
 			clearTimeout(this._idleTimer);
 			this._idleTimer = setTimeout(() => {
 				if (document.body.dataset.layout !== 'next') return;
-				viewer.controls.autoRotate = true;
+				viewer.controls.autoRotate = idleMotionAllowed();
 				viewer.controls.autoRotateSpeed = 0.6;
 				viewer.invalidate();
 			}, 4000);

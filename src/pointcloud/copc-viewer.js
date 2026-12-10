@@ -10,7 +10,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	WebGLRenderTarget,
 	DepthTexture,
 	UnsignedIntType,
@@ -38,6 +37,8 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
 import { selectNodes, NodeCache, rootKey, nodeBounds } from './copc-lod.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, ORBIT } from '../render/standards.js';
 
 export const COLOR_MODES = ['rgb', 'intensity', 'classification', 'elevation'];
 const MODE_INDEX = { rgb: 0, intensity: 1, classification: 2, elevation: 3 };
@@ -178,7 +179,7 @@ export class CopcViewer {
 		this.origin = [0, 0, 0];
 		this.info = null;
 
-		this.renderer = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+		this.renderer = createRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 		this.renderer.setClearColor(new Color(background));
 		this.canvas = this.renderer.domElement;
 		this.canvas.style.display = 'block';
@@ -190,10 +191,10 @@ export class CopcViewer {
 		this.cloud = new Group();
 		this.overlay = new Group();
 		this.scene.add(this.cloud, this.overlay);
-		this.camera = new PerspectiveCamera(55, 1, 0.1, 1000);
+		this.camera = new PerspectiveCamera(LENS.wide, 1, 0.1, 1000);
 		this.controls = new OrbitControls(this.camera, this.canvas);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.12;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.addEventListener('change', () => this.invalidate());
 
 		this.material = new ShaderMaterial({

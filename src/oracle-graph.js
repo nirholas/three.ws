@@ -22,7 +22,6 @@ import {
 	SphereGeometry,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 	NoToneMapping,
 } from 'three';
 import {
@@ -35,6 +34,8 @@ import {
 } from 'postprocessing';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { ORBIT, idleMotionAllowed } from './render/standards.js';
 
 // Tier → hex color
 const TIER_COLOR = {
@@ -77,7 +78,7 @@ export function mountOracleGraph(canvas, labelContainer) {
 	const W = () => canvas.clientWidth || window.innerWidth;
 	const H = () => canvas.clientHeight || 520;
 
-	const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }, { fallback: canvas });
 	// Shared cinematic bar for sRGB output + tiered pixel ratio cap. Tone
 	// mapping stays NoToneMapping on the renderer itself: this scene already
 	// runs ACES filmic through the postprocessing ToneMappingEffect below
@@ -122,8 +123,8 @@ export function mountOracleGraph(canvas, labelContainer) {
 
 	const controls = new OrbitControls(camera, canvas);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
-	controls.autoRotate = true;
+	controls.dampingFactor = ORBIT.dampingFactor;
+	controls.autoRotate = idleMotionAllowed();
 	controls.autoRotateSpeed = 0.35;
 	controls.minDistance = 15;
 	controls.maxDistance = 130;

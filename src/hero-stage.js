@@ -18,7 +18,6 @@
 import {
 	Scene,
 	PerspectiveCamera,
-	WebGLRenderer,
 	Color,
 	Vector2,
 	Group,
@@ -38,6 +37,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE } from './render/standards.js';
 
 const REDUCED_MOTION = () =>
 	typeof window !== 'undefined' &&
@@ -82,7 +83,7 @@ export class HeroStage {
 		this.camera.position.set(0, 0, 14);
 		this.camera.lookAt(0, 0, 0);
 
-		this.renderer = new WebGLRenderer({
+		this.renderer = createRenderer({
 			canvas: this.canvas,
 			antialias: true,
 			alpha: true,
@@ -92,7 +93,7 @@ export class HeroStage {
 		this.renderer.setSize(w, h, false);
 		this.renderer.outputColorSpace = SRGBColorSpace;
 		this.renderer.toneMapping = ACESFilmicToneMapping;
-		this.renderer.toneMappingExposure = 1.05;
+		this.renderer.toneMappingExposure = EXPOSURE.stage;
 
 		// Real HDRI image-based lighting so the rings/stars pick up subtle
 		// reflected colour instead of relying on emissive materials alone.

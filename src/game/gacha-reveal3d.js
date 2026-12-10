@@ -17,7 +17,7 @@
 // flip card.
 
 import {
-	WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, Points, Sprite,
+	Scene, PerspectiveCamera, Group, Mesh, Points, Sprite,
 	PlaneGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, RingGeometry, BoxGeometry, BufferGeometry, Float32BufferAttribute,
 	ShaderMaterial, MeshPhysicalMaterial, MeshBasicMaterial, PointsMaterial, SpriteMaterial,
 	CanvasTexture, TextureLoader, SRGBColorSpace, Color, Vector2, AdditiveBlending, DoubleSide, BackSide, PMREMGenerator, NoToneMapping, DirectionalLight, HemisphereLight,
@@ -28,6 +28,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { cardImageUrl, TIER_STYLE } from './gacha-client.js';
+import { createRenderer } from '../webgl-support.js';
 
 const CARD_H = 1.7;
 const DEFAULT_ASPECT = 0.6; // graded slabs are roughly 3 x 5
@@ -391,7 +392,7 @@ class Sparks {
 export function createCardStage(host, opts) {
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+		renderer = createRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
 	} catch {
 		return null;
 	}

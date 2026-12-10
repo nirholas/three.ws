@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from '../render/standards.js';
 
 export const FINISHES = Object.freeze({
 	pla: { color: 0xd8dde6, metalness: 0.0, roughness: 0.62 },
@@ -35,11 +37,11 @@ function formatMm(mm) {
 }
 
 export function createCadViewer(container) {
-	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+	const renderer = createRenderer({ antialias: true, alpha: true }, { fallback: container });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	renderer.outputColorSpace = THREE.SRGBColorSpace;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.05;
+	renderer.toneMappingExposure = EXPOSURE.stage;
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFShadowMap;
 	container.appendChild(renderer.domElement);
@@ -53,10 +55,10 @@ export function createCadViewer(container) {
 	const pmrem = new THREE.PMREMGenerator(renderer);
 	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-	const camera = new THREE.PerspectiveCamera(35, 1, 0.0005, 100);
+	const camera = new THREE.PerspectiveCamera(LENS.portrait, 1, 0.0005, 100);
 	const controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.08;
+	controls.dampingFactor = ORBIT.dampingFactor;
 
 	const key = new THREE.DirectionalLight(0xffffff, 1.4);
 	key.castShadow = true;

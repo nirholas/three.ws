@@ -32,6 +32,8 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createRenderer } from './webgl-support.js';
+import { EXPOSURE, LENS, ORBIT } from './render/standards.js';
 
 const log = createLogger('scene-compose');
 
@@ -112,10 +114,10 @@ const SUGGESTIONS = {
 };
 
 // ── Three.js setup ────────────────────────────────────────────────────────────
-const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, preserveDrawingBuffer: true });
+const renderer = createRenderer({ canvas: canvasEl, antialias: true, preserveDrawingBuffer: true }, { fallback: canvasEl, dismiss: [document.getElementById('cl'), document.getElementById('ap')] });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1;
+renderer.toneMappingExposure = EXPOSURE.neutral;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -136,7 +138,7 @@ grid.material.transparent = true;
 scene.add(grid);
 
 // Camera
-const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 500);
+const camera = new THREE.PerspectiveCamera(LENS.standard, 1, 0.01, 500);
 camera.position.set(0, 1.6, 3.8);
 camera.lookAt(0, 1, 0);
 
@@ -144,7 +146,7 @@ camera.lookAt(0, 1, 0);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.target.set(0, 1, 0);
 orbit.enableDamping = true;
-orbit.dampingFactor = 0.07;
+orbit.dampingFactor = ORBIT.dampingFactor;
 orbit.minDistance = 0.15;
 orbit.maxDistance = 80;
 

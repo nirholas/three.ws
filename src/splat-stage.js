@@ -49,9 +49,10 @@
 //      paints once that lands, up to about a second on a weak GPU. Going live
 //      before then shows an empty stage.
 
-import { Box3, Color, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { Box3, Color, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { attachSplatKeyboard } from './splat-keyboard.js';
+import { createRenderer } from './webgl-support.js';
 
 const FOV = 55;
 const FIRST_PAINT_TIMEOUT_MS = 8000;
@@ -169,7 +170,7 @@ export async function mountSplatScene(host, buffer, {
 
 	// Antialias off on Spark's own advice: MSAA does nothing for splats and costs
 	// real frame time.
-	const renderer = new WebGLRenderer({ antialias: false });
+	const renderer = createRenderer({ antialias: false }, { fallback: host });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	const width = () => host.clientWidth || 640;
 	const height = () => host.clientHeight || 420;

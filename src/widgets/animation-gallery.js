@@ -14,6 +14,7 @@
  */
 
 import { LoopOnce, LoopRepeat } from 'three';
+import { idleMotionAllowed } from '../render/standards.js';
 
 const POLL_INTERVAL_MS = 100;
 const POLL_MAX_MS = 8000;
@@ -35,7 +36,7 @@ export async function mountAnimationGallery(viewer, config, container) {
 
 	// Turntable look-and-feel by default — autoRotate inherited from brand cfg.
 	if (viewer.controls && config.autoRotate !== false) {
-		viewer.controls.autoRotate = true;
+		viewer.controls.autoRotate = idleMotionAllowed();
 		if (typeof config.rotationSpeed === 'number') {
 			viewer.controls.autoRotateSpeed = config.rotationSpeed;
 		}

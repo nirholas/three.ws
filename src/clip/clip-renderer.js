@@ -29,7 +29,6 @@ import {
 	ShadowMaterial,
 	SRGBColorSpace,
 	Vector3,
-	WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
@@ -60,6 +59,8 @@ import {
 	speechTimeForFrame,
 	voicedSpan,
 } from './clip-math.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 export const OUTPUT_SAMPLE_RATE = 48000;
 const CAMERA_FOV = 24;
@@ -287,18 +288,18 @@ export async function renderClip({
 	const glCanvas = document.createElement('canvas');
 	glCanvas.width = width;
 	glCanvas.height = height;
-	const renderer = new WebGLRenderer({
+	const renderer = createRenderer({
 		canvas: glCanvas,
 		antialias: true,
 		alpha: true,
 		preserveDrawingBuffer: true,
 		powerPreference: 'high-performance',
-	});
+	}, { fallback: glCanvas });
 	renderer.setPixelRatio(1);
 	renderer.setSize(width, height, false);
 	renderer.outputColorSpace = SRGBColorSpace;
 	renderer.toneMapping = ACESFilmicToneMapping;
-	renderer.toneMappingExposure = 1.0;
+	renderer.toneMappingExposure = EXPOSURE.neutral;
 	renderer.setClearColor(0x000000, 0);
 
 	const scene = new Scene();

@@ -42,7 +42,6 @@ import {
 	SRGBColorSpace,
 	Vector2,
 	Vector3,
-	WebGLRenderer,
 	NoToneMapping,
 } from 'three';
 import {
@@ -67,6 +66,8 @@ import { scaleToHeight, groundFeet } from './shared/avatar-fit.js';
 import { isExpressEntry } from './shared/club-express.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
 import { resolveClubVariant, listClubEntrances } from './club-variant.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS } from './render/standards.js';
 
 const AVATAR_URL = '/avatars/default.glb';
 const MANIFEST_URL = '/animations/manifest.json';
@@ -198,7 +199,7 @@ async function start(canvasEl) {
 	// antialias off + tone mapping deferred — SMAA + ACES run in the composer
 	// below, exactly like the pole stage (src/club.js), so the two halves of the
 	// journey share one cinematic look.
-	const renderer = new WebGLRenderer({ canvas: canvasEl, antialias: false, alpha: false, powerPreference: 'high-performance' });
+	const renderer = createRenderer({ canvas: canvasEl, antialias: false, alpha: false, powerPreference: 'high-performance' });
 	// One capability profile drives the whole render budget. Pixel ratio is the
 	// single biggest heat lever — a 2× retina panel renders 4× the fragments of
 	// 1×, so we cap it per tier (high 2 / medium 1.5 / low 1) instead of always
@@ -217,7 +218,7 @@ async function start(canvasEl) {
 	scene.background = new Color(0x05030a);
 	scene.fog = new Fog(0x05030a, 8, 34);
 
-	const camera = new PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.08, 200);
+	const camera = new PerspectiveCamera(LENS.wide, window.innerWidth / window.innerHeight, 0.08, 200);
 
 	// ── Light rig — moody, works for the alley and the interior ──────────────
 	// Keeps the noir palette but lifts the ambient/hemisphere floor so walls read

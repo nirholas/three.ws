@@ -20,7 +20,6 @@ import {
 	Scene,
 	Color,
 	PerspectiveCamera,
-	WebGLRenderer,
 	HemisphereLight,
 	DirectionalLight,
 	GridHelper,
@@ -35,6 +34,8 @@ import { log } from '../shared/log.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment, updateGroundContactShadow } from '../shared/cinematic-render.js';
 
 import { modelUrl, visionWasmBase } from '../shared/mediapipe-assets.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, STAGE } from '../render/standards.js';
 const MODEL_URL =
 	modelUrl('face_landmarker/face_landmarker/float16/1/face_landmarker.task');
 // Runtime location comes from the shared resolver (see face-mocap.js).
@@ -302,11 +303,11 @@ function ensureViewer() {
 	const height = viewerHost.clientHeight || 600;
 
 	const scene = new Scene();
-	scene.background = new Color(0x050505);
-	const camera = new PerspectiveCamera(35, width / height, 0.01, 100);
+	scene.background = new Color(STAGE.deep);
+	const camera = new PerspectiveCamera(LENS.portrait, width / height, 0.01, 100);
 	camera.position.set(0, 1.4, 2.4);
 
-	const renderer = new WebGLRenderer({ antialias: true });
+	const renderer = createRenderer({ antialias: true }, { fallback: viewerHost });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.setSize(width, height);
 	const tier = detectQualityTier();

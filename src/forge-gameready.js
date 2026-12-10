@@ -30,6 +30,7 @@ import { loadForgeTools, toolUnavailable } from './forge-tool-availability.js';
 import { resolveDevR2Url } from './shared/dev-r2-proxy.js';
 import { forgeCopyError, forgeErrorFromResponse, forgeErrorMessage, forgeJobFailedError } from './forge-errors.js';
 import { ENGINE_IDS, DEFAULT_ENGINE, presetSummary } from '../api/_lib/gameready-presets.js';
+import { LENS } from './render/standards.js';
 
 const resultPanel = document.getElementById('state-result');
 const viewer = document.getElementById('viewer');
@@ -864,11 +865,11 @@ if (resultPanel && viewer && triggerBtn) {
 				import('./viewer/internal.js'),
 			]);
 			wire.THREE = THREE;
-			wire.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+			wire.renderer = (await import('./webgl-support.js')).createRenderer({ antialias: true, alpha: true });
 			wire.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
 			wireOverlay.appendChild(wire.renderer.domElement);
 			wire.scene = new THREE.Scene();
-			wire.camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+			wire.camera = new THREE.PerspectiveCamera(LENS.standard, 1, 0.01, 1000);
 			wire.camera.position.set(0, 0, 3);
 			wire.controls = new OrbitControls(wire.camera, wire.renderer.domElement);
 			wire.controls.enableDamping = true;

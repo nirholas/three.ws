@@ -11,7 +11,6 @@ import {
 	Scene,
 	Color,
 	PerspectiveCamera,
-	WebGLRenderer,
 	HemisphereLight,
 	DirectionalLight,
 	GridHelper,
@@ -22,6 +21,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from '../viewer/internal.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment, updateGroundContactShadow } from '../shared/cinematic-render.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, STAGE } from '../render/standards.js';
 
 const PUBLIC_STUDIO = 'https://m3-org.github.io/CharacterStudio';
 
@@ -160,11 +161,11 @@ function initViewer(host) {
 	const width = host.clientWidth;
 	const height = host.clientHeight || 360;
 	const scene = new Scene();
-	scene.background = new Color(0x050505);
-	const camera = new PerspectiveCamera(35, width / height, 0.01, 100);
+	scene.background = new Color(STAGE.deep);
+	const camera = new PerspectiveCamera(LENS.portrait, width / height, 0.01, 100);
 	camera.position.set(0, 1.4, 2.4);
 
-	const renderer = new WebGLRenderer({ antialias: true });
+	const renderer = createRenderer({ antialias: true }, { fallback: host });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.setSize(width, height);
 	const tier = detectQualityTier();

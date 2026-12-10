@@ -53,6 +53,7 @@ import {
 } from '../shared/frame-governor.js';
 import { createRenderer } from '../webgl-support.js';
 import { coinLabel, reactionFor, signedPct, solAmount, spectatorSeats, tickerText, toneOf } from './model.js';
+import { ORBIT } from '../render/standards.js';
 
 /** Spectator figures and burst particles per device tier. */
 export const TIER_BUDGET = {
@@ -153,7 +154,7 @@ export class TradeRoomScene {
 		const controls = new OrbitControls(camera, renderer.domElement);
 		controls.target.set(0, 1.3, 0);
 		controls.enableDamping = true;
-		controls.dampingFactor = 0.08;
+		controls.dampingFactor = ORBIT.dampingFactor;
 		controls.enablePan = false;
 		controls.minDistance = 3.2;
 		controls.maxDistance = 8.5;

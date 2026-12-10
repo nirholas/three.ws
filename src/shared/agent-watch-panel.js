@@ -16,7 +16,7 @@
 //   handle?.destroy();
 
 import {
-	PerspectiveCamera, WebGLRenderer, Scene, AnimationMixer,
+	PerspectiveCamera, Scene, AnimationMixer,
 	AmbientLight, DirectionalLight, Box3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -24,6 +24,8 @@ import { getMeshoptDecoder } from '../viewer/internal.js';
 import { clone as cloneSkinnedScene } from 'three/addons/utils/SkeletonUtils.js';
 import { applyCinematicDefaults, detectQualityTier, loadEnvironment } from './cinematic-render.js';
 import { consumeCsrfToken } from '../api.js';
+import { createRenderer } from '../webgl-support.js';
+import { STAGE } from '../render/standards.js';
 
 // Top-level endpoint — this is the real-time frame+log SSE stream.
 const STREAM_URL   = (id) => `/api/agent-screen-stream?agentId=${encodeURIComponent(id)}`;
@@ -1237,8 +1239,8 @@ class WatchPanel {
 			cam.position.set(0, headY, 0.6);
 			cam.lookAt(0, headY * 0.97, 0);
 
-			const renderer = new WebGLRenderer({ antialias: true, alpha: false });
-			renderer.setClearColor(0x0a0a0d, 1);
+			const renderer = createRenderer({ antialias: true, alpha: false });
+			renderer.setClearColor(STAGE.base, 1);
 			renderer.setSize(360, 480);
 			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 			// ACES + sRGB + real HDRI IBL, shared bar (src/shared/cinematic-render.js).

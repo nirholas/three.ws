@@ -23,7 +23,6 @@ import {
 	SkeletonHelper,
 	Spherical,
 	Vector3,
-	WebGLRenderer,
 	LinearToneMapping,
 	ACESFilmicToneMapping,
 	NeutralToneMapping,
@@ -84,6 +83,8 @@ import {
 	pagePreference,
 } from './renderer-factory.js';
 import { createFrameGovernor } from './render/frame-governor.js';
+import { createRenderer } from './webgl-support.js';
+import { STAGE } from './render/standards.js';
 
 // Install BVH-accelerated raycasting on Three.js prototypes. This must happen
 // before any geometry is created so every Mesh benefits transparently.
@@ -431,9 +432,9 @@ export class Viewer {
 		// conversion), loaded only on the WebGPU path.
 		this._nodeLib = this.backend === BACKEND_WEBGPU ? prebuilt.nodeLib : null;
 		this.renderer = window.renderer =
-			prebuilt?.renderer ?? new WebGLRenderer({ antialias: !this._lowPower, alpha: true });
+			prebuilt?.renderer ?? createRenderer({ antialias: !this._lowPower, alpha: true });
 		this.renderer.domElement.dataset.renderer = this.backend;
-		this.renderer.setClearColor(0x000000, 1);
+		this.renderer.setClearColor(STAGE.black, 1);
 		// DPR cap: kiosk/embed modes default to 1.5 (saves ~40% fragment work on
 		// retina). Override with options.maxPixelRatio. Standalone tabs default
 		// to 2.0 to preserve sharpness on high-DPI displays. Low-power devices
@@ -1151,8 +1152,8 @@ export class Viewer {
 		this.backend = BACKEND_WEBGL;
 		this.rendererReason = `webgpu device lost (${why}), using webgl`;
 		this._nodeLib = null;
-		const renderer = new WebGLRenderer({ antialias: !this._lowPower, alpha: true });
-		renderer.setClearColor(0x000000, this.state.transparentBg ? 0 : 1);
+		const renderer = createRenderer({ antialias: !this._lowPower, alpha: true });
+		renderer.setClearColor(STAGE.black, this.state.transparentBg ? 0 : 1);
 		renderer.setPixelRatio(ratio);
 		renderer.setSize(Math.max(1, clientWidth), Math.max(1, clientHeight));
 		renderer.shadowMap.enabled = old.shadowMap.enabled;
@@ -1373,13 +1374,13 @@ export class Viewer {
 		// The path tracer is WebGL2 code. On WebGPU it runs on an offscreen WebGL2
 		// renderer matched to the live canvas; the live frame stays on screen.
 		const live = this.renderer;
-		const tracerRenderer = new WebGLRenderer({ antialias: false, alpha: true });
+		const tracerRenderer = createRenderer({ antialias: false, alpha: true });
 		try {
 			tracerRenderer.setPixelRatio(live.getPixelRatio());
 			tracerRenderer.setSize(Math.max(1, this.el.clientWidth), Math.max(1, this.el.clientHeight), false);
 			tracerRenderer.toneMapping = live.toneMapping;
 			tracerRenderer.toneMappingExposure = live.toneMappingExposure;
-			tracerRenderer.setClearColor(0x000000, this.state.transparentBg ? 0 : 1);
+			tracerRenderer.setClearColor(STAGE.black, this.state.transparentBg ? 0 : 1);
 			return await renderPhotoreal(this, { ...opts, environment, renderer: tracerRenderer });
 		} finally {
 			tracerRenderer.dispose();
@@ -2244,7 +2245,7 @@ export class Viewer {
 			this.renderer.setClearColor(0x000000, 0);
 		} else {
 			this.scene.background = this.backgroundColor;
-			this.renderer.setClearColor(0x000000, 1);
+			this.renderer.setClearColor(STAGE.black, 1);
 		}
 		// Always apply IBL — updateEnvironment() sets scene.background to null for
 		// transparent mode so the canvas stays clear while still lighting materials.
@@ -2375,7 +2376,7 @@ export class Viewer {
 
 	_ensureAxesRenderer() {
 		if (this.axesRenderer || !this.axesDiv) return this.axesRenderer;
-		this.axesRenderer = new WebGLRenderer({ alpha: true });
+		this.axesRenderer = createRenderer({ alpha: true });
 		// Match the main renderer's DPR cap — the tiny axes gizmo gains nothing
 		// from rendering at full retina density and the extra fragments are pure
 		// waste on high-DPI phones.

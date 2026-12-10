@@ -12,7 +12,7 @@
 // added on top is the cinematic host camera that slowly orbits the plaza and a
 // per-agent clock offset so two agents aren't locked to the same hour.
 
-import { PerspectiveCamera, Scene, WebGLRenderer, Vector3 } from 'three';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { createWorldEnvironment, seedFromString, biomeForSeed } from './game/world-env.js';
 import { NavGraph } from './game/npc/nav-graph.js';
 import { AmbientLife } from './game/npc/ambient-life.js';
@@ -21,6 +21,7 @@ import {
 	worldClock, phaseLabel, daylightAmount, DEFAULT_CYCLE_MS,
 } from './shared/world-clock.js';
 import { applyCinematicDefaults, detectQualityTier } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
 
 export { worldClock, phaseLabel, daylightAmount, DEFAULT_CYCLE_MS };
 
@@ -68,7 +69,7 @@ export function createAmbientWorld({ agentId, seed, container, cycleMs = DEFAULT
 	const biomePreview = biomeForSeed(numericSeed);
 	container.style.background = `linear-gradient(180deg, ${biomePreview.sky[0]} 0%, ${biomePreview.sky[1]} 55%, ${biomePreview.sky[2]} 100%)`;
 
-	const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+	const renderer = createRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 	// ACES + sRGB + soft shadows only (src/shared/cinematic-render.js). No HDRI
 	// preset and no ground-contact shadow catcher here: this world already has

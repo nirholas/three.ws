@@ -23,7 +23,7 @@
 // be a fabrication, the same class of defect as inventing the data itself.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Color, Group,
+	Scene, PerspectiveCamera, Color, Group,
 	SphereGeometry, MeshBasicMaterial, Mesh,
 	Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending,
 	BufferGeometry, BufferAttribute, Points, PointsMaterial,
@@ -32,6 +32,8 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { tokenText, pca3, normalizeCoordsToRadius, cosineNeighbors } from './embedding.js';
 import { applyCinematicDefaults, detectQualityTier } from '../shared/cinematic-render.js';
+import { createRenderer } from '../webgl-support.js';
+import { LENS, ORBIT, idleMotionAllowed } from '../render/standards.js';
 
 // ---- DOM ------------------------------------------------------------------
 const $ = (id) => document.getElementById(id);
@@ -655,7 +657,7 @@ function boot() {
 		return false;
 	}
 	try {
-		renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+		renderer = createRenderer({ canvas, antialias: true, alpha: false });
 	} catch (e) {
 		fatalOverlay('<strong>This experience needs WebGL.</strong><br/>Your browser could not create a WebGL context.');
 		return false;
@@ -671,14 +673,14 @@ function boot() {
 	scene = new Scene();
 	scene.background = new Color(0x04040a);
 
-	camera = new PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+	camera = new PerspectiveCamera(LENS.wide, window.innerWidth / window.innerHeight, 0.1, 2000);
 	camera.position.set(0, 6, 74);
 
 	controls = new OrbitControls(camera, renderer.domElement);
 	controls.enableDamping = true;
-	controls.dampingFactor = 0.06;
+	controls.dampingFactor = ORBIT.dampingFactor;
 	controls.rotateSpeed = 0.6;
-	controls.autoRotate = true;
+	controls.autoRotate = idleMotionAllowed();
 	controls.autoRotateSpeed = 0.32;
 	controls.minDistance = 18;
 	controls.maxDistance = 260;

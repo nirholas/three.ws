@@ -1,5 +1,4 @@
 import {
-	WebGLRenderer,
 	ACESFilmicToneMapping,
 	SRGBColorSpace,
 	Scene,
@@ -14,6 +13,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { getMeshoptDecoder } from './viewer/internal.js';
 import { reserveWebGLContext } from './webgl-budget.js';
 import { loadEnvironment } from './shared/cinematic-render.js';
+import { createRenderer } from './webgl-support.js';
+import { LENS } from './render/standards.js';
 
 // The footer bot is purely decorative. Every failure mode here — no mount
 // point, a browser that refuses a WebGL context (context budget exhausted, GPU
@@ -37,7 +38,7 @@ import { loadEnvironment } from './shared/cinematic-render.js';
 
 	let renderer;
 	try {
-		renderer = new WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+		renderer = createRenderer({ canvas, context: gl, alpha: true, antialias: true });
 	} catch {
 		// Context creation throws when the page already holds the browser's max
 		// number of live WebGL contexts, or the GPU is unavailable. Decorative —
@@ -63,7 +64,7 @@ import { loadEnvironment } from './shared/cinematic-render.js';
 	loadEnvironment(renderer, scene, null);
 
 	// Match model-viewer camera-orbit="0deg 80deg 9m" field-of-view="35deg"
-	const camera = new PerspectiveCamera(35, w / h, 0.1, 100);
+	const camera = new PerspectiveCamera(LENS.portrait, w / h, 0.1, 100);
 	const phi = MathUtils.degToRad(80);
 	camera.position.set(0, 9 * Math.cos(phi), 9 * Math.sin(phi));
 	camera.lookAt(0, 0, 0);

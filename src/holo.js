@@ -15,6 +15,8 @@
 
 import * as THREE from 'three';
 import { extrudeBendable } from './holo-geometry.js';
+import { createRenderer } from './webgl-support.js';
+import { STAGE } from './render/standards.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -501,7 +503,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 let renderer;
 try {
-	renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+	renderer = createRenderer({ canvas, antialias: true, alpha: false });
 	if (!renderer.getContext()) throw new Error('no context');
 } catch {
 	stage.dataset.state = 'error';
@@ -513,7 +515,7 @@ if (renderer) init(renderer);
 function init(renderer) {
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.3;
-	renderer.setClearColor(0x000000, 1);
+	renderer.setClearColor(STAGE.black, 1);
 
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);

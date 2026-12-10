@@ -7,7 +7,7 @@
 // chase camera), so the portrait camera sits on +Z for a head-on front view.
 
 import {
-	Scene, PerspectiveCamera, WebGLRenderer, Group, Box3, Vector3,
+	Scene, PerspectiveCamera, Group, Box3, Vector3,
 	HemisphereLight, DirectionalLight, AmbientLight,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -16,6 +16,8 @@ import { installVrmPlugin, prepareVrmModel } from './vrm-loader.js';
 import { loadManifest, getLocomotionDefs, CLIP_IDLE, dracoLoader, meshoptReady } from './avatar-rig.js'; // also registers the real VRM plugin (side effect)
 import { log } from '../shared/log.js';
 import { applyCinematicDefaults, loadEnvironment } from '../shared/cinematic-render.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 const SIZE = 160; // square render target, downscaled by the chip's CSS box
 
@@ -68,12 +70,12 @@ function ensureRenderer() {
 	if (_renderer) return true;
 	if (_failed) return false;
 	try {
-		_renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+		_renderer = createRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 		// Cinematic defaults (ACES tone mapping, sRGB output) shared with every
 		// other viewer on the platform. Product-shot style HDRI, loaded once for
 		// this shared offscreen renderer (not per-thumbnail) and fire-and-forget
 		// so it never blocks the first render.
-		applyCinematicDefaults(_renderer, { exposure: 1.1, tier: 'medium' });
+		applyCinematicDefaults(_renderer, { exposure: EXPOSURE.stage, tier: 'medium' });
 		_renderer.setPixelRatio(1); // fixed thumbnail resolution, independent of quality tier
 		_renderer.setSize(SIZE, SIZE, false);
 		_scene = new Scene();

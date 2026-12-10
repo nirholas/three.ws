@@ -11,7 +11,7 @@
 // Colyseus), reused here so a coin community is a first-class 3D space.
 
 import {
-	Scene, WebGLRenderer, PerspectiveCamera, Group, Vector3, SRGBColorSpace,
+	Scene, PerspectiveCamera, Group, Vector3, SRGBColorSpace,
 	Mesh, MeshStandardMaterial, MeshBasicMaterial, CircleGeometry, RingGeometry,
 	CylinderGeometry, PlaneGeometry,
 	TextureLoader, DoubleSide,
@@ -112,6 +112,8 @@ import { CombatSystem } from './combat-system.js';
 import { DanceOffClient } from './dance-off.js';
 import { PartyClient } from './party.js';
 import { netErrorMessage } from './net-error.js';
+import { createRenderer } from '../webgl-support.js';
+import { EXPOSURE } from '../render/standards.js';
 
 // localStorage throws in private mode and in third-party iframe contexts where
 // storage is blocked, exactly the `?bg=transparent` embed case (e.g. the IBM
@@ -982,7 +984,7 @@ export class CoinCommunities {
 	_initRenderer() {
 		let r;
 		try {
-			r = new WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: this._transparentBg });
+			r = createRenderer({ canvas: this.canvas, antialias: true, alpha: this._transparentBg });
 		} catch (err) {
 			// WebGL context creation fails on blocklisted GPUs, machines with
 			// hardware acceleration disabled, and some in-app/embedded browsers.
@@ -1001,7 +1003,7 @@ export class CoinCommunities {
 		// need the heavy pull the old HDR daylight sky did). _applyPerfTier() below
 		// still owns the final pixel-ratio/shadow-enabled call so power-saver mode
 		// and the 'low' tier keep degrading exactly as before.
-		applyCinematicDefaults(r, { exposure: 1.0, tier: this._perfTier === 'low' ? 'mobile' : this._perfTier });
+		applyCinematicDefaults(r, { exposure: EXPOSURE.neutral, tier: this._perfTier === 'low' ? 'mobile' : this._perfTier });
 		this.renderer = r;
 		this._applyPerfTier();
 		window.addEventListener('resize', () => this._onResize());
