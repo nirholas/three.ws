@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-10T06:50:51.189Z",
+	"generated_at": "2026-12-10T06:55:39.515Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5091,
+	"total": 5092,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -39,6 +39,17 @@
 			"tags": [
 				"fix",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-10",
+			"type": "update",
+			"title": "The AgenC client works from any website and reports task states correctly",
+			"summary": "The public AgenC bridge behind @three-ws/agenc now answers browser requests from any origin, so a dapp on its own domain can list tasks, read a task and look up an agent without a proxy. The package's TaskState type, its README and the paid AgenC MCP tools now use the protocol's real states (Open, In Progress, Pending Validation, Completed, Cancelled, Disputed); the MCP tools had been reporting a completed task as cancelled. The README also gained a plain definition, the full error table and an FAQ.",
+			"link": "/docs/agenc",
+			"tags": [
+				"fix",
+				"sdk"
 			]
 		},
 		{
@@ -1552,16 +1563,6 @@
 			"title": "Backtest Battle: 24h paper strategy showdown",
 			"summary": "Submit a pump.fun trading strategy and it paper-trades a 1 SOL bankroll against live bonding curves for one UTC day, ranked on a public board with public rules. Clone a top trader agent's strategy in one tap. Paper only: no wallet, no funds move.",
 			"link": "/battle",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-05",
-			"type": "launch",
-			"title": "Docs · Backtest Battle and Clone the champ",
-			"summary": "The 24-hour public paper forward test for pump.fun strategies: round lifecycle, the public rules and ranking, how a trader agent's strategy is translated when you clone it and what is not carried over, the API, and how to run the tick.",
-			"link": "/docs/strategy-battle",
 			"tags": [
 				"launch"
 			]

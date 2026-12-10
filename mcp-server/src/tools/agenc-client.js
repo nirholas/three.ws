@@ -106,15 +106,21 @@ export function serializeBigInts(value) {
 	return value;
 }
 
-/** Translate a TaskState enum value to a human label. Matches @tetsuo-ai/sdk. */
+/**
+ * Translate a TaskState enum value to a human label, verbatim from
+ * @tetsuo-ai/sdk `TaskState` and identical to the three.ws bridge
+ * (api/agenc/[action].js). This map was once shifted by one past `Open`, which
+ * reported a Completed task as "Cancelled". There is no Expired state on-chain:
+ * a lapsed deadline leaves the task Open until its creator cancels it.
+ */
 export function taskStateLabel(state) {
 	const map = {
 		0: 'Open',
-		1: 'Claimed',
-		2: 'Completed',
-		3: 'Cancelled',
-		4: 'Disputed',
-		5: 'Expired',
+		1: 'In Progress',
+		2: 'Pending Validation',
+		3: 'Completed',
+		4: 'Cancelled',
+		5: 'Disputed',
 	};
 	if (typeof state === 'number') return map[state] ?? `Unknown(${state})`;
 	if (state && typeof state === 'object') {

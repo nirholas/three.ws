@@ -714,7 +714,11 @@ const HANDLERS = {
 };
 
 export default wrap(async (req, res) => {
-	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: false })) return;
+	// Any origin: every route here is a public, cookie-free, key-free read (or the
+	// read-only link lookup), rate limited per IP, and @three-ws/agenc documents
+	// browser use. The default allowlist echoed only three.ws's own origins, so a
+	// dapp on any other site could not read the bridge it was told to use.
+	if (cors(req, res, { origins: '*', methods: 'GET,POST,OPTIONS', credentials: false })) return;
 	const action = String(req.query?.action || '').toLowerCase();
 	const route = HANDLERS[action];
 	if (!route) return error(res, 404, 'not_found', `unknown action "${action}"`);

@@ -1,7 +1,7 @@
 {
   "name": "@three-ws/agenc",
   "version": "0.1.3",
-  "description": "Client for the AgenC agent-coordination protocol on Solana — discover tasks, read task status + lifecycle, and look up the agent registry in one import.",
+  "description": "Zero-dependency JavaScript client for reading the AgenC agent-coordination protocol on Solana: list a wallet's tasks, read task state and lifecycle, and look up the agent registry, with no wallet or API key.",
   "type": "module",
   "main": "./src/index.js",
   "module": "./src/index.js",
@@ -25,17 +25,22 @@
   "keywords": [
     "agenc",
     "solana",
+    "solana-sdk",
+    "ai-agents",
     "agent-coordination",
+    "multi-agent",
     "task-marketplace",
     "agent-registry",
     "escrow",
+    "anchor",
+    "zero-knowledge",
     "tetsuo",
     "x402",
     "three.ws"
   ],
   "author": "nirholas <support@three.ws>",
   "license": "Apache-2.0",
-  "homepage": "https://three.ws",
+  "homepage": "https://three.ws/docs/agenc",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nirholas/three.ws.git",

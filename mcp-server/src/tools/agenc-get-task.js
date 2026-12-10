@@ -85,7 +85,7 @@ export async function buildAgenCGetTaskTool() {
 				taskPda: '8xQ…',
 				task: {
 					taskId: 'a1b2…',
-					state: 'Claimed',
+					state: 'In Progress',
 					rewardAmount: '50000000',
 					currentWorkers: 1,
 					maxWorkers: 1,

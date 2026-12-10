@@ -79,7 +79,7 @@ test('getTask() resolves a (creator, taskId) pair with lifecycle and cluster', a
 				taskPda: 'TaskPda22222222222222222222222222222222222',
 				task: {
 					taskId: 'cd'.repeat(32),
-					state: 'Claimed',
+					state: 'In Progress',
 					stateRaw: 1,
 					creator: CREATOR,
 					rewardAmount: '5000000',
@@ -92,7 +92,7 @@ test('getTask() resolves a (creator, taskId) pair with lifecycle and cluster', a
 					private: false,
 				},
 				lifecycle: {
-					currentState: 'Claimed',
+					currentState: 'In Progress',
 					createdAt: '1749990000',
 					currentWorkers: 1,
 					maxWorkers: 1,
@@ -113,7 +113,7 @@ test('getTask() resolves a (creator, taskId) pair with lifecycle and cluster', a
 	assert.equal(calls[0].url.searchParams.get('taskId'), 'render-greeting');
 	assert.equal(calls[0].url.searchParams.get('lifecycle'), '1');
 	assert.equal(calls[0].url.searchParams.get('cluster'), 'devnet');
-	assert.equal(res.task.state, 'Claimed');
+	assert.equal(res.task.state, 'In Progress');
 	assert.equal(res.task.creator, CREATOR);
 	assert.equal(res.lifecycle.timeline.length, 2);
 	assert.equal(res.lifecycle.timeline[0].eventName, 'Created');

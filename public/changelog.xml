@@ -31,6 +31,14 @@
 			<description>The forge needs a free three.ws account, but a signed-out player who clicked Forge or typed /forge in a world saw &quot;The forge refused that: sign_in_required&quot;. The world now says &quot;Sign in to forge items into this world. A three.ws account is free.&quot; instead, and the forge-in-world doc states the account requirement. Separately, about 200 docs at three.ws/docs were checked against the code changes that had outdated them and corrected where they were wrong.</description>
 		</item>
 		<item>
+			<title>The AgenC client works from any website and reports task states correctly</title>
+			<link>https://three.ws/docs/agenc</link>
+			<guid isPermaLink="false">2026-12-10:The AgenC client works from any website and reports task states correctly</guid>
+			<pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The public AgenC bridge behind @three-ws/agenc now answers browser requests from any origin, so a dapp on its own domain can list tasks, read a task and look up an agent without a proxy. The package's TaskState type, its README and the paid AgenC MCP tools now use the protocol's real states (Open, In Progress, Pending Validation, Completed, Cancelled, Disputed); the MCP tools had been reporting a completed task as cancelled. The README also gained a plain definition, the full error table and an FAQ.</description>
+		</item>
+		<item>
 			<title>The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-10:The three.ws 3D Skills repo says which skills need a free account, and answers the common questions</guid>

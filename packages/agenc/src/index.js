@@ -1,8 +1,8 @@
-// @three-ws/agenc — read client for the AgenC agent-coordination protocol on
+// @three-ws/agenc: read client for the AgenC agent-coordination protocol on
 // Solana (agenc.tech, by Tetsuo Corp). Thin, auth-free client over the public
 // three.ws AgenC bridge (/api/agenc/*): discover a creator's tasks, read a
 // single task's on-chain state + lifecycle timeline, and resolve the agent
-// registry — no Anchor, IDL, or wallet. See README.md for the full reference.
+// registry, with no Anchor, IDL, or wallet. See README.md for the full reference.
 
 import { createHttp, ThreeWsError } from './http.js';
 
@@ -128,7 +128,7 @@ function cluster(opts) {
 }
 
 // A bare string is a task PDA; an object names the PDA or a (creator, taskId)
-// pair. taskId may be hex, 0x-hex, or any UTF-8 label — the bridge hashes it.
+// pair. taskId may be hex, 0x-hex, or any UTF-8 label; the bridge hashes it.
 function taskSelector(idOrPda) {
 	if (typeof idOrPda === 'string') return { taskPda: idOrPda.trim() || null };
 	const o = idOrPda || {};

@@ -21,7 +21,7 @@ export declare const DEFAULT_BASE_URL: string;
 export type Cluster = 'mainnet' | 'devnet';
 
 /** Lifecycle state of a task, decoded from the on-chain enum by the bridge. */
-export type TaskState = 'Open' | 'Claimed' | 'Completed' | 'Cancelled' | 'Disputed' | 'Expired';
+export type TaskState = 'Open' | 'In Progress' | 'Pending Validation' | 'Completed' | 'Cancelled' | 'Disputed';
 
 /** Registry status of an agent, decoded from the on-chain enum by the bridge. */
 export type AgentStatus = 'Inactive' | 'Active' | 'Busy' | 'Suspended';

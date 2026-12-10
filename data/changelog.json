@@ -3,6 +3,13 @@
 	"entries": [
 		{
 			"date": "2026-12-10",
+			"title": "The AgenC client works from any website and reports task states correctly",
+			"summary": "The public AgenC bridge behind @three-ws/agenc now answers browser requests from any origin, so a dapp on its own domain can list tasks, read a task and look up an agent without a proxy. The package's TaskState type, its README and the paid AgenC MCP tools now use the protocol's real states (Open, In Progress, Pending Validation, Completed, Cancelled, Disputed); the MCP tools had been reporting a completed task as cancelled. The README also gained a plain definition, the full error table and an FAQ.",
+			"tags": ["fix", "sdk"],
+			"link": "/docs/agenc"
+		},
+		{
+			"date": "2026-12-10",
 			"title": "AgenC task lists load on devnet again",
 			"summary": "Listing a creator's AgenC tasks on devnet failed with a server error on every request, because one RPC provider in the chain only offers the task-scan call on paid plans and the refusal stopped the read instead of moving it to the next provider. The AgenC reads now skip a provider that refuses a single call and keep it in service for everything else, and the platform's shared RPC router recognises the same refusal wherever it appears.",
 			"tags": ["fix"],
