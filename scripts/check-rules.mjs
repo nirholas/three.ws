@@ -212,6 +212,7 @@ const SKIP = [
 	/^public\/animations\/(manifest|signatures)\.json$/,
 ];
 const skipped = (file) => SKIP.some((re) => re.test(file));
+const isPatchFile = (file) => Boolean(file) && /\.(patch|diff)$/.test(file);
 
 // Each rule states the CLAUDE.md line it enforces, so a failure teaches the
 // rule rather than just blocking. `test` receives the added line's content.
@@ -468,8 +469,14 @@ for (const raw of diff.split('\n')) {
 		continue;
 	}
 	if (!raw.startsWith('+') || raw.startsWith('+++')) continue;
-	const content = raw.slice(1);
-	if (file && !skipped(file)) {
+	let content = raw.slice(1);
+	// A patch file (pnpm patchedDependencies, patch-package, a kept
+	// format-patch) carries upstream source as its context and removed lines,
+	// and git reports each of those as an added line of the .patch. That text
+	// is the upstream author's; only the lines the patch itself adds are ours.
+	const authored = !isPatchFile(file) || (content.startsWith('+') && !content.startsWith('+++ '));
+	if (isPatchFile(file) && authored) content = content.slice(1);
+	if (file && authored && !skipped(file)) {
 		for (const r of RULES) {
 			if (r.test(content) && !(r.except && r.except(content))) {
 				violations.push({ file, line: lineNo, id: r.id, rule: r.rule, content: content.trim().slice(0, 100) });
@@ -485,7 +492,7 @@ for (const raw of diff.split('\n')) {
 			});
 		}
 	}
-	prevAdded = content;
+	prevAdded = authored ? content : null;
 	lineNo += 1;
 }
 
