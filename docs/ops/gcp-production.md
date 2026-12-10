@@ -1223,6 +1223,35 @@ exits 4 while the two fingerprints match; triage raises the `owner` finding
 `custodial-key-shared-with-jwt`. Only 8-hex-digit fingerprints are shown. The fix
 is the verified re-seal in [wallet-key-migration.md](wallet-key-migration.md).
 
+### Every service answers a Google 503 at once: check the billing account first (2026-12-10)
+
+**Symptom.** Every path on three.ws, and the service's own `run.app` URL,
+answers a Google Frontend HTML page in under 250 ms: `503 Server Error`, "The
+service you requested is not available yet. Please try again in 30 seconds."
+`gcloud run services describe` still reports the latest revision Ready with 100%
+of traffic, request logs stop, and the last lines before they stop include
+`The request failed because billing is disabled for this project.` on several
+services within the same minute (three-ws-api, llm-energy, cryptocurrency-cv on
+2026-12-10 at 18:46 UTC). Secret Manager reads fail at the same moment, so
+`scripts/read-service-env.mjs --raw` returns empty values.
+
+**Check (one command each).**
+
+```bash
+gcloud billing projects describe aerial-vehicle-466722-p5   # billingEnabled can still read true
+gcloud billing accounts describe 01B467-A61905-9A97D2 --format='value(open)'
+```
+
+`billingEnabled: true` on the project is not proof of health: a project stays
+linked to an account that Google has closed. `open` reading `False` is the cause.
+
+**Fix.** Owner only, in the Cloud Console under Billing for that account:
+reopen it, or settle the payment method behind it. Nothing in the repo or on the
+service can route around a closed account, and no other open billing account is
+visible to the operator login. Once the account reopens, Cloud Run serves again
+on its own; then run the "Verifying after any change" sweep above and
+`npm run check:worker-drift`, since builds and Secret Manager were down too.
+
 ---
 
 ## What Vercel still holds (decommission checklist)
