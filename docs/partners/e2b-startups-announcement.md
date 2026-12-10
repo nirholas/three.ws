@@ -25,9 +25,11 @@ The thread carries no three.ws link: production answered 503 while GCP billing w
 
 Thread: https://x.com/trythreews/status/2131164509238919347
 
-The first thread's head drew 374 impressions, so the follow-up leads with the grant amount, explains why the grant matters, shows how far the platform has come, and lists the programs that accepted us and the platforms we are live on. $THREE appears only after the head post. It is the queue item `e2b-startups-hype`, review record [data/x-content/reviews/e2b-startups-hype.json](../../data/x-content/reviews/e2b-startups-hype.json): every claim, the probe, the link, both mentions and the spell check passed, and the AI editor could not run for the same billing reason, so it was posted by hand like the first thread.
+The first thread's head drew 374 impressions, so the follow-up leads with the grant amount, explains why the grant matters, shows how far the platform has come, and lists the programs we are part of and the platforms we are live on. $THREE appears only after the head post. It is the queue item `e2b-startups-hype`, review record [data/x-content/reviews/e2b-startups-hype.json](../../data/x-content/reviews/e2b-startups-hype.json): every claim, the probe, the link, both mentions and the spell check passed, and the AI editor could not run for the same billing reason, so it was posted by hand like the first thread.
 
 Left out on purpose: applications still pending (positive only), and crypto-sector programs, which need owner approval before they appear in a committed post.
+
+Corrected the same day. A claims audit found four errors in the first posts 3 to 6, so they were deleted and the corrected posts below went up as replies to post 2; the head and post 2 kept their engagement. The errors: 72 MCP servers (the registry lists 70 under our namespace), "motion-capture animations" (469 of the 3,343 clips are generated), a GitHub MCP Registry listing (github.com/mcp is curated and lists none of our servers), and "built in the open since April 14" (the relicense to Apache-2.0 landed in August). Also softened: "programs that have accepted us" became "programs we're part of", since three of them (Microsoft AI Cloud Partner Program, AWS Partner Network, IBM Partner Plus) are open enrollment.
 
 ![E2B for Startups grant card](../../public/x-media/e2b-startups/hype.png)
 
@@ -35,9 +37,9 @@ The card ([public/x-media/e2b-startups/hype.png](../../public/x-media/e2b-startu
 
 1. We're now part of @e2b for Startups. $20,000 in compute plus E2B Pro Tier, from the sandbox platform Hugging Face and Manus run on. 3B+ sandboxes started. 94 of the Fortune 100 signed up. This is a big one for us. Here is why. *(card attached)*
 2. Our agents don't just chat. They write code and run it. We built that to run on E2B, where each program gets its own isolated microVM, a full computer of its own. Pro Tier gives us 100 sandboxes at once and sessions up to 24 hours: headroom for bigger jobs, longer jobs, and more agents working side by side.
-3. It lands on a platform we have built in the open since our first commit on April 14. 19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 72 MCP servers in the official registry. 3,000+ motion-capture animations and 106 rigged characters, so agents get a 3D body that moves. Follow the build: https://github.com/nirholas/three.ws
-4. E2B joins the programs that have accepted us: Google for Startups Cloud Program, Web3 tier; NVIDIA Inception; Microsoft AI Cloud Partner Program; AWS Partner Network; IBM Partner Plus; Grok for Startups. Each one adds compute, tools or reach to what our agents can do.
-5. We're also live where builders already work: the official MCP Registry and GitHub MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama.
+3. It lands on a platform we have been shipping since our first commit on April 14. 19,878 commits. 4,138 changelog entries. 1,182 pages. 84 languages. 70 of our MCP servers in the official registry. 3,000+ animations and 100+ rigged characters, so agents get a 3D body that moves. Follow the build: https://github.com/nirholas/three.ws
+4. E2B joins the programs we're part of: Google for Startups Cloud Program, Web3 tier; NVIDIA Inception; Microsoft AI Cloud Partner Program; AWS Partner Network; IBM Partner Plus; Grok for Startups. Each one adds compute, tools or reach to what our agents can do.
+5. We're also live where builders already work: the official MCP Registry, Microsoft Marketplace, Alibaba Cloud Marketplace, Hugging Face, the GPT Store, AWS Builder Center, PulseMCP, LobeHub and Glama.
 6. For $THREE holders: sandbox runs are paid from the same credit balance you top up with your tokens. It already pays for agent compute, and E2B is the upgrade we built for it. All of it goes back into the platform and the people building on it. Thank you @mlejva and the E2B team.
 
 ## Platform snapshot, 2026-12-10

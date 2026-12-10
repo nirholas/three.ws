@@ -25566,7 +25566,7 @@
 		},
 		{
 			"id": "e2b-startups-hype",
-			"status": "review",
+			"status": "posted",
 			"kind": "post",
 			"tier": 2,
 			"lane": "developer",
@@ -25879,7 +25879,7 @@
 				"@e2b": "E2B for Startups terms section 6 ask for public positive words about the program and E2B",
 				"@mlejva": "Vasek Mlejnsky, E2B co-founder and CEO; @e2b reposts him more than any other account (10 of 26 reposts, Sep 30 to Dec 10 2026)"
 			},
-			"note": "Posted 2026-12-10 by hand from the operator machine (AI editor blocked by closed GCP billing, every other review check passed): https://x.com/trythreews/status/2131164509238919347. Follow-up thread to the 2026-12-10 thread (e2b-startups), whose head drew 374 impressions. Owner direction: hype the grant, explain why it matters, show platform progress, list the programs that accepted us and where we are live, $THREE only after the head post. Positive only: no expiry, no one-time wording, no pending applications. Crypto-sector programs are left out under the commit gate. $THREE is named as what pays for agent compute, never as a token whose price the grant moves. Platform numbers are the 2026-12-10 snapshot in docs/partners/e2b-startups-announcement.md."
+			"note": "Posted 2026-12-10 by hand from the operator machine (AI editor blocked by closed GCP billing, every other review check passed): https://x.com/trythreews/status/2131164509238919347. A claims audit the same day found four errors in posts 3 to 6 (72 MCP servers, actually 70; motion-capture for a library that is partly generated; a GitHub MCP Registry listing that does not exist; built in the open since April, when the relicense to Apache-2.0 came in August), so those four were deleted and the corrected copy below was posted under post 2. Follow-up thread to the 2026-12-10 thread (e2b-startups), whose head drew 374 impressions. Owner direction: hype the grant, explain why it matters, show platform progress, list the programs that accepted us and where we are live, $THREE only after the head post. Positive only: no expiry, no one-time wording, no pending applications. Crypto-sector programs are left out under the commit gate. $THREE is named as what pays for agent compute, never as a token whose price the grant moves. Platform numbers are the 2026-12-10 snapshot in docs/partners/e2b-startups-announcement.md."
 		}
 	]
 }

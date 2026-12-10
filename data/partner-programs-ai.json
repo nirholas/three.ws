@@ -911,6 +911,11 @@
 					"date": "2026-12-10",
 					"action": "Posted a six-post follow-up thread on X (@trythreews) leading with the $20,000 grant and Pro Tier, platform progress, and the programs and platforms that accepted us",
 					"ref": "https://x.com/trythreews/status/2131164509238919347"
+				},
+				{
+					"date": "2026-12-10",
+					"action": "Corrected the follow-up thread: replaced posts 3 to 6 after a claims audit (70 MCP servers, not 72; no motion-capture or GitHub MCP Registry claim)",
+					"ref": "https://x.com/trythreews/status/2131169376166650260"
 				}
 			],
 			"received": [
