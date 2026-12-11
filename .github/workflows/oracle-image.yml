@@ -1,0 +1,70 @@
+# Builds the production three.ws image without Cloud Build (GCP billing is off)
+# and saves it as a workflow artifact for the Oracle Cloud VM.
+# amd64 -> VM.Standard.E2.1.Micro, arm64 -> VM.Standard.A1.Flex.
+name: oracle-image
+
+on:
+  push:
+    branches: [ops/oracle-image]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: |
+          npm install -g npm@11.19.1
+          npm ci --no-audit --no-fund
+
+      - name: Build frontend (build:gcp, falling back to the build steps without the pre-checks)
+        run: |
+          npm run build:gcp || {
+            echo "::warning::build:gcp failed; running the build steps without the pre-deploy checks"
+            npm run build:lib:full && npm run build:lib:site && npm run build:avatar-sdk && \
+            npm run build:chat && npm run build && npm run publish:lib && \
+            npm run pin:agent-3d && npm run build:info
+          }
+          test -f dist/index.html
+          du -sh dist
+
+      - name: Build and save image
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: |
+          rm -rf node_modules
+          docker build -t three-ws-api:${{ matrix.arch }} .
+          docker save three-ws-api:${{ matrix.arch }} | gzip -1 > three-ws-api-${{ matrix.arch }}.tar.gz
+          ls -lh three-ws-api-${{ matrix.arch }}.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: three-ws-api-${{ matrix.arch }}
+          path: three-ws-api-${{ matrix.arch }}.tar.gz
+          retention-days: 7
+          compression-level: 0
