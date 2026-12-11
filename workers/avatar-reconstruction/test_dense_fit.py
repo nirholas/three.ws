@@ -236,3 +236,94 @@ def test_warmup_runs_a_real_fit_and_never_raises(monkeypatch):
     spent = dense_fit.warmup()
     assert spent is not None and spent >= 0
     assert len(calls) == 1 and calls[0]["iterations"] == 3
+
+
+# ── Photo confidence ─────────────────────────────────────────────────────────
+# The photometric term reads every luminance change as relief. These pin that a
+# defect in the photo (an occluder, a clipped highlight, blur) is recognised and
+# is not turned into geometry.
+
+def _occlude(photo):
+    """A dark grey object across the lower right of the face (a hand, hair)."""
+    out = photo.copy()
+    out[int(H * 0.42):int(H * 0.68), int(W * 0.55):int(W * 0.80)] = (60, 55, 52)
+    return out
+
+
+def test_confidence_trusts_clean_skin_and_rejects_what_is_not_skin(scene):
+    _, _, photo, mask, _ = scene
+    clean = dense_fit.photo_confidence(photo, mask)
+    face = mask > 0.5
+    assert clean.weights[face].mean() > 0.95, "a clean, evenly lit face must be trusted"
+    assert clean.sharpness > 0.95, f"a sharp photo read as blurred (sigma {clean.blur_sigma:.2f})"
+
+    dirty = photo.copy()
+    dirty[int(H * 0.42):int(H * 0.68), int(W * 0.55):int(W * 0.80)] = (60, 55, 52)   # occluder
+    dirty[int(H * 0.30):int(H * 0.38), int(W * 0.30):int(W * 0.45)] = (255, 255, 255)  # clipped
+    dirty[int(H * 0.70):int(H * 0.76), int(W * 0.35):int(W * 0.50)] = (4, 3, 3)       # crushed
+    conf = dense_fit.photo_confidence(dirty, mask).weights
+    assert conf[int(H * 0.55), int(W * 0.67)] < 0.05, "occluder kept"
+    assert conf[int(H * 0.34), int(W * 0.37)] < 0.05, "clipped highlight kept"
+    assert conf[int(H * 0.73), int(W * 0.42)] < 0.05, "crushed shadow kept"
+    assert conf[int(H * 0.50), int(W * 0.35)] > 0.9, "clean skin beside the defects was rejected"
+
+
+def test_confidence_holds_for_every_complexion(scene):
+    # The skin model is fitted to the subject's own photo, so re-colouring the
+    # same shading to a deep or a pale complexion must not change the verdict.
+    _, _, photo, mask, _ = scene
+    shade = photo[..., 0].astype(np.float64) / (0.85 * 255.0)
+    for albedo in ((0.36, 0.22, 0.16), (0.95, 0.80, 0.72)):
+        toned = (np.clip(shade[..., None] * np.asarray(albedo), 0, 1) * 255).astype(np.uint8)
+        conf = dense_fit.photo_confidence(toned, mask).weights
+        assert conf[mask > 0.5].mean() > 0.9, f"complexion {albedo} rejected as not skin"
+
+
+def test_blur_lowers_sharpness_and_is_measured_relative_to_the_face(scene):
+    from scipy import ndimage
+
+    _, _, photo, mask, _ = scene
+    sharp = dense_fit.photo_confidence(photo, mask)
+    blurred = ndimage.gaussian_filter(photo.astype(np.float64), (4.0, 4.0, 0.0)).astype(np.uint8)
+    soft = dense_fit.photo_confidence(blurred, mask)
+    assert soft.blur_sigma > sharp.blur_sigma + 1.5
+    assert soft.sharpness < 0.6 < sharp.sharpness
+    # The same photo at twice the pixel count is the same photo of the same face.
+    big = np.kron(photo, np.ones((2, 2, 1), dtype=np.uint8))
+    big_mask = np.kron(mask, np.ones((2, 2), dtype=mask.dtype))
+    assert abs(dense_fit.photo_confidence(big, big_mask).blur_sigma - sharp.blur_sigma) < 0.6
+
+
+def test_an_occluder_is_not_fitted_as_bone_structure(scene, monkeypatch):
+    # The stability acceptance metric in miniature: the same head photographed
+    # clean and with something across the face must give nearly the same head.
+    verts, faces, photo, mask, _ = scene
+
+    def fit(image):
+        res = dense_fit.fit_dense_head(verts, faces, _camera(), image, mask, None, None, None,
+                                       iterations=80, time_budget=1800, device="cpu", seed=3)
+        assert res is not None
+        return res
+
+    occluded = _occlude(photo)
+    clean = fit(photo)
+    weighted = fit(occluded)
+    assert weighted.photo_trust < clean.photo_trust
+    monkeypatch.setenv("DENSE_FIT_CONFIDENCE", "0")
+    unweighted = fit(occluded)
+
+    def drift(res):
+        return float(np.linalg.norm(res.positions - clean.positions, axis=1).mean())
+
+    assert drift(weighted) < 0.5 * drift(unweighted), (
+        f"confidence did not contain the occluder: {drift(weighted):.5f} vs {drift(unweighted):.5f}"
+    )
+
+
+def test_confidence_leaves_a_clean_photo_fit_alone(scene, monkeypatch):
+    on = _fit(scene, seed=3, iterations=60)
+    monkeypatch.setenv("DENSE_FIT_CONFIDENCE", "0")
+    off = _fit(scene, seed=3, iterations=60)
+    assert on is not None and off is not None
+    moved = np.linalg.norm(off.positions - scene[0], axis=1).max()
+    assert np.linalg.norm(on.positions - off.positions, axis=1).max() < 0.1 * moved
