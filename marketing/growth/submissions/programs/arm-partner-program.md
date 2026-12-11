@@ -10,7 +10,7 @@ Shared facts and owner-only inputs: [README.md](./README.md).
 | Date | Event |
 |---|---|
 | Owner input | Application submitted by the owner. Arm's confirmation email said the team would "review your application and respond to you within 5-10 business days" |
-| 2026-12-11 | No decision found. Follow-up email drafted (below) for the owner to send |
+| 2026-12-11 | No decision found. Follow-up email (below) sent by the owner to armpartnerprograms@arm.com |
 
 No relationship is confirmed. Until Arm approves the application, do not describe three.ws as an Arm partner anywhere.
 
@@ -18,7 +18,7 @@ No relationship is confirmed. Until Arm approves the application, do not describ
 
 The owner also joined the Arm x NVIDIA developer community (open signup, not a partner program). Its welcome email says that posting in the Discord `#introductions` channel unlocks the Arm and NVIDIA community area, and that projects built on Arm + NVIDIA shared there can be featured on both companies' developer channels. Owner step: post the introduction, then share a three.ws build. This sits alongside our NVIDIA Inception membership and is not an NVIDIA partnership.
 
-## Follow-up email (owner sends from the address used on the application)
+## Follow-up email (sent 2026-12-11)
 
 To: armpartnerprograms@arm.com
 Subject: Application status: Arm Partner Program, three.ws
@@ -37,6 +37,7 @@ Subject: Application status: Arm Partner Program, three.ws
 
 ## Owner steps
 
-1. Fill in the application date in the Status table and the email, then send the email.
+1. Fill in the application date in the Status table.
 2. When Arm replies, record the outcome and date here and update the tracker row (`approved` or `declined`).
-3. If approved: record the tier and benefits here, and only then add Arm to the relationship wording in [README.md](./README.md).
+3. If there is no reply by 2026-12-18, follow up once more on the same thread.
+4. If approved: record the tier and benefits here, and only then add Arm to the relationship wording in [README.md](./README.md).
