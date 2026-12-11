@@ -139,6 +139,7 @@ class FitResult:
     seconds: float
     used_silhouette: bool
     max_displacement: float      # in the input's own units
+    photo_trust: float = 1.0     # share of the photometric term the photo earned (0-1)
 
 
 def _face_oval_mask(landmarks_px: np.ndarray, width: int, height: int) -> np.ndarray:
@@ -154,6 +155,136 @@ def _face_oval_mask(landmarks_px: np.ndarray, width: int, height: int) -> np.nda
 def build_face_mask(landmarks_px: np.ndarray, width: int, height: int) -> np.ndarray:
     """Public alias used by the pipeline."""
     return _face_oval_mask(landmarks_px, width, height)
+
+
+def confidence_enabled() -> bool:
+    """
+    Per-pixel photo confidence for the photometric term. On by default; set
+    DENSE_FIT_CONFIDENCE=0 to reproduce the unweighted fit for an A/B eval run.
+    """
+    return os.environ.get("DENSE_FIT_CONFIDENCE", "1") != "0"
+
+
+# Exposure: luminance below the first pair is sensor noise and quantisation,
+# a channel above the second pair is clipped. Neither carries shading.
+_EXPOSURE_DARK = (0.03, 0.12)
+_EXPOSURE_CLIPPED = (0.90, 0.985)
+# Skin: distance from the subject's own median log-chromaticity, in robust
+# standard deviations. The floor keeps a very uniform complexion (or a rendered
+# test photo, whose spread is zero) from rejecting itself.
+_SKIN_SIGMA_FLOOR = 0.03
+_SKIN_REJECT = (2.5, 5.0)
+# Sharpness: optical blur of the strongest edges, in pixels at a face width of
+# _CANONICAL_FACE_PX. Below the first value the photo is sharp, above the second
+# its shading is too smeared to place relief and the term keeps _SHARPNESS_FLOOR.
+_CANONICAL_FACE_PX = 256.0
+_BLUR_SIGMA = (1.0, 3.0)
+_SHARPNESS_FLOOR = 0.3
+# Below this weight a pixel is dropped from the photometric term altogether.
+_MIN_PIXEL_CONFIDENCE = 0.05
+
+
+@dataclass
+class PhotoConfidence:
+    weights: np.ndarray   # (H, W) float32 in [0, 1]: exposure x skin, per pixel
+    sharpness: float      # one scalar for the photo, in [_SHARPNESS_FLOOR, 1]
+    blur_sigma: float     # estimated blur, pixels at the canonical face width
+
+
+def _smoothstep(lo: float, hi: float, x: np.ndarray) -> np.ndarray:
+    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _estimate_blur_sigma(lum: np.ndarray, face_mask: np.ndarray) -> float:
+    """
+    Blur of the photo's sharpest edges around the face, in pixels at the
+    canonical face width.
+
+    A step edge blurred by sigma_b has gradient magnitude proportional to
+    1 / sqrt(sigma_b^2 + sigma^2) when measured at scale sigma, so the ratio of
+    the gradient at two scales gives sigma_b in closed form. It is read off the
+    strongest edges only (eyes, lashes, nostrils, the face outline), which exist
+    in every portrait however smooth the skin is, so smooth skin does not read
+    as blur. Measuring at a fixed face width makes it a statement about the face,
+    not about the pixel count of the upload.
+    """
+    from scipy import ndimage
+
+    rows, cols = np.nonzero(face_mask > 0.5)
+    if len(rows) < 16:
+        return 0.0
+    face_w = float(cols.max() - cols.min() + 1)
+    pad = int(round(0.1 * face_w))
+    h, w = lum.shape
+    crop = lum[max(rows.min() - pad, 0):min(rows.max() + pad + 1, h),
+               max(cols.min() - pad, 0):min(cols.max() + pad + 1, w)]
+    crop = ndimage.zoom(crop.astype(np.float64), _CANONICAL_FACE_PX / face_w, order=1)
+    if min(crop.shape) < 16:
+        return 0.0
+    fine = ndimage.gaussian_gradient_magnitude(crop, 1.0)
+    coarse = ndimage.gaussian_gradient_magnitude(crop, 2.0)
+    strongest = coarse >= np.quantile(coarse, 0.98)
+    strongest &= coarse > 1e-4
+    if int(strongest.sum()) < 8:
+        return 0.0
+    # The sharpest of the strong edges set the optical blur; softer ones are
+    # shading gradients, not blurred steps.
+    ratio = float(np.quantile(fine[strongest] / coarse[strongest], 0.75))
+    r2 = min(max(ratio, 1.0 + 1e-3), 2.0) ** 2
+    return float(np.sqrt(max((4.0 - r2) / (r2 - 1.0), 0.0)))
+
+
+def photo_confidence(photo_rgb: np.ndarray, face_mask: np.ndarray) -> PhotoConfidence:
+    """
+    How far each photo pixel can be trusted as Lambertian skin shading.
+
+    The photometric term reads every luminance change as relief, so anything in
+    the photo that is not shaded skin becomes bone structure: a hand or hair
+    across the face, a clipped highlight, shadow noise, or a blur that smears
+    shading across features. Three independent cues, multiplied:
+
+      exposure   crushed shadows and clipped highlights carry no shading.
+      skin       log-chromaticity (log R/G, log B/G) does not change with
+                 Lambertian shading, so a pixel far from the subject's own
+                 median chromaticity is not that subject's skin (occluder,
+                 hair, specular highlight). The model is fitted per photo, so
+                 it holds for every complexion and needs no training data.
+      sharpness  one scalar for the photo, from the blur of its sharpest edges.
+    """
+    from scipy import ndimage
+
+    rgb = photo_rgb[..., :3].astype(np.float64) / 255.0
+    lum = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+    exposure = _smoothstep(*_EXPOSURE_DARK, lum) * (1.0 - _smoothstep(*_EXPOSURE_CLIPPED, rgb.max(axis=2)))
+
+    eps = 1.0 / 255.0
+    chroma = np.stack([np.log((rgb[..., 0] + eps) / (rgb[..., 1] + eps)),
+                       np.log((rgb[..., 2] + eps) / (rgb[..., 1] + eps))], axis=-1)
+    inside = face_mask > 0.5
+    reference = inside & (exposure > 0.5)
+    if int(reference.sum()) < 50:
+        reference = inside
+    skin = np.ones_like(lum)
+    if int(reference.sum()) >= 50:
+        sample = chroma[reference]
+        centre = np.median(sample, axis=0)
+        spread = np.maximum(1.4826 * np.median(np.abs(sample - centre), axis=0), _SKIN_SIGMA_FLOOR)
+        distance = np.sqrt((((chroma - centre) / spread) ** 2).sum(axis=-1))
+        skin = 1.0 - _smoothstep(*_SKIN_REJECT, distance)
+
+    weights = exposure * skin
+    # The fit samples a 5x5-blurred luminance, so an untrusted region bleeds
+    # into its neighbours: pull the weight down around it, scaled to the face.
+    cols = np.nonzero(inside.any(axis=0))[0]
+    face_w = float(cols.max() - cols.min() + 1) if len(cols) else float(lum.shape[1])
+    radius = max(2, int(round(face_w / 60.0)))
+    weights = ndimage.minimum_filter(weights, size=2 * radius + 1, mode="nearest")
+    weights = ndimage.gaussian_filter(weights, radius / 2.0, mode="nearest")
+
+    blur_sigma = _estimate_blur_sigma(lum, face_mask)
+    sharpness = 1.0 - (1.0 - _SHARPNESS_FLOOR) * float(_smoothstep(*_BLUR_SIGMA, np.float64(blur_sigma)))
+    return PhotoConfidence(np.clip(weights, 0.0, 1.0).astype(np.float32), sharpness, blur_sigma)
 
 
 def _edges(faces: np.ndarray) -> np.ndarray:
@@ -393,16 +524,32 @@ def _fit(positions, faces, camera, photo_rgb, face_mask, landmarks_px, landmark_
                 dxy = np.stack([cols[lo:lo + 4096], rows[lo:lo + 4096]], axis=1)[:, None, :] - pts[None]
                 near[lo:lo + 4096] = (np.linalg.norm(dxy, axis=2).min(axis=1) < 0.06 * span)
             keep &= ~near
+    # Trust in the photo: per-pixel weights on the photometric term, and one
+    # scalar (sharpness x the trusted share of the face) on its overall pull, so
+    # an occluded, badly exposed or blurred photo leans on the priors and stays
+    # near the morph instead of turning the defect into relief.
+    conf_px = np.ones(len(rows), dtype=np.float32)
+    photo_trust = 1.0
+    if confidence_enabled():
+        confidence = photo_confidence(photo_rgb, face_mask)
+        conf_px = confidence.weights[rows, cols]
+        candidates = max(int(keep.sum()), 1)
+        keep &= conf_px > _MIN_PIXEL_CONFIDENCE
+        photo_trust = confidence.sharpness * float(conf_px[keep].sum()) / candidates
+    conf_px = conf_px[keep]
     rows, cols, pix_face = rows[keep], cols[keep], pix_face[keep]
     if len(rows) > MAX_PIXELS:
         sel = np.sort(np.random.default_rng(int(seed)).choice(len(rows), MAX_PIXELS, replace=False))
-        rows, cols, pix_face = rows[sel], cols[sel], pix_face[sel]
+        rows, cols, pix_face, conf_px = rows[sel], cols[sel], pix_face[sel], conf_px[sel]
     if len(rows) < 200:
         raise _DenseFitAbort(f"only {len(rows)} usable face pixels")
+    conf = torch.as_tensor(conf_px, dtype=dtype, device=dev)
+    conf_sum = conf.sum().clamp_min(1e-6)
+    conf_root = conf.sqrt()[:, None]
     pix_xy = torch.as_tensor(np.stack([cols, rows], axis=1).astype(np.float32), device=dev)
     pix_tri = tri[torch.as_tensor(pix_face, dtype=torch.long, device=dev)]
     obs_raw = lum_blur[0, 0, torch.as_tensor(rows, device=dev), torch.as_tensor(cols, device=dev)]
-    obs = obs_raw / obs_raw.mean().clamp_min(1e-4)
+    obs = obs_raw / ((conf * obs_raw).sum() / conf_sum).clamp_min(1e-4)
 
     def pixel_normals(px, nrm):
         a, b, c = px[pix_tri[:, 0]], px[pix_tri[:, 1]], px[pix_tri[:, 2]]
@@ -483,7 +630,7 @@ def _fit(positions, faces, camera, photo_rgb, face_mask, landmarks_px, landmark_
     def light_fit(shade_n, target):
         # Least squares for [ambient, lx, ly, lz] in lum = a + n . l
         a = torch.cat([torch.ones_like(shade_n[:, :1]), shade_n], dim=1)
-        sol = torch.linalg.lstsq(a, target[:, None]).solution
+        sol = torch.linalg.lstsq(a * conf_root, target[:, None] * conf_root).solution
         # Bas-relief ambiguity: a Lambertian photo with an unknown light is
         # explained equally by a relief and its inversion lit from behind.
         # A portrait is front lit, so keep the light within ~60 degrees of the
@@ -505,8 +652,9 @@ def _fit(positions, faces, camera, photo_rgb, face_mask, landmarks_px, landmark_
         if light is None:
             light = light_fit(pn.detach(), obs)
         pred = (a @ light)[:, 0]
-        pred = pred / pred.mean().detach().clamp_min(1e-4)
-        photo_l = F.huber_loss(pred, obs, delta=0.25)
+        pred = pred / ((conf * pred).sum() / conf_sum).detach().clamp_min(1e-4)
+        per_pixel = F.huber_loss(pred, obs, delta=0.25, reduction="none")
+        photo_l = photo_trust * (conf * per_pixel).sum() / conf_sum
         out = {"photo": photo_l}
         if lm_vi is not None:
             err = (px[lm_vi] - lm_tgt) / face_w
@@ -566,7 +714,7 @@ def _fit(positions, faces, camera, photo_rgb, face_mask, landmarks_px, landmark_
     return FitResult(
         positions=out, loss_before=before, loss_after=after, iterations=done,
         seconds=time.time() - started, used_silhouette=sil_term is not None,
-        max_displacement=disp,
+        max_displacement=disp, photo_trust=photo_trust,
     )
 
 
