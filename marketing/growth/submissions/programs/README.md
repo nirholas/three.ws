@@ -1,6 +1,6 @@
 # Partner and startup program applications
 
-One drafted application per program, for owner order 939. Every file lists the form fields with a drafted answer, eligibility, deadline, owner steps and the date its page was last read. Nothing here has been submitted; the owner submits (CLAUDE.md gate 2 and the rule against contacting third parties).
+One drafted application per program, for owner order 939. Every file lists the form fields with a drafted answer, eligibility, deadline, owner steps and the date its page was last read. Nothing here has been submitted except where a row says so (Arm, row 18); the owner submits (CLAUDE.md gate 2 and the rule against contacting third parties).
 
 Every program page was re-read on **2026-11-14** (previous pass 2026-10-23). Where a page or its form could not be read, the file says "not verified on 2026-11-14" instead of guessing.
 
@@ -25,6 +25,7 @@ Every program page was re-read on **2026-11-14** (previous pass 2026-10-23). Whe
 | 15 | Avaturn | [avaturn-partner.md](./avaturn-partner.md) | None; contact form | Docs returned only a title: not verified |
 | 16 | Microsoft Power Platform certified connector | [microsoft-power-platform-certification.md](./microsoft-power-platform-certification.md) | Rolling; ready to submit (owner steps listed in the file) | Repository PR template and validation schemas read 2026-11-11; Partner Center form behind sign-in: not verified |
 | 17 | Microsoft partner directory profile and Frontier Accelerate for Marketplace | [microsoft-partner-profile-and-frontier-accelerate.md](./microsoft-partner-profile-and-frontier-accelerate.md) | Rolling; membership confirmed 2026-12-09, profile and enrolment are the next owner steps; ISV Success closed to new partners on 2026-09-04 | Drafted 2026-12-10; Microsoft Learn FAQ and benefits pages read 2026-12-10; both forms behind Partner Center sign-in: not verified |
+| 18 | Arm Partner Program | [arm-partner-program.md](./arm-partner-program.md) | **Submitted by the owner**; Arm promised a reply in 5-10 business days; none found on 2026-12-11, follow-up email drafted | arm.com/partners does not describe the program: not verified |
 
 Files 9 to 11 add only the application layer; the build record, setup and verification packets stay in [`../discord-activity.md`](../discord-activity.md), [`../vroid-hub-app.md`](../vroid-hub-app.md) and [`../shopify-app.md`](../shopify-app.md). The LiveKit plugin pull request is [`../livekit-avatar-plugin.md`](../livekit-avatar-plugin.md).
 
