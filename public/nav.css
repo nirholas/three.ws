@@ -212,6 +212,23 @@
 	pointer-events: none;
 }
 
+/* ── Bodycam button ──────────────────────────────────────────────
+   Shares the bell's icon-button shape; while recording it turns red and a
+   blinking dot sits where the bell's badge would. */
+.nav-bodycam-btn[hidden] { display: none; }
+.nav-bodycam-dot {
+	position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%;
+	background: #ff4d4d; border: 1.5px solid var(--nv-bg, #050505);
+	opacity: 0; pointer-events: none;
+}
+.nav-bodycam-btn[aria-pressed="true"] { color: #ff6b6b; border-color: rgba(255,77,77,0.45); background: rgba(255,77,77,0.08); }
+.nav-bodycam-btn[aria-pressed="true"]:hover { color: #ff8080; border-color: rgba(255,77,77,0.6); background: rgba(255,77,77,0.12); }
+.nav-bodycam-btn[aria-pressed="true"] .nav-bodycam-dot { opacity: 1; animation: nav-bodycam-blink 1s infinite; }
+@keyframes nav-bodycam-blink { 0%,100% { opacity: 1 } 50% { opacity: 0.25 } }
+@media (prefers-reduced-motion: reduce) {
+	.nav-bodycam-btn[aria-pressed="true"] .nav-bodycam-dot { animation: none; }
+}
+
 /* ── Theme toggle (dark ⇄ light) ─────────────────────────────────
    Same 36×36 icon-button chrome as the notifications bell. Shows the moon in
    dark (click → go light) and the sun in light (click → go dark); the icon swap

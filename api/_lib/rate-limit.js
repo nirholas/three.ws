@@ -719,6 +719,15 @@ export const limits = {
 	// table and the owner's notifications.
 	enterpriseContactIp: (ip) =>
 		getLimiter('enterprise:contact:ip', { limit: 5, window: '10 m' }).limit(ip),
+	// Bodycam chain-head receipts (/api/bodycam/anchor). A recording posts one
+	// head every 15 s (40 per 10 min), so 240 per 10 min per IP covers six people
+	// filming behind one NAT while stopping a script from flooding the table.
+	// Distributed so the ceiling holds across instances.
+	bodycamAnchorIp: (ip) =>
+		getLimiter('bodycam:anchor:ip', { limit: 240, window: '10 m' }).limit(ip),
+	// Receipt lookups from the /bodycam verifier: one per verification.
+	bodycamLookupIp: (ip) =>
+		getLimiter('bodycam:lookup:ip', { limit: 60, window: '1 m', local: true }).limit(ip),
 	// First-party campaign touch (/api/growth/touch). A real visitor records one
 	// touch per browser; 20 per 10 min per IP leaves shared NAT (an office, a
 	// conference hall) headroom while stopping a script from flooding the ledger.

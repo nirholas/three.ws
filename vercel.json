@@ -2872,6 +2872,10 @@
 			"dest": "/playground.html"
 		},
 		{
+			"src": "/bodycam/?$",
+			"dest": "/bodycam.html"
+		},
+		{
 			"src": "/playground/",
 			"dest": "/playground.html"
 		},

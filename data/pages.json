@@ -2079,6 +2079,14 @@
 					"added": "2026-04-17"
 				},
 				{
+					"path": "/bodycam",
+					"title": "Bodycam",
+					"description": "Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-11"
+				},
+				{
 					"path": "/pocket",
 					"title": "Pocket Console",
 					"description": "A handheld console with a live 3D agent inside the screen. Steer it with the D-pad, swap cartridges for any public agent, and embed the whole console anywhere with one line of HTML.",

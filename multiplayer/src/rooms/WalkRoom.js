@@ -356,6 +356,9 @@ const ACTION_RATES = {
 	// The room caches the upstream read (event-score.js), so this ceiling bounds the
 	// per-client chatter, not the API load.
 	eventBoard: 4,
+	// Bodycam on/off. A person toggles it by hand; 4 a second absorbs a double
+	// press while stopping a script from strobing the lamp on every peer.
+	bodycam: 4,
 	// General store, bank/ATM, and the $THREE boutique (W04), low-frequency,
 	// currency-mutating actions, throttled tighter than the gather loop.
 	store: 6, storeBuy: 6, storeSell: 6, bank: 6, boutique: 4, boutiqueQuote: 3, boutiqueSettle: 3,
@@ -708,6 +711,7 @@ export class WalkRoom extends Room {
 		this.onMessage('build-clear', (client, payload) => this._handleBuildClear(client, payload));
 		this.onMessage('voice-state', (client, payload) => this._handleVoiceState(client, payload));
 		this.onMessage('voice-signal', (client, payload) => this._handleVoiceSignal(client, payload));
+		this.onMessage('bodycam-state', (client, payload) => this._handleBodycamState(client, payload));
 		// Economy & activities (off-schema). The owning client drives these and
 		// receives the authoritative result via profile/inv/xpgain/levelup/notice.
 		this.onMessage('fish', (client) => this._handleFish(client));
@@ -2311,6 +2315,18 @@ export class WalkRoom extends Room {
 		player.voice = !!(payload && payload.on);
 		// Muted only means something while in voice; an older client omits it.
 		player.voiceMuted = player.voice && payload?.muted === true;
+	}
+
+	// --- Bodycam --------------------------------------------------------------
+	// The room never sees footage (it is recorded and sealed in the browser). It
+	// only publishes the "recording" flag, so every peer can see who is filming.
+	// Moderation mutes do not block it: hiding that someone is recording would
+	// defeat the point of the flag.
+	_handleBodycamState(client, payload) {
+		const player = this.state.players.get(client.sessionId);
+		if (!player) return;
+		if (!this._actionOk(client.sessionId, 'bodycam')) return;
+		player.bodycam = !!(payload && payload.on === true);
 	}
 
 	_handleVoiceSignal(client, payload) {

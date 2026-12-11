@@ -397,6 +397,7 @@ function initNav(root) {
 	initFit(root);
 	initDrawer(root);
 	initWalkToggle(root);
+	initBodycam(root);
 	initAuthHint(root);
 	initActivePage(root);
 	initTierToggles(root);
@@ -1091,6 +1092,67 @@ function initCompanionAutoStart() {
 		});
 	if (document.readyState === 'complete') start();
 	else window.addEventListener('load', start, { once: true });
+}
+
+// ── Bodycam ────────────────────────────────────────────────────────────────
+// The header button records what you are looking at. A page that can film
+// something better registers window.twsBodycamHost (the walk world films from
+// the avatar's chest) and gets the press; everywhere else the tab recorder in
+// /bodycam.js (src/bodycam/site-bodycam.js) is imported on first use, so a page
+// view that never presses it never downloads it. Alt+Shift+B toggles it too.
+function bodycamSupported() {
+	return (
+		!!window.twsBodycamHost ||
+		(typeof MediaRecorder !== 'undefined' &&
+			!!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) &&
+			typeof HTMLCanvasElement !== 'undefined' &&
+			!!HTMLCanvasElement.prototype.captureStream)
+	);
+}
+let bodycamLoading = null;
+function toggleBodycam() {
+	const host = window.twsBodycamHost;
+	if (host && typeof host.toggle === 'function') {
+		host.toggle();
+		return;
+	}
+	// A page that bundles the tab recorder itself (/bodycam) registers it here;
+	// use that instance so the header and the page drive one recording.
+	if (window.twsSiteBodycam) {
+		window.twsSiteBodycam.toggle();
+		return;
+	}
+	if (!bodycamLoading) bodycamLoading = import('/bodycam.js');
+	bodycamLoading
+		.then((m) => m.toggle())
+		.catch((err) => {
+			bodycamLoading = null;
+			console.error('nav: bodycam failed to load', err);
+		});
+}
+function initBodycam(root) {
+	const btn = root.querySelector('#nav-bodycam-btn');
+	if (!btn) return;
+	// The walk world registers its host after nav.js runs, so re-check once the
+	// page has finished loading before deciding the browser cannot record.
+	const reveal = () => {
+		if (bodycamSupported()) btn.hidden = false;
+	};
+	reveal();
+	if (btn.hidden) window.addEventListener('load', reveal, { once: true });
+	btn.addEventListener('click', (e) => {
+		e.preventDefault();
+		toggleBodycam();
+	});
+	window.addEventListener('tws:bodycam', (e) => {
+		const on = !!(e.detail && e.detail.recording);
+		btn.setAttribute('aria-pressed', String(on));
+	});
+	document.addEventListener('keydown', (e) => {
+		if (!(e.altKey && e.shiftKey && e.code === 'KeyB') || e.ctrlKey || e.metaKey) return;
+		e.preventDefault();
+		toggleBodycam();
+	});
 }
 
 function initWalkToggle(root) {

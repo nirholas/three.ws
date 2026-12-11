@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-11",
+			"title": "Wear a bodycam in the world and on every page",
+			"summary": "Press B in the walkaround world and the view drops to a camera on your avatar's chest: every step shakes the shot, seen through a wide fisheye lens with a burned-in HUD showing your unit ID, UTC time and location. Takes run up to 30 minutes with microphone audio. Everyone near you sees a blinking red lamp on your chest and REC on your nameplate. On any other page, the camera button in the header (or Alt+Shift+B) records the tab the same way. Each recording is sealed as it records with a SHA-256 hash chain whose head three.ws timestamps every 15 seconds, and /bodycam checks any clip against its manifest byte for byte, in your browser.",
+			"tags": [
+				"feature",
+				"security"
+			],
+			"link": "/bodycam"
+		},
+		{
+			"date": "2026-12-11",
 			"title": "CAD Forge says where each part was built, and gains a single-use microVM builder",
 			"summary": "When the kernel accepts a part, the /cad page now names the builder that ran it and how long the build took. CAD Forge also has a second builder: an E2B Firecracker microVM made for one build and destroyed afterwards, with no outbound network and the OpenCascade kernel already loaded from a snapshot. If one builder cannot run a build, the next one takes it, and a program the kernel rejects is never retried elsewhere. The microVM builder goes live once its template is built on our E2B team.",
 			"tags": [

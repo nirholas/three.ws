@@ -442,6 +442,17 @@
 				-webkit-backdrop-filter: blur(6px);
 				will-change: transform;
 			}
+			/* A peer whose bodycam is recording: the nameplate says so, matching the
+			   blinking lamp walk-bodycam.js puts on their chest. */
+			.walk-remote-label.is-recording {
+				border-color: rgba(255, 77, 77, 0.7);
+			}
+			.walk-remote-label.is-recording::before {
+				content: '● REC ';
+				color: #ff4d4d;
+				font-weight: 700;
+				letter-spacing: 0.04em;
+			}
 
 			/* ── IRL AR mobile CTA ─────────────────────────────────────────
 			   Hidden until walk.js detects a touch device with camera
@@ -1561,6 +1572,7 @@
 				<span class="walk-key" data-i18n-html="temporary.t_hold_to_talk"><kbd>T</kbd> hold to talk</span>
 				<span class="walk-key" data-i18n-html="temporary.v_scene"><kbd>V</kbd> scene</span>
 				<span class="walk-key" data-i18n-html="temporary.m_map"><kbd>M</kbd> map</span>
+				<span class="walk-key" data-i18n-html="temporary.b_bodycam"><kbd>B</kbd> bodycam</span>
 				<span class="walk-key" data-i18n-html="temporary.i_inspect_avatar"><kbd>I</kbd> inspect avatar</span>
 				<span class="walk-key" data-i18n-html="temporary.z_hide_ui"><kbd>Z</kbd> hide UI</span>
 				<span class="walk-key" data-i18n-html="temporary.h_help"><kbd>H</kbd> help</span>

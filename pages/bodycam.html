@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<script>/* three.ws theme boot - no-flash; runtime in /theme-switcher.js */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Bodycam · three.ws</title>
+		<meta
+			name="description"
+			content="Wear a bodycam in the three.ws world and on any page of the site. Chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify here."
+		/>
+		<meta name="theme-color" content="#0a0a0a" />
+		<link rel="canonical" href="https://three.ws/bodycam" />
+		<link rel="icon" href="/favicon.ico" sizes="any" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/style.css" />
+		<link rel="stylesheet" href="/nav.css" />
+		<link rel="stylesheet" href="/src/bodycam/bodycam-page.css" />
+		<link rel="stylesheet" href="/footer.css" />
+		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="three.ws" />
+		<meta property="og:title" content="Bodycam · three.ws" />
+		<meta property="og:description" content="Record the world from your avatar's chest, or any page of the site, with footage anyone can verify byte for byte." />
+		<meta property="og:url" content="https://three.ws/bodycam" />
+		<meta
+			property="og:image"
+			content="https://three.ws/api/page-og?s=labs&amp;t=Bodycam&amp;d=Record+the+world+from+your+avatar%27s+chest%2C+or+any+page+of+the+site%2C+with+footage+anyone+can+verify+byte+for+byte.&amp;p=%2Fbodycam"
+		/>
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:site" content="@trythreews" />
+	</head>
+	<body>
+		<header><div id="nav-container"></div></header>
+
+		<main class="bc-shell">
+			<section class="bc-hero">
+				<p class="bc-kicker"><span class="bc-rec-dot" aria-hidden="true"></span> REC · sealed footage</p>
+				<h1 class="bc-title">A bodycam for the <em>metaverse</em> and the web</h1>
+				<p class="bc-sub">
+					Strap a camera to your avatar's chest and film the walkaround world as you move through it, or record
+					any page of three.ws. Every frame carries a timestamped HUD, and every file is sealed with a hash chain
+					that proves not one byte was changed after it was recorded.
+				</p>
+				<div class="bc-ctas">
+					<a class="bc-btn bc-btn-primary" href="/temporary">Film the world</a>
+					<button type="button" class="bc-btn" id="bc-record-tab">Record this tab</button>
+					<a class="bc-btn bc-btn-ghost" href="#verify">Verify footage</a>
+				</div>
+				<p class="bc-hint" id="bc-record-hint">
+					In the world press <kbd>B</kbd>. On any page, use the camera button in the header or
+					<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.
+				</p>
+			</section>
+
+			<section class="bc-how" aria-labelledby="bc-how-title">
+				<h2 id="bc-how-title" class="bc-h2">How it works</h2>
+				<ol class="bc-steps">
+					<li>
+						<h3>Chest-mounted POV</h3>
+						<p>
+							In the world the view drops to a camera on your avatar's chest bone. Every step and sway shakes
+							the shot, seen through a wide fisheye lens with grain and vignette.
+						</p>
+					</li>
+					<li>
+						<h3>Burned-in HUD</h3>
+						<p>
+							Your unit ID, UTC time, elapsed time and location (world and scene, or the page you are on)
+							are drawn into the video itself, so they travel with every copy.
+						</p>
+					</li>
+					<li>
+						<h3>Sealed as it records</h3>
+						<p>
+							Each second of video is SHA-256 hashed into a running chain. Every 15 seconds the chain head
+							goes to three.ws for a timestamped receipt. Only the 32-byte hash leaves your device, never the
+							footage.
+						</p>
+					</li>
+					<li>
+						<h3>Nobody is filmed in secret</h3>
+						<p>
+							While you record, everyone in the world sees a blinking red lamp on your chest and REC on your
+							nameplate. On the web, your browser shows its own sharing indicator.
+						</p>
+					</li>
+				</ol>
+			</section>
+
+			<section class="bc-verify" id="verify" aria-labelledby="bc-verify-title">
+				<h2 id="bc-verify-title" class="bc-h2">Verify footage</h2>
+				<p class="bc-lede">
+					Drop a bodycam video and the <code>.manifest.json</code> saved with it. Everything is checked here in
+					your browser: the file is never uploaded.
+				</p>
+				<div class="bc-drop" id="bc-drop" tabindex="0" role="button" aria-describedby="bc-drop-help">
+					<input type="file" id="bc-files" multiple accept="video/mp4,video/webm,application/json,.json" hidden />
+					<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M12 16V4M7 9l5-5 5 5" />
+						<path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+					</svg>
+					<strong>Drop the video and its manifest</strong>
+					<span id="bc-drop-help">or click to choose both files</span>
+					<ul class="bc-picked" id="bc-picked" aria-live="polite"></ul>
+				</div>
+				<div class="bc-result" id="bc-result" aria-live="polite" hidden></div>
+			</section>
+		</main>
+
+		<script type="module" src="/src/bodycam/bodycam-page.js"></script>
+		<div id="footer-container"></div>
+		<script src="/nav.js"></script>
+		<script src="/footer.js"></script>
+		<script type="module" src="/i18n.js"></script>
+	</body>
+</html>

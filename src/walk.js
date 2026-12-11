@@ -73,6 +73,7 @@ import { createWalkWalletProximity } from './walk-wallet.js';
 import { openAvatarInspector, isAvatarInspectorOpen, closeAvatarInspector } from './shared/avatar-inspector.js';
 import { applyWorldNameplate } from './shared/living-avatar.js';
 import { createWalkCapture } from './walk-capture.js';
+import { createWalkBodycam, createRecLamp } from './walk-bodycam.js';
 import { createMarketplaceGallery } from './marketplace-gallery.js';
 import { createAgentDeskManager, fetchLiveAgentDesks } from './walk-agent-desk.js';
 import { createWalkDayNight } from './walk-day-night.js';
@@ -1280,6 +1281,13 @@ window.addEventListener('keydown', (e) => {
 			e.preventDefault();
 			walkCapture.toggleRecording();
 			break;
+		case 'KeyB':
+			// Bodycam: chest-mounted POV recording, sealed with a hash chain.
+			e.preventDefault();
+			// Alt+Shift+B is the site-wide shortcut, handled by nav.js (which
+			// routes to this world's host); answering it here too would undo it.
+			if (!e.repeat && !e.altKey) walkBodycam.toggle();
+			break;
 		case 'KeyM':
 			e.preventDefault();
 			toggleMinimap();
@@ -1887,6 +1895,9 @@ let arActive = false;
 let mediaStream = null;
 
 async function enableAR() {
+	// AR passthrough owns the camera rig; a running bodycam take is sealed first
+	// rather than left fighting it for the camera.
+	if (walkBodycam.active) walkBodycam.stop();
 	if (!navigator.mediaDevices?.getUserMedia) {
 		setStatus('camera API unavailable on this browser', { error: true, sticky: true });
 		return;
@@ -2103,6 +2114,46 @@ const walkCapture = createWalkCapture({
 	recordStatus,
 	recordStatusLabel,
 });
+
+// ── Bodycam (chest-mounted POV, long takes, sealed footage) ──────────────
+// walk-bodycam.js poses the main camera on the avatar's chest bone and renders
+// it through a fisheye lens pass; src/bodycam/ burns in the HUD, records, hashes
+// and anchors. The room flag lights a red lamp on our chest for every peer.
+function bodycamLocation() {
+	const env = walkManifest ? getEnvironment(walkManifest, currentEnvName) : null;
+	const place = (env?.label || currentEnvName || 'world').toUpperCase();
+	const world = COIN_PARAMS.coin
+		? `${COIN_PARAMS.symbol ? `$${COIN_PARAMS.symbol}` : (COIN_PARAMS.name || 'COIN')} WORLD`
+		: GALLERY_MODE
+			? 'MARKETPLACE HALL'
+			: 'MAINLAND';
+	return `${world} · ${place}`;
+}
+const walkBodycam = createWalkBodycam({
+	renderer,
+	scene,
+	camera,
+	getAvatar: () => avatar,
+	getRig: () => avatarRig,
+	getYaw: () => avatarYaw,
+	getHeight: () => avatarHeight,
+	isArActive: () => arActive,
+	getName: () => nameInput?.value?.trim() || getStoredName() || 'guest',
+	getLocation: bodycamLocation,
+	onChange: (on) => {
+		net?.sendBodycam(on);
+		document.body.classList.toggle('is-bodycam', on);
+		window.dispatchEvent(new CustomEvent('tws:bodycam', { detail: { recording: on, surface: 'world' } }));
+	},
+	setStatus,
+});
+// The site header's bodycam button (public/nav.js) asks this host first, so on
+// this page it films the world from the chest instead of capturing the tab.
+window.twsBodycamHost = {
+	surface: 'world',
+	toggle: () => walkBodycam.toggle(),
+	isRecording: () => walkBodycam.active,
+};
 
 if (recordBtn) {
 	recordBtn.addEventListener('click', () => {
@@ -2451,6 +2502,9 @@ function tick(frameNow) {
 	// slopes stop making one foot float and the other clip through.
 	footPlant?.update(dt);
 	localCosmetics?.tick(dt);
+	// 3a·5 Bodycam: ride the freshly posed chest bone. Runs before nameplates and
+	// speech bubbles are projected so they line up with the chest view.
+	walkBodycam.poseCamera();
 
 	// 3b. Paint the path trail behind the avatar. Suppressed in AR (no rendered
 	// ground to stamp decals onto) and when the style is 'off'.
@@ -2503,7 +2557,8 @@ function tick(frameNow) {
 	//    this frame; flushes on a timer + pagehide (see the walk-metrics block).
 	accumulateWalkMetrics(dt);
 
-	renderer.render(scene, camera);
+	if (walkBodycam.active) walkBodycam.render(scene);
+	else renderer.render(scene, camera);
 }
 
 function lerpAngle(a, b, t) {
@@ -3175,6 +3230,11 @@ class RemotePlayer {
 		this._cosWire = initial?.cosmetics || '';
 		this._applyCosmetics();
 
+		// Bodycam lamp: a blinking red bead on the chest while this peer records.
+		this._recLamp = createRecLamp({ height: this._avatarHeight });
+		this.rig.add(this._recLamp.object);
+		this.bodycam = false;
+
 		this.anim = new AnimationManager();
 		this.anim.attach(root);
 		this.anim.setAnimationDefs(animationDefs);
@@ -3212,6 +3272,7 @@ class RemotePlayer {
 		// per-frame textContent name update never clobbers it. Released on dispose.
 		this._wealthLabel = null;
 		this._applyWealthLabel();
+		this._setBodycam(!!initial?.bodycam, { announce: false });
 
 		// Visual state, target (latest server) vs current (interpolated).
 		this.targetX = initial?.x ?? 0;
@@ -3258,6 +3319,8 @@ class RemotePlayer {
 		if (player.cosmetics !== undefined && player.cosmetics !== this._cosWire) {
 			this._applyCosmetics(player.cosmetics);
 		}
+		// Bodycam flag (absent on a server that predates it: treated as off).
+		if (!!player.bodycam !== this.bodycam) this._setBodycam(!!player.bodycam);
 		// A player can swap which agent they pilot without rejoining.
 		if (player.agent !== undefined && player.agent !== this.agent) {
 			this.agent = player.agent || null;
@@ -3333,6 +3396,7 @@ class RemotePlayer {
 		// New body, new proportions: re-measure and re-dress so worn cosmetics fit
 		// the swapped avatar (tint binds to the new meshes; props re-anchor to it).
 		this._avatarHeight = Math.max(0.5, box.max.y - box.min.y);
+		this._recLamp.setHeight(this._avatarHeight);
 		this._cosApplied = null;
 		this._applyCosmetics();
 
@@ -3387,7 +3451,16 @@ class RemotePlayer {
 
 		this.anim.update(dt);
 		this.cosmetics?.tick(dt);
+		this._recLamp.tick(dt);
 		this._updateLabel();
+	}
+
+	_setBodycam(on, { announce = true } = {}) {
+		this.bodycam = on;
+		this._recLamp.setOn(on);
+		this.label.classList.toggle('is-recording', on);
+		this.label.title = on ? `${this.name} is recording with a bodycam` : 'Inspect this player (I)';
+		if (announce && on) setStatus(`${this.name} started recording with a bodycam`);
 	}
 
 	_updateLabel() {
@@ -3424,6 +3497,7 @@ class RemotePlayer {
 		this.anim.dispose();
 		try { this._wealthLabel?.destroy?.(); } catch { /* already gone */ }
 		this._wealthLabel = null;
+		this._recLamp.dispose();
 		this.label.remove();
 	}
 }
@@ -3536,6 +3610,7 @@ function startNet() {
 				account: player.account,
 				username: player.username,
 				cosmetics: player.cosmetics,
+				bodycam: player.bodycam,
 			}),
 		);
 		renderOnlineCount();

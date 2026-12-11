@@ -85,6 +85,7 @@ export class WalkNet {
 		// default), but WalkRoom.onAuth will hard-reject every /walk join the moment
 		// that gate is turned on. See the landmine note at WalkRoom.onAuth before
 		// enabling PLAY_GATE_MINT/THREE_MINT in production.
+		this._bodycam = false; // replayed on every (re)connect, see sendBodycam
 		this._lastSent = null; // { x, y, z, yaw, motion } we last broadcast
 		this._lastSentAt = 0;
 		this._reconnectTimer = null;
@@ -217,6 +218,9 @@ export class WalkNet {
 			});
 
 			this._setStatus('online');
+			// A recording that outlived a dropped socket must stay visible: the new
+			// room instance starts every player with the flag off.
+			if (this._bodycam) this._send('bodycam-state', { on: true });
 		} catch (err) {
 			// Colyseus handshake failures often carry an empty message (the 403
 			// is only visible on the WS upgrade) — fall back to code/String so
@@ -299,6 +303,15 @@ export class WalkNet {
 	sendChat(text) {
 		const t = String(text || '').trim().slice(0, 200);
 		if (t) this._send('chat', { text: t });
+	}
+
+	/**
+	 * Tell the room whether our bodycam is recording, so peers see the lamp.
+	 * Remembered and replayed after a reconnect.
+	 */
+	sendBodycam(on) {
+		this._bodycam = !!on;
+		this._send('bodycam-state', { on: this._bodycam });
 	}
 
 	/** Swap this player's avatar mid-session (after picking a new one). */

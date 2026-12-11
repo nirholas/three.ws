@@ -62,6 +62,10 @@ export class Player extends Schema {
 		// muted player from a quiet one. Server-set from voice-state, never true
 		// unless `voice` is.
 		this.voiceMuted = false;
+		// True while this player's bodycam is recording. Peers render a blinking
+		// red lamp on the chest and a REC tag on the nameplate, so nobody in the
+		// world is filmed without a visible sign. Server-set from bodycam-state.
+		this.bodycam = false;
 	}
 }
 // IMPORTANT: append-only. Field indices are positional in @colyseus/schema's
@@ -98,6 +102,8 @@ defineTypes(Player, {
 	username: 'string',
 	// Append-only: voice mic muted. See the constructor note.
 	voiceMuted: 'boolean',
+	// Append-only: bodycam recording. See the constructor note.
+	bodycam: 'boolean',
 });
 
 // A single placed voxel in a coin's world. Keyed in the blocks MapSchema by its

@@ -887,6 +887,7 @@ const appConfig = {
 					chunk.name === 'notifications' ||
 					chunk.name === 'herald' ||
 					chunk.name === 'nav-tier-badge' ||
+					chunk.name === 'bodycam' ||
 					chunk.name === 'agent-bus' ||
 					chunk.name === 'chart-switcher' ||
 					chunk.name === 'i18n'
@@ -907,6 +908,9 @@ const appConfig = {
 				// /herald.js (the CDN build of @three-ws/herald) is emitted by the
 				// keepEntryExports plugin below so its named exports survive.
 				'nav-tier-badge': resolve(__dirname, 'src/nav-tier-badge.js'),
+				// /bodycam.js: the site-wide tab recorder nav.js imports on first press
+				// of the header's bodycam button (src/bodycam/site-bodycam.js).
+				bodycam: resolve(__dirname, 'src/bodycam/site-bodycam.js'),
 				i18n: resolve(__dirname, 'src/i18n.js'),
 				drops: resolve(__dirname, 'pages/drops.html'),
 				nodes: resolve(__dirname, 'pages/nodes.html'),
@@ -926,6 +930,7 @@ const appConfig = {
 				'x-ops': resolve(__dirname, 'pages/x-ops.html'),
 				'drop-collection': resolve(__dirname, 'pages/drop-collection.html'),
 				pocket: resolve(__dirname, 'pages/pocket.html'),
+				'bodycam-page': resolve(__dirname, 'pages/bodycam.html'),
 				spotlight: resolve(__dirname, 'pages/spotlight.html'),
 				'skills-community': resolve(__dirname, 'pages/skills-community.html'),
 				'skills-import': resolve(__dirname, 'pages/skills-import.html'),
@@ -2141,6 +2146,8 @@ const appConfig = {
 					'/drops/': resolve(root, 'pages/drops.html'),
 					'/pocket': resolve(root, 'pages/pocket.html'),
 					'/pocket/': resolve(root, 'pages/pocket.html'),
+					'/bodycam': resolve(root, 'pages/bodycam.html'),
+					'/bodycam/': resolve(root, 'pages/bodycam.html'),
 					'/skills/community': resolve(root, 'pages/skills-community.html'),
 					'/skills/community/': resolve(root, 'pages/skills-community.html'),
 					'/skills/import': resolve(root, 'pages/skills-import.html'),
@@ -3410,6 +3417,12 @@ const appConfig = {
 					// holder tier chip (built to a stable, unhashed name in prod).
 					if (path === '/nav-tier-badge.js') {
 						req.url = '/src/nav-tier-badge.js';
+						return next();
+					}
+					// /bodycam.js: nav.js's site-wide bodycam recorder, served from src
+					// in dev at the stable name it ships under in prod.
+					if (path === '/bodycam.js') {
+						req.url = '/src/bodycam/site-bodycam.js';
 						return next();
 					}
 					// /i18n.js — runtime locale swap + <lang-switcher>, served from

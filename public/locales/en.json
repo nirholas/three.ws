@@ -16119,6 +16119,8 @@
 		"b7ufj7": "Equip an ownable, forkable trade strategy on your agent — ranked by real on-chain results, run inside your spend policy",
 		"bey0qs": "Store prices, bank rules, the $THREE boutique & the full wheel paytable, read live from the game",
 		"biaryi": "Free, keyless text→3D + glTF/GLB inspection for agents — with a paid pro ladder",
+		"bodycam_arialabel": "Bodycam: record this page",
+		"bodycam_tip": "Bodycam",
 		"budebt": "Recipes you download and run",
 		"c3spxn": "Daily Match",
 		"c4ee2f": "Live Agents",
@@ -26830,6 +26832,7 @@
 	},
 	"temporary": {
 		"ar": "<span class=\"dot\"></span> <span data-label>AR</span>",
+		"b_bodycam": "<kbd>B</kbd> bodycam",
 		"c_camera": "<kbd>C</kbd> camera",
 		"camera_mode_c_title": "Camera mode (C)",
 		"change_avatar_title": "Change avatar",
