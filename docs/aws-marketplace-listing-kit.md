@@ -1,11 +1,48 @@
 # AWS Marketplace — AI Agents & Tools Listing Kit (three.ws / x402)
 
 Paste-ready content and the exact step sequence to create the **AI agents & tools**
-product in the AWS Marketplace Management Portal (AMMP). The backend integration
+product in **AWS Partner Central**, which absorbed the AWS Marketplace Management
+Portal (AMMP); older notes below that say "AMMP" mean the same seller console. The backend integration
 (register URL, SNS webhook, key issuance, account linking) is already built and
 deployed — see [aws-marketplace.md](./aws-marketplace.md). This doc covers the
 listing itself, which has not yet been created (the AMMP "AI agents & tools
 products" page shows "No products to display").
+
+> **Updated 2026-12-11** against the current AWS Seller Guide: the wizard now lives
+> at Partner Central → **Products and services**, the delivery option has an
+> explicit fulfillment method (choose **Redirect to your website**, because Quick
+> Launch needs the AWS Marketplace Deployment API, which we have not integrated),
+> and AI agent listings now get an automated policy review instead of the old
+> 7-10 day manual visibility review. Production env vars are set wherever
+> `server/index.mjs` runs; the Cloud Run commands this doc used to give no longer apply.
+
+## Before you start: account access
+
+A lost seller account cost us this listing once. Do these before touching the wizard.
+
+1. **Recover the existing account first.** The seller account is `155407237916`.
+   AWS requires the legal company name to be unique across all Marketplace sellers,
+   so registering a second account under the same company can be refused while the
+   old registration still exists. Recovery paths, by cause:
+   - Forgotten password: [sign-in page](https://signin.aws.amazon.com/) → **Root user** → **Forgot password**.
+   - Lost MFA device: sign in as root → **Troubleshoot MFA** → **Sign in using alternative
+     factors** (email plus a call to the account phone). See
+     [Reset root user MFA](https://repost.aws/knowledge-center/reset-root-user-mfa).
+   - No access to the account email or phone: on the same page choose **I'm still having
+     problems and would like to contact AWS Support**.
+   - Suspended or closed account: [sign-in troubleshooting](https://docs.aws.amazon.com/signin/latest/userguide/troubleshooting-sign-in-issues.html)
+     routes to AWS Support. A closed account can generally be reopened within 90 days.
+2. **Only if recovery fails, create a new account** at
+   [signup.aws.amazon.com](https://signup.aws.amazon.com/signup?request_type=register).
+   Every `155407237916` in this doc and in [aws-marketplace.md](./aws-marketplace.md)
+   then changes, and `scripts/aws-marketplace-provision.sh` must run in the new account.
+3. **Lock the account down on day one:**
+   - The root email is a shared mailbox on a domain we control, never a personal inbox.
+   - At least two MFA devices on the root user (AWS allows eight), one of them a hardware key.
+   - Root credentials and the account ID in a password manager that a second person can open.
+   - Alternate contacts (billing, operations, security) set to a second person.
+   - Daily work through an IAM Identity Center admin user, not root.
+   - A billing budget alert, so an unpaid bill cannot quietly suspend the account.
 
 > **Backend blockers cleared 2026-08-17.** The four defects that would have failed
 > the subscribe round-trip (identity keyed on the retired `CustomerIdentifier`,
@@ -65,19 +102,16 @@ on the product overview page *after* product creation, in the form
 `arn:aws:sns:us-east-1:<aws-owned-account>:aws-mp-subscription-notification-<PRODUCTCODE>`.
 See [Amazon SNS notifications for SaaS products](https://docs.aws.amazon.com/marketplace/latest/userguide/saas-notification.html).
 
+The easiest place to run it is **AWS CloudShell** (the terminal icon in the AWS
+console), signed in as an admin of the seller account: it already has the AWS CLI
+and credentials.
+
 Take `AWS_MP_ACCESS_KEY_ID`, `AWS_MP_SECRET_ACCESS_KEY`, `AWS_MP_REGION`, and
-`AWS_MP_EVENT_SECRET` and set them on the Cloud Run service (production env lives
-there, not Vercel):
+`AWS_MP_EVENT_SECRET` and add them to the environment of the production server
+(the host running `server/index.mjs`), then restart it. Add to the existing
+environment; never replace it, or every other production variable is lost.
 
-```bash
-gcloud run services update three-ws-api --region us-central1 \
-  --update-env-vars AWS_MP_ACCESS_KEY_ID=…,AWS_MP_SECRET_ACCESS_KEY=…,AWS_MP_REGION=us-east-1,AWS_MP_EVENT_SECRET=…
-```
-
-(`--update-env-vars` merges. Never use `--set-env-vars` here: it replaces the entire
-env set and would wipe every other production variable.)
-
-`AWS_MP_PRODUCT_CODE` is assigned by AMMP after the product is created — add it last.
+`AWS_MP_PRODUCT_CODE` is assigned after the product is created — add it last.
 
 ### 1b. Apply the schema migration
 
@@ -206,11 +240,19 @@ The free AWS subscription only grants the x402 access key.
 
 ---
 
-## SaaS fulfillment & integration fields
+## Delivery option fields
 
-| AMMP field | Value |
+| Wizard field | Value |
 |---|---|
-| Fulfillment / SaaS URL (Registration URL) | `https://three.ws/api/aws-marketplace/register` |
+| Delivery method | **API-based agents and tools** |
+| Agent type | **MCP server** (under AI tools) |
+| Access model | **Registration with seller** (not Agentic Commerce; see below) |
+| Fulfillment method | **Redirect to your website**. Quick Launch needs the AWS Marketplace Deployment API, which is not integrated. |
+| Fulfillment URL (Registration URL) | `https://three.ws/api/aws-marketplace/register` |
+| MCP endpoint URL | `https://three.ws/api/mcp`. Confirm it answers `tools/list` before submitting. |
+| Authorization method | **API key** (the x402 key issued on the welcome page) |
+| MCP usage instructions | How to attach the endpoint in an MCP client and pass the key; link [mcp-tools.md](./mcp-tools.md) |
+| AgentCore Gateway integration | **Do not enable**. Enabling it requires an OpenAPI upload that expires 6 hours after upload. |
 | SNS notification topic ARN | Not a field you fill in. AWS hands you the notification configuration on the product overview page after the product is created. |
 | EULA | **Standard Contract (SCMP)**: recommended, zero setup. Custom EULA only if the S3 copy returns 200 (see prereq #2). |
 | Post-subscribe redirect | `https://three.ws/aws-marketplace/welcome` (handled by register.js) |
@@ -227,38 +269,47 @@ Gateway stages under that suffix can be created by anyone.
 
 ---
 
-## Step sequence in AMMP
+## Step sequence in Partner Central
+
+Before any of this, https://three.ws must be up and answering: AWS reviewers test
+the fulfillment and endpoint URLs.
 
 Nothing in steps 3-8 depends on the IAM keys, so if creds are slow to arrive, start
 the wizard anyway and backfill the env vars before the round-trip test in step 10.
 
 1. Run prereq #1; set `AWS_MP_ACCESS_KEY_ID`, `AWS_MP_SECRET_ACCESS_KEY`,
-   `AWS_MP_REGION`, and `AWS_MP_EVENT_SECRET` on the Cloud Run service.
+   `AWS_MP_REGION`, and `AWS_MP_EVENT_SECRET` on the production server.
 2. Run prereq #1b (`npm run db:status`, then `npm run db:migrate`) and deploy, so
    production is serving the re-keyed schema before any buyer can reach it.
-3. AMMP → **AI agents & tools products** → **Create AI agents & tools product**.
-4. Delivery method: **API-based** (SaaS). (Until you finish the wizard the draft may
-   appear under **SaaS products**, per AMMP's own note — that's expected.)
-5. Fill product detail fields from the "Listing fields" section above; upload the logo.
-6. Pricing: choose **Free**.
-7. Fulfillment: paste the Registration URL from the table. There is no SNS field here.
-8. EULA: select **Standard Contract**.
-9. Save → AMMP assigns a **Product Code** and shows the notification configuration
-   on the product overview page. Set `AWS_MP_PRODUCT_CODE` on the Cloud Run service.
-   No rebuild is needed: `gcloud run services update three-ws-api --region
-   us-central1 --update-env-vars AWS_MP_PRODUCT_CODE=…` cuts a new revision on its own.
-10. Confirm the notification wiring against what that page actually shows. The
-    EventBridge rule from prereq #1 already matches every
-    `source: aws.agreement-marketplace` event, so a new listing needs nothing
-    further. Only if AWS also issues the legacy
-    `aws-mp-subscription-notification-<PRODUCTCODE>` topic, set
-    `AWS_MP_SNS_TOPIC_ARN` to **that** ARN and add an HTTPS subscription to
-    `https://three.ws/api/aws-marketplace/subscription` as a secondary leg. Then
-    run one end-to-end subscribe → redirect → welcome → issue-key test from a test
-    AWS account while the product is **limited**.
-11. Once the private round-trip works, **Request changes → Update visibility →
-    Public**. This one needs AWS Marketplace Seller Operations approval, so it is the
-    step with real calendar time on it. Everything before it is same-day.
+3. Partner Central → [**Products and services**](https://console.aws.amazon.com/partnercentral/products)
+   → **Create product**. Product type **AI agent or tool**, AI type **API-based**,
+   then **Create product**. The draft opens on **Complete your listing**.
+4. **Step 1: Product details.** Fill the fields from "Listing fields" above and
+   upload the logo. Pick at least one category from **AI Agents & Tools**.
+5. **Step 2: Delivery configuration** → **Add delivery option**, using the
+   "Delivery option fields" table below. The access model and fulfillment method
+   cannot be changed after this; a mistake means a new product.
+6. **Advance to procurement configuration** → **Confirm and continue**. The
+   product is now **Limited**: visible only to allowlisted accounts.
+7. The product overview page now shows the **Product Code** and the notification
+   configuration. Add `AWS_MP_PRODUCT_CODE` to the production server's environment
+   and restart it.
+8. Confirm the notification wiring against what that page actually shows. The
+   EventBridge rule from prereq #1 already matches every
+   `source: aws.agreement-marketplace` event, so a new listing needs nothing
+   further. Only if AWS also issues the legacy
+   `aws-mp-subscription-notification-<PRODUCTCODE>` topic, set
+   `AWS_MP_SNS_TOPIC_ARN` to **that** ARN and add an HTTPS subscription to
+   `https://three.ws/api/aws-marketplace/subscription` as a secondary leg.
+9. **Step 3: Procurement configuration.** Create the public offer: pricing model
+   **Free** (no dimensions), refund policy, EULA **Standard Contract (SCMP)**,
+   offer availability. A free product can never be converted to paid; a paid
+   offering needs a separate product.
+10. **Step 4: Testing and integrations.** Add a test AWS account under **Share with
+    others for testing**, then run one end-to-end subscribe → redirect → welcome →
+    issue-key test from it.
+11. **Publish** → **Submit for review**. Automated checks can approve within hours;
+    a flagged listing usually takes 3 to 5 business days.
 
 ---
 
@@ -279,7 +330,7 @@ Not done (requires AWS console / seller creds — cannot be done from this repo)
 - Running the provision + EULA-publish scripts (no AWS CLI/creds in codespace).
 - Publishing the S3 EULA (currently 404, never uploaded; unnecessary if you pick
   the Standard Contract).
-- Creating the product in the AMMP wizard (manual web UI).
+- Creating the product in the Partner Central wizard (manual web UI).
 - Obtaining and wiring `AWS_MP_PRODUCT_CODE`.
 - The limited-visibility round-trip test and the public-visibility request.
 
@@ -289,11 +340,12 @@ There is no same-day path to a public AWS Marketplace URL. Plan against this:
 
 | Day | Step | Owner |
 |---|---|---|
-| 1 | Prereqs 1 + 1b, deploy, create the product, save the draft | us |
-| 1 | Product code lands, env var set, revision cuts | us |
-| 1-2 | Limited-visibility round-trip test from a test AWS account | us |
-| 2 | Request public visibility | us |
-| +7-10 business days | Seller Operations review and publish | AWS |
+| 0 | Account access recovered and locked down (see "Before you start") | us |
+| 1 | Prereqs 1 + 1b, deploy, create the product, add the delivery option | us |
+| 1 | Product code lands, env var set, server restarted | us |
+| 1-2 | Public offer, limited-visibility round-trip test from a test AWS account | us |
+| 2 | Publish → Submit for review | us |
+| hours to 3-5 business days | Automated policy review; manual only if flagged | AWS |
 
 ---
 
@@ -342,13 +394,27 @@ We have never created a product, so our listing is a *new* integration by defini
 "Starting **June 1, 2026**, all new SaaS products will be required to support updated
 integration requirements." That date is in the past; it binds any product we create now.
 
-### Claim 4: public visibility takes 7-10 business days
+### Claim 4: review takes hours to 3-5 business days (updated 2026-12-11)
 
-[saas-create-product](https://docs.aws.amazon.com/marketplace/latest/userguide/saas-create-product.html):
-"AWS Marketplace Seller Operations uses a manual process... The process takes 7-10
-business days to update visibility to public, and longer if the team finds errors."
+[listing-saas-ai-agents](https://docs.aws.amazon.com/marketplace/latest/userguide/listing-saas-ai-agents.html):
+"AWS Marketplace reviews your listing against its policies before it goes live.
+Automated checks can approve it within hours. If a check flags your listing, the
+review usually takes 3 to 5 business days."
 
-There is no same-day path to a public listing URL. Plan around it; do not promise it.
+This replaces the 7-10 business day manual visibility review that
+[saas-create-product](https://docs.aws.amazon.com/marketplace/latest/userguide/saas-create-product.html)
+describes for classic SaaS products. Still no guaranteed same-day path: plan around
+the flagged case.
+
+### Claim 4b: a paid AWS-billed product is a separate Agentic Commerce listing
+
+[agentic-commerce-products](https://docs.aws.amazon.com/marketplace/latest/userguide/agentic-commerce-products.html):
+AWS bills each x402 request on the buyer's AWS invoice through Amazon Bedrock
+AgentCore payments. It needs a static HTTPS x402 endpoint returning quotes signed
+with a registered key (JWKS URL or AWS KMS), `network: aws:base`,
+`aud: aws:marketplace` and the product ID in `settlement.product_id`; USD only,
+`us-east-1` only; no free pricing or trials. A product is either Agentic Commerce
+or registration-based, never both, so it would be a second listing next to this one.
 
 ### Claim 5: EventBridge events cannot reach an HTTPS endpoint directly
 
