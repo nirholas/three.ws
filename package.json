@@ -935,7 +935,7 @@
 		"livekit-client": "^2.26.2",
 		"lodash.set": "file:vendor/lodash.set",
 		"lru-cache": "^11.5.4",
-		"mammoth": "^1.12.0",
+		"mammoth": "^1.13.1",
 		"manifold-3d": "^3.5.5",
 		"marked": "^18.4.0",
 		"mediabunny": "^1.66.5",
