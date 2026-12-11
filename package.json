@@ -824,7 +824,7 @@
 		"@metaplex-foundation/mpl-core": "^1.10.0",
 		"@metaplex-foundation/umi": "^1.6.0",
 		"@metaplex-foundation/umi-bundle-defaults": "^1.6.0",
-		"@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.0",
+		"@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.1",
 		"@microsoft/live-share": "^1.4.3",
 		"@microsoft/teams-js": "^2.60.0",
 		"@modelcontextprotocol/sdk": "^1.29.0",
