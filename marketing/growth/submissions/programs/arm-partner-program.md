@@ -16,7 +16,25 @@ No relationship is confirmed. Until Arm approves the application, do not describ
 
 ## Related: Arm x NVIDIA developer community
 
-The owner also joined the Arm x NVIDIA developer community (open signup, not a partner program). Its welcome email says that posting in the Discord `#introductions` channel unlocks the Arm and NVIDIA community area, and that projects built on Arm + NVIDIA shared there can be featured on both companies' developer channels. Owner step: post the introduction, then share a three.ws build. This sits alongside our NVIDIA Inception membership and is not an NVIDIA partnership.
+The owner also joined the Arm x NVIDIA developer community (open signup, not a partner program). Its welcome email says that posting in the Discord `#introductions` channel unlocks the Arm and NVIDIA community area, and that projects built on Arm + NVIDIA shared there can be featured on both companies' developer channels. Owner step: post the introduction, then share a three.ws build. Drafts for both follow. This sits alongside our NVIDIA Inception membership and is not an NVIDIA partnership.
+
+NVIDIA claims in these posts are limited to models marked in production in [`docs/nvidia-models.md`](../../../../docs/nvidia-models.md) (read 2026-12-11): TRELLIS text to 3D, Nemotron LLMs, Magpie TTS, hosted Audio2Face-3D. Items marked "under evaluation" there stay out.
+
+### Draft: `#introductions` post
+
+> Hi all, I'm Nicholas, building three.ws (https://three.ws): an open-source platform that gives AI agents a 3D body. You type a prompt or upload a photo and get a rigged avatar that talks and gestures on any web page with one embed tag. The avatar renders on the visitor's own device, which in practice means a lot of Arm phones and laptops, and a good part of the AI runs on NVIDIA models. Looking forward to learning from the Learning Paths and swapping notes on on-device 3D. Repo: https://github.com/nirholas/three.ws
+
+### Draft: project share (after the introduction unlocks the community area)
+
+> **three.ws: AI agents with a 3D body, rendered on Arm, powered by NVIDIA**
+>
+> three.ws turns a text prompt or a photo into a rigged 3D avatar with an LLM brain, and drops it into any web page with one tag.
+>
+> - NVIDIA side: text to 3D runs on Microsoft TRELLIS hosted on NVIDIA, the agent thinks with Nemotron, speaks with Magpie TTS, and its face is driven by Audio2Face-3D.
+> - Arm side: the 3D body renders client-side in the browser, so phones and Arm laptops do the drawing and lip-sync with no server-side video.
+> - Open source: https://github.com/nirholas/three.ws
+>
+> Try it at https://three.ws. Feedback on mobile GPU performance is very welcome.
 
 ## Follow-up email (sent 2026-12-11)
 
