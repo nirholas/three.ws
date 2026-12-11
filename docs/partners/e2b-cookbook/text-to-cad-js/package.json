@@ -1,0 +1,21 @@
+{
+  "name": "text-to-cad-js",
+  "version": "1.0.0",
+  "description": "Text to CAD with a kernel repair loop: Claude writes build123d, OpenCascade builds it in an E2B sandbox, and real kernel errors drive the fixes.",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "e2b:build:dev": "tsx src/build.dev.ts",
+    "e2b:build:prod": "tsx src/build.prod.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "dotenv": "^18.0.10",
+    "e2b": "^2.67.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

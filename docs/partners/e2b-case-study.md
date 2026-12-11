@@ -11,6 +11,8 @@ E2B publishes customer stories at e2b.dev (Case studies), and they lead with pro
 | three.ws is in E2B for Startups ($20,000 credit, Pro tier) | Yes, since 2026-12-10 | [docs/ops/e2b-credits.md](../ops/e2b-credits.md) |
 | The E2B sandbox backend is built and tested | Yes | `api/_lib/sandbox/backends.js` (backend `e2b`), `tests/sandbox-e2b.test.js`, which drives the real runner code through the backend |
 | Failover between E2B and the Cloud Run runner | Yes, in code and tests | `tests/sandbox-execute.test.js` |
+| CAD Forge builds parts in E2B microVMs, failing over to and from Cloud Run | Yes, in code and tests (template not built yet) | `api/_lib/cad/e2b-builder.js`, `tests/cad-e2b-builder.test.js`; template via `npm run cad:e2b:template` |
+| A text-to-CAD example ready for the E2B cookbook | Yes, type-checked and its runner verified on the real kernel; not submitted | [e2b-cookbook/](e2b-cookbook/README.md) |
 | E2B serves production traffic | **No.** `E2B_API_KEY` is not on `three-ws-api` (checked 2026-12-11: 241 env vars, none for E2B or the sandbox template) | `gcloud run services describe three-ws-api` |
 | Usage numbers (executions, VM hours, concurrency) | **None yet** | `npm run sandbox:e2b:usage -- --prod-env` failed on 2026-12-11: Secret Manager returns `BILLING_DISABLED` |
 
@@ -75,6 +77,7 @@ We added E2B as a second cloud backend behind the same interface as the runner:
 - **The same code inside.** The templates are built from the runner's own Dockerfile, and the VM runs the runner's own executor. A program sees the same namespaces, uid 65534 and limits on either backend, now inside a VM.
 - **No network but the bridge.** The program's namespace has no network at all. The VM's egress is denied except to the three.ws bridge, set through E2B's `allowOut` and `denyOut` controls. Through the bridge a program can call tools its agent already owns and reach only the hosts its owner allowlisted. The bridge token is minted per execution and dies with it.
 - **Failover that never double-runs.** If the chosen backend cannot start a program (unreachable, every slot busy, a refused key, a missing template), the execution moves to the other backend once. A failure after a program may have started is never retried.
+- **CAD parts too.** CAD Forge, where an agent turns a description into a STEP part, builds each model-written CAD program in its own warm E2B microVM. The template is snapshotted with OpenCascade already loaded, so no part waits for the kernel to import. If E2B cannot take a part, it fails over to the Cloud Run worker, and the other way round. A verdict from the kernel is never retried on the other builder. The UI names the builder that made each part.
 - **The owner sees everything.** Every program's source, output, exit code, duration and cost show up in the owner's sandbox settings and in the agent's run replay, and the run record names the backend that actually ran it (`e2b+<mode>` for E2B).
 
 E2B for Startups funds the backend: a $20,000 credit and the Pro tier, which gives us 100 concurrent sandboxes and sessions up to 24 hours. Users pay the same published per-execution price on either backend.
@@ -104,6 +107,8 @@ Write the results paragraph from these numbers only. Do not estimate any of them
 - Sandbox docs: https://three.ws/docs/agent-sandbox
 - Source: https://github.com/nirholas/three.ws
 - Backend code: `api/_lib/sandbox/backends.js`
+- CAD builder code: `api/_lib/cad/e2b-builder.js`
+- Cookbook example: `examples/text-to-cad-js` (once merged upstream)
 
 ## Rules for this copy
 
