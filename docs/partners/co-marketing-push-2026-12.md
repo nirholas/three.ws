@@ -153,7 +153,7 @@ First, link the `three-ws/avatar-viewer` Space to the `three-ws/avatars` model r
 
 ### E2B for Startups
 
-Email `hello@e2b.dev`, and optionally post the use case in Discord `#guides`. Our obligations under the terms (a public post within 7 days and the E2B badge) were both met on 2026-12-10. Until `E2B_API_KEY` is set on production, describe the backend as built, not serving.
+Email `hello@e2b.dev`, and optionally post the use case in Discord `#guides`. Our obligations under the terms (a public post within 7 days and the E2B badge) were both met on 2026-12-10. Until `E2B_API_KEY` is set on production, describe the backend as built, not serving. A case-study proposal and draft are in [e2b-case-study.md](e2b-case-study.md).
 
 > Hello E2B team, three.ws joined E2B for Startups on 2026-12-10. We announced it the same day, tagging @e2b (https://x.com/trythreews/status/2131156045049610682), and the E2B badge is in our README and docs. We built an E2B backend for our agent sandbox: each agent program runs in its own Firecracker microVM with no network except our tool bridge, and it fails over to our own runner so no program runs twice. Could we be listed among the featured startups on e2b.dev/startups, or contribute a short guide or use case for Discord #guides or the blog? We can provide a technical write-up and a diagram. Thank you, [name], three.ws
 
