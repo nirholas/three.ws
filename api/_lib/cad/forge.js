@@ -7,29 +7,43 @@
 // geometry kernel has accepted it, so nothing shown is a guess.
 //
 // The program writer is the CAD model ladder (api/_lib/cad/writer.js), which
-// ends in the platform LLM chain. The builder is the worker at
-// GCP_CAD_FORGE_URL.
+// ends in the platform LLM chain. Two builders run the program and answer
+// alike: the worker at GCP_CAD_FORGE_URL (`cloudrun`) and an E2B microVM per
+// build (`e2b`, api/_lib/cad/e2b-builder.js). buildProgram tries them in
+// CAD_FORGE_BUILDERS order (default cloudrun, then e2b) and moves on only when
+// a builder could not run the build at all.
 
 import { writeCad } from './writer.js';
 import { parseDesign } from '../../../src/cad/params.js';
 import { CAD_SYSTEM, extractProgram, generateMessage, refineMessage, repairMessage } from './prompt.js';
+import { CadForgeError } from './errors.js';
+import { buildOnE2B, cadE2bConfigured } from './e2b-builder.js';
+
+export { CadForgeError };
 
 export const MAX_REPAIRS = 3;
 const BUILD_TIMEOUT_MS = 95_000;
 // The whole design (every write and build) must finish inside one request.
 export const FORGE_BUDGET_MS = 270_000;
 
-export class CadForgeError extends Error {
-	constructor(code, message, status = 502, detail = null) {
-		super(message);
-		this.code = code;
-		this.status = status;
-		this.detail = detail;
-	}
+export const CAD_BUILDERS = Object.freeze(['cloudrun', 'e2b']);
+
+function cloudRunConfigured() {
+	return Boolean(process.env.GCP_CAD_FORGE_URL && workerKey());
+}
+
+/** The builders this deployment can use, in the order buildProgram tries them. */
+export function cadBuilderOrder() {
+	const configured = { cloudrun: cloudRunConfigured(), e2b: cadE2bConfigured() };
+	const asked = String(process.env.CAD_FORGE_BUILDERS || CAD_BUILDERS.join(','))
+		.split(',')
+		.map((b) => b.trim().toLowerCase())
+		.filter((b) => CAD_BUILDERS.includes(b));
+	return [...new Set(asked)].filter((b) => configured[b]);
 }
 
 export function cadWorkerConfigured() {
-	return Boolean(process.env.GCP_CAD_FORGE_URL && workerKey());
+	return cadBuilderOrder().length > 0;
 }
 
 function workerKey() {
@@ -37,15 +51,33 @@ function workerKey() {
 }
 
 /**
- * Build a program on the worker. Resolves to the worker's verdict: either
- * { ok:true, metrics, artifacts } or { ok:false, error }. Throws CadForgeError
- * only when the worker itself is unreachable or misconfigured.
+ * Build a program. Resolves to the builder's verdict, either
+ * { ok:true, metrics, artifacts } or { ok:false, error }, plus `builder`
+ * (which one ran it) and `builder_ms`. A verdict is never retried: a program
+ * the kernel rejects is the program's failure. Only a builder that could not
+ * run the build hands it to the next one; when none can, the last builder's
+ * CadForgeError is thrown.
  */
-export async function buildProgram(code, { fetchImpl = fetch } = {}) {
-	if (!cadWorkerConfigured()) {
+export async function buildProgram(code, { fetchImpl = fetch, e2bImpl = buildOnE2B } = {}) {
+	const order = cadBuilderOrder();
+	if (!order.length) {
 		throw new CadForgeError('unconfigured', 'The CAD builder is not configured on this deployment.', 503);
 	}
+	let lastErr = null;
+	for (const builder of order) {
+		try {
+			return builder === 'e2b' ? await e2bImpl(code) : await buildOnCloudRun(code, fetchImpl);
+		} catch (err) {
+			if (!(err instanceof CadForgeError)) throw err;
+			lastErr = err;
+		}
+	}
+	throw lastErr;
+}
+
+async function buildOnCloudRun(code, fetchImpl) {
 	const base = process.env.GCP_CAD_FORGE_URL.replace(/\/+$/, '');
+	const started = Date.now();
 	let res;
 	try {
 		res = await fetchImpl(`${base}/build`, {
@@ -61,7 +93,7 @@ export async function buildProgram(code, { fetchImpl = fetch } = {}) {
 		const text = await res.text().catch(() => '');
 		throw new CadForgeError('builder_failed', 'The CAD builder could not run this build. Try again in a moment.', 503, `${res.status} ${text.slice(0, 200)}`);
 	}
-	return res.json();
+	return { ...(await res.json()), builder: 'cloudrun', builder_ms: Date.now() - started };
 }
 
 async function writeProgram({ user, track, deadline }) {
@@ -127,12 +159,12 @@ export async function forgeDesign({ prompt, baseCode = null, onEvent = () => {},
 					try {
 						written = await writeImpl({ user: repairMessage({ request: prompt, code: written.code, error }), track, deadline });
 					} catch {
-						onEvent({ stage: 'built', attempt });
+						onEvent({ stage: 'built', attempt, builder: build.builder || null, builder_ms: build.builder_ms ?? null });
 						return design;
 					}
 					continue;
 				}
-				onEvent({ stage: 'built', attempt });
+				onEvent({ stage: 'built', attempt, builder: build.builder || null, builder_ms: build.builder_ms ?? null });
 				return design;
 			}
 			attempts.push({ attempt, error: build?.error || { kind: 'unknown', message: 'Build failed.' } });
@@ -154,7 +186,7 @@ export async function forgeDesign({ prompt, baseCode = null, onEvent = () => {},
 	}
 
 	if (fallback) {
-		onEvent({ stage: 'built', attempt: fallback.attempts.length });
+		onEvent({ stage: 'built', attempt: fallback.attempts.length, builder: fallback.build.builder || null, builder_ms: fallback.build.builder_ms ?? null });
 		return { ...fallback, attempts };
 	}
 	const last = attempts[attempts.length - 1]?.error;

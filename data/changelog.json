@@ -2,6 +2,16 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-11",
+			"title": "CAD Forge says where each part was built, and gains a single-use microVM builder",
+			"summary": "When the kernel accepts a part, the /cad page now names the builder that ran it and how long the build took. CAD Forge also has a second builder: an E2B Firecracker microVM made for one build and destroyed afterwards, with no outbound network and the OpenCascade kernel already loaded from a snapshot. If one builder cannot run a build, the next one takes it, and a program the kernel rejects is never retried elsewhere. The microVM builder goes live once its template is built on our E2B team.",
+			"tags": [
+				"feature",
+				"security"
+			],
+			"link": "/cad"
+		},
+		{
 			"date": "2026-12-10",
 			"title": "apply_animation puts several animation clips on one model in a single call, and its GLB bake works again",
 			"summary": "The apply_animation MCP tool on /api/mcp, /api/mcp-3d and the unified /mcp now takes animations, a list of up to 8 preset names, alongside the original single animation field. Every clip is retargeted onto the same rig, and format glb bakes them all into one GLB with each animation named after its preset; unknown names are reported together before the model is downloaded, and the price is per clip. The server-side GLB bake had also been timing out on every rig and falling back to clip JSON, because its headless file reader never signalled completion the way three.js waits for; it now returns the animated GLB in well under a second. Thanks to 28thanujaya-hash for the request.",

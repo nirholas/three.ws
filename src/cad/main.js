@@ -2,6 +2,7 @@
 
 import { CadApiError, fetchDesign, fetchGallery, generateDesign, rebuildDesign } from './api.js';
 import { MATERIALS, MAX_PROMPT_LEN, applyParams, massGrams } from './params.js';
+import { builtStepText } from './builder-label.js';
 
 const EXAMPLES = [
 	'Wall-mounted phone holder with two countersunk screw holes',
@@ -136,7 +137,7 @@ function createProgress(container) {
 				const where = e.line ? `line ${e.line}: ` : '';
 				step('The kernel rejected it, so the program is being repaired', `${e.kind || 'error'} · ${where}${String(e.message || '').slice(0, 220)}`, 'warn');
 				step('Rewriting the failing feature');
-			} else if (event.stage === 'built') step('Kernel accepted the solid');
+			} else if (event.stage === 'built') step(builtStepText(event));
 			else if (event.stage === 'saving') step('Exporting STEP, STL, GLB and drawings');
 		},
 		finish() {

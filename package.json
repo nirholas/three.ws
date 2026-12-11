@@ -759,6 +759,7 @@
 		"grok:usage": "node scripts/grok-usage.mjs",
 		"sandbox:e2b:template": "node scripts/build-e2b-sandbox-template.mjs",
 		"sandbox:e2b:usage": "node scripts/e2b-usage.mjs",
+		"cad:e2b:template": "node scripts/build-e2b-cad-template.mjs",
 		"grok:mcp-probe": "node scripts/grok-mcp-probe.mjs",
 		"grok:cursor-plugin-validate": "node scripts/validate-cursor-plugin.mjs integrations/cursor/three-ws",
 		"grok:cursor-plugin-session": "node --env-file=.env scripts/cursor-plugin-session-check.mjs",

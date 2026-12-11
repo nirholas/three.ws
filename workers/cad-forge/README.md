@@ -4,7 +4,7 @@ Builds a [build123d](https://github.com/gumyr/build123d) program into a real B-r
 
 It is the builder behind [CAD Forge](../../docs/cad-forge.md) (`/cad`, `POST /api/cad`, and the `cad_generate` / `cad_rebuild` MCP tools). The programs it runs are written by a language model from a stranger's prompt, so everything here is built around running hostile Python safely.
 
-CPU only. FastAPI on Cloud Run (gen2).
+CPU only. FastAPI on Cloud Run (gen2), and the same image as an E2B microVM template (see [On E2B](#on-e2b)).
 
 ## Isolation
 
@@ -92,6 +92,24 @@ curl -s -X POST localhost:8091/build \
 Point the API at it with `GCP_CAD_FORGE_URL=http://localhost:8091` and `CAD_FORGE_KEY=localdev`.
 
 Tests run inside the image (`python test_cad_policy.py && python test_sandbox.py`); `test_cad_policy.py` also runs on any Python 3.11+ without build123d.
+
+## On E2B
+
+The API's `e2b` builder runs this image as an [E2B](https://e2b.dev) template, one Firecracker microVM per build. `scripts/build-e2b-cad-template.mjs` (`npm run cad:e2b:template`) builds it from this Dockerfile with `CMD`, `ENTRYPOINT` and `EXPOSE` removed, so the Docker test gate runs in E2B's builder too. On top of the image it:
+
+* generates a bearer key into `/etc/cad-forge/key` (root, 0600), which the uid-`nobody` children cannot read and which never leaves the VM;
+* starts uvicorn on `127.0.0.1:8080` as the start command, with a ready check that waits until `/health` reports a full warm pool. E2B snapshots the VM at that point.
+
+For each build the API writes `{"code": ...}` to `/tmp/cad-job.json` and runs `python3 /app/e2b_build.py`. The client posts the job to the loopback worker with the key, waits out a 503 while the pool refills, and writes the worker's answer to `/tmp/cad-result.json` (0600). Its exit code tells the API why a build could not run:
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | The worker answered. The result file holds its verdict, which may be a rejected program. |
+| `2` | The job file is missing or unreadable |
+| `3` | The worker answered with a non-200 status, or the key file is unreadable |
+| `4` | The worker did not answer in time |
+
+Cloud Run never calls `e2b_build.py`. It is stdlib-only and tested in `tests/cad-e2b-builder.test.js`.
 
 ## Deploy
 

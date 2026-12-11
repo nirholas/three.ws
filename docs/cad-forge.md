@@ -22,7 +22,7 @@ Describe a mechanical part in a sentence and get real CAD: a parametric [build12
 ## How a design is made
 
 1. **Write.** A coding model writes a build123d program for the request, declaring the key dimensions as annotated constants (see [Parameters](#parameters)).
-2. **Build.** The [cad-forge worker](../workers/cad-forge/README.md) runs the program on the OpenCascade kernel in a sandbox and exports the files.
+2. **Build.** The [cad-forge worker](../workers/cad-forge/README.md) runs the program on the OpenCascade kernel in a sandbox and exports the files. It runs in one of two places (see [Builders](#builders)).
 3. **Repair.** If the kernel rejects the program, the real error (kind, message, failing line) goes back to the model, which rewrites it. This repeats up to three times. If a part builds as several disconnected solids, which almost always means a feature was left floating, the model gets one extra round to connect them; the first build is kept if that round fails.
 4. **Save.** The program, its parameters, the kernel's measurements and the files are stored. The design gets a permanent page.
 
@@ -143,9 +143,33 @@ Returns `{ "ok": true, "variant": { "key", "values", "metrics", "files", "adjust
 
 `cad_generate(prompt, parent_id?, values?)` and `cad_rebuild(id, values)` on `https://three.ws/api/mcp-3d` run the same pipeline and return the files, measurements, parameters and the program. `cad_generate` is synchronous and usually takes 20 to 90 seconds; raise your client's per-call timeout if it is shorter. Pricing and access follow the rest of the [3D Studio server](./mcp-3d-studio.md#access--pricing): free with a three.ws sign-in, or $0.05 and $0.01 per call over x402.
 
+## Builders
+
+The same worker image runs in two places, and the API can use either:
+
+| Builder | What runs the program | Configured by |
+| --- | --- | --- |
+| `cloudrun` | The cad-forge Cloud Run service, shared by every build | `GCP_CAD_FORGE_URL` and `CAD_FORGE_KEY` |
+| `e2b` | A fresh [E2B](https://e2b.dev) Firecracker microVM for this one build, killed afterwards | `E2B_API_KEY` |
+
+[`buildProgram`](../api/_lib/cad/forge.js) tries the configured builders in `CAD_FORGE_BUILDERS` order (default `cloudrun,e2b`). It moves to the next one only when a builder could not run the build at all: unreachable, refused, busy or missing its template. A verdict is never retried elsewhere. A program the kernel rejected goes to the repair loop, wherever it was built.
+
+The E2B template is the worker Dockerfile with its server start replaced. The worker starts on loopback inside the VM, its warm pool fills (every parked child has build123d and OpenCascade imported), and E2B snapshots the VM at that moment. Every build therefore resumes a VM whose kernel is already loaded. The API writes the program into the VM, runs [`e2b_build.py`](../workers/cad-forge/e2b_build.py) there, reads the verdict back and kills the VM. The VM has no outbound network and no reachable ports. Its bearer key is generated inside the template and never leaves it.
+
+The `built` progress event carries `builder` and `builder_ms`, and the design page names where the part was built ("built in its own E2B microVM, 1.4 s").
+
+Build the template and prove it with a real part (needs the team key):
+
+```bash
+E2B_API_KEY=... npm run cad:e2b:template            # build, then smoke-test
+E2B_API_KEY=... npm run cad:e2b:template -- --smoke # smoke-test an existing template
+```
+
+The smoke test builds a 40 x 20 x 5 mm plate with a hole through the real builder code. It checks the size, a valid solid, every file and seccomp loaded inside the VM.
+
 ## Safety
 
-The program is written by a model from a request anyone can send, so the builder treats it as hostile. It runs in a one-use process with no network, no exec, no fork, an unprivileged user, hard resource limits and a static policy on what the code may touch. The worker holds no cloud credentials and runs as a service account with no IAM roles. Details: [workers/cad-forge](../workers/cad-forge/README.md#isolation).
+The program is written by a model from a request anyone can send, so the builder treats it as hostile. It runs in a one-use process with no network, no exec, no fork, an unprivileged user, hard resource limits and a static policy on what the code may touch. The worker holds no cloud credentials and runs as a service account with no IAM roles. On the `e2b` builder, a single-use microVM with no egress wraps all of that as a fifth layer. Details: [workers/cad-forge](../workers/cad-forge/README.md#isolation).
 
 ## Configuration
 
@@ -153,10 +177,14 @@ The program is written by a model from a request anyone can send, so the builder
 | --- | --- | --- |
 | `GCP_CAD_FORGE_URL` | three-ws-api | Base URL of the cad-forge Cloud Run service |
 | `CAD_FORGE_KEY` | three-ws-api | Bearer secret for the worker (`cad-forge-key` in Secret Manager). Falls back to `GCP_RECONSTRUCTION_KEY` when unset, for a worker deployed with the shared key. |
+| `E2B_API_KEY` | three-ws-api | E2B team key. Its presence enables the `e2b` builder (it is shared with the [agent sandbox](./agent-sandbox.md)). |
+| `CAD_FORGE_BUILDERS` | three-ws-api, optional | Builder order, comma-separated (default `cloudrun,e2b`). Builders that are not configured are skipped. |
+| `CAD_FORGE_E2B` | three-ws-api, optional | `0` keeps CAD builds off E2B while the key stays set for the sandbox |
+| `CAD_FORGE_E2B_TEMPLATE` | three-ws-api, optional | E2B template name (default `three-ws-cad-forge`) |
 | `CAD_WRITER_MODEL` | three-ws-api, optional | Override the leading NIM writer model |
 | `CAD_FORGE_GLOBAL_HOURLY` | three-ws-api, optional | Global hourly design ceiling (default 400) |
 
-Without the worker URL and key, or without a database and object storage, `/api/cad` answers `503 cad_unavailable` and the page says so while still showing existing designs.
+Without any configured builder, or without a database and object storage, `/api/cad` answers `503 cad_unavailable` and the page says so while still showing existing designs.
 
 ## Related
 

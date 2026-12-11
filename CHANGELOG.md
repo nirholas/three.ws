@@ -4,6 +4,10 @@
 
 Public history for [three.ws](https://three.ws), newest first. New pages come from `added` dates in data/pages.json; everything else is curated in data/changelog.json. Also available as [JSON](https://three.ws/changelog.json) and [RSS](https://three.ws/changelog.xml), live at [three.ws/changelog](https://three.ws/changelog).
 
+## 2026-12-11
+
+- **CAD Forge says where each part was built, and gains a single-use microVM builder**: When the kernel accepts a part, the /cad page now names the builder that ran it and how long the build took. CAD Forge also has a second builder: an E2B Firecracker microVM made for one build and destroyed afterwards, with no outbound network and the OpenCascade kernel already loaded from a snapshot. If one builder cannot run a build, the next one takes it, and a program the kernel rejects is never retried elsewhere. The microVM builder goes live once its template is built on our E2B team. (`/cad`) `[feature, security]`
+
 ## 2026-12-10
 
 - **Activate a Google Cloud Marketplace purchase** (`/google-cloud/activate`): Where a Google Cloud Marketplace buyer lands after signing up for three.ws: link the Google Cloud account to a three.ws account and switch the plan on.

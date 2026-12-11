@@ -14,7 +14,9 @@ COPY requirements.txt /app/requirements.txt
 RUN pip install -r /app/requirements.txt
 
 WORKDIR /app
-COPY worker_security.py cad_policy.py sandbox_child.py main.py /app/
+# e2b_build.py is the in-VM client the E2B template runs per build
+# (scripts/build-e2b-cad-template.mjs); Cloud Run never calls it.
+COPY worker_security.py cad_policy.py sandbox_child.py main.py e2b_build.py /app/
 # The sandbox child runs as nobody and must be able to read its own code.
 RUN chmod 0755 /app && chmod 0644 /app/*.py
 
