@@ -1594,6 +1594,14 @@
 			"dest": "/anatomy.html"
 		},
 		{
+			"src": "/wonder/?",
+			"dest": "/wonder.html"
+		},
+		{
+			"src": "/wonder/([a-z0-9-]{1,40})/?",
+			"dest": "/wonder.html"
+		},
+		{
 			"src": "/modly/?",
 			"dest": "/modly.html"
 		},

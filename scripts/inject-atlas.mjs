@@ -28,6 +28,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { listDistHtml } from './lib/verbatim-dist.mjs';
 import { basename } from 'node:path';
 import { isLensEntry } from './lib/lens-surfaces.mjs';
+import { isKidsEntry } from './lib/kids-surfaces.mjs';
 
 const EXCLUDED = new Set([
 	'widget.html',
@@ -48,7 +49,7 @@ export const ATLAS_TAG = '<script type="module" src="/atlas.js"></script>';
 const MARKER = 'src="/atlas.js"';
 
 export function shouldInject(filename) {
-	return !EXCLUDED.has(basename(filename)) && !isLensEntry(filename);
+	return !EXCLUDED.has(basename(filename)) && !isLensEntry(filename) && !isKidsEntry(filename);
 }
 
 export function injectInto(html) {

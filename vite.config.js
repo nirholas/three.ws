@@ -23,6 +23,7 @@ import { vendorChunkFor } from './scripts/vite/vendor-chunks.mjs';
 import { staleChunkReloadSnippet } from './scripts/vite/stale-chunk-reload.mjs';
 import { appShellAssetsRoute } from './scripts/vite/sw-app-shell-route.mjs';
 import { isLensEntry } from './scripts/lib/lens-surfaces.mjs';
+import { isKidsEntry } from './scripts/lib/kids-surfaces.mjs';
 import { VERBATIM_DIST_DIRS } from './scripts/lib/verbatim-dist.mjs';
 import { isPrivateDoc } from './scripts/lib/private-docs.mjs';
 import { createCreationHeadRenderer, creationIdFromPath, apiCreationLoader } from './server/creation-head.mjs';
@@ -166,9 +167,10 @@ function hasEasterEggs(html) {
 // Site-wide easter eggs (public/easter-eggs.js): deferred, self-contained, and a
 // no-op in iframes. Goes before </body>; a document without one is left alone.
 // Lens pages are skipped: the eggs listen to the arrow keys, which on a lens
-// are the wearer's d-pad (scripts/lib/lens-surfaces.mjs).
+// are the wearer's d-pad (scripts/lib/lens-surfaces.mjs). Kids pages are
+// skipped too: nothing on them leads off the page (scripts/lib/kids-surfaces.mjs).
 function withEasterEggs(html, filename = '') {
-	if (isLensEntry(filename) || hasEasterEggs(html)) return html;
+	if (isLensEntry(filename) || isKidsEntry(filename) || hasEasterEggs(html)) return html;
 	if (!/<\/body>/i.test(html)) return html;
 	return html.replace(/<\/body>/i, '<script src="/easter-eggs.js" defer></script>\n</body>');
 }
@@ -1126,6 +1128,7 @@ const appConfig = {
 				'scene-forge': resolve(__dirname, 'pages/scene-forge.html'),
 				'scene-forge-play': resolve(__dirname, 'pages/scene-forge-play.html'),
 				anatomy: resolve(__dirname, 'pages/anatomy.html'),
+				wonder: resolve(__dirname, 'pages/wonder.html'),
 				modly: resolve(__dirname, 'pages/modly.html'),
 				'forge-desktop': resolve(__dirname, 'pages/forge-desktop.html'),
 				receipts: resolve(__dirname, 'pages/receipts.html'),
@@ -2202,6 +2205,8 @@ const appConfig = {
 					'/scene-forge/play/': resolve(root, 'pages/scene-forge-play.html'),
 					'/anatomy': resolve(root, 'pages/anatomy.html'),
 					'/anatomy/': resolve(root, 'pages/anatomy.html'),
+					'/wonder': resolve(root, 'pages/wonder.html'),
+					'/wonder/': resolve(root, 'pages/wonder.html'),
 					'/modly': resolve(root, 'pages/modly.html'),
 					'/modly/': resolve(root, 'pages/modly.html'),
 					'/forge-desktop': resolve(root, 'pages/forge-desktop.html'),
@@ -3101,6 +3106,8 @@ const appConfig = {
 						/^\/anatomy\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/?$/.test(path)
 					)
 						filePath = resolve(root, 'pages/anatomy.html');
+					// /wonder/:scene  → one kids scene (slug from src/wonder/scenes)
+					else if (!filePath && /^\/wonder\/[a-z0-9-]{1,40}\/?$/.test(path)) filePath = resolve(root, 'pages/wonder.html');
 					// /cad/:id  → CAD Forge design page (cad_designs uuid)
 					else if (
 						!filePath &&
@@ -3525,7 +3532,9 @@ const appConfig = {
 						.replace(/\\/g, '/')
 						.split('/')
 						.pop();
-					if (EMBED_FILES.has(filename)) return [];
+					// Kids pages load no analytics and show no cookie banner at all
+					// (scripts/lib/kids-surfaces.mjs).
+					if (EMBED_FILES.has(filename) || isKidsEntry(filename)) return [];
 					// The snippet below is PostHog's stock loader with ONE change: the
 					// trailing `posthog.init(...)` is wrapped in `whenIdle(...)`.
 					//
@@ -3580,7 +3589,10 @@ const appConfig = {
 			name: 'client-error-reporter',
 			transformIndexHtml: {
 				order: 'pre',
-				handler() {
+				handler(_html, ctx) {
+					// Kids pages report nothing to a server; they keep only the
+					// stale-chunk reload (scripts/lib/kids-surfaces.mjs).
+					if (isKidsEntry(ctx.filename || ctx.path || '')) return [{ tag: 'script', children: staleChunkReloadSnippet(), injectTo: 'head' }];
 					const BOOTSTRAP =
 						"window.__threeErrQ=window.__threeErrQ||[];window.__threeErrCap=1;addEventListener('error',function(e){window.__threeErrQ.push(e)},!0);addEventListener('unhandledrejection',function(e){window.__threeErrQ.push(e)});" +
 						// A tab that outlives a deploy asks for chunks the new build no
@@ -3628,7 +3640,7 @@ const appConfig = {
 						.replace(/\\/g, '/')
 						.split('/')
 						.pop();
-					if (EXCLUDED.has(filename) || isLensEntry(filename)) return [];
+					if (EXCLUDED.has(filename) || isLensEntry(filename) || isKidsEntry(filename)) return [];
 					return [
 						{
 							tag: 'script',
@@ -3792,7 +3804,7 @@ const appConfig = {
 						.replace(/\\/g, '/')
 						.split('/')
 						.pop();
-					if (EMBED_FILES.has(filename)) return [];
+					if (EMBED_FILES.has(filename) || isKidsEntry(filename)) return [];
 					const GATE =
 						"(function(){if(window.top!==window.self)return;var a=false;try{var r=sessionStorage.getItem('tws:tour:state');a=!!r&&JSON.parse(r).active===true}catch(e){}var p=new URLSearchParams(location.search).get('tour');if(!(p==='start'||p==='1'||(p!=='0'&&a)))return;if(document.querySelector('script[src=\"/feature-tour.js\"]'))return;var s=document.createElement('script');s.type='module';s.src='/feature-tour.js';document.head.appendChild(s)})();";
 					return [{ tag: 'script', children: GATE, injectTo: 'head' }];

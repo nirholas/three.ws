@@ -19,6 +19,7 @@
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { listDistHtml } from './lib/verbatim-dist.mjs';
+import { isKidsEntry } from './lib/kids-surfaces.mjs';
 
 // Must never run the tour — loaded in third-party iframes.
 const EMBED_ENTRIES = new Set([
@@ -52,7 +53,8 @@ let skipped = 0;
 
 for (const file of listDistHtml(distDir)) {
 	const base = file.split('/').pop();
-	if (EMBED_ENTRIES.has(base)) {
+	// Kids pages never lead into a site tour (scripts/lib/kids-surfaces.mjs).
+	if (EMBED_ENTRIES.has(base) || isKidsEntry(base)) {
 		skipped++;
 		continue;
 	}
