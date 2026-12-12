@@ -6969,6 +6969,15 @@
 			"dest": "/.well-known/solana/actions.json"
 		},
 		{
+			"src": "/\\.well-known/api-catalog",
+			"headers": {
+				"cache-control": "public, max-age=3600",
+				"content-type": "application/linkset+json; profile=\"https://www.rfc-editor.org/info/rfc9727\"",
+				"access-control-allow-origin": "*"
+			},
+			"dest": "/.well-known/api-catalog.json"
+		},
+		{
 			"src": "/\\.well-known/(agent-)?skills/(.*)",
 			"headers": {
 				"cache-control": "max-age=3600, public",
@@ -7286,6 +7295,16 @@
 			"src": "/terms/?",
 			"status": 301,
 			"headers": { "Location": "/legal/tos" }
+		},
+		{
+			"src": "/about/?",
+			"status": 301,
+			"headers": { "Location": "/what-is" }
+		},
+		{
+			"src": "/contact/?",
+			"status": 301,
+			"headers": { "Location": "/support" }
 		},
 		{
 			"src": "/tos/?",
@@ -7625,6 +7644,9 @@
 		},
 		{
 			"src": "/",
+			"headers": {
+				"link": "</.well-known/api-catalog>; rel=\"api-catalog\", </openapi.json>; rel=\"service-desc\"; type=\"application/openapi+json\", </docs/api-reference>; rel=\"service-doc\", </llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+			},
 			"dest": "/home.html"
 		},
 		{

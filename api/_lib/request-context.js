@@ -37,3 +37,22 @@ export function runWithRpcCaller(tag, fn) {
 export function currentRequest() {
 	return store.getStore()?.req ?? null;
 }
+
+/**
+ * Record a rate-limiter result against the request being served
+ * (api/_lib/rate-limit.js calls this for every bucket it checks). The server
+ * advertises the tightest one as RateLimit-* headers on the response
+ * (server/rate-limit-headers.mjs), so an agent can pace itself from any
+ * answer, not only from a 429. The holder is created by the server, and nested
+ * contexts (runWithRpcCaller) copy the reference, so a limiter deep inside one
+ * still reaches the response.
+ *
+ * @param {{ limit?: number, remaining?: number, reset?: number }} result
+ */
+export function noteRateLimit(result) {
+	const holder = store.getStore()?.rateLimit;
+	if (!holder || !result) return;
+	if (!Number.isFinite(result.limit) || result.limit <= 0 || !Number.isFinite(result.remaining)) return;
+	const share = (r) => Math.max(0, r.remaining) / r.limit;
+	if (!holder.result || share(result) < share(holder.result)) holder.result = result;
+}

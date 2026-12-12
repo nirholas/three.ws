@@ -1,0 +1,77 @@
+{
+	"linkset": [
+		{
+			"anchor": "https://three.ws/api",
+			"service-desc": [
+				{
+					"href": "https://three.ws/openapi.json",
+					"type": "application/openapi+json;version=3.1"
+				},
+				{
+					"href": "https://three.ws/.well-known/openapi.yaml",
+					"type": "application/openapi+yaml;version=3.1"
+				}
+			],
+			"service-doc": [
+				{
+					"href": "https://three.ws/docs/api-reference",
+					"type": "text/html"
+				},
+				{
+					"href": "https://three.ws/developers",
+					"type": "text/html"
+				}
+			],
+			"service-meta": [
+				{
+					"href": "https://three.ws/.well-known/x402.json",
+					"type": "application/json",
+					"title": "x402 pay-per-call catalog: price, network and input schema of every paid endpoint"
+				}
+			],
+			"status": [
+				{
+					"href": "https://three.ws/api/healthz",
+					"type": "application/json"
+				}
+			]
+		},
+		{
+			"anchor": "https://three.ws/api/mcp",
+			"service-desc": [
+				{
+					"href": "https://three.ws/.well-known/mcp/server-card.json",
+					"type": "application/json"
+				}
+			],
+			"service-doc": [
+				{
+					"href": "https://three.ws/docs/mcp",
+					"type": "text/html"
+				}
+			],
+			"service-meta": [
+				{
+					"href": "https://three.ws/.well-known/mcp.json",
+					"type": "application/json",
+					"title": "Directory of every hosted three.ws MCP server"
+				}
+			]
+		},
+		{
+			"anchor": "https://three.ws/api/agents/a2a-paid",
+			"service-desc": [
+				{
+					"href": "https://three.ws/.well-known/agent-card.json",
+					"type": "application/json"
+				}
+			],
+			"service-doc": [
+				{
+					"href": "https://three.ws/docs/a2a-agent",
+					"type": "text/html"
+				}
+			]
+		}
+	]
+}

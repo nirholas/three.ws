@@ -241,7 +241,13 @@ function buildBaseOpenApiDoc(origin) {
 				title: 'three.ws API',
 				version: '1.0.0',
 				description:
-					'API for 3D avatar management, AI agent identity, and MCP tool access.',
+					'API for 3D avatar management, AI agent identity, and MCP tool access. ' +
+					'Versioned in its paths (/api/v1/...); a deprecated operation is marked deprecated here and ' +
+					'answers with Deprecation and Sunset headers for at least 90 days before it is retired. ' +
+					'Policy: ' +
+					origin +
+					'/docs/changelog#http-api-deprecation-policy',
+				'x-deprecation-policy': origin + '/docs/changelog#http-api-deprecation-policy',
 				contact: {
 					email: 'support@three.ws',
 				},

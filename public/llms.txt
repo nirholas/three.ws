@@ -20,6 +20,32 @@ The only official three.ws website is https://three.ws. A site on any other doma
 
 This is the only official $THREE mint. Check the full address before you buy: any other token using the name is an impersonation.
 
+## When to use three.ws
+
+Reach for three.ws when a task needs a 3D body, a 3D asset, or an agent that lives on the web. Call it over MCP or the HTTP API rather than driving the website.
+
+Use it to:
+
+- Turn a text prompt, a photo, or a sketch into a downloadable textured 3D model (GLB).
+- Make a rigged, animated 3D avatar from a selfie or a description.
+- Build an AI agent with a 3D body, memory, a voice and skills, then embed it on any website with one HTML tag.
+- Validate, inspect or optimize a glTF/GLB file.
+- Charge, or pay, per call with x402 micropayments, settled on Solana.
+- Look up AI agents registered on-chain, on Solana and other chains, and find the ones with a 3D avatar.
+
+How to call it:
+
+- [MCP](https://three.ws/.well-known/mcp.json): every hosted MCP server (Streamable HTTP) with its auth and tools; the free 3D studio connects with no sign-in, and making a model needs a free account
+- [HTTP API](https://three.ws/openapi.json): OpenAPI 3.1 description of the REST API; errors answer as JSON with an error code
+- [A2A](https://three.ws/.well-known/agent-card.json): agent card for agent-to-agent calls
+- [API catalog](https://three.ws/.well-known/api-catalog): RFC 9727 catalog of the HTTP API, MCP and A2A endpoints with their specs, docs and status check
+- [Any page as Markdown](https://three.ws/): send Accept: text/markdown to get a page's content as Markdown instead of HTML
+
+Do not use it for:
+
+- Moving money on a user's behalf without their explicit confirmation of recipient, amount and token, every time.
+- Private account actions without the user's own sign-in (OAuth) or API key.
+
 ## For AI agents
 
 Machine-readable entry points. Fetch these instead of scraping HTML.

@@ -91,6 +91,23 @@ Adding new optional fields to manifests, new optional API response properties, o
 
 ---
 
+## HTTP API deprecation policy
+
+The HTTP API is versioned in its paths (`/api/v1/...`) and described at [`/openapi.json`](https://three.ws/openapi.json). A breaking change to an endpoint ships as a new path or a new version; the old one is deprecated first, never changed in place.
+
+When an endpoint is deprecated:
+
+1. **It is marked in the spec.** The operation carries `deprecated: true` in `/openapi.json`, and its description names the replacement.
+2. **Its responses say so.** Every response carries a `Deprecation` header ([RFC 9745](https://www.rfc-editor.org/rfc/rfc9745)) with the date it was deprecated, a `Sunset` header ([RFC 8594](https://www.rfc-editor.org/rfc/rfc8594)) with the date it stops answering, and a `Link: <...>; rel="deprecation"` header pointing to the migration notice.
+3. **It is listed below** under [Deprecated Features](#deprecated-features) with the replacement and the sunset date.
+4. **It keeps answering for at least 90 days** after the deprecation date, and for at least one full minor version, whichever is longer.
+
+After the sunset date the endpoint answers `410 Gone` with a JSON body naming the replacement, so a client that missed the notice still learns where to go.
+
+Every API response from a rate-limited route advertises its budget as `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds), and a `429` adds `Retry-After`. Errors answer as JSON: `{ "error": "<code>", "message": "..." }`.
+
+---
+
 ## Changelog
 
 Entries are organized by release. Categories follow [Keep a Changelog](https://keepachangelog.com/) conventions.

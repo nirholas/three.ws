@@ -38,13 +38,21 @@ import { statSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { isSsrRoute, renderSsrPage } from './ssr-pages.mjs';
-import { hasSeoRoute, renderSeoHead, CANONICAL_ORIGIN } from './seo-head.mjs';
+import { hasSeoRoute, renderSeoHead, canonicalUrlFor, CANONICAL_ORIGIN } from './seo-head.mjs';
 import { rewriteLocaleHead } from './locale-head.mjs';
 import { createCreationHeadRenderer, creationIdFromPath, loadPublicCreation } from './creation-head.mjs';
 import { createAnatomyHeadRenderer, anatomyIdFromPath, loadPublicDesign } from './anatomy-head.mjs';
 import { isPlayPath, rewritePlayHead } from './play-head.mjs';
 import { renderCrawlerBody } from './crawler-body.mjs';
-import { isMissingShellPage } from './shell-pages.mjs';
+import { isMissingShellPage, shellArticleFile } from './shell-pages.mjs';
+import {
+	prefersMarkdown,
+	varyOnAccept,
+	htmlToMarkdown,
+	notFoundMarkdown,
+	createMarkdownCache,
+	MARKDOWN_CONTENT_TYPE,
+} from './markdown-negotiation.mjs';
 import { hardenHeaderBag, hardenOnEnd } from './csp-hashes.mjs';
 import { cronEdgeAuth, isCronPath } from './cron-edge-auth.mjs';
 import { cronProfileGate } from '../api/_lib/cron-profile.js';
@@ -58,6 +66,7 @@ import { attachSceneCollab, flushSceneCollab } from '../api/_lib/scene-collab-se
 import { attachTwinRelay } from '../api/_lib/twin/relay.js';
 import { relayTokenHashOf } from '../api/_lib/twin/store.js';
 import { rpcCallerTag } from './rpc-caller-tag.mjs';
+import { createRateLimitHolder, advertiseRateLimit } from './rate-limit-headers.mjs';
 import { acquisitionMiddleware } from '../api/_lib/acquisition.js';
 import { assertEmulatorModeAllowed } from '../api/_lib/microsoft-marketplace-emulator.js';
 import { guardUnanswered } from './unanswered-guard.mjs';
@@ -259,7 +268,11 @@ async function dispatchApi(req, res, pathname, extraQuery) {
 		// enforced inside authenticateBearer, whatever route called it.
 		// rpcCaller attributes every Solana RPC call under this handler to its
 		// route (api/_lib/solana/rpc-spend.js), so a quota event names who spent it.
-		await runWithRequestContext({ req, rpcCaller: rpcCallerTag(API_ROOT, route.file, apiPath, query) }, () => handler(req, res));
+		// rateLimit collects every limiter the handler checks, and its budget
+		// goes out as RateLimit-* headers on the response (server/rate-limit-headers.mjs).
+		const rateLimit = createRateLimitHolder();
+		advertiseRateLimit(res, rateLimit);
+		await runWithRequestContext({ req, rpcCaller: rpcCallerTag(API_ROOT, route.file, apiPath, query), rateLimit }, () => handler(req, res));
 		// A handler that returned without responding would otherwise hold the
 		// socket open forever (server/unanswered-guard.mjs).
 		guardUnanswered(res, { label: `${req.method} ${pathname}` });
@@ -357,6 +370,59 @@ const HTML_CACHE_CONTROL = 'private, no-cache';
 // so they take the same policy instead of the HTML one.
 const EDGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=300';
 const EDGE_CACHEABLE_FRAGMENTS = new Set(['nav.html', 'footer.html']);
+
+// Markdown representation of a page, for a request that asked for
+// `Accept: text/markdown` (server/markdown-negotiation.mjs). The HTML it
+// converts is the HTML this server would have sent for the same URL: the SSR
+// first view for directory pages, the catalogued head plus crawler body for
+// shared-shell pages, the file itself otherwise. A /docs/* or /tutorials/*
+// page answers with its Markdown article, which is the source of that page.
+// Conversions of files are memoized per file stamp; SSR renders are live data
+// and are converted per request.
+const pageMarkdownCache = createMarkdownCache();
+
+function fileStamp(file) {
+	try {
+		const st = statSync(file);
+		return `${st.size}:${st.mtimeMs}`;
+	} catch {
+		return '';
+	}
+}
+
+async function markdownForPage(currentPath, url, file) {
+	const article = shellArticleFile(DIST_ROOT, currentPath, url.pathname);
+	if (article) return readFileSync(article, 'utf8');
+
+	const page = { url: canonicalUrlFor(url.pathname), origin: CANONICAL_ORIGIN };
+	if (isSsrRoute(currentPath) && !url.search) {
+		try {
+			const html = await renderSsrPage(currentPath, readFileSync(file, 'utf8'), `http://127.0.0.1:${PORT}`);
+			if (html) return htmlToMarkdown(html, page);
+		} catch (err) {
+			console.error(`[markdown] ${currentPath} SSR render failed, converting the static shell:`, err.message);
+		}
+	}
+	const key = `${url.pathname}\0${file}\0${fileStamp(file)}`;
+	const hit = pageMarkdownCache.get(key);
+	if (hit !== undefined) return hit;
+	let html = null;
+	if (hasSeoRoute(url.pathname)) {
+		const head = renderSeoHead(url.pathname, file);
+		html = (head && renderCrawlerBody(url.pathname, head)) || head;
+	}
+	if (!html) html = cspForStaticHtml(file);
+	if (html === null) return null;
+	return pageMarkdownCache.set(key, htmlToMarkdown(html, page));
+}
+
+function sendMarkdown(res, headers, status, body) {
+	res.set(headers);
+	res.status(status);
+	res.set('content-type', MARKDOWN_CONTENT_TYPE);
+	res.set('cache-control', HTML_CACHE_CONTROL);
+	res.send(body);
+}
 
 function serveFile(req, res, file, headers, status) {
 	const hasPolicy = Object.keys(headers).some((key) => key.toLowerCase() === 'cache-control');
@@ -672,8 +738,13 @@ app.use(async (req, res) => {
 		return;
 	}
 
+	// A page navigation that asked for Markdown by name gets the page as Markdown
+	// (server/markdown-negotiation.mjs); browsers never do, so they get HTML.
+	const isRead = req.method === 'GET' || req.method === 'HEAD';
+	const wantsMarkdown = isRead && prefersMarkdown(req.headers.accept);
+
 	// Filesystem phase (GET/HEAD only, like a static host).
-	if (req.method === 'GET' || req.method === 'HEAD') {
+	if (isRead) {
 		// /docs/* and /tutorials/* rewrite every slug to one shell, so a typo used
 		// to answer 200 with an empty shell instead of a 404. When the article the
 		// shell would fetch does not exist, this is not a page: serve whatever the
@@ -682,6 +753,19 @@ app.use(async (req, res) => {
 		const shellMiss = isMissingShellPage(DIST_ROOT, currentPath, url.pathname);
 		const file = shellMiss ? resolveStatic(url.pathname) : resolveStatic(currentPath);
 		if (file) {
+			// Every page has an HTML and a Markdown representation, so every page
+			// response names Accept in Vary. Assets have one representation and
+			// keep their edge cache unsplit.
+			if (file.endsWith('.html')) {
+				varyOnAccept(collected);
+				if (wantsMarkdown) {
+					const markdown = await markdownForPage(currentPath, url, file);
+					if (markdown !== null) {
+						sendMarkdown(res, collected, fileStatus || 200, markdown);
+						return;
+					}
+				}
+			}
 			// A few directory pages render their whole body from client JS, which
 			// leaves crawlers and no-JS visitors an empty shell. For those routes we
 			// inject the page's own first view before sending it. Any failure inside
@@ -815,6 +899,11 @@ app.use(async (req, res) => {
 		if (route.dest) {
 			const file = resolveStatic(substitute(route.dest, m));
 			if (file) {
+				if (file.endsWith('.html')) varyOnAccept(collected);
+				if (wantsMarkdown) {
+					sendMarkdown(res, collected, route.status || 404, notFoundMarkdown(url.pathname, CANONICAL_ORIGIN));
+					return;
+				}
 				await serveFile(req, res, file, collected, route.status || 404);
 				return;
 			}

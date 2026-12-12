@@ -36,6 +36,48 @@
 				"notice": "This is the only official $THREE mint. Check the full address before you buy: any other token using the name is an impersonation."
 			}
 		},
+		"whenToUse": {
+			"intro": "Reach for three.ws when a task needs a 3D body, a 3D asset, or an agent that lives on the web. Call it over MCP or the HTTP API rather than driving the website.",
+			"useCases": [
+				"Turn a text prompt, a photo, or a sketch into a downloadable textured 3D model (GLB).",
+				"Make a rigged, animated 3D avatar from a selfie or a description.",
+				"Build an AI agent with a 3D body, memory, a voice and skills, then embed it on any website with one HTML tag.",
+				"Validate, inspect or optimize a glTF/GLB file.",
+				"Charge, or pay, per call with x402 micropayments, settled on Solana.",
+				"Look up AI agents registered on-chain, on Solana and other chains, and find the ones with a 3D avatar."
+			],
+			"howToCall": [
+				{
+					"label": "MCP",
+					"url": "https://three.ws/.well-known/mcp.json",
+					"text": "every hosted MCP server (Streamable HTTP) with its auth and tools; the free 3D studio connects with no sign-in, and making a model needs a free account"
+				},
+				{
+					"label": "HTTP API",
+					"url": "https://three.ws/openapi.json",
+					"text": "OpenAPI 3.1 description of the REST API; errors answer as JSON with an error code"
+				},
+				{
+					"label": "A2A",
+					"url": "https://three.ws/.well-known/agent-card.json",
+					"text": "agent card for agent-to-agent calls"
+				},
+				{
+					"label": "API catalog",
+					"url": "https://three.ws/.well-known/api-catalog",
+					"text": "RFC 9727 catalog of the HTTP API, MCP and A2A endpoints with their specs, docs and status check"
+				},
+				{
+					"label": "Any page as Markdown",
+					"url": "https://three.ws/",
+					"text": "send Accept: text/markdown to get a page's content as Markdown instead of HTML"
+				}
+			],
+			"notFor": [
+				"Moving money on a user's behalf without their explicit confirmation of recipient, amount and token, every time.",
+				"Private account actions without the user's own sign-in (OAuth) or API key."
+			]
+		},
 		"llms": [
 			{
 				"title": "Start here",

@@ -34,6 +34,34 @@ const SHELLS = new Map([
 // reach the filesystem probe below.
 const ARTICLE_SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]*(\/[A-Za-z0-9][A-Za-z0-9_-]*)*$/;
 
+// Resolve a shared-shell request to its article.
+//   null              not a shell request, or the shell's own index page
+//   { file: null }    a shell request with no article behind it
+//   { file }          the article that request renders
+function resolveShellArticle(distRoot, dest, pathname) {
+	const shell = SHELLS.get(dest);
+	if (!shell || !pathname.startsWith(shell.prefix)) return null;
+
+	let slug;
+	try {
+		slug = decodeURIComponent(pathname.slice(shell.prefix.length));
+	} catch {
+		return { file: null }; // malformed encoding can never name an article
+	}
+	slug = slug.replace(/\/+$/, '');
+	if (!slug) return null; // the shell's own index page
+	if (!ARTICLE_SLUG.test(slug)) return { file: null };
+
+	const articleRoot = path.join(distRoot, ...shell.articles.split('/'));
+	const file = path.join(articleRoot, `${slug}.md`);
+	if (!file.startsWith(articleRoot + path.sep)) return { file: null }; // defense in depth
+	try {
+		return { file: statSync(file).isFile() ? file : null };
+	} catch {
+		return { file: null };
+	}
+}
+
 /**
  * Is this request a shared-shell page whose article does not exist?
  *
@@ -43,25 +71,20 @@ const ARTICLE_SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]*(\/[A-Za-z0-9][A-Za-z0-9_-]*)*$/
  * @returns {boolean} true only for a shell page that has no article behind it
  */
 export function isMissingShellPage(distRoot, dest, pathname) {
-	const shell = SHELLS.get(dest);
-	if (!shell || !pathname.startsWith(shell.prefix)) return false;
+	const hit = resolveShellArticle(distRoot, dest, pathname);
+	return hit !== null && hit.file === null;
+}
 
-	let slug;
-	try {
-		slug = decodeURIComponent(pathname.slice(shell.prefix.length));
-	} catch {
-		return true; // malformed encoding can never name an article
-	}
-	slug = slug.replace(/\/+$/, '');
-	if (!slug) return false; // the shell's own index page
-	if (!ARTICLE_SLUG.test(slug)) return true;
-
-	const articleRoot = path.join(distRoot, ...shell.articles.split('/'));
-	const file = path.join(articleRoot, `${slug}.md`);
-	if (!file.startsWith(articleRoot + path.sep)) return true; // defense in depth
-	try {
-		return !statSync(file).isFile();
-	} catch {
-		return true;
-	}
+/**
+ * The Markdown article a shared-shell page renders, for answering a request
+ * that asked for Markdown with the source itself rather than a conversion of
+ * the empty shell.
+ *
+ * @param {string} distRoot absolute path to the built dist/ directory
+ * @param {string} dest the path the route table rewrote to (e.g. /docs/index.html)
+ * @param {string} pathname the ORIGINAL request path (e.g. /docs/agent-runtime)
+ * @returns {string|null} absolute path of the article, or null
+ */
+export function shellArticleFile(distRoot, dest, pathname) {
+	return resolveShellArticle(distRoot, dest, pathname)?.file ?? null;
 }

@@ -158,6 +158,32 @@ function officialLines() {
 	return lines;
 }
 
+// "When to use three.ws": the jobs an agent should reach for three.ws for, how
+// to call it, and what it must not do with it (site.whenToUse). An agent picks
+// a tool by this section, so it names concrete jobs, not marketing copy.
+function whenToUseLines() {
+	const when = site.whenToUse;
+	if (!when) return [];
+	const lines = [`## When to use ${site.name}`, ''];
+	if (when.intro) lines.push(when.intro, '');
+	if (when.useCases?.length) {
+		lines.push('Use it to:', '');
+		for (const item of when.useCases) lines.push(`- ${item}`);
+		lines.push('');
+	}
+	if (when.howToCall?.length) {
+		lines.push('How to call it:', '');
+		for (const c of when.howToCall) lines.push(`- [${c.label}](${c.url}): ${c.text}`);
+		lines.push('');
+	}
+	if (when.notFor?.length) {
+		lines.push('Do not use it for:', '');
+		for (const item of when.notFor) lines.push(`- ${item}`);
+		lines.push('');
+	}
+	return lines;
+}
+
 // llms.txt lists a curated set of pages (site.llms), not all of them: an agent
 // reads this file whole, and a directory of ~1,000 pages gets truncated before
 // it is useful. Every curated path must be a real, indexable page, so a rename
@@ -282,6 +308,7 @@ function buildLlmsTxt() {
 	if (site.contact) lines.push(`Contact: ${site.contact}`);
 	lines.push('');
 	lines.push(...officialLines());
+	lines.push(...whenToUseLines());
 	// The machine-readable section leads, and skips the `indexable` filter its
 	// entries all carry (they are excluded from the crawler sitemap, not from
 	// agents): an AI reading this file should learn the MCP servers, the x402
@@ -334,6 +361,7 @@ function buildLlmsFull() {
 	lines.push('This file is generated from data/pages.json. It lists every public surface on the site, grouped by section, so AI agents and crawlers can navigate without scraping the home page.');
 	lines.push('');
 	lines.push(...officialLines());
+	lines.push(...whenToUseLines());
 	for (const section of sections) {
 		lines.push(`## ${section.title}`);
 		lines.push('');

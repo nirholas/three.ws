@@ -6,6 +6,7 @@ import { Ratelimit } from '@upstash/ratelimit';
 import { env } from './env.js';
 import { sql } from './db.js';
 import { getRedis, isRedisAuthError } from './redis.js';
+import { noteRateLimit } from './request-context.js';
 
 const redis = getRedis();
 
@@ -175,13 +176,18 @@ function getLimiter(name, opts) {
 /**
  * Every result names the bucket that produced it (`bucket`), so a 429 always
  * carries a machine-readable limit code even when the handler gave none
- * (rateLimited in http.js falls back to it).
+ * (rateLimited in http.js falls back to it). Every result is also noted on the
+ * request being served, so its budget goes out as RateLimit-* headers on that
+ * response whatever the handler answers (server/rate-limit-headers.mjs).
  */
 function namedBucket(lim, name) {
 	const limit = lim.limit.bind(lim);
 	lim.limit = async (id, ...rest) => {
 		const r = await limit(id, ...rest);
-		return r && typeof r === 'object' ? { ...r, bucket: name } : r;
+		if (!r || typeof r !== 'object') return r;
+		const named = { ...r, bucket: name };
+		noteRateLimit(named);
+		return named;
 	};
 	return lim;
 }
