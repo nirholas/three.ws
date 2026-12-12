@@ -635,6 +635,16 @@
 			ctaPrimary: { label: 'Deployment docs', href: '/docs/deployment' },
 		},
 		{
+			slug: 'self-host-on-oracle-and-cloudflare',
+			tier: 'advanced',
+			title: 'Self-host on Oracle Cloud behind a Cloudflare Tunnel',
+			blurb: 'Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.',
+			builds: 'Your site on an Oracle Cloud server, served through a Cloudflare Tunnel',
+			time: '60 min',
+			previewModel: '/animations/robotexpressive.glb',
+			ctaPrimary: { label: 'Deploy scripts', href: 'https://github.com/nirholas/three.ws/tree/main/deploy/oracle' },
+		},
+		{
 			slug: 'claim-threews-name',
 			tier: 'advanced',
 			title: 'Claim a .threews.sol name & get paid by name',

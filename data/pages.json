@@ -8312,6 +8312,14 @@
 					"added": "2026-05-14"
 				},
 				{
+					"path": "/tutorials/self-host-on-oracle-and-cloudflare",
+					"title": "Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel",
+					"description": "Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-12"
+				},
+				{
 					"path": "/tutorials/claim-threews-name",
 					"title": "Tutorial · Claim a .threews.sol name & get paid by name",
 					"description": "Mint a *.threews.sol Solana subdomain for your agent and accept USDC payments addressed to the name instead of a raw wallet.",
