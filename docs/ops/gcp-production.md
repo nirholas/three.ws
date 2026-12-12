@@ -1,3 +1,5 @@
+> **Historical.** The Google Cloud billing account closed on 2026-12-10 and production moved to an Oracle Cloud server behind a Cloudflare Tunnel on 2026-12-12. The current record is [oracle-production.md](oracle-production.md); this file is kept for reference.
+
 # three.ws production on Google Cloud — operations runbook
 
 **This is the complete operational record of the production platform.** If the

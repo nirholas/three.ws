@@ -2,11 +2,13 @@
 
 Operator-only documentation for running three.ws in production. This directory (like `docs/security/` and `docs/internal/`) is deliberately excluded from the public site build: the `copy-static-docs` plugin in `vite.config.js` and `scripts/combine-docs.mjs` both skip it, so nothing here ships to `dist/` or `docs/ALL.md`. Keep it that way: these files name the GCP project, service accounts, and env-var gates.
 
-Start with [gcp-production.md](gcp-production.md); it is the complete operational record. The rest are focused runbooks:
+Start with [oracle-production.md](oracle-production.md): production runs on an Oracle Cloud server behind a Cloudflare Tunnel since 2026-12-12, after the Google Cloud billing account closed ([outage-2026-12-12.md](outage-2026-12-12.md)). [gcp-production.md](gcp-production.md) is the record of the Google Cloud era and is kept for reference. The rest are focused runbooks:
 
 | Runbook | What it covers |
 |---|---|
-| [gcp-production.md](gcp-production.md) | The production platform end to end: Cloud Run services, LB/DNS/TLS, env, deploy, rollback, recovery. |
+| [oracle-production.md](oracle-production.md) | Current production: the Oracle server, the Cloudflare Tunnel, deploy, rollback, recovery and open items. |
+| [outage-2026-12-12.md](outage-2026-12-12.md) | Write-up of the December 2026 outage: timeline, root causes, action items. |
+| [gcp-production.md](gcp-production.md) | Historical (until 2026-12-10): the Google Cloud platform end to end: Cloud Run services, LB/DNS/TLS, env, deploy, rollback, recovery. |
 | [hosting-and-credentials.md](hosting-and-credentials.md) | Hosting source of truth, Vercel GitHub App removal, GCP authentication, Secret Manager boundaries, R2 rotation, and exposed-credential response. |
 | [gcp-credits-plan.md](gcp-credits-plan.md) | Standing map of the ~$100k GCP credit spend: fleet, quota, pre-approved scaling, what to do next without asking. |
 | [gcp-credits.md](gcp-credits.md) | The Vertex AI and GCP footprint runbook backing the credits plan. |

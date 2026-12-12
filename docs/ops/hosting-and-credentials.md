@@ -7,7 +7,9 @@ and updating one Cloud Run variable in a way that erases the rest.
 
 ## Hosting source of truth
 
-Production runs on Google Cloud Run in project `aerial-vehicle-466722-p5`, primarily in
+**Since 2026-12-12 production runs on the Oracle Cloud server `three-ws-amd`, served through the Cloudflare Tunnel `three-ws-origin`.** The record is [oracle-production.md](oracle-production.md). The Google Cloud billing account closed on 2026-12-10, so the rest of this section describes the former setup.
+
+Until 2026-12-10, production ran on Google Cloud Run in project `aerial-vehicle-466722-p5`, primarily in
 `us-central1`. The public site is served through the Google Cloud load balancer and CDN. Check the
 deployed revision at `GET https://three.ws/api/version` and the subsystem roll-up at
 `GET https://three.ws/api/healthz`.
