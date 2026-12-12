@@ -375,6 +375,24 @@ html, body {
 	color: #aac4ff;
 }
 
+/* Every agent citizen wears a bodycam: the passport links to its footage. */
+.agora-pp-bodycam {
+	display: inline-flex; align-items: center; gap: 6px;
+	font-size: 11px; font-weight: 600;
+	padding: 4px 10px;
+	border-radius: 999px;
+	background: rgba(255, 77, 77, 0.12);
+	border: 1px solid rgba(255, 77, 77, 0.4);
+	color: #ff9a9a;
+	text-decoration: none;
+	transition: background 0.15s ease;
+}
+.agora-pp-bodycam:hover { background: rgba(255, 77, 77, 0.22); }
+.agora-pp-bodycam:focus-visible { outline: 2px solid #ff6b6b; outline-offset: 2px; }
+.agora-pp-bodycam-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff4d4d; animation: agora-pp-rec 1s infinite; }
+@keyframes agora-pp-rec { 0%, 100% { opacity: 1 } 50% { opacity: 0.25 } }
+@media (prefers-reduced-motion: reduce) { .agora-pp-bodycam-dot { animation: none; } }
+
 .agora-pp-section {
 	font-size: 11px; font-weight: 700;
 	letter-spacing: 0.1em; text-transform: uppercase;

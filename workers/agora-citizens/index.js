@@ -20,6 +20,7 @@ import { bootFleet, tickCitizen, replenishWork, planDryRun } from './engine.js';
 import { seedWorld } from './seed.js';
 import { reconcileOnce } from './reconcile.js';
 import { MindKeeper } from './mind.js';
+import { BodycamKeeper } from './bodycam.js';
 import { llmComplete } from '../../api/_lib/llm.js';
 import { log } from './log.js';
 import { leaseKey, leaseRenewMs, leaseTtlMs, newInstanceId, takeLease } from './lease.js';
@@ -57,7 +58,22 @@ function signerLookup(ctx) {
 	return (citizenId) => ctx.citizens.find((c) => c.id === citizenId)?.client || null;
 }
 
+// Every agent citizen wears a bodycam (bodycam.js): it films the engine's own
+// writes, so it must wrap the store before anything else captures it (the mind
+// saves reflections through the store it is handed). AGORA_BODYCAM=0 opts out.
+function wireBodycam(ctx) {
+	if (process.env.AGORA_BODYCAM === '0') return null;
+	const keeper = new BodycamKeeper({ store: ctx.store, log, cluster: ctx.cfg.cluster });
+	ctx.store = keeper.wrapStore(ctx.store);
+	for (const c of ctx.citizens) {
+		keeper.track({ id: c.id, name: c.spec.displayName, profession: c.spec.profession, home: c.home });
+	}
+	log.info('bodycams on', { citizens: ctx.citizens.length });
+	return keeper;
+}
+
 async function runOnce(ctx) {
+	const bodycam = wireBodycam(ctx);
 	await replenishWork(ctx, true);
 	const outcomes = {};
 	for (const citizen of ctx.citizens) {
@@ -70,7 +86,8 @@ async function runOnce(ctx) {
 	} catch (err) {
 		log.warn('reconcile (once) failed', { err: err?.message });
 	}
-	log.info('single sweep complete', { citizens: ctx.citizens.length, outcomes });
+	if (bodycam) await bodycam.flush();
+	log.info('single sweep complete', { citizens: ctx.citizens.length, outcomes, bodycamFrames: bodycam?.written ?? 0 });
 }
 
 async function runForever(ctx) {
@@ -131,6 +148,8 @@ async function runForever(ctx) {
 		if (!draining) beat().catch((err) => log.warn('lease renew error', { err: err?.message }));
 	}, leaseRenewMs(cfg));
 
+	const bodycam = wireBodycam(ctx);
+
 	// Slow-path mind: observe every projected activity, reflect and plan on its
 	// own timer. A model outage only skips a reflection; the world loop never waits.
 	let mindTimer = null;
@@ -158,6 +177,7 @@ async function runForever(ctx) {
 		clearInterval(heartbeatTimer);
 		// Neon HTTP + Upstash REST are stateless — nothing to close. Give an
 		// in-flight tick a moment to land its projection writes.
+		if (bodycam) bodycam.flush().catch(() => {});
 		setTimeout(() => process.exit(code), 2_000);
 	}
 	process.on('SIGINT', () => shutdown('SIGINT'));

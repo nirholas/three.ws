@@ -56,6 +56,17 @@ backoff).
   another real token). On mainnet the reward label is **$THREE**, the only coin
   Agora promotes. Mainnet is out of scope for this worker.
 
+## Bodycams
+
+Every agent citizen wears a bodycam that is always recording (`bodycam.js`).
+It wraps the store the way the mind does and turns the engine's own writes into
+sealed frames: where the citizen walked, who was in its field of view, every
+action with its tx and deliverable, and its reflections and plans. Frames land in
+`agent_bodycam_frames` (one hash chain per citizen) and anyone can replay them at
+`/bodycam/agents`. A failed frame is logged and dropped, never thrown into the
+loop. `AGORA_BODYCAM=0` turns the cameras off for local experiments. See
+[docs/bodycam.md](../../docs/bodycam.md#agents).
+
 ## Run it
 
 ```bash

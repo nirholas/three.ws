@@ -18,12 +18,10 @@
 import {
 	HalfFloatType,
 	Mesh,
-	MeshBasicMaterial,
 	OrthographicCamera,
 	PlaneGeometry,
 	Scene,
 	ShaderMaterial,
-	SphereGeometry,
 	Vector2,
 	Vector3,
 	WebGLRenderTarget,
@@ -136,6 +134,9 @@ void main() {
 export function createWalkBodycam(o) {
 	const { renderer, camera } = o;
 	let active = false;
+	// Preview: look through the chest lens without recording (the agent
+	// bodycam viewer replays an agent's tape this way).
+	let preview = false;
 	let starting = false;
 	let session = null;
 	let pill = null;
@@ -265,7 +266,7 @@ export function createWalkBodycam(o) {
 	 * and the recording agree on where the camera is.
 	 */
 	function poseCamera() {
-		if (!active) return;
+		if (!active && !preview) return;
 		const yaw = o.getYaw();
 		const rig = o.getRig();
 		const scale = (o.getHeight() || 1.8) / 1.8;
@@ -388,7 +389,7 @@ export function createWalkBodycam(o) {
 		session = null;
 		active = false;
 		stopMic();
-		disposePipeline();
+		if (!preview) disposePipeline();
 		o.onChange?.(false);
 		if (!result) {
 			log.warn('[walk-bodycam] recording failed:', err);
@@ -404,6 +405,14 @@ export function createWalkBodycam(o) {
 		},
 		get busy() {
 			return starting;
+		},
+		/** True while the chest lens owns the view (recording or previewing). */
+		get viewing() {
+			return active || preview;
+		},
+		setPreview(on) {
+			preview = !!on;
+			if (!preview && !active) disposePipeline();
 		},
 		toggle() {
 			if (active) stop();
@@ -421,43 +430,6 @@ export function createWalkBodycam(o) {
 	};
 }
 
-/**
- * The lamp peers see on someone who is recording: a small emissive red bead on
- * the chest that blinks at 1 Hz. The caller parents `object` to the remote
- * rig (local +Z is the way the avatar faces) and calls `tick` each frame.
- */
-export function createRecLamp({ height = 1.8 } = {}) {
-	const mat = new MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 1, depthWrite: false });
-	const bead = new Mesh(new SphereGeometry(0.035, 12, 8), mat);
-	const halo = new Mesh(
-		new SphereGeometry(0.07, 12, 8),
-		new MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.25, depthWrite: false }),
-	);
-	bead.add(halo);
-	bead.renderOrder = 10;
-	bead.position.set(0, height * CHEST_FALLBACK_RATIO, 0.17 * (height / 1.8));
-	bead.visible = false;
-	let t = 0;
-	return {
-		object: bead,
-		setOn(on) {
-			bead.visible = !!on;
-		},
-		setHeight(h) {
-			bead.position.set(0, h * CHEST_FALLBACK_RATIO, 0.17 * (h / 1.8));
-		},
-		tick(dt) {
-			if (!bead.visible) return;
-			t += dt;
-			const on = Math.floor(t * 2) % 2 === 0;
-			mat.opacity = on ? 1 : 0.15;
-			halo.visible = on;
-		},
-		dispose() {
-			bead.geometry.dispose();
-			mat.dispose();
-			halo.geometry.dispose();
-			halo.material.dispose();
-		},
-	};
-}
+// The chest lamp peers see lives in its own module so the Agora world can use it
+// without pulling in the recorder.
+export { createRecLamp } from './bodycam/rec-lamp.js';

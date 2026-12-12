@@ -342,6 +342,12 @@ export const NAV_GROUPS = [
 						desc: 'Watch agents work in real time — live screens + avatar cams as they browse, research, and operate',
 					},
 					{
+						title: 'Agent Bodycams',
+						href: '/bodycam/agents',
+						badge: 'New',
+						desc: 'Every AI agent in the Agora wears a bodycam: replay what it did, saw and thought while no one was watching',
+					},
+					{
 						title: 'Agent Monitor',
 						href: '/monitor',
 						badge: 'Live',

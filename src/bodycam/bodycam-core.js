@@ -97,7 +97,8 @@ export function formatGrid(x, z) {
 /**
  * The four corners of the HUD as plain text lines.
  * @param {{ unit:string, now:Date|number, elapsedMs:number, location:string,
- *   grid?:string|null, audio:boolean, recording:boolean, maxMs?:number }} info
+ *   grid?:string|null, audio:boolean, recording:boolean, maxMs?:number,
+ *   overrides?:{ topRight?:string[], bottomRight?:string[] } }} info
  */
 export function hudLines(info) {
 	const remainingMs = Math.max(0, (info.maxMs ?? BODYCAM_MAX_SECONDS * 1000) - (info.elapsedMs || 0));
@@ -106,7 +107,15 @@ export function hudLines(info) {
 	const bottomLeft = [String(info.location || '').slice(0, 48)];
 	if (info.grid) bottomLeft.push(`GRID ${info.grid}`);
 	const bottomRight = ['THREE.WS BODYCAM', info.recording ? `${formatElapsed(remainingMs)} LEFT` : 'READY'];
-	return { topLeft, topRight, bottomLeft, bottomRight };
+	// A replayed agent tape has no time limit or microphone: its viewer swaps
+	// those corners for the frame counter and the seal status.
+	const o = info.overrides || {};
+	return {
+		topLeft,
+		topRight: o.topRight || topRight,
+		bottomLeft,
+		bottomRight: o.bottomRight || bottomRight,
+	};
 }
 
 /**

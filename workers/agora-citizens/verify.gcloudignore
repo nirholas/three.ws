@@ -6,6 +6,10 @@
 !/solana-agent-sdk/
 !/api/
 !/packages/
+# src/ only for the bodycam hash-chain core the worker seals frames with.
+!/src/
+/src/*
+!/src/bodycam/
 !/package.json
 !/package-lock.json
 !/.npmrc

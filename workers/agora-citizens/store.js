@@ -397,6 +397,37 @@ export function makeStore(cfg) {
 			`;
 		},
 
+		/**
+		 * The last sealed bodycam frame for a citizen ({ seq, head }), or null when
+		 * its tape has not started. The keeper chains the next frame onto it.
+		 */
+		async bodycamTip(citizenId) {
+			const db = requireSql();
+			const rows = await db`
+				select seq, head from agent_bodycam_frames
+				where citizen_id = ${citizenId}
+				order by seq desc
+				limit 1
+			`;
+			return rows[0] ? { seq: Number(rows[0].seq), head: String(rows[0].head) } : null;
+		},
+
+		/**
+		 * Append one sealed frame. Returns false when that seq is already taken
+		 * (another writer got there first), so the keeper re-reads the tip rather
+		 * than forking the chain.
+		 */
+		async appendBodycamFrame(f) {
+			const db = requireSql();
+			const rows = await db`
+				insert into agent_bodycam_frames (citizen_id, seq, kind, frame, sha256, head)
+				values (${f.citizenId}, ${f.seq}, ${f.kind}, ${JSON.stringify(f.frame)}::jsonb, ${f.sha256}, ${f.head})
+				on conflict (citizen_id, seq) do nothing
+				returning id
+			`;
+			return rows.length > 0;
+		},
+
 		/** Persist a citizen's reflections and plan under meta.mind (merge, other meta kept). */
 		async saveMind(citizenId, mind) {
 			const db = requireSql();

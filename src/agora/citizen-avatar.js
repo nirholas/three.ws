@@ -28,6 +28,8 @@ import { loadManifest, getLocomotionDefs, resolveAvatarUrl, AVATAR_DEFAULT, CLIP
 import { log } from '../shared/log.js';
 import { selectAnimated, MAX_ANIMATED } from './animation-budget.js';
 import { scaleToHeight, groundFeet } from '../shared/avatar-fit.js';
+import { createRecLamp } from '../bodycam/rec-lamp.js';
+import { professionColor, primaryProfessionKey, citizenProfessionLabel } from './profession-vocab.js';
 
 // Target on-screen height so wildly-scaled GLBs all read as people in the square.
 const AVATAR_HEIGHT = 1.74;
@@ -57,64 +59,18 @@ const TURN_RATE = 9;             // rad/s toward heading
 const ARRIVE_EPS = 0.35;         // metres "close enough"
 const CELEBRATE_SEC = 1.1;       // duration of the completion hop
 
-// Profession → accent colour. Keys match the API's profession keys
-// (api/agora/[action].js PROFESSIONS). Used for the label chip and selection ring
-// so the labour market is legible at a glance. Unknown professions fall back to a
-// neutral platform accent — open by design, never a hardcoded allowlist gate.
-export const PROFESSION_COLORS = {
-	fetcher: '#4ea1ff',
-	sculptor: '#ff8a5c',
-	scribe: '#9b8cff',
-	cartographer: '#36d399',
-	crier: '#ff6fae',
-	appraiser: '#ffd166',
-	verifier: '#5ce0d8',
-	namekeeper: '#c0a6ff',
-};
-const NEUTRAL_ACCENT = '#9fb4cc';
-
-export function professionColor(profession) {
-	return PROFESSION_COLORS[String(profession || '').toLowerCase()] || NEUTRAL_ACCENT;
-}
-
-// Display labels for the profession keys the API emits (lowercase). Falls back to
-// a capitalised key so an unmapped/new profession still reads cleanly: open by
-// design, never a hardcoded gate. Lives beside the colour map so a profession's
-// name and its accent can never disagree.
-export const PROFESSION_LABELS = {
-	fetcher: 'Fetcher', sculptor: 'Sculptor', scribe: 'Scribe',
-	cartographer: 'Cartographer', crier: 'Crier', appraiser: 'Appraiser',
-	verifier: 'Verifier', namekeeper: 'Namekeeper',
-};
-export function professionLabelFor(profession) {
-	const key = String(profession || '').toLowerCase();
-	if (PROFESSION_LABELS[key]) return PROFESSION_LABELS[key];
-	if (!key) return 'Citizen';
-	return key.charAt(0).toUpperCase() + key.slice(1);
-}
-
-// The craft a citizen is *known for*, as a profession key.
-//
-// A citizen carries two profession fields and they mean different things:
-// `profession` is the primary craft the world seeds and the job board hires on,
-// while `professions` is the decoded AgenC capability bitmap (everything it is
-// allowed to claim). Every citizen is granted the fetcher bit because an x402
-// service call is the one craft anyone can do (workers/agora-citizens/roster.js),
-// so `professions[0]` is *always* Fetcher and says nothing about who this is.
-// Reading it as the citizen's craft labelled all 200 citizens "FETCHER" while
-// their accent colour showed the real primary. Primary first, bitmap only as the
-// fallback, so name, chip and colour always agree.
-export function primaryProfessionKey(citizen) {
-	return citizen?.profession || citizen?.professions?.[0]?.key || null;
-}
-
-/** The citizen's craft as display text ("Appraiser"), never an empty chip. */
-export function citizenProfessionLabel(citizen) {
-	const key = primaryProfessionKey(citizen);
-	if (key) return professionLabelFor(key);
-	// No primary key: honour a label the API already formatted before giving up.
-	return citizen?.professions?.[0]?.label || 'Citizen';
-}
+// The profession vocabulary (colour, label, the craft a citizen is known for)
+// lives in ./profession-vocab.js, a dependency-free module, so pages that only
+// need to name or colour a profession (the agent bodycams) never load the crowd
+// renderer. Re-exported here: one home, every existing import unchanged.
+export {
+	PROFESSION_COLORS,
+	professionColor,
+	PROFESSION_LABELS,
+	professionLabelFor,
+	primaryProfessionKey,
+	citizenProfessionLabel,
+} from './profession-vocab.js';
 
 const _box = new Box3();
 const _frustum = new Frustum();
@@ -361,6 +317,16 @@ export class CitizenPopulation {
 		label.position.set(0, built.height + 0.3, 0);
 		group.add(label);
 
+		// Every agent citizen wears a bodycam that is always recording
+		// (workers/agora-citizens/bodycam.js); the lamp says so to anyone nearby.
+		// Humans in the Commons are not filmed by the worker and carry no lamp.
+		let recLamp = null;
+		if (citizen.kind !== 'human') {
+			recLamp = createRecLamp({ height: built.height });
+			recLamp.setOn(true);
+			group.add(recLamp.object);
+		}
+
 		const inst = {
 			citizen, group, model: built.model, mixer: null, label,
 			materials: built.materials, fade: null, height: built.height, baseYaw,
@@ -370,6 +336,7 @@ export class CitizenPopulation {
 			idleAction: null, walkAction: null,
 			motion: 'idle', walkTarget: null, onArrive: null, heading: group.rotation.y,
 			busy: false, busyRing: null, busyT: 0, celebrateT: null,
+			recLamp,
 			// The citizen's own avatar, once it has replaced the shared rig. Keeps a
 			// re-run of loadCitizens from re-loading a model already worn.
 			wearing: AVATAR_DEFAULT,
@@ -509,6 +476,7 @@ export class CitizenPopulation {
 		const items = [];
 		for (const inst of this.instances) {
 			this._advanceMotion(inst, dt);
+			if (inst.recLamp && !this.reducedMotion) inst.recLamp.tick(dt);
 			if (camera) {
 				const g = inst.group.position;
 				_bounds.center.set(g.x, inst.height * 0.5, g.z);
@@ -730,6 +698,7 @@ export class CitizenPopulation {
 			for (const m of inst.materials) m.dispose?.();
 			inst.label.material.map?.dispose?.();
 			inst.label.material.dispose?.();
+			inst.recLamp?.dispose();
 			if (inst.busyRing) {
 				inst.busyRing.geometry.dispose();
 				inst.busyRing.material.dispose();

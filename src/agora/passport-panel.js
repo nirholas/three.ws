@@ -279,6 +279,7 @@ export class PassportPanel {
 			<div class="agora-pp-statusline">
 				<span class="agora-status ${statusClass(status)}"><span class="agora-status-dot"></span>${esc(status)}</span>
 				${c.kind ? `<span class="agora-pp-chip">${esc(c.kind === 'human' ? 'Human' : 'Agent')}</span>` : ''}
+				${c.kind === 'agent' && c.id ? `<a class="agora-pp-bodycam" href="/bodycam/agent?id=${encodeURIComponent(c.id)}" title="Every agent citizen wears a bodycam. Replay what it saw, did and thought."><span class="agora-pp-bodycam-dot" aria-hidden="true"></span>Watch bodycam</a>` : ''}
 				${c.agenc?.cluster ? `<span class="agora-pp-chip">AgenC · ${esc(c.agenc.cluster)}</span>` : ''}
 			</div>
 

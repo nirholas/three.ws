@@ -2876,6 +2876,14 @@
 			"dest": "/bodycam.html"
 		},
 		{
+			"src": "/bodycam/agents/?$",
+			"dest": "/bodycam-agents.html"
+		},
+		{
+			"src": "/bodycam/agent/?$",
+			"dest": "/bodycam-agent.html"
+		},
+		{
 			"src": "/playground/",
 			"dest": "/playground.html"
 		},

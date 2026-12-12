@@ -63,7 +63,7 @@ export function slug(s) {
 
 // Named home districts in the City. Citizens spawn and idle around their home;
 // world coords (x, z) on the City substrate. Spread so the world reads legibly.
-const DISTRICTS = [
+export const DISTRICTS = [
 	{ name: 'The Commons', x: 0, z: 0 },
 	{ name: 'Bazaar Row', x: 18, z: -6 },
 	{ name: 'Forge Quarter', x: -16, z: 10 },
@@ -71,6 +71,20 @@ const DISTRICTS = [
 	{ name: 'Wharf', x: -22, z: -14 },
 	{ name: 'Beacon Hill', x: 24, z: 16 },
 ];
+
+/** The district a world position is closest to (bodycam HUD location). */
+export function nearestDistrict(x, z) {
+	let best = DISTRICTS[0];
+	let bestD = Infinity;
+	for (const d of DISTRICTS) {
+		const dist = Math.hypot((Number(x) || 0) - d.x, (Number(z) || 0) - d.z);
+		if (dist < bestD) {
+			bestD = dist;
+			best = d;
+		}
+	}
+	return best;
+}
 
 function districtFor(i) {
 	return DISTRICTS[i % DISTRICTS.length];

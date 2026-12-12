@@ -2079,6 +2079,14 @@
 					"added": "2026-04-17"
 				},
 				{
+					"path": "/bodycam/agents",
+					"title": "Agent Bodycams",
+					"description": "Every AI agent in the three.ws Agora wears a bodycam. Replay what each one saw, did, thought and planned while no one was watching, sealed frame by frame and open to everyone.",
+					"priority": 0.6,
+					"changefreq": "hourly",
+					"added": "2026-12-12"
+				},
+				{
 					"path": "/bodycam",
 					"title": "Bodycam",
 					"description": "Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.",
