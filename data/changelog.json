@@ -85,6 +85,13 @@
 			"link": "/asset-studio"
 		},
 		{
+			"date": "2026-12-13",
+			"title": "See any model as a glowing wireframe in the Restyle Studio",
+			"summary": "A new Hidden-line slider in the Restyle Studio redraws your model as clean section lines on a dark background, with the back lines hidden the way a technical drawing hides them. The lines scale to the model, stay attached to a rigged character while it animates, and take any color you pick. Slide it part-way to blend the lines over your materials. It is a preview look only, so your exported GLB is unchanged. It works the same on WebGL and on WebGPU.",
+			"tags": ["feature"],
+			"link": "/restyle"
+		},
+		{
 			"date": "2026-12-12",
 			"title": "three.ws now runs on its own server, with no open ports",
 			"summary": "After an outage that began when our previous cloud hosting ended, three.ws moved to a dedicated Oracle Cloud server reached only through a Cloudflare Tunnel, so the server accepts no direct web traffic and survives reboots on its own. Deploys now build alongside the live site and roll back automatically if a new version does not come up healthy. A step-by-step guide to hosting your own copy the same way, including the lessons from the outage, is now in the tutorials.",

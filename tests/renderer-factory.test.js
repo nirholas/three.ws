@@ -20,7 +20,7 @@ vi.mock('three/webgpu', async () => ({
 }));
 
 const { resolveRendererPreference, isWebGPUAvailable, createAutoRenderer } = await import('../src/renderer-factory.js');
-const { createRestyleEffects } = await import('../src/restyle-effects.js');
+const { createRestyleEffects, HIDDEN_LINE_DIVISIONS } = await import('../src/restyle-effects.js');
 
 describe('resolveRendererPreference', () => {
 	it('defaults to webgl with no opt-in', () => {
@@ -141,5 +141,82 @@ describe('restyle effects (webgl path)', () => {
 		fx.setRim({ strength: 1 });
 		fx.setRim({ strength: Number.NaN });
 		expect(shader.uniforms.uRimStrength.value).toBe(1);
+	});
+});
+
+describe('restyle hidden-line effect', () => {
+	const shaderFor = (mat) => {
+		const shader = {
+			uniforms: {},
+			vertexShader: '#include <common>\n#include <project_vertex>\n',
+			fragmentShader: '#include <common>\n#include <emissivemap_fragment>\n#include <dithering_fragment>\n',
+		};
+		mat.onBeforeCompile(shader);
+		return shader;
+	};
+
+	it('draws bind-pose section lines after the output transform, off by default', async () => {
+		const fx = await createRestyleEffects('webgl');
+		const mat = new MeshStandardMaterial();
+		const root = new Group();
+		root.add(new Mesh(new BoxGeometry(), mat));
+		fx.adopt(root);
+		const shader = shaderFor(mat);
+		expect(shader.vertexShader).toContain('vHlPos = (modelMatrix * vec4(position, 1.0)).xyz;');
+		expect(shader.vertexShader).toContain('vHlNormal = mat3(modelMatrix) * normal;');
+		expect(shader.fragmentShader).toContain('varying vec3 vHlPos;');
+		// Injected after dithering, so the brand colours land unconverted.
+		expect(shader.fragmentShader.indexOf('gl_FragColor.rgb = mix(gl_FragColor.rgb, hlLook, uHlAmount)'))
+			.toBeGreaterThan(shader.fragmentShader.indexOf('#include <dithering_fragment>'));
+		expect(shader.uniforms.uHlAmount.value).toBe(0);
+		expect(mat.userData).toEqual({});
+	});
+
+	it('clamps the amount, ignores non-finite values and keeps colours in sRGB', async () => {
+		const fx = await createRestyleEffects('webgl');
+		const mat = new MeshStandardMaterial();
+		const root = new Group();
+		root.add(new Mesh(new BoxGeometry(), mat));
+		fx.adopt(root);
+		const shader = shaderFor(mat);
+		fx.setHiddenLine({ amount: 4 });
+		expect(shader.uniforms.uHlAmount.value).toBe(1);
+		fx.setHiddenLine({ amount: Number.NaN });
+		expect(shader.uniforms.uHlAmount.value).toBe(1);
+		fx.setHiddenLine({ amount: -1 });
+		expect(shader.uniforms.uHlAmount.value).toBe(0);
+		fx.setHiddenLine({ color: '#808080' });
+		// #80 is 0.502 in sRGB; a linear value would be about 0.216.
+		expect(shader.uniforms.uHlInk.value.x).toBeCloseTo(128 / 255, 3);
+		expect(shader.uniforms.uHlFill.value.x).toBeCloseTo(10 / 255, 3);
+	});
+
+	it('fits the line spacing and section centre to the framed model', async () => {
+		const fx = await createRestyleEffects('webgl');
+		const mat = new MeshStandardMaterial();
+		const root = new Group();
+		const mesh = new Mesh(new BoxGeometry(2, 3.6, 1), mat);
+		mesh.position.set(4, 1.8, -2);
+		root.add(mesh);
+		fx.adopt(root);
+		fx.fit(root);
+		const shader = shaderFor(mat);
+		expect(shader.uniforms.uHlStep.value).toBeCloseTo(3.6 / HIDDEN_LINE_DIVISIONS, 6);
+		expect(shader.uniforms.uHlCentre.value.x).toBeCloseTo(4, 6);
+		expect(shader.uniforms.uHlCentre.value.y).toBeCloseTo(1.8, 6);
+		expect(shader.uniforms.uHlCentre.value.z).toBeCloseTo(-2, 6);
+	});
+
+	it('gives WebGPU node materials the same look on their output node', async () => {
+		const fx = await createRestyleEffects('webgpu');
+		const root = new Group();
+		root.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+		fx.adopt(root);
+		const node = root.children[0].material;
+		expect(node.isNodeMaterial).toBe(true);
+		expect(node.outputNode).toBeTruthy();
+		fx.setHiddenLine({ amount: 0.5 });
+		fx.setHiddenLine({ amount: Number.POSITIVE_INFINITY });
+		expect(node.outputNode).toBeTruthy();
 	});
 });

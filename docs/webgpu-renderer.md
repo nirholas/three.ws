@@ -37,14 +37,14 @@ Lifecycle and the features that stay WebGL:
 
 ### Restyle Studio
 
-[Restyle Studio](restyle.md) (`/restyle`) uses the factory. Its view-only Fresnel rim light lives in [src/restyle-effects.js](../src/restyle-effects.js):
+[Restyle Studio](restyle.md) (`/restyle`) uses the factory. Its two view-only effects, the Fresnel rim light and the hidden-line wireframe, live in [src/restyle-effects.js](../src/restyle-effects.js):
 
-- WebGL2: an `onBeforeCompile` GLSL patch on the glTF PBR materials.
-- WebGPU: `MeshStandard/PhysicalNodeMaterial` with a TSL `emissiveNode` (`three/tsl`).
+- WebGL2: one `onBeforeCompile` GLSL patch on the glTF PBR materials. The rim adds to `totalEmissiveRadiance`; hidden-line passes the bind-pose world position and normal from the vertex shader and mixes its lines into `gl_FragColor` after dithering, so its colors are sRGB.
+- WebGPU: `MeshStandard/PhysicalNodeMaterial` with a TSL `emissiveNode` for the rim and an `outputNode` for hidden-line (`three/tsl`), built from `positionGeometry` and `normalGeometry` so the lines match the WebGL path. The node path works in linear and the renderer's output transform converts it.
 
-Node materials are not glTF-exportable, so on WebGPU every export goes through `withClassicMaterials`, which swaps the original classic materials back (carrying live edits) for the duration of the export. The exported GLB is identical on both paths and never contains the rim.
+Node materials are not glTF-exportable, so on WebGPU every export goes through `withClassicMaterials`, which swaps the original classic materials back (carrying live edits) for the duration of the export. The exported GLB is identical on both paths and never contains either effect.
 
-A renderer badge in the Restyle toolbar shows the backend in use. The Rim slider and color are in the same toolbar.
+A renderer badge in the Restyle toolbar shows the backend in use. The Rim and Hidden-line sliders and their colors are in the Fine-tune card.
 
 ## Not ported, and why
 

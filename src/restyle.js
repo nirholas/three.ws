@@ -104,7 +104,7 @@ async function init() {
 function cache() {
 	for (const id of [
 		'stage', 'canvas-wrap', 'presets', 'variants', 'variant-strip', 'history',
-		'metalness', 'roughness', 'emissive', 'basecolor', 'emissivecolor', 'rim', 'rimcolor', 'renderer-badge',
+		'metalness', 'roughness', 'emissive', 'basecolor', 'emissivecolor', 'rim', 'rimcolor', 'hiddenline', 'hiddenlinecolor', 'renderer-badge',
 		'seed', 'variant-count', 'gen-variants', 'reset', 'export', 'export-note',
 		'file', 'upload', 'url-input', 'load-url', 'load-note', 'status', 'error', 'error-msg', 'retry',
 		'ai-instruction', 'ai-restyle', 'ai-texture', 'ai-note',
@@ -210,6 +210,7 @@ function exposeBenchHook(renderer, scene, camera, backend) {
 			return state.root;
 		},
 		setRim: (strength) => state.fx.setRim({ strength }),
+		setHiddenLine: (amount) => state.fx.setHiddenLine({ amount }),
 		async capture(w, h) {
 			state.benchHold = true;
 			const rt = await makeTarget(w, h);
@@ -296,6 +297,7 @@ function mountModel(newRoot, label, opts = {}) {
 	state.fx.adopt(newRoot);
 	captureOriginals(newRoot);
 	frameModel(newRoot);
+	state.fx.fit(newRoot);
 	state.scene.add(newRoot);
 	playClips(newRoot, opts.animations || []);
 	state.parts = detectParts(newRoot);
@@ -1184,6 +1186,8 @@ function wireControls() {
 	el.emissivecolor.addEventListener('input', () => setManual('emissive', el.emissivecolor.value));
 	el.rim.addEventListener('input', () => state.fx.setRim({ strength: +el.rim.value }));
 	el.rimcolor.addEventListener('input', () => state.fx.setRim({ color: el.rimcolor.value }));
+	el.hiddenline.addEventListener('input', () => state.fx.setHiddenLine({ amount: +el.hiddenline.value }));
+	el.hiddenlinecolor.addEventListener('input', () => state.fx.setHiddenLine({ color: el.hiddenlinecolor.value }));
 	el['gen-variants'].addEventListener('click', generateVariants);
 	el['save-variants'].addEventListener('click', persistVariants);
 	el.reset.addEventListener('click', resetModel);
