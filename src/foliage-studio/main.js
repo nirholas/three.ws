@@ -23,7 +23,7 @@ import { el, rangeRow, selectRow, colorRow, boolRow, section, group, button, toa
 const $ = (sel) => document.querySelector(sel);
 const app = $('#fs-app');
 /** replaceChildren that skips the null/false slots conditional sections leave. */
-const fill = (host, ...nodes) => fill(host, ...nodes.flat().filter((n) => n != null && n !== false));
+const fill = (host, ...nodes) => host.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false));
 
 // The studio is a full-screen editor: keep the site's corner widgets (getting
 // started, companions) from floating over the inspector, as Scene Studio does.
