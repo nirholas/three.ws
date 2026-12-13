@@ -334,3 +334,20 @@ describe('sprites', () => {
 		expect(directionLabel(15, 16)).toBe('SSE');
 	});
 });
+
+import { uprightAngle } from '../src/asset-studio/ai.js';
+
+describe('photo leaf orientation', () => {
+	const shape = (w, h, inside) => {
+		const a = new Float32Array(w * h);
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = inside(x - w / 2, y - h / 2) ? 1 : 0;
+		return a;
+	};
+	it('leaves a round leaf as photographed', () => {
+		expect(uprightAngle(shape(64, 64, (x, y) => x * x + y * y < 600), 64, 64)).toBe(0);
+	});
+	it('stands a long leaf lying on its side upright', () => {
+		const angle = uprightAngle(shape(80, 80, (x, y) => (x * x) / 900 + (y * y) / 60 < 1), 80, 80);
+		expect(Math.abs(Math.abs(angle) - Math.PI / 2)).toBeLessThan(0.05);
+	});
+});

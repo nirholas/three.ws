@@ -194,6 +194,13 @@ export function uprightAngle(alpha, w, h) {
 			xy += dx * dy * a;
 		}
 	}
+	// Eigenvalues of the second-moment matrix: a near-round shape (a maple,
+	// a clover) has no meaningful long axis, so keep the photo's own
+	// orientation rather than spinning it by noise.
+	const tr = xx + yy;
+	const disc = Math.sqrt(Math.max(0, (xx - yy) * (xx - yy) + 4 * xy * xy));
+	const elongation = (tr + disc) / Math.max(1e-9, tr - disc);
+	if (elongation < 1.8) return 0;
 	const theta = 0.5 * Math.atan2(2 * xy, xx - yy); // principal axis angle
 	// The smallest turn that stands the principal axis upright. Prompts ask
 	// for the stem end down and most photos are shot that way, so the
