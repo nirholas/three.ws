@@ -1163,6 +1163,14 @@
 					"added": "2026-12-08"
 				},
 				{
+					"path": "/foliage",
+					"title": "Foliage Studio: Grow and Paint 3D Plants in Your Browser",
+					"description": "Grow game-ready trees, palms, shrubs, grass, grain, flowers, ferns, mushrooms, cacti and rocks from 55 presets with every parameter live, turn a photo into a custom leaf or petal, then paint them across a sculpted terrain with wind, seasons, snow and automatic LODs and impostors. Export a plant GLB with Unity LOD names, a world GLB with GPU instancing, or an engine kit with a 16-bit heightmap and a scatter table for Unity, Godot and Unreal.",
+					"priority": 0.8,
+					"changefreq": "weekly",
+					"added": "2026-12-13"
+				},
+				{
 					"path": "/lab/trellis2",
 					"title": "TRELLIS.2 Lab: Every Parameter of Microsoft Research's Image-to-3D Model",
 					"description": "Run Microsoft Research's open TRELLIS.2 image-to-3D model with every parameter exposed: voxel resolution, seed, texture size, face budget and per-stage sampler steps and guidance. Inspect the GLB in texture, wireframe and normal views with real mesh stats, and compare it side by side with another engine on the same photo through a shareable link.",
@@ -4500,6 +4508,14 @@
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-12-08"
+				},
+				{
+					"path": "/docs/foliage-studio",
+					"title": "Docs · Foliage Studio",
+					"description": "How Foliage Studio grows plants from seeded parameters, paints leaf, petal, frond and bark textures, cuts a photo into a leaf in the browser, scatters thousands of instances with LODs and impostors, and exports GLB and engine kits for Unity, Godot and Unreal.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-13"
 				},
 				{
 					"path": "/docs/forge-workflows",

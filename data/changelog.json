@@ -2,6 +2,15 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-13",
+			"title": "Foliage Studio: grow plants and paint whole landscapes in your browser",
+			"summary": "A new studio at /foliage grows trees, palms, shrubs, grass and grain, flowers, ferns, mushrooms, cacti and rocks from 55 presets, with every shape, branching, leaf and bark setting live. Drop in a photo of a leaf or petal and it is cut out right in your browser and grown onto any tree or flower. Paint plants across a terrain you can sculpt, with wind, seasons, snow, layers and undo, and thousands of plants stay smooth thanks to automatic detail levels and impostors. Export one plant as a GLB with Unity LOD names, the whole world as one GLB, or an engine kit with a heightmap and a placement table for Unity, Godot and Unreal. Your plants and world save in your browser.",
+			"tags": [
+				"feature"
+			],
+			"link": "/foliage"
+		},
+		{
 			"date": "2026-12-12",
 			"title": "three.ws now runs on its own server, with no open ports",
 			"summary": "After an outage that began when our previous cloud hosting ended, three.ws moved to a dedicated Oracle Cloud server reached only through a Cloudflare Tunnel, so the server accepts no direct web traffic and survives reboots on its own. Deploys now build alongside the live site and roll back automatically if a new version does not come up healthy. A step-by-step guide to hosting your own copy the same way, including the lessons from the outage, is now in the tutorials.",
