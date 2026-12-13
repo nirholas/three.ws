@@ -533,6 +533,9 @@ function bindPointer(ctx) {
 		W.stroke = { kind, before: ctx.capture(kind), erase, first: true };
 		canvas.setPointerCapture(ev.pointerId);
 		ev.preventDefault();
+		// Apply the first dab now: a quick click can start and end between two
+		// frames, and must still place its building or paint its patch.
+		applyStroke(1 / 60, ctx);
 	});
 	const end = (ev) => endStroke(ctx, ev);
 	canvas.addEventListener('pointerup', end);
