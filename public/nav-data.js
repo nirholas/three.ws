@@ -137,13 +137,13 @@ export const NAV_GROUPS = [
 						desc: 'Describe a part → real parametric CAD: STEP, STL, drawings and live dimension sliders',
 					},
 					{
-						title: 'Foliage Studio',
-						href: '/foliage',
+						title: 'Asset Studio',
+						href: '/asset-studio',
 						badge: 'New',
 						badgeTone: 'live',
 						// Everything tier: the lite menu sits at its link ceiling.
 						tier: 'advanced',
-						desc: 'Grow trees, grass and flowers, turn a photo into a leaf, paint a landscape, export to Unity or Godot',
+						desc: 'Plants, props, buildings, materials, characters and sprites for your game, placed on a terrain and exported to Unity or Godot',
 					},
 					{
 						title: 'Anatomy',

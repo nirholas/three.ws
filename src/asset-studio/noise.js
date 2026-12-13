@@ -1,4 +1,4 @@
-// Noise for Foliage Studio: a seeded 3D gradient noise for growth wobble and
+// Noise for Asset Studio: a seeded 3D gradient noise for growth wobble and
 // terrain, and a periodic 2D value noise for bark and ground textures that
 // must tile without seams.
 

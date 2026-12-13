@@ -1,4 +1,4 @@
-// Export from Foliage Studio.
+// Export from Asset Studio.
 //
 //  plant GLB   one plant with LOD nodes named <name>_LOD0 / _LOD1 / _LOD2.
 //              Unity builds a LODGroup from that suffix on import; LOD2 is two
@@ -170,8 +170,8 @@ export function scatterManifest(scatter, field, plantFiles) {
 	};
 }
 
-const README = (manifest) => `three.ws Foliage Studio engine kit
-==================================
+const README = (manifest) => `three.ws Asset Studio engine kit
+================================
 
 Units are metres, +Y is up. scatter.json lists every painted plant instance as
 [x, y, z, yawDegrees, scale, layer].

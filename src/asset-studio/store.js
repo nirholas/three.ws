@@ -1,4 +1,4 @@
-// Persistence for Foliage Studio: the plant library and the world live in
+// Persistence for Asset Studio: the plant library and the world live in
 // IndexedDB in the visitor's browser (typed arrays stored natively), with
 // project files for moving a world between machines.
 
@@ -22,7 +22,7 @@ function openDb() {
 		};
 		req.onsuccess = () => resolve(req.result);
 		req.onerror = () => reject(req.error || new Error('Could not open the studio database.'));
-		req.onblocked = () => reject(new Error('Another tab is upgrading the studio database. Close other Foliage Studio tabs and reload.'));
+		req.onblocked = () => reject(new Error('Another tab is upgrading the studio database. Close other Asset Studio tabs and reload.'));
 	});
 	return dbPromise;
 }

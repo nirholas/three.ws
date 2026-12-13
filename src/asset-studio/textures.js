@@ -1,4 +1,4 @@
-// Procedural textures for Foliage Studio: leaf, petal, frond and grass cards
+// Procedural textures for Asset Studio: leaf, petal, frond and grass cards
 // with matching normal maps, and tileable bark. Everything is painted on a 2D
 // canvas from the seeded outlines in leaf-shapes.js, then handed to three.js
 // as a DataTexture whose transparent texels carry dilated colour, so mipmaps

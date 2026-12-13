@@ -1,6 +1,8 @@
-# src/foliage-studio
+# src/asset-studio
 
-The browser vegetation editor at `/foliage` (page: [pages/foliage.html](../../pages/foliage.html)). User guide and architecture: [docs/foliage-studio.md](../../docs/foliage-studio.md).
+The browser game-asset editor at `/asset-studio` and `/foliage` (page: [pages/asset-studio.html](../../pages/asset-studio.html)). User guide and architecture: [docs/asset-studio.md](../../docs/asset-studio.md).
+
+`main.js` is the shell (workspace rail, shared context `ctx`, stage, library, undo, frame loop). Each `ws-*.js` module is one workspace and exports `{ id, label, icon, kinds, view, tabs, enter, leave, edit, renderLeft, renderTab, onKey, status }`.
 
 | Module | Role |
 | --- | --- |
@@ -18,10 +20,16 @@ The browser vegetation editor at `/foliage` (page: [pages/foliage.html](../../pa
 | `scatter.js` | Instance stores, density/spacing painting, erase, layers, per-frame LOD bucketing with shared instance buffers |
 | `model.js` | Imported GLBs (Draco, Meshopt, KTX2) as paintable plants |
 | `ai.js` | Prompt to image through `/api/v1/ai/image`, in-browser cutout and upright card |
-| `export.js` | Plant GLB with `_LOD0/1/2` names, world GLB with GPU instancing, engine kit zip |
+| `export.js` | Asset GLB with `_LOD0/1/2` names and optional collider, world GLB with GPU instancing, engine kit zip |
 | `store.js` | IndexedDB library and world, project file encode/decode |
 | `viewport.js` | Renderer, sky, sun, shadows, fog, design turntable, brush cursor, render loop |
-| `ui.js`, `main.js`, `foliage.css` | The editor: panels, input, history, autosave |
+| `pbr.js` | Eleven tileable PBR families, photo-to-seamless, normal/AO from height, PNG encode |
+| `building.js` | Procedural buildings: facades, openings, ledges, four roof types, metre UVs |
+| `modelops.js` | meshoptimizer LODs, float conversion of quantized GLBs, convex colliders and engine naming |
+| `asset-actions.js` | Save, place in world, delete, and the single-asset GLB export with LODs and collider |
+| `designer.js` | Schema-driven controls, lazy thumbnail grids, cards |
+| `ws-plants.js`, `ws-models.js`, `ws-buildings.js`, `ws-materials.js`, `ws-characters.js`, `ws-sprites.js`, `ws-world.js` | The seven workspaces |
+| `ui.js`, `main.js`, `studio.css` | The shell: rail, panels, input, history, frame loop |
 
 Rules this code keeps:
 
@@ -29,4 +37,4 @@ Rules this code keeps:
 - Every geometry carries `aWind` (vec4). Wood has `w = 0`; leaves and petals have `w > 0`.
 - Materials stay stock PBR with an `onBeforeCompile` patch, so the GLTF exporter writes them as plain glTF materials.
 
-Tests: [tests/foliage-studio.test.js](../../tests/foliage-studio.test.js). Browser check: [scripts/foliage-browser-check.mjs](../../scripts/foliage-browser-check.mjs).
+Tests: [tests/asset-studio.test.js](../../tests/asset-studio.test.js). Browser check: [scripts/asset-studio-browser-check.mjs](../../scripts/asset-studio-browser-check.mjs).

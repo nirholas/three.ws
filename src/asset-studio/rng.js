@@ -1,4 +1,4 @@
-// Seeded randomness for Foliage Studio. Every plant is a pure function of
+// Seeded randomness for Asset Studio. Every plant is a pure function of
 // (species params, seed), so the same seed always grows the same plant, in
 // the editor, in a saved project and in an exported GLB.
 

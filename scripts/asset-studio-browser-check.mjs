@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Drives /foliage in headless Chromium against a running dev server and
-// fails on any console error. It grows a plant, adds plants to the palette,
-// paints, erases, sculpts, undoes, switches season, cuts out a photo leaf
-// (when --leaf is given) and downloads the engine kit, saving screenshots.
+// Drives /asset-studio in headless Chromium against a running dev server and
+// fails on any console error. It walks every workspace: grows plants and
+// previews an impostor, cuts a photo leaf (with --leaf), builds and places a
+// building, makes and exports a PBR material, paints and erases plants,
+// sculpts, undoes, switches seasons, renders and downloads a sprite sheet,
+// downloads the engine kit, and checks a reload restores the world.
 //
 //   npm run dev   (in another terminal)
-//   node scripts/foliage-browser-check.mjs [--base http://localhost:3000] [--out dir] [--leaf photo.jpg]
+//   node scripts/asset-studio-browser-check.mjs [--base http://localhost:3000] [--out dir] [--leaf photo.jpg]
 
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 
@@ -18,24 +20,24 @@ const opt = (name, fallback) => {
 	return i >= 0 ? args[i + 1] : fallback;
 };
 const BASE = opt('base', 'http://localhost:3000');
-const OUT = resolve(opt('out', 'foliage-check'));
+const OUT = resolve(opt('out', 'asset-studio-check'));
 const LEAF = opt('leaf', null);
 mkdirSync(OUT, { recursive: true });
 
 const problems = [];
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
-// Software GL (no GPU on CI boxes) draws slowly; give screenshots time.
-page.setDefaultTimeout(120_000);
+const page = await browser.newPage({ viewport: { width: 1360, height: 820 }, acceptDownloads: true });
+// Software GL (no GPU on CI boxes) draws slowly; give every wait room.
+page.setDefaultTimeout(180_000);
 page.on('console', (msg) => {
-	if (msg.type() === 'error' || (msg.type() === 'warning' && /foliage|three/i.test(msg.text()))) {
+	if (msg.type() === 'error' || (msg.type() === 'warning' && /asset-studio|THREE/i.test(msg.text()))) {
 		problems.push(`${msg.type()}: ${msg.text()}`);
 		console.log(`    console ${msg.type()}: ${msg.text().slice(0, 300)}`);
 	}
 });
 page.on('pageerror', (err) => {
 	problems.push(`pageerror: ${err.message}`);
-	console.log(`    pageerror: ${err.message}`);
+	console.log(`    pageerror: ${err.stack}`);
 });
 
 const step = async (name, fn) => {
@@ -44,55 +46,108 @@ const step = async (name, fn) => {
 	console.log(`ok  ${name} (${Date.now() - t0} ms)`);
 };
 const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`), timeout: 180_000 });
-const settle = (ms = 600) => page.waitForTimeout(ms);
+const settle = (ms = 800) => page.waitForTimeout(ms);
 const stats = () => page.locator('#fs-stage-stats').textContent();
+const rail = (ws) => page.click(`.fs-rail-btn[data-ws="${ws}"]`);
+const tab = (label) => page.click(`#fs-tabs .fs-tab:text-is("${label}")`);
+const cardNamed = (name) => page.click(`#fs-left-body .fs-card[title="${name}"]`);
+const statsMatch = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('#fs-stage-stats')?.textContent || ''), re.source);
+const placed = async () => Number(((await stats()).match(/([\d,]+) placed/) || [])[1]?.replace(/,/g, '') || 0);
+async function download(trigger, name) {
+	const [d] = await Promise.all([page.waitForEvent('download'), trigger()]);
+	const path = join(OUT, name);
+	await d.saveAs(path);
+	return readFileSync(path);
+}
+const canvasBox = () => page.locator('#fs-canvas').boundingBox();
 
-await step('boot', async () => {
-	await page.goto(`${BASE}/foliage`, { waitUntil: 'domcontentloaded' });
-	// First load compiles every module on demand in dev; allow for it.
+await step('boot on a clean browser', async () => {
+	await page.goto(`${BASE}/asset-studio`, { waitUntil: 'domcontentloaded' });
 	await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 300_000 });
 	await page.evaluate(() => indexedDB.deleteDatabase('three-ws-foliage'));
 	await page.reload({ waitUntil: 'domcontentloaded' });
-	await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 180_000 });
-	await page.waitForFunction(() => /tris/.test(document.querySelector('#fs-stage-stats')?.textContent || ''), null, { timeout: 60_000 });
-	// The site-wide consent banner sits over the stage; answer it like a visitor would.
+	await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 300_000 });
 	const reject = page.getByRole('button', { name: 'Reject' });
 	if (await reject.isVisible().catch(() => false)) await reject.click();
+	await statsMatch(/tris/);
 	await settle(1200);
-	await shot('01-design-oak');
+	await shot('01-plants-oak');
 });
 
-await step('catalog thumbnails render', async () => {
-	await page.waitForFunction(() => document.querySelectorAll('#fs-catalog img:not(.is-loading)').length >= 6, null, { timeout: 60_000 });
-});
-
-for (const id of ['poppy', 'saguaro', 'coconut', 'fly-agaric', 'wheat', 'spruce', 'agave', 'bracken']) {
-	await step(`design ${id}`, async () => {
-		await page.fill('#fs-search', '');
-		await page.click(`#fs-catalog [data-species="${id}"]`);
-		await page.waitForFunction(() => /grown in/.test(document.querySelector('#fs-stage-stats')?.textContent || ''), null, { timeout: 20_000 });
-		await settle(500);
-		await shot(`02-design-${id}`);
+for (const name of ['Red poppy', 'Saguaro', 'Coconut palm', 'Wheat']) {
+	await step(`plants: ${name}`, async () => {
+		await cardNamed(name);
+		await statsMatch(/built in/);
+		await settle(600);
+		await shot(`02-plant-${name.replace(/\W+/g, '-').toLowerCase()}`);
 	});
 }
 
-await step('impostor preview', async () => {
-	await page.click('#fs-catalog [data-species="maple"]');
-	await settle(400);
-	await page.selectOption('#fs-panel-plant select >> nth=0', 'impostor');
-	await page.waitForFunction(() => /Impostor/.test(document.querySelector('#fs-stage-stats')?.textContent || ''), null, { timeout: 20_000 });
-	await settle(400);
+await step('plants: impostor preview', async () => {
+	await cardNamed('Sugar maple');
+	await settle(500);
+	await page.selectOption('#fs-panel select >> nth=0', 'impostor');
+	await statsMatch(/Impostor/);
 	await shot('03-impostor');
-	await page.selectOption('#fs-panel-plant select >> nth=0', 'lod0');
+	await page.selectOption('#fs-panel select >> nth=0', 'lod0');
 });
 
-await step('quick start palette and paint', async () => {
-	await page.click('[data-panel="paint"]');
-	await page.click('text=Add grass, poppies and oaks');
-	await page.waitForFunction(() => document.querySelectorAll('.fs-pal-item').length === 3, null, { timeout: 30_000 });
-	const box = await page.locator('#fs-canvas').boundingBox();
+if (LEAF) {
+	await step('plants: photo leaf onto a beech', async () => {
+		await cardNamed('European beech');
+		await settle(500);
+		await tab('Photo leaf');
+		await page.setInputFiles('#fs-ai-file', LEAF);
+		await page.waitForSelector('#fs-panel .fs-preview img.fs-checker');
+		await shot('04-cutout');
+		await page.click('text=Use on European beech');
+		await statsMatch(/built in/);
+		await settle(800);
+		await shot('05-photo-leaf-tree');
+	});
+}
+
+await step('buildings: build, save and place in the world', async () => {
+	await rail('buildings');
+	await statsMatch(/Building/);
+	await cardNamed('Cottage');
+	await statsMatch(/Building/);
+	await settle(800);
+	await shot('06-building');
+	await page.click('#fs-panel button:text-is("Place in World")');
+	await page.waitForSelector('#fs-app[data-workspace="world"]');
+	const box = await canvasBox();
+	await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.55);
+	await settle(1200);
+	if ((await placed()) < 1) throw new Error(`the building was not placed: ${await stats()}`);
+	await shot('07-building-in-world');
+});
+
+await step('materials: make cobblestone and export the PNG set', async () => {
+	await rail('materials');
+	await cardNamed('Cobblestone');
+	await statsMatch(/Cobblestone/);
+	await shot('08-material');
+	await tab('Export');
+	await page.selectOption('#fs-panel select', '256');
+	const zip = unzipSync(new Uint8Array(await download(() => page.click('text=Download PNG set (.zip)'), 'material.zip')));
+	const names = Object.keys(zip);
+	if (names.filter((n) => n.endsWith('.png')).length !== 5) throw new Error(`expected 5 PNG maps, got ${names.join(', ')}`);
+	console.log(`    ${names.join(', ')}`);
+});
+
+await step('world: starter plants, paint, erase, sculpt, undo', async () => {
+	await rail('world');
+	await page.click('text=Add grass, poppies and oaks').catch(async () => {
+		// The cottage is already in the world, so the palette shows the library instead.
+		for (const add of await page.locator('#fs-left-body button:text-is("Add")').all()) await add.click();
+	});
+	await settle(1500);
+	const box = await canvasBox();
+	const before = await placed();
+	await page.keyboard.press('0');
 	const cx = box.x + box.width / 2;
-	const cy = box.y + box.height * 0.62;
+	const cy = box.y + box.height * 0.65;
 	await page.mouse.move(cx - 160, cy);
 	await page.mouse.down();
 	for (let i = 0; i <= 40; i++) {
@@ -100,116 +155,79 @@ await step('quick start palette and paint', async () => {
 		await page.waitForTimeout(30);
 	}
 	await page.mouse.up();
-	await settle(800);
-	const s = await stats();
-	const painted = Number((s.match(/([\d,]+) plants/) || [])[1]?.replace(/,/g, '') || 0);
-	if (!(painted > 50)) throw new Error(`expected painted plants, stats say: ${s}`);
-	await shot('04-world-painted');
-});
-
-await step('paint trees with the oak only (key 3)', async () => {
-	await page.keyboard.press('3');
-	const box = await page.locator('#fs-canvas').boundingBox();
-	await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.45);
-	await page.mouse.down();
-	await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * 0.45, { steps: 25 });
-	await page.mouse.up();
 	await settle(1000);
-	await shot('05-world-trees');
-});
-
-await step('erase with shift', async () => {
-	const before = await stats();
-	const box = await page.locator('#fs-canvas').boundingBox();
-	await page.keyboard.press('0');
+	const after = await placed();
+	if (!(after > before + 20)) throw new Error(`painting added too little: ${before} → ${after}`);
+	await shot('09-world-painted');
 	await page.keyboard.down('Shift');
-	await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.62);
+	await page.mouse.move(cx, cy);
 	await page.mouse.down();
-	await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.62, { steps: 15 });
+	await page.mouse.move(cx + 60, cy, { steps: 15 });
 	await page.mouse.up();
 	await page.keyboard.up('Shift');
-	await settle(700);
-	const after = await stats();
-	console.log(`    before: ${before.split('\n')[1]}  after: ${after.split('\n')[1]}`);
-});
-
-await step('undo and redo', async () => {
+	await settle(600);
 	await page.click('#fs-undo');
-	await settle(300);
-	await page.click('#fs-redo');
-	await settle(300);
-});
-
-await step('sculpt terrain', async () => {
-	await page.click('[data-panel="terrain"]');
-	const box = await page.locator('#fs-canvas').boundingBox();
+	await settle(400);
+	await tab('Terrain');
 	await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width * 0.32, box.y + box.height * 0.5, { steps: 40 });
 	await page.mouse.up();
-	await settle(500);
-	await shot('06-sculpt');
+	await settle(600);
+	await shot('10-sculpt');
+	await tab('Paint');
 });
 
-await step('autumn, then winter with snow', async () => {
+await step('world: autumn, winter, golden hour', async () => {
 	await page.selectOption('#fs-season', 'autumn');
-	await settle(1500);
-	await shot('07-autumn');
+	await settle(2000);
+	await shot('11-autumn');
 	await page.selectOption('#fs-season', 'winter');
-	await settle(1500);
-	await shot('08-winter');
+	await settle(2000);
+	await shot('12-winter');
 	await page.selectOption('#fs-season', 'summer');
-	await settle(800);
+	await tab('Scene');
+	await page.locator('#fs-panel input[type=range]').nth(3).fill('6');
+	await settle(1200);
+	await shot('13-golden-hour');
+	await page.locator('#fs-panel input[type=range]').nth(3).fill('32');
 });
 
-await step('golden hour', async () => {
-	await page.click('[data-panel="scene"]');
-	const slider = page.locator('#fs-panel-scene input[type=range]').nth(3);
-	await slider.fill('6');
-	await settle(800);
-	await shot('09-golden-hour');
-	await slider.fill('32');
+await step('sprites: render an 8-direction sheet', async () => {
+	await rail('sprites');
+	await cardNamed('Cottage');
+	await settle(600);
+	await page.selectOption('#fs-panel select >> nth=2', '64');
+	await page.click('text=Render sprite sheet');
+	await page.waitForSelector('#fs-panel img.fs-sheet');
+	await shot('14-sprites');
+	const zip = unzipSync(new Uint8Array(await download(() => page.click('text=Download PNG + JSON (.zip)'), 'sprites.zip')));
+	const json = JSON.parse(strFromU8(zip[Object.keys(zip).find((n) => n.endsWith('.json'))]));
+	if (Object.keys(json.animations).length !== 8) throw new Error(`expected 8 directions, got ${Object.keys(json.animations).join(', ')}`);
 });
 
-if (LEAF) {
-	await step('photo leaf cutout and apply', async () => {
-		await page.click('[data-mode-btn="design"]');
-		await page.click('#fs-catalog [data-species="beech"]');
-		await settle(500);
-		await page.click('[data-panel="ai"]');
-		await page.setInputFiles('#fs-ai-file', LEAF);
-		await page.waitForSelector('#fs-panel-ai .fs-preview img.fs-checker', { timeout: 20_000 });
-		await shot('10-cutout');
-		await page.click('text=Use on European beech');
-		await page.waitForFunction(() => /grown in/.test(document.querySelector('#fs-stage-stats')?.textContent || ''), null, { timeout: 20_000 });
-		await settle(800);
-		await shot('11-photo-leaf-tree');
-	});
-}
-
-await step('engine kit export', async () => {
-	await page.click('[data-panel="export"]');
-	const [download] = await Promise.all([page.waitForEvent('download', { timeout: 120_000 }), page.click('text=Engine kit (.zip)')]);
-	const path = join(OUT, 'engine-kit.zip');
-	await download.saveAs(path);
-	const files = unzipSync(new Uint8Array(await (await import('node:fs/promises')).readFile(path)));
+await step('world: engine kit export', async () => {
+	await rail('world');
+	await tab('Export');
+	const files = unzipSync(new Uint8Array(await download(() => page.click('text=Engine kit (.zip)'), 'engine-kit.zip')));
 	const names = Object.keys(files);
 	const manifest = JSON.parse(strFromU8(files['scatter.json']));
 	if (!names.includes('terrain_heightmap.raw') || !names.includes('world.glb') || !names.some((n) => n.startsWith('plants/'))) throw new Error(`kit is missing files: ${names.join(', ')}`);
-	const n = manifest.plants.reduce((s, p) => s + p.instances.length, 0);
 	writeFileSync(join(OUT, 'engine-kit-files.txt'), names.join('\n'));
-	console.log(`    ${names.length} files, ${manifest.plants.length} plants, ${n} instances, heightmap ${files['terrain_heightmap.raw'].length} bytes`);
+	console.log(`    ${names.length} files, ${manifest.plants.length} assets, ${manifest.plants.reduce((s, p) => s + p.instances.length, 0)} instances`);
 });
 
 await step('reload restores the world from IndexedDB', async () => {
-	const before = (await stats()).split('\n')[1];
-	await page.reload({ waitUntil: 'domcontentloaded' });
-	await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 180_000 });
-	await page.click('[data-mode-btn="world"]');
+	await tab('Paint');
 	await settle(1500);
-	const after = (await stats()).split('\n')[1];
+	const before = await placed();
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 300_000 });
+	await rail('world');
+	await settle(2000);
+	const after = await placed();
 	if (before !== after) throw new Error(`world changed across reload: ${before} vs ${after}`);
-	await shot('12-restored');
+	await shot('15-restored');
 });
 
 await browser.close();

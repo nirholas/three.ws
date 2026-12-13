@@ -1,4 +1,4 @@
-// Geometry accumulation for Foliage Studio. Generators push tubes, strips
+// Geometry accumulation for Asset Studio. Generators push tubes, strips
 // and cards into a MeshBuilder, which bakes one BufferGeometry with the
 // `aWind` attribute every foliage material reads:
 //

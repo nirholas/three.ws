@@ -1,4 +1,4 @@
-// The Foliage Studio viewport: renderer, sky, sun and shadows, fog, the
+// The Asset Studio viewport: renderer, sky, sun and shadows, fog, the
 // design turntable and the world terrain, the brush cursor and the render
 // loop. The editor (main.js) owns state and calls into this.
 

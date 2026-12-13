@@ -1,4 +1,4 @@
-// Small DOM helpers for the Foliage Studio inspector. Every control is a
+// Small DOM helpers for the Asset Studio inspector. Every control is a
 // real <input>/<select> with a <label>, so keyboard and screen readers work
 // without extra wiring.
 

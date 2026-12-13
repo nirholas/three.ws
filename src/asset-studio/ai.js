@@ -1,4 +1,4 @@
-// Photo and AI leaves for Foliage Studio. A prompt goes to the platform's
+// Photo and AI leaves for Asset Studio. A prompt goes to the platform's
 // text-to-image endpoint (/api/v1/ai/image, NVIDIA NIM FLUX, free daily
 // allowance per visitor), or the visitor drops a photo. Either way the image
 // is cut out in the browser, with no server and no model download:

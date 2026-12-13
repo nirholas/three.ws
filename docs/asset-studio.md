@@ -1,97 +1,111 @@
-# Foliage Studio
+# Asset Studio
 
-Foliage Studio at [/foliage](https://three.ws/foliage) is a browser editor for vegetation and landscapes. You grow plants from parameters, give them leaves cut from your own photos, paint them across a terrain you sculpt, and export the result to a game engine. Nothing is installed, and no account is needed. Your plants and your world save in your own browser.
+Asset Studio at [/asset-studio](https://three.ws/asset-studio) is a browser editor for game assets: plants, props, buildings, materials, characters, sprites and whole landscapes. Nothing to install and no account needed. Everything you make saves in your own browser and exports to Unity, Godot, Unreal or any glTF tool. `/foliage` opens the same editor on the Plants workspace.
 
-It does what a desktop foliage tool or a Unity editor plugin does (palette, brush, wind, LODs), but on the web.
+## Workspaces
 
-## The two views
+A rail on the left switches between seven workspaces. They share one 3D viewport and one library.
 
-| View | What you do there |
-| --- | --- |
-| **Design** (`D`) | One plant on a turntable. Every control regrows it live. Preview LOD0, LOD1 or the LOD2 impostor, reseed for a variation (`R`), then **Add to palette**. |
-| **World** (`W`) | A 160 m terrain. Paint plants from your palette, sculpt the ground, set wind, sun, fog, season and snow. |
+| Workspace | What you make | Export |
+| --- | --- | --- |
+| **Plants** | Trees, conifers, palms, shrubs, grass and grain, flowers, ferns, mushrooms, cacti, succulents and rocks. There are 55 presets, every parameter is live, and a photo leaf or petal can replace the painted one. | GLB with `_LOD0`, `_LOD1` and an impostor `_LOD2` |
+| **Models** | Any object, generated from words or a photo on the [Forge](https://three.ws/forge), or imported as a GLB file or link. Size it to real-world height and check the automatic LOD. | GLB with LODs and a convex collider |
+| **Buildings** | Houses, shops, offices, barns, towers and warehouses from footprint, floors, window grid, door, shop front, ledges and a flat, gable, hip or shed roof. Wall and roof materials sit at real scale. | GLB with LODs and a collider |
+| **Materials** | Tileable PBR sets from eleven families: bricks, tiles, wood planks, cobblestone, rock, ground, sand, metal plates, roof shingles, concrete and fabric. A photo can also be made seamless. | Five PNGs (base colour, normal, roughness, AO, height) plus JSON |
+| **Characters** | Any rigged GLB or VRM, animated with the platform motion library, which is retargeted onto the rig in the browser. | Animated GLB |
+| **Sprites** | Icons and 1, 4, 8 or 16-direction sprite sheets of any library asset, or of a playing character animation. Side, isometric, three-quarter or top-down camera. | PNG atlas plus a TexturePacker-style JSON with one animation per direction |
+| **World** | A sculpted terrain with every placeable library asset painted or placed on it, plus wind, light, fog, seasons, snow, layers and LODs. | Engine kit (.zip), world GLB, project file |
+
+Each design workspace has **Add to library** and **Place in World**. Anything in the library appears in the World palette. Painting with large assets (buildings, big props) drops exactly one per click; small ones fill the brush up to its density.
 
 ## Plants
 
-The catalog holds 55 presets in ten groups: broadleaf trees, conifers, palms, shrubs, grasses and grain, flowers, ferns, fungi, desert plants and rocks. Each kind has its own controls, and the editor builds them from the schemas in [src/foliage-studio/species.js](../src/foliage-studio/species.js).
+Plants grow from seeded parameters. A plant is a pure function of its parameters and its seed, so the same seed grows the same plant in the editor, in a saved project and in an export.
 
-- **Trees, bushes and palms** grow recursively. Up to three branch levels follow noisy, light-seeking or drooping paths, and crown shapes include spherical, conical, flame, umbrella and others. Every branch draws from its own seeded random stream, keyed by its path in the tree. Because of that, the low-detail LOD keeps exactly the same main branches as the full one.
-- **Leaves** are cards. Each card is painted on a canvas from 22 leaf and petal outlines, in six layouts (twig, cluster, needles, spray, single, blades), with veins, mottling and a matching normal map. Each card's normal is bent toward the crown's centre, so a canopy of flat cards shades as one soft volume.
-- **Bark** is one of ten tileable procedural textures: furrowed, plated, smooth, papery birch, banded cherry, fibrous, ringed palm, cactus skin, green stem and mushroom flesh.
-- **Grass and grain** are tufts of blades coloured from root to tip, with optional seed heads (wheat, barley, cattails).
-- **Flowers** have a curved stem with leaves and either a radial head (petal count, layers, cup, droop, centre dome) or a spike of florets (lavender, foxglove).
-- **Ferns, mushrooms, cacti** (saguaro with arms, organ pipe, barrel, prickly pear pads), **succulent rosettes** and **rocks** each have their own generator in [src/foliage-studio/grow-herb.js](../src/foliage-studio/grow-herb.js).
-- **Seasons** recolour leaves per leaf (autumn mixes each species' own fall palette), thin deciduous canopies, and drop them in winter while conifers keep their needles. A snow slider whitens every upward-facing surface.
+- **Trees, bushes and palms** grow recursively. Branches follow noisy, light-seeking or drooping paths, crown shapes run from conical to umbrella, and every branch draws from its own random stream keyed by its place in the tree, so the low-detail LOD keeps exactly the same main branches.
+- **Leaves** are cards painted on a canvas from 22 leaf and petal outlines in six layouts, with veins, mottling and a matching normal map. Their normals bend toward the crown centre, so a canopy of flat cards shades as one soft volume.
+- **Bark** comes in ten tileable procedural types.
+- **Seasons** recolour each leaf (autumn mixes the species' own fall palette), thin deciduous canopies, and drop them in winter while conifers keep their needles.
 
-A plant is a pure function of its parameters and its seed. The same seed grows the same plant in the editor, in a saved project and in an export.
+**Photo leaf.** Drop a photo of a leaf or petal, or type a plant name and press Generate. Generate calls the platform's text-to-image endpoint [/api/v1/ai/image](../api/v1/ai/image.js), which has a free daily allowance per visitor; the studio never pays on the visitor's behalf. The cut-out then runs in the browser ([src/asset-studio/ai.js](../src/asset-studio/ai.js)):
 
-## Photo leaves
+1. The backdrop colour is read from the image border.
+2. It is flood-filled from the edge by Lab colour distance.
+3. Only the largest shape is kept.
+4. The edge is softened and despilled.
+5. The leaf is stood upright along its principal axis.
 
-The **Photo leaf** panel turns any leaf or petal into a card:
+## Models
 
-1. **Get an image.** Either drop a photo, or type a plant name and press Generate. Generate calls the platform's text-to-image endpoint [/api/v1/ai/image](../api/v1/ai/image.js), which has a free daily allowance per visitor. The studio never pays for an image on the visitor's behalf. When the allowance is used up, or the image service is down, the panel says so and suggests a photo instead.
-2. **Cut it out in the browser, with no server and no model download.** See [src/foliage-studio/ai.js](../src/foliage-studio/ai.js):
-   - The backdrop is the median colour of the border.
-   - It is flood-filled from the edge by Lab colour distance, so a soft shadow does not count as leaf.
-   - Only the largest connected shape is kept, which drops rulers and specks.
-   - The edge is softened and despilled.
-   - The shape is turned so its principal axis stands upright.
-3. **Fix the cut and the stem end.** Adjust the tolerance, or turn and flip the result so the stem points down.
-4. **Use it.** **Use on** puts the card on the open tree, bush or flower. **New plant from it** starts a beech or a daisy that uses it.
+**Generate model** uses the same free Forge draft lane as the [/forge](https://three.ws/forge) page, through [src/game/forge-prop.js](../src/game/forge-prop.js). Every model also appears in your Forge gallery.
 
-## Painting
+**Import** accepts a GLB file or an https link. Draco, Meshopt and KTX2 compression all decode. Quantized attributes become float before transforms are baked in.
 
-The brush has these settings:
+The model then gets:
 
-- **Size, density and flow.** Density 1 packs plants as tight as the spacing allows.
-- **Spacing.** This is a minimum distance scaled to each plant's footprint, checked against a spatial hash.
-- **Scale range.**
-- **Maximum slope and height band.**
+- a **LOD1** at a quarter of the triangles, made by meshoptimizer's simplifier (WASM) with borders, and so UV seams, locked first;
+- an impostor for distance;
+- on export, a convex hull collider named the way your engine picks it up: `UCX_<name>_00` for Unreal, `<name>-convcolonly` for Godot, or `<name>_collider`.
 
-Painting fills the brush disc up to its target density. Holding the brush still never piles copies on top of each other.
+## Buildings
 
-- Hold `Shift` to erase. Tick *Erase every plant* to clear everything under the brush.
-- Number keys `1` to `9` pick one palette plant; `0` picks them all.
-- **Layers** can be shown, hidden, renamed and cleared.
-- **Fill terrain** scatters the selected plants over the whole map, honouring the slope and height limits.
-- Every stroke, fill, clear, sculpt and terrain generation can be undone (`Ctrl+Z`) and redone (`Ctrl+Shift+Z`).
+[src/asset-studio/building.js](../src/asset-studio/building.js) splits each facade into floors and bays. Each bay is one of:
 
-The **Terrain** panel turns the brush into a sculpting tool (raise, lower, smooth, flatten, noise). It also generates hills from seeded fractal noise and lets you recolour the grass, dry grass, soil and rock that the ground shader picks by slope. Plants ride the ground as it moves.
+- a window, with reveal, sill, mullions and recessed glass;
+- a door;
+- a shop front;
+- a blank panel.
 
-## Rendering
+Floors can have ledges, and the roof is flat with a parapet, gable, hip or shed, with overhangs and a soffit. UVs are in metres (one texture repeat per 2 m), so the materials land at real scale. The seed only reshuffles blank bays.
 
-Each plant in the world keeps a compact instance store (position, yaw, scale, layer). Every few frames, and whenever the camera moves, [src/foliage-studio/scatter.js](../src/foliage-studio/scatter.js) does the following:
+## Materials
 
-- culls instances by frustum and distance;
-- sorts what is left into three buckets: full detail, low detail and impostor;
-- writes one shared instance-matrix buffer per bucket, which all of that LOD's parts draw from.
+[src/asset-studio/pbr.js](../src/asset-studio/pbr.js) computes height, albedo and roughness per texel on a periodic domain, then derives the normal map and cavity ambient occlusion from the height. The result tiles with no seam.
 
-Grass and flowers use their own, shorter distances and are not drawn beyond them. The **Scene** panel exposes every distance, along with shadow range and toggle, wind strength, direction and gusts, sun height and direction, exposure, fog, leaf glow (back-lit translucency) and snow.
+A photo becomes a tile in four steps: crop it to a square, blend each edge with a copy shifted by half a tile, then take height from luminance and roughness from inverted luminance.
 
-- **Impostors.** An impostor is the plant rendered from eight directions into one atlas by [src/foliage-studio/impostor.js](../src/foliage-studio/impostor.js). Far away it is drawn as one camera-facing quad per plant, which picks the atlas frame for the current view angle.
-- **Wind.** Wind is a vertex patch on stock `MeshStandardMaterial` driven by a per-vertex `aWind` attribute: trunk sway, branch motion, phase and leaf flutter. Shadows sway with the plants, and the gusts roll across the field as a travelling wave.
+Normals use the OpenGL (+Y) convention that glTF, Unity and Godot expect. Flip the green channel for Unreal or DirectX.
 
-## Export
+## Characters
 
-| Export | Contents |
-| --- | --- |
-| **Plant GLB** | Nodes `<name>_LOD0`, `<name>_LOD1` and `<name>_LOD2`. Unity builds a LOD Group from that suffix on import. LOD2 is two crossed billboard quads cut from the impostor atlas, so any glTF consumer draws it with plain alpha cutout. Materials export as standard PBR (alpha mask, double sided). The wind weights ride along as the custom attribute `_AWIND`. |
-| **World GLB** | The terrain (ground colours baked into vertex colours) and every painted plant as `EXT_mesh_gpu_instancing`: one mesh, N transforms. |
-| **Engine kit (.zip)** | One GLB per plant, plus `scatter.json` (every instance as `[x, y, z, yawDegrees, scale, layer]`), `terrain_heightmap.raw` (16-bit little-endian, the format Unity's terrain imports), `world.glb`, and a `README.txt` with the import steps for Unity, Godot 4 and Unreal. |
-| **Project file** | Your plants and world as JSON, for moving them to another browser or machine. |
+Import a rigged GLB or VRM, or make one first in the [avatar studio](https://three.ws/create/studio) or with [selfie to 3D](https://three.ws/create-selfie). The [motion library](https://three.ws/animations) is listed with play buttons. Each clip is retargeted onto your rig with [src/animation-retarget.js](../src/animation-retarget.js), and a clip that cannot drive the rig says how many bones matched. Tick clips to bake them into the exported GLB. The [Rig Doctor](https://three.ws/rig-doctor) explains a rig that does not animate.
 
-**Import GLB model** (under *My plants*) turns any GLB into a paintable plant: a rock, a stump, a fence post, or something made in [the Forge](https://three.ws/forge). Draco, Meshopt and KTX2 files all decode, and the model gets an impostor like any grown plant.
+## Sprites
+
+A single orthographic frustum, sized to the asset's bounding sphere, keeps the same pixel scale in every direction. The key light stays at the viewer's upper left. Rows are directions and columns are animation frames.
+
+- Directions are named by where the asset faces on screen. **S** faces the viewer.
+- The JSON follows TexturePacker's "JSON Hash" layout, with `animations` per direction and a pivot at the feet.
+- Phaser and PixiJS load it directly.
+
+## World
+
+The World view has a 160 m terrain.
+
+- **Sculpting.** Raise, lower, smooth, flatten and noise, plus seeded hills, and ground colour picked by slope.
+- **Brush.** Size, density, flow, spacing, scale range, slope limit and height band.
+- **Editing.** Layers, Fill terrain, and undo and redo for every stroke.
+- **Rendering.** [src/asset-studio/scatter.js](../src/asset-studio/scatter.js) culls instances by frustum and distance every few frames. It sorts them into full detail, low detail and impostor buckets, each drawn from one shared instance buffer, so tens of thousands of plants stay interactive.
+- **Wind.** A vertex patch on stock PBR materials, driven by a per-vertex `aWind` attribute, with gusts that roll across the field.
+
+The **engine kit** contains:
+
+- every placed asset as a GLB;
+- `scatter.json`, which lists every instance as `[x, y, z, yawDegrees, scale, layer]`;
+- `terrain_heightmap.raw`, 16-bit little-endian, which Unity's terrain imports;
+- `world.glb` with `EXT_mesh_gpu_instancing`;
+- a README with the import steps for Unity, Godot 4 and Unreal.
 
 ## Storage
 
-The library (`library` store) and the world (`worlds` store, record `current`) live in IndexedDB database `three-ws-foliage` ([src/foliage-studio/store.js](../src/foliage-studio/store.js)). The world autosaves about a second after each change. Catalog thumbnails are cached in `localStorage` under `fs-thumb:v1:<species>`.
+The library (`library` store) and the world (`worlds` store, record `current`) live in the IndexedDB database `three-ws-foliage` ([src/asset-studio/store.js](../src/asset-studio/store.js)). The database name is kept from the studio's first release, so nobody loses their work. The world autosaves about a second after each change. A **project file** (World, Export) moves the library and the world to another browser.
 
 ## Verifying
 
-- Unit tests for the generators, LOD consistency, the wind contract and the catalog against its schemas: `npx vitest run tests/foliage-studio.test.js`.
-- An end-to-end run in headless Chromium against a dev server. It boots, designs eight kinds, previews an impostor, paints, erases, sculpts, undoes, switches seasons, cuts out a photo leaf, downloads and unzips the engine kit, and checks that a reload restores the world. It fails on any console error:
+- Unit tests cover the plant generators, LOD consistency, the wind contract, the catalog against its schemas, PBR tiling and normals, photo seams, building face orientation, terrain ray picking and the RAW16 export, project file round trips, meshoptimizer LODs and sprite direction names. Run `npx vitest run tests/asset-studio.test.js`.
+- An end-to-end run in headless Chromium walks every workspace against a dev server, downloads and unzips each export, and fails on any console error:
 
 ```bash
 npm run dev
-node scripts/foliage-browser-check.mjs --leaf path/to/leaf-photo.jpg --out foliage-check
+node scripts/asset-studio-browser-check.mjs --leaf path/to/leaf-photo.jpg --out asset-studio-check
 ```

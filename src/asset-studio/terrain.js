@@ -1,4 +1,4 @@
-// Terrain for Foliage Studio: a square heightfield with sculpt brushes,
+// Terrain for Asset Studio: a square heightfield with sculpt brushes,
 // fast ray picking by marching the heightfield (no triangle raycast), and a
 // material that shades grass, soil and rock by slope and height, with an
 // optional metre grid like an editor floor.

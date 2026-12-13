@@ -1163,9 +1163,9 @@
 					"added": "2026-12-08"
 				},
 				{
-					"path": "/foliage",
-					"title": "Foliage Studio: Grow and Paint 3D Plants in Your Browser",
-					"description": "Grow game-ready trees, palms, shrubs, grass, grain, flowers, ferns, mushrooms, cacti and rocks from 55 presets with every parameter live, turn a photo into a custom leaf or petal, then paint them across a sculpted terrain with wind, seasons, snow and automatic LODs and impostors. Export a plant GLB with Unity LOD names, a world GLB with GPU instancing, or an engine kit with a 16-bit heightmap and a scatter table for Unity, Godot and Unreal.",
+					"path": "/asset-studio",
+					"title": "Asset Studio: Make Game Assets in Your Browser",
+					"description": "Make game assets in your browser. Grow trees, grass, flowers and cacti from 55 presets, generate props from words or a photo, build houses and towers, make tileable PBR materials, animate rigged characters with a motion library and render 8-direction sprite sheets. Then sculpt a terrain and paint or place everything on it with wind, seasons and LODs, and export GLB with LODs and colliders, PNG texture sets, sprite sheets or an engine kit for Unity, Godot and Unreal.",
 					"priority": 0.8,
 					"changefreq": "weekly",
 					"added": "2026-12-13"
@@ -4510,9 +4510,9 @@
 					"added": "2026-12-08"
 				},
 				{
-					"path": "/docs/foliage-studio",
-					"title": "Docs · Foliage Studio",
-					"description": "How Foliage Studio grows plants from seeded parameters, paints leaf, petal, frond and bark textures, cuts a photo into a leaf in the browser, scatters thousands of instances with LODs and impostors, and exports GLB and engine kits for Unity, Godot and Unreal.",
+					"path": "/docs/asset-studio",
+					"title": "Docs · Asset Studio",
+					"description": "How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.",
 					"priority": 0.5,
 					"changefreq": "monthly",
 					"added": "2026-12-13"

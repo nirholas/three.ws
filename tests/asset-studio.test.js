@@ -1,4 +1,4 @@
-// Foliage Studio: the pure generators behind /foliage. Geometry is built in
+// Asset Studio: the pure generators behind /asset-studio. Geometry is built in
 // node with three.js (no canvas), so these pin determinism, LOD reduction,
 // the wind attribute contract and the species catalog against its schemas.
 
@@ -295,7 +295,7 @@ describe('project files', () => {
 		expect(Array.from(back.world.instances.a.data)).toEqual(Array.from(data));
 		expect(back.world.instances.a.layer[0]).toBe(2);
 		expect(back.plants[0].name).toBe('Oak');
-		expect(() => decodeProject({ format: 'something-else' })).toThrow(/not an Asset Studio project|not a Foliage Studio project/);
+		expect(() => decodeProject({ format: 'something-else' })).toThrow(/not an Asset Studio project/);
 	});
 });
 
