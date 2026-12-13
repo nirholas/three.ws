@@ -311,21 +311,25 @@ function renderRail() {
 			el(
 				'button',
 				{ type: 'button', class: 'fs-rail-btn', 'aria-pressed': String(ctx.state.workspace === ws.id), title: ws.hint, dataset: { ws: ws.id }, onClick: () => openWorkspace(ws.id) },
-				el('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }),
+				railIcon(ws.icon),
 				el('span', { class: 'fs-rail-label', text: ws.label }),
 				el('span', { class: 'fs-rail-count', dataset: { count: ws.id } }),
 			),
 		),
 	);
-	// SVG children have to be created in the SVG namespace.
-	for (const btn of rail.querySelectorAll('.fs-rail-btn')) {
-		const ws = WORKSPACES.find((w) => w.id === btn.dataset.ws);
-		const svg = btn.querySelector('svg');
-		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-		path.setAttribute('d', ws.icon);
-		svg.append(path);
-	}
 	updateRailCounts();
+}
+
+/** SVG has to be created in its own namespace to render. */
+function railIcon(d) {
+	const NS = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(NS, 'svg');
+	svg.setAttribute('viewBox', '0 0 24 24');
+	svg.setAttribute('aria-hidden', 'true');
+	const path = document.createElementNS(NS, 'path');
+	path.setAttribute('d', d);
+	svg.append(path);
+	return svg;
 }
 
 function updateRailCounts() {
@@ -496,7 +500,7 @@ let statsTimer = 0;
 
 function onFrame(dt, now) {
 	fps = fps * 0.92 + (dt > 0 ? 1 / dt : 60) * 0.08;
-	if (ctx.state.view === 'world') world.frame(dt, ctx);
+	if (ctx.state.view === 'world') world.tick(dt, ctx);
 	activeWs()?.frame?.(dt, now, ctx);
 	statsTimer += dt;
 	if (statsTimer > 0.4) {

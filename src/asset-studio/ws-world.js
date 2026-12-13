@@ -667,7 +667,8 @@ export const world = {
 		else renderPaint(host, ctx);
 		updateHint(ctx);
 	},
-	frame(dt, ctx) {
+	/** Called by the shell every frame while the World view is showing. */
+	tick(dt, ctx) {
 		applyStroke(dt, ctx);
 		W.lodTimer += dt;
 		const moved = W.lastCam.distanceToSquared(ctx.vp.camera.position) > 0.01 || W.lastTarget.distanceToSquared(ctx.vp.controls.target) > 0.01;
