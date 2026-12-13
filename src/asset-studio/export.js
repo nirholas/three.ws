@@ -53,8 +53,12 @@ function plainGroup(parts, name) {
 	return group;
 }
 
-/** A plant with Unity-style LOD naming. `rt` is a PlantRuntime (or any { lod0, lod1, bake }). */
-export async function exportPlantGlb(rt, name) {
+/**
+ * An asset with Unity-style LOD naming. `rt` is a PlantRuntime (or any
+ * { lod0, lod1, bake }); `collider` adds a convex hull node under the name
+ * the target engine treats as collision ({ geometry, name }).
+ */
+export async function exportPlantGlb(rt, name, { collider = null } = {}) {
 	const base = safeName(name);
 	const root = new THREE.Group();
 	root.name = base;
@@ -65,6 +69,11 @@ export async function exportPlantGlb(rt, name) {
 		const lod2 = crossedQuadsGroup(rt.bake, base);
 		lod2.name = `${base}_LOD2`;
 		root.add(lod2);
+	}
+	if (collider) {
+		const hull = new THREE.Mesh(collider.geometry, new THREE.MeshBasicMaterial({ name: 'collider', color: 0x00ff88, wireframe: true }));
+		hull.name = collider.name;
+		root.add(hull);
 	}
 	return toGlb(root);
 }

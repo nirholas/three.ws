@@ -21,7 +21,7 @@ export class Viewport {
 		r.toneMapping = THREE.ACESFilmicToneMapping;
 		r.toneMappingExposure = 0.9;
 		r.shadowMap.enabled = true;
-		r.shadowMap.type = THREE.PCFSoftShadowMap;
+		r.shadowMap.type = THREE.PCFShadowMap;
 
 		this.scene = new THREE.Scene();
 		this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 4000);

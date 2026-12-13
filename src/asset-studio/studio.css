@@ -1,4 +1,4 @@
-/* Foliage Studio: /foliage. A full-viewport editor on the shared tokens in
+/* Asset Studio: /asset-studio (and /foliage). A full-viewport editor on the shared tokens in
    /tokens.css (loaded through /nav.css), so both themes follow the platform. */
 
 .fs-body {
@@ -8,6 +8,7 @@
 }
 
 .fs-app {
+	--fs-rail: 72px;
 	--fs-left: 248px;
 	--fs-right: 320px;
 	--fs-bar: 44px;
@@ -156,7 +157,9 @@
 .fs-app select,
 .fs-app input[type='text'],
 .fs-app input[type='search'],
-.fs-app input[type='number'] {
+.fs-app input[type='number'],
+.fs-app input[type='url'],
+.fs-app textarea {
 	font: inherit;
 	color: var(--ink);
 	background: var(--surface-2);
@@ -168,7 +171,9 @@
 
 .fs-app select:hover,
 .fs-app input[type='text']:hover,
-.fs-app input[type='search']:hover {
+.fs-app input[type='search']:hover,
+.fs-app input[type='url']:hover,
+.fs-app textarea:hover {
 	border-color: var(--hairline-strong);
 }
 
@@ -256,7 +261,7 @@
 	flex: 1;
 	min-height: 0;
 	display: grid;
-	grid-template-columns: var(--fs-left) minmax(0, 1fr) var(--fs-right);
+	grid-template-columns: var(--fs-rail) var(--fs-left) minmax(0, 1fr) var(--fs-right);
 }
 
 .fs-left,
@@ -1079,5 +1084,204 @@ kbd {
 	.fs-card:hover {
 		transform: none;
 		transition: none;
+	}
+}
+
+/* ── Workspace rail ───────────────────────────────────────── */
+.fs-brand {
+	font-family: var(--font-display);
+	font-size: var(--text-md);
+	color: var(--ink-bright);
+	margin-right: var(--space-xs);
+	white-space: nowrap;
+}
+
+.fs-rail {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--space-xs) 4px;
+	background: var(--surface-1);
+	border-right: 1px solid var(--hairline);
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.fs-rail-btn {
+	appearance: none;
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 3px;
+	padding: 8px 2px 6px;
+	font: inherit;
+	font-size: 10.5px;
+	font-weight: var(--weight-medium);
+	color: var(--ink-dim);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--radius-md);
+	cursor: pointer;
+	transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+
+.fs-rail-btn svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.fs-rail-btn:hover {
+	color: var(--ink-bright);
+	background: var(--surface-2);
+}
+
+.fs-rail-btn:active {
+	background: var(--surface-3);
+}
+
+.fs-rail-btn[aria-pressed='true'] {
+	color: var(--ink-bright);
+	background: color-mix(in srgb, var(--accent) 16%, transparent);
+	border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.fs-rail-count {
+	position: absolute;
+	top: 3px;
+	right: 5px;
+	min-width: 14px;
+	padding: 0 3px;
+	border-radius: var(--radius-pill);
+	background: var(--surface-3);
+	color: var(--ink-dim);
+	font-size: 9px;
+	line-height: 14px;
+}
+
+.fs-rail-count:empty {
+	display: none;
+}
+
+/* ── Left panel extras ────────────────────────────────────── */
+.fs-left-title {
+	margin: 0;
+	padding: 10px var(--space-sm) 6px;
+	font-family: var(--font-body);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-dim);
+	border-bottom: 1px solid var(--hairline);
+}
+
+.fs-left-label {
+	margin: var(--space-sm) 0 6px;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	color: var(--ink-dim);
+}
+
+.fs-left-label:first-child {
+	margin-top: 0;
+}
+
+.fs-seg-block {
+	display: flex;
+	margin-bottom: var(--space-sm);
+	border-radius: var(--radius-control);
+}
+
+.fs-seg-block .fs-seg-btn {
+	flex: 1;
+	border-radius: calc(var(--radius-control) - 2px);
+	padding: 4px 6px;
+	font-size: var(--text-xs);
+}
+
+.fs-app textarea {
+	width: 100%;
+	box-sizing: border-box;
+	resize: vertical;
+	min-height: 52px;
+}
+
+.fs-linklist {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.fs-linklist a {
+	color: var(--ink);
+	font-size: var(--text-xs);
+	padding: 6px 8px;
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--hairline);
+	background: var(--surface-2);
+	text-decoration: none;
+}
+
+.fs-linklist a:hover {
+	border-color: var(--hairline-strong);
+	color: var(--ink-bright);
+}
+
+.fs-pal-out {
+	grid-template-columns: 0 36px minmax(0, 1fr) auto;
+	opacity: 0.85;
+}
+
+.fs-anim {
+	grid-template-columns: 18px minmax(0, 1fr) 0 auto;
+}
+
+.fs-sheet {
+	width: 100%;
+	height: auto;
+	max-height: 360px;
+	object-fit: contain;
+	border-radius: var(--radius-sm);
+	image-rendering: pixelated;
+}
+
+.fs-thumb.is-broken {
+	opacity: 0.35;
+}
+
+@media (max-width: 1100px) {
+	.fs-app {
+		--fs-rail: 64px;
+	}
+}
+
+@media (max-width: 820px) {
+	.fs-layout {
+		grid-template-columns: 1fr;
+		grid-template-rows: auto 56vh auto auto;
+	}
+	.fs-rail {
+		grid-row: 1;
+		flex-direction: row;
+		overflow-x: auto;
+		border-right: 0;
+		border-bottom: 1px solid var(--hairline);
+	}
+	.fs-rail-btn {
+		min-width: 68px;
+	}
+	.fs-stage {
+		grid-row: 2;
+	}
+	.fs-right {
+		grid-row: 3;
+	}
+	.fs-left {
+		grid-row: 4;
 	}
 }

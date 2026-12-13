@@ -2176,8 +2176,12 @@
 			"dest": "/scene-kit.html"
 		},
 		{
+			"src": "/asset-studio/?",
+			"dest": "/asset-studio.html"
+		},
+		{
 			"src": "/foliage/?",
-			"dest": "/foliage.html"
+			"dest": "/asset-studio.html"
 		},
 		{
 			"src": "/lab/trellis2/?",

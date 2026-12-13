@@ -92,7 +92,7 @@ export function encodeProject(world, plants) {
 
 /** Inverse of encodeProject; throws a readable error on a foreign file. */
 export function decodeProject(json) {
-	if (!json || json.format !== 'three.ws/foliage-project') throw new Error('That file is not a Foliage Studio project.');
+	if (!json || json.format !== 'three.ws/foliage-project') throw new Error('That file is not an Asset Studio project.');
 	if (json.version !== 1) throw new Error(`This project was saved by a newer studio (version ${json.version}). Reload the page to update.`);
 	const w = json.world;
 	const hb = unb64(w.terrain.heights);

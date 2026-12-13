@@ -5,10 +5,11 @@
 
 import * as THREE from 'three';
 import { patchFoliage } from './materials.js';
+import { toFloatAttributes, simplifyParts, triangleCount } from './modelops.js';
 
 let loaderPromise = null;
 
-function getLoader(renderer) {
+export function getLoader(renderer) {
 	if (loaderPromise) return loaderPromise;
 	loaderPromise = Promise.all([
 		import('three/addons/loaders/GLTFLoader.js'),
@@ -51,7 +52,8 @@ export async function loadModelParts(renderer, key, bytes) {
 	root.traverse((o) => {
 		if (!o.isMesh) return;
 		const mats = Array.isArray(o.material) ? o.material : [o.material];
-		const geo = o.geometry.clone();
+		// Quantized (meshopt) attributes must become float before transforms bake in.
+		const geo = toFloatAttributes(o.geometry.clone());
 		geo.applyMatrix4(o.matrixWorld);
 		if (Array.isArray(o.material) && geo.groups.length) {
 			// Split multi-material meshes into one geometry per group.
@@ -88,7 +90,10 @@ export async function loadModelParts(renderer, key, bytes) {
 	// Stand it on the ground, centred on its footprint.
 	const center = box.getCenter(new THREE.Vector3());
 	for (const p of parts) p.geometry.translate(-center.x, -box.min.y, -center.z);
-	const result = { parts, triangles: parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0) };
+	const triangles = parts.reduce((n, p) => n + triangleCount(p.geometry), 0);
+	// LOD1 at a quarter of the triangles (never below ~300), simplified in WASM.
+	const lod1 = triangles > 600 ? await simplifyParts(parts, Math.max(300 / triangles, 0.25)) : parts;
+	const result = { parts, lod1, triangles, height: box.max.y - box.min.y };
 	partsCache.set(key, result);
 	return result;
 }
@@ -121,9 +126,9 @@ function normaliseAttributes(geo) {
 	return g;
 }
 
-/** Scaled copies of cached model parts for one plant entry. */
-export function scaledModelParts(cached, scale) {
-	return cached.parts.map((p) => {
+/** Scaled copies of cached model parts for one library entry; `low` picks LOD1. */
+export function scaledModelParts(cached, scale, low = false) {
+	return (low ? cached.lod1 : cached.parts).map((p) => {
 		const g = p.geometry.clone();
 		g.scale(scale, scale, scale);
 		return { name: p.name, geometry: g, material: p.material };

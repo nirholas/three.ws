@@ -4,6 +4,9 @@
 
 let uid = 0;
 
+/** replaceChildren that skips the null/false slots conditional sections leave. */
+export const fill = (host, ...nodes) => host.replaceChildren(...nodes.flat().filter((n) => n != null && n !== false));
+
 export function el(tag, attrs = {}, ...children) {
 	const node = document.createElement(tag);
 	for (const [k, v] of Object.entries(attrs || {})) {

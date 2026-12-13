@@ -10,6 +10,8 @@ import { buildGrass, buildFlower, buildFern, buildMushroom, buildCactus, buildSu
 import { paintFoliageCard, paintFrondCard, paintBark, paintSpotCard } from './textures.js';
 import { barkMaterial, leafMaterial, vertexColorFoliage, solidMaterial } from './materials.js';
 import { scaledModelParts } from './model.js';
+import { buildBuilding } from './building.js';
+import { generatePbr, pbrMaterial } from './pbr.js';
 
 const texCache = new Map();
 const imgCache = new Map();
@@ -37,7 +39,7 @@ function cached(key, make) {
 /** Frees a material, its textures and its shadow-pass twin. */
 export function disposeMaterial(m) {
 	if (!m) return;
-	for (const k of ['map', 'normalMap']) m[k]?.dispose();
+	for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) m[k]?.dispose();
 	m.userData?.depth?.dispose();
 	m.dispose();
 }
@@ -97,6 +99,11 @@ export function loadCustomImage(url) {
 }
 
 /** Kinds that read as ground cover: no impostor, culled at the detail distance. */
+/** Kinds the world can paint (materials and characters are made, not scattered). */
+export function isPlaceable(kind) {
+	return kind !== 'material' && kind !== 'character';
+}
+
 export function isGroundCover(kind) {
 	return kind === 'grass' || kind === 'flower' || kind === 'fern' || kind === 'mushroom' || kind === 'succulent';
 }
@@ -140,7 +147,15 @@ export function buildParts(entry, { detail = 1, season = 'summer', image = null,
 
 	if (kind === 'model') {
 		// Imported GLB: the same mesh at every LOD; distance is handled by the impostor.
-		if (model) for (const part of scaledModelParts(model, p.scale ?? 1)) parts.push(part);
+		if (model) for (const part of scaledModelParts(model, p.scale ?? 1, detail < 1)) parts.push(part);
+	} else if (kind === 'building') {
+		const g = buildBuilding(p, seed);
+		// Wall and roof textures depend only on family and colour, so reseeding
+		// a building (which reshuffles blank bays) never repaints them.
+		add('walls', g.walls, cached(`bwall|${p.wall}|${p.wallColor}`, () => pbrMaterial(generatePbr(p.wall, { color: p.wallColor }, 'wall', 512), { name: 'walls' })));
+		add('roof', g.roof, cached(`broof|${p.roofMaterial}|${p.roofColor}`, () => pbrMaterial(generatePbr(p.roofMaterial, { color: p.roofColor }, 'roof', 512), { name: 'roof' })));
+		add('glass', g.glass, cached(`bglass|${p.glassColor}`, () => new THREE.MeshStandardMaterial({ name: 'glass', color: p.glassColor, roughness: 0.06, metalness: 0.4, envMapIntensity: 1.4 })));
+		add('trim', g.trim, cached(`btrim|${p.trimColor}`, () => new THREE.MeshStandardMaterial({ name: 'trim', color: p.trimColor, roughness: 0.6 })));
 	} else if (kind === 'tree' || kind === 'bush' || kind === 'palm') {
 		const g = buildTree(p, seed, { detail, season });
 		add('bark', g.bark, barkFor(p.barkType, p.barkColor, seed));

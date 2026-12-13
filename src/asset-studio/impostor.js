@@ -35,20 +35,34 @@ export function linearBytesToSrgb(pixels, gain = 1) {
  * the library and the palette.
  */
 export function renderThumbnail(renderer, parts, m, size = 160) {
+	const group = partsToGroup(parts, 'thumb');
+	return renderObjectThumbnail(renderer, group, m, size);
+}
+
+/** The same for any Object3D (characters keep their skeleton and pose). */
+export function renderObjectThumbnail(renderer, object, m, size = 160) {
 	const scene = new THREE.Scene();
 	scene.add(new THREE.HemisphereLight(0xdfeaff, 0x3a3a2a, 1.3));
 	const key = new THREE.DirectionalLight(0xfff2e0, 2.2);
 	key.position.set(3, 6, 4);
 	scene.add(key);
-	const group = partsToGroup(parts, 'thumb');
-	scene.add(group);
+	const parent = object.parent;
+	scene.add(object);
 	const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 2000);
 	const h = m.height;
 	const span = Math.max(h, m.radius * 2) * 1.08;
 	const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(15)));
 	cam.position.set(dist * 0.62, h * 0.5 + dist * 0.22, dist * 0.78);
 	cam.lookAt(0, h * 0.47, 0);
-	const target = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+	const pixels = renderToPixels(renderer, scene, cam, size, size);
+	if (parent) parent.add(object);
+	else scene.remove(object);
+	return pixelsToDataUrl(pixels, size, size);
+}
+
+/** Renders a scene into RGBA bytes (GL row order, sRGB-encoded). */
+export function renderToPixels(renderer, scene, camera, width, height) {
+	const target = new THREE.WebGLRenderTarget(width, height, { samples: 4 });
 	const prevTarget = renderer.getRenderTarget();
 	const prevClear = renderer.getClearColor(new THREE.Color());
 	const prevAlpha = renderer.getClearAlpha();
@@ -57,24 +71,32 @@ export function renderThumbnail(renderer, parts, m, size = 160) {
 	renderer.setRenderTarget(target);
 	renderer.setClearColor(0x000000, 0);
 	renderer.clear();
-	renderer.render(scene, cam);
-	const pixels = new Uint8Array(size * size * 4);
-	renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+	renderer.render(scene, camera);
+	const pixels = new Uint8Array(width * height * 4);
+	renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
 	renderer.setRenderTarget(prevTarget);
 	renderer.setClearColor(prevClear, prevAlpha);
 	ENV.uWindStrength.value = prevWind;
 	target.dispose();
-	scene.remove(group);
-	linearBytesToSrgb(pixels, 1.15);
-	const canvas = document.createElement('canvas');
-	canvas.width = size;
-	canvas.height = size;
-	const ctx = canvas.getContext('2d');
-	const img = ctx.createImageData(size, size);
-	const row = size * 4;
-	for (let y = 0; y < size; y++) img.data.set(pixels.subarray(y * row, y * row + row), (size - 1 - y) * row);
-	ctx.putImageData(img, 0, 0);
+	return linearBytesToSrgb(pixels, 1.15);
+}
+
+/** GL-order RGBA bytes → a PNG data URL (rows flipped to image order). */
+export function pixelsToDataUrl(pixels, width, height) {
+	const canvas = pixelsToCanvas(pixels, width, height);
 	return canvas.toDataURL('image/png');
+}
+
+export function pixelsToCanvas(pixels, width, height) {
+	const canvas = document.createElement('canvas');
+	canvas.width = width;
+	canvas.height = height;
+	const ctx = canvas.getContext('2d');
+	const img = ctx.createImageData(width, height);
+	const row = width * 4;
+	for (let y = 0; y < height; y++) img.data.set(pixels.subarray(y * row, y * row + row), (height - 1 - y) * row);
+	ctx.putImageData(img, 0, 0);
+	return canvas;
 }
 
 /**

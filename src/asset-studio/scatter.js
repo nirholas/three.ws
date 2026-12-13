@@ -369,6 +369,22 @@ export class Scatter {
 		return added;
 	}
 
+	/**
+	 * Places exactly one instance at (x, z): buildings and large props go
+	 * where you click. Buildings snap to a quarter turn so streets line up.
+	 */
+	place(x, z, id, { scaleMin = 1, scaleMax = 1 } = {}) {
+		const rt = this.plants.get(id);
+		if (!rt || !this.field.contains(x, z)) return false;
+		const s = this.rng.range(scaleMin, scaleMax);
+		const yaw = rt.kind === 'building' ? (Math.floor(this.rng.next() * 4) * Math.PI) / 2 : this.rng.range(0, Math.PI * 2);
+		rt.store.add(x, this.field.heightAt(x, z), z, yaw, s, this.activeLayer);
+		rt.ensureCapacity();
+		this.gridDirty = true;
+		this.dirty = true;
+		return true;
+	}
+
 	/** Removes instances in the disk: only brush plants unless `all`. */
 	erase(cx, cz, radius, { plantIds = null, all = false, flow = 1 } = {}) {
 		const r2 = radius * radius;
