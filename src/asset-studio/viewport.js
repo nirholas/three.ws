@@ -19,7 +19,7 @@ export class Viewport {
 		const r = this.renderer;
 		r.outputColorSpace = THREE.SRGBColorSpace;
 		r.toneMapping = THREE.ACESFilmicToneMapping;
-		r.toneMappingExposure = 0.9;
+		r.toneMappingExposure = 0.8;
 		r.shadowMap.enabled = true;
 		r.shadowMap.type = THREE.PCFShadowMap;
 
@@ -82,8 +82,8 @@ export class Viewport {
 		this.env = {
 			sunElevation: 32,
 			sunAzimuth: 55,
-			exposure: 0.9,
-			fog: 0.004,
+			exposure: 0.8,
+			fog: 0.0025,
 			shadows: true,
 			shadowDistance: 60,
 		};

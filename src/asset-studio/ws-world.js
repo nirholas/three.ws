@@ -53,6 +53,7 @@ function renderLeft(host, ctx) {
 		return;
 	}
 	const inWorld = placeable.filter((e) => ctx.scatter.plants.has(e.id));
+	const hasPlants = inWorld.some((e) => PLANT_KINDS.has(e.params.kind));
 	const rest = placeable.filter((e) => !ctx.scatter.plants.has(e.id));
 	const row = (e, i) => {
 		const rt = ctx.scatter.plants.get(e.id);
@@ -100,8 +101,12 @@ function renderLeft(host, ctx) {
 					),
 				)
 			: null,
+		hasPlants ? null : el('p', { class: 'fs-left-label', text: 'Need vegetation?' }),
+		hasPlants ? null : button('Add grass, poppies and oaks', () => quickStart(ctx), { variant: 'fs-btn-ghost fs-btn-block' }),
 	);
 }
+
+const PLANT_KINDS = new Set(['tree', 'bush', 'palm', 'grass', 'flower', 'fern', 'mushroom', 'cactus', 'succulent']);
 
 async function quickStart(ctx) {
 	for (const id of ['meadow-grass', 'poppy', 'oak']) {
