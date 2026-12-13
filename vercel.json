@@ -2176,6 +2176,10 @@
 			"dest": "/scene-kit.html"
 		},
 		{
+			"src": "/foliage/?",
+			"dest": "/foliage.html"
+		},
+		{
 			"src": "/lab/trellis2/?",
 			"dest": "/lab-trellis2.html"
 		},

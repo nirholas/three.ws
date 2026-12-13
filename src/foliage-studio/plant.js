@@ -9,13 +9,74 @@ import { buildTree } from './grow-tree.js';
 import { buildGrass, buildFlower, buildFern, buildMushroom, buildCactus, buildSucculent, buildRock } from './grow-herb.js';
 import { paintFoliageCard, paintFrondCard, paintBark, paintSpotCard } from './textures.js';
 import { barkMaterial, leafMaterial, vertexColorFoliage, solidMaterial } from './materials.js';
+import { scaledModelParts } from './model.js';
 
 const texCache = new Map();
 const imgCache = new Map();
 
+let transient = false;
+
+/**
+ * Material cache keyed by everything that shapes the texture. A hit moves
+ * the entry to the back, so the Map's order is least-recently-used first.
+ * While `transient` is set (thumbnails), nothing is cached.
+ */
 function cached(key, make) {
-	if (!texCache.has(key)) texCache.set(key, make());
-	return texCache.get(key);
+	if (transient) return make();
+	if (texCache.has(key)) {
+		const v = texCache.get(key);
+		texCache.delete(key);
+		texCache.set(key, v);
+		return v;
+	}
+	const v = make();
+	texCache.set(key, v);
+	return v;
+}
+
+/** Frees a material, its textures and its shadow-pass twin. */
+export function disposeMaterial(m) {
+	if (!m) return;
+	for (const k of ['map', 'normalMap']) m[k]?.dispose();
+	m.userData?.depth?.dispose();
+	m.dispose();
+}
+
+/**
+ * Evicts least-recently-used materials beyond `max`, skipping any material
+ * still drawn somewhere (`inUse`). Dragging a colour picker creates a new
+ * texture per step; this keeps that from piling up.
+ */
+export function trimCache(inUse, max = 40) {
+	for (const [key, mat] of texCache) {
+		if (texCache.size <= max) break;
+		if (inUse.has(mat)) continue;
+		texCache.delete(key);
+		disposeMaterial(mat);
+	}
+}
+
+/** Builds parts that share nothing with the cache; free them with disposeTransient. */
+export function buildTransientParts(entry, opts) {
+	transient = true;
+	try {
+		return buildParts(entry, opts);
+	} finally {
+		transient = false;
+	}
+}
+
+export function disposeTransient(parts) {
+	for (const p of parts) {
+		p.geometry.dispose();
+		// Imported-model materials belong to the model cache, not to this build.
+		if (!p.material.userData?.shared) disposeMaterial(p.material);
+	}
+}
+
+/** The custom image a plant uses: petals for flowers, leaves for everything else. */
+export function customImageUrl(params) {
+	return params.kind === 'flower' ? params.customPetal || null : params.customLeaf || null;
 }
 
 /** Loads a custom (photo or AI) leaf image once; resolves to an ImageBitmap. */
@@ -65,9 +126,10 @@ function barkFor(type, color, seed) {
 
 /**
  * Builds the parts for one plant at one detail level. `image` is the custom
- * leaf/petal bitmap when the plant has one (see loadCustomImage).
+ * leaf/petal bitmap when the plant has one (see loadCustomImage); `model` the
+ * parsed parts of an imported GLB (see model.js).
  */
-export function buildParts(entry, { detail = 1, season = 'summer', image = null } = {}) {
+export function buildParts(entry, { detail = 1, season = 'summer', image = null, model = null } = {}) {
 	const p = entry.params;
 	const seed = entry.seed;
 	const kind = p.kind;
@@ -76,7 +138,10 @@ export function buildParts(entry, { detail = 1, season = 'summer', image = null 
 		if (geometry) parts.push({ name, geometry, material });
 	};
 
-	if (kind === 'tree' || kind === 'bush' || kind === 'palm') {
+	if (kind === 'model') {
+		// Imported GLB: the same mesh at every LOD; distance is handled by the impostor.
+		if (model) for (const part of scaledModelParts(model, p.scale ?? 1)) parts.push(part);
+	} else if (kind === 'tree' || kind === 'bush' || kind === 'palm') {
 		const g = buildTree(p, seed, { detail, season });
 		add('bark', g.bark, barkFor(p.barkType, p.barkColor, seed));
 		if (g.leaves) add('leaves', g.leaves, leafCardFor(p, seed, season, image));

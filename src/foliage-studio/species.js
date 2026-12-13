@@ -5,7 +5,7 @@
 import { LEAF_PROFILES } from './leaf-shapes.js';
 import { BARK_TYPES } from './textures.js';
 
-export const KINDS = Object.freeze(['tree', 'bush', 'palm', 'grass', 'flower', 'fern', 'mushroom', 'cactus', 'succulent', 'rock']);
+export const KINDS = Object.freeze(['model', 'tree', 'bush', 'palm', 'grass', 'flower', 'fern', 'mushroom', 'cactus', 'succulent', 'rock']);
 
 export const CATEGORIES = Object.freeze([
 	{ id: 'broadleaf', label: 'Broadleaf trees' },
@@ -192,7 +192,10 @@ const ROCK_SCHEMA = [
 	c('rockColor', 'Colour', 'Rock'),
 ];
 
+const MODEL_SCHEMA = [r('scale', 'Scale', 0.01, 20, 0.01, 'Model')];
+
 export const SCHEMAS = Object.freeze({
+	model: MODEL_SCHEMA,
 	tree: TREE_SCHEMA,
 	bush: TREE_SCHEMA,
 	palm: PALM_SCHEMA,
@@ -237,7 +240,7 @@ const tree = (o) => ({
 	leafDensity: 7,
 	leafStart: 0.25,
 	leafUp: 0.25,
-	leafLevels: 1,
+	leafLevels: 2,
 	leafColor: '#4f7a2c',
 	stemColor: '#5b4632',
 	colorVariance: 1,
@@ -268,6 +271,7 @@ const conifer = (o) =>
 		leafDensity: 6,
 		leafStart: 0.1,
 		leafUp: 0.1,
+		leafLevels: 1,
 		leafColor: '#2f5530',
 		deciduous: false,
 		barkType: 'plated',
@@ -374,18 +378,18 @@ const flower = (o) => ({
 
 export const SPECIES = Object.freeze([
 	// Broadleaf
-	{ id: 'oak', name: 'English oak', category: 'broadleaf', params: tree({ height: 14, trunkRadius: 0.5, gnarl: 0.55, shape: 'hemispherical', crownBase: 0.28, branches: [8, 6, 3], angles: [62, 50, 40], lengths: [0.62, 0.5, 0.45], leafProfile: 'oak', leafColor: '#4a6f2a', leafSize: 0.7 }) },
-	{ id: 'maple', name: 'Sugar maple', category: 'broadleaf', params: tree({ height: 13, shape: 'spherical', leafProfile: 'maple', leafLayout: 'cluster', leafCount: 5, leafSize: 0.6, leafColor: '#4f7d2a', autumn: AUTUMN_RED, barkType: 'furrowed', barkColor: '#5d5146' }) },
-	{ id: 'birch', name: 'Silver birch', category: 'broadleaf', params: tree({ height: 15, trunkRadius: 0.2, trunkTaper: 0.12, shape: 'tapered', crownBase: 0.3, droop: 0.45, branches: [14, 5, 3], angles: [45, 50, 45], lengths: [0.4, 0.55, 0.5], leafProfile: 'birch', leafSize: 0.42, leafDensity: 8, leafColor: '#6b9435', autumn: AUTUMN_GOLD, barkType: 'birch', barkColor: '#e8e4da', flex: 1.4 }) },
-	{ id: 'aspen', name: 'Quaking aspen', category: 'broadleaf', params: tree({ height: 16, trunkRadius: 0.2, trunkTaper: 0.12, shape: 'cylindrical', crownBase: 0.45, branches: [12, 4, 2], lengths: [0.3, 0.5, 0.45], leafProfile: 'round', leafLayout: 'cluster', leafCount: 6, leafSize: 0.4, leafColor: '#6f9a3a', autumn: AUTUMN_GOLD, barkType: 'birch', barkColor: '#d9d8c8', flex: 1.6 }) },
-	{ id: 'beech', name: 'European beech', category: 'broadleaf', params: tree({ height: 18, trunkRadius: 0.45, gnarl: 0.2, shape: 'spherical', crownBase: 0.25, branches: [10, 5, 3], angles: [48, 50, 40], leafProfile: 'elliptic', leafSize: 0.55, leafColor: '#55802e', autumn: ['#c98a2a', '#b56a24', '#9c5a22'], barkType: 'smooth', barkColor: '#8d8a80' }) },
-	{ id: 'willow', name: 'Weeping willow', category: 'broadleaf', params: tree({ height: 11, trunkRadius: 0.45, gnarl: 0.5, shape: 'spherical', crownBase: 0.3, droop: 1.6, upward: -0.1, branches: [8, 8, 4], angles: [55, 30, 25], lengths: [0.55, 0.8, 0.6], leafProfile: 'willow', leafLayout: 'twig', leafCount: 10, leafSize: 0.6, leafDensity: 10, leafUp: -0.8, leafColor: '#7a9c3f', autumn: AUTUMN_GOLD, barkType: 'furrowed', barkColor: '#5e5344', flex: 2 }) },
-	{ id: 'cherry', name: 'Cherry blossom', category: 'broadleaf', params: tree({ height: 7, trunkRadius: 0.22, gnarl: 0.6, shape: 'umbrella', crownBase: 0.3, branches: [6, 6, 4], angles: [58, 50, 40], lengths: [0.7, 0.5, 0.45], leafProfile: 'petal-round', leafLayout: 'spray', leafCount: 9, leafSize: 0.45, leafDensity: 9, leafColor: '#f2b8c9', colorVariance: 1.4, deciduous: true, autumn: ['#d97a3a', '#c95a2a'], barkType: 'cherry', barkColor: '#5a3c33' }) },
-	{ id: 'elm', name: 'American elm', category: 'broadleaf', params: tree({ height: 20, trunkRadius: 0.45, shape: 'inverse', crownBase: 0.35, upward: 0.35, droop: 0.4, branches: [6, 6, 3], angles: [30, 45, 40], lengths: [0.65, 0.5, 0.45], leafProfile: 'elm', leafSize: 0.5, leafColor: '#4d7a2e', autumn: AUTUMN_GOLD }) },
-	{ id: 'acacia', name: 'Umbrella acacia', category: 'broadleaf', params: tree({ height: 8, trunkRadius: 0.25, gnarl: 0.4, lean: 6, shape: 'umbrella', crownBase: 0.45, upward: 0.25, branches: [5, 7, 4], angles: [42, 70, 50], lengths: [0.7, 0.5, 0.45], leafProfile: 'elliptic', leafLayout: 'spray', leafCount: 10, leafSize: 0.5, leafDensity: 9, leafUp: 1.2, leafColor: '#6b8a33', deciduous: false, barkType: 'furrowed', barkColor: '#5d4a3a' }) },
-	{ id: 'baobab', name: 'Baobab', category: 'broadleaf', params: tree({ height: 14, trunkRadius: 1.4, trunkTaper: 0.45, flare: 0.25, gnarl: 0.3, shape: 'umbrella', crownBase: 0.62, upward: 0.4, branches: [7, 4, 2], angles: [50, 55, 45], lengths: [0.35, 0.5, 0.45], leafProfile: 'ovate', leafLayout: 'cluster', leafCount: 5, leafSize: 0.5, leafDensity: 5, leafColor: '#5f8a33', barkType: 'smooth', barkColor: '#9a8673' }) },
-	{ id: 'apple', name: 'Apple tree', category: 'broadleaf', params: tree({ height: 6, trunkRadius: 0.18, gnarl: 0.55, shape: 'spherical', crownBase: 0.35, branches: [6, 6, 4], angles: [55, 50, 45], lengths: [0.65, 0.5, 0.45], leafProfile: 'ovate', leafSize: 0.42, leafColor: '#4f7a2c', barkType: 'furrowed', barkColor: '#625142' }) },
-	{ id: 'ginkgo', name: 'Ginkgo', category: 'broadleaf', params: tree({ height: 15, trunkRadius: 0.3, shape: 'flame', crownBase: 0.25, upward: 0.25, branches: [12, 4, 2], angles: [40, 45, 40], lengths: [0.4, 0.5, 0.4], leafProfile: 'ginkgo', leafLayout: 'cluster', leafCount: 6, leafSize: 0.4, leafColor: '#6a9a35', autumn: ['#f0c832', '#e8b82a'], barkType: 'furrowed', barkColor: '#5f5448' }) },
+	{ id: 'oak', name: 'English oak', category: 'broadleaf', params: tree({ height: 14, trunkRadius: 0.5, gnarl: 0.55, shape: 'hemispherical', crownBase: 0.28, branches: [8, 6, 3], angles: [62, 50, 40], lengths: [0.62, 0.5, 0.45], leafProfile: 'oak', leafColor: '#4a6f2a', leafSize: 1.12 }) },
+	{ id: 'maple', name: 'Sugar maple', category: 'broadleaf', params: tree({ height: 13, shape: 'spherical', leafProfile: 'maple', leafLayout: 'cluster', leafCount: 5, leafSize: 0.96, leafColor: '#4f7d2a', autumn: AUTUMN_RED, barkType: 'furrowed', barkColor: '#5d5146' }) },
+	{ id: 'birch', name: 'Silver birch', category: 'broadleaf', params: tree({ height: 15, trunkRadius: 0.2, trunkTaper: 0.12, shape: 'tapered', crownBase: 0.3, droop: 0.45, branches: [14, 5, 3], angles: [45, 50, 45], lengths: [0.4, 0.55, 0.5], leafProfile: 'birch', leafSize: 0.67, leafDensity: 8, leafColor: '#6b9435', autumn: AUTUMN_GOLD, barkType: 'birch', barkColor: '#e8e4da', flex: 1.4 }) },
+	{ id: 'aspen', name: 'Quaking aspen', category: 'broadleaf', params: tree({ height: 16, trunkRadius: 0.2, trunkTaper: 0.12, shape: 'cylindrical', crownBase: 0.45, branches: [12, 4, 2], lengths: [0.3, 0.5, 0.45], leafProfile: 'round', leafLayout: 'cluster', leafCount: 6, leafSize: 0.64, leafColor: '#6f9a3a', autumn: AUTUMN_GOLD, barkType: 'birch', barkColor: '#d9d8c8', flex: 1.6 }) },
+	{ id: 'beech', name: 'European beech', category: 'broadleaf', params: tree({ height: 18, trunkRadius: 0.45, gnarl: 0.2, shape: 'spherical', crownBase: 0.25, branches: [10, 5, 3], angles: [48, 50, 40], leafProfile: 'elliptic', leafSize: 0.88, leafColor: '#55802e', autumn: ['#c98a2a', '#b56a24', '#9c5a22'], barkType: 'smooth', barkColor: '#8d8a80' }) },
+	{ id: 'willow', name: 'Weeping willow', category: 'broadleaf', params: tree({ height: 11, trunkRadius: 0.45, gnarl: 0.5, shape: 'spherical', crownBase: 0.3, droop: 1.6, upward: -0.1, branches: [8, 8, 4], angles: [55, 30, 25], lengths: [0.55, 0.8, 0.6], leafProfile: 'willow', leafLayout: 'twig', leafCount: 10, leafSize: 0.96, leafDensity: 10, leafUp: -0.8, leafColor: '#7a9c3f', autumn: AUTUMN_GOLD, barkType: 'furrowed', barkColor: '#5e5344', flex: 2 }) },
+	{ id: 'cherry', name: 'Cherry blossom', category: 'broadleaf', params: tree({ height: 7, trunkRadius: 0.22, gnarl: 0.6, shape: 'umbrella', crownBase: 0.3, branches: [6, 6, 4], angles: [58, 50, 40], lengths: [0.7, 0.5, 0.45], leafProfile: 'petal-round', leafLayout: 'spray', leafCount: 9, leafSize: 0.72, leafDensity: 9, leafColor: '#f2b8c9', colorVariance: 1.4, deciduous: true, autumn: ['#d97a3a', '#c95a2a'], barkType: 'cherry', barkColor: '#5a3c33' }) },
+	{ id: 'elm', name: 'American elm', category: 'broadleaf', params: tree({ height: 20, trunkRadius: 0.45, shape: 'inverse', crownBase: 0.35, upward: 0.35, droop: 0.4, branches: [6, 6, 3], angles: [30, 45, 40], lengths: [0.65, 0.5, 0.45], leafProfile: 'elm', leafSize: 0.8, leafColor: '#4d7a2e', autumn: AUTUMN_GOLD }) },
+	{ id: 'acacia', name: 'Umbrella acacia', category: 'broadleaf', params: tree({ height: 8, trunkRadius: 0.25, gnarl: 0.4, lean: 6, shape: 'umbrella', crownBase: 0.45, upward: 0.25, branches: [5, 7, 4], angles: [42, 70, 50], lengths: [0.7, 0.5, 0.45], leafProfile: 'elliptic', leafLayout: 'spray', leafCount: 10, leafSize: 0.8, leafDensity: 9, leafUp: 1.2, leafColor: '#6b8a33', deciduous: false, barkType: 'furrowed', barkColor: '#5d4a3a' }) },
+	{ id: 'baobab', name: 'Baobab', category: 'broadleaf', params: tree({ height: 14, trunkRadius: 1.4, trunkTaper: 0.45, flare: 0.25, gnarl: 0.3, shape: 'umbrella', crownBase: 0.62, upward: 0.4, branches: [7, 4, 2], angles: [50, 55, 45], lengths: [0.35, 0.5, 0.45], leafProfile: 'ovate', leafLayout: 'cluster', leafCount: 5, leafSize: 0.8, leafDensity: 5, leafColor: '#5f8a33', barkType: 'smooth', barkColor: '#9a8673' }) },
+	{ id: 'apple', name: 'Apple tree', category: 'broadleaf', params: tree({ height: 6, trunkRadius: 0.18, gnarl: 0.55, shape: 'spherical', crownBase: 0.35, branches: [6, 6, 4], angles: [55, 50, 45], lengths: [0.65, 0.5, 0.45], leafProfile: 'ovate', leafSize: 0.67, leafColor: '#4f7a2c', barkType: 'furrowed', barkColor: '#625142' }) },
+	{ id: 'ginkgo', name: 'Ginkgo', category: 'broadleaf', params: tree({ height: 15, trunkRadius: 0.3, shape: 'flame', crownBase: 0.25, upward: 0.25, branches: [12, 4, 2], angles: [40, 45, 40], lengths: [0.4, 0.5, 0.4], leafProfile: 'ginkgo', leafLayout: 'cluster', leafCount: 6, leafSize: 0.64, leafColor: '#6a9a35', autumn: ['#f0c832', '#e8b82a'], barkType: 'furrowed', barkColor: '#5f5448' }) },
 	{ id: 'snag', name: 'Dead snag', category: 'broadleaf', params: tree({ height: 10, trunkRadius: 0.3, gnarl: 0.8, shape: 'tapered', crownBase: 0.35, branches: [7, 4, 2], angles: [50, 50, 40], lengths: [0.45, 0.45, 0.4], leafLayout: 'none', barkType: 'fibrous', barkColor: '#7d746a' }) },
 	// Conifers
 	{ id: 'pine', name: 'Scots pine', category: 'conifer', params: conifer({ height: 18, trunkRadius: 0.3, shape: 'spherical', crownBase: 0.6, droop: 0.15, upward: 0.25, branches: [18, 6, 0], angles: [70, 45, 40], lengths: [0.3, 0.5, 0.4], leafSize: 0.55, leafColor: '#3c5f2e', barkType: 'plated', barkColor: '#8a5a3c' }) },

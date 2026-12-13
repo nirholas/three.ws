@@ -10,14 +10,81 @@ import { dilateRgba } from './textures.js';
 
 export const IMPOSTOR_FRAMES = 8;
 
+let srgbLut = null;
+
+/** In-place linear → sRGB on RGBA bytes (alpha untouched). */
+export function linearBytesToSrgb(pixels, gain = 1) {
+	if (!srgbLut || srgbLut.gain !== gain) {
+		srgbLut = new Uint8Array(256);
+		srgbLut.gain = gain;
+		for (let i = 0; i < 256; i++) {
+			const v = Math.min(1, (i / 255) * gain);
+			srgbLut[i] = Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255);
+		}
+	}
+	for (let i = 0; i < pixels.length; i += 4) {
+		pixels[i] = srgbLut[pixels[i]];
+		pixels[i + 1] = srgbLut[pixels[i + 1]];
+		pixels[i + 2] = srgbLut[pixels[i + 2]];
+	}
+	return pixels;
+}
+
+/**
+ * A transparent PNG thumbnail of parts, framed to fit. Used for the catalog,
+ * the library and the palette.
+ */
+export function renderThumbnail(renderer, parts, m, size = 160) {
+	const scene = new THREE.Scene();
+	scene.add(new THREE.HemisphereLight(0xdfeaff, 0x3a3a2a, 1.3));
+	const key = new THREE.DirectionalLight(0xfff2e0, 2.2);
+	key.position.set(3, 6, 4);
+	scene.add(key);
+	const group = partsToGroup(parts, 'thumb');
+	scene.add(group);
+	const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 2000);
+	const h = m.height;
+	const span = Math.max(h, m.radius * 2) * 1.08;
+	const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(15)));
+	cam.position.set(dist * 0.62, h * 0.5 + dist * 0.22, dist * 0.78);
+	cam.lookAt(0, h * 0.47, 0);
+	const target = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+	const prevTarget = renderer.getRenderTarget();
+	const prevClear = renderer.getClearColor(new THREE.Color());
+	const prevAlpha = renderer.getClearAlpha();
+	const prevWind = ENV.uWindStrength.value;
+	ENV.uWindStrength.value = 0;
+	renderer.setRenderTarget(target);
+	renderer.setClearColor(0x000000, 0);
+	renderer.clear();
+	renderer.render(scene, cam);
+	const pixels = new Uint8Array(size * size * 4);
+	renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+	renderer.setRenderTarget(prevTarget);
+	renderer.setClearColor(prevClear, prevAlpha);
+	ENV.uWindStrength.value = prevWind;
+	target.dispose();
+	scene.remove(group);
+	linearBytesToSrgb(pixels, 1.15);
+	const canvas = document.createElement('canvas');
+	canvas.width = size;
+	canvas.height = size;
+	const ctx = canvas.getContext('2d');
+	const img = ctx.createImageData(size, size);
+	const row = size * 4;
+	for (let y = 0; y < size; y++) img.data.set(pixels.subarray(y * row, y * row + row), (size - 1 - y) * row);
+	ctx.putImageData(img, 0, 0);
+	return canvas.toDataURL('image/png');
+}
+
 /**
  * Bakes an atlas (frames side by side) for parts measured by `m`. Lighting
  * is soft and neutral; the runtime shader scales it by the scene's light.
  */
 export function bakeImpostor(renderer, parts, m, { frames = IMPOSTOR_FRAMES, size = 256 } = {}) {
 	const scene = new THREE.Scene();
-	scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.6));
-	const key = new THREE.DirectionalLight(0xffffff, 1.6);
+	scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.0));
+	const key = new THREE.DirectionalLight(0xffffff, 1.2);
 	scene.add(key);
 	const group = partsToGroup(parts, 'impostor-source');
 	scene.add(group);
@@ -25,7 +92,7 @@ export function bakeImpostor(renderer, parts, m, { frames = IMPOSTOR_FRAMES, siz
 	const halfW = Math.max(m.radius, 0.05) * 1.04;
 	const h = m.height * 1.02;
 	const cam = new THREE.OrthographicCamera(-halfW, halfW, h, 0, 0.01, halfW * 8 + 10);
-	const target = new THREE.WebGLRenderTarget(size * frames, size, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+	const target = new THREE.WebGLRenderTarget(size * frames, size, { samples: 4 });
 	const prevTarget = renderer.getRenderTarget();
 	const prevClear = renderer.getClearColor(new THREE.Color());
 	const prevAlpha = renderer.getClearAlpha();
@@ -60,9 +127,11 @@ export function bakeImpostor(renderer, parts, m, { frames = IMPOSTOR_FRAMES, siz
 	target.dispose();
 	scene.remove(group);
 
+	// three.js writes linear light into render targets; store it sRGB-encoded
+	// so 8 bits keep their precision in the shadows, then dilate the edges.
+	linearBytesToSrgb(pixels);
 	dilateRgba(pixels, size * frames, size, 4);
-	// Render targets store linear-light colour in sRGB-encoded bytes here
-	// (colorSpace above), and rows bottom-up, which is GL order already.
+	// Rows come back bottom-up, which is GL texture order already.
 	const tex = new THREE.DataTexture(pixels, size * frames, size, THREE.RGBAFormat);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.generateMipmaps = true;

@@ -128,6 +128,8 @@ export function leafMaterial({ map, normalMap, name = 'leaves', roughness = 0.72
 		alphaToCoverage: true,
 	});
 	m.normalScale.set(0.6, 0.6);
+	// Leaves are matte and thin: keep sky reflections from greying them out.
+	m.envMapIntensity = 0.55;
 	m.name = name;
 	patchFoliage(m, { foliage: true });
 	m.userData.depth = depthFor(map, 0.45);
