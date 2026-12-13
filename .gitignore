@@ -38,6 +38,7 @@ character-studio/public/loot-assets
 !.claude/skills/changelog-and-docs/
 !.claude/skills/maintain-claude-md/
 !.claude/skills/engineering-standards/
+!.claude/skills/code-rendered-film/
 
 # Local env files
 .env.xspace
