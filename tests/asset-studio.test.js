@@ -2,7 +2,7 @@
 // node with three.js (no canvas), so these pin determinism, LOD reduction,
 // the wind attribute contract and the species catalog against its schemas.
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createRng, hashSeed } from '../src/asset-studio/rng.js';
 import { leafOutline, outlineBounds, LEAF_PROFILES } from '../src/asset-studio/leaf-shapes.js';
 import { buildTree, growSkeleton, crownEnvelope } from '../src/asset-studio/grow-tree.js';
@@ -145,6 +145,16 @@ describe('ground plants and props', () => {
 			expect(g.attributes.aWind.itemSize).toBe(4);
 			const arr = g.attributes.position.array;
 			for (let i = 0; i < arr.length; i++) expect(Number.isFinite(arr[i])).toBe(true);
+		}
+	});
+
+	it('rocks build without three.js warnings (the icosahedron is already non-indexed)', () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			buildRock(byId('boulder').params, 'quiet');
+			expect(warn).not.toHaveBeenCalled();
+		} finally {
+			warn.mockRestore();
 		}
 	});
 

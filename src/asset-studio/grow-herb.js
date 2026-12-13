@@ -428,7 +428,8 @@ export function buildRock(p, seed, { detail = 1 } = {}) {
 		v.multiplyScalar(R * 0.5);
 		pos.setXYZ(i, v.x, Math.max(v.y + R * 0.18, v.y * 0.3), v.z);
 	}
-	const nonIndexed = geo.toNonIndexed();
+	// Faceted shading needs unshared vertices; three's icosahedron already has them.
+	const nonIndexed = geo.index ? geo.toNonIndexed() : geo;
 	nonIndexed.computeVertexNormals();
 	const count = nonIndexed.attributes.position.count;
 	nonIndexed.setAttribute('aWind', new THREE.Float32BufferAttribute(new Float32Array(count * 4), 4));
@@ -439,6 +440,6 @@ export function buildRock(p, seed, { detail = 1 } = {}) {
 		uv[i * 2 + 1] = p3.getY(i) * 0.8;
 	}
 	nonIndexed.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-	geo.dispose();
+	if (nonIndexed !== geo) geo.dispose();
 	return { rock: nonIndexed };
 }
