@@ -1,0 +1,7 @@
+# Intermediates: render.sh and sound.py rebuild these.
+out/picture.mp4
+out/picture-portrait.mp4
+out/sound.wav
+out/.body
+out/.slices.*
+out/proof/
