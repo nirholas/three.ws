@@ -46,7 +46,7 @@ Damaged links, links with no scene, unknown ids and scripts that fail at runtime
 
 Scene scripts are untrusted: they come from a model or from whoever wrote the link. Two layers apply.
 
-- **In the browser:** the element runs with `sandbox="iframe"`, which loads [`/three/live/three-live-sandbox.html`](../public/three/live/three-live-sandbox.html) in an opaque-origin iframe. The script runs in a blob worker inside it. The page keeps its strict policy. Only that one file gets a policy with `'unsafe-eval'` (a dedicated route in `vercel.json`), and it has no network, image, font or frame access. The element's `capabilities` attribute grants scripts, the AI plugin and same-origin network only.
+- **In the browser:** the element runs with `sandbox="iframe"`, which loads `/three/live/three-live-sandbox.html` (copied from the `three-live` package at build time by [scripts/copy-three-decoders.mjs](../scripts/copy-three-decoders.mjs)) in an opaque-origin iframe. The script runs in a blob worker inside it. The page keeps its strict policy. Only that one file gets a policy with `'unsafe-eval'` (a dedicated route in `vercel.json`), and it has no network, image, font or frame access. The element's `capabilities` attribute grants scripts, the AI plugin and same-origin network only.
 - **On the server:** the worker runs each CLI call in QuickJS with loop and memory quotas, inside fresh network, PID, IPC, UTS and mount namespaces, as an unprivileged uid with no capabilities, under `prlimit`, with a clean environment. See [workers/three-live/README.md](../workers/three-live/README.md#isolation).
 
 ## HTTP API

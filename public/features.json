@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-14T19:45:09.655Z",
+	"generated_at": "2026-12-14T20:18:49.811Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -6693,6 +6693,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/docs/bodycam",
+					"title": "Docs · Bodycam (sealed POV recording in the world and on the web)",
+					"description": "How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.",
+					"added": "2026-12-14",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{

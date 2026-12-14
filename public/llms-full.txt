@@ -3386,6 +3386,12 @@ URL: https://three.ws/docs/cad-forge
 
 How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.
 
+### Docs · Bodycam (sealed POV recording in the world and on the web)
+
+URL: https://three.ws/docs/bodycam
+
+How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.
+
 ### Docs · Scene Forge (text and photo to interactive 3D scenes)
 
 URL: https://three.ws/docs/scene-forge

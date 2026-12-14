@@ -6,6 +6,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-14
 
+- **Docs · Bodycam (sealed POV recording in the world and on the web)** (`/docs/bodycam`): How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.
 - **Wonder** (`/wonder`): A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.
 
 ## 2026-12-13

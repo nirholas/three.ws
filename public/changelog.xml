@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · Bodycam (sealed POV recording in the world and on the web)</title>
+			<link>https://three.ws/docs/bodycam</link>
+			<guid isPermaLink="false">2026-12-14:Docs · Bodycam (sealed POV recording in the world and on the web)</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.</description>
+		</item>
+		<item>
 			<title>Wonder</title>
 			<link>https://three.ws/wonder</link>
 			<guid isPermaLink="false">2026-12-14:Wonder</guid>

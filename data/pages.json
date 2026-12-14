@@ -4614,6 +4614,14 @@
 					"added": "2026-10-09"
 				},
 				{
+					"path": "/docs/bodycam",
+					"title": "Docs · Bodycam (sealed POV recording in the world and on the web)",
+					"description": "How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-14"
+				},
+				{
 					"path": "/docs/scene-forge",
 					"title": "Docs · Scene Forge (text and photo to interactive 3D scenes)",
 					"description": "How a sentence or a photo becomes a compiled three-live scene: the write, compile, repair and polish loop, the scene page and player, sandboxing, the /api/scene-forge HTTP API, the twelve MCP tools, the AI proxy and how to run it all locally.",
