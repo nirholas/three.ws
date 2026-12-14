@@ -9,8 +9,8 @@ three.ws gives AI agents a 3D body: rigged GLB avatars from text or a photo, the
 
 - 59961fb0b fix(wonder): a clean checkout failed `vite build` because commit 2a307af0 listed `pages/wonder.html` as an input without committing it. Added the page, `src/wonder/main.js`, `quiz.js`, `scenes/index.js`, `wonder.css` and `tests/wonder.test.js` (25 tests), and registered `/wonder` in `data/pages.json` and `STRUCTURE.md`.
 - 903ea41d7 docs(pages): rebuilt the changelog, sitemap, llms and feature indexes. This also picked up the 2026-12-12 and 2026-12-13 entries that had never been built.
-- (this commit) `tests/vite-inputs-exist.test.js`: fails when `vite.config.js` names an HTML input that is not in the tree, so this class of build break is caught by `npm test` instead of by a clean clone. Proven to fail with `pages/wonder.html` removed.
-- (this commit) marketing/wonder-launch: launch kit with copy for X and parent/teacher communities, the claims the tests back, and a clip script. Loosened the scene-count test so adding a scene does not break it. Added this ledger.
+- 0b996d4c4 `tests/vite-inputs-exist.test.js`: fails when `vite.config.js` names an HTML input that is not in the tree, so this class of build break is caught by `npm test` instead of by a clean clone. Proven to fail with `pages/wonder.html` removed.
+- 0b996d4c4 marketing/wonder-launch: launch kit with copy for X and parent/teacher communities, the claims the tests back, and a clip script. Loosened the scene-count test so adding a scene does not break it. Added this ledger.
 
 ## Verified
 
