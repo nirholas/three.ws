@@ -773,3 +773,11 @@ examples/metagpt-3d-studio/logs/
 2026-12-02 04-11-48.mp4
 docs/ops/env-backup.md
 docs/ops/essentials-only.md
+
+# Root scratch output. A downloaded X video and a slicer CLI result.json were
+# swept into an unrelated commit (7634ebb1) by a `git add -A`. Media belongs
+# under marketing/ or public/, never at the repo root.
+/*.mp4
+/*.mov
+/*.webm
+/result.json
