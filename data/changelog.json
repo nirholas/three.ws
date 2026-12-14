@@ -22,7 +22,7 @@
 		{
 			"date": "2026-12-14",
 			"title": "Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents",
-			"summary": "The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, and provider icons load through our image proxy. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.",
+			"summary": "The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, provider icons load through our image proxy, and cards no longer clip their stats or break their buttons on laptop and phone screens. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.",
 			"tags": [
 				"fix",
 				"feature",

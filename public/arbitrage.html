@@ -234,9 +234,12 @@
 		min-width: 0;
 	}
 	.stats > div:last-child { border-right: none; }
-	/* Four columns of uppercase labels need ~400px. Below that the strip folds
-	   to 2x2 rather than forcing the card wider than the viewport. */
-	@media (max-width: 430px) {
+	/* Four columns of uppercase labels need ~400px of card, not of viewport:
+	   in the three-column grid a card is ~310px wide on a 1024px screen and the
+	   labels clipped ("FACILITATO"). The card is the query container, so the
+	   strip folds to 2x2 whenever the card itself is too narrow. */
+	.arb { container-type: inline-size; }
+	@container (max-width: 400px) {
 		.stats { grid-template-columns: repeat(2, 1fr); }
 		.stats > div:nth-child(2n) { border-right: none; }
 		.stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
@@ -298,14 +301,19 @@
 		color: var(--muted-2);
 	}
 
+	/* Each action is a verb and a price ("Open cheapest · 0.048 USDC") and
+	   reads badly broken across two lines. Buttons size to their label on one
+	   line and share the row while both fit; in a narrow card the second one
+	   drops to its own full-width row instead of squeezing both. */
 	.arb .actions {
-		display: flex; gap: 8px;
+		display: flex; flex-wrap: wrap; gap: 8px;
 		padding-top: 4px;
 		border-top: 1px solid var(--border);
 		margin-top: auto;
 	}
 	.arb .actions button, .arb .actions a {
-		flex: 1;
+		flex: 1 1 auto;
+		white-space: nowrap;
 		padding: 8px 10px;
 		font-size: 12px;
 		border-radius: 8px;
