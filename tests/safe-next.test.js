@@ -106,6 +106,7 @@ const copies = [
 	['public/wallet-login.js', ['safeNext']],
 	['public/wallet-connect-demo.html', ['safeNext']],
 	['public/paywall.js', ['safeNavUrl']],
+	['public/login-verify.js', ['safeNext']],
 ];
 
 describe('inline copies stay in sync with src/safe-next.js', () => {

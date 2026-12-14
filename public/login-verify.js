@@ -12,7 +12,22 @@ const okBox = $('ok');
 
 const params = new URLSearchParams(location.search);
 const rawNext = params.get('next') || '';
-const next = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/login') ? rawNext : '/dashboard';
+// Inline copy of src/safe-next.js safeNext (public pages cannot import /src);
+// tests/safe-next.test.js fails if it drifts.
+function safeNext(raw, fallback = '/dashboard') {
+	if (typeof raw !== 'string' || raw.length === 0) return fallback;
+	// Require a single leading '/': '//evil.com' is protocol-relative, and a
+	// backslash anywhere lets '/\evil.com' normalize to '//evil.com' in the
+	// URL parser.
+	if (!raw.startsWith('/') || raw.startsWith('//')) return fallback;
+	if (raw.includes('\\')) return fallback;
+	// Control characters can smuggle a scheme past naive prefix checks.
+	if (/[\u0000-\u001f]/.test(raw)) return fallback;
+	return raw;
+}
+
+const safe = safeNext(rawNext);
+const next = safe.startsWith('/login') ? '/dashboard' : safe;
 let recovery = false;
 let busy = false;
 

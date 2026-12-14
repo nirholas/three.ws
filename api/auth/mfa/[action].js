@@ -27,7 +27,11 @@ import {
 /** Same-origin path to land on after verifying; anything else falls back to /dashboard. */
 export function safeNext(raw) {
 	const next = typeof raw === 'string' ? raw.trim() : '';
-	if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return '/dashboard';
+	// Same rules as src/safe-next.js: one leading '/', no backslash anywhere and
+	// no control characters, because browsers drop tabs and newlines and turn
+	// '\\' into '/', so '/\t/evil.example' or '/\\evil.example' leave the origin.
+	if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '/dashboard';
+	if (/[\u0000-\u001f]/.test(next)) return '/dashboard';
 	if (next.startsWith('/login')) return '/dashboard';
 	return next.slice(0, 2048);
 }
