@@ -187,6 +187,28 @@
     "added": "2026-10-10"
   },
   {
+    "id": "webmcplet",
+    "name": "WebMCPlet",
+    "url": "https://github.com/JumperMCP/webmcplet",
+    "repo": "https://github.com/JumperMCP/webmcplet",
+    "category": "in-page-tools",
+    "chain": "none",
+    "description": "Drop-in script that exposes an Awesome List page to in-browser AI agents as WebMCP tools (list_sections, list_find, list_get). Tested with ChatGPT's web UI.",
+    "status": "active",
+    "added": "2026-12-14"
+  },
+
+
+
+
+
+
+
+
+
+
+
+  {
     "id": "agent-browser",
     "name": "agent-browser",
     "url": "https://agent-browser.dev/",
