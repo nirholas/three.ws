@@ -860,7 +860,7 @@
 		"@solana/kit-plugin-instruction-plan": "^0.23.0",
 		"@solana/kit-plugin-rpc": "^0.23.0",
 		"@solana/kit-plugin-signer": "^0.23.0",
-		"@solana/pay": "^1.0.26",
+		"@solana/pay": "^1.2.0",
 		"@solana/spl-token": "^0.4.14",
 		"@solana/subscriptions": "^0.5.0",
 		"@solana/web3.js": "^1.99.0",
