@@ -69,10 +69,11 @@ export async function recordValidation({
 	const score = responseForPassed(passed);
 
 	let proofURI = '';
-	if (pin && apiToken) {
+	if (pin) {
+		// pinFile uses a caller's own Pinata token when one is given and the
+		// platform pinning route otherwise, and returns the full URI.
 		const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-		const cid = await pinFile(blob, apiToken);
-		proofURI = `ipfs://${cid}`;
+		proofURI = await pinFile(blob, apiToken);
 	}
 
 	const contract = new Contract(deployment.validationRegistry, VALIDATION_REGISTRY_ABI, signer);

@@ -118,7 +118,7 @@ The second half of the original finding, that `language` is unvalidated, did not
 - **x402 prepaid refund on disconnect** (`api/_lib/x402/prepaid-route.js`). A client that disconnects before the response ends is refunded. The window is small and the client receives nothing, and prepaid mode cannot be combined with streaming. Latent: no live route uses prepaid mode.
 - **Scene Forge `sameSiteOrigin`** trusts the `Origin` header, which a non-browser client can spoof. Spend stays bounded by `sceneAiChatIp`, `sceneAiImageIp` and `sceneAiGlobal`. This file belongs to the part 1 session, which moved its image fetches to the pinned fetch.
 - **`fetchSafePublicUrl` (unpinned)** re-validates every redirect hop but connects by name, so a rebinding host has a window between the check and the connect. Callers that forward bytes to a model or a user should use `fetchSafePublicUrlPinned`, which part 1 applied to Scene Forge.
-- **`src/validation-ui.js`** reads `VITE_IPFS_API_TOKEN`. Vite would inline it into the public bundle if it were ever set. It is unset today. Keep it unset, or move the upload behind an API route.
+- **`src/validation-ui.js`** reads `VITE_IPFS_API_TOKEN`. Vite would inline it into the public bundle if it were ever set. It is unset today. Keep it unset, or move the upload behind an API route. Resolved 2026-12-14: the page no longer reads it, and `recordValidation` pins through `pinFile`, which uses the platform route `/api/erc8004/pin` (tests/validation-recorder-pin.test.js).
 - **`bigint-buffer`** has no non-breaking upstream fix and stays tracked in `docs/security/SECURITY_REMEDIATION.md`.
 
 ## Verification

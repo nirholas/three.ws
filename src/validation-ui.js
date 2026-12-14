@@ -371,7 +371,6 @@ export class ValidationDashboard {
 				report: this.currentReport,
 				signer,
 				chainId: this.currentChainId,
-				apiToken: import.meta.env.VITE_IPFS_API_TOKEN,
 				pin: true,
 			});
 
