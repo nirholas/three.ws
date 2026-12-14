@@ -69,7 +69,10 @@ function applyFilters(resources, { network, max_price_usdc }) {
 	if (network) out = filterByNetwork(out, network);
 	if (max_price_usdc != null) {
 		const cap = usdcToAtomic(max_price_usdc);
-		if (cap !== null) out = filterByMaxPrice(out, cap);
+		// A dollar cap only means something against a USDC quote: the 'USDC'
+		// asset filter matches accepts the client identified as USDC by contract
+		// address, so another asset's atomic units never pass for cents.
+		if (cap !== null) out = filterByMaxPrice(out, cap, 'USDC');
 	}
 	return out;
 }

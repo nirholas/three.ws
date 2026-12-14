@@ -48,6 +48,10 @@ const AUTH = { userId: null, rateKey: 'test', scope: '', source: 'x402' };
 const call = (name, args) =>
 	dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, AUTH);
 
+// The verified Base USDC contract from the client's asset table: a price cap in
+// USDC only matches quotes in an asset the client can identify as USDC.
+const USDC_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
+
 // A normalized bazaar item (shape produced by normalizeItem).
 function item(over = {}) {
 	return {
@@ -67,7 +71,7 @@ function item(over = {}) {
 				network: 'eip155:8453',
 				priceLabel: '$0.001',
 				amountAtomic: 1000,
-				asset: '0xUSDC',
+				asset: USDC_BASE,
 				payTo: '0xRecipient',
 				scheme: 'exact',
 			},
@@ -125,13 +129,30 @@ describe('x402 Bazaar MCP', () => {
 
 	it('search_services filters by max_price_usdc', async () => {
 		bazState.search.mockResolvedValue({
-			resources: [item(), item({ resource: 'https://pricey.test', uniqueKey: 'https://pricey.test', minPriceAtomic: 5_000_000, minPriceLabel: '$5', accepts: [{ network: 'eip155:8453', priceLabel: '$5', amountAtomic: 5_000_000, asset: '0xUSDC' }] })],
+			resources: [item(), item({ resource: 'https://pricey.test', uniqueKey: 'https://pricey.test', minPriceAtomic: 5_000_000, minPriceLabel: '$5', accepts: [{ network: 'eip155:8453', priceLabel: '$5', amountAtomic: 5_000_000, asset: USDC_BASE }] })],
 			sources: [],
 			errors: [],
 		});
 		const r = await call('search_services', { query: 'x', max_price_usdc: 1 });
 		expect(r.result.structuredContent.services).toHaveLength(1);
 		expect(r.result.structuredContent.services[0].resource).toBe('https://api.weather.test/now');
+	});
+
+	// A dollar cap compares against USDC quotes only. Any accept used to count,
+	// so a listing priced solely in another asset with a small atomic amount
+	// (native-coin drops, a 2-decimal token) slipped under a USDC ceiling it
+	// does not meet.
+	it('search_services applies max_price_usdc to USDC quotes only', async () => {
+		bazState.search.mockResolvedValue({
+			resources: [
+				item(),
+				item({ resource: 'https://other-asset.test', uniqueKey: 'https://other-asset.test', accepts: [{ network: 'eip155:999999', priceLabel: '100', amountAtomic: 100, asset: '0x00000000000000000000000000000000000000ff' }] }),
+			],
+			sources: [],
+			errors: [],
+		});
+		const r = await call('search_services', { query: 'x', max_price_usdc: 0.01 });
+		expect(r.result.structuredContent.services.map((s) => s.resource)).toEqual(['https://api.weather.test/now']);
 	});
 
 	// A cap large enough that Number to String flips to exponential ("1e+21")
