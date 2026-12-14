@@ -23,10 +23,12 @@
 // $THREE gets a configurable discount (default 20%) — the platform coin is the
 // cheapest way to go premium, by design.
 
-import { PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
+import { randomUUID } from 'node:crypto';
+import { PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import { createAssociatedTokenAccountIdempotentInstruction } from '@solana/spl-token';
 
 import { sql } from './db.js';
+import { hmacSha256, constantTimeEquals } from './crypto.js';
 import { env } from './env.js';
 import { solPriceUsd } from './sol-price.js';
 import { getTokenPriceUsd } from './token/price.js';
@@ -245,10 +247,55 @@ export function buildPassPaymentInstructions({ buyer, payTo, asset, atomics, min
 	];
 }
 
+// ── Binding a payment to its quote ──────────────────────────────────────────
+//
+// A payment proves nothing about which quote it pays for unless it says so:
+// without this, anyone watching the treasury could quote the payer's wallet
+// themselves and redeem the payer's transaction first, walking away with the
+// one-time API key. Every quote transaction therefore carries an SPL Memo,
+// signed by the buyer, naming the quote id, and verifyPassPayment requires it.
+// The quote response also carries a claim token (an HMAC of the quote id) that
+// /api/premium/subscribe requires, so only whoever requested the quote can
+// redeem it, even after the memo makes the quote id public on-chain.
+
+export const MEMO_PROGRAM_ID = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
+
+export function premiumMemo(quoteId) {
+	return `three.ws premium ${quoteId}`;
+}
+
+function memoInstruction(buyerKey, text) {
+	return new TransactionInstruction({
+		programId: new PublicKey(MEMO_PROGRAM_ID),
+		keys: [{ pubkey: buyerKey, isSigner: true, isWritable: false }],
+		data: Buffer.from(text, 'utf8'),
+	});
+}
+
+export function quoteClaimToken(quoteId) {
+	return hmacSha256(env.JWT_SECRET, `premium-claim:${quoteId}`);
+}
+
+export async function verifyQuoteClaim(quoteId, token) {
+	if (typeof token !== 'string' || !token) return false;
+	return constantTimeEquals(token, await quoteClaimToken(quoteId));
+}
+
+function carriesQuoteMemo(tx, quoteId) {
+	const want = premiumMemo(quoteId);
+	const ixs = tx.transaction?.message?.instructions || [];
+	return ixs.some((ix) => {
+		const program = String(ix.programId?.toBase58?.() ?? ix.programId ?? '');
+		if (program !== MEMO_PROGRAM_ID && ix.program !== 'spl-memo') return false;
+		return typeof ix.parsed === 'string' && ix.parsed === want;
+	});
+}
+
 /**
- * Build the unsigned payment transaction (buyer is fee payer, single transfer
- * to the treasury) and persist the locked quote. Returns
- * { quote, tx_base64 } where quote carries id/asset/atomics/expiry.
+ * Build the unsigned payment transaction (buyer is fee payer, a transfer to
+ * the treasury plus the quote memo) and persist the locked quote. Returns
+ * { quote, tx_base64, claim_token } where quote carries id/asset/atomics/expiry
+ * and claim_token must accompany the redemption.
  */
 export async function createQuote({ wallet, asset, planId = 'developer', userId = null }) {
 	assertWallet(wallet);
@@ -269,6 +316,8 @@ export async function createQuote({ wallet, asset, planId = 'developer', userId 
 		tokenProgram,
 	});
 	const buyer = new PublicKey(wallet);
+	const quoteId = randomUUID();
+	instructions.push(memoInstruction(buyer, premiumMemo(quoteId)));
 
 	const { blockhash } = await getRecentBlockhashInfo(conn, blockhashKey({ network: 'mainnet' }));
 	const message = new TransactionMessage({
@@ -287,13 +336,13 @@ export async function createQuote({ wallet, asset, planId = 'developer', userId 
 	const expiresAt = new Date(Date.now() + QUOTE_TTL_MS).toISOString();
 	const [quote] = await sql`
 		insert into premium_quotes
-			(wallet, plan, asset, amount_atomics, usd_price, asset_usd, price_source, user_id, expires_at)
+			(wallet, plan, asset, amount_atomics, usd_price, asset_usd, price_source, user_id, expires_at, id)
 		values
 			(${wallet}, ${plan.id}, ${asset}, ${priced.atomics.toString()}, ${priced.usd},
-			 ${priced.assetUsd}, ${priced.priceSource}, ${userId}, ${expiresAt})
+			 ${priced.assetUsd}, ${priced.priceSource}, ${userId}, ${expiresAt}, ${quoteId})
 		returning id, wallet, plan, asset, amount_atomics, usd_price, expires_at
 	`;
-	return { quote, tx_base64: txBase64 };
+	return { quote, tx_base64: txBase64, claim_token: await quoteClaimToken(quote.id) };
 }
 
 // ── On-chain verification ────────────────────────────────────────────────────
@@ -301,8 +350,8 @@ export async function createQuote({ wallet, asset, planId = 'developer', userId 
 const rpc = () => rpcFallbackFromEnv({ network: 'mainnet', commitment: 'confirmed' });
 
 /**
- * Verify that `txSignature` is a landed, successful transaction in which
- * `quote.wallet` (a signer) moved ≥ quote.amount_atomics of the quoted asset
+ * Verify that `txSignature` is a landed, successful transaction, carrying this
+ * quote's memo, in which `quote.wallet` (a signer) moved ≥ quote.amount_atomics of the quoted asset
  * to the treasury. Balance-delta based, robust to ATA addressing and versioned
  * transactions. Returns { ok: true } or { ok: false, pending?, reason }.
  */
@@ -333,6 +382,9 @@ export async function verifyPassPayment(quote, txSignature) {
 	const signers = keys.filter((k) => k.signer).map((k) => String(k.pubkey));
 	if (!signers.includes(quote.wallet)) {
 		return { ok: false, reason: 'the quoted wallet did not sign this transaction' };
+	}
+	if (!carriesQuoteMemo(tx, quote.id)) {
+		return { ok: false, reason: 'this transaction was not paid for this quote (its memo does not name the quote id)' };
 	}
 
 	const need = BigInt(quote.amount_atomics);

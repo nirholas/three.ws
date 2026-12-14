@@ -51,6 +51,7 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 vi.mock('../api/_lib/premium.js', () => ({
 	verifyPassPayment: vi.fn(async () => ({ ok: false, pending: true, reason: 'still confirming' })),
 	activatePass: vi.fn(async () => ({ pass: { id: 'pass-1' }, apiKey: null, renewed: false })),
+	verifyQuoteClaim: vi.fn(async (_id, token) => token === 'good-claim'),
 }));
 vi.mock('../api/_lib/x402/api-keys.js', () => ({
 	createSubscription: vi.fn(async (opts) => {
@@ -115,10 +116,28 @@ describe('POST /api/premium/subscribe: quote_id shape', () => {
 		const r = await call(subscribeHandler, '/api/premium/subscribe', {
 			quote_id: QUOTE_ID,
 			tx_signature: TX_SIG,
+			claim_token: 'good-claim',
 		});
 		expect(r._s).toBe(404);
 		expect(r.json().error).toBe('quote_not_found');
 		expect(db.calls.some((c) => /premium_quotes/.test(c.text))).toBe(true);
+	});
+});
+
+describe('POST /api/premium/subscribe: only the quoting party can redeem', () => {
+	// Someone who sees a buyer's quote id in the on-chain memo must not be able
+	// to redeem the buyer's payment first and take the one-time API key.
+	it('answers 403 without a claim token, before touching the database', async () => {
+		const r = await call(subscribeHandler, '/api/premium/subscribe', { quote_id: QUOTE_ID, tx_signature: TX_SIG });
+		expect(r._s).toBe(403);
+		expect(r.json().error).toBe('bad_claim');
+		expect(db.calls.length).toBe(0);
+	});
+
+	it('answers 403 with a claim token issued for another quote', async () => {
+		const r = await call(subscribeHandler, '/api/premium/subscribe', { quote_id: QUOTE_ID, tx_signature: TX_SIG, claim_token: 'someone-elses' });
+		expect(r._s).toBe(403);
+		expect(r.json().error).toBe('bad_claim');
 	});
 });
 

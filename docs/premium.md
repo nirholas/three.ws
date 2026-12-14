@@ -47,14 +47,16 @@ early.
 curl -X POST https://three.ws/api/premium/quote \
   -H 'content-type: application/json' \
   -d '{"asset":"THREE","wallet":"<your-solana-address>","plan":"pro"}'
-# → { "quote": { "id", "amount_atomics", "expires_at", … }, "tx_base64": "…" }
+# → { "quote": { "id", "amount_atomics", "expires_at", … }, "tx_base64": "…", "claim_token": "…" }
+#   Keep claim_token private: it is what lets you, and only you, redeem the quote.
 
 # 2. Sign tx_base64 with the quoted wallet and send it (any Solana client).
+#    It carries a memo naming the quote id; send it unchanged.
 
 # 3. Redeem: verify the landed payment and receive the pass + API key
 curl -X POST https://three.ws/api/premium/subscribe \
   -H 'content-type: application/json' \
-  -d '{"quote_id":"<quote.id>","tx_signature":"<signature>"}'
+  -d '{"quote_id":"<quote.id>","claim_token":"<claim_token>","tx_signature":"<signature>"}'
 # → { "pass": { "expires_at", … }, "api_key": "x402_live_…" }   (key shown once)
 ```
 
@@ -109,6 +111,10 @@ can be claimed.
 
 ## Rules and edge cases
 
+- A payment counts only for the quote whose memo it carries, and only the
+  caller holding that quote's `claim_token` can redeem it (`403 bad_claim`
+  otherwise). Someone who reads your transaction on-chain cannot redeem it
+  for themselves.
 - A quote is redeemable for 30 minutes; after that, request a fresh one
   (the transaction's blockhash expires far sooner anyway).
 - Verification checks the **landed** transaction: the quoted wallet must be a

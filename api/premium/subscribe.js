@@ -1,21 +1,24 @@
 // POST /api/premium/subscribe: redeem a paid quote for a 30-day premium pass.
 //
-// body: { quote_id, tx_signature }
+// body: { quote_id, tx_signature, claim_token }
 // →     200 { pass, api_key?, renewed }   api_key (x402_live_…) is returned
 //                                         exactly once, on first key mint
 //       202 { pending: true }             tx not confirmed yet; poll again
 //       4xx { error }                     mismatch / expired / already used
 //
 // Verification is against the LANDED transaction (balance delta to the
-// treasury, quoted wallet among the signers) and the persisted quote, never
-// client-supplied numbers. tx_signature is UNIQUE, so replays and double
+// treasury, quoted wallet among the signers, the quote's memo) and the
+// persisted quote, never client-supplied numbers. claim_token comes from
+// /api/premium/quote and proves the caller is whoever requested the quote, so
+// nobody who reads the quote id from the on-chain memo can redeem the payment
+// first and take its one-time API key. tx_signature is UNIQUE, so replays and double
 // submits idempotently return the already-issued pass.
 
 import { cors, json, error, method, readJson, wrap, rateLimited } from '../_lib/http.js';
 import { sql } from '../_lib/db.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getSessionUser } from '../_lib/auth.js';
-import { verifyPassPayment, activatePass } from '../_lib/premium.js';
+import { verifyPassPayment, activatePass, verifyQuoteClaim } from '../_lib/premium.js';
 
 // A quote is redeemable for 30 minutes after creation (10-min price lock plus
 // grace for slow confirmation). The price was locked at signing time, and the
@@ -44,6 +47,9 @@ export default wrap(async (req, res) => {
 	}
 	if (!SIG_RE.test(txSignature)) {
 		return error(res, 400, 'bad_signature', 'tx_signature must be a base58 Solana signature');
+	}
+	if (!(await verifyQuoteClaim(quoteId, String(body?.claim_token || '')))) {
+		return error(res, 403, 'bad_claim', 'claim_token is missing or does not belong to this quote; send the claim_token /api/premium/quote returned');
 	}
 
 	// Idempotent fast path: this exact payment already produced a pass.

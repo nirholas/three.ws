@@ -2,10 +2,10 @@
 //
 // body: { asset: 'THREE' | 'SOL' | 'USDC', wallet: '<base58>',
 //         plan?: 'developer' | 'pro' | 'enterprise' }   (default developer)
-// →     { quote: { id, asset, amount_atomics, usd_price, expires_at }, tx_base64 }
+// →     { quote: { id, asset, amount_atomics, usd_price, expires_at }, tx_base64, claim_token }
 //
 // The buyer signs tx_base64 in their own wallet (they are the fee payer),
-// sends it, then POSTs the signature to /api/premium/subscribe. The quote
+// sends it, then POSTs the signature and claim_token to /api/premium/subscribe. The quote
 // freezes the oracle price for 10 minutes so verification compares the landed
 // transaction against this exact number.
 
@@ -40,8 +40,8 @@ export default wrap(async (req, res) => {
 	}
 
 	try {
-		const { quote, tx_base64 } = await createQuote({ wallet, asset, planId, userId });
-		return json(res, 200, { quote, tx_base64 }, { 'cache-control': 'no-store' });
+		const { quote, tx_base64, claim_token } = await createQuote({ wallet, asset, planId, userId });
+		return json(res, 200, { quote, tx_base64, claim_token }, { 'cache-control': 'no-store' });
 	} catch (e) {
 		return error(res, e.status || 502, e.code || 'quote_failed', e.message);
 	}

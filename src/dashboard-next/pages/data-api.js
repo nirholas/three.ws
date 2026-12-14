@@ -166,10 +166,10 @@ async function connectWallet() {
 	return { provider, wallet };
 }
 
-async function pollSubscribe(quoteId, signature) {
+async function pollSubscribe(quoteId, claimToken, signature) {
 	// Confirmation usually lands in a few seconds; give it 90.
 	for (let i = 0; i < 30; i++) {
-		const out = await post('/api/premium/subscribe', { quote_id: quoteId, tx_signature: signature });
+		const out = await post('/api/premium/subscribe', { quote_id: quoteId, claim_token: claimToken, tx_signature: signature });
 		if (out?.pass) return out;
 		setNote('buy', `Payment sent. Waiting for Solana confirmation… (${i + 1})`);
 		await new Promise((r) => setTimeout(r, 3000));
@@ -185,7 +185,7 @@ async function buy(planId, asset) {
 		setNote('buy', 'Connecting wallet…');
 		const { provider, wallet } = await connectWallet();
 		setNote('buy', 'Locking the price and building your payment…');
-		const { quote, tx_base64 } = await post('/api/premium/quote', { asset, wallet, plan: planId });
+		const { quote, tx_base64, claim_token } = await post('/api/premium/quote', { asset, wallet, plan: planId });
 		setNote('buy', 'Confirm the payment in your wallet…');
 		const { VersionedTransaction } = await import('@solana/web3.js');
 		const bytes = Uint8Array.from(atob(tx_base64), (c) => c.charCodeAt(0));
@@ -193,7 +193,7 @@ async function buy(planId, asset) {
 		const sent = await provider.signAndSendTransaction(tx);
 		const signature = typeof sent === 'string' ? sent : sent?.signature;
 		if (!signature) throw new Error('Wallet did not return a transaction signature.');
-		const out = await pollSubscribe(quote.id, signature);
+		const out = await pollSubscribe(quote.id, claim_token, signature);
 		state.freshKey = out.api_key || null;
 		setNote('buy', '');
 		try { await ensureProof(provider); } catch { /* keys stay hidden until Verify */ }

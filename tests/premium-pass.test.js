@@ -41,6 +41,7 @@ vi.mock('../api/_lib/env.js', () => ({
 		X402_ASSET_MINT_SOLANA: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
 		THREE_TOKEN_MINT: 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump',
 		THREE_TOKEN_DECIMALS: 6,
+		JWT_SECRET: 'test-jwt-secret-premium-claim',
 	},
 }));
 vi.mock('../api/_lib/sol-price.js', () => ({ solPriceUsd: async () => 150 }));
@@ -158,9 +159,9 @@ describe('createQuote', () => {
 		const { quote, tx_base64 } = await premium.createQuote({ wallet: BUYER, asset: 'THREE' });
 		expect(quote.id).toBe('q-1');
 		const tx = VersionedTransaction.deserialize(Buffer.from(tx_base64, 'base64'));
-		// buyer is the fee payer; ATA-idempotent + transferChecked instructions
+		// buyer is the fee payer; ATA-idempotent + transferChecked + quote memo
 		expect(tx.message.staticAccountKeys[0].toBase58()).toBe(BUYER);
-		expect(tx.message.compiledInstructions.length).toBe(2);
+		expect(tx.message.compiledInstructions.length).toBe(3);
 	});
 
 	function decodeIxs(txBase64) {
@@ -203,32 +204,76 @@ describe('createQuote', () => {
 		).toBe(true);
 	});
 
-	it('native SOL quote is a single SystemProgram transfer', async () => {
+	it('native SOL quote is one SystemProgram transfer plus the quote memo', async () => {
 		db.handlers.push({
 			match: /insert into premium_quotes/,
 			result: () => [{ id: 'q-sol', wallet: BUYER, asset: 'SOL', amount_atomics: '66600000', usd_price: 9.99, expires_at: 'soon' }],
 		});
 		const { tx_base64 } = await premium.createQuote({ wallet: BUYER, asset: 'SOL' });
 		const tx = VersionedTransaction.deserialize(Buffer.from(tx_base64, 'base64'));
-		expect(tx.message.compiledInstructions.length).toBe(1);
+		expect(tx.message.compiledInstructions.length).toBe(2);
+	});
+
+	it('names the quote in a memo the buyer signs, so the payment cannot be claimed for another quote', async () => {
+		db.handlers.push({
+			match: /insert into premium_quotes/,
+			result: (values) => [{ id: values[9], wallet: BUYER, asset: 'SOL', amount_atomics: values[3], expires_at: 'soon' }],
+		});
+		const { quote, tx_base64, claim_token } = await premium.createQuote({ wallet: BUYER, asset: 'SOL' });
+		expect(quote.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+		const tx = VersionedTransaction.deserialize(Buffer.from(tx_base64, 'base64'));
+		const keys = tx.message.staticAccountKeys;
+		const memo = tx.message.compiledInstructions.find((ix) => keys[ix.programIdIndex].toBase58() === premium.MEMO_PROGRAM_ID);
+		expect(Buffer.from(memo.data).toString('utf8')).toBe(premium.premiumMemo(quote.id));
+		expect(memo.accountKeyIndexes.map((i) => keys[i].toBase58())).toEqual([BUYER]);
+		expect(await premium.verifyQuoteClaim(quote.id, claim_token)).toBe(true);
+	});
+});
+
+describe('quote claim token', () => {
+	it('only verifies for the quote it was issued for', async () => {
+		const a = '11111111-1111-4111-8111-111111111111';
+		const b = '22222222-2222-4222-8222-222222222222';
+		const token = await premium.quoteClaimToken(a);
+		expect(await premium.verifyQuoteClaim(a, token)).toBe(true);
+		expect(await premium.verifyQuoteClaim(b, token)).toBe(false);
+		expect(await premium.verifyQuoteClaim(a, '')).toBe(false);
+		expect(await premium.verifyQuoteClaim(a, undefined)).toBe(false);
 	});
 });
 
 // ── Verification ─────────────────────────────────────────────────────────────
 
-function parsedSplTx({ delta = 1000n, signer = BUYER, err = null, mint = THREE_MINT, owner = TREASURY } = {}) {
+const QUOTE_ID = '33333333-3333-4333-8333-333333333333';
+const memoIx = (quoteId = QUOTE_ID) => ({ program: 'spl-memo', programId: 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr', parsed: `three.ws premium ${quoteId}` });
+
+function parsedSplTx({ delta = 1000n, signer = BUYER, err = null, mint = THREE_MINT, owner = TREASURY, memo = memoIx() } = {}) {
 	return {
 		meta: {
 			err,
 			preTokenBalances: [{ mint, owner, uiTokenAmount: { amount: '5000' } }],
 			postTokenBalances: [{ mint, owner, uiTokenAmount: { amount: String(5000n + delta) } }],
 		},
-		transaction: { message: { accountKeys: [{ pubkey: signer, signer: true }, { pubkey: TREASURY, signer: false }] } },
+		transaction: { message: { accountKeys: [{ pubkey: signer, signer: true }, { pubkey: TREASURY, signer: false }], instructions: memo ? [memo] : [] } },
 	};
 }
 
 describe('verifyPassPayment', () => {
-	const quote = { wallet: BUYER, asset: 'THREE', amount_atomics: '1000' };
+	const quote = { id: QUOTE_ID, wallet: BUYER, asset: 'THREE', amount_atomics: '1000' };
+
+	it('rejects a payment made for a different quote (front-running another buyer)', async () => {
+		rpcMock.getParsedTransaction = async () => parsedSplTx({ memo: memoIx('44444444-4444-4444-8444-444444444444') });
+		const v = await premium.verifyPassPayment(quote, 'sig');
+		expect(v.ok).toBe(false);
+		expect(v.reason).toContain('not paid for this quote');
+	});
+
+	it('rejects a payment that names no quote at all', async () => {
+		rpcMock.getParsedTransaction = async () => parsedSplTx({ memo: null });
+		const v = await premium.verifyPassPayment(quote, 'sig');
+		expect(v.ok).toBe(false);
+		expect(v.reason).toContain('not paid for this quote');
+	});
 
 	it('accepts a landed SPL transfer that covers the quote', async () => {
 		rpcMock.getParsedTransaction = async () => parsedSplTx({ delta: 1000n });
@@ -265,9 +310,9 @@ describe('verifyPassPayment', () => {
 	it('verifies native SOL by lamport delta to the treasury', async () => {
 		rpcMock.getParsedTransaction = async () => ({
 			meta: { err: null, preBalances: [500, 100], postBalances: [400, 200] },
-			transaction: { message: { accountKeys: [{ pubkey: BUYER, signer: true }, { pubkey: TREASURY, signer: false }] } },
+			transaction: { message: { accountKeys: [{ pubkey: BUYER, signer: true }, { pubkey: TREASURY, signer: false }], instructions: [memoIx()] } },
 		});
-		const solQuote = { wallet: BUYER, asset: 'SOL', amount_atomics: '100' };
+		const solQuote = { id: QUOTE_ID, wallet: BUYER, asset: 'SOL', amount_atomics: '100' };
 		expect(await premium.verifyPassPayment(solQuote, 'sig')).toEqual({ ok: true });
 		const short = await premium.verifyPassPayment({ ...solQuote, amount_atomics: '101' }, 'sig');
 		expect(short.ok).toBe(false);
