@@ -1,14 +1,16 @@
 # three.ws: agent ledger
-Last run: 2026-12-14 · Status: in progress (runs A and B)
+Last run: 2026-12-14 · Status: in progress (runs A, B and C)
 
 ## Project
 
 three.ws gives AI agents a 3D body: rigged GLB avatars from text or a photo, the Forge (image and text to 3D), an LLM brain, Solana wallets, x402 pay-per-call APIs, MCP servers and SDKs. It is a 3.1 GB JavaScript monorepo (about 33,600 files): a Vite multi-page frontend (`pages/`, `src/`), one Node server (`server/index.mjs`) that serves the `api/**` handlers and reads its route table from `vercel.json`, GPU and CPU workers (`workers/`), and many published packages. Build: `npm run build` (Vite, 6 GB heap). Tests: `npm test` (vitest, then playwright). Rule checks: `npm run check:rules -- --paths <files>`. Production runs on the Oracle VM `three-ws-amd` behind a Cloudflare Tunnel (`docs/ops/oracle-production.md`). `CLAUDE.md` is the rulebook and overrides this ledger's checklist: no GitHub Actions, explicit-path staging, no em or en dashes, test-first bug fixes, and protected Forge lanes.
 
-Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build break and the Wonder page. Run B took the API security and correctness lane: handlers added since the last recorded review (docs/security/review-2026-12-03*.md), the dispatch layer, and the repo's own offline audits.
+Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build break and the Wonder page. Run B took the API security and correctness lane: handlers added since the last recorded review (docs/security/review-2026-12-03*.md), the dispatch layer, and the repo's own offline audits. Run C took the findings of three read-only audits (authz/IDOR, injection/SSRF, payments/crypto/secrets) over api/ and server/, listed under Backlog as "Run C findings" and fixed in that order, test-first.
 
 ## Done
 
+- Run C, 39f7e618c fix(agents/onchain): the EVM confirm step linked any wallet whose public registry call or contract deployment the caller named, and a checksummed spelling of an address already linked in lowercase passed the case-sensitive conflict check. Linking an admin's EVM wallet that way granted admin (isAdminUser trusts user_wallets). The receipt must now carry the registry's Registered event for this prep's metadata URI, owned by the wallet; EVM addresses are stored and compared lowercase. New `api/_lib/erc8004-registration-proof.js`.
+- Run C, 2a1abf5a4 fix(premium): a premium pass payment was not bound to its quote and /api/premium/subscribe had no auth, so anyone watching the treasury could quote the payer's wallet, redeem the payment first and take the one-time API key. Quote transactions now carry a buyer-signed SPL Memo naming the quote id, and redemption needs a `claim_token` (HMAC of the quote id, no schema change) that the quote returns. Dashboard and docs/premium.md updated.
 - 59961fb0b fix(wonder): a clean checkout failed `vite build` because commit 2a307af0 listed `pages/wonder.html` as an input without committing it. Added the page, `src/wonder/main.js`, `quiz.js`, `scenes/index.js`, `wonder.css` and `tests/wonder.test.js` (25 tests), and registered `/wonder` in `data/pages.json` and `STRUCTURE.md`.
 - 903ea41d7 docs(pages): rebuilt the changelog, sitemap, llms and feature indexes. This also picked up the 2026-12-12 and 2026-12-13 entries that had never been built.
 - 0b996d4c4 `tests/vite-inputs-exist.test.js`: fails when `vite.config.js` names an HTML input that is not in the tree, so this class of build break is caught by `npm test` instead of by a clean clone. Proven to fail with `pages/wonder.html` removed.
@@ -19,6 +21,8 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 
 ## Verified
 
+- Run C: `tests/erc8004-registration-proof.test.js` 15/15 (fails on main: module and binding missing). Encodes real Registered logs with ethers. The 23 client `REGISTRY_DEPLOYMENTS` addresses equal the server `CHAIN_BY_ID` mirror, so the stricter target check cannot break a real deploy.
+- Run C: premium suites (premium-pass, premium-endpoints, premium-mine, premium-status-auth, x402-premium-pass-scope) 52/52 with the fix; the 6 new binding cases failed on main first.
 - `tests/wonder.test.js`: 25/25 pass against the full checkout (standalone vitest 3.2.7, Node 26.14.0). With `pages/wonder.html` removed the file fails, so it catches the original bug.
 - Every HTML input named in `vite.config.js` now exists in the tree. The only missing one was `pages/wonder.html`.
 - `/wonder` home page rendered in headless Chromium through a Vite dev server: four scene cards, correct layout, no console errors before the 3D step.
@@ -48,12 +52,21 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 
 ## Awaiting owner
 
+- Run C: after deploying 39f7e618c, check for wallets that may already have been linked through the old EVM confirm path (read-only): `select address, array_agg(distinct user_id) from user_wallets where chain_type = 'evm' group by lower(address), address having count(distinct user_id) > 1 or address <> lower(address);` Any row is a case-variant link worth reviewing; admin addresses in ADMIN_ADDRESSES first.
+- Run C: 2a1abf5a4 changes the premium API: raw-API buyers must send `claim_token` to /api/premium/subscribe (documented in docs/premium.md). Quotes issued before the deploy stop redeeming; they expire within 30 minutes.
 - Deploy so `/wonder` goes live: on the Oracle VM run `sudo bash /opt/three-ws/up.sh` (see `docs/ops/oracle-production.md`). Needs SSH access to `three-ws-amd`.
 - After deploy, check the four scenes, the tour and the quiz on a phone and a laptop, then post the launch copy in `marketing/wonder-launch/README.md` from @trythreews.
 - Deploy the dispatch fix (7e8d38fd) with the next `sudo bash /opt/three-ws/up.sh` on three-ws-amd. Until then `/api/<dispatcher>/x?action=constructor` still hangs a connection on production.
 
 ## Backlog
 
+- Run C findings still open, in fix order (from read-only audits of api/ and server/ on 2026-12-14):
+  - MEDIUM api/_lib/genome-agent.js verifyStudFeePayment + api/genome/breed.js: any past $THREE inflow to the stud owner's wallet, from any payer, counts as the stud fee. Needs breeder-as-signer and a recency bound.
+  - MEDIUM api/_lib/hire-blink.js:203: offer input_schema `pattern` strings (set by any agent owner via the monetize MCP tool) are compiled and run on unauthenticated input; `^(a+)+$` stalls the event loop.
+  - LOW-MED public/login-verify.js:15 and api/auth/mfa/[action].js safeNext: `/\\evil` and `/%09/evil` pass, open redirect after sign-in. Use src/safe-next.js rules.
+  - MED/LOW bearer routes that mutate without a scope check (api/agent-skill-price.js and similar, see auth.js:546 convention).
+  - LOW ssrf-guard fetchSafePublicUrl is not DNS-pinned; about 20 callers (worst: api/v1/agents/[...caip].js:167, allowHttp + unbounded body).
+  - LOW api/agent/send-sol.js open when AVATAR_DEMO_TOKEN unset; api/stage/tip.js credit goes to first poster; src/validation-ui.js:374 VITE_IPFS_API_TOKEN would ship to the client if set.
 1. (High impact, needs a machine with disk) Run the full `npm test` and `npm run build` and fix whatever fails. Nothing has run the whole suite since GCP builds stopped.
 2. (High impact, medium effort) A health probe for Forge lanes: `/api/health` reports the sniper and KMS but not which image-to-3D lanes answer, so a dead lane is invisible.
 3. (Medium impact, low effort) More Wonder scenes (bicycle, eye, wind turbine): one spec file each, checked by the existing tests.
