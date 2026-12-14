@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+	<title>Wonder · How things work, in 3D</title>
+	<meta name="description" content="A free 3D explorer for kids aged 6 to 12. Open up a rocket, a volcano, a heart and a plant, follow a short tour of how each one works, then try the quiz. No sign-up, no ads, no tracking." />
+	<link rel="canonical" href="https://three.ws/wonder" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="Wonder · How things work, in 3D" />
+	<meta property="og:description" content="Open up a rocket, a volcano, a heart and a plant in 3D, follow the tour, then try the quiz. Free, for ages 6 to 12, with no tracking." />
+	<meta property="og:url" content="https://three.ws/wonder" />
+	<meta property="og:site_name" content="three.ws" />
+	<meta property="og:locale" content="en_US" />
+	<meta name="twitter:card" content="summary" />
+	<meta name="twitter:title" content="Wonder · How things work, in 3D" />
+	<meta name="twitter:description" content="Open up a rocket, a volcano, a heart and a plant in 3D, follow the tour, then try the quiz. Free, for ages 6 to 12, with no tracking." />
+	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+	<meta name="referrer" content="no-referrer" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+	<link rel="stylesheet" href="/src/anatomy/anatomy.css" />
+	<link rel="stylesheet" href="/src/wonder/wonder.css" />
+	<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Wonder","applicationCategory":"EducationalApplication","operatingSystem":"Any","description":"A 3D how-things-work explorer for children aged 6 to 12: interactive cutaways of a rocket, a volcano, a heart and a plant, each with a guided tour and a short quiz.","url":"https://three.ws/wonder","isAccessibleForFree":true,"audience":{"@type":"EducationalAudience","educationalRole":"student","audienceType":"Children aged 6 to 12"},"isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
+</head>
+<body>
+	<a class="wdr-skip" href="#wdrMain">Skip to the scenes</a>
+	<header class="wdr-top">
+		<a class="wdr-brand" href="/wonder"><span class="wdr-brand-mark" aria-hidden="true"></span>Wonder</a>
+		<span class="wdr-top-note">Nothing you do here leaves this device.</span>
+	</header>
+
+	<main id="wdrMain">
+		<section id="wdrHome" class="wdr-home" aria-labelledby="wdrHomeTitle">
+			<h1 id="wdrHomeTitle">How does it work?</h1>
+			<p class="wdr-lede">Pick something to open up. Spin it around, pull it apart, follow the tour, then see what you remember in the quiz.</p>
+			<p id="wdrNotice" class="wdr-notice" role="status" hidden></p>
+			<ul id="wdrGrid" class="wdr-grid" aria-label="Scenes"></ul>
+			<p class="wdr-promise">For grown-ups: Wonder is free and made for ages 6 to 12. It has no ads, no accounts and no tracking. Every scene is built into the page, so nothing a child does here is sent anywhere, and nothing on the page links off to the rest of the site.</p>
+		</section>
+
+		<section id="wdrScene" class="wdr-scene" aria-labelledby="wdrSceneTitle" hidden>
+			<div class="wdr-scene-bar">
+				<a id="wdrBack" class="wdr-btn" href="/wonder">All scenes</a>
+				<h1 id="wdrSceneTitle"></h1>
+				<button id="wdrQuizBtn" type="button" class="wdr-btn wdr-btn--primary" aria-expanded="false" aria-controls="wdrQuiz">Quiz time</button>
+			</div>
+			<div class="wdr-stage-wrap">
+				<div id="wdrStage" class="wdr-stage"></div>
+				<section id="wdrQuiz" class="wdr-quiz" aria-label="Quiz" hidden></section>
+			</div>
+		</section>
+	</main>
+
+	<noscript><p class="wdr-home">Wonder needs JavaScript turned on to draw the 3D scenes.</p></noscript>
+	<script type="module" src="/src/wonder/main.js"></script>
+</body>
+</html>

@@ -1883,6 +1883,14 @@
 					"showcase": true
 				},
 				{
+					"path": "/wonder",
+					"title": "Wonder",
+					"description": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-14"
+				},
+				{
 					"path": "/globe",
 					"title": "Global Intel Globe",
 					"description": "A live 3D globe of what is happening on Earth right now: armed conflict, force posture, sanctions, natural events, severe weather, internet outages and economic stress, layered over military bases, nuclear sites and maritime chokepoints. Every layer is open data, every point links to its source, and the view is a shareable link.",
