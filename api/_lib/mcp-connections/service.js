@@ -14,6 +14,7 @@ import { fetchTools, probeServer, McpConnectError } from './client.js';
 import { assertServerUrl } from './safe-fetch.js';
 import { startOAuth, finishOAuth, authProviderFor, ensureFreshToken } from './oauth.js';
 import * as store from './store.js';
+import { safeNext } from '../../../src/safe-next.js';
 
 export class ConnectionError extends Error {
 	constructor(status, code, message, detail = null) {
@@ -40,8 +41,20 @@ function fromMcp(err) {
 
 /** A same-origin path to come back to, or the default. */
 export function safeReturnTo(value) {
-	const v = String(value || '');
-	return v.startsWith('/') && !v.startsWith('//') && !v.includes('\\') && v.length <= 300 ? v : DEFAULT_RETURN;
+	const v = safeNext(String(value || ''), DEFAULT_RETURN);
+	return v.length <= 300 ? v : DEFAULT_RETURN;
+}
+
+/**
+ * The path the OAuth callback redirects to: the stored return path with the
+ * outcome params added. new URL() resolves dot segments, so a stored
+ * "/.//evil.com" would serialize as "//evil.com", a protocol-relative URL;
+ * leading slashes are collapsed so the result always stays on this origin.
+ */
+export function returnPath(path, params = {}) {
+	const u = new URL(safeReturnTo(path), 'http://x');
+	for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+	return `${u.pathname.replace(/^\/{2,}/, '/')}${u.search}`;
 }
 
 export function slugName(base) {
@@ -274,11 +287,7 @@ export async function setBearerToken(row, token) {
  * @returns {Promise<string>}
  */
 export async function completeAuth({ state, code, error, sessionUserId }) {
-	const to = (path, params) => {
-		const u = new URL(safeReturnTo(path), 'http://x');
-		for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-		return `${u.pathname}${u.search}`;
-	};
+	const to = returnPath;
 	if (!state) return to(DEFAULT_RETURN, { mcp_error: 'invalid_state' });
 	const pending = await store.consumeOAuthState(state);
 	if (!pending) return to(DEFAULT_RETURN, { mcp_error: 'invalid_state' });

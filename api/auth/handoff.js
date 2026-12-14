@@ -49,6 +49,9 @@ export function safeHandoffPath(next) {
 	try {
 		const url = new URL(next, 'https://three.ws');
 		if (url.origin !== 'https://three.ws') return null;
+		// Dot segments survive the raw checks above and collapse here:
+		// "/.//evil.com" (or "/%2e//evil.com") serializes to "//evil.com".
+		if (url.pathname.startsWith('//')) return null;
 		return `${url.pathname}${url.search}${url.hash}`;
 	} catch {
 		return null;
