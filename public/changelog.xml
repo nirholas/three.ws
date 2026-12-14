@@ -23,6 +23,14 @@
 			<description>A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.</description>
 		</item>
 		<item>
+			<title>Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents</title>
+			<link>https://three.ws/arbitrage</link>
+			<guid isPermaLink="false">2026-12-14:Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, and provider icons load through our image proxy. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.</description>
+		</item>
+		<item>
 			<title>Asset Studio: Make Game Assets in Your Browser</title>
 			<link>https://three.ws/asset-studio</link>
 			<guid isPermaLink="false">2026-12-13:Asset Studio: Make Game Assets in Your Browser</guid>

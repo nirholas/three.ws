@@ -8,6 +8,7 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 - **Docs · Bodycam (sealed POV recording in the world and on the web)** (`/docs/bodycam`): How the three.ws bodycam records the world and any page with a burned-in HUD, seals footage with a SHA-256 hash chain, anchors chain heads at /api/bodycam/anchor, and how anyone verifies a file at /bodycam.
 - **Wonder** (`/wonder`): A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.
+- **Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents**: The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, and provider icons load through our image proxy. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches. (`/arbitrage`) `[fix, feature, security]`
 
 ## 2026-12-13
 

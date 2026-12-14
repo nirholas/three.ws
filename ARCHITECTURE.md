@@ -982,7 +982,7 @@ All remote servers implement **MCP 2025-06-18 Streamable HTTP transport** (JSON-
 | 3D Studio | `/api/mcp-3d` | <!-- mcp-count:mcp-3d.tools -->61<!-- /mcp-count --> | OAuth or x402 USDC | `io.github.nirholas/threews-3d-studio` |
 | Free Studio | `/api/mcp-studio` |<!-- mcp-count:mcp-studio.tools -->21<!-- /mcp-count --> | None (operator-funded) | `io.github.nirholas/threews-3d-studio-free` |
 | Agent Wallet | `/api/mcp-agent` | <!-- mcp-count:mcp-agent.tools -->176<!-- /mcp-count --> | OAuth | `io.github.nirholas/threews-agent` |
-| Bazaar | `/api/mcp-bazaar` | <!-- mcp-count:mcp-bazaar.tools -->6<!-- /mcp-count --> | None / OAuth | `io.github.nirholas/threews-x402-bazaar` |
+| Bazaar | `/api/mcp-bazaar` | <!-- mcp-count:mcp-bazaar.tools -->7<!-- /mcp-count --> | None / OAuth | `io.github.nirholas/threews-x402-bazaar` |
 | IBM Granite | `/api/ibm-mcp` | <!-- mcp-count:ibm-mcp.tools -->6<!-- /mcp-count --> | x402 or OAuth | `io.github.nirholas/ibm-x402-mcp-remote` |
 | pump.fun | `/api/pump-fun-mcp` | <!-- mcp-count:pump-fun-mcp.tools -->25<!-- /mcp-count --> | None (open CORS) | `io.github.nirholas/threews-pumpfun` |
 | Viewer Control | `/api/chat/mcp` | <!-- mcp-count:chat-mcp.tools -->11<!-- /mcp-count --> | None | (unlisted) |
@@ -1013,7 +1013,7 @@ The wallet core is `wallet_status` · `find_services` · `pay_and_call` · `prov
 
 `setWireframe` · `setSkeleton` · `setGrid` · `setAutoRotate` · `setBgColor` · `setTransparentBg` · `setEnvironment` · `takeScreenshot` · `loadModel` · `runValidation` · `showMaterialEditor`
 
-#### `/api/mcp-bazaar`: Bazaar Discovery (<!-- mcp-count:mcp-bazaar.tools -->6<!-- /mcp-count --> tools)
+#### `/api/mcp-bazaar`: Bazaar Discovery (<!-- mcp-count:mcp-bazaar.tools -->7<!-- /mcp-count --> tools)
 
 `getting_started` · `search_services` · `browse_services` · `get_service` · `bazaar_service_details` · `read_resource` (`api/_mcpbazaar/tools.js`)
 

@@ -1428,6 +1428,20 @@
 				"removed": 0,
 				"total": 865
 			}
+		},
+		{
+			"date": "2026-12-14",
+			"added": {
+				"mcp-bazaar": [
+					"find_arbitrage"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 1,
+				"removed": 0,
+				"total": 866
+			}
 		}
 	]
 }

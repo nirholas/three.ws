@@ -2355,6 +2355,14 @@
 			"schemaHash": "24d42c431f67"
 		},
 		{
+			"name": "find_arbitrage",
+			"title": "Find x402 price gaps",
+			"descHead": "Find capabilities that different providers sell at different prices acro",
+			"descHash": "3ea954b3f2ce",
+			"annotations": "ref:DISCOVERY_ANNOTATIONS",
+			"schemaHash": "77fc6d964ef1"
+		},
+		{
 			"name": "get_service",
 			"title": "Get full details for one x402 service",
 			"descHead": "Resolve a single x402 service by its resource URL (and tool_name for MCP",

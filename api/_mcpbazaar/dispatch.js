@@ -9,7 +9,8 @@ export { isPublicTool } from '../_lib/mcp-getting-started.js';
 const INSTRUCTIONS = [
 	'The x402 Bazaar lets you discover paid agent services across the live x402 facilitator network.',
 	'search_services(query) finds services; browse_services() lists them; get_service(resource_url) returns',
-	'the exact price, payment networks, input schema, and a ready pay link.',
+	'the exact price, payment networks, input schema, and a ready pay link; find_arbitrage(query?) shows where',
+	'the same capability is sold at different prices so you can pay the cheapest listing.',
 	'Use this to answer "what can I pay for?" and to price and locate an external service before calling it.',
 ].join(' ');
 

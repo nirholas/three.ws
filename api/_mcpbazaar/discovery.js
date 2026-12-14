@@ -18,7 +18,7 @@ export const RESOURCE_DESCRIPTION =
 	'browse_services (list what is payable), get_service (exact price, networks, recipient, input ' +
 	'schema, and a ready pay link), read_resource (the same catalogs as three:// resources), and ' +
 	'bazaar_service_details (live per-network price for cost ' +
-	'tracking). Connect with a three.ws account (OAuth) or pay per call in USDC on Base or Solana ' +
+	'tracking), and find_arbitrage (the same capability priced differently across providers). Connect with a three.ws account (OAuth) or pay per call in USDC on Base or Solana ' +
 	'mainnet, no API key. Operated by three.ws.';
 
 // Endpoint-level v2 bazaar discovery entry, shaped exactly like the validator
@@ -76,7 +76,7 @@ function bazaarServerExtension() {
 			params: {
 				type: 'object',
 				description:
-					'For tools/call: { name, arguments }. Tool names: getting_started (free), search_services, browse_services, get_service, bazaar_service_details, read_resource, see tools/list.',
+					'For tools/call: { name, arguments }. Tool names: getting_started (free), search_services, browse_services, get_service, bazaar_service_details, find_arbitrage, read_resource, see tools/list.',
 			},
 		},
 	};

@@ -1,8 +1,9 @@
 // x402 Bazaar MCP: discovery tools over the live x402 facilitator network.
 //
-// Every tool hits real facilitators (no cache of fake data): search and browse
-// the merged catalog of paid agent services, and pull the full payment + input
-// schema for any one service. The result is everything a client needs to decide
+// Every tool reads the live facilitators (through the client's 60-second memo
+// of the merged catalog, never fake data): search and browse paid agent
+// services, compare one capability's prices across providers, and pull the
+// full payment + input schema for any one service. The result is everything a client needs to decide
 // to pay and exactly how: price, network, recipient, and a ready pay link.
 import { limits } from '../_lib/rate-limit.js';
 import { env } from '../_lib/env.js';
@@ -11,6 +12,7 @@ import {
 	filterByNetwork,
 	filterByMaxPrice,
 } from '../_lib/x402/bazaar-client.js';
+import { findOpportunities } from '../_lib/x402/bazaar-arbitrage.js';
 import { readResourceToolResult } from '../_mcp/resources.js';
 
 function rpcError(code, message, data) {
@@ -165,7 +167,10 @@ export const toolDefs = [
 			await enforce(auth);
 			const type = args.type || 'http';
 			const baz = new Bazaar({});
-			const { items, sources, errors } = await baz.list({ type });
+			// The memoized sweep, shared with search_services and the /bazaar
+			// pages: list() is the uncached primitive, and calling it here paged
+			// every facilitator from scratch on every browse.
+			const { items, sources, errors } = await baz.listCached({ type });
 			const filtered = applyFilters(items, args).slice(0, args.limit || 30).map(slim);
 			return {
 				content: [{ type: 'text', text: formatList(filtered) }],
@@ -312,6 +317,91 @@ export const toolDefs = [
 					// drops the key entirely once serialized to JSON.
 					min_price_label: item.minPriceLabel || null,
 					prices,
+				},
+			};
+		},
+	},
+	{
+		name: 'find_arbitrage',
+		title: 'Find x402 price gaps',
+		annotations: DISCOVERY_ANNOTATIONS,
+		description:
+			'Find capabilities that different providers sell at different prices across the live x402 facilitator network, so you pay the cheapest listing instead of the first one you find. Each result names the capability, the USDC spread, the cheapest and most expensive listing, and a ready pay link for the cheapest. Pass query to compare prices for one capability (e.g. "image generation"). Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema. Prices compare verified USDC quotes only, and a spread does not prove two listings return the same data.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				query: { type: 'string', maxLength: 200, description: 'Only gaps whose capability, description, tags or provider match every word, e.g. "weather" or "token safety".' },
+				type: { type: 'string', enum: ['http', 'mcp'], description: 'Only http APIs or only mcp tools. Omit for both.' },
+				min_spread_pct: { type: 'number', minimum: 0, maximum: 10000, default: 0, description: 'Only gaps where the priciest listing costs at least this many percent more than the cheapest.' },
+				limit: { type: 'integer', minimum: 1, maximum: 50, default: 10 },
+			},
+			additionalProperties: false,
+		},
+		async handler(args, auth) {
+			await enforce(auth);
+			const baz = new Bazaar({});
+			const types = args.type ? [args.type] : ['http', 'mcp'];
+			const results = await Promise.all(types.map((type) => baz.listCached({ type, maxItems: 3000 })));
+			const items = results.flatMap((r) => r.items || []);
+			const sources = results.flatMap((r, i) => (r.sources || []).map((s) => ({ ...s, type: types[i] })));
+			const errors = results.flatMap((r, i) => (r.errors || []).map((e) => ({ ...e, type: types[i] })));
+
+			const terms = String(args.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+			const opportunities = findOpportunities(items, { minSpreadPct: Number(args.min_spread_pct) || 0 })
+				.filter((o) => {
+					if (!terms.length) return true;
+					const hay = [o.capability, o.serviceName, o.description, ...(o.tags || []), ...o.providers.map((p) => p.host)]
+						.filter(Boolean)
+						.join(' ')
+						.toLowerCase();
+					return terms.every((t) => hay.includes(t));
+				})
+				.slice(0, args.limit || 10)
+				.map((o) => ({
+					capability: o.capability,
+					type: o.type,
+					spread_pct: Math.round(o.spreadPct * 10) / 10,
+					spread_atomic: o.spreadAtomic,
+					provider_count: o.providerCount,
+					listing_count: o.listingCount,
+					cheapest: {
+						resource: o.cheapest.resource,
+						tool_name: o.cheapest.toolName || undefined,
+						host: o.cheapest.host,
+						method: o.cheapest.method || undefined,
+						price: o.cheapest.priceLabel,
+						price_atomic: o.minPriceAtomic,
+						pay_link: payUrl(o.cheapest.resource, o.cheapest.toolName),
+					},
+					most_expensive: {
+						resource: o.mostExpensive.resource,
+						tool_name: o.mostExpensive.toolName || undefined,
+						host: o.mostExpensive.host,
+						price: o.mostExpensive.priceLabel,
+						price_atomic: o.maxPriceAtomic,
+					},
+				}));
+
+			const text = opportunities.length
+				? opportunities
+					.map((o, i) => [
+						`${i + 1}. ${o.capability} (${o.type}): +${o.spread_pct}% spread across ${o.provider_count} providers`,
+						`   cheapest: ${o.cheapest.price} at ${o.cheapest.host}${o.cheapest.method && o.cheapest.method !== 'GET' ? ` (${o.cheapest.method})` : ''}`,
+						`   priciest: ${o.most_expensive.price} at ${o.most_expensive.host}`,
+						`   ${o.cheapest.tool_name ? `${o.cheapest.resource} #${o.cheapest.tool_name}` : o.cheapest.resource}`,
+					].join('\n'))
+					.join('\n')
+				: args.query
+					? `No x402 price gaps matched "${args.query}". Try search_services to see who sells it.`
+					: 'No x402 price gaps right now: every capability in the merged catalog is quoted at one price.';
+			return {
+				content: [{ type: 'text', text }],
+				structuredContent: {
+					query: args.query || undefined,
+					count: opportunities.length,
+					opportunities,
+					sources,
+					errors,
 				},
 			};
 		},

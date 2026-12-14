@@ -2,6 +2,17 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-14",
+			"title": "Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents",
+			"summary": "The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, and provider icons load through our image proxy. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.",
+			"tags": [
+				"fix",
+				"feature",
+				"security"
+			],
+			"link": "/arbitrage"
+		},
+		{
 			"date": "2026-12-13",
 			"title": "Asset Studio: make game assets in your browser",
 			"summary": "A new studio at /asset-studio makes game assets with nothing to install. Grow trees, grass, flowers and cacti from 55 presets and give them leaves cut from your own photos. Generate props from words or a photo, or import a GLB, then size them to the real world with automatic detail levels and colliders. Build houses, shops and towers, make tileable materials such as bricks, wood and stone, animate a rigged character with our motion library, and turn anything into 8-direction sprite sheets. Then sculpt a terrain and paint or place it all, with wind, seasons and snow. Export to Unity, Godot or Unreal as GLB, texture sets, sprite sheets or a complete engine kit. Your work saves in your browser.",

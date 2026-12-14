@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-14T20:18:50.026Z",
+	"generated_at": "2026-12-14T20:53:45.558Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -24,6 +24,18 @@
 			"link": "/wonder",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents",
+			"summary": "The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, and provider icons load through our image proxy. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.",
+			"link": "/arbitrage",
+			"tags": [
+				"fix",
+				"feature",
+				"security"
 			]
 		},
 		{

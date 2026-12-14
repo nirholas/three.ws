@@ -607,6 +607,7 @@ export const POLICY = {
 		browse_services: r('x402'),
 		get_service: r('x402'),
 		bazaar_service_details: r('x402'),
+		find_arbitrage: r('x402'),
 	},
 
 	// /api/ibm-mcp

@@ -19,6 +19,9 @@ vi.mock('../../api/_lib/x402/bazaar-client.js', async (orig) => {
 			list(...a) {
 				return bazState.list(...a);
 			}
+			listCached(...a) {
+				return bazState.list(...a);
+			}
 			get(...a) {
 				return bazState.get(...a);
 			}
@@ -92,6 +95,7 @@ describe('x402 Bazaar MCP', () => {
 			'browse_services',
 			'get_service',
 			'bazaar_service_details',
+			'find_arbitrage',
 			// Live three:// resources (three://x402/services and friends), read-only.
 			'read_resource',
 		]);
@@ -172,6 +176,68 @@ describe('x402 Bazaar MCP', () => {
 		const r = await call('browse_services', {});
 		expect(bazState.list).toHaveBeenCalledWith({ type: 'http' });
 		expect(r.result.structuredContent.count).toBe(1);
+	});
+
+	// find_arbitrage reads the same merged catalog as /api/bazaar/arbitrage and
+	// groups it with the same code, so an agent sees the tape the page shows.
+	const priced = (resource, serviceName, atomic, over = {}) =>
+		item({
+			resource,
+			uniqueKey: resource,
+			serviceName,
+			description: `${serviceName} by request.`,
+			tags: [],
+			accepts: [{ network: 'eip155:8453', amountAtomic: String(atomic), assetInfo: { symbol: 'USDC', decimals: 6 }, scheme: 'exact' }],
+			...over,
+		});
+
+	it('find_arbitrage returns the cheapest listing of a capability with a pay link', async () => {
+		bazState.list.mockImplementation(async ({ type }) => ({
+			items: type === 'http'
+				? [
+					priced('https://cheap.test/api/weather-now', 'Weather Now', 1_000, { method: 'POST' }),
+					priced('https://pricey.test/api/weather-now', 'Weather Now', 4_000),
+					priced('https://solo.test/api/geocode', 'Geocoder', 2_000),
+				]
+				: [],
+			sources: [{ facilitator: 'https://facilitator.test', count: 3, ok: true }],
+			errors: [],
+		}));
+		const r = await call('find_arbitrage', {});
+		const sc = r.result.structuredContent;
+		expect(bazState.list).toHaveBeenCalledWith({ type: 'http', maxItems: 3000 });
+		expect(bazState.list).toHaveBeenCalledWith({ type: 'mcp', maxItems: 3000 });
+		expect(sc.count).toBe(1);
+		const [o] = sc.opportunities;
+		expect(o).toMatchObject({ capability: 'Weather Now', spread_pct: 300, provider_count: 2 });
+		expect(o.cheapest).toMatchObject({ host: 'cheap.test', method: 'POST', price_atomic: 1_000 });
+		expect(o.cheapest.pay_link).toBe('https://three.ws/pay?resource=https%3A%2F%2Fcheap.test%2Fapi%2Fweather-now');
+		expect(o.most_expensive).toMatchObject({ host: 'pricey.test', price_atomic: 4_000 });
+		expect(r.result.content[0].text).toContain('cheapest: 0.001 USDC at cheap.test (POST)');
+	});
+
+	it('find_arbitrage filters by query and type, and ignores non-USDC quotes', async () => {
+		bazState.list.mockResolvedValue({
+			items: [
+				priced('https://a.test/api/weather-now', 'Weather Now', 1_000),
+				priced('https://b.test/api/weather-now', 'Weather Now', 3_000),
+				// Only an unknown-asset quote: never part of the comparison.
+				item({ resource: 'https://c.test/api/weather-now', uniqueKey: 'https://c.test/api/weather-now', accepts: [{ network: 'eip155:1', amountAtomic: '1', assetInfo: { symbol: '', decimals: 6 } }] }),
+				priced('https://a.test/api/stock-quote', 'Stock Quote', 1_000),
+				priced('https://b.test/api/stock-quote', 'Stock Quote', 9_000),
+			],
+			sources: [],
+			errors: [],
+		});
+		const r = await call('find_arbitrage', { query: 'weather', type: 'http' });
+		expect(bazState.list).toHaveBeenCalledTimes(1);
+		const sc = r.result.structuredContent;
+		expect(sc.opportunities.map((o) => o.capability)).toEqual(['Weather Now']);
+		expect(sc.opportunities[0].cheapest.host).toBe('a.test');
+
+		const none = await call('find_arbitrage', { query: 'translation', type: 'http' });
+		expect(none.result.structuredContent.count).toBe(0);
+		expect(none.result.content[0].text).toContain('No x402 price gaps matched "translation"');
 	});
 
 	it('get_service returns payment options and a pay link', async () => {
