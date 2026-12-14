@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-14T20:18:49.811Z",
+	"generated_at": "2026-12-14T22:50:03.803Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -84,6 +84,9 @@
 					"/launch",
 					"/launches",
 					"/pay",
+					"/bazaar",
+					"/arbitrage",
+					"/providers",
 					"/credits",
 					"/domains",
 					"/pricing",
@@ -2686,7 +2689,7 @@
 				{
 					"path": "/wonder",
 					"title": "Wonder",
-					"description": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+					"description": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart, a plant, a bicycle and a wind turbine, follow a short guided tour of each, then try the quiz, with an on-device Read to me. No accounts, no ads and no tracking; every scene is built into the page.",
 					"added": "2026-12-14",
 					"auth": null,
 					"indexable": true,

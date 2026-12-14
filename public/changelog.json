@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-14T21:03:09.700Z",
+	"generated_at": "2026-12-14T22:50:04.829Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -20,10 +20,30 @@
 			"date": "2026-12-14",
 			"type": "launch",
 			"title": "Wonder",
-			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart, a plant, a bicycle and a wind turbine, follow a short guided tour of each, then try the quiz, with an on-device Read to me. No accounts, no ads and no tracking; every scene is built into the page.",
 			"link": "/wonder",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Agents buy skills and assets only within their spending limits",
+			"summary": "When an agent buys a skill or asset on its own, it now refuses a price the seller changed in the last 15 minutes, a token it cannot value in USD, and anything above its per-transaction limit ($25 unless you set one). The wallet freeze, daily USD limit, your policy rules and the anomaly guard now apply to these purchases too. Before, a seller could raise a price while your agent was working and the agent would pay it.",
+			"link": "/docs/marketplace",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "API keys only change agent prices, persona, voice and memory when they have the scope",
+			"summary": "Nine agent endpoints accepted any API key or OAuth token, whatever it was granted. A key made only for inference, or a read-only connector, could reprice paid skills, rewrite a persona or voice, write memories or export private memory. They now need agents:write to change an agent, agents:read to read it, memory:write to add memories and memory:read to read or export them, and answer 403 insufficient_scope otherwise. Connector keys already hold all of these. Signed-in browser sessions are unchanged.",
+			"link": "/docs",
+			"tags": [
+				"security"
 			]
 		},
 		{
@@ -36,6 +56,46 @@
 				"fix",
 				"feature",
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Premium pass payments can only be redeemed by the buyer who paid",
+			"summary": "A premium pass payment now carries a memo naming its quote, and redeeming it needs the claim token the quote returned. Before, someone watching the treasury could quote your wallet and redeem your payment first, taking the one-time API key. The dashboard does this for you; API buyers send claim_token from /api/premium/quote to /api/premium/subscribe.",
+			"link": "/docs/premium",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Sending from an agent wallet on the portfolio page follows your spending limits",
+			"summary": "Sends from the portfolio page and the agent editor now pass the same checks as a wallet withdraw: your per-transaction and daily USD limits, your policy rules, the daily withdraw count, and the lock on a balance you listed for sale. Before, they only checked the destination allowlist, so a seller could empty an agent whose balance was promised to bidders.",
+			"link": "/docs/marketplace",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Stud fees must come from the breeder",
+			"summary": "Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.",
+			"link": "/docs/genome",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Wonder: a bicycle, a wind turbine, and Read to me",
+			"summary": "Wonder, the free 3D explorer for kids at /wonder, has two new scenes. The bicycle shows how pedals, a chain and two gears turn one push of your legs into more than two turns of the back wheel, and how brakes stop it. The wind turbine shows wind spinning the blades, a gearbox speeding the turning up, and magnets in the generator making electricity. Each has a guided tour and a three-question quiz. A new Read to me button reads the tour and the quiz aloud for children still learning to read. It only uses voices that run on the device, so nothing a child does is sent anywhere, and it does not appear on devices without one.",
+			"link": "/wonder",
+			"tags": [
+				"feature"
 			]
 		},
 		{

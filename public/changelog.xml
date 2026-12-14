@@ -20,7 +20,23 @@
 			<guid isPermaLink="false">2026-12-14:Wonder</guid>
 			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
-			<description>A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.</description>
+			<description>A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart, a plant, a bicycle and a wind turbine, follow a short guided tour of each, then try the quiz, with an on-device Read to me. No accounts, no ads and no tracking; every scene is built into the page.</description>
+		</item>
+		<item>
+			<title>Agents buy skills and assets only within their spending limits</title>
+			<link>https://three.ws/docs/marketplace</link>
+			<guid isPermaLink="false">2026-12-14:Agents buy skills and assets only within their spending limits</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>When an agent buys a skill or asset on its own, it now refuses a price the seller changed in the last 15 minutes, a token it cannot value in USD, and anything above its per-transaction limit ($25 unless you set one). The wallet freeze, daily USD limit, your policy rules and the anomaly guard now apply to these purchases too. Before, a seller could raise a price while your agent was working and the agent would pay it.</description>
+		</item>
+		<item>
+			<title>API keys only change agent prices, persona, voice and memory when they have the scope</title>
+			<link>https://three.ws/docs</link>
+			<guid isPermaLink="false">2026-12-14:API keys only change agent prices, persona, voice and memory when they have the scope</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Nine agent endpoints accepted any API key or OAuth token, whatever it was granted. A key made only for inference, or a read-only connector, could reprice paid skills, rewrite a persona or voice, write memories or export private memory. They now need agents:write to change an agent, agents:read to read it, memory:write to add memories and memory:read to read or export them, and answer 403 insufficient_scope otherwise. Connector keys already hold all of these. Signed-in browser sessions are unchanged.</description>
 		</item>
 		<item>
 			<title>Arbitrage: true prices, safer catalog, and a find_arbitrage tool for agents</title>
@@ -29,6 +45,38 @@
 			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>The x402 Arbitrage tape now compares verified USDC prices only. A few listings quote other assets, or put a decimal where a whole number belongs, and those rows showed a cheapest price of 0 USDC and spreads above 100,000,000%. Pay cheapest now opens POST endpoints in the catalog instead of sending them a GET, provider icons load through our image proxy, and cards no longer clip their stats or break their buttons on laptop and phone screens. Agents can call the new find_arbitrage tool on the x402 Bazaar MCP server to get the cheapest provider of a capability, with a pay link. The public catalog API is also harder to abuse: requests are rate limited and can no longer trigger thousands of upstream fetches.</description>
+		</item>
+		<item>
+			<title>Premium pass payments can only be redeemed by the buyer who paid</title>
+			<link>https://three.ws/docs/premium</link>
+			<guid isPermaLink="false">2026-12-14:Premium pass payments can only be redeemed by the buyer who paid</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>A premium pass payment now carries a memo naming its quote, and redeeming it needs the claim token the quote returned. Before, someone watching the treasury could quote your wallet and redeem your payment first, taking the one-time API key. The dashboard does this for you; API buyers send claim_token from /api/premium/quote to /api/premium/subscribe.</description>
+		</item>
+		<item>
+			<title>Sending from an agent wallet on the portfolio page follows your spending limits</title>
+			<link>https://three.ws/docs/marketplace</link>
+			<guid isPermaLink="false">2026-12-14:Sending from an agent wallet on the portfolio page follows your spending limits</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Sends from the portfolio page and the agent editor now pass the same checks as a wallet withdraw: your per-transaction and daily USD limits, your policy rules, the daily withdraw count, and the lock on a balance you listed for sale. Before, they only checked the destination allowlist, so a seller could empty an agent whose balance was promised to bidders.</description>
+		</item>
+		<item>
+			<title>Stud fees must come from the breeder</title>
+			<link>https://three.ws/docs/genome</link>
+			<guid isPermaLink="false">2026-12-14:Stud fees must come from the breeder</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>security</category>
+			<description>Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.</description>
+		</item>
+		<item>
+			<title>Wonder: a bicycle, a wind turbine, and Read to me</title>
+			<link>https://three.ws/wonder</link>
+			<guid isPermaLink="false">2026-12-14:Wonder: a bicycle, a wind turbine, and Read to me</guid>
+			<pubDate>Mon, 14 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Wonder, the free 3D explorer for kids at /wonder, has two new scenes. The bicycle shows how pedals, a chain and two gears turn one push of your legs into more than two turns of the back wheel, and how brakes stop it. The wind turbine shows wind spinning the blades, a gearbox speeding the turning up, and magnets in the generator making electricity. Each has a guided tour and a three-question quiz. A new Read to me button reads the tour and the quiz aloud for children still learning to read. It only uses voices that run on the device, so nothing a child does is sent anywhere, and it does not appear on devices without one.</description>
 		</item>
 		<item>
 			<title>Asset Studio: Make Game Assets in Your Browser</title>

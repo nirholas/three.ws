@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-14T21:03:09.748Z",
+	"generated_at": "2026-12-14T22:50:06.494Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5140,
+	"total": 5146,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -23,10 +23,30 @@
 			"date": "2026-12-14",
 			"type": "launch",
 			"title": "Wonder",
-			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart, a plant, a bicycle and a wind turbine, follow a short guided tour of each, then try the quiz, with an on-device Read to me. No accounts, no ads and no tracking; every scene is built into the page.",
 			"link": "/wonder",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Agents buy skills and assets only within their spending limits",
+			"summary": "When an agent buys a skill or asset on its own, it now refuses a price the seller changed in the last 15 minutes, a token it cannot value in USD, and anything above its per-transaction limit ($25 unless you set one). The wallet freeze, daily USD limit, your policy rules and the anomaly guard now apply to these purchases too. Before, a seller could raise a price while your agent was working and the agent would pay it.",
+			"link": "/docs/marketplace",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "API keys only change agent prices, persona, voice and memory when they have the scope",
+			"summary": "Nine agent endpoints accepted any API key or OAuth token, whatever it was granted. A key made only for inference, or a read-only connector, could reprice paid skills, rewrite a persona or voice, write memories or export private memory. They now need agents:write to change an agent, agents:read to read it, memory:write to add memories and memory:read to read or export them, and answer 403 insufficient_scope otherwise. Connector keys already hold all of these. Signed-in browser sessions are unchanged.",
+			"link": "/docs",
+			"tags": [
+				"security"
 			]
 		},
 		{
@@ -39,6 +59,46 @@
 				"fix",
 				"feature",
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Premium pass payments can only be redeemed by the buyer who paid",
+			"summary": "A premium pass payment now carries a memo naming its quote, and redeeming it needs the claim token the quote returned. Before, someone watching the treasury could quote your wallet and redeem your payment first, taking the one-time API key. The dashboard does this for you; API buyers send claim_token from /api/premium/quote to /api/premium/subscribe.",
+			"link": "/docs/premium",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Sending from an agent wallet on the portfolio page follows your spending limits",
+			"summary": "Sends from the portfolio page and the agent editor now pass the same checks as a wallet withdraw: your per-transaction and daily USD limits, your policy rules, the daily withdraw count, and the lock on a balance you listed for sale. Before, they only checked the destination allowlist, so a seller could empty an agent whose balance was promised to bidders.",
+			"link": "/docs/marketplace",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Stud fees must come from the breeder",
+			"summary": "Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.",
+			"link": "/docs/genome",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Wonder: a bicycle, a wind turbine, and Read to me",
+			"summary": "Wonder, the free 3D explorer for kids at /wonder, has two new scenes. The bicycle shows how pedals, a chain and two gears turn one push of your legs into more than two turns of the back wheel, and how brakes stop it. The wind turbine shows wind spinning the blades, a gearbox speeding the turning up, and magnets in the generator making electricity. Each has a guided tour and a three-question quiz. A new Read to me button reads the tour and the quiz aloud for children still learning to read. It only uses voices that run on the device, so nothing a child does is sent anywhere, and it does not appear on devices without one.",
+			"link": "/wonder",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1500,68 +1560,6 @@
 			"tags": [
 				"feature",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The avatar and Blender MCP servers load in Grok, and every published tool schema is checked against each AI provider's rules",
-			"summary": "Three tools in @three-ws/avatar-mcp (render_avatar, avatar_embed_code, get_avatar) asked for one of id, handle or model with a schema shape that xAI rejects for the whole request and OpenAI rejects for the tool, so Grok could not use any tool on that server. The Blender MCP's import_asset, generate_3d and look published their 3D vectors in a form xAI also rejects. All six now publish schemas every provider accepts, and still refuse the same bad calls as before, with the same messages. Every hosted server and npm package is now checked against xAI, OpenAI, Gemini and Anthropic's documented tool schema rules on every test run, and the connector probe names the tool and rule when a live server breaks one. The rules and their sources are in the MCP docs.",
-			"link": "/docs/mcp",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Forge download menu no longer cuts off format names on desktop",
-			"summary": "On a laptop or desktop screen the result card hid the left edge of the download menu, so format names were cut off (OpenUSD read as USD). The menu now stays inside the card on both sides at every width, and narrows itself on small phones where the card is narrower than the menu.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Forge downloads less on open and no longer stutters when a model appears",
-			"summary": "Opening the Forge without a Solana wallet no longer downloads the wallet code in the background: it loads when you press Connect, so a visitor with nothing to restore saves about 440 KB. The price line under Generate now asks for its quote once instead of four times per visit. When a model finishes, its materialize effect prepares its shaders in parallel before the first frame, and the creation's preview image is captured without freezing the page, which together took about a second of stutter off every generation in our measurements.",
-			"link": "/forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Forge health check now fails when text prompts get no reference image",
-			"summary": "The Forge's automatic end-to-end check now walks the same path a typed prompt takes, and it fails when the step that paints the reference image breaks, even if a 3D model still comes back from a lane that needs no image. That was the gap on 2026-11-26, when text prompts failed for hours and the check stayed green. Every run is recorded as passed, passed on a named fallback, throttled or failed (with the step, the provider and its answer). A failure, or a pass that only worked because the last image provider answered, reaches the team straight away. The check now runs twice a day and alternates a photo upload with an editing tool in the evening. Its test models stay out of the public galleries and out of the success numbers that decide which engines are trusted, and are deleted after each run.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"infra"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Forge viewer is easier to use from the keyboard and with a screen reader",
-			"summary": "On /forge, the Reset view button now puts the keyboard on the model itself, so the arrow keys turn it straight away instead of doing nothing. Screen readers now hear the model description and the list of keys on the part of the viewer that actually takes focus, not only on its outer frame. On /forged, each card used to add a second Tab stop that did nothing; the turntable now stays out of the way, so Tab moves from one card link to the next and a click on the turntable still opens the preview. Pressing / on /forged still jumps to the search, but no longer steals the character from other text fields on the page. The format menu beside Download GLB now closes as soon as you Tab away from it, instead of staying open over the button you moved to. The rigging timer is easier to read, and the name and Claim links on a walking companion are now big enough to hit reliably. On a phone or a zoomed-in window, Generate now pins to the bottom of the screen once you start composing rather than on first load, where it covered most of the engine buttons, and moving through the form with Tab never leaves the focused control hidden behind it.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Forge works properly on a phone",
-			"summary": "On a phone, the Generate button now stays on screen beside the prompt box and above the keyboard instead of sitting several screens down. A generation picked up again after a reload scrolls into view. Cinema mode always shows a thumb-sized exit on a touch screen, where there is no hover or Esc key. The Share button opens your phone's own share sheet, with the in-page panel as the fallback when the sheet cannot open. A shared model shows its preview image while the 3D file downloads instead of a blank panel. Opening someone else's model no longer pops up a \"Your first 3D creation\" card over it. Viewer buttons, chips and header links are at least 44px tall, badges are at least 11px, and fields no longer make iPhones zoom in, in landscape as well as upright.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
 			]
 		}
 	]
