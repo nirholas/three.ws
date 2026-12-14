@@ -29,6 +29,7 @@ import { ataFor, tokenBalanceAtomics, tokenProgramForMint, tokenTransfer } from 
 import { blockhashKey, getRecentBlockhashInfo } from './solana/read-guards.js';
 import { FindReferenceError, ValidateTransferError, findReference, validateTransfer } from './solana/solana-pay-verify.js';
 import { safeFetchJson, SsrfError } from './ssrf.js';
+import { testPatternBounded } from './bounded-regex.js';
 import { claimBlinkHire, getHireById, updateHire } from './agent-economy.js';
 import { getServiceById } from './agent-paid-services.js';
 import { recordHireAttestation } from './trust/hire-attestations.js';
@@ -201,13 +202,11 @@ export function coerceOfferInput(schema, raw) {
 			}
 			if (prop.format === 'email' && !EMAIL_RE.test(text)) return inputError(`"${label}" must be an email address.`);
 			if (typeof prop.pattern === 'string') {
-				let re = null;
-				try {
-					re = new RegExp(prop.pattern, 'u');
-				} catch {
-					re = null;
-				}
-				if (re && !re.test(text)) return inputError(`"${label}" does not match the format this offer expects.`);
+				// The pattern is the agent owner's, the text is an anonymous buyer's:
+				// run it bounded so a backtracking pattern cannot stall the API.
+				const matched = testPatternBounded(prop.pattern, text);
+				if (matched === null) return inputError(`"${label}" cannot be checked: this offer's format rule is invalid or too slow. Ask the agent owner to fix it.`);
+				if (!matched) return inputError(`"${label}" does not match the format this offer expects.`);
 			}
 			input[key] = text;
 		}
