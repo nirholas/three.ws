@@ -12,38 +12,15 @@
 
 import { cors, json, error, wrap, serverError } from '../_lib/http.js';
 import { allSourcesFailed, Bazaar, sourceErrorText } from '../_lib/x402/bazaar-client.js';
-
-function hostOf(url) {
-	try { return new URL(url).host; } catch { return ''; }
-}
+// Same USD reading as /api/bazaar/arbitrage: only verified USDC quotes count,
+// so a provider's price band is never built from another asset's units.
+import { hostOf, minUsdcAtomic, priceLabel } from '../_lib/x402/bazaar-capability.js';
 
 function median(nums) {
 	if (!nums.length) return 0;
 	const sorted = [...nums].sort((a, b) => a - b);
 	const mid = Math.floor(sorted.length / 2);
 	return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-}
-
-function priceLabel(atomic) {
-	const n = atomic / 1_000_000;
-	if (n === 0) return '0 USDC';
-	if (n < 0.01) return `${n.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')} USDC`;
-	if (n < 1) return `${n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')} USDC`;
-	return `${n.toFixed(2)} USDC`;
-}
-
-function minUsdcAtomic(item) {
-	const accepts = (item.accepts || []).filter((a) => {
-		const sym = String(a?.assetInfo?.symbol || '').toUpperCase();
-		return sym === 'USDC' || sym === '';
-	});
-	if (accepts.length === 0) return null;
-	let min = null;
-	for (const a of accepts) {
-		const n = Number(a.amountAtomic);
-		if (Number.isFinite(n) && n > 0 && (min == null || n < min)) min = n;
-	}
-	return min;
 }
 
 function summarize(host, items) {

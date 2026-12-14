@@ -293,16 +293,46 @@ const catalogMemo = new Map();
 // oldest entry (Map iteration is insertion order).
 const CATALOG_MEMO_MAX = 16;
 
-function rememberCatalog(key, entry, now) {
-	for (const [k, v] of catalogMemo) {
-		if (now - v.at >= CATALOG_TTL_MS) catalogMemo.delete(k);
+// Catalogs swept from caller-named facilitators (`?facilitators=` on the
+// public list/search routes) live in their own, smaller memo. Sharing one
+// bounded map let any anonymous caller cycle through facilitator lists and
+// evict the platform's own catalogs, which put /arbitrage and /providers back
+// on the ~15s cold sweep for every visitor.
+const UNTRUSTED_MEMO_MAX = 4;
+const untrustedMemo = new Map();
+
+function rememberCatalog(memo, max, key, entry, now) {
+	for (const [k, v] of memo) {
+		if (now - v.at >= CATALOG_TTL_MS) memo.delete(k);
 	}
-	catalogMemo.delete(key);
-	while (catalogMemo.size >= CATALOG_MEMO_MAX) {
-		catalogMemo.delete(catalogMemo.keys().next().value);
+	memo.delete(key);
+	while (memo.size >= max) {
+		memo.delete(memo.keys().next().value);
 	}
-	catalogMemo.set(key, entry);
+	memo.set(key, entry);
 }
+
+// One facilitator page is always the full 200. The caller's response `limit`
+// used to flow through as the page size, so `?limit=1&maxItems=5000` asked
+// every facilitator for 5000 one-item pages in series: one anonymous request,
+// thousands of upstream fetches.
+const CACHED_PAGE_SIZE = 200;
+
+// `maxItems` is rounded UP to one of a few sweep sizes before it reaches the
+// memo key, so arbitrary values share a handful of entries instead of each
+// minting (and paying for) its own sweep. Rounding up only ever returns more
+// of the catalog than asked for; every route cuts its response to its own
+// `limit` afterwards.
+const SWEEP_SIZES = [500, 1000, 3000, 5000];
+export function sweepSize(maxItems) {
+	const n = Number(maxItems);
+	if (!Number.isFinite(n) || n <= 0) return SWEEP_SIZES[0];
+	return SWEEP_SIZES.find((size) => size >= n) ?? SWEEP_SIZES[SWEEP_SIZES.length - 1];
+}
+
+// Most facilitators a request may name. Each one is a paged sweep, and the
+// list is otherwise unbounded.
+export const MAX_CUSTOM_FACILITATORS = 5;
 
 // Callers filter and sort what they get back, so hand out fresh array wrappers
 // around the shared item objects rather than the memo's own arrays.
@@ -318,6 +348,7 @@ function shallowCopy(result) {
 // pipeline, which must observe a facilitator change immediately.
 export function clearCatalogCache() {
 	catalogMemo.clear();
+	untrustedMemo.clear();
 }
 
 // Bazaar client. Stateless aside from the configured facilitator list.
@@ -327,8 +358,9 @@ export class Bazaar {
 	constructor({ facilitators, untrusted = false } = {}) {
 		const custom = Array.isArray(facilitators) && facilitators.length;
 		const urls = custom ? facilitators : DEFAULT_FACILITATORS;
-		this.facilitators = urls.filter(Boolean);
 		this.untrusted = Boolean(custom && untrusted);
+		const list = [...new Set(urls.filter(Boolean))];
+		this.facilitators = this.untrusted ? list.slice(0, MAX_CUSTOM_FACILITATORS) : list;
 	}
 
 	async list({ type = 'http', limit = 200, maxItems = 500 } = {}) {
@@ -397,27 +429,36 @@ export class Bazaar {
 	// purpose: the merged catalog is tens of MB, far past what belongs in Redis.
 	// Concurrent callers share the in-flight promise, so a cold instance under
 	// load makes one sweep, not one per request.
-	async listCached({ type = 'http', limit = 200, maxItems = 500 } = {}) {
-		const key = `${this.facilitators.join('|')}::${type}::${limit}::${maxItems}`;
-		const hit = catalogMemo.get(key);
+	//
+	// `limit` is accepted for call-site compatibility and ignored: the sweep
+	// always pages at CACHED_PAGE_SIZE (see above).
+	async listCached({ type = 'http', maxItems = 500 } = {}) {
+		const size = sweepSize(maxItems);
+		const key = `${this.facilitators.join('|')}::${type}::${size}`;
+		const memo = this.untrusted ? untrustedMemo : catalogMemo;
+		const hit = memo.get(key);
 		const now = Date.now();
 		if (hit && now - hit.at < CATALOG_TTL_MS) return shallowCopy(await hit.promise);
-		const promise = this.list({ type, limit, maxItems });
-		rememberCatalog(key, { at: now, promise }, now);
+		const promise = this.list({ type, limit: CACHED_PAGE_SIZE, maxItems: size });
+		rememberCatalog(memo, this.untrusted ? UNTRUSTED_MEMO_MAX : CATALOG_MEMO_MAX, key, { at: now, promise }, now);
 		try {
 			return shallowCopy(await promise);
 		} catch (e) {
 			// A failed sweep must not be served for the rest of the TTL.
-			if (catalogMemo.get(key)?.promise === promise) catalogMemo.delete(key);
+			if (memo.get(key)?.promise === promise) memo.delete(key);
 			throw e;
 		}
 	}
 
-	// Look up a single resource by URL (and optional MCP tool name).
+	// Look up a single resource by URL (and optional MCP tool name). Reads the
+	// same memoized 3000-item sweep the aggregate views use: this used to run
+	// its own uncached 1000-item sweep, so every get_service and
+	// bazaar_service_details MCP call paged every facilitator from scratch and
+	// still missed listings past the first thousand.
 	async get(resourceUrl, { toolName } = {}) {
 		const key = toolName ? `${resourceUrl}#${toolName}` : resourceUrl;
 		const type = toolName ? 'mcp' : 'http';
-		const { items } = await this.list({ type, maxItems: 1000 });
+		const { items } = await this.listCached({ type, maxItems: 3000 });
 		return items.find((it) => it.uniqueKey === key) || null;
 	}
 }

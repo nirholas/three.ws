@@ -48,6 +48,18 @@ function relativeTime(iso) {
 	return d.toLocaleString();
 }
 
+// Publisher icons go through the same-origin /api/img proxy, as on /bazaar:
+// loading them straight from the listing's host handed every visitor's IP to
+// whoever published the listing, and a dead host logged a console error per
+// card before onerror could paint the initial.
+const ICON_PX = 72;
+function proxiedIcon(url) {
+	const raw = typeof url === 'string' ? url.trim() : '';
+	if (!/^(https?|ipfs|ar):\/\//i.test(raw) || raw.length > 2048) return '';
+	const q = new URLSearchParams({ url: raw, w: String(ICON_PX), fallback: 'none' });
+	return `/api/img?${q.toString()}`;
+}
+
 function hostOf(u) {
 	try { return new URL(u).host; } catch { return String(u || ''); }
 }
@@ -202,9 +214,10 @@ function card(o) {
 	title.className = 'title';
 	const icon = document.createElement('div');
 	icon.className = 'icon';
-	if (o.iconUrl) {
+	const iconSrc = proxiedIcon(o.iconUrl);
+	if (iconSrc) {
 		const img = document.createElement('img');
-		img.src = o.iconUrl;
+		img.src = iconSrc;
 		img.alt = '';
 		img.referrerPolicy = 'no-referrer';
 		img.onerror = () => { icon.textContent = (o.capability || '?').charAt(0).toUpperCase(); img.remove(); };
@@ -256,7 +269,7 @@ function card(o) {
 	const best = document.createElement('button');
 	best.type = 'button';
 	best.className = 'btn-best';
-	best.textContent = `Pay cheapest · ${o.minPriceLabel}`;
+	best.textContent = `${needsCatalog(o) ? 'Open cheapest' : 'Pay cheapest'} · ${o.minPriceLabel}`;
 	best.onclick = () => payCheapest(o, best);
 	const worst = document.createElement('a');
 	worst.className = 'btn-worst';
@@ -288,11 +301,20 @@ function shortFac(host) {
 	return host.replace(/^api\./, '').replace(/^facilitator\./, '').slice(0, 24);
 }
 
+// One click can only pay a listing whose request needs nothing from the user.
+// MCP tools are invoked through a client session, and a POST/PUT/PATCH
+// endpoint needs a request body only its schema describes, so both open the
+// listing in the catalog (schema, example, tool inspector) instead of sending
+// a blind request that would be charged and then rejected.
+function needsCatalog(o) {
+	if (o.type === 'mcp') return true;
+	const m = String(o.cheapest?.method || 'GET').toUpperCase();
+	return m !== 'GET' && m !== 'HEAD';
+}
+
 async function payCheapest(o, btn) {
 	if (!o.cheapest?.resource) return;
-	if (o.type === 'mcp') {
-		// MCP tools are invoked through a client session, not a one-shot HTTP
-		// payment, so the cheapest listing opens in the catalog's tool inspector.
+	if (needsCatalog(o)) {
 		window.location.href = bazaarLink(o);
 		return;
 	}
@@ -319,7 +341,7 @@ async function payCheapest(o, btn) {
 	try {
 		const out = await window.X402.pay({
 			endpoint: o.cheapest.resource,
-			method: 'GET',
+			method: o.cheapest.method || 'GET',
 			merchant: o.cheapest.host,
 			action: o.capability,
 		});

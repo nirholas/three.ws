@@ -18,6 +18,17 @@ function escapeHtml(s) {
 	return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+// Publisher icons go through the same-origin /api/img proxy, as on /bazaar,
+// so a provider page never hands the visitor's IP to a listing's own host and
+// a dead icon host answers 204 instead of logging a console error.
+const ICON_PX = 72;
+function proxiedIcon(url) {
+	const raw = typeof url === 'string' ? url.trim() : '';
+	if (!/^(https?|ipfs|ar):\/\//i.test(raw) || raw.length > 2048) return '';
+	const q = new URLSearchParams({ url: raw, w: String(ICON_PX), fallback: 'none' });
+	return `/api/img?${q.toString()}`;
+}
+
 function hasPrice(p) {
 	const v = p.medianPriceAtomic;
 	return typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -166,9 +177,9 @@ async function loadDirectory() {
 		head.className = 'head';
 		const icon = document.createElement('div');
 		icon.className = 'icon';
-		if (p.iconUrl) {
+		if (proxiedIcon(p.iconUrl)) {
 			const img = document.createElement('img');
-			img.src = p.iconUrl;
+			img.src = proxiedIcon(p.iconUrl);
 			img.alt = '';
 			img.referrerPolicy = 'no-referrer';
 			img.onerror = () => { icon.textContent = (p.host || '?').charAt(0).toUpperCase(); img.remove(); };
@@ -249,7 +260,7 @@ async function loadProfile(host) {
 			<div>
 				<div class="panel">
 					<div class="profile-head">
-						<div class="icon" id="phicon">${data.iconUrl ? '' : escapeHtml((data.host || '?').charAt(0).toUpperCase())}</div>
+						<div class="icon" id="phicon">${proxiedIcon(data.iconUrl) ? '' : escapeHtml((data.host || '?').charAt(0).toUpperCase())}</div>
 						<div class="info">
 							<div class="host">${escapeHtml(data.host)}</div>
 							<div class="sub">${data.serviceCount} services · ${data.networks.length} networks</div>
@@ -310,10 +321,10 @@ async function loadProfile(host) {
 		</div>
 	`;
 
-	if (data.iconUrl) {
+	if (proxiedIcon(data.iconUrl)) {
 		const iconEl = document.getElementById('phicon');
 		const img = document.createElement('img');
-		img.src = data.iconUrl;
+		img.src = proxiedIcon(data.iconUrl);
 		img.alt = '';
 		img.referrerPolicy = 'no-referrer';
 		img.onerror = () => { iconEl.textContent = (data.host || '?').charAt(0).toUpperCase(); img.remove(); };
@@ -331,9 +342,9 @@ async function loadProfile(host) {
 		row.href = `/bazaar?q=${encodeURIComponent(l.serviceName || l.toolName || l.resource)}`;
 		const icon = document.createElement('div');
 		icon.className = 'li-icon';
-		if (l.iconUrl) {
+		if (proxiedIcon(l.iconUrl)) {
 			const img = document.createElement('img');
-			img.src = l.iconUrl; img.alt = ''; img.referrerPolicy = 'no-referrer';
+			img.src = proxiedIcon(l.iconUrl); img.alt = ''; img.referrerPolicy = 'no-referrer';
 			img.onerror = () => { icon.textContent = (l.serviceName || '?').charAt(0).toUpperCase(); img.remove(); };
 			icon.appendChild(img);
 		} else {

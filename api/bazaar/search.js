@@ -7,7 +7,8 @@
 // many ranked matches so a caller can page past the cap, and `total` reports
 // how many the query matched before either cut.
 
-import { cors, json, error, wrap, serverError } from '../_lib/http.js';
+import { cors, json, error, wrap, rateLimited, serverError } from '../_lib/http.js';
+import { limits, clientIp } from '../_lib/rate-limit.js';
 import {
 	allSourcesFailed,
 	Bazaar,
@@ -22,6 +23,11 @@ import {
 async function handler(req, res) {
 	if (cors(req, res, { origins: '*', methods: 'GET,OPTIONS' })) return;
 	if (req.method !== 'GET') return error(res, 405, 'method_not_allowed', 'GET only');
+
+	// Anonymous, and a cache miss fans out to every facilitator (or to the ones
+	// the caller names). Bound it per IP like the other public catalog routes.
+	const rl = await limits.publicIp(clientIp(req));
+	if (!rl.success) return rateLimited(res, rl);
 
 	const url = new URL(req.url, 'http://x');
 	const query = url.searchParams.get('query') || url.searchParams.get('q') || '';
