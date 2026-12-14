@@ -74,7 +74,7 @@ class _Forge(BaseHTTPRequestHandler):
             return self._send(200, {"backends": [
                 {"id": "hunyuan3d", "label": "Hunyuan3D", "paths": ["image"], "byok": None, "configured": True},
                 {"id": "trellis", "label": "TRELLIS", "paths": ["image"], "byok": None, "configured": False},
-                {"id": "meshy", "label": "Meshy 6", "paths": ["geometry", "image"], "byok": "meshy", "configured": True},
+                {"id": "meshy", "label": "Meshy", "paths": ["geometry", "image"], "byok": "meshy", "configured": True},
             ]})
         if u.path in ("/api/forge", "/api/forge-remesh") and "job" in qs:
             job = qs["job"][0]

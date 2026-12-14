@@ -29,7 +29,7 @@
             { "value": "trellis_selfhost", "label": "TRELLIS self-host (free)" },
             { "value": "trellis2", "label": "TRELLIS.2 (free)" },
             { "value": "huggingface", "label": "Hugging Face Spaces (free)" },
-            { "value": "meshy", "label": "Meshy 6 (your key)" },
+            { "value": "meshy", "label": "Meshy (your key)" },
             { "value": "tripo", "label": "Tripo v3.1 (your key)" },
             { "value": "rodin", "label": "Rodin Hyper3D (your key)" },
             { "value": "stability", "label": "Stable Fast 3D (your key)" },
@@ -100,7 +100,7 @@
             { "value": "nvidia", "label": "TRELLIS on NVIDIA (free, image route)" },
             { "value": "trellis_selfhost", "label": "TRELLIS self-host (free, image route)" },
             { "value": "trellis2", "label": "TRELLIS.2 (free, image route)" },
-            { "value": "meshy", "label": "Meshy 6 (your key)" },
+            { "value": "meshy", "label": "Meshy (your key)" },
             { "value": "tripo", "label": "Tripo v3.1 (your key)" },
             { "value": "rodin", "label": "Rodin Hyper3D (your key)" }
           ]

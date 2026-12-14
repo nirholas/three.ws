@@ -146,7 +146,7 @@ describe('mountSeedField', () => {
 	it('disables itself with the reason on an engine that takes no seed, and keeps the typed value for the next engine', () => {
 		const { input, msg, field } = mount();
 		type(input, '77');
-		field.setDisabled('Meshy 6 takes no seed, so a seed would not repeat the model.');
+		field.setDisabled('Meshy takes no seed, so a seed would not repeat the model.');
 		expect(input.disabled).toBe(true);
 		expect(msg.dataset.state).toBe('off');
 		expect(msg.textContent).toMatch(/takes no seed/);

@@ -21,6 +21,7 @@ import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { bodyRefusesContent, classifyFailureText, contentRefusedError } from '../_lib/forge-byok-guard.js';
 
 const MESHY_BASE = 'https://api.meshy.ai';
+const MESHY_MODEL = 'latest';
 
 // Meshy accepts 100–300,000 for target_polycount. Clamp the tier budget into
 // that window so a high-tier request never 422s on an out-of-range count.
@@ -61,6 +62,7 @@ export function createMeshyProvider(apiKey) {
 	const headers = {
 		authorization: `Bearer ${apiKey}`,
 		'content-type': 'application/json',
+		'user-agent': 'three.ws',
 	};
 
 	async function postTask(path, body) {
@@ -126,7 +128,7 @@ export function createMeshyProvider(apiKey) {
 			const taskId = await postTask(ENDPOINT['text-to-3d'], {
 				mode: 'preview',
 				prompt: String(prompt).slice(0, 600),
-				ai_model: 'meshy-6',
+				ai_model: MESHY_MODEL,
 				topology: 'triangle',
 				target_polycount: clampPoly(targetPolycount ?? tier.polycount),
 				should_remesh: true,
@@ -140,7 +142,7 @@ export function createMeshyProvider(apiKey) {
 		async imageTo3d({ imageUrl, prompt, tier, targetPolycount }) {
 			const body = {
 				image_url: imageUrl,
-				ai_model: 'meshy-6',
+				ai_model: MESHY_MODEL,
 				topology: 'triangle',
 				target_polycount: clampPoly(targetPolycount ?? tier.polycount),
 				should_remesh: true,
