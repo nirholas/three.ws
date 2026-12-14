@@ -1355,7 +1355,7 @@ const DISPATCH = {
 };
 
 export function dispatch(action, req, res) {
-	const fn = DISPATCH[action];
+	const fn = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!fn) return error(res, 404, 'not_found', `unknown avatar action: ${action}`);
 	return fn(req, res);
 }

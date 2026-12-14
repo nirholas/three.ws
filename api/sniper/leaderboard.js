@@ -55,7 +55,7 @@ function shortWallet(addr) {
 // its honest "be the first" empty state. mainnet-only — kolscan has no devnet.
 async function liveTraders({ network, window, solUsd, limit }) {
 	if (network !== 'mainnet') return [];
-	const win = KOL_WINDOW[window] || '7d';
+	const win = Object.hasOwn(KOL_WINDOW, window) ? KOL_WINDOW[window] : '7d';
 	let items;
 	try {
 		const { getLeaderboard: getKolLeaderboard } = await import('../../src/kol/leaderboard.js');
@@ -234,7 +234,7 @@ export default wrap(async (req, res) => {
 		leaderboard,
 		real_stats,
 		live_traders: live,
-		live_window: source === 'live' ? (KOL_WINDOW[window] || '7d') : null,
+		live_window: source === 'live' ? (Object.hasOwn(KOL_WINDOW, window) ? KOL_WINDOW[window] : '7d') : null,
 		trades,
 		positions,
 		t: Date.now(),

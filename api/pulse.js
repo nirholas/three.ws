@@ -150,7 +150,7 @@ function shapeEvent(r) {
 
 // ── feed view ───────────────────────────────────────────────────────────────
 async function handleFeed(req, res, { network, type, agentId, mint, cursor, since }) {
-	const kinds = TYPE_KINDS[type] || TYPE_KINDS.all;
+	const kinds = Object.hasOwn(TYPE_KINDS, type) ? TYPE_KINDS[type] : TYPE_KINDS.all;
 	const limit = Math.min(MAX_LIMIT, Math.max(1, Number(new URL(req.url, 'http://x').searchParams.get('limit')) || 30));
 
 	// Privacy gate. A private agent never appears — in the global feed OR scoped to

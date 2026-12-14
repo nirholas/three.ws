@@ -194,7 +194,7 @@ const HANDLERS = {
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: true })) return;
 	const action = req.query?.action ?? new URL(req.url, 'http://x').pathname.split('/').filter(Boolean).pop();
-	const handler = HANDLERS[action];
+	const handler = Object.hasOwn(HANDLERS, action) ? HANDLERS[action] : null;
 	if (!handler) return error(res, 404, 'not_found', `unknown two-step action: ${action}`);
 	return handler(req, res);
 });

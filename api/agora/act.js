@@ -618,7 +618,7 @@ export default wrap(async (req, res) => {
 
 	const body = (await readJson(req)) || {};
 	const action = String(body.action || '').toLowerCase();
-	const handler = ACTIONS[action];
+	const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
 	if (!handler) return error(res, 400, 'validation_error', `unknown action "${action}"`);
 
 	const user = await loadUser(userId);

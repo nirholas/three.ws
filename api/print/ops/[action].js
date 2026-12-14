@@ -331,7 +331,7 @@ const DISPATCH = {
 
 export default wrap(async (req, res) => {
 	const action = req.query?.action ?? new URL(req.url, 'http://x').pathname.split('/').pop();
-	const route = DISPATCH[action];
+	const route = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!route) return error(res, 404, 'not_found', `unknown fulfillment action: ${action}`);
 	if (!method(req, res, route.methods)) return;
 

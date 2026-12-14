@@ -98,7 +98,7 @@ export default wrap(async (req, res) => {
 	<text x="44" y="52" font-family="Inter,system-ui,sans-serif" font-size="13" font-weight="700"
 		letter-spacing=".16em" fill="#f472b6">THREE.WS · TRADER WRAPPED</text>
 	<text x="1156" y="52" font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="600"
-		letter-spacing=".14em" fill="#5b5b66" text-anchor="end">${x(WINDOW_LABEL[window] || window)}</text>
+		letter-spacing=".14em" fill="#5b5b66" text-anchor="end">${x(Object.hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : window)}</text>
 	<line x1="44" y1="70" x2="1156" y2="70" stroke="#232329" stroke-width="1"/>
 
 	${avatarData
@@ -183,7 +183,7 @@ function thinCard({ name, initial, avatarData, window, closed, min }) {
 	<text x="600" y="352" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="46"
 		font-weight="800" fill="#f6f6f8">${x(name)} has no season yet</text>
 	<text x="600" y="398" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="19" fill="#7a7a86">
-		${closed === 0 ? 'Nothing settled' : `Only ${closed} round-trip${closed === 1 ? '' : 's'} settled`} in ${x((WINDOW_LABEL[window] || window).toLowerCase())}.
+		${closed === 0 ? 'Nothing settled' : `Only ${closed} round-trip${closed === 1 ? '' : 's'} settled`} in ${x((Object.hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : window).toLowerCase())}.
 	</text>
 	<text x="600" y="430" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="19" fill="#7a7a86">
 		A recap needs ${min} before its numbers would mean anything.

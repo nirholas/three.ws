@@ -248,7 +248,7 @@ const TRANSITIONS = {
  * @returns {{ ok: true, status: string } | { ok: false, code: string, message: string }}
  */
 export function planStatusChange(action, currentStatus) {
-	const rule = TRANSITIONS[action];
+	const rule = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null;
 	if (!rule) {
 		return { ok: false, code: 'validation_error', message: `unknown action '${action}'` };
 	}

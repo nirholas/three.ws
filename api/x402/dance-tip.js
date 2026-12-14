@@ -160,7 +160,7 @@ const BAZAAR = {
  */
 export function pickStyle(name) {
 	const key = String(name || '').trim().toLowerCase();
-	const style = STYLES[key];
+	const style = Object.hasOwn(STYLES, key) ? STYLES[key] : null;
 	if (!style) {
 		const err = new Error(
 			`unknown dance "${name}". Pick one of: ${Object.keys(STYLES).join(', ')}.`,

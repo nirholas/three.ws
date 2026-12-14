@@ -80,7 +80,7 @@ export default wrap(async (req, res) => {
 
 	const body = await readJson(req, 8_000).catch(() => null);
 	const action = body?.action;
-	if (!WORKER_TIMEOUT_MS[action]) {
+	if (typeof action !== 'string' || !Object.hasOwn(WORKER_TIMEOUT_MS, action)) {
 		return json(res, 400, { error: 'invalid_action', message: 'action must be upload-session, ingest or extract.' });
 	}
 

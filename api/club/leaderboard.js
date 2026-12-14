@@ -90,7 +90,7 @@ export default wrap(async (req, res) => {
 	if (!method(req, res, ['GET'])) return;
 
 	const window = (req.query?.window || 'all').toString();
-	const run = QUERIES[window];
+	const run = Object.hasOwn(QUERIES, window) ? QUERIES[window] : null;
 	if (!run) {
 		return error(res, 400, 'bad_window', 'window must be hour|day|week|all');
 	}

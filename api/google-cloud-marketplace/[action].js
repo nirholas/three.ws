@@ -186,7 +186,7 @@ const ACTIONS = {
 
 export default wrap(async (req, res) => {
 	const action = new URL(req.url, 'http://x').searchParams.get('action');
-	const handler = ACTIONS[action];
+	const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
 	if (!handler) return error(res, 404, 'not_found', 'unknown Google Cloud Marketplace action');
 	try {
 		return await handler(req, res);

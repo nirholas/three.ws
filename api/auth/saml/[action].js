@@ -267,7 +267,7 @@ const DISPATCH = {
 export default wrap(async (req, res) => {
 	const action =
 		req.query?.action ?? new URL(req.url, env.APP_ORIGIN).pathname.split('/').filter(Boolean).pop();
-	const fn = DISPATCH[action];
+	const fn = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!fn) return error(res, 404, 'not_found', `unknown saml action: ${action}`);
 	return fn(req, res);
 });

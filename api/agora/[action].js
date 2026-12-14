@@ -744,7 +744,7 @@ const HANDLERS = {
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,OPTIONS', credentials: false })) return;
 	const action = String(req.query?.action || '').toLowerCase();
-	const route = HANDLERS[action];
+	const route = Object.hasOwn(HANDLERS, action) ? HANDLERS[action] : null;
 	if (!route) return error(res, 404, 'not_found', `unknown action "${action}"`);
 	if (!method(req, res, route.methods)) return;
 

@@ -312,7 +312,7 @@ const DISPATCH = {
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: true })) return;
 	const action = req.query?.action ?? new URL(req.url, 'http://x').pathname.split('/').pop();
-	const fn = DISPATCH[action];
+	const fn = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!fn) return error(res, 404, 'not_found', `unknown cli action: ${action}`);
 	if (action === 'link' && !method(req, res, ['GET', 'POST'])) return;
 	return fn(req, res);

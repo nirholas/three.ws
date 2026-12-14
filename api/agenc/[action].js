@@ -734,7 +734,7 @@ export default wrap(async (req, res) => {
 	// dapp on any other site could not read the bridge it was told to use.
 	if (cors(req, res, { origins: '*', methods: 'GET,POST,OPTIONS', credentials: false })) return;
 	const action = String(req.query?.action || '').toLowerCase();
-	const route = HANDLERS[action];
+	const route = Object.hasOwn(HANDLERS, action) ? HANDLERS[action] : null;
 	if (!route) return error(res, 404, 'not_found', `unknown action "${action}"`);
 	if (!method(req, res, route.methods)) return;
 

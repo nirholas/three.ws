@@ -34,7 +34,7 @@ export default wrap(async (req, res) => {
 
 	const q = new URL(req.url, 'http://x').searchParams;
 	const name = q.get('view') || 'markets';
-	const view = VIEWS[name];
+	const view = Object.hasOwn(VIEWS, name) ? VIEWS[name] : null;
 	if (!view) return error(res, 400, 'invalid_view', `view must be one of: ${Object.keys(VIEWS).join(', ')}.`);
 
 	try {

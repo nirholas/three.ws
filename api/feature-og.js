@@ -87,7 +87,7 @@ export default wrap(async (req, res) => {
 
   const url = new URL(req.url, 'http://x');
   const slug = (url.searchParams.get('feature') || '').toLowerCase().replace(/[^a-z-]/g, '');
-  const meta = FEATURE_META[slug] || {
+  const meta = (Object.hasOwn(FEATURE_META, slug) ? FEATURE_META[slug] : null) || {
     label: 'Features',
     route: '/features',
     accent: '#ffffff',

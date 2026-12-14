@@ -82,7 +82,7 @@ const DISPATCH = { credentials: handleCredentials, 'issue-credential': handleIss
 
 export default wrap(async (req, res) => {
 	const action = req.query?.action ?? new URL(req.url, 'http://x').pathname.split('/').pop();
-	const fn = DISPATCH[action];
+	const fn = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!fn) return error(res, 404, 'not_found', `unknown sas action: ${action}`);
 	return fn(req, res);
 });

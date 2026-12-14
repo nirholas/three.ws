@@ -43,7 +43,7 @@ const manifestCache = new Map();
 function loadManifest(action) {
 	const cached = manifestCache.get(action);
 	if (cached) return cached;
-	const file = MANIFEST_FILES[action];
+	const file = Object.hasOwn(MANIFEST_FILES, action) ? MANIFEST_FILES[action] : null;
 	let parsed;
 	try {
 		parsed = JSON.parse(readFileSync(join(REPO_ROOT, file), 'utf8'));

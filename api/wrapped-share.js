@@ -47,7 +47,7 @@ export default wrap(async (req, res) => {
 	if (!deck) return redirect(res, `${origin}/wrapped`);
 
 	const name = deck.agent.name || 'Trader';
-	const windowLabel = WINDOW_LABEL[window] || window;
+	const windowLabel = Object.hasOwn(WINDOW_LABEL, window) ? WINDOW_LABEL[window] : window;
 
 	const title = deck.enough_history
 		? `${name} wrapped: ${windowLabel} on pump.fun · three.ws`

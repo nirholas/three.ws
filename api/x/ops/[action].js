@@ -182,7 +182,7 @@ export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS', credentials: true })) return;
 
 	const action = req.query?.action ?? new URL(req.url, 'http://x').pathname.split('/').pop();
-	const route = DISPATCH[action];
+	const route = Object.hasOwn(DISPATCH, action) ? DISPATCH[action] : null;
 	if (!route) return error(res, 404, 'not_found', `unknown x ops action: ${action}`);
 	if (!method(req, res, route.methods)) return;
 

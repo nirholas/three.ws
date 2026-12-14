@@ -106,7 +106,7 @@ export default wrap(async (req, res) => {
 		return json(res, 400, { error: 'invalid_body', message: 'Send a JSON body.' });
 	}
 
-	const route = POST_ACTIONS[body.action];
+	const route = Object.hasOwn(POST_ACTIONS, body.action) ? POST_ACTIONS[body.action] : null;
 	if (!route) {
 		return json(res, 400, {
 			error: 'unknown_action',

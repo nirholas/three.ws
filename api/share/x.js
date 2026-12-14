@@ -68,7 +68,7 @@ export default wrap(async (req, res) => {
 	}
 
 	const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
-	const spec = ALLOWED[contentType];
+	const spec = Object.hasOwn(ALLOWED, contentType) ? ALLOWED[contentType] : null;
 	if (!spec) {
 		return error(res, 415, 'unsupported_media_type', 'body must be image/png, image/jpeg, image/gif or video/mp4');
 	}

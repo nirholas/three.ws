@@ -399,6 +399,15 @@ export async function readForm(req, limit = 1_000_000) {
 }
 
 export function readBody(req, limit) {
+	// The byte cap is the whole point of this helper. Every comparison below is
+	// `> limit`, which is never true for undefined or NaN, so a caller that passed
+	// a missing limit (api/share/x.js looked it up from a table keyed by the
+	// request's Content-Type, and an inherited key such as "constructor" yielded
+	// no `max`) silently read an unbounded body into memory. Refuse instead: it
+	// is a programming error, so it surfaces as a 500 with a ref, never a read.
+	if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0) {
+		return Promise.reject(Object.assign(new Error(`readBody needs a finite byte limit, got ${String(limit)}`), { status: 500 }));
+	}
 	// A wrapper that already tried to read this request (forge-idempotency.js)
 	// and failed leaves the failure here, so the handler gets the same 413 or
 	// stream error instead of waiting on a stream that was already consumed.

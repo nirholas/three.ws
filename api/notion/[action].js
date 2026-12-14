@@ -234,7 +234,7 @@ export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,PATCH,OPTIONS', credentials: true })) return;
 	const q = new URL(req.url, 'http://x').searchParams;
 	const action = String(req.query?.action || q.get('action') || '');
-	const route = ROUTES[action];
+	const route = Object.hasOwn(ROUTES, action) ? ROUTES[action] : null;
 	if (!route) return error(res, 404, 'not_found', 'unknown Notion action');
 	if (!method(req, res, [route[0]])) return;
 	return route[1](req, res, q);

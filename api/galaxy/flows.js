@@ -95,7 +95,7 @@ function emptyFeed(network, type, headCursor = null) {
 // see, but that gating happens client-side against the loaded snapshot — here we
 // return the full public window so the scrubber has real history to replay.
 async function handleFeed({ network, type, limit, cursor, since }) {
-	const kinds = TYPE_KINDS[type] || TYPE_KINDS.all;
+	const kinds = Object.hasOwn(TYPE_KINDS, type) ? TYPE_KINDS[type] : TYPE_KINDS.all;
 
 	// Public-map privacy gate — a private or pulse-opted-out agent never appears,
 	// as the actor OR as a resolved counterparty. Written out per-alias (not

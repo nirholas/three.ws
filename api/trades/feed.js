@@ -81,7 +81,7 @@ export default wrap(async (req, res) => {
 	}
 	const mintFilter = mintRaw || null;
 
-	const interval = WINDOW_INTERVAL[window] || null;
+	const interval = Object.hasOwn(WINDOW_INTERVAL, window) ? WINDOW_INTERVAL[window] : null;
 
 	// When filtering by mint, ignore the time window (show all trades on that coin)
 	const windowCond = interval && !mintFilter

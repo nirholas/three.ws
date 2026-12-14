@@ -592,7 +592,7 @@ const ROUTES = {
 
 export default wrap(async function handleCrawl(req, res) {
 	const action = new URL(req.url, 'http://x').searchParams.get('action') || '';
-	const route = ROUTES[action];
+	const route = Object.hasOwn(ROUTES, action) ? ROUTES[action] : null;
 	if (cors(req, res, { methods: `${route ? route.methods.join(',') : 'GET'},OPTIONS` })) return;
 	if (!route) return error(res, 404, 'not_found', 'unknown crawl action');
 	if (!method(req, res, route.methods)) return;
