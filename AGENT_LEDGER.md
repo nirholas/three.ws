@@ -31,6 +31,7 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 - Run B, 1ffecb69 docs(bodycam): `docs/bodycam.md` registered in `data/pages.json`; dead sandbox link in `docs/scene-forge.md` fixed; `build:pages` outputs regenerated.
 - Run B, 69434e31 then 08c9789f: removed the root `MonidHQ_*.mp4` and `result.json` as sweep debris, then restored both (and the old ignore rules) after finding the owner-requested commits 62d7b0cf0 and a1ac75e4a. Net change: none. A shallow clone hides provenance; check file history with the GitHub API before removing anything.
 - Run B, 125d2dac fix(auth): `safeHandoffPath` and the MCP OAuth callback return path re-serialized through `new URL()`, where `/.//evil.com` becomes protocol-relative `//evil.com`, and `safeReturnTo` let tab and newline through. Not reachable from today's callers (APP_ORIGIN prefix, pathname-only callback), now closed in the guards themselves. New `tests/redirect-sanitizers.test.js` checks every same-origin guard against ten off-site payloads. Run B found the `/login/verify` open redirect at the same time as run C; run C's fix (97b57c5d) landed first and is the one on main.
+- Run B, fix(viewer): `src/shared/safe-model-url.js` treated any string starting with one `/` as same-origin, so `?model=/%5Cevil.com/a.glb` (backslash) or `/%09/evil.com/a.glb` (tab) loaded a GLB from any host past the trusted-host allowlist on the viewer, embeds, pose studio, accessories and the digital-human page. Same-origin is now decided by `new URL()`, as fetch() resolves it. Cases added to `tests/safe-model-url.test.js`.
 
 ## Verified
 
@@ -105,7 +106,6 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 5. (Medium impact, medium effort) A demo-clip pipeline (image, then GLB, then turntable MP4) for social posts. It needs a host with working WebGL.
 6. (Run B, medium impact, low effort) A server-level guard in `server/index.mjs` dispatchApi that ends any API response still open N seconds after the handler resolved without writing headers, with an allowlist for SSE routes. The hasOwn fix closes the known way in; this would close the class.
 7. (Run B, medium) Same prototype-key review for `api/_lib` helpers reached with request strings (267 keyed lookups exist; the handler-level ones are done).
-8. (Run B, low effort) `src/voice/digital-human-page.js:931`: `?avatar=/%09/evil.com` passes the same-origin shortcut and skips `isSafeQueryModelUrl`, so a GLB from any host loads on a three.ws page. Use `safeNext(want, '')` from src/safe-next.js for the same-origin test; needs a DOM test harness for the page module first.
 
 ## Ideas for other repos
 
