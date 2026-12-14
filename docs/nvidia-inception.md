@@ -38,7 +38,10 @@ product logo and brand color.
 Toolkit, cuDNN, cuBLAS, CUDA Python, Kaolin, Riva, Audio2Face) listed separately from what is
 only under evaluation (TensorRT, Triton Inference Server, Omniverse Kit). On 2026-11-02 we
 followed up with the Inception team to confirm the record is complete and to ask when the
-next review runs. NVIDIA curates the catalog, so three.ws is not listed yet. The listing
+next review runs. NVIDIA's App Publishing team then asked us to confirm the listing request
+and the product name; we answered on 2026-11-27, checked in on 2026-12-09, and restated both
+answers on 2026-12-14 ([record](./nvidia-apps-catalog-request.md#answers-restated-sent-2026-12-14)).
+NVIDIA curates the catalog, so three.ws is not listed yet. The listing
 will be announced in the [changelog](https://three.ws/changelog) when it goes live.
 
 The GTC Startup Pavilion is separate and invite-only. NVIDIA identifies potential

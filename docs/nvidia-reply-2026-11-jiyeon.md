@@ -13,7 +13,9 @@ checklist and a shorter variant. **The reply was sent on 2026-11-27** (see
 [Sent reply, 2026-11-27](#sent-reply-2026-11-27)); the long and short drafts below are kept
 as the record of what was considered. **The portal record was renamed the same day**, after
 the reply went out: the portal confirmed `Forge: AI 3D Model Generator saved.` Both steps
-on our side are complete, and the listing now waits on NVIDIA.
+on our side are complete, and the listing now waits on NVIDIA. Later in the thread: a
+check-in on 2026-12-09 and the two answers restated on 2026-12-14, recorded in
+[nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#answers-restated-sent-2026-12-14).
 
 Measured on production between 2026-11-26 23:40 UTC and 2026-11-27 00:05 UTC. Production ran
 commit `f0eed584f` (built 2026-11-26 06:57 UTC).

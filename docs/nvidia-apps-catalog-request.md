@@ -41,6 +41,14 @@ The Inception portal has no "publish to the catalog" control. A product record m
 - **Portal record renamed:** 2026-11-27, after the reply went out. The portal confirmed
   `Forge: AI 3D Model Generator saved.` Both of our steps are complete; the listing itself
   is NVIDIA's decision and three.ws is not in the public catalog yet.
+- **Check-in sent:** 2026-12-09, 8:34 AM, from support@three.ws. As sent, it replied to
+  Jiyeon's 2026-11-25 message (not to our 2026-11-27 reply) and opened "Hi there", so the
+  quoted thread under it did not show our answers. See
+  [Check-in to Jiyeon, sent 2026-12-09](#check-in-to-jiyeon-sent-2026-12-09).
+- **Answers restated:** 2026-12-14, reply to Jiyeon's 2026-11-25 message, addressed to her
+  by name, with both answers in the body. Text in
+  [Answers restated, sent 2026-12-14](#answers-restated-sent-2026-12-14). This is the last
+  catalog email until NVIDIA answers.
 
 ## What the reply changed
 
@@ -574,6 +582,13 @@ nich@three.ws
 three.ws
 ```
 
+**As actually sent (from the owner's PDF export of the Sent message, 2026-12-13):** the
+body matches the text above except the greeting, which reads "Hi there," instead of "Hi
+Jiyeon,". It went To `inceptionprogram@nvidia.com`, Cc `inceptionprogram@nvidia.com` and
+`AppPublishingRequests@exchange.nvidia.com`, as a reply to Jiyeon's 2026-11-25 message
+rather than to our 2026-11-27 reply, so the quoted text below it ends at her two questions
+and does not show our answers. The 2026-12-14 email below fixes that.
+
 The send date is recorded above and in the status block of
 [nvidia-apps-catalog-listing.md](./nvidia-apps-catalog-listing.md). If this goes unanswered
 too, do not send a third catalog email: keep the monthly catalog pull and route any later
@@ -583,6 +598,57 @@ The same day, every public page that still promised generation "with no account"
 press kit, OpenAI page, Workbench, AR Forge, watch page, privacy policy section 10a, the
 NVIDIA tutorial description) was corrected to match what the reply told NVIDIA. The test
 `tests/public-copy-account-truth.test.js` keeps them honest.
+
+### Answers restated, sent 2026-12-14
+
+Five days after the check-in, still no answer and still not in the public catalog (the
+[Apps From Startups](https://www.nvidia.com/en-gb/accelerated-applications/inception/) page
+does not list three.ws or Forge, checked 2026-12-14). Because the 2026-12-09 check-in quoted
+Jiyeon's questions without our answers, the owner sent the two answers again, in the body,
+addressed to her by name. It adds nothing else: no test-login offer, no timing question, no
+Showcase or event asks.
+
+Sent from support@three.ws as a reply to Jiyeon's 2026-11-25 message (To
+`inceptionprogram@nvidia.com`, AppPublishingRequests on cc, same subject):
+
+```text
+Hi Jiyeon,
+
+Thank you for checking. To answer your two questions:
+
+1. Yes. We are asking you to list three.ws in the NVIDIA Accelerated Apps Catalog.
+2. The product name is "Forge: AI 3D Model Generator". It is used on this page:
+   https://three.ws/forge. I have updated the portal record to use the same name.
+
+Best regards,
+Nicholas Resendez
+nich@three.ws
+```
+
+Checked 2026-12-14 before recording: `https://three.ws/forge` serves `og:title`
+`Forge: AI 3D Model Generator`, and `/api/forge?catalog` lists the NVIDIA NIM TRELLIS
+backend (`nvidia`) as the default image-to-3D backend for every tier.
+
+**What happens next.** Nothing more is owed from our side. Do not send another catalog email
+before NVIDIA answers; if there is still no answer and no listing, one check-in no earlier
+than 2026-01-12 (after NVIDIA's end-of-year shutdown) is the limit. Keep the monthly
+`node scripts/nvidia-apps-catalog-pull.mjs --inception --find three.ws`.
+
+**Open risks before a reviewer looks:**
+
+- **The self-hosted GPU fleet is gone.** GCP billing closed on 2026-12-10, which took down
+  the Cloud Run GPU services (11 on L4, 1 on RTX PRO 6000) and the `trellis_selfhost`
+  backend that served the 2026-12-02 and 2026-12-09 reviewer test runs. The portal record's
+  Technical Details still describe that fleet, and its "currently used" list (CUDA Toolkit,
+  cuDNN, cuBLAS, CUDA Python, Kaolin) rests on it. What still runs on NVIDIA at runtime is the
+  hosted layer: TRELLIS on NIM/NVCF, Nemotron, Riva, Audio2Face-3D. Before a reviewer tests
+  the product, edit the portal record so it claims only what serves today, or bring a GPU
+  lane back.
+- **The reviewer test login's copy of record was in GCP Secret Manager** (project
+  `aerial-vehicle-466722-p5`), which is no longer reachable. If NVIDIA asks for the login and
+  no other copy exists, reset the `nvidia-catalog-review` password again (same method as
+  2026-12-09), store it where the current production env lives, and make one model with it
+  on `/forge` before sending.
 
 ## After you send
 

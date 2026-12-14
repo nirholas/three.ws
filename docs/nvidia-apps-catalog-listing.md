@@ -6,14 +6,22 @@ Related docs: [nvidia-inception.md](./nvidia-inception.md) (membership overview)
 
 ---
 
-## Status: check-in sent (2026-12-09), awaiting NVIDIA's listing decision
+## Status: answers restated (2026-12-14), awaiting NVIDIA's listing decision
 
-On 2026-12-09 the owner sent a short check-in to Jiyeon in the same thread, offering the
-reviewer test login and asking whether anything else is needed and when the next review
-round runs. Text in
-[nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-sent-2026-12-09).
+On 2026-12-14 the owner re-sent the two answers to Jiyeon by name: yes to the listing, and
+the product name "Forge: AI 3D Model Generator" at `https://three.ws/forge`. The 2026-12-09
+check-in had gone out as a reply to her 2026-11-25 message with a "Hi there" greeting, so it
+quoted her questions without our 2026-11-27 answers. Text and send details in
+[nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#answers-restated-sent-2026-12-14).
 Nothing is owed from our side until NVIDIA answers. If NVIDIA asks for the login, send it the
-same day. Do not send another catalog email if this one goes unanswered.
+same day. No further catalog email before 2026-01-12, and only one then.
+
+**Before a reviewer tests the product:** the self-hosted Cloud Run GPU fleet the record
+describes went down with GCP billing on 2026-12-10, and the test login's copy of record was
+in GCP Secret Manager. The runtime NVIDIA layer that still serves is the hosted one (TRELLIS
+on NIM, Nemotron, Riva, Audio2Face-3D). Bring the portal record's technology lists and
+Technical Details in line with that, and re-prove the test login, before sending it. See
+"Open risks" in the request doc.
 
 Both things NVIDIA App Publishing needed from us are done as of 2026-11-27: the owner sent the
 final reply (yes to the listing, product name "Forge: AI 3D Model Generator"), and the same
@@ -90,6 +98,9 @@ month with `node scripts/nvidia-apps-catalog-pull.mjs --inception --find three.w
   [nvidia-apps-catalog-request.md](./nvidia-apps-catalog-request.md#check-in-to-jiyeon-sent-2026-12-09).
 - 2026-12-09: the catalog pull still returns 0 matches for `three.ws` and `forge`. The owner
   sent the check-in from support@three.ws the same day.
+- 2026-12-14: NVIDIA's [Apps From Startups](https://www.nvidia.com/en-gb/accelerated-applications/inception/)
+  page does not list three.ws or Forge. The owner restated both answers to Jiyeon the same
+  day.
 
 ### State before the 2026-10-25 save (2026-10-17 snapshot)
 
