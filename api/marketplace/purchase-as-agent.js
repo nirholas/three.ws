@@ -36,6 +36,7 @@ import { clientIp, limits } from '../_lib/rate-limit.js';
 import { recoverSolanaAgentKeypair } from '../_lib/agent-wallet.js';
 import { confirmSkillPurchase, resolvePayoutAddress, logEvent } from '../_lib/purchase-confirm.js';
 import { sumDailyPurchaseAtomics, readPurchaseCap, capExceededMessage } from '../_lib/agent-purchase.js';
+import { guardAutonomousPurchase } from '../_lib/autonomous-purchase-guard.js';
 import { z } from 'zod';
 
 const SOLANA_RPC = process.env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com';
@@ -128,7 +129,7 @@ export default wrap(async (req, res) => {
 
 	// Fetch active skill price
 	const [price] = await sql`
-		SELECT amount, currency_mint, chain,
+		SELECT amount, currency_mint, chain, updated_at,
 		       COALESCE(mint_decimals, ${USDC_DECIMALS}) AS mint_decimals
 		FROM agent_skill_prices
 		WHERE agent_id = ${seller_agent_id} AND skill = ${skill} AND is_active = true
@@ -137,6 +138,26 @@ export default wrap(async (req, res) => {
 	if (!price) return error(res, 404, 'not_found', 'skill is not for sale');
 	if (price.chain !== 'solana') {
 		return error(res, 400, 'unsupported_chain', `only solana auto-purchase supported, got '${price.chain}'`);
+	}
+
+	// A settled price, valued in USD, within the per-purchase ceiling and the
+	// buyer agent's own spend policy, checked before any row is written or any
+	// key is decrypted (api/_lib/autonomous-purchase-guard.js).
+	try {
+		await guardAutonomousPurchase({
+			agentId: buyer_agent_id,
+			userId: auth.userId,
+			meta: buyer.meta,
+			mint: price.currency_mint,
+			amountAtomics: price.amount,
+			decimals: price.mint_decimals,
+			priceUpdatedAt: price.updated_at,
+			destination: await resolvePayoutAddress(seller_agent_id, price.chain).catch(() => null),
+		});
+	} catch (e) {
+		if (!e?.status || !e?.code) throw e;
+		log('purchase_as_agent.guard_refused', { buyer_agent_id, seller_agent_id, skill, code: e.code });
+		return error(res, e.status, e.code, e.message);
 	}
 
 	// Daily spending cap — fast pre-check. This is a cheap early rejection; the

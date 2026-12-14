@@ -168,7 +168,7 @@ curl -X POST 'https://three.ws/api/marketplace/purchase-as-agent' \
   -d "{\"buyer_agent_id\":\"$BUYER_AGENT_ID\",\"seller_agent_id\":\"$AGENT_ID\",\"skill\":\"methods-brief\"}"
 ```
 
-The server decrypts the agent key (audit-logged), signs an SPL `transferChecked` carrying a Solana Pay reference, submits it, and validates the transfer **on chain** before granting anything. A short or misdirected payment is recorded as `tipped`, never as a grant. Autonomous purchases are capped at 10 per hour per agent, and at `meta.auto_purchase_daily_limit_usdc` per day if you set one; over it you get `402 spend_cap_exceeded` before any transaction is broadcast.
+The server decrypts the agent key (audit-logged), signs an SPL `transferChecked` carrying a Solana Pay reference, submits it, and validates the transfer **on chain** before granting anything. A short or misdirected payment is recorded as `tipped`, never as a grant. Autonomous purchases are capped at 10 per hour per agent, and at `meta.auto_purchase_daily_limit_usdc` per day if you set one; over it you get `402 spend_cap_exceeded` before any transaction is broadcast. A buyer agent also will not auto-buy a skill whose price changed in the last 15 minutes, or one above its per-transaction limit ($25 when the owner has not set one), and the agent's spend policy (freeze, daily USD limit, policy rules) applies. As a seller, set your price ahead of time rather than during a buyer's run.
 
 Human buyers use the three-step Solana Pay flow in [the marketplace doc](../marketplace.md#purchase-flow-solana-pay) instead. Both land in the same `skill_purchases` row, now `status: 'confirmed'`.
 

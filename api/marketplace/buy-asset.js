@@ -48,6 +48,7 @@ import {
 	readPurchaseCap,
 	capExceededMessage,
 } from '../_lib/agent-purchase.js';
+import { guardAutonomousPurchase } from '../_lib/autonomous-purchase-guard.js';
 
 const REFERENCE_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const ITEM_TYPES = ['avatar', 'agent', 'plugin'];
@@ -189,7 +190,7 @@ async function handleCreate(req, res) {
 	}
 
 	const [price] = await sql`
-		SELECT amount, currency_mint, chain, mint_decimals, owner_user_id
+		SELECT amount, currency_mint, chain, mint_decimals, owner_user_id, updated_at
 		FROM asset_prices
 		WHERE item_type = ${itemType} AND item_id = ${itemId} AND is_active = true
 	`;
@@ -212,6 +213,27 @@ async function handleCreate(req, res) {
 	if (agentId && price.chain !== 'solana') {
 		return error(res, 400, 'unsupported_chain',
 			`agent wallets pay on solana; this asset is priced on '${price.chain}'`);
+	}
+
+	// Autonomous purchase: a settled price, valued in USD, within the
+	// per-purchase ceiling and the buyer agent's own spend policy
+	// (api/_lib/autonomous-purchase-guard.js), before any row or signature.
+	if (agentId) {
+		try {
+			await guardAutonomousPurchase({
+				agentId,
+				userId: auth.userId,
+				meta: buyerAgent.meta,
+				mint: price.currency_mint,
+				amountAtomics: price.amount,
+				decimals: price.mint_decimals ?? 6,
+				priceUpdatedAt: price.updated_at,
+				destination: payoutAddress,
+			});
+		} catch (e) {
+			if (!e?.status || !e?.code) throw e;
+			return error(res, e.status, e.code, e.message);
+		}
 	}
 
 	// Daily autonomous-purchase cap — cheap pre-check. Shared with skill

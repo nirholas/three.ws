@@ -48,6 +48,16 @@ makes it race-safe against concurrent purchases (the persisted row is counted by
 the same SUM). Exceeding it returns `402 spend_cap_exceeded` before any
 transaction is broadcast.
 
+**Every autonomous purchase also passes the agent's spend policy.** Before any
+row is written or key decrypted,
+[`api/_lib/autonomous-purchase-guard.js`](../api/_lib/autonomous-purchase-guard.js)
+refuses a price the seller changed in the last 15 minutes
+(`409 price_recently_changed`), a token it cannot value in USD
+(`409 unpriced_token`), and anything above the owner's per-transaction limit,
+or $25 when none is set (`402 autonomous_purchase_over_limit`). It then runs
+`enforceSpendLimit` as an `x402` payment, so a frozen wallet, the daily USD
+limit, the owner's policy rules and the anomaly guard all apply.
+
 In the UI, the asset purchase modal lists owned agents with live USDC balances
 above the browser-wallet buttons; underfunded agents render disabled. Agent
 purchases are Solana-only: an EVM-priced asset returns `400 unsupported_chain`.
