@@ -928,8 +928,7 @@ function selectAvatarOption(value, label, own = false) {
 function initialAvatar() {
 	const want = params.get('avatar');
 	if (!want) return $('avatar').value;
-	const sameOrigin = want.startsWith('/') && !want.startsWith('//');
-	if (!sameOrigin && !isSafeQueryModelUrl(want)) return $('avatar').value;
+	if (!isSafeQueryModelUrl(want)) return $('avatar').value;
 	selectAvatarOption(want, want.split('/').pop().split('?')[0]);
 	return want;
 }

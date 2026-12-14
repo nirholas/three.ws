@@ -28,6 +28,17 @@ describe('isSafeQueryModelUrl', () => {
 
 	it.each([[null], [undefined], [42], [{}], [''], ['https://']])('rejects %j', (v) => expect(isSafeQueryModelUrl(v)).toBe(false));
 
+	// A single leading "/" is not proof of same origin: the URL parser (and so
+	// fetch() in GLTFLoader) turns a backslash into "/" and drops tab and
+	// newline, so each of these loads from evil.com while looking like a path.
+	it.each(['/\\evil.com/a.glb', '/\t/evil.com/a.glb', '/\n/evil.com/a.glb', '/\r/evil.com/a.glb', '\\\\evil.com/a.glb'])(
+		'rejects path-shaped off-site URL %j',
+		(url) => {
+			expect(new URL(url, 'https://three.ws').host).toBe('evil.com');
+			expect(isSafeQueryModelUrl(url)).toBe(false);
+		},
+	);
+
 	it('does not leave a location stub behind', () => {
 		vi.unstubAllGlobals();
 		expect(typeof globalThis.location === 'undefined' || globalThis.location.origin !== 'https://three.ws').toBe(true);

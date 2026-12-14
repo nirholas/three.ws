@@ -15,9 +15,11 @@ export const TRUSTED_ASSET_HOST_RE = /(^|\.)(three\.ws|r2\.dev|mypinata\.cloud|p
  */
 export function isSafeQueryModelUrl(raw) {
 	if (!raw || typeof raw !== 'string') return false;
-	if (raw.startsWith('/') && !raw.startsWith('//')) return true; // same-origin relative
 	if (isDecentralizedURI(raw)) return true; // ipfs:// / ar://
 	try {
+		// Same-origin relative paths are decided here, by the parser fetch() uses,
+		// never by a string prefix: "/\evil.com" and "/<tab>/evil.com" start with
+		// one slash yet resolve to evil.com.
 		const u = new URL(raw, location.origin);
 		if (u.origin === location.origin) return true;
 		if (u.protocol !== 'https:') return false;
