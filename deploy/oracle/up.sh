@@ -21,6 +21,9 @@
 #   THREE_WS_REPO    git URL (default https://github.com/nirholas/three.ws)
 #   ROOT             install directory (default /opt/three-ws)
 #   SKIP_TUNNEL=1    start the app only, without the tunnel connector
+#   BUILD_ONLY=1     build the release and stop, leaving the live site as it is
+#                    (apply database migrations from the release, then re-run
+#                    without it to switch)
 #   KEEP_RELEASES    built releases kept on disk, current included (default 3)
 #
 # The app and cloudflared containers restart with Docker, so a server reboot
@@ -80,6 +83,11 @@ PY
   log "built ${COMMIT}"
 else
   log "${COMMIT} is already built"
+fi
+
+if [[ "${BUILD_ONLY:-0}" == "1" ]]; then
+  log "BUILD_ONLY=1: ${REL} is ready; the live site is unchanged"
+  exit 0
 fi
 
 # --- switch the app container, with automatic rollback -----------------------

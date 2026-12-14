@@ -39,6 +39,7 @@ The first build takes about 20 minutes on 2 to 4 cores. A release that is alread
 | Tunnel logs | `sudo docker logs --tail 50 cloudflared` |
 | Restart the app | `sudo docker restart app` |
 | Deploy or roll back | `sudo THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh` |
+| Deploy with database migrations | `sudo BUILD_ONLY=1 THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh`, then `npm run db:status` and `db:migrate` from the release folder with the app env, then the deploy command |
 | Disk use | `df -h /` and `sudo du -sh /opt/three-ws/releases/*` |
 
 Both containers use `--restart unless-stopped` and Docker starts on boot, so a reboot needs no action.
