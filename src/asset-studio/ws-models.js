@@ -10,7 +10,7 @@ import { loadModelParts } from './model.js';
 import { newId } from './store.js';
 import { el, fill, rangeRow, selectRow, section, button, toast, progress } from './ui.js';
 import { card, grid, empty, nameField, sectionLabel } from './designer.js';
-import { assetActions, downloadAssetGlb } from './asset-actions.js';
+import { assetActions, exportSection } from './asset-actions.js';
 
 const MAX_BYTES = 64 * 1048576;
 const local = { prompt: '', file: null, busy: null, abort: null, error: null, collider: 'unreal', preview: 'lod0', url: '' };
@@ -155,16 +155,7 @@ function renderTab(tab, host, ctx) {
 	if (!c) return fill(host, empty('No model open', 'Generate a model from words or a photo on the left, or import a GLB.'));
 	const native = c.entry.params.nativeHeight || 1;
 	if (tab === 'export') {
-		return fill(
-			host,
-			section(
-				'This model',
-				el('p', { class: 'fs-note', text: 'GLB with your full mesh as _LOD0, a meshoptimizer-simplified _LOD1, a billboard _LOD2 and an optional convex collider.' }),
-				selectRow({ label: 'Collider', options: COLLIDER_STYLES, value: local.collider, onChange: (v) => (local.collider = v) }),
-				button('Download model GLB', () => downloadAssetGlb(ctx, c.entry, { collider: local.collider }), { variant: 'fs-btn-block' }),
-			),
-			section('Sprites and icons', button('Open in Sprites', () => ctx.open('sprites'), { variant: 'fs-btn-ghost' })),
-		);
+		return fill(host, ...exportSection(ctx, c.entry, { title: 'This model', note: 'GLB with your full mesh as _LOD0, a meshoptimizer-simplified _LOD1, a billboard _LOD2 and an optional convex collider.' }));
 	}
 	fill(
 		host,

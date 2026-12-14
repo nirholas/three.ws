@@ -8,7 +8,7 @@ import { bakeImpostor, impostorMaterial, impostorQuad, renderThumbnail } from '.
 import { generateLeafImage, loadBitmap, makeLeafCard } from './ai.js';
 import { el, fill, rangeRow, selectRow, section, button, toast, progress } from './ui.js';
 import { paramGroups, card, grid, empty, nameField } from './designer.js';
-import { assetActions, downloadAssetGlb } from './asset-actions.js';
+import { assetActions, exportSection } from './asset-actions.js';
 import * as THREE from 'three';
 
 const PLANT_KINDS = ['tree', 'bush', 'palm', 'grass', 'flower', 'fern', 'mushroom', 'cactus', 'succulent', 'rock'];
@@ -396,15 +396,7 @@ export const plants = {
 		if (tab === 'photo') return renderPhoto(host, ctx);
 		if (tab === 'export') {
 			const c = cur(ctx);
-			return fill(
-				host,
-				section(
-					'This plant',
-					el('p', { class: 'fs-note', text: 'A GLB with nodes named _LOD0, _LOD1 and _LOD2. Unity turns them into a LOD Group on import; LOD2 is a crossed billboard any engine can draw.' }),
-					button('Download plant GLB', () => downloadAssetGlb(ctx, c.entry), { variant: 'fs-btn-block', disabled: !c }),
-				),
-				section('Sprites and icons', el('p', { class: 'fs-note', text: 'Render this plant as an icon or a sprite sheet for a 2D game.' }), button('Open in Sprites', () => ctx.open('sprites'), { variant: 'fs-btn-ghost' })),
-			);
+			return fill(host, ...exportSection(ctx, c?.entry, { title: 'This plant', note: 'A GLB with nodes named _LOD0, _LOD1 and _LOD2. Unity turns them into a LOD Group on import; LOD2 is a crossed billboard any engine can draw.', colliders: false }));
 		}
 		return renderPlant(host, ctx);
 	},

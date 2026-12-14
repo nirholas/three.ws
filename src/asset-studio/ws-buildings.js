@@ -5,12 +5,11 @@ import { BUILDING_PRESETS, BUILDING_SCHEMA } from './building.js';
 import { buildParts, buildTransientParts, disposeTransient, measureParts } from './plant.js';
 import { renderThumbnail } from './impostor.js';
 import { setParam, cloneParams } from './species.js';
-import { COLLIDER_STYLES } from './modelops.js';
 import { el, fill, rangeRow, selectRow, section, button, toast } from './ui.js';
 import { paramGroups, card, grid, empty, nameField, sectionLabel } from './designer.js';
-import { assetActions, downloadAssetGlb } from './asset-actions.js';
+import { assetActions, exportSection } from './asset-actions.js';
 
-const local = { timer: 0, collider: 'unreal' };
+const local = { timer: 0 };
 const cur = (ctx) => ctx.state.current.buildings;
 
 function design(preset, ctx) {
@@ -94,16 +93,7 @@ export const buildings = {
 		const c = cur(ctx);
 		if (!c) return fill(host, empty('Pick a building to start', 'Choose a starting point on the left.'));
 		if (tab === 'export') {
-			return fill(
-				host,
-				section(
-					'This building',
-					el('p', { class: 'fs-note', text: 'GLB with _LOD0, _LOD1 and a billboard _LOD2, plus a convex collider named the way your engine picks it up.' }),
-					selectRow({ label: 'Collider', options: COLLIDER_STYLES, value: local.collider, onChange: (v) => (local.collider = v) }),
-					button('Download building GLB', () => downloadAssetGlb(ctx, c.entry, { collider: local.collider }), { variant: 'fs-btn-block' }),
-				),
-				section('Sprites and icons', button('Open in Sprites', () => ctx.open('sprites'), { variant: 'fs-btn-ghost' })),
-			);
+			return fill(host, ...exportSection(ctx, c.entry, { title: 'This building', note: 'GLB with _LOD0, _LOD1 and a billboard _LOD2, plus a convex collider named the way your engine picks it up.' }));
 		}
 		fill(
 			host,
