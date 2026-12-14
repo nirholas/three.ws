@@ -20,6 +20,7 @@ import { evmFallbackProvider } from '../_lib/evm/rpc.js';
 import { sql } from '../_lib/db.js';
 import { runLocked } from '../_lib/locked-sql.js';
 import { getSessionUser, authenticateBearer, extractBearer, hasScope } from '../_lib/auth.js';
+import { isCronAuthorized } from '../_lib/cron-auth.js';
 import { cors, json, method, readJson, wrap, error, rateLimited, reportServerError } from '../_lib/http.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
@@ -692,23 +693,35 @@ async function handleRedeem(req, res) {
 		return error(res, 503, 'feature_disabled', 'relayer not enabled on this deployment');
 	}
 
-	// Rate limit — strict bucket since each request costs gas
-	const ip = clientIp(req);
-	const rl = await limits.strict(ip);
-	if (!rl.success) return rateLimited(res, rl);
+	// The platform's own schedulers (royalty settlement, DCA strategies,
+	// run-subscriptions) call this endpoint with the cron secret. They are a
+	// principal of their own: no user token, no per-IP bucket (one batch makes
+	// many calls from one host), and no per-user ownership check below, since
+	// they act on delegations their owners granted. Every delegation gate
+	// (status, expiry, chain, targets, period cap) still applies.
+	const scheduler = isCronAuthorized(req);
 
-	// Auth — agent bearer only (no user sessions on this machine endpoint)
-	const token = extractBearer(req);
-	const bearer = await authenticateBearer(token);
-	if (!bearer) return error(res, 401, 'unauthorized', 'valid bearer token required');
-	if (!hasScope(bearer.scope, 'permissions:redeem')) {
-		return error(
-			res,
-			403,
-			'insufficient_scope',
-			"token must include 'permissions:redeem' scope",
-		);
+	let bearer = null;
+	if (!scheduler) {
+		// Rate limit: strict bucket, since each request costs gas
+		const ip = clientIp(req);
+		const rl = await limits.strict(ip);
+		if (!rl.success) return rateLimited(res, rl);
+
+		// Auth: agent bearer only (no user sessions on this machine endpoint)
+		const token = extractBearer(req);
+		bearer = await authenticateBearer(token);
+		if (!bearer) return error(res, 401, 'unauthorized', 'valid bearer token required');
+		if (!hasScope(bearer.scope, 'permissions:redeem')) {
+			return error(
+				res,
+				403,
+				'insufficient_scope',
+				"token must include 'permissions:redeem' scope",
+			);
+		}
 	}
+	const callerKey = scheduler ? 'scheduler' : bearer.userId;
 
 	// Idempotency-Key check (before parsing body — key is in header)
 	const idempotencyKey = req.headers['idempotency-key'] || null;
@@ -728,7 +741,7 @@ async function handleRedeem(req, res) {
 	// replay someone else's (id, key) pair and be handed their txHash and
 	// receipt. Scoping to the principal makes a retry idempotent only for the
 	// caller who made the original call.
-	const idempotencyScope = idempotencyKey ? `${bearer.userId}:${id}:${idempotencyKey}` : null;
+	const idempotencyScope = idempotencyKey ? `${callerKey}:${id}:${idempotencyKey}` : null;
 	if (idempotencyScope) {
 		const cached = idempotencyGet(idempotencyScope);
 		if (cached) return json(res, 200, cached);
@@ -754,10 +767,13 @@ async function handleRedeem(req, res) {
 		WHERE id = ${row.agent_id} AND deleted_at IS NULL
 		LIMIT 1
 	`;
-	if (!owner || owner.user_id !== bearer.userId) {
+	if (!owner || (!scheduler && owner.user_id !== bearer.userId)) {
 		// 404 (not 403) so a caller can't probe which delegation ids exist.
 		return error(res, 404, 'delegation_not_found', 'delegation not found');
 	}
+	// The spend is booked to the user who owns the delegation's agent; a
+	// scheduler call carries no API key.
+	const spender = { userId: owner.user_id, apiKeyId: scheduler ? null : (bearer.apiKeyId ?? null) };
 
 	// Check status
 	if (row.status === 'revoked') {
@@ -867,7 +883,7 @@ async function handleRedeem(req, res) {
 			  AND created_at >= ${pStart.toISOString()}
 		)
 		INSERT INTO usage_events (user_id, api_key_id, agent_id, kind, status, meta)
-		SELECT ${bearer.userId}, ${bearer.apiKeyId ?? null}, ${row.agent_id},
+		SELECT ${spender.userId}, ${spender.apiKeyId}, ${row.agent_id},
 		       'permissions.redeem', 'pending', ${reserveMeta}::jsonb
 		FROM spent
 		WHERE spent.s + ${requestAmount.toString()}::numeric <= ${maxAmount.toString()}::numeric

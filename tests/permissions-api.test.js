@@ -14,7 +14,7 @@
 // These tests pin all three, plus the auth gates that keep the relayer from
 // spending gas for a caller who does not own the delegation.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AbiCoder, Interface } from 'ethers';
 
 import { DELEGATION_MANAGER_ABI } from '../src/erc7710/abi.js';
@@ -637,5 +637,95 @@ describe('POST /api/permissions/redeem', () => {
 		expect(retry.statusCode).toBe(200);
 		expect(parse(retry).txHash).toBe('0xfeed');
 		expect(redeemDelegationMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+// The platform's own schedulers redeem delegations through this endpoint: the
+// royalty settler (api/_lib/royalty.js), the DCA strategy cron and the
+// run-subscriptions cron (api/cron/[name].js) all send `Bearer ${CRON_SECRET}`.
+// The handler only accepted user bearer tokens, so every one of those calls
+// came back 401 and no royalty, DCA buy or recurring charge ever settled. The
+// scheduler is now a principal of its own: every delegation gate (status,
+// expiry, chain, targets, period cap) still applies, and the spend is
+// attributed to the delegation owner.
+describe('POST /api/permissions/redeem from the platform scheduler', () => {
+	const CRON = 'cron-secret-for-tests';
+	const body = { id: DELEGATION_ID, calls: [{ to: TARGET, value: '5' }] };
+	const row = (overrides = {}) => ({
+		id: DELEGATION_ID,
+		agent_id: AGENT,
+		chain_id: 84532,
+		delegation_hash: HASH,
+		delegation_json: { hash: HASH },
+		scope: { token: 'native', maxAmount: '100', period: 'daily', targets: [TARGET] },
+		status: 'active',
+		expires_at: '2030-01-01T00:00:00.000Z',
+		redemption_count: 0,
+		last_redeemed_at: null,
+		...overrides,
+	});
+	const cronHeaders = { authorization: `Bearer ${CRON}` };
+
+	beforeEach(() => {
+		envStub.CRON_SECRET = CRON;
+		extractBearerMock.mockReturnValue(CRON);
+	});
+	afterEach(() => {
+		delete envStub.CRON_SECRET;
+	});
+
+	it('redeems with the cron secret and books the spend to the delegation owner', async () => {
+		redeemDelegationMock.mockResolvedValue({
+			txHash: '0xc0ffee',
+			receipt: { status: 1, blockNumber: 9, gasUsed: '21000' },
+		});
+		sqlQueue.push([row()], [{ user_id: 'owner-1' }], [{ id: 'usage-9', spent_before: '0' }], [], []);
+		const res = await call({ action: 'redeem', method: 'POST', body, headers: cronHeaders });
+		expect(res.statusCode).toBe(200);
+		expect(parse(res).txHash).toBe('0xc0ffee');
+		expect(redeemDelegationMock).toHaveBeenCalledTimes(1);
+		expect(authenticateBearerMock).not.toHaveBeenCalled();
+		const reserve = sqlMock.mock.calls.find((c) => c[0].join('?').includes('INSERT INTO usage_events'));
+		expect(reserve).toBeTruthy();
+		expect(reserve).toContain('owner-1');
+	});
+
+	it('still refuses a call target outside the delegation scope', async () => {
+		sqlQueue.push([row()], [{ user_id: 'owner-1' }]);
+		const res = await call({
+			action: 'redeem',
+			method: 'POST',
+			headers: cronHeaders,
+			body: { id: DELEGATION_ID, calls: [{ to: '0x2222222222222222222222222222222222222222', value: '1' }] },
+		});
+		expect(res.statusCode).toBe(403);
+		expect(parse(res).error).toBe('target_not_allowed');
+		expect(redeemDelegationMock).not.toHaveBeenCalled();
+	});
+
+	it('404s a delegation whose agent is gone', async () => {
+		sqlQueue.push([row()], []);
+		const res = await call({ action: 'redeem', method: 'POST', body, headers: cronHeaders });
+		expect(res.statusCode).toBe(404);
+		expect(redeemDelegationMock).not.toHaveBeenCalled();
+	});
+
+	it('401s a wrong secret that is not a valid bearer either', async () => {
+		extractBearerMock.mockReturnValue('not-the-secret');
+		const res = await call({
+			action: 'redeem',
+			method: 'POST',
+			body,
+			headers: { authorization: 'Bearer not-the-secret' },
+		});
+		expect(res.statusCode).toBe(401);
+		expect(redeemDelegationMock).not.toHaveBeenCalled();
+	});
+
+	it('does not treat a missing CRON_SECRET as a match for an empty bearer', async () => {
+		delete envStub.CRON_SECRET;
+		extractBearerMock.mockReturnValue('');
+		const res = await call({ action: 'redeem', method: 'POST', body, headers: { authorization: 'Bearer ' } });
+		expect(res.statusCode).toBe(401);
 	});
 });
