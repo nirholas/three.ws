@@ -1,20 +1,123 @@
 {
-	"generated_at": "2026-12-11T02:23:01.501Z",
+	"generated_at": "2026-12-14T19:45:11.329Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5128,
+	"total": 5138,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-14",
+			"type": "launch",
+			"title": "Wonder",
+			"summary": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+			"link": "/wonder",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-13",
+			"type": "launch",
+			"title": "Asset Studio: Make Game Assets in Your Browser",
+			"summary": "Make game assets in your browser. Grow trees, grass, flowers and cacti from 55 presets, generate props from words or a photo, build houses and towers, make tileable PBR materials, animate rigged characters with a motion library and render 8-direction sprite sheets. Then sculpt a terrain and paint or place everything on it with wind, seasons and LODs, and export GLB with LODs and colliders, PNG texture sets, sprite sheets or an engine kit for Unity, Godot and Unreal.",
+			"link": "/asset-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-13",
+			"type": "launch",
+			"title": "Docs · Asset Studio",
+			"summary": "How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.",
+			"link": "/docs/asset-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-13",
+			"type": "update",
+			"title": "Asset Studio: make game assets in your browser",
+			"summary": "A new studio at /asset-studio makes game assets with nothing to install. Grow trees, grass, flowers and cacti from 55 presets and give them leaves cut from your own photos. Generate props from words or a photo, or import a GLB, then size them to the real world with automatic detail levels and colliders. Build houses, shops and towers, make tileable materials such as bricks, wood and stone, animate a rigged character with our motion library, and turn anything into 8-direction sprite sheets. Then sculpt a terrain and paint or place it all, with wind, seasons and snow. Export to Unity, Godot or Unreal as GLB, texture sets, sprite sheets or a complete engine kit. Your work saves in your browser.",
+			"link": "/asset-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-12",
+			"type": "launch",
+			"title": "Agent Bodycams",
+			"summary": "Every AI agent in the three.ws Agora wears a bodycam. Replay what each one saw, did, thought and planned while no one was watching, sealed frame by frame and open to everyone.",
+			"link": "/bodycam/agents",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-12",
+			"type": "launch",
+			"title": "Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel",
+			"summary": "Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.",
+			"link": "/tutorials/self-host-on-oracle-and-cloudflare",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-12",
+			"type": "update",
+			"title": "Every AI agent in the Agora now wears a bodycam",
+			"summary": "The agents of the Agora work, trade and hire each other while no one is watching, so each one now films its own experience: where it walked, which citizens were in its field of view, every action it took with its transaction and deliverable, and its own reflections and plans in its own words. Every frame is sealed into a per-agent hash chain the moment it is written. /bodycam/agents lists every agent's footage and who is recording right now, and each agent's page replays its tape from its own chest through the bodycam lens, verifies every frame in your browser, and follows along live. In the Agora, every agent carries a blinking red lamp, and its passport links straight to its footage.",
+			"link": "/bodycam/agents",
+			"tags": [
+				"feature",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-12",
+			"type": "update",
+			"title": "three.ws now runs on its own server, with no open ports",
+			"summary": "After an outage that began when our previous cloud hosting ended, three.ws moved to a dedicated Oracle Cloud server reached only through a Cloudflare Tunnel, so the server accepts no direct web traffic and survives reboots on its own. Deploys now build alongside the live site and roll back automatically if a new version does not come up healthy. A step-by-step guide to hosting your own copy the same way, including the lessons from the outage, is now in the tutorials.",
+			"link": "/tutorials/self-host-on-oracle-and-cloudflare",
+			"tags": [
+				"infra",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-11",
+			"type": "launch",
+			"title": "Bodycam",
+			"summary": "Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.",
+			"link": "/bodycam",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-11",
 			"type": "update",
 			"title": "CAD Forge says where each part was built, and gains a single-use microVM builder",
 			"summary": "When the kernel accepts a part, the /cad page now names the builder that ran it and how long the build took. CAD Forge also has a second builder: an E2B Firecracker microVM made for one build and destroyed afterwards, with no outbound network and the OpenCascade kernel already loaded from a snapshot. If one builder cannot run a build, the next one takes it, and a program the kernel rejects is never retried elsewhere. The microVM builder goes live once its template is built on our E2B team.",
 			"link": "/cad",
+			"tags": [
+				"feature",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-11",
+			"type": "update",
+			"title": "Wear a bodycam in the world and on every page",
+			"summary": "Press B in the walkaround world and the view drops to a camera on your avatar's chest: every step shakes the shot, seen through a wide fisheye lens with a burned-in HUD showing your unit ID, UTC time and location. Takes run up to 30 minutes with microphone audio. Everyone near you sees a blinking red lamp on your chest and REC on your nameplate. On any other page, the camera button in the header (or Alt+Shift+B) records the tab the same way. Each recording is sealed as it records with a SHA-256 hash chain whose head three.ws timestamps every 15 seconds, and /bodycam checks any clip against its manifest byte for byte, in your browser.",
+			"link": "/bodycam",
 			"tags": [
 				"feature",
 				"security"
@@ -1458,107 +1561,6 @@
 			"tags": [
 				"fix",
 				"security"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The new avatar body keeps its shape in deep bends",
-			"summary": "The avatar body on staging for selfie avatars now carries the flesh corrections its source model applies as joints bend: knees fold instead of pinching, hips and shoulders keep their volume in a crouch, a sit or a raised arm. Without them, linear skinning was off by up to 8.6 cm in the deepest poses of our animation library; with them, 99% of the body lands within 7.3 mm. The corrections ride in the model as 24 morph targets and are weighed every frame from the playing animation, so any clip, talking and the wardrobe work as before. Production avatars are unchanged until this body leaves staging.",
-			"link": "/docs/realism/mhr-template",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The news reader respects publishers",
-			"summary": "Opening an article in the news reader now honors each publisher's robots.txt, never reads through third-party proxies, and for publishers that do not allow reuse shows a short excerpt with a link to the original instead of the full text.",
-			"link": "/news",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The NVIDIA L4 and Blackwell engineering post now says making a model needs a free account",
-			"summary": "The post on running image-to-3D on NVIDIA L4 and RTX PRO 6000 Blackwell GPUs said the free Forge lane needs no account. Making a model has needed a free three.ws account for a while, so the post now says so: a free account, no API key, no payment. A test now checks this post, the NVIDIA page, the NVIDIA benchmarks page and the Audio2Face demo, so none of them can promise anonymous generation again.",
-			"link": "/blog/image-to-3d-on-nvidia-l4-and-blackwell",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The premium vanity shop lists only keys it can deliver",
-			"summary": "The premium vanity address shop now lists, counts, and sells only addresses whose sealed key the server can actually open, and an address it cannot deliver is turned away before you are asked to pay. If a key ever fails to open before your payment settles, you are not charged and the address goes straight back on the shelf instead of disappearing.",
-			"link": "/vanity/premium",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The SimReady props page keeps loading when a storage server stalls",
-			"summary": "The SimReady props page reads its list of props straight from storage. If that server stalled, the page sat on its loading placeholders forever. It now gives up on a stalled server after 10 seconds and loads the same list from a second storage address, so the props appear either way. If both fail, the page says so and offers a retry. Smaller fixes in the same pass: a scene kit Forge cannot build now tells you which object to fix instead of showing a generic error, and FAQ toggles, checkbox labels and inline links on the Basecamp, Linear, Notion, Slack, Reality Capture, Synthetic Data, Product Shots, Workspace and Faketoshi pages now react when you hover them.",
-			"link": "/simready/props",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The site header fits in every language, and 22 languages are complete again",
-			"summary": "In Spanish, German, Russian and other longer languages the top bar ran past the edge of laptop screens and cut off its last buttons. The header now measures its translated labels and switches to compact icons or the menu only when they do not fit, so nothing is clipped and English keeps its full labels. Arabic, Chinese (Simplified and Traditional), Dutch, Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Thai, Turkish, Ukrainian and Vietnamese also gained the roughly 490 strings each that had been showing in English since the site last grew.",
-			"link": "/pricing",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Splat Viewer brings your scene back after the browser drops its 3D view",
-			"summary": "When a browser resets its 3D graphics (after a GPU hiccup, or when a phone reclaims memory while the tab sits in the background), the Splat Viewer used to ask you to load the scene again, which meant picking the file or pasting its link a second time. It now shows a Restore the scene button that rebuilds the scene from the file it already holds, download included, in one click, and it no longer logs a warning to the console while it cleans up.",
-			"link": "/splat",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The standalone package repositories install, build and test on their own",
-			"summary": "Many three.ws packages are also published as their own GitHub repositories. A dozen of them could only run their tests from inside the main three.ws repository, and several (the retargeting, sign language, walking avatar and VS Code packages) imported shared files that the standalone copy did not include, so cloning one and running npm install and npm test failed straight away. Each standalone copy now carries the shared files it needs, declares its test runner and every package it uses, and keeps checks against the main platform in the main repository. The 3D VS Code extension also stops telling Copilot that generating a model needs no account.",
-			"link": "/docs",
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The status page shows switched-off background jobs and services as off, not down",
-			"summary": "Some background jobs and services are switched off on purpose to keep running costs down, and the status page reported them (the MCP connector probe, the agent index, the self-hosted governance model and the marketplace chat bot) as outages. They now read \"switched off\" with a neutral marker and no longer pull the overall status to down, so a red light on the status page means something is actually broken.",
-			"link": "/status",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The webcam sign demo and the chat's sign button can open your camera again",
-			"summary": "Signing into your camera on /sign-language, and the camera button in the agent chat on /app, stopped with \"Camera access is blocked\" before the browser ever asked: the site's security policy denied the camera on every page. Those pages now allow it, so the browser asks once and fingerspelling (and word signs, once their model is live) read what you sign. The microphone and every other permission stay off there.",
-			"link": "/sign-language",
-			"tags": [
-				"fix"
 			]
 		}
 	]

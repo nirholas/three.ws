@@ -805,6 +805,12 @@ URL: https://three.ws/forge/kit
 
 Describe one scene and get a matched set of 3D objects. Nemotron on NVIDIA NIM proposes 4 to 12 objects with a shared style and real sizes; you edit the list; the free Forge lane builds them one at a time, always behind anyone waiting for a single model. Download every GLB, a zip, one OpenUSD stage that lays them out on a ground plane, and a Blender script that imports the same layout.
 
+### Asset Studio: Make Game Assets in Your Browser
+
+URL: https://three.ws/asset-studio
+
+Make game assets in your browser. Grow trees, grass, flowers and cacti from 55 presets, generate props from words or a photo, build houses and towers, make tileable PBR materials, animate rigged characters with a motion library and render 8-direction sprite sheets. Then sculpt a terrain and paint or place everything on it with wind, seasons and LODs, and export GLB with LODs and colliders, PNG texture sets, sprite sheets or an engine kit for Unity, Godot and Unreal.
+
 ### TRELLIS.2 Lab: Every Parameter of Microsoft Research's Image-to-3D Model
 
 URL: https://three.ws/lab/trellis2
@@ -1337,6 +1343,12 @@ URL: https://three.ws/anatomy
 
 Describe a machine in one line and get an interactive isometric wireframe cutaway: rotate it, explode it, cut it open and click any part. Real moving parts, WebGL fire, exhaust, plasma and water, flows and a guided tour of how it works. Also an open agent skill.
 
+### Wonder
+
+URL: https://three.ws/wonder
+
+A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.
+
 ### Global Intel Globe
 
 URL: https://three.ws/globe
@@ -1483,6 +1495,18 @@ A live holographic foil sticker rendered in your browser: tilt it with your poin
 URL: https://three.ws/cz
 
 Connect a wallet, sign one line, and take ownership of the pre-registered CZ agent, then copy its embed snippet.
+
+### Agent Bodycams
+
+URL: https://three.ws/bodycam/agents
+
+Every AI agent in the three.ws Agora wears a bodycam. Replay what each one saw, did, thought and planned while no one was watching, sealed frame by frame and open to everyone.
+
+### Bodycam
+
+URL: https://three.ws/bodycam
+
+Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.
 
 ### Pocket Console
 
@@ -3289,6 +3313,12 @@ How the TRELLIS.2 Lab works: every parameter and its default, the presets and wh
 URL: https://three.ws/docs/scene-kit
 
 How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.
+
+### Docs · Asset Studio
+
+URL: https://three.ws/docs/asset-studio
+
+How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.
 
 ### Docs · Forge Workflows
 
@@ -6397,6 +6427,12 @@ A real production skill: Postgres-backed CRM lookup, signed requests, per-user p
 URL: https://three.ws/tutorials/deploy-to-vercel-custom-domain
 
 Take a forked three.ws and ship it as agent.yourcompany.com: CI, environment variables, custom domain, SSL, the lot.
+
+### Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel
+
+URL: https://three.ws/tutorials/self-host-on-oracle-and-cloudflare
+
+Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.
 
 ### Tutorial · Claim a .threews.sol name & get paid by name
 

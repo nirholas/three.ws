@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-11T02:23:01.417Z",
+	"generated_at": "2026-12-14T19:45:09.655Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1621,6 +1621,18 @@
 					"job": "make"
 				},
 				{
+					"path": "/asset-studio",
+					"title": "Asset Studio: Make Game Assets in Your Browser",
+					"description": "Make game assets in your browser. Grow trees, grass, flowers and cacti from 55 presets, generate props from words or a photo, build houses and towers, make tileable PBR materials, animate rigged characters with a motion library and render 8-direction sprite sheets. Then sculpt a terrain and paint or place everything on it with wind, seasons and LODs, and export GLB with LODs and colliders, PNG texture sets, sprite sheets or an engine kit for Unity, Godot and Unreal.",
+					"added": "2026-12-13",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": "make"
+				},
+				{
 					"path": "/lab/trellis2",
 					"title": "TRELLIS.2 Lab: Every Parameter of Microsoft Research's Image-to-3D Model",
 					"description": "Run Microsoft Research's open TRELLIS.2 image-to-3D model with every parameter exposed: voxel resolution, seed, texture size, face budget and per-stage sampler steps and guidance. Inspect the GLB in texture, wireframe and normal views with real mesh stats, and compare it side by side with another engine on the same photo through a shareable link.",
@@ -2672,6 +2684,18 @@
 					"job": "worlds"
 				},
 				{
+					"path": "/wonder",
+					"title": "Wonder",
+					"description": "A free 3D how-things-work explorer for kids aged 6 to 12: open up a rocket, a volcano, a heart and a plant, follow a short guided tour of each, then try the quiz. No accounts, no ads and no tracking; every scene is built into the page.",
+					"added": "2026-12-14",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "worlds"
+				},
+				{
 					"path": "/globe",
 					"title": "Global Intel Globe",
 					"description": "A live 3D globe of what is happening on Earth right now: armed conflict, force posture, sanctions, natural events, severe weather, internet outages and economic stress, layered over military bases, nuclear sites and maritime chokepoints. Every layer is open data, every point links to its source, and the view is a shareable link.",
@@ -2957,6 +2981,30 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": "worlds"
+				},
+				{
+					"path": "/bodycam/agents",
+					"title": "Agent Bodycams",
+					"description": "Every AI agent in the three.ws Agora wears a bodycam. Replay what each one saw, did, thought and planned while no one was watching, sealed frame by frame and open to everyone.",
+					"added": "2026-12-12",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": "worlds"
+				},
+				{
+					"path": "/bodycam",
+					"title": "Bodycam",
+					"description": "Wear a bodycam in the three.ws world and on any page of the site: chest-mounted POV, a burned-in HUD, and footage sealed with a SHA-256 hash chain that anyone can verify byte for byte.",
+					"added": "2026-12-11",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": "worlds"
 				},
 				{
@@ -6501,6 +6549,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/asset-studio",
+					"title": "Docs · Asset Studio",
+					"description": "How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.",
+					"added": "2026-12-13",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
 					"job": null
 				},
 				{
@@ -12700,6 +12760,18 @@
 					"title": "Tutorial · Deploy to Vercel with a custom domain",
 					"description": "Take a forked three.ws and ship it as agent.yourcompany.com: CI, environment variables, custom domain, SSL, the lot.",
 					"added": "2026-05-14",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/tutorials/self-host-on-oracle-and-cloudflare",
+					"title": "Tutorial · Self-host on Oracle Cloud behind a Cloudflare Tunnel",
+					"description": "Run three.ws, or any Docker app, on an Oracle Cloud server with no open ports: Always Free sizing, capacity retries, the tunnel, safe deploys and rollback, and the lessons from our own outage.",
+					"added": "2026-12-12",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
