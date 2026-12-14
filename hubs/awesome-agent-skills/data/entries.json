@@ -583,6 +583,17 @@
     "added": "2026-10-10"
   },
   {
+    "id": "cody-skills",
+    "name": "Cody Skills",
+    "url": "https://agentcody.ai/skills",
+    "repo": null,
+    "category": "registries-and-marketplaces",
+    "chain": "none",
+    "description": "Public directory of 1,600+ Agent Skills for Claude Code, Codex and ChatGPT, with install steps per skill.",
+    "status": "active",
+    "added": "2026-12-14"
+  },
+  {
     "id": "jfrog-skills-registry",
     "name": "JFrog Skills Registry",
     "url": "https://docs.jfrog.com/ai-ml/docs/skills-registry",
