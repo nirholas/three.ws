@@ -46,7 +46,11 @@
 import { wrap, cors, method, json, error, rateLimited } from '../../_lib/http.js';
 import { limits, clientIp } from '../../_lib/rate-limit.js';
 import { resolveOnChainAgent, resolveURI } from '../../_lib/onchain.js';
-import { fetchSafePublicUrl } from '../../_lib/ssrf-guard.js';
+import { fetchSafePublicUrlPinned } from '../../_lib/ssrf-guard.js';
+
+// Upper bound on a model fetched only to compare its sha256 with the card's.
+// Avatar uploads stop at 50 MB, so anything larger cannot be a real model.
+const MODEL_VERIFY_MAX_BYTES = 64 * 1024 * 1024;
 import { verifyClaims, MAX_CLAIMS } from '../../_lib/agent-name-claims.js';
 
 const CAIP_RE = /^eip155:(\d+):(0x[a-fA-F0-9]{40})\/(\d+)$/;
@@ -164,7 +168,14 @@ async function verifyCard(card) {
 			const httpUrl = resolveURI(uri);
 			// model.uri comes from the attacker-authored card manifest; guard it so a
 			// crafted internal URL can't be probed via the sha256-match boolean.
-			const r = await fetchSafePublicUrl(httpUrl, { signal: AbortSignal.timeout(5000) }, { allowHttp: true });
+			// Pinned: plain http is allowed here, so only pinning the connection to
+			// the validated address stops a DNS-rebinding host from reaching an
+			// internal one after the check.
+			const r = await fetchSafePublicUrlPinned(
+				httpUrl,
+				{ signal: AbortSignal.timeout(5000) },
+				{ allowHttp: true, maxBytes: MODEL_VERIFY_MAX_BYTES },
+			);
 			if (r.ok) {
 				const buf = new Uint8Array(await r.arrayBuffer());
 				const hash = await sha256Hex(buf);
