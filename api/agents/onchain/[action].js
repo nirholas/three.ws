@@ -16,6 +16,7 @@ import {
 	generateSigner, publicKey as umiPublicKey, signerIdentity, createNoopSigner, } from '@metaplex-foundation/umi';
 import { solanaConnection } from '../../_lib/solana/connection.js';
 import { evmFallbackProvider } from '../../_lib/evm/rpc.js';
+import { verifyRegistrationReceipt, normalizeEvmAddress } from '../../_lib/erc8004-registration-proof.js';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { CID } from 'multiformats/cid';
 import * as raw from 'multiformats/codecs/raw';
@@ -346,13 +347,26 @@ async function handlePrep(req, res) {
 
 	// Refuse if the wallet is linked to a *different* user. If unlinked, allow
 	// — confirm-time tx receipt verification is the binding step.
-	const [conflict] = await sql`
-		select user_id from user_wallets
-		where address = ${body.wallet_address}
-		  and chain_type = ${chain.family === 'solana' ? 'solana' : 'evm'}
-		  and user_id <> ${user.id}
-		limit 1
-	`;
+	if (chain.family === 'evm' && !normalizeEvmAddress(body.wallet_address)) {
+		return error(res, 400, 'validation_error', 'wallet_address is not an EVM address');
+	}
+	// EVM addresses compare case-insensitively: a checksummed spelling of a
+	// wallet someone else linked through SIWE (stored lowercase) is the same wallet.
+	const [conflict] = chain.family === 'solana'
+		? await sql`
+			select user_id from user_wallets
+			where address = ${body.wallet_address}
+			  and chain_type = 'solana'
+			  and user_id <> ${user.id}
+			limit 1
+		`
+		: await sql`
+			select user_id from user_wallets
+			where lower(address) = ${normalizeEvmAddress(body.wallet_address)}
+			  and chain_type = 'evm'
+			  and user_id <> ${user.id}
+			limit 1
+		`;
 	if (conflict) {
 		return error(res, 403, 'forbidden', 'wallet is linked to another account');
 	}
@@ -460,38 +474,16 @@ const confirmBodySchema = z.object({
 	wallet_address: z.string().min(20).max(80),
 });
 
-async function verifyEvm({ chainId, txHash, expectedContract, expectedOwner }) {
+async function verifyEvm({ chainId, txHash, expectedContract, expectedOwner, expectedUri }) {
 	const provider = await evmFallbackProvider(chainId);
 	const receipt = await provider.getTransactionReceipt(txHash);
 	if (!receipt) {
-		const e = new Error('Transaction not found yet — try again in a few seconds.');
+		const e = new Error('Transaction not found yet. Try again in a few seconds.');
 		e.code = 'tx_not_found';
 		e.status = 422;
 		throw e;
 	}
-	if (receipt.status !== 1) {
-		const e = new Error('Transaction failed on-chain.');
-		e.code = 'tx_failed';
-		e.status = 422;
-		throw e;
-	}
-	if (
-		expectedContract &&
-		receipt.to &&
-		receipt.to.toLowerCase() !== expectedContract.toLowerCase()
-	) {
-		const e = new Error('tx target does not match expected registry.');
-		e.code = 'tx_wrong_target';
-		e.status = 422;
-		throw e;
-	}
-	if (receipt.from.toLowerCase() !== expectedOwner.toLowerCase()) {
-		const e = new Error('tx sender does not match wallet_address.');
-		e.code = 'tx_wrong_sender';
-		e.status = 422;
-		throw e;
-	}
-	return { blockNumber: receipt.blockNumber };
+	return verifyRegistrationReceipt(receipt, { registry: expectedContract, owner: expectedOwner, agentURI: expectedUri });
 }
 
 async function verifySolana({ cluster, txSig, expectedAsset, expectedOwner, expectedVersion = 0 }) {
@@ -576,16 +568,21 @@ async function handleConfirm(req, res) {
 		return error(res, 400, 'validation_error', 'wallet_address mismatch with prep record');
 	}
 
-	// Verify on-chain
+	// Verify on-chain. For EVM the receipt must carry this prep's Registered
+	// event (agentURI: prep.metadata_uri), so a wallet's other public
+	// transactions cannot be used to link it to someone else's account.
+	let provenOnchainId = null;
 	try {
 		if (p.chain_family === 'evm') {
 			const chainId = Number(p.chain.split(':')[1]);
-			await verifyEvm({
+			const proof = await verifyEvm({
 				chainId,
 				txHash: body.tx_hash,
 				expectedContract: p.contract_address,
 				expectedOwner: body.wallet_address,
+				expectedUri: prep.metadata_uri,
 			});
+			provenOnchainId = proof.agentId;
 		} else if (p.chain_family === 'solana') {
 			await verifySolana({
 				cluster: p.cluster,
@@ -603,9 +600,10 @@ async function handleConfirm(req, res) {
 	}
 
 	// Link wallet to user (idempotent — confirm time, since tx is ownership proof).
+	const linkedAddress = p.chain_family === 'evm' ? normalizeEvmAddress(body.wallet_address) : body.wallet_address;
 	await sql`
 		insert into user_wallets (user_id, address, chain_type, is_primary)
-		values (${user.id}, ${body.wallet_address}, ${p.chain_family === 'solana' ? 'solana' : 'evm'}, false)
+		values (${user.id}, ${linkedAddress}, ${p.chain_family === 'solana' ? 'solana' : 'evm'}, false)
 		on conflict do nothing
 	`;
 
@@ -614,7 +612,7 @@ async function handleConfirm(req, res) {
 		chain: p.chain,
 		family: p.chain_family,
 		tx_hash: body.tx_hash,
-		onchain_id: body.onchain_id || null,
+		onchain_id: provenOnchainId || body.onchain_id || null,
 		contract_or_mint: p.contract_address || p.asset_pubkey || null,
 		wallet: body.wallet_address,
 		metadata_uri: prep.metadata_uri,
