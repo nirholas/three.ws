@@ -5,14 +5,15 @@ Paste-ready copy for announcing [/wonder](https://three.ws/wonder), the free 3D 
 ## Before posting
 
 1. Deploy: `/wonder` exists on `main` since commit 59961fb0b but is not on the live site until the next production deploy (`docs/ops/oracle-production.md`).
-2. Open `https://three.ws/wonder` and `https://three.ws/wonder/rocket` on a phone and a laptop. Check that all four scenes draw, that the tour opens, and that the quiz works to the end.
+2. Open `https://three.ws/wonder` and `https://three.ws/wonder/rocket` on a phone and a laptop. Check that all six scenes draw, that the tour opens, that the quiz works to the end, and that Read to me speaks (it only appears where the device has an on-device voice).
 3. Record the clip (see "Video" below) so the post shows the scenes moving.
 
 ## Claims we can make, and the ones we cannot
 
 The tests in `tests/wonder.test.js` back these, so they are safe to say:
 
-- Free, for ages 6 to 12, four scenes: rocket, volcano, heart, plant.
+- Free, for ages 6 to 12, six scenes: rocket, volcano, heart, plant, bicycle, wind turbine.
+- Read to me reads the tour and the quiz aloud using only voices that run on the device.
 - Each scene has a guided tour and a three-question quiz.
 - No accounts, no ads, no analytics. The page loads no tracking scripts and sends nothing about what a child does.
 - Nothing on the page links off to the rest of the site.
@@ -23,7 +24,7 @@ Do not say "COPPA compliant", "kid-safe certified", "used in classrooms", or giv
 
 > We built a 3D "how does it work?" explorer for kids.
 >
-> Open up a rocket, a volcano, a heart or a plant. Spin it, pull it apart, follow the tour, then take the quiz.
+> Open up a rocket, a volcano, a bicycle, a wind turbine, a heart or a plant. Spin it, pull it apart, follow the tour, then take the quiz. Younger kids can tap Read to me.
 >
 > Free, no sign-up, no ads, no tracking. Made for ages 6 to 12.
 >
@@ -39,7 +40,7 @@ Most parent and teacher communities ban self-promotion or allow it only in a wee
 
 > **Free 3D "how it works" explorer for 6 to 12 year olds (no sign-up, no ads, no tracking)**
 >
-> I helped build this and would love feedback from people who teach or have kids this age. There are four scenes so far: a rocket, a volcano, a human heart and a plant. Each one is a 3D cutaway you can rotate and pull apart, with a short guided tour written for kids and a three-question quiz at the end. Wrong answers light up the part to look at instead of just saying "wrong".
+> I helped build this and would love feedback from people who teach or have kids this age. There are six scenes so far: a rocket, a volcano, a human heart, a plant, a bicycle and a wind turbine. Each one is a 3D cutaway you can rotate and pull apart, with a short guided tour written for kids and a three-question quiz at the end. Wrong answers light up the part to look at instead of just saying "wrong".
 >
 > There are no accounts, no ads and no analytics on the page. Everything runs in the browser.
 >
@@ -53,7 +54,7 @@ The closing question gives commenters an easy reply, and the answers become the 
 
 Fifteen to twenty seconds, 9:16 and 16:9, screen capture only:
 
-1. (0 to 3 s) The four cards on `/wonder`. Tap Rocket.
+1. (0 to 3 s) The scene cards on `/wonder`. Tap Rocket.
 2. (3 to 9 s) The rocket explodes apart while the tour reads "Push down, go up".
 3. (9 to 14 s) The quiz, first question: tap a wrong answer, the oxygen tank lights up, tap the right one.
 4. (14 to 18 s) End card: "three.ws/wonder · free, no tracking, ages 6 to 12".
@@ -62,4 +63,4 @@ The repo's screencast tooling (`npm run demo:video`, `marketing/motion-studio`) 
 
 ## Candidate next scenes
 
-Each scene is one file in `src/wonder/scenes/` plus a line in `src/wonder/scenes/index.js`, and the tests check every scene in that list. Candidates: bicycle, toilet, eye, wind turbine, airplane wing, tooth.
+Each scene is one file in `src/wonder/scenes/` plus a line in `src/wonder/scenes/index.js`, and the tests check every scene in that list. Candidates: toilet, eye, airplane wing, tooth, washing machine.

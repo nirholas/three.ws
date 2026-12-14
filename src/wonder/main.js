@@ -10,6 +10,7 @@
 import { mountAnatomy } from '../anatomy/runtime.js';
 import { SCENES, sceneBySlug, slugFromPath } from './scenes/index.js';
 import { createQuiz, scoreMessage } from './quiz.js';
+import { createReader, questionSpeech } from './speech.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +23,7 @@ const sceneTitle = $('wdrSceneTitle');
 const quizBtn = $('wdrQuizBtn');
 const quizPanel = $('wdrQuiz');
 const backLink = $('wdrBack');
+const readBtn = $('wdrReadBtn');
 
 const BASE_TITLE = 'Wonder · How things work, in 3D';
 let explorer = null;
@@ -29,6 +31,13 @@ let quiz = null;
 let current = null;
 // Choices already tried and wrong on the current question stay greyed out.
 let wrongPicks = new Set();
+let tourWatch = null;
+let readOn = false;
+const reader = createReader({ onChange: (ok) => {
+	readBtn.hidden = !ok;
+	if (!ok) setRead(false);
+} });
+readBtn.hidden = !reader.available;
 
 function el(tag, attrs = {}, children = []) {
 	const node = document.createElement(tag);
@@ -63,6 +72,9 @@ function showNotice(text) {
 }
 
 function closeScene() {
+	tourWatch?.disconnect();
+	tourWatch = null;
+	reader.stop();
 	explorer?.dispose();
 	explorer = null;
 	quiz = null;
@@ -90,6 +102,7 @@ function showScene(scene) {
 	document.title = `${scene.name} · Wonder`;
 	try {
 		explorer = mountAnatomy(stage, scene.spec, { header: false, theme: 'auto' });
+		watchTour(explorer.root.querySelector('.anx-tour'));
 		if (explorer.spec?.steps?.length) explorer.setStep(0);
 		explorer.root.focus({ preventScroll: true });
 	} catch (err) {
@@ -133,6 +146,7 @@ function renderQuiz(feedback = null) {
 				el('a', { class: 'wdr-btn wdr-btn--primary', href: '/wonder', 'data-nav': '', text: 'Explore another scene' }),
 			]),
 		);
+		say(`Quiz done! ${scoreMessage(quiz.score, quiz.total)}`);
 		return;
 	}
 	const q = quiz.question;
@@ -161,6 +175,8 @@ function renderQuiz(feedback = null) {
 		parts.push(el('div', { class: 'wdr-quiz-actions' }, [el('button', { type: 'button', class: 'wdr-btn wdr-btn--primary', text: quiz.index + 1 < quiz.total ? 'Next question' : 'See my score', onclick: nextQuestion })]));
 	}
 	quizPanel.replaceChildren(...parts);
+	if (feedback) say(quizPanel.querySelector('.wdr-quiz-feedback')?.textContent);
+	else say(questionSpeech(q.question, q.choices));
 	const focusTarget = quizPanel.querySelector('.wdr-quiz-actions .wdr-btn--primary') || quizPanel.querySelector('.wdr-choice:not([disabled])');
 	if (feedback) focusTarget?.focus();
 }
@@ -199,7 +215,46 @@ function toggleQuiz() {
 		quizPanel.querySelector('.wdr-choice, .wdr-btn')?.focus();
 	} else {
 		explorer?.viewer.setFocus(null);
+		reader.stop();
 	}
+}
+
+// ------------------------------------------------------------- read-aloud
+
+function say(text) {
+	if (readOn) reader.speak(text);
+}
+
+function tourText(card) {
+	if (!card || card.hidden) return '';
+	const title = card.querySelector('.anx-tour-title')?.textContent || '';
+	const body = card.querySelector('.anx-tour-body')?.textContent || '';
+	return `${title}. ${body}`;
+}
+
+// The explorer redraws its tour card on every step, so watching the card is
+// enough to read each step as the child moves through the tour.
+function watchTour(card) {
+	tourWatch?.disconnect();
+	tourWatch = null;
+	if (!card) return;
+	let last = '';
+	tourWatch = new MutationObserver(() => {
+		const text = tourText(card);
+		if (text === last) return;
+		last = text;
+		if (text && quizPanel.hidden) say(text);
+	});
+	tourWatch.observe(card, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
+function setRead(on) {
+	readOn = on;
+	readBtn.setAttribute('aria-pressed', String(on));
+	readBtn.textContent = on ? 'Stop reading' : 'Read to me';
+	if (!on) return reader.stop();
+	if (!quizPanel.hidden && quiz && !quiz.done) say(questionSpeech(quiz.question.question, quiz.question.choices));
+	else say(tourText(explorer?.root.querySelector('.anx-tour')) || current?.spec.summary);
 }
 
 // --------------------------------------------------------------- wiring
@@ -213,6 +268,7 @@ document.addEventListener('click', (e) => {
 	go(url.pathname.replace(/\/$/, '') || '/wonder');
 });
 quizBtn.addEventListener('click', toggleQuiz);
+readBtn.addEventListener('click', () => setRead(!readOn));
 backLink.addEventListener('click', (e) => {
 	if (e.button !== 0 || e.metaKey || e.ctrlKey) return;
 	e.preventDefault();

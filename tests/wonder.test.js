@@ -163,7 +163,7 @@ describe('pages/wonder.html keeps its promise to grown-ups', () => {
 	});
 
 	it('imports nothing that talks to a server', () => {
-		const sources = [read('../src/wonder/main.js'), read('../src/wonder/quiz.js'), read('../src/wonder/scenes/index.js')];
+		const sources = [read('../src/wonder/main.js'), read('../src/wonder/quiz.js'), read('../src/wonder/scenes/index.js'), read('../src/wonder/speech.js')];
 		for (const src of sources) {
 			expect(src).not.toMatch(/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\/api\//);
 			for (const [, spec] of src.matchAll(/^import .* from '([^']+)';$/gm)) expect(spec, spec).toMatch(/^\.\.?\//);
