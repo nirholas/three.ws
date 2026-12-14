@@ -20,8 +20,10 @@ function sceneIds(spec) {
 }
 
 describe('Wonder scenes', () => {
-	it('has four scenes with unique slugs that match their routes', () => {
-		expect(SCENES.map((s) => s.slug).sort()).toEqual(['heart', 'plant', 'rocket', 'volcano']);
+	it('keeps the launch scenes, with unique slugs that match their routes', () => {
+		const slugs = SCENES.map((s) => s.slug);
+		expect(slugs).toEqual(expect.arrayContaining(['heart', 'plant', 'rocket', 'volcano']));
+		expect(new Set(slugs).size).toBe(slugs.length);
 		for (const s of SCENES) {
 			expect(s.slug).toMatch(/^[a-z0-9-]{1,40}$/);
 			expect(s.name).toBeTruthy();
