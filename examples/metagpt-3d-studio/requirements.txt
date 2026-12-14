@@ -157,8 +157,10 @@ distro==1.9.0
     # via
     #   anthropic
     #   openai
-django==5.2.19
-    # via channels
+django==5.2.20
+    # via
+    #   --override overrides.txt
+    #   channels
 dnspython==2.9.2
     # via aioice
 et-xmlfile==2.0.0
