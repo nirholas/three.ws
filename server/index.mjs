@@ -60,6 +60,7 @@ import { relayTokenHashOf } from '../api/_lib/twin/store.js';
 import { rpcCallerTag } from './rpc-caller-tag.mjs';
 import { acquisitionMiddleware } from '../api/_lib/acquisition.js';
 import { assertEmulatorModeAllowed } from '../api/_lib/microsoft-marketplace-emulator.js';
+import { guardUnanswered } from './unanswered-guard.mjs';
 // Route resolution lives in its own module so the audit scripts
 // (scripts/audit-cron-liveness.mjs) exercise the SAME resolver production runs,
 // instead of a copy that can silently drift from it.
@@ -259,6 +260,9 @@ async function dispatchApi(req, res, pathname, extraQuery) {
 		// rpcCaller attributes every Solana RPC call under this handler to its
 		// route (api/_lib/solana/rpc-spend.js), so a quota event names who spent it.
 		await runWithRequestContext({ req, rpcCaller: rpcCallerTag(API_ROOT, route.file, apiPath, query) }, () => handler(req, res));
+		// A handler that returned without responding would otherwise hold the
+		// socket open forever (server/unanswered-guard.mjs).
+		guardUnanswered(res, { label: `${req.method} ${pathname}` });
 	} catch (err) {
 		console.error(`[api] ${req.method} ${pathname} failed:`, err);
 		if (!res.headersSent) {
