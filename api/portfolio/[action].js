@@ -21,7 +21,10 @@ import { getSessionUser, isSameSiteOrigin } from '../_lib/auth.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { requireRealFundsAgreement } from '../_lib/real-funds-agreement.js';
 import { logAudit } from '../_lib/audit.js';
-import { enforceDestinationAllowlist, SpendLimitError } from '../_lib/agent-trade-guards.js';
+import { enforceSpendLimit, lamportsToUsd, recordCustodyEvent, updateCustodyEvent, SpendLimitError } from '../_lib/agent-trade-guards.js';
+import { enforceEvmSpend, reserveEvmSpend } from '../_lib/evm-leg/guards.js';
+import { evmLegChain, nativePriceId, EvmLegError } from '../_lib/evm-leg/chains.js';
+import { guardOwnerWalletSend } from '../_lib/agent-wallet-send-guard.js';
 import { sql } from '../_lib/db.js';
 import { getBalances, walletUsdTotal, invalidateBalances } from '../_lib/balances.js';
 import { recoverAgentKey, recoverSolanaAgentKeypair } from '../_lib/agent-wallet.js';
@@ -274,6 +277,10 @@ async function loadOwnedAgent(userId, agentId) {
 	return row || null;
 }
 
+// Mainnet USDC, valued 1:1 for the USD spend ceiling. Other SPL tokens are
+// governed by the allowlist alone, as in the withdraw path.
+const SOLANA_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
 async function sendEvm({ agent, asset, recipient, amount, memo, userId }) {
 	if (!ETH_ADDR_RE.test(recipient)) {
 		const e = new Error('invalid EVM recipient');
@@ -288,40 +295,61 @@ async function sendEvm({ agent, asset, recipient, amount, memo, userId }) {
 		e.status = 409;
 		throw e;
 	}
-	const chainId = agent.chain_id || 8453;
-	await enforceDestinationAllowlist({ agentId: agent.id, meta: agent.meta, category: 'withdraw', destination: recipient, usdValue: null });
-
-	// loadOwnedAgent already proved this user owns the agent; pass the id through
-	// so the key-use and custody rows name the human who authorized the transfer.
-	// `agent.user_id` was always undefined here (the query does not select it), so
-	// every EVM send landed in the audit trail attributed to nobody.
-	const pkHex = await recoverAgentKey(encryptedKey, {
-		agentId: agent.id,
-		userId: userId ?? null,
-		reason: `portfolio_send_${asset}`,
-	});
-	const { Wallet, Contract } = await import('ethers');
-	const provider = await evmFallbackProvider(chainId);
-	const signer = new Wallet(pkHex, provider);
-
-	if (asset === 'native') {
-		const value = parseAmountToBaseUnits(amount, 18);
-		const tx = await signer.sendTransaction({ to: recipient, value, data: memo ? '0x' + Buffer.from(memo, 'utf8').toString('hex') : undefined });
-		return { tx_hash: tx.hash, chain_id: chainId };
-	}
-
-	if (!ETH_ADDR_RE.test(asset)) {
+	if (asset !== 'native' && !ETH_ADDR_RE.test(asset)) {
 		const e = new Error('asset must be 0x contract or "native"');
 		e.code = 'validation_error';
 		e.status = 400;
 		throw e;
 	}
+	const chainId = agent.chain_id || 8453;
+	const legChain = evmLegChain(chainId);
+	const chain = { key: legChain?.slug || `eip155:${chainId}`, name: legChain?.name || `chain ${chainId}` };
+
+	const { Wallet, Contract } = await import('ethers');
+	const provider = await evmFallbackProvider(chainId);
 	const ERC20 = ['function decimals() view returns (uint8)', 'function transfer(address,uint256) returns (bool)'];
-	const token = new Contract(asset, ERC20, signer);
-	const decimals = Number(await token.decimals());
-	const amountUnits = parseAmountToBaseUnits(amount, decimals);
-	const tx = await token.transfer(recipient, amountUnits);
-	return { tx_hash: tx.hash, chain_id: chainId };
+	const token = asset === 'native' ? null : new Contract(asset, ERC20, provider);
+	const units = parseAmountToBaseUnits(amount, asset === 'native' ? 18 : Number(await token.decimals()));
+
+	// Same policy as an EVM-leg transfer: freeze, allowlist, per-transaction and
+	// daily USD ceilings (an unpriced spend is refused when a ceiling is set),
+	// then a reservation that counts this send toward the daily total, all
+	// before the key is decrypted.
+	const nativePrice = asset === 'native' && legChain ? await fetchCoinPriceUsdOrNull(nativePriceId(legChain)) : null;
+	const usdValue = nativePrice == null ? null : (Number(units) / 1e18) * nativePrice;
+	const { limits: evmLimits } = await enforceEvmSpend({ agentId: agent.id, meta: agent.meta, chain, usdValue, destination: recipient, category: 'withdraw' });
+	const custodyId = await reserveEvmSpend({
+		agentId: agent.id,
+		userId,
+		chain,
+		dailyUsd: evmLimits.daily_usd,
+		usdValue,
+		category: 'withdraw',
+		asset,
+		amountRaw: String(units),
+		destination: recipient,
+		reason: 'portfolio_send',
+	});
+
+	try {
+		// loadOwnedAgent already proved this user owns the agent; pass the id through
+		// so the key-use and custody rows name the human who authorized the transfer.
+		const pkHex = await recoverAgentKey(encryptedKey, {
+			agentId: agent.id,
+			userId: userId ?? null,
+			reason: `portfolio_send_${asset}`,
+		});
+		const signer = new Wallet(pkHex, provider);
+		const tx =
+			asset === 'native'
+				? await signer.sendTransaction({ to: recipient, value: units, data: memo ? '0x' + Buffer.from(memo, 'utf8').toString('hex') : undefined })
+				: await token.connect(signer).transfer(recipient, units);
+		await updateCustodyEvent(custodyId, { status: 'ok', signature: tx.hash }).catch(() => {});
+		return { tx_hash: tx.hash, chain_id: chainId };
+	} catch (e) {
+		await updateCustodyEvent(custodyId, { status: 'failed', meta: { error: 'send_failed', message: e?.message?.slice(0, 200) } }).catch(() => {});
+		throw e;
+	}
 }
 
 async function sendSolana({ agent, asset, recipient, amount, userId }) {
@@ -333,55 +361,51 @@ async function sendSolana({ agent, asset, recipient, amount, userId }) {
 		throw e;
 	}
 	recipient = resolvedRecipient;
-	await enforceDestinationAllowlist({ agentId: agent.id, meta: agent.meta, category: 'withdraw', destination: recipient, usdValue: null });
 	const encryptedSecret = agent.meta?.encrypted_solana_secret;
-	if (!encryptedSecret) {
+	const fromAddress = agent.meta?.solana_address;
+	if (!encryptedSecret || !fromAddress) {
 		const e = new Error('agent has no Solana key');
 		e.code = 'no_key';
 		e.status = 409;
 		throw e;
 	}
+	if (asset !== 'native' && !SOL_ADDR_RE.test(asset)) {
+		const e = new Error('asset must be SPL mint or "native"');
+		e.code = 'validation_error';
+		e.status = 400;
+		throw e;
+	}
 
 	const { PublicKey, Transaction, SystemProgram } = await import('@solana/web3.js');
 	const conn = solanaConnection({ url: env.SOLANA_RPC_URL, commitment: 'confirmed' });
-
-	const kp = await recoverSolanaAgentKeypair(encryptedSecret, {
-		userId,
-		agentId: agent.id,
-		reason: 'portfolio_send',
-	});
-
+	const fromPk = new PublicKey(fromAddress);
 	const recipientPk = new PublicKey(recipient);
 	const tx = new Transaction();
 
+	let lamports = null;
+	let amountUnits = null;
 	if (asset === 'native') {
 		// Decimal string to lamports as integers. `Number(amount) * LAMPORTS_PER_SOL`
 		// loses precision above ~9M SOL and can round a value up past the balance,
 		// which the RPC then rejects in preflight for no reason the user can see.
-		const lamports = parseAmountToBaseUnits(amount, 9);
-		tx.add(SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: recipientPk, lamports }));
+		lamports = parseAmountToBaseUnits(amount, 9);
+		tx.add(SystemProgram.transfer({ fromPubkey: fromPk, toPubkey: recipientPk, lamports }));
 	} else {
-		if (!SOL_ADDR_RE.test(asset)) {
-			const e = new Error('asset must be SPL mint or "native"');
-			e.code = 'validation_error';
-			e.status = 400;
-			throw e;
-		}
 		const mintPk = new PublicKey(asset);
 		// The mint's own program ($THREE is Token-2022) and its real decimals. A
 		// mint that cannot be read is refused (422 missing, 503 unreadable chain)
 		// rather than sent with guessed decimals, which would mis-scale the amount.
 		const tokenProgram = await tokenProgramIdForMint(conn, mintPk);
 		const decimals = await mintDecimals(conn, mintPk, { programId: tokenProgram });
-		const amountUnits = parseAmountToBaseUnits(amount, decimals);
+		amountUnits = parseAmountToBaseUnits(amount, decimals);
 		// Opens the recipient's account with an idempotent create when it is
 		// missing, then one TransferChecked the chain validates against decimals.
 		tx.add(
 			...(await splTransferInstructions(conn, {
 				mint: mintPk,
-				from: kp.publicKey,
+				from: fromPk,
 				to: recipientPk,
-				payer: kp.publicKey,
+				payer: fromPk,
 				atomics: amountUnits,
 				tokenProgram,
 				decimals,
@@ -389,18 +413,62 @@ async function sendSolana({ agent, asset, recipient, amount, userId }) {
 		);
 	}
 
-	const { blockhash } = await getRecentBlockhashInfo(conn, blockhashKey({ url: env.SOLANA_RPC_URL }), { commitment: 'finalized' });
-	tx.feePayer = kp.publicKey;
-	tx.recentBlockhash = blockhash;
-	tx.sign(kp);
+	// The shared spend policy the withdraw path runs (allowlist, per-transaction
+	// and daily USD ceilings, policy rules, anomaly guard), then a custody row so
+	// this send counts toward the daily total, all before the key is decrypted.
+	const usdValue =
+		asset === 'native' ? await lamportsToUsd(lamports) : asset === SOLANA_USDC_MINT ? Number(amountUnits) / 1e6 : null;
+	await enforceSpendLimit({
+		agentId: agent.id,
+		userId,
+		meta: agent.meta,
+		category: 'withdraw',
+		usdValue,
+		asset: asset === 'native' ? 'SOL' : asset,
+		destination: recipient,
+		network: 'mainnet',
+	});
+	const custodyId = await recordCustodyEvent({
+		agentId: agent.id,
+		userId,
+		eventType: 'spend',
+		category: 'withdraw',
+		network: 'mainnet',
+		asset: asset === 'native' ? 'SOL' : asset,
+		amountLamports: lamports,
+		amountRaw: amountUnits,
+		usd: usdValue,
+		destination: recipient,
+		reason: 'portfolio_send',
+		status: 'pending',
+		meta: { human_amount: amount },
+	});
 
-	// Preflight runs on the RPC and throws synchronously if the tx would fail
-	// (insufficient lamports, missing ATA rent, etc.), which gives us instant
-	// validation feedback. We deliberately don't await confirmTransaction here:
-	// 'confirmed' commitment takes 10-30s under load and the function would
-	// time out (Vercel default 10s). The signature is the receipt.
-	const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
-	return { tx_hash: sig, recipient, resolved_from };
+	try {
+		const kp = await recoverSolanaAgentKeypair(encryptedSecret, {
+			userId,
+			agentId: agent.id,
+			reason: 'portfolio_send',
+		});
+		if (!kp.publicKey.equals(fromPk)) throw new Error('the agent key does not match its recorded Solana address');
+
+		const { blockhash } = await getRecentBlockhashInfo(conn, blockhashKey({ url: env.SOLANA_RPC_URL }), { commitment: 'finalized' });
+		tx.feePayer = kp.publicKey;
+		tx.recentBlockhash = blockhash;
+		tx.sign(kp);
+
+		// Preflight runs on the RPC and throws synchronously if the tx would fail
+		// (insufficient lamports, missing ATA rent, etc.), which gives us instant
+		// validation feedback. We deliberately don't await confirmTransaction here:
+		// 'confirmed' commitment takes 10-30s under load and the function would
+		// time out (Vercel default 10s). The signature is the receipt.
+		const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false });
+		if (custodyId) await updateCustodyEvent(custodyId, { status: 'ok', signature: sig }).catch(() => {});
+		return { tx_hash: sig, recipient, resolved_from };
+	} catch (e) {
+		if (custodyId) await updateCustodyEvent(custodyId, { status: 'failed', meta: { error: 'send_failed', message: e?.message?.slice(0, 200) } }).catch(() => {});
+		throw e;
+	}
 }
 
 async function handleSend(req, res) {
@@ -418,6 +486,9 @@ async function handleSend(req, res) {
 
 	const rl = await limits.strict(`portfolio:send:${user.id}`);
 	if (!rl.success) return rateLimited(res, rl, 'too many sends');
+	// The same daily withdraw budget the agent wallet's own withdraw uses.
+	const rlWithdraw = await limits.withdrawalPerUser(user.id);
+	if (!rlWithdraw.success) return rateLimited(res, rlWithdraw);
 
 	let body;
 	try {
@@ -430,6 +501,8 @@ async function handleSend(req, res) {
 	if (!agent) return error(res, 404, 'not_found', 'agent not found');
 
 	try {
+		// Platform custody only, and never a balance promised to marketplace bidders.
+		await guardOwnerWalletSend({ agentId: agent.id });
 		const out =
 			body.chain === 'solana'
 				? await sendSolana({ agent, asset: body.asset, recipient: body.recipient, amount: body.amount, userId: user.id })
@@ -456,7 +529,10 @@ async function handleSend(req, res) {
 
 		return json(res, 200, { ok: true, ...out });
 	} catch (e) {
-		if (e instanceof SpendLimitError) return error(res, e.status, e.code, e.message, { detail: e.detail });
+		if (e instanceof SpendLimitError || e instanceof EvmLegError) {
+			return error(res, e.status, e.code, e.message, e.detail ? { detail: e.detail } : undefined);
+		}
+		if (e?.expose && e.status && e.code) return error(res, e.status, e.code, e.message);
 		if (e.code === 'validation_error') return error(res, 400, 'validation_error', e.message);
 		if (e.code === 'no_key') return error(res, 409, 'no_key', e.message);
 		if (e.code === 'no_rpc') return error(res, 503, 'no_rpc', e.message);
