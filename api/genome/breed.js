@@ -130,9 +130,20 @@ export default wrap(async (req, res) => {
 			eligA.cross_owner ? rowA.meta?.solana_address : null,
 			eligB.cross_owner ? rowB.meta?.solana_address : null,
 		].filter(Boolean);
+		// The fee must come from the breeder: a wallet linked to the account, or
+		// the breeder's own (non-stud) parent agent's wallet.
+		const linked = await sql`
+			select address from user_wallets where user_id = ${auth.userId} and chain_type = 'solana'
+		`;
+		const payerWallets = [
+			...linked.map((w) => w.address),
+			!eligA.cross_owner ? rowA.meta?.solana_address : null,
+			!eligB.cross_owner ? rowB.meta?.solana_address : null,
+		].filter(Boolean);
 		const paid = await verifyStudFeePayment({
 			signature: studFeeSig,
 			recipientOwners: studWallets,
+			payerWallets,
 			feeThree,
 			network: body.network === 'devnet' ? 'devnet' : 'mainnet',
 		});

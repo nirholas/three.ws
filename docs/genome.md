@@ -126,7 +126,9 @@ curl -s "https://three.ws/api/genome/lineage?agentId=<child-uuid>&verify=1"
   attached, `/api/genome/breed` returns HTTP 402 `stud_fee_required` with the
   required `$THREE` amount (`stud_fee_unverified` when a signature is present but the
   fee did not land). Presence of a signature is not proof of payment; the fee must
-  actually land in the stud's payout wallet, and a single payment cannot be reused
+  actually land in the stud's payout wallet, in a transaction signed by one of the
+  breeder's own wallets (a Solana wallet linked to the account, or the breeder's
+  parent agent's wallet) within the last 24 hours, and a single payment cannot be reused
   across breedings: a unique index on `stud_fee_signature` makes the replay check
   atomic, and a reused signature returns HTTP 409 `stud_fee_replayed`. Paid
   breedings record the settled amount as `stud_fee_atomics` on the `genome_breedings`

@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-14",
+			"title": "Stud fees must come from the breeder",
+			"summary": "Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.",
+			"tags": [
+				"security"
+			],
+			"link": "/docs/genome"
+		},
+		{
+			"date": "2026-12-14",
 			"title": "Premium pass payments can only be redeemed by the buyer who paid",
 			"summary": "A premium pass payment now carries a memo naming its quote, and redeeming it needs the claim token the quote returned. Before, someone watching the treasury could quote your wallet and redeem your payment first, taking the one-time API key. The dashboard does this for you; API buyers send claim_token from /api/premium/quote to /api/premium/subscribe.",
 			"tags": [

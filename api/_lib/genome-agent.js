@@ -29,7 +29,15 @@ const SOL_SIG_RE = /^[1-9A-HJ-NP-Za-km-z]{43,88}$/;
 // the total $THREE credited across them in the referenced transaction must cover
 // the fee. Replay across breedings is prevented by the caller (signature must be
 // unique in genome_breedings).
-export async function verifyStudFeePayment({ signature, recipientOwners, feeThree, network = 'mainnet' }) {
+//
+// `payerWallets` are the breeder's own Solana wallets (linked to the account,
+// or the breeder's parent agent's wallet); one of them must have signed the
+// transaction, and it must be newer than STUD_FEE_MAX_AGE_SEC. Otherwise any
+// past inflow to the stud owner (their own buy, an airdrop, someone's tip)
+// would count as the fee.
+export const STUD_FEE_MAX_AGE_SEC = 24 * 3600;
+
+export async function verifyStudFeePayment({ signature, recipientOwners, payerWallets, feeThree, network = 'mainnet', now = Date.now() }) {
 	const sig = String(signature || '').trim();
 	if (!SOL_SIG_RE.test(sig)) {
 		return { ok: false, reason: 'stud_fee_signature is not a valid Solana transaction signature' };
@@ -37,6 +45,10 @@ export async function verifyStudFeePayment({ signature, recipientOwners, feeThre
 	const owners = [...new Set((recipientOwners || []).filter(Boolean))];
 	if (!owners.length) {
 		return { ok: false, reason: 'the stud has no Solana payout wallet on record — cannot verify the fee' };
+	}
+	const payers = new Set((payerWallets || []).filter(Boolean));
+	if (!payers.size) {
+		return { ok: false, reason: 'link a Solana wallet to your account (or give your agent one) and pay the stud fee from it' };
 	}
 	const decimals = Number(TOKEN_DECIMALS) || 6;
 	const need = BigInt(Math.ceil((Number(feeThree) || 0) * 10 ** decimals));
@@ -51,6 +63,13 @@ export async function verifyStudFeePayment({ signature, recipientOwners, feeThre
 	}
 	if (!tx) return { ok: false, reason: 'stud-fee transaction not found or not yet confirmed' };
 	if (tx.meta?.err) return { ok: false, reason: 'the stud-fee transaction failed on-chain' };
+	const signers = (tx.transaction?.message?.accountKeys || []).filter((k) => k.signer).map((k) => String(k.pubkey));
+	if (!signers.some((s) => payers.has(s))) {
+		return { ok: false, reason: 'the stud-fee transaction was not signed by a wallet linked to your account; pay the fee from your own wallet' };
+	}
+	if (!tx.blockTime || now / 1000 - tx.blockTime > STUD_FEE_MAX_AGE_SEC) {
+		return { ok: false, reason: 'the stud-fee transaction is too old; pay the fee again and breed within 24 hours' };
+	}
 
 	// Sum the $THREE balance delta credited to any stud owner wallet in this tx
 	// (robust to an ATA created within the same transaction).
