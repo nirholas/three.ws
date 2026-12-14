@@ -20,6 +20,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { sql } from '../../_lib/db.js';
 import { getSessionUser, authenticateBearer, extractBearer, isSameSiteOrigin } from '../../_lib/auth.js';
+import { assertBearerScope, scopeByMethod } from '../../_lib/bearer-scope.js';
 import { cors, json, method, readJson, wrap, error, rateLimited } from '../../_lib/http.js';
 import { limits } from '../../_lib/rate-limit.js';
 import { env } from '../../_lib/env.js';
@@ -115,7 +116,10 @@ async function resolveAuth(req) {
 		return { userId: session.id };
 	}
 	const bearer = await authenticateBearer(extractBearer(req));
-	if (bearer) return { userId: bearer.userId };
+	if (bearer) {
+		assertBearerScope(bearer, scopeByMethod(req, 'agents:read', 'agents:write'));
+		return { userId: bearer.userId };
+	}
 	return null;
 }
 

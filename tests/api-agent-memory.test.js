@@ -132,7 +132,7 @@ describe('agent-memory auth', () => {
 
 	it('falls back to bearer auth when session is absent', async () => {
 		extractBearerMock.mockReturnValue('tok');
-		authenticateBearerMock.mockResolvedValue({ userId: 'u1' });
+		authenticateBearerMock.mockResolvedValue({ userId: 'u1', scope: 'memory:read' });
 		queueSql([{ user_id: 'u1' }], []); // ownership check, then list
 
 		const req = mkReq({ method: 'GET', url: '/api/agent-memory?agentId=11111111-1111-4111-8111-111111111111' });
@@ -140,6 +140,17 @@ describe('agent-memory auth', () => {
 		await handler(req, res);
 		expect(res.statusCode).toBe(200);
 		expect(parseBody(res)).toEqual({ entries: [] });
+	});
+
+	it('refuses a bearer token that lacks memory:read', async () => {
+		extractBearerMock.mockReturnValue('tok');
+		authenticateBearerMock.mockResolvedValue({ userId: 'u1', scope: 'inference' });
+
+		const req = mkReq({ method: 'GET', url: '/api/agent-memory?agentId=11111111-1111-4111-8111-111111111111' });
+		const res = mkRes();
+		await handler(req, res);
+		expect(res.statusCode).toBe(403);
+		expect(parseBody(res).error).toBe('insufficient_scope');
 	});
 });
 

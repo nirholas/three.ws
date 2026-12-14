@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { sql } from '../_lib/db.js';
 import { getSessionUser, authenticateBearer, extractBearer } from '../_lib/auth.js';
+import { assertBearerScope, scopeByMethod } from '../_lib/bearer-scope.js';
 import { cors, json, method, wrap, error, readJson, rateLimited } from '../_lib/http.js';
 import { parse, isUuid } from '../_lib/validate.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
@@ -57,7 +58,10 @@ async function resolveUserId(req) {
 	const session = await getSessionUser(req);
 	if (session) return session.id;
 	const bearer = await authenticateBearer(extractBearer(req));
-	if (bearer) return bearer.userId;
+	if (bearer) {
+		assertBearerScope(bearer, scopeByMethod(req, 'agents:read', 'agents:write'));
+		return bearer.userId;
+	}
 	return null;
 }
 

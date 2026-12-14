@@ -10,6 +10,7 @@
  */
 
 import { getSessionUser, authenticateBearer, extractBearer } from './_lib/auth.js';
+import { assertBearerScope, scopeByMethod } from './_lib/bearer-scope.js';
 import { sql } from './_lib/db.js';
 import { cors, json, method, readJson, wrap, error } from './_lib/http.js';
 import { requireCsrf } from './_lib/csrf.js';
@@ -305,7 +306,10 @@ async function resolveAuth(req) {
 	const session = await getSessionUser(req);
 	if (session) return { userId: session.id };
 	const bearer = await authenticateBearer(extractBearer(req));
-	if (bearer) return { userId: bearer.userId };
+	if (bearer) {
+		assertBearerScope(bearer, scopeByMethod(req, 'memory:read', 'memory:write'));
+		return { userId: bearer.userId };
+	}
 	return null;
 }
 

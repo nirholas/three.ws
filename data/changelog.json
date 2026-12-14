@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-14",
+			"title": "API keys only change agent prices, persona, voice and memory when they have the scope",
+			"summary": "Nine agent endpoints accepted any API key or OAuth token, whatever it was granted. A key made only for inference, or a read-only connector, could reprice paid skills, rewrite a persona or voice, write memories or export private memory. They now need agents:write to change an agent, agents:read to read it, memory:write to add memories and memory:read to read or export them, and answer 403 insufficient_scope otherwise. Connector keys already hold all of these. Signed-in browser sessions are unchanged.",
+			"tags": [
+				"security"
+			],
+			"link": "/docs"
+		},
+		{
+			"date": "2026-12-14",
 			"title": "Stud fees must come from the breeder",
 			"summary": "Breeding with a paid stud now checks that the $THREE fee was paid by one of your own wallets within the last 24 hours. Before, any past transfer into the stud owner wallet, such as their own purchase, could be named as the fee, so the stud owner might never be paid.",
 			"tags": [

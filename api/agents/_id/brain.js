@@ -22,6 +22,7 @@
  */
 
 import { getSessionUser, authenticateBearer, extractBearer } from '../../_lib/auth.js';
+import { assertBearerScope, scopeByMethod } from '../../_lib/bearer-scope.js';
 import { sql } from '../../_lib/db.js';
 import { cors, json, method, readJson, error } from '../../_lib/http.js';
 import { requireCsrf } from '../../_lib/csrf.js';
@@ -50,11 +51,15 @@ import {
 
 const STORAGE_MODES = ['local', 'ipfs', 'encrypted-ipfs', 'none'];
 
-async function resolveAuth(req) {
+async function resolveAuth(req, action) {
 	const session = await getSessionUser(req);
 	if (session) return { userId: session.id };
 	const bearer = await authenticateBearer(extractBearer(req));
-	if (bearer) return { userId: bearer.userId };
+	if (bearer) {
+		// The export bundle carries private memory plaintext, so it needs memory:read.
+		assertBearerScope(bearer, scopeByMethod(req, action === 'export' ? 'memory:read' : 'agents:read', 'agents:write'));
+		return { userId: bearer.userId };
+	}
 	return null;
 }
 
@@ -102,7 +107,7 @@ export async function handleBrain(req, res, id, action) {
 		// else fall through to authenticated per-memory verify
 	}
 
-	const auth = await resolveAuth(req);
+	const auth = await resolveAuth(req, action);
 	if (!auth) return error(res, 401, 'unauthorized', 'sign in required');
 
 	const { agent, code } = await ownedAgent(id, auth.userId);
