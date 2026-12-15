@@ -111,6 +111,7 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 - After deploy, check the four scenes, the tour and the quiz on a phone and a laptop, then post the launch copy in `marketing/wonder-launch/README.md` from @trythreews.
 - Deploy the dispatch fix (7e8d38fd) with the next `sudo bash /opt/three-ws/up.sh` on three-ws-amd. Until then `/api/<dispatcher>/x?action=constructor` still hangs a connection on production.
 - Startup credit applications: work through [docs/startup-credit-applications.md](docs/startup-credit-applications.md) (terms checked 2026-12-15, paste-ready answers). First fill in its company facts table (incorporation date, funding, employees, LinkedIn). Set a spending cap on every credit account.
+  - [ ] NVIDIA Inception portal benefits, in the order of [docs/nvidia-inception-benefits.md](docs/nvidia-inception-benefits.md#claim-these-first): Tavily, Modal, Lambda, DeepInfra, AWS, Azure, co-branded assets. Compare the AWS items there before applying to Activate Founders
   - [ ] Cloudflare for Startups, Tier 3 $10K (lifts the Workers Free cap behind the 2026-12-12 outage)
   - [ ] AWS Activate Founders, $1K to $5K
   - [ ] ElevenLabs Startup Grants, 33M characters for 12 months

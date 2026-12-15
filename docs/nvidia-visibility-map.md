@@ -383,7 +383,7 @@ portal or the program email.
 | Member-only newsletter | Product releases and offers | Confirm we are subscribed. Also the likeliest place a member spotlight surfaces. |
 | Event exposure | GTC, Oracle AI World, KubeCon, Supercomputing, Microsoft Ignite, AWS re:Invent, NeurIPS | Never asked which have startup slots. |
 | Capital Connect / VC Alliance | Eligibility-based investor introductions | [Program page](https://www.nvidia.com/en-us/startups/venture-capital/). Owner's call, not an engineering task. |
-| Cloud credits and preferred pricing | Free credits from NVIDIA and partners | Separate from the GCP credits already in use. Worth auditing against [ops/gcp-credits-plan.md](./ops/gcp-credits-plan.md). |
+| Cloud credits and preferred pricing | Free credits from NVIDIA and partners | Full list recorded 2026-12-15 in the [benefits catalog](./nvidia-inception-benefits.md), with a claim order. The earlier GCP credits ended when that billing account closed on 2026-12-10. |
 
 On tiers: third-party write-ups describe a **Premier** tier above entry with a
 larger DGX allocation and more co-marketing, promoted on usage and traction

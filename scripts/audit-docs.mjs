@@ -415,6 +415,8 @@ const UNPUBLISHED_DOCS = new Map([
 	['nvidia-apps-catalog-listing', 'internal: paste-ready listing copy and portal steps for the NVIDIA Inception catalog'],
 	['nvidia-apps-catalog-request', 'internal: outbound email asking NVIDIA to publish the catalog listing'],
 	['nvidia-reply-2026-11-jiyeon', 'internal: owner-gated draft reply to NVIDIA App Publishing with a pre-send checklist and claim verification'],
+	['nvidia-inception-benefits', 'internal: member portal benefits with our claim order, companion to the visibility map'],
+	['startup-credit-applications', 'internal: owner checklist and paste-ready answers for startup credit programs'],
 	['nvidia-visibility-map', 'internal: outreach priorities and unclaimed program benefits across every NVIDIA surface'],
 	['nvidia-opportunities', 'internal: NVIDIA contest and event tracker with entry decisions, fed by the opportunity-watch cron'],
 	['nvidia-ngc-listing', 'internal: prerequisite audit and paste-ready listing copy for the NVIDIA NGC catalog submission'],

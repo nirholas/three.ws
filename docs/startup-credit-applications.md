@@ -1,6 +1,6 @@
 # Startup credit applications
 
-Owner checklist and paste-ready answers for the startup credit programs three.ws has not joined yet. Programs three.ws already belongs to (Quicknode, xAI, Google Cloud for Web3 Startups, NVIDIA Inception) are in [listings.md](./listings.md#startup--credit-programs). When a program accepts three.ws, move it there.
+Owner checklist and paste-ready answers for the startup credit programs three.ws has not joined yet. Programs three.ws already belongs to (Quicknode, xAI, Google Cloud for Web3 Startups, NVIDIA Inception) are in [listings.md](./listings.md#startup--credit-programs). When a program accepts three.ws, move it there. Credits offered through the NVIDIA Inception portal (AWS, Modal, Lambda, Azure, DeepInfra, Tavily and more) are in the [Inception benefits catalog](./nvidia-inception-benefits.md).
 
 Terms were checked on each program's own page on 2026-12-15 unless marked **[3P]** (third-party source). Programs change terms often, so re-read the page before submitting.
 
@@ -55,7 +55,7 @@ Terms were checked on each program's own page on 2026-12-15 unless marked **[3P]
 ### 2. AWS Activate Founders
 
 - **Apply:** https://aws.amazon.com/startups/credits. Decision in 5 to 10 business days.
-- **Gives:** starts at $1,000, up to $5,000 for selected applicants. (Portfolio, up to $200K, needs an Org ID from an Activate provider such as a VC or accelerator. Ask whether NVIDIA Inception or the Microsoft relationship counts as one.)
+- **Gives:** starts at $1,000, up to $5,000 for selected applicants. (Portfolio, up to $200K, needs an Org ID from an Activate provider such as a VC or accelerator.) **Check the Inception portal first:** its catalog lists $10,000, $25,000 and $100,000 in AWS credits ([benefits catalog](./nvidia-inception-benefits.md#claim-these-first)). Use Founders only if none of those fit.
 - **Eligibility:** self-funded, founded within 10 years, new to Activate Credits, an AWS account on a Paid Tier plan, an AWS Builder ID with a professional email.
 - **Use of credits (paste):**
   > Credits fund LLM inference on Amazon Bedrock (Claude) for the agent brain, and GPU instances for burst 3D generation (image-to-3D and rigging) when demand exceeds our base capacity.
@@ -112,8 +112,8 @@ The owner's free-hosting research (2026-12-14, kept outside the repo) also found
 | Program | Gives | Notes |
 |---|---|---|
 | Microsoft for Startups | About $5K after verification; "up to $150K over time" | Review about 3 business days. three.ws already has a Microsoft Marketplace listing and partnership. Azure OpenAI is usable from the credits. |
-| Lambda (via NVIDIA Inception portal) | $1K | Check the Inception member portal for live partner offers. |
-| Nebius AI Lift (via Inception) | Up to $150K plus $10K inference | Trackers say it now requires $5M+ from a Nebius VC partner. Apply and expect a decline. |
+| Lambda (via NVIDIA Inception portal) | $1K | In the member catalog on 2026-12-15. [Terms](https://lambda.com/nvidia-inception): company-domain email, credit card from an eligible country, one grant per company, valid 12 months. |
+| Nebius AI Lift (via Inception) | Up to $150K plus $10K inference | Not in the Inception catalog on 2026-12-15. Trackers say it now requires $5M+ from a Nebius VC partner. Apply and expect a decline. |
 | RunPod Starter | $1K | GPU for TRELLIS and Hunyuan3D workers. |
 | Vast.ai migration credit | $2.5K | For workloads leaving another cloud, which matches leaving GCP. |
 | Neon (via Databricks program) | $1K | For self-funded startups. |
