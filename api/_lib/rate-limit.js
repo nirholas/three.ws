@@ -1122,8 +1122,9 @@ export const limits = {
 	// (mcp3dGenerateGlobal), so even a misrouted paid call can't drain budget.
 	studioGenBurst: (ip) =>
 		getLimiter('studio:gen:burst', { limit: 4, window: '1 m' }).limit(ip),
-	studioGenHourly: (ip) =>
-		getLimiter('studio:gen:hourly', { limit: 30, window: '1 h' }).limit(ip),
+	// `multiplier` is the caller's $THREE holder multiplier (api/_mcp-studio/holder-quota.js).
+	studioGenHourly: (key, multiplier = 1) =>
+		getLimiter('studio:gen:hourly', { limit: Math.max(30, Math.round(30 * (Number(multiplier) || 1))), window: '1 h' }).limit(key),
 	// Ceiling on one source IP when the burst/hourly caps above are keyed per
 	// ChatGPT user (openai/subject) instead of per IP. Every ChatGPT user reaches
 	// us from OpenAI's shared egress pool, so a per-IP 30/h would ration the whole

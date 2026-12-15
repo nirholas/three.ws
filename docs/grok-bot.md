@@ -299,7 +299,7 @@ specific identity the request carries, in this order:
 | Limit | Value | Keyed on |
 |---|---|---|
 | Generation burst | 4 a minute | the caller above |
-| Generation hourly | 30 an hour | the caller above |
+| Generation hourly | 30 an hour, times the account's $THREE holder tier | the caller above |
 | Per-IP pool | 300 generations an hour | the source IP, across every caller on it |
 | Transport | 300 requests a minute | the install token, else the IP |
 | Platform breaker | 600 generations an hour (`FORGE_PAID_GLOBAL_HOURLY`) | every free-studio caller combined |

@@ -823,7 +823,11 @@ reaches the quota), so the generation caps below are per account, and minting
 install tokens never multiplies one account's budget:
 
 - **Burst:** 4 generations / minute / caller
-- **Hourly:** 30 generations / hour / caller
+- **Hourly:** 30 generations / hour / caller. Holding $THREE multiplies it by the
+  holder tier (2x at Bronze, 3x Silver, 5x Gold, 10x Genesis). The
+  burst limit still applies, so 240 an hour is the most anyone reaches. The tier is read
+  from the wallet linked to the signed-in account, so there is nothing to set up
+  in the MCP client (`api/_mcp-studio/holder-quota.js`).
 - **Install tokens:** on any door, `?install=<token>` keys the transport cap on
   the token instead of the IP. Minting is capped at 10 / hour / IP.
 - **Shared egress:** every ChatGPT user reaches `/api/mcp-chatgpt` from OpenAI's

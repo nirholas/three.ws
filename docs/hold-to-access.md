@@ -196,7 +196,9 @@ path, tier and options from the same tier and catalog code.
   `discountBps` in [`api/pricing.js`](../api/pricing.js) (`personalizedActions`).
 - **Free-quota multiplier** — a verified tier pass lifts the anonymous free-generation
   ceiling by `rateMultiplier` in [`api/forge.js`](../api/forge.js) (`freeLaneMultiplier`),
-  zero added latency.
+  zero added latency. The MCP studio applies the same multiplier to its hourly quota, read
+  from the signed-in account's linked wallet because an MCP client has no page to mint a
+  pass ([`api/_mcp-studio/holder-quota.js`](../api/_mcp-studio/holder-quota.js)).
 - **Charged-at tier on `/credits`**: every credit debit already applies the discount, and
   `GET /api/credits` reports the caller's resolved tier as `holder` (the same shape
   `/api/pricing` returns, degrading to `null` on an RPC hiccup rather than failing the

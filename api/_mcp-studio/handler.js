@@ -42,6 +42,7 @@ import { acceptedAudiences, mcpResourceFor } from '../_lib/mcp-resources.js';
 import { send401 } from '../_mcp/auth.js';
 import { TOOL_NAMES } from './tools.js';
 import { isIdempotentRepeat, progressReporter } from './jobs.js';
+import { holderMultiplier } from './holder-quota.js';
 import { installTokenFrom, studioOrigin, INSTALL_PARAM } from './install-token.js';
 import { issueSession, trackMcp } from '../_lib/mcp-clients.js';
 import { sendRpcResponses } from '../_lib/mcp-rpc-response.js';
@@ -238,14 +239,15 @@ export function studioRemedy(kind, bucket, surfacePath) {
  * The JSON-RPC error for a capped generation: what limit, when it resets, and
  * the connector URL that lifts it. Exported for tests and docs.
  */
-export function studioDenial({ bucket, kind, result, surfacePath, now = Date.now() }) {
+export function studioDenial({ bucket, kind, result, surfacePath, multiplier = 1, now = Date.now() }) {
 	const b = GEN_BUCKETS[bucket];
+	const max = b.spec.limit * multiplier;
 	const at = resetAt(result);
 	const retryAfter = Math.max(1, Math.ceil((at.getTime() - now) / 1000));
 	const remedy = studioRemedy(kind, bucket, surfacePath);
 	const per = WINDOW_WORDS[b.spec.window] || b.spec.window;
 	const message =
-		`Rate limited: the free 3D studio allows ${b.spec.limit} generations per ${per} for ${b.scope(kind)}, ` +
+		`Rate limited: the free 3D studio allows ${max} generations per ${per} for ${b.scope(kind)}, ` +
 		`and that limit is used up. It resets at ${at.toISOString()} (in ${retryAfter} s). ${remedy.text}`;
 	return {
 		code: STUDIO_RATE_LIMITED,
@@ -253,7 +255,7 @@ export function studioDenial({ bucket, kind, result, surfacePath, now = Date.now
 		data: {
 			reason: 'rate_limited',
 			limit: b.id,
-			max: b.spec.limit,
+			max,
 			window: b.spec.window,
 			keyed_on: bucket === 'global' ? 'platform' : bucket === 'pool' ? 'ip' : kind,
 			reset_at: at.toISOString(),
@@ -395,8 +397,8 @@ export function studioHandler({ surface = 'full' } = {}) {
 		// An anonymous caller is refused before any generation starts (./dispatch.js),
 		// so only a signed-in caller spends this quota.
 		if (account && callsGenerationTool(body) && !(await onlyRepeats(body, caller.key))) {
-			const deny = (bucket, result) =>
-				rpcDenial(res, body, studioDenial({ bucket, kind: caller.kind, result, surfacePath }), result);
+			const deny = (bucket, result, multiplier = 1) =>
+				rpcDenial(res, body, studioDenial({ bucket, kind: caller.kind, result, surfacePath, multiplier }), result);
 			// Any caller key other than the IP is one the client chose, so one source
 			// IP is still held to a pool across all of them.
 			if (caller.kind !== 'ip') {
@@ -405,8 +407,10 @@ export function studioHandler({ surface = 'full' } = {}) {
 			}
 			const burst = await limits.studioGenBurst(caller.key);
 			if (!burst.success) return deny('burst', burst);
-			const hourly = await limits.studioGenHourly(caller.key);
-			if (!hourly.success) return deny('hourly', hourly);
+			// Holding $THREE multiplies this quota here as it does on the website.
+			const multiplier = await holderMultiplier(account.userId);
+			const hourly = await limits.studioGenHourly(caller.key, multiplier);
+			if (!hourly.success) return deny('hourly', hourly, multiplier);
 			// Platform-wide circuit breaker across ALL free-studio callers, backstops
 			// the shared GPU/provider budget when many distinct IPs, each under their
 			// own hourly cap, would collectively drain it.
