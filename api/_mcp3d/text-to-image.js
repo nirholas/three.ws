@@ -386,7 +386,7 @@ async function hfRoutedImage(provider, prompt, aspectRatio, seed, { timeoutMs = 
 		throw err;
 	}
 	if (!looksLikeImageBytes(bytes)) throw new Error(`hf ${provider.id} returned a non-image body`);
-	return { imageUrl: await persistImageBytes(bytes), model: provider.model };
+	return { imageUrl: await persistImageBytes(bytes, { generated: true }), model: provider.model };
 }
 
 // ── Pollinations (keyless) ─────────────────────────────────────────────────
@@ -466,7 +466,7 @@ async function pollinationsImage(prompt, aspectRatio, seed, { timeoutMs = POLLIN
 	}
 	const bytes = Buffer.from(await res.arrayBuffer());
 	if (!looksLikeImageBytes(bytes)) throw new Error('pollinations returned a non-image body');
-	return { imageUrl: await persistImageBytes(bytes), model: 'pollinations/flux' };
+	return { imageUrl: await persistImageBytes(bytes, { generated: true }), model: 'pollinations/flux' };
 }
 
 // Image persistence moved to api/_lib/image-persist.js (shared by the NIM
@@ -480,7 +480,7 @@ async function pollinationsImage(prompt, aspectRatio, seed, { timeoutMs = POLLIN
 async function persistDataUriImage(result) {
 	if (!result?.imageUrl?.startsWith('data:')) return result;
 	const b64 = result.imageUrl.split(',')[1] || '';
-	return { ...result, imageUrl: await persistImageBase64(b64) };
+	return { ...result, imageUrl: await persistImageBase64(b64, { generated: true }) };
 }
 
 // Free lane: FLUX.1-schnell on NVIDIA NIM. Synchronous invoke — the artifact
@@ -563,7 +563,7 @@ async function nimFluxImage(prompt, aspectRatio, { timeoutMs = NIM_TIMEOUT_MS } 
 		if (await isBlankFrame(Buffer.from(b64, 'base64'))) {
 			throw Object.assign(new Error('nim flux returned a blank frame'), { code: 'safety_blocked' });
 		}
-		return { imageUrl: await persistImageBase64(b64), model: NIM_FLUX_MODEL };
+		return { imageUrl: await persistImageBase64(b64, { generated: true }), model: NIM_FLUX_MODEL };
 	}
 	// Exhausted retries on a transient status/blip without a terminal verdict.
 	throw lastErr || new Error('nim flux failed after retries');

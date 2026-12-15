@@ -30,6 +30,13 @@ Every agent on three.ws is an AI, and the person talking to it can always find t
 
 **Nothing is refused, and nothing is stored.** The message still reaches the model and the model still answers. The check runs on our own server. Its result is not logged, saved or sent to anyone.
 
+## Marks inside AI-made files
+
+- **Images.** Every PNG or JPEG that three.ws generates carries the IPTC tag `DigitalSourceType: trainedAlgorithmicMedia`, the one search engines and photo tools read to label an AI image. The picture itself is not changed.
+- **3D models.** Each generated GLB gets a free signed credential: who made it, when, with which model, and a hash of the file. Anyone can check one at `GET /api/provenance`. See [provenance.md](provenance.md).
+
+A mark is a label, not proof that an image is real. Anyone can strip it, and many sites do when they resize an upload. Speech, video and images returned straight from a provider do not all carry one yet.
+
 ## What it cannot do
 
 - It matches phrases, so it misses indirect messages, other languages and typos. The model is the second line, not a guarantee.

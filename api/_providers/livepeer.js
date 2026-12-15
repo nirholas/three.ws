@@ -205,7 +205,7 @@ export async function livepeerTextToImage(prompt, { aspectRatio = '1:1', seed, m
 	}
 
 	return {
-		imageUrl: await persistImageBytes(bytes),
+		imageUrl: await persistImageBytes(bytes, { generated: true }),
 		model: modelId,
 		lane: 'livepeer',
 		gateway,

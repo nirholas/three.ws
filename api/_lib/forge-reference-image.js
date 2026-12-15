@@ -489,7 +489,7 @@ async function runArtDirectedLane({ generate, laneName, prompt, negatives, aspec
 		);
 	}
 
-	const imageUrl = await persistImageBase64(generated.b64);
+	const imageUrl = await persistImageBase64(generated.b64, { generated: true });
 	console.log(`[forge-reference-image] served by ${generated.model} (${laneName} lane)`);
 	return { imageUrl, model: generated.model, qaScore: verdict?.score ?? null };
 }

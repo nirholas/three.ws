@@ -21,6 +21,7 @@
 // either. Unknown bytes keep the PNG label (the historical default).
 
 import { putObject, cdnUrl, isStorageInfrastructureError } from './r2.js';
+import { markAiImage } from './ai-image-mark.js';
 
 // 'jpg' | 'png' - sniffed from magic bytes. JPEG: FF D8 FF. Anything else is
 // labeled png, matching the legacy behavior of every prior copy of this code.
@@ -72,7 +73,13 @@ export function isInlineImageRef(url) {
 // revoked, bucket missing, endpoint unreachable) takes this path; a programming
 // error still throws, and an oversized payload still throws rather than being
 // smuggled into a request body.
-export async function persistImageBytes(body) {
+//
+// `generated: true` puts the machine-readable "made by AI" mark inside the file
+// (ai-image-mark.js). Pass it wherever a model drew the image. It is off by default
+// because people's own photos are saved here too, and calling a real photo
+// AI-made would be a lie about it.
+export async function persistImageBytes(raw, { generated = false } = {}) {
+	const body = generated ? markAiImage(raw) : raw;
 	const ext = sniffImageFormat(body);
 	const key = `forge/refs/${globalThis.crypto.randomUUID()}.${ext}`;
 	const contentType = ext === 'jpg' ? 'image/jpeg' : 'image/png';
@@ -95,6 +102,6 @@ export async function persistImageBytes(body) {
 
 // Persist a base64-encoded image. Same behavior as persistImageBytes; kept as
 // the named entry point the NIM and Vertex lanes already call.
-export async function persistImageBase64(b64) {
-	return persistImageBytes(Buffer.from(b64, 'base64'));
+export async function persistImageBase64(b64, opts) {
+	return persistImageBytes(Buffer.from(b64, 'base64'), opts);
 }
