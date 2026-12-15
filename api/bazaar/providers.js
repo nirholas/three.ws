@@ -14,7 +14,26 @@ import { cors, json, error, wrap, serverError } from '../_lib/http.js';
 import { allSourcesFailed, Bazaar, sourceErrorText } from '../_lib/x402/bazaar-client.js';
 // Same USD reading as /api/bazaar/arbitrage: only verified USDC quotes count,
 // so a provider's price band is never built from another asset's units.
-import { hostOf, minUsdcAtomic, priceLabel } from '../_lib/x402/bazaar-capability.js';
+import { hostOf, minUsdcAtomic, priceLabel, usdcAccepts } from '../_lib/x402/bazaar-capability.js';
+
+// A listing with no USDC price either charges in something else (a native
+// coin, another stablecoin, an asset we have not verified) or publishes no
+// price at all. The profile used to show both as a bare dash. Name the first
+// non-USDC quote instead, so a reader can tell "not comparable" from "no
+// price". The amount is left out on purpose: without verified decimals an
+// atomic amount is not a price. Both strings are the publisher's own data and
+// the page renders them as text.
+function otherAssetOf(it) {
+	if (minUsdcAtomic(it) != null) return null;
+	const usdc = new Set(usdcAccepts(it.accepts));
+	const a = (it.accepts || []).find((x) => {
+		if (usdc.has(x)) return false;
+		const amt = String(x?.amountAtomic ?? '').trim();
+		return amt !== '' && amt !== '0';
+	});
+	if (!a) return null;
+	return { network: String(a.network || '').slice(0, 80), asset: String(a.asset || '').slice(0, 80) };
+}
 
 function median(nums) {
 	if (!nums.length) return 0;
@@ -25,6 +44,7 @@ function median(nums) {
 
 function summarize(host, items) {
 	const prices = items.map(minUsdcAtomic).filter((n) => n != null);
+	const otherAssetCount = items.filter((it) => otherAssetOf(it)).length;
 	const tagFreq = new Map();
 	const netSet = new Set();
 	const facSet = new Set();
@@ -59,6 +79,7 @@ function summarize(host, items) {
 		minPriceLabel: minA != null ? priceLabel(minA) : null,
 		maxPriceLabel: maxA != null ? priceLabel(maxA) : null,
 		medianPriceLabel: medA != null ? priceLabel(medA) : null,
+		otherAssetCount,
 	};
 }
 
@@ -129,6 +150,7 @@ async function handler(req, res) {
 				facilitator: hostOf(it.facilitator),
 				priceAtomic: p,
 				priceLabel: p != null ? priceLabel(p) : null,
+				otherAsset: otherAssetOf(it),
 				accepts: it.accepts,
 				extensions: it.extensions || [],
 			}));

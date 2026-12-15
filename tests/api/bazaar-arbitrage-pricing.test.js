@@ -181,6 +181,21 @@ describe('GET /api/bazaar/providers pricing', () => {
 		const alpha = await invoke(providersHandler, '/api/bazaar/providers?host=alpha.example');
 		expect(alpha.payload.minPriceAtomic).toBe(5_000);
 	});
+
+	// A listing priced only in another asset used to look the same as one with
+	// no price at all (a dash). It now names what it charges in, without an
+	// amount, and the profile counts such listings.
+	it('names the asset of a listing that charges in something other than USDC', async () => {
+		const gamma = await invoke(providersHandler, '/api/bazaar/providers?host=gamma.example');
+		expect(gamma.payload.otherAssetCount).toBe(1);
+		expect(gamma.payload.listings[0].otherAsset).toEqual({ network: 'eip155:999999', asset: UNKNOWN_TOKEN });
+
+		// alpha's listings all have a USDC price, so none is "other asset", even
+		// the one that also accepts an unknown token.
+		const alpha = await invoke(providersHandler, '/api/bazaar/providers?host=alpha.example');
+		expect(alpha.payload.otherAssetCount).toBe(0);
+		expect(alpha.payload.listings.every((l) => l.otherAsset === null)).toBe(true);
+	});
 });
 
 describe('GET /api/bazaar/context', () => {

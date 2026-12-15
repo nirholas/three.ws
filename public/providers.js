@@ -281,6 +281,7 @@ async function loadProfile(host) {
 						<div class="row"><span class="k">Median price</span><span class="v green">${escapeHtml(data.medianPriceLabel || '—')}</span></div>
 						<div class="row"><span class="k">Min price</span><span class="v green">${escapeHtml(data.minPriceLabel || '—')}</span></div>
 						<div class="row"><span class="k">Max price</span><span class="v">${escapeHtml(data.maxPriceLabel || '—')}</span></div>
+						${data.otherAssetCount ? `<div class="row"><span class="k">Priced in other assets</span><span class="v">${Number(data.otherAssetCount)}</span></div>` : ''}
 						<div class="row"><span class="k">Networks</span><span class="v">${data.networks.length}</span></div>
 						<div class="row"><span class="k">Facilitators</span><span class="v">${data.facilitators.length}</span></div>
 					</div>
@@ -361,7 +362,21 @@ async function loadProfile(host) {
 		type.textContent = l.toolName ? `MCP · ${l.toolName}` : (l.method || l.type).toUpperCase();
 		const price = document.createElement('div');
 		price.className = 'li-price';
-		price.textContent = l.priceLabel || '—';
+		// Three states used to share one dash: a USDC price, a price in another
+		// asset (not comparable, so no amount is shown), and no price at all.
+		if (l.priceLabel) {
+			price.textContent = l.priceLabel;
+		} else if (l.otherAsset) {
+			price.textContent = 'Other asset';
+			price.classList.add('muted');
+			const asset = l.otherAsset.asset;
+			const short = asset.length > 14 ? `${asset.slice(0, 6)}…${asset.slice(-4)}` : asset;
+			price.title = `Charges in ${short || 'an unnamed asset'}${l.otherAsset.network ? ` on ${l.otherAsset.network}` : ''}. Not a USDC price, so it is left out of the price band.`;
+		} else {
+			price.textContent = 'No price';
+			price.classList.add('muted');
+			price.title = 'This listing publishes no price';
+		}
 		row.append(icon, main, type, price);
 		return row;
 	}
