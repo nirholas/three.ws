@@ -12,6 +12,7 @@ The tagline is already ours: "Give your AI a body." This film takes it literally
 | --- | --- |
 | [shotlist.md](shotlist.md) | The ten acts: what happens, which pages, which plate, which sound |
 | [production.md](production.md) | Order of work, budget, risks and open decisions |
+| [../video-tools](../video-tools/README.md) | Research on the best tools for this film, and what it would change here |
 | [film.json](film.json) | Timing and page choices as data. Edit this to change the film |
 | [coverage.mjs](coverage.mjs) | Proves every registered page has a place, and prints when it is on screen |
 | [prompts/claude.md](prompts/claude.md) | Capture, 3D world, page layer, sound, edit. This is where the film gets made |
@@ -73,7 +74,7 @@ A page counts only if its tile is unblocked and at least 120 px wide for 16 fram
 
 Base rules: [motion-studio/style-guide.md](../../marketing/motion-studio/style-guide.md). No glass cards, stock particles, neon grids, lens flares or grain.
 
-**Flashing.** Fast films can trigger seizures. The limit is three full-screen flashes per second. We get speed from camera travel, not hard cuts, and the waking light rises over at least 6 frames. Run the master through a photosensitivity checker such as PEAT before anyone outside the team sees it.
+**Flashing.** Fast films can trigger seizures. The limit is three full-screen flashes per second. We get speed from camera travel, not hard cuts, and the waking light rises over at least 6 frames. Run the master through a photosensitivity checker (our choice and why is in [video-tools](../video-tools/README.md#what-we-would-change-in-our-plan)) before anyone outside the team sees it.
 
 ## Sound
 
