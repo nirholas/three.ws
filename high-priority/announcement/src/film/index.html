@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<style>
+@font-face{font-family:SG;font-weight:700;src:url(/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2)}
+@font-face{font-family:JB;font-weight:500;src:url(/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(/node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:400;src:url(/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1920px;height:1080px;background:#0a0a0b;color:#fff;overflow:hidden;font:500 24px Inter;position:relative}
+#bg,#gl,#fg{position:absolute;inset:0}#gl{width:1920px;height:1080px}
+h1{font:700 118px/1 SG;letter-spacing:-.035em;position:absolute;white-space:nowrap}
+.g{background:linear-gradient(100deg,#ff9a56,#ff5fa2 55%,#8b6cff);-webkit-background-clip:text;color:transparent;padding-bottom:.12em}
+.mark{position:absolute;left:72px;top:60px;height:44px}
+.glow{position:absolute;border-radius:50%;filter:blur(110px);opacity:.3;background:linear-gradient(100deg,#ff9a56,#ff5fa2 55%,#8b6cff)}
+</style><body><div id="bg"></div><canvas id="gl" width="1920" height="1080"></canvas><div id="fg"></div><script type="module" src="scenes.js"></script>

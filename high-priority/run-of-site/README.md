@@ -2,7 +2,7 @@
 
 A 90-second 3D film that goes through every page of three.ws in one unbroken run.
 
-**Status, 2026-12-15:** planned in full, not filmed yet. Everything below is the working plan, and every prompt is here to read or try.
+**Status, 2026-12-15:** on hold. We are making a shorter, clearer [announcement video](../announcement/README.md) first. This plan and its prompts stay here to read or try.
 
 **The film in one sentence:** a blinking cursor falls out of a prompt box, stands up, and sprints through all 1,189 pages of three.ws, picking up a shape, moves, a mind, a world and a wallet on the way, until the camera pulls back and the pages it ran through turn out to be its body.
 
