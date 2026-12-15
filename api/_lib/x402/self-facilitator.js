@@ -58,6 +58,24 @@ export const MIN_SPONSOR_SETTLE_ATOMIC = Math.max(
 	Number(process.env.X402_SELF_FAC_MIN_SETTLE_ATOMIC || 1000),
 );
 
+// Rolling cap on the SOL the sponsor may burn in fees per window. The package's
+// budget charges every broadcast, including settles that passed simulation and
+// then failed on chain; the platform fee meter only counts successful settles
+// from platform wallets. Without it, N concurrent transfers from one source
+// account that holds the amount once all simulate clean, get co-signed and
+// broadcast, N-1 fail on chain and the sponsor pays every fee, bounded only by
+// rate limits and the SOL floor. Default 1 SOL a day: about 200,000 base-fee
+// settles, far above real traffic, while a drain stops at 1 SOL. Set
+// X402_SELF_FAC_FEE_BUDGET_LAMPORTS=0 to turn it off.
+export const FEE_BUDGET_LAMPORTS = Math.max(
+	0,
+	Number(process.env.X402_SELF_FAC_FEE_BUDGET_LAMPORTS ?? 1_000_000_000) || 0,
+);
+export const FEE_BUDGET_WINDOW_MS = Math.max(
+	60_000,
+	Number(process.env.X402_SELF_FAC_FEE_BUDGET_WINDOW_MS || 24 * 3600_000),
+);
+
 export const SETTLEMENT_DROP_HORIZON_MS = 180_000;
 
 let _feePayerCache = null;
@@ -117,6 +135,8 @@ const facilitator = createFacilitator({
 		maxCuLimit: Number(process.env.X402_SELF_FAC_MAX_CU_LIMIT || 300_000),
 		maxCuPriceMicroLamports: Number(process.env.X402_SELF_FAC_MAX_CU_PRICE || 100_000),
 		maxPriorityLamports: Number(process.env.X402_SELF_FAC_MAX_PRIORITY_LAMPORTS || 20_000),
+		maxRequiredSignatures: Number(process.env.X402_SELF_FAC_MAX_SIGNERS || 3),
+		feeBudget: FEE_BUDGET_LAMPORTS ? { lamports: FEE_BUDGET_LAMPORTS, windowMs: FEE_BUDGET_WINDOW_MS } : undefined,
 		// Read per call: the confirmation window is the one tunable an operator
 		// reaches for DURING an incident, and must not need a redeploy to move.
 		confirmTimeoutMs: () => Number(process.env.X402_SETTLE_CONFIRM_TIMEOUT_MS),
@@ -140,6 +160,8 @@ export const refreshSponsorFloorState = (now) => facilitator.refreshSponsorFloor
 export const sponsorSolLamports = (conn, feePayerPubkey, now) =>
 	facilitator.sponsorSolLamports(conn, feePayerPubkey, now);
 export const settleRingPayment = (args) => facilitator.settleRingPayment(args);
+/** The sponsor fee budget in force ({ lamports, windowMs, used() }), or null when off. */
+export const sponsorFeeBudget = () => facilitator.feeBudget || null;
 export const verifyRingPayment = (args) => facilitator.verifyRingPayment(args);
 export const probeSettlementSignature = (args) => facilitator.probeSettlementSignature(args);
 
