@@ -540,22 +540,44 @@ export function filterByMaxPrice(items, atomicMax, asset = null) {
 
 export function filterByNetwork(items, pattern) {
 	if (!pattern) return items;
-	const re = patternToRegex(pattern);
-	return items.filter((it) => it.networks.some((n) => re.test(n)));
+	if (pattern instanceof RegExp) return items.filter((it) => it.networks.some((n) => pattern.test(n)));
+	const pat = String(pattern);
+	return items.filter((it) => it.networks.some((n) => globMatch(pat, n)));
 }
 
-function patternToRegex(pattern) {
-	if (pattern instanceof RegExp) return pattern;
-	// support wildcards like "eip155:*" or "solana:*"
-	// `*` is the ONLY wildcard; every other regex metacharacter is escaped to a
-	// literal. `?` used to be left unescaped, so a user-supplied `network=?`
-	// compiled to /^?$/ and threw "Nothing to repeat", 500ing /api/bazaar/list,
-	// /api/bazaar/search, /api/agora and the bazaar MCP discovery tools. A
-	// pattern that matches no network must return no items, not an error.
-	const escaped = String(pattern)
-		.replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-		.replace(/\*/g, '.*');
-	return new RegExp(`^${escaped}$`, 'i');
+/**
+ * Case-insensitive glob where `*` is the ONLY wildcard ("eip155:*", "solana:*") and
+ * every other character is literal, so `network=?` matches nothing instead of
+ * throwing. Linear two-pointer match, not a RegExp: the pattern comes from callers
+ * (/api/bazaar/list, /api/bazaar/search, /api/agora, the bazaar MCP tools), and
+ * `*a*a*a…*b` compiled to nested `.*` backtracks combinatorially per listing.
+ */
+export function globMatch(pattern, text) {
+	const p = String(pattern).toLowerCase();
+	const t = String(text).toLowerCase();
+	const star = p.indexOf('*');
+	if (star === -1) return p === t;
+	if (star === p.length - 1) return t.startsWith(p.slice(0, -1));
+	let pi = 0;
+	let ti = 0;
+	let lastStar = -1;
+	let mark = 0;
+	while (ti < t.length) {
+		if (pi < p.length && p[pi] !== '*' && p[pi] === t[ti]) {
+			pi++;
+			ti++;
+		} else if (pi < p.length && p[pi] === '*') {
+			lastStar = pi++;
+			mark = ti;
+		} else if (lastStar !== -1) {
+			pi = lastStar + 1;
+			ti = ++mark;
+		} else {
+			return false;
+		}
+	}
+	while (pi < p.length && p[pi] === '*') pi++;
+	return pi === p.length;
 }
 
 export function filterByExtension(items, extensionName) {

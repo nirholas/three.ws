@@ -543,21 +543,41 @@ function renderReceipt(out) {
 	const net = out.payment?.network || '';
 	const explorer = explorerLink(net, tx);
 	const head = explorer
-		? `<a href="${explorer}" target="_blank" rel="noopener">on-chain receipt</a> · ${escape(net)} · ${escape(short(tx))}`
+		? `<a href="${escape(explorer)}" target="_blank" rel="noopener">on-chain receipt</a> · ${escape(net)} · ${escape(short(tx))}`
 		: `paid${net ? ` on ${escape(net)}` : ''}${tx ? ' · ' + escape(short(tx)) : ''}`;
 	const body = typeof out.result === 'string' ? out.result : JSON.stringify(out.result, null, 2);
 	return `${head}\n\n${escape(body)}`;
 }
 
+// Exact network match (CAIP-2 or v1 alias). The old substring checks sent Base
+// Sepolia ("84532" contains "8453") to mainnet Basescan and matched "10" inside
+// unrelated ids. The tx id comes back from a third-party endpoint, so it must look
+// like a real hash/signature before it goes into a URL.
+const EXPLORERS = {
+	'eip155:8453': 'https://basescan.org/tx/',
+	base: 'https://basescan.org/tx/',
+	'eip155:84532': 'https://sepolia.basescan.org/tx/',
+	'base-sepolia': 'https://sepolia.basescan.org/tx/',
+	'eip155:1': 'https://etherscan.io/tx/',
+	'eip155:42161': 'https://arbiscan.io/tx/',
+	arbitrum: 'https://arbiscan.io/tx/',
+	'eip155:10': 'https://optimistic.etherscan.io/tx/',
+	optimism: 'https://optimistic.etherscan.io/tx/',
+	'eip155:137': 'https://polygonscan.com/tx/',
+	polygon: 'https://polygonscan.com/tx/',
+};
+const SOLANA_MAINNET = new Set(['solana', 'solana:5eykt4usfv8p8njdtrepy1vzqkqzkvdp']);
+const SOLANA_DEVNET = new Set(['solana-devnet', 'solana:etwtrabzayq6imfeykouru166vu2xqa1']);
+
 function explorerLink(net, tx) {
-	if (!tx) return null;
-	if (net.startsWith('solana')) return `https://solscan.io/tx/${tx}`;
-	if (net.includes('8453')) return `https://basescan.org/tx/${tx}`;
-	if (net.includes('84532')) return `https://sepolia.basescan.org/tx/${tx}`;
-	if (net.includes('42161')) return `https://arbiscan.io/tx/${tx}`;
-	if (net.includes('10')) return `https://optimistic.etherscan.io/tx/${tx}`;
-	if (net.includes('137')) return `https://polygonscan.com/tx/${tx}`;
-	return null;
+	const n = String(net || '').trim().toLowerCase();
+	const id = String(tx || '').trim();
+	if (!n || !id) return null;
+	const solSig = /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(id);
+	if (SOLANA_MAINNET.has(n)) return solSig ? `https://solscan.io/tx/${id}` : null;
+	if (SOLANA_DEVNET.has(n)) return solSig ? `https://solscan.io/tx/${id}?cluster=devnet` : null;
+	const base = EXPLORERS[n];
+	return base && /^0x[0-9a-fA-F]{64}$/.test(id) ? base + id : null;
 }
 
 function short(s) {
