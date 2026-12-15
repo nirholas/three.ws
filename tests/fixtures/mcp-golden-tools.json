@@ -3335,7 +3335,7 @@
 				"idempotentHint": false,
 				"openWorldHint": true
 			},
-			"schemaHash": "21761348966b"
+			"schemaHash": "164c099e2b7c"
 		}
 	],
 	"packages/avatar-agent-mcp/src/tools/pump-collect.js": [
@@ -3350,7 +3350,7 @@
 				"idempotentHint": false,
 				"openWorldHint": true
 			},
-			"schemaHash": "fa11cc2059d5"
+			"schemaHash": "eb22f42b3b76"
 		}
 	],
 	"packages/avatar-agent-mcp/src/tools/pump-launch-preview.js": [
