@@ -22,8 +22,9 @@ The retention windows customers can read are on [three.ws/trust#retention](https
 | Security audit logs | 365 days, archived before pruning | `audit-log-cleanup`, [api/_lib/audit-archive.js](../../api/_lib/audit-archive.js) |
 | Usage events | archived then pruned | [api/_lib/db-archive-tables.js](../../api/_lib/db-archive-tables.js) |
 | Teams AI messages and feedback, content reports | windows in the same module | `db-retention` cron |
+| Reports and privacy requests from /report | 24 months after closing | same module, `db-retention` cron |
 | Database dumps | 35 days | bucket lifecycle |
 
 ## Data subject requests
 
-Access, export and erasure requests are handled through account settings (export and delete) or by email to the privacy contact in the privacy policy. Locating a subject's data is a query by user id across the tables listed in the header of [api/_lib/account-purge.js](../../api/_lib/account-purge.js), which classifies every table that references a user.
+Access, export and erasure requests are handled through account settings (export and delete), the form at [three.ws/report](https://three.ws/report) ([docs/reporting.md](../reporting.md)), or by email to the privacy contact in the privacy policy. Locating a subject's data is a query by user id across the tables listed in the header of [api/_lib/account-purge.js](../../api/_lib/account-purge.js), which classifies every table that references a user.

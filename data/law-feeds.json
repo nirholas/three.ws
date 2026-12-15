@@ -1,0 +1,26 @@
+{
+	"$comment": "Official feeds read by scripts/law-watch.mjs (npm run laws:watch). Only regulators, legislatures and standards bodies. Left out on purpose: the old California feed at cppa.ca.gov/feed, which still answers but stopped in November 2025, and CNIL, whose English feed serves French articles (the EDPB feed carries its decisions).",
+	"silentDays": 60,
+	"feeds": [
+		{ "id": "ca-privacy", "name": "CalPrivacy (California)", "url": "https://privacy.ca.gov/feed/" },
+		{ "id": "ca-ag", "name": "California Attorney General", "url": "https://oag.ca.gov/news/feed" },
+		{ "id": "edpb", "name": "European Data Protection Board", "url": "https://www.edpb.europa.eu/feed/news_en", "all": true },
+		{ "id": "eur-lex", "name": "EU Official Journal, L series", "url": "https://eur-lex.europa.eu/EN/display-feed.rss?rssId=222" },
+		{ "id": "uk", "name": "legislation.gov.uk", "url": "https://www.legislation.gov.uk/new/data.feed" },
+		{ "id": "wai", "name": "W3C Web Accessibility Initiative", "url": "https://www.w3.org/WAI/feed.xml", "all": true }
+	],
+	"federalRegister": {
+		"name": "US Federal Register (rules and proposed rules)",
+		"agencies": ["federal-trade-commission", "federal-communications-commission", "financial-crimes-enforcement-network", "foreign-assets-control-office", "securities-and-exchange-commission", "commodity-futures-trading-commission", "consumer-financial-protection-bureau", "copyright-office-library-of-congress"]
+	},
+	"topics": {
+		"Privacy": ["privacy", "personal data", "personal information", "data protection", "data broker", "opt-out", "cookie", "biometric", "data breach"],
+		"AI": ["artificial intelligence", "chatbot", "automated decision", "deepfake", "synthetic media", "algorithmic"],
+		"Minors": ["children", "minors", "age verification", "age assurance", "coppa"],
+		"Content": ["online safety", "intimate image", "digital services act", "illegal content", "copyright", "take it down"],
+		"Consumer": ["subscription", "negative option", "consumer protection", "dark pattern", "reviews and testimonials", "robocall", "telemarketing"],
+		"Payments and crypto": ["crypto", "digital asset", "stablecoin", "money transmi", "money laundering", "sanctions regulations", "virtual currency", "payment service"],
+		"Accessibility": ["accessibility", "wcag", "disabilit"],
+		"Security": ["cybersecurity", "cyber resilience", "security incident"]
+	}
+}
