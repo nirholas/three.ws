@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+			"title": "Wonder tours no longer show the word \"undefined\"",
+			"summary": "In Wonder, the free 3D explorer for kids at /wonder, every step of a scene's guided tour showed the word \"undefined\" under the explanation. It came from a spot kept for the narration caption, which Wonder does not use. The tour card now leaves that spot out when nothing is narrating.",
+			"tags": [
+				"fix"
+			],
+			"link": "/wonder"
+		},
+		{
+			"date": "2026-12-15",
 			"title": "Global Privacy Control always turns analytics off",
 			"summary": "When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows \"Opt-out preference signal honored\". The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.",
 			"tags": [

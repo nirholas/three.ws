@@ -424,12 +424,16 @@ export function mountAnatomy(el, specIn, opts = {}) {
 		const next = h('button', { type: 'button', class: 'anx-btn anx-btn-primary', 'aria-label': last ? 'Finish tour' : 'Next step', html: last ? '<span>Done</span>' : icon('next'), onclick: () => setStep(last ? -1 : i + 1) });
 		const exit = h('button', { type: 'button', class: 'anx-btn anx-btn-sm', 'aria-label': 'Exit tour', html: icon('close'), onclick: () => setStep(-1) });
 		const dots = h('div', { class: 'anx-dots', 'aria-hidden': 'true' }, spec.steps.map((_, k) => h('span', { class: k === i ? 'is-on' : '' })));
+		// replaceChildren prints a non-Node argument as text, so the caption is
+		// left out rather than passed as undefined when nothing narrates.
 		tourCard.replaceChildren(
-			h('div', { class: 'anx-tour-head' }, [h('span', { class: 'anx-eyebrow', text: `Step ${i + 1} of ${spec.steps.length}` }), h('div', { class: 'anx-tour-tools' }, [narration?.button, exit])]),
-			h('h2', { class: 'anx-tour-title', text: s.title }),
-			h('div', { class: 'anx-tour-body' }, [paragraphs(s.body)]),
-			narration?.caption,
-			h('div', { class: 'anx-tour-foot' }, [dots, h('div', { class: 'anx-tour-nav' }, [prev, next])]),
+			...[
+				h('div', { class: 'anx-tour-head' }, [h('span', { class: 'anx-eyebrow', text: `Step ${i + 1} of ${spec.steps.length}` }), h('div', { class: 'anx-tour-tools' }, [narration?.button, exit])]),
+				h('h2', { class: 'anx-tour-title', text: s.title }),
+				h('div', { class: 'anx-tour-body' }, [paragraphs(s.body)]),
+				narration?.caption,
+				h('div', { class: 'anx-tour-foot' }, [dots, h('div', { class: 'anx-tour-nav' }, [prev, next])]),
+			].filter(Boolean),
 		);
 		tourCard.hidden = false;
 		renderTourPane();
