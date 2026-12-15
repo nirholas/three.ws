@@ -11,6 +11,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | --- | --- | --- |
 | [provision.sh](provision.sh) | the server, as root | Installs Docker, sets log rotation, adds swap, creates `/opt/three-ws`. Safe to re-run. |
 | [up.sh](up.sh) | the server, as root | Builds a commit in `/opt/three-ws/releases/<commit>` while the current release keeps serving, switches the app container to it, rolls back if it does not answer HTTP 200, starts the tunnel connector, prunes old releases. |
+| [set-env.sh](set-env.sh) | the server, as root | Sets one variable in `app.env` (typed at a hidden prompt, piped in, or generated), keeps a backup, and restarts the live release with it. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
 ## Quick start
@@ -38,6 +39,7 @@ The first build takes about 20 minutes on 2 to 4 cores. A release that is alread
 | App logs | `sudo docker logs --tail 100 app` |
 | Tunnel logs | `sudo docker logs --tail 50 cloudflared` |
 | Restart the app | `sudo docker restart app` |
+| Change one variable | `sudo bash /opt/three-ws/set-env.sh NAME` (`--replace` to overwrite). `docker restart` alone keeps the old environment |
 | Deploy or roll back | `sudo THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh` |
 | Deploy with database migrations | `sudo BUILD_ONLY=1 THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh`, then `npm run db:status` and `db:migrate` from the release folder with the app env, then the deploy command |
 | Disk use | `df -h /` and `sudo du -sh /opt/three-ws/releases/*` |

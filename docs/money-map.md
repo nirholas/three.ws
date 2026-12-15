@@ -42,10 +42,10 @@ was charged." with no retry hint, and the Forge pay sheet reads
 that state before a buyer reaches the wallet (see
 [x402.md](x402.md#three-is-a-token-2022-mint-never-pass-a-default-token-program)).
 
-| Env var | Role | Production state (2026-10-25) |
+| Env var | Role | Production state (2026-12-15) |
 | ------- | ---- | ----------------------------- |
 | `THREE_TREASURY_WALLET` | Platform share of every split | `wwwwwDxFWRn7grgr3Esrsg5C6NvDoDHSA4gaCffccrU` (the x402 receiver; owner-confirmed and set on 2026-12-10) |
-| `THREE_QUOTE_SECRET` | HMAC key that seals a quote's amount, split and destinations | **Set.** Secret Manager `three-quote-secret` (48 random bytes, base64url), `three-ws@` has `secretAccessor`, wired as a secret reference since revision `three-ws-api-00466-85g` |
+| `THREE_QUOTE_SECRET` | HMAC key that seals a quote's amount, split and destinations | **Unset since the 2026-12-12 move to Oracle** (it lived in Google Secret Manager and cannot be recovered). Any new random value works, because a quote lives 90 seconds. Set it with [`deploy/oracle/set-env.sh`](../deploy/oracle/set-env.sh) after storage is back: see the [distribution checklist](./distribution-checklist.md) |
 
 There is no rewards wallet. Holder rewards and $THREE buybacks are closed
 products ([closed-products.js](../api/_lib/closed-products.js)): paying holders
