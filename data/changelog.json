@@ -3,6 +3,7 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+<<<<<<< HEAD
 			"title": "AI agents can read every page of three.ws as plain text",
 			"summary": "An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.",
 			"tags": [
@@ -10,6 +11,23 @@
 				"improvement"
 			],
 			"link": "/docs"
+=======
+			"title": "$THREE numbers on the homepage, with links to check them",
+			"summary": "The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.",
+			"tags": [
+				"feature"
+			],
+			"link": "/"
+		},
+		{
+			"date": "2026-12-15",
+			"title": "$THREE holders get higher limits when an AI assistant makes their 3D models",
+			"summary": "Holding $THREE already raised the free generation limit on the website. It now does the same in the 3D Studio that Claude, ChatGPT and other assistants connect to: 60 models an hour at Bronze, 90 at Silver, 150 at Gold and 240 at Genesis, instead of 30. Link your wallet to your three.ws account and sign in from your assistant. There is nothing else to set up.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/three"
+>>>>>>> 6352562e (docs(changelog): homepage $THREE figures and holder limits in the MCP studio)
 		},
 		{
 			"date": "2026-12-15",
