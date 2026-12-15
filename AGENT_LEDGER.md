@@ -90,17 +90,13 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 - Deploy so `/wonder` goes live: on the Oracle VM run `sudo bash /opt/three-ws/up.sh` (see `docs/ops/oracle-production.md`). Needs SSH access to `three-ws-amd`.
 - After deploy, check the four scenes, the tour and the quiz on a phone and a laptop, then post the launch copy in `marketing/wonder-launch/README.md` from @trythreews.
 - Deploy the dispatch fix (7e8d38fd) with the next `sudo bash /opt/three-ws/up.sh` on three-ws-amd. Until then `/api/<dispatcher>/x?action=constructor` still hangs a connection on production.
-- Startup credit applications (added 2026-12-14 from a list posted on X; amounts are the post's claims unless a source is named; each needs the owner's own signup). Set a spending cap or budget alert on every credit account before using it.
-  - [ ] Cloudflare for Startups (cloudflare.com/startups): Tier 3 is $10K for one year for bootstrapped companies that raised under $1M, covering Workers, Durable Objects, D1 and R2 (R2 capped at $2.5K); review up to 48 hours. Best fit: it lifts the Workers Free 100k requests/day cap that took the `three-ws-edge` Worker down on 2026-12-12. Workers AI is no longer covered for new members since 2026-12-01.
-  - [ ] AWS Activate Founders (aws.amazon.com/startups/credits): the official page says it starts at $1,000 (the post says up to $5K), self-funded, 5 to 10 business days. Usable for Claude on Bedrock and GPU runway.
-  - [ ] ElevenLabs startup grants (elevenlabs.io/startup-grants): about $5,500 in voice credits. Fits agent TTS and lip-sync; keep it an optional lane next to the in-browser Kokoro path.
-  - [ ] PostHog for Startups (posthog.com/startups): $50K in product analytics. Pick this or Mixpanel, not both; PostHog can also be self-hosted, which fits the own-the-stack rule.
-  - [ ] Mixpanel for Startups (mixpanel.com/startups): one year free. Only if PostHog is not chosen.
-  - [ ] MongoDB for Startups (mongodb.com/solutions/startups): up to $15K. Low fit: three.ws runs on Postgres; apply only if a document store is planned.
-  - [ ] Notion for Startups (notion.com/startups): up to 6 months of Business plus AI. Internal docs only, not product infrastructure.
-  - [ ] Google Cloud for Startups (cloud.google.com/startup): up to $350K for funded AI startups. Very likely not eligible: the AI tier bars companies that already received over $5K of GCP credits and requires institutional funding, and GCP billing is closed. Apply only if funding changes that.
-  - See ~/three-ws-free-hosting-report.md ("One-time credits buy runway") for the GPU programs to apply to in the same pass: Lambda and Nebius via NVIDIA Inception, RunPod Starter, Vast.ai migration credit, Microsoft for Startups, Oracle AI SMB Bundle.
-
+- Startup credit applications: work through [docs/startup-credit-applications.md](docs/startup-credit-applications.md) (terms checked 2026-12-15, paste-ready answers). First fill in its company facts table (incorporation date, funding, employees, LinkedIn). Set a spending cap on every credit account.
+  - [ ] Cloudflare for Startups, Tier 3 $10K (lifts the Workers Free cap behind the 2026-12-12 outage)
+  - [ ] AWS Activate Founders, $1K to $5K
+  - [ ] ElevenLabs Startup Grants, 33M characters for 12 months
+  - [ ] PostHog for Startups, $50K (pick it over Mixpanel; gate analytics on GPC)
+  - [ ] Optional: MongoDB, Notion. Skip: Mixpanel (duplicates PostHog), Google Cloud Start tier (not eligible, three.ws already took Google Cloud for Web3 credits)
+  - [ ] GPU and LLM credits in the same pass: Microsoft for Startups, RunPod, Vast.ai, Lambda and Nebius via the Inception portal, Neon, Oracle AI SMB Bundle
 ## Backlog
 
 - Run D backlog, ranked:
