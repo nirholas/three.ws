@@ -94,5 +94,10 @@ if ! "${SSH[@]}" 'sudo docker run --rm --env-file /opt/three-ws/app.env -v "$(su
   "${SSH[@]}" "sudo cp -p ${BACKUP} /opt/three-ws/app.env"
   die "the bucket check failed; app.env is back as it was and the live site was not touched"
 fi
-"${SSH[@]}" 'sudo bash -c "SKIP_TUNNEL=1 THREE_WS_COMMIT=$(basename $(readlink -f /opt/three-ws/current)) bash /opt/three-ws/up.sh"'
+# The whole script runs as root: only root can read /opt/three-ws to find the live commit.
+"${SSH[@]}" 'sudo bash -s' <<'REMOTE'
+set -euo pipefail
+commit="$(basename "$(readlink -f /opt/three-ws/current)")"
+SKIP_TUNNEL=1 THREE_WS_COMMIT="${commit}" bash /opt/three-ws/up.sh </dev/null
+REMOTE
 log "done: models and uploads now save to ${NAME}"

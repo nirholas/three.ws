@@ -17,7 +17,8 @@
 #   tunnel.env   TUNNEL_TOKEN=<token> for the Cloudflare tunnel
 #
 # Environment:
-#   THREE_WS_COMMIT  commit to deploy (default: the one pinned below)
+#   THREE_WS_COMMIT  commit to deploy. Required: there is no default, because a lookup
+#                    that came back empty once started building a four-day-old release
 #   THREE_WS_REPO    git URL (default https://github.com/nirholas/three.ws)
 #   ROOT             install directory (default /opt/three-ws)
 #   SKIP_TUNNEL=1    start the app only, without the tunnel connector
@@ -33,15 +34,15 @@ set -uo pipefail
 
 ROOT="${ROOT:-/opt/three-ws}"
 REPO="${THREE_WS_REPO:-https://github.com/nirholas/three.ws}"
-COMMIT="${THREE_WS_COMMIT:-139d4f3bd62d00ccba25b2a576aae8138ca27ffe}"
+COMMIT="${THREE_WS_COMMIT:-}"
 KEEP="${KEEP_RELEASES:-3}"
 REL="${ROOT}/releases/${COMMIT}"
 
 log() { printf '[up] %s\n' "$*"; }
 die() { printf '[up] ERROR: %s\n' "$*" >&2; exit 1; }
 
-[[ "$(id -u)" -eq 0 ]] || die "run as root"
 [[ "${COMMIT}" =~ ^[0-9a-f]{40}$ ]] || die "THREE_WS_COMMIT must be a full 40-character commit hash"
+[[ "$(id -u)" -eq 0 ]] || die "run as root"
 [[ -f "${ROOT}/app.env" ]] || die "${ROOT}/app.env is missing"
 install -d -m 0700 "${ROOT}/releases"
 

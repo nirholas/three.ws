@@ -71,6 +71,15 @@ describe('distribution checklist', () => {
 	});
 });
 
+describe('deploy/oracle/up.sh', () => {
+	it.each([['missing', {}], ['empty', { THREE_WS_COMMIT: '' }]])('refuses a %s commit instead of deploying an old one', (_name, extra) => {
+		const { THREE_WS_COMMIT, ...env } = process.env;
+		const r = spawnSync('bash', ['deploy/oracle/up.sh'], { encoding: 'utf8', env: { ...env, ...extra, ROOT: join(tmpdir(), 'no-such-root') } });
+		expect(r.status).toBe(1);
+		expect(r.stderr).toContain('THREE_WS_COMMIT');
+	});
+});
+
 describe('deploy/oracle/set-env.sh', () => {
 	const COMMIT = 'a'.repeat(40);
 	const script = join(process.cwd(), 'deploy/oracle/set-env.sh');
