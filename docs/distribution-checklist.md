@@ -10,9 +10,9 @@ The command reads public endpoints, needs no keys, changes nothing, and exits 1 
 
 ## The one loop to finish first
 
-**Describe a model, pay in $THREE, get the file, see the payment counted in public.** It needs the first two items below and nothing new to build. Launchpad and agent hiring are good loops too, but each needs a funded wallet and more moving parts. Do them after this one has real payments.
+**Describe a model, pay in $THREE, get the file, see the payment counted in public.** It needs the first three items below and nothing new to build. Launchpad and agent hiring are good loops too, but each needs a funded wallet and more moving parts. Do them after this one has real payments.
 
-Order matters: turn on payments only after storage works and one High generation has finished. Otherwise people can pay for a model that cannot be delivered.
+Order matters: turn on payments only after storage works, a High engine is running and one High generation has finished. Otherwise people can pay for a model that cannot be delivered.
 
 ## Items
 
@@ -34,6 +34,18 @@ sudo bash /opt/three-ws/set-env.sh S3_SECRET_ACCESS_KEY --replace
 ```
 
 Done when `object_storage` in `/api/healthz` is `ok`, or `degraded` with the fallback bucket answering. Then make one High model at [/forge](https://three.ws/forge) and download it.
+
+### Forge can make High quality models (`forge-engines`)
+
+Our own GPU workers closed with the Google Cloud account, so no engine is left for the High tier. The free ones are not a substitute: on 2026-12-15 NVIDIA's hosted TRELLIS hung for five minutes, and the free Hugging Face queue took three minutes for one model and has a small daily quota.
+
+The shortest fix is a Replicate token, because that engine is already built in (`trellis`). It is billed per model, so set a monthly limit in Replicate first:
+
+```bash
+sudo bash /opt/three-ws/set-env.sh REPLICATE_API_TOKEN
+```
+
+Done when a High engine answers in `GET /api/forge?health`. Then make one High model at [/forge](https://three.ws/forge) and download it.
 
 ### Paying in $THREE is switched on (`pay-in-three`)
 

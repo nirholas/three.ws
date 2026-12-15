@@ -18,6 +18,7 @@ const healthz = (storage, rail) => ({
 	},
 });
 const up = {
+	'/api/forge?health': { backends: { trellis: { status: 'ok' } } },
 	'/api/healthz': healthz('ok', 'ok'),
 	'/api/three/access': { features: [{ label: 'High', enforced: true }, { label: 'Later', enforced: false }] },
 	'/api/three-token/liquidity': { three_amount: 5, locked_share: 1 },
@@ -43,6 +44,12 @@ describe('distribution checklist', () => {
 	it('names what has to be fixed first', async () => {
 		const r = byId(await runItems(reader({ '/api/healthz': healthz('down', 'down') })));
 		expect(r['pay-in-three']).toMatchObject({ done: false, detail: 'rail down', waiting_on: ['storage'] });
+	});
+
+	it('does not count the free engines as able to make High models', async () => {
+		const health = { backends: { nvidia: { status: 'ok' }, huggingface: { status: 'ok' }, trellis: { status: 'unconfigured' } } };
+		const r = byId(await runItems(reader({ '/api/forge?health': health })));
+		expect(r['forge-engines'].done).toBe(false);
 	});
 
 	it('counts storage as done while the fallback bucket is saving models', async () => {

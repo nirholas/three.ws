@@ -8,6 +8,9 @@ const THREE_MINT = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 const QUOTE_URL = `https://lite-api.jup.ag/swap/v1/quote?inputMint=${SOL_MINT}&outputMint=${THREE_MINT}&amount=100000000&slippageBps=100`;
 
+// Platform engines for the High tier (docs/forge-pipeline.md): Replicate, then our own GPU workers.
+const HIGH_ENGINES = ['trellis', 'trellis2', 'trellis_selfhost', 'hunyuan3d', 'pixal3d', 'triposg'];
+
 const done = (detail) => ({ done: true, detail });
 const open = (detail) => ({ done: false, detail });
 
@@ -29,9 +32,20 @@ export const ITEMS = [
 		},
 	},
 	{
+		id: 'forge-engines',
+		title: 'Forge can make High quality models',
+		reads: ['/api/forge?health'],
+		// High is what people pay for. The free engines answer their health checks while
+		// producing nothing, so only an engine that serves High counts.
+		check: ([health]) => {
+			const up = HIGH_ENGINES.filter((id) => health?.backends?.[id]?.status === 'ok');
+			return up.length ? done(`serving: ${up.join(', ')}`) : open('no engine that makes High quality models is configured');
+		},
+	},
+	{
 		id: 'pay-in-three',
 		title: 'Paying in $THREE is switched on',
-		needs: ['storage'],
+		needs: ['storage', 'forge-engines'],
 		reads: ['/api/healthz'],
 		check: ([health]) => subsystem(health, 'three_token_rail'),
 	},
@@ -78,7 +92,7 @@ export const ITEMS = [
 	{
 		id: 'okx-ready',
 		title: 'OKX.AI agent #2632 can pass review',
-		needs: ['storage', 'okx-chat'],
+		needs: ['storage', 'okx-chat', 'forge-engines'],
 		reads: ['/api/okx/3d/health'],
 		check: ([health]) => {
 			if (health?.ok) return done('every subsystem is up; resubmit the listing');
