@@ -658,7 +658,7 @@ export default paidEndpoint({
 				code: 'unknown_report',
 			});
 		}
-		if (!(period in PERIODS)) {
+		if (typeof period !== 'string' || !Object.hasOwn(PERIODS, period)) {
 			throw Object.assign(new Error(`unknown period "${period}" — supported: ${Object.keys(PERIODS).join(', ')}`), {
 				status: 400,
 				code: 'unknown_period',

@@ -170,7 +170,7 @@ export function resolveRenderParams(input = {}) {
 			};
 		}
 	}
-	const format = FORMAT_TYPES[input.format] ? input.format : 'png';
+	const format = typeof input.format === 'string' && Object.hasOwn(FORMAT_TYPES, input.format) ? input.format : 'png';
 	const quality = clamp(toInt(input.quality, 90), 1, 100);
 
 	let posePresetId = null;

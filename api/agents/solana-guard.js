@@ -18,7 +18,7 @@ import { cors, json, method, error, readJson, rateLimited } from '../_lib/http.j
 import { limits } from '../_lib/rate-limit.js';
 import { requireCsrf } from '../_lib/csrf.js';
 import { setSpendLimits, getSpendLimits, validateSolanaAddress } from '../_lib/agent-trade-guards.js';
-import { SENSITIVITY_PRESETS, getAnomalyConfig } from '../_lib/wallet-anomaly.js';
+import { SENSITIVITY_PRESETS, getAnomalyConfig, isSensitivityKey } from '../_lib/wallet-anomaly.js';
 import {
 	listAnomalyEvents, listOpenFlags, getAnomalyEvent, setAnomalyStatus,
 	loadBaselineForDisplay, saveAnomalyConfig, teachFromApproval,
@@ -134,7 +134,7 @@ export async function handleGuard(req, res, id) {
 		const patch = {};
 		if ('enabled' in body) patch.enabled = body.enabled === true;
 		if ('sensitivity' in body) {
-			if (!SENSITIVITY_PRESETS[body.sensitivity]) {
+			if (!isSensitivityKey(body.sensitivity)) {
 				return error(res, 400, 'invalid_sensitivity', 'sensitivity must be relaxed, balanced, or strict');
 			}
 			patch.sensitivity = body.sensitivity;

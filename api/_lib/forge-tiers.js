@@ -76,7 +76,7 @@ export const TIERS = Object.freeze({
 });
 
 export function resolveTier(id) {
-	return TIERS[id] || TIERS[DEFAULT_TIER];
+	return (typeof id === 'string' && Object.hasOwn(TIERS, id) && TIERS[id]) || TIERS[DEFAULT_TIER];
 }
 
 // USDC atomic price (6 decimals) for a generation at the given tier — the

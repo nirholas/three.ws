@@ -243,7 +243,7 @@ export const CATALOG = Object.freeze({
 
 /** Look up a catalog entry. Throws a typed 404 if the action id is unknown. */
 export function catalogEntry(actionId) {
-	const e = CATALOG[actionId];
+	const e = typeof actionId === 'string' && Object.hasOwn(CATALOG, actionId) ? CATALOG[actionId] : null;
 	if (!e) {
 		const err = new Error(`unknown paid action: ${actionId}`);
 		err.status = 404;

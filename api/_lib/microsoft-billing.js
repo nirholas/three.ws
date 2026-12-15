@@ -621,7 +621,7 @@ export async function handleSeats(req, res) {
 	const rl = await limits.authIp(clientIp(req));
 	if (!rl.success) return rateLimited(res, rl);
 	const body = (await readJson(req)) || {};
-	const op = SEAT_OPS[body.op];
+	const op = typeof body.op === 'string' && Object.hasOwn(SEAT_OPS, body.op) ? SEAT_OPS[body.op] : null;
 	if (!op) return error(res, 400, 'validation_error', 'op must be assign, unassign, link_team or unlink_team');
 	if (typeof body.subscription_id !== 'string' || !body.subscription_id || body.subscription_id.length > 100) {
 		return error(res, 400, 'validation_error', 'subscription_id is required');

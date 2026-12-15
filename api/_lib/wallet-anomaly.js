@@ -53,8 +53,15 @@ export const SENSITIVITY_PRESETS = Object.freeze({
 
 export const DEFAULT_SENSITIVITY = 'balanced';
 
+// Own keys only: "constructor" or "toString" from a request would otherwise
+// select an inherited function with no threshold, and score >= undefined never
+// freezes, silently disabling the guard while it still reports enabled.
+export function isSensitivityKey(key) {
+	return typeof key === 'string' && Object.hasOwn(SENSITIVITY_PRESETS, key);
+}
+
 export function sensitivityPreset(key) {
-	return SENSITIVITY_PRESETS[key] || SENSITIVITY_PRESETS[DEFAULT_SENSITIVITY];
+	return SENSITIVITY_PRESETS[isSensitivityKey(key) ? key : DEFAULT_SENSITIVITY];
 }
 
 // Human noun for a spend category, used in factor copy.
@@ -87,7 +94,7 @@ function clampHour(h) {
 /** Coerce arbitrary input (DB meta or an API patch) into a clean config object. */
 export function normalizeAnomalyConfig(raw) {
 	const r = raw && typeof raw === 'object' ? raw : {};
-	const sens = SENSITIVITY_PRESETS[r.sensitivity] ? r.sensitivity : DEFAULT_SENSITIVITY;
+	const sens = isSensitivityKey(r.sensitivity) ? r.sensitivity : DEFAULT_SENSITIVITY;
 	const dests = Array.isArray(r.allow_destinations) ? r.allow_destinations : [];
 	const seen = new Set();
 	const allow = [];
