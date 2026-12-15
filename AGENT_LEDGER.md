@@ -37,6 +37,8 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 - Run B, 125d2dac fix(auth): `safeHandoffPath` and the MCP OAuth callback return path re-serialized through `new URL()`, where `/.//evil.com` becomes protocol-relative `//evil.com`, and `safeReturnTo` let tab and newline through. Not reachable from today's callers (APP_ORIGIN prefix, pathname-only callback), now closed in the guards themselves. New `tests/redirect-sanitizers.test.js` checks every same-origin guard against ten off-site payloads. Run B found the `/login/verify` open redirect at the same time as run C; run C's fix (97b57c5d) landed first and is the one on main.
 - Run B, 7139549f fix(viewer): `src/shared/safe-model-url.js` treated any string starting with one `/` as same-origin, so `?model=/%5Cevil.com/a.glb` (backslash) or `/%09/evil.com/a.glb` (tab) loaded a GLB from any host past the trusted-host allowlist on the viewer, embeds, pose studio, accessories and the digital-human page. Same-origin is now decided by `new URL()`, as fetch() resolves it. Cases added to `tests/safe-model-url.test.js`.
 - x402-market port (2026-12-15), fa08e8b fix(bazaar): `filterByNetwork` compiled the caller's `network` pattern into a RegExp with `*` → `.*`, so a 119-character pattern of alternating wildcards backtracked combinatorially against every listing (ReDoS on /api/bazaar/list, /api/bazaar/search, /api/agora and the bazaar MCP discovery tools). Now a linear `globMatch`; RegExp patterns from internal callers still work. The /bazaar payment receipt matched networks by substring (Base Sepolia receipts linked to mainnet Basescan; `'10'` matched unrelated ids) and put the third-party transaction id into the href unescaped; now an exact network table, a hash/signature check and an escaped href. Ported from the standalone nirholas/x402-bazaar audit, whose pricing fix run D also made here independently.
+- Run B, 4685519 fix(api): `PUT /api/agents/<id>/solana/guard {"sensitivity":"constructor"}` passed a truthiness check and was stored, so the wallet anomaly guard read `Object` as its preset and never froze on score while still showing enabled (needs the owner session or a spend-scoped key; a stolen key could blind the detector quietly). Now `isSensitivityKey` (Object.hasOwn). Same own-key check on resolveTier, the paid-action catalog, Microsoft seat ops, the x402 analytics period and the avatar render format. `tests/lib-prototype-keys.test.js` 20 cases fail on main and pass; with wallet-anomaly and wallet-anomaly-guard 46/46.
+- Run B, deploy 2026-12-14 22:40 UTC: production moved from 139d4f3b to 956b0a888 with the release-folder `deploy/oracle/up.sh` (new `BUILD_ONLY=1`, 77dff46). Smoke-checked: pages 200, `/api/auth/constructor` 404 at once (was a hang), health shows database and rpc ok, worker and wallet down as before. Runbook updated in 0b2cc4c2.
 
 ## Verified
 
@@ -99,6 +101,10 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
   - [ ] PostHog for Startups, $50K (pick it over Mixpanel; gate analytics on GPC)
   - [ ] Optional: MongoDB, Notion. Skip: Mixpanel (duplicates PostHog), Google Cloud Start tier (not eligible, three.ws already took Google Cloud for Web3 credits)
   - [ ] GPU and LLM credits in the same pass: Microsoft for Startups, RunPod, Vast.ai, Lambda and Nebius via the Inception portal, Neon, Oracle AI SMB Bundle
+- Run B: apply the four pending migrations (all additive; bodycam receipts answer 500 until then). On the server: `sudo docker run --rm --env-file /opt/three-ws/app.env -v /opt/three-ws/releases/956b0a8889995a4794a687c6773486865b094b3c:/app -w /app node:24 node scripts/apply-migrations.mjs --apply`. The auto-mode classifier blocked Claude from writing to the production database.
+- Run B: Redis in app.env times out, so caches and rate limits fall back to per-process memory (predates the deploy). Point it at a reachable Redis or run Valkey on the server.
+- Run B: `npm run i18n:translate` (62 i18n findings). The script works with free-tier keys (GEMINI_API_KEY, GROQ_API_KEY, or an OpenRouter `:free` model); run it where one is set.
+
 ## Backlog
 
 - Run D backlog, ranked:
@@ -121,8 +127,8 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 3. Done in 6e8d9a7c1: bicycle and wind turbine scenes. Next candidates in marketing/wonder-launch/README.md.
 4. Done in 6e8d9a7c1: Read to me (src/wonder/speech.js), on-device voices only.
 5. (Medium impact, medium effort) A demo-clip pipeline (image, then GLB, then turntable MP4) for social posts. It needs a host with working WebGL.
-6. (Run B, medium impact, low effort) A server-level guard in `server/index.mjs` dispatchApi that ends any API response still open N seconds after the handler resolved without writing headers, with an allowlist for SSE routes. The hasOwn fix closes the known way in; this would close the class.
-7. (Run B, medium) Same prototype-key review for `api/_lib` helpers reached with request strings (267 keyed lookups exist; the handler-level ones are done).
+6. Done (Run B item): `server/unanswered-guard.mjs`, wired into dispatchApi, shipped by another session in 359f5af7; ends an API request 30 s after its handler returned without writing anything. Run B checked the callback-style body readers in api/ (avatars/_actions, voice, me, tty, create-share, agent-wallet-bridge): all await their read, so the guard cannot cut off a slow upload.
+7. Done in 4685519 (Run B): the 262 request-keyed lookups in api/_lib were traced; one real bypass fixed (wallet drain-detector sensitivity), five low ones hardened; about 245 are safe (server-chosen keys, enum or zod validation first, case-normalized keys, or a safe default on an inherited miss).
 
 ## Ideas for other repos
 
