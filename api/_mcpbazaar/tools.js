@@ -13,6 +13,7 @@ import {
 	filterByMaxPrice,
 } from '../_lib/x402/bazaar-client.js';
 import { findOpportunities } from '../_lib/x402/bazaar-arbitrage.js';
+import { withLiveness } from '../_lib/x402/bazaar-liveness.js';
 import { readResourceToolResult } from '../_mcp/resources.js';
 
 function rpcError(code, message, data) {
@@ -329,7 +330,7 @@ export const toolDefs = [
 		title: 'Find x402 price gaps',
 		annotations: DISCOVERY_ANNOTATIONS,
 		description:
-			'Find capabilities that different providers sell at different prices across the live x402 facilitator network, so you pay the cheapest listing instead of the first one you find. Each result names the capability, the USDC spread, the cheapest and most expensive listing, and a ready pay link for the cheapest. Pass query to compare prices for one capability (e.g. "image generation"). Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema. Prices compare verified USDC quotes only, and a spread does not prove two listings return the same data.',
+			'Find capabilities that different providers sell at different prices across the live x402 facilitator network, so you pay the cheapest listing instead of the first one you find. Each result names the capability, the USDC spread, the cheapest and most expensive listing, and a ready pay link for the cheapest. Pass query to compare prices for one capability (e.g. "image generation"). Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema. Each listing carries live (true, false, or null when not checked yet) from an unpaid probe; when the cheapest listing is down, cheapest_live names the cheapest one that answered. Prices compare verified USDC quotes only, and a spread does not prove two listings return the same data.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -350,7 +351,7 @@ export const toolDefs = [
 			const errors = results.flatMap((r, i) => (r.errors || []).map((e) => ({ ...e, type: types[i] })));
 
 			const terms = String(args.query || '').toLowerCase().split(/\s+/).filter(Boolean);
-			const opportunities = findOpportunities(items, { minSpreadPct: Number(args.min_spread_pct) || 0 })
+			const matched = findOpportunities(items, { minSpreadPct: Number(args.min_spread_pct) || 0 })
 				.filter((o) => {
 					if (!terms.length) return true;
 					const hay = [o.capability, o.serviceName, o.description, ...(o.tags || []), ...o.providers.map((p) => p.host)]
@@ -359,7 +360,10 @@ export const toolDefs = [
 						.toLowerCase();
 					return terms.every((t) => hay.includes(t));
 				})
-				.slice(0, args.limit || 10)
+				.slice(0, args.limit || 10);
+			// Verdicts are whatever is cached; probes for the rest run in the
+			// background and never delay this call.
+			const opportunities = withLiveness(matched)
 				.map((o) => ({
 					capability: o.capability,
 					type: o.type,
@@ -374,8 +378,20 @@ export const toolDefs = [
 						method: o.cheapest.method || undefined,
 						price: o.cheapest.priceLabel,
 						price_atomic: o.minPriceAtomic,
+						live: o.cheapest.live,
 						pay_link: payUrl(o.cheapest.resource, o.cheapest.toolName),
 					},
+					cheapest_live: o.payTarget && !o.payTarget.isCheapest
+						? {
+							resource: o.payTarget.resource,
+							tool_name: o.payTarget.toolName || undefined,
+							host: o.payTarget.host,
+							method: o.payTarget.method || undefined,
+							price: o.payTarget.priceLabel,
+							price_atomic: o.payTarget.priceAtomic,
+							pay_link: payUrl(o.payTarget.resource, o.payTarget.toolName),
+						}
+						: undefined,
 					most_expensive: {
 						resource: o.mostExpensive.resource,
 						tool_name: o.mostExpensive.toolName || undefined,
@@ -389,7 +405,8 @@ export const toolDefs = [
 				? opportunities
 					.map((o, i) => [
 						`${i + 1}. ${o.capability} (${o.type}): +${o.spread_pct}% spread across ${o.provider_count} providers`,
-						`   cheapest: ${o.cheapest.price} at ${o.cheapest.host}${o.cheapest.method && o.cheapest.method !== 'GET' ? ` (${o.cheapest.method})` : ''}`,
+						`   cheapest: ${o.cheapest.price} at ${o.cheapest.host}${o.cheapest.method && o.cheapest.method !== 'GET' ? ` (${o.cheapest.method})` : ''}${o.cheapest.live === false ? ' (not answering on the last check)' : ''}`,
+						...(o.cheapest_live ? [`   cheapest that answered: ${o.cheapest_live.price} at ${o.cheapest_live.host}`] : []),
 						`   priciest: ${o.most_expensive.price} at ${o.most_expensive.host}`,
 						`   ${o.cheapest.tool_name ? `${o.cheapest.resource} #${o.cheapest.tool_name}` : o.cheapest.resource}`,
 					].join('\n'))

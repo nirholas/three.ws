@@ -279,6 +279,8 @@
 		flex-shrink: 0;
 	}
 	.provider.cheapest .dot { background: var(--accent-green); }
+	.provider.down .dot { background: var(--accent-red); }
+	.provider.down .host, .provider.down .price { text-decoration: line-through; color: var(--muted); }
 	.provider .host {
 		flex: 1; min-width: 0;
 		color: var(--text);

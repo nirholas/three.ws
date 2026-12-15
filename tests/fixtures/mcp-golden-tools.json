@@ -2358,7 +2358,7 @@
 			"name": "find_arbitrage",
 			"title": "Find x402 price gaps",
 			"descHead": "Find capabilities that different providers sell at different prices acro",
-			"descHash": "3ea954b3f2ce",
+			"descHash": "9cff14fe8e34",
 			"annotations": "ref:DISCOVERY_ANNOTATIONS",
 			"schemaHash": "77fc6d964ef1"
 		},

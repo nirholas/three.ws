@@ -245,10 +245,13 @@ function card(o) {
 	const cheapestAtomic = sorted[0]?.priceAtomic;
 	for (const p of sorted.slice(0, 5)) {
 		const row = document.createElement('a');
-		row.className = 'provider' + (p.priceAtomic === cheapestAtomic ? ' cheapest' : '');
+		row.className = 'provider' + (p.priceAtomic === cheapestAtomic ? ' cheapest' : '') + (p.live === false ? ' down' : '');
 		row.href = `/providers?host=${encodeURIComponent(p.host)}`;
+		// `live` comes from an unpaid probe of the listing (true, false, or null
+		// while it has not been checked yet).
+		const state = p.live === false ? 'Not answering on the last check' : p.live === true ? 'Answered on the last check' : 'Not checked yet';
 		row.innerHTML = `
-			<span class="dot"></span>
+			<span class="dot" title="${state}" aria-label="${state}"></span>
 			<span class="host" title="${escapeHtml(p.resource)}">${escapeHtml(p.host || p.resource)}</span>
 			<span class="fac" title="via ${escapeHtml(p.facilitator)}">${escapeHtml(shortFac(p.facilitator))}</span>
 			<span class="price">${escapeHtml(p.priceLabel)}</span>
@@ -269,7 +272,11 @@ function card(o) {
 	const best = document.createElement('button');
 	best.type = 'button';
 	best.className = 'btn-best';
-	best.textContent = `${needsCatalog(o) ? 'Open cheapest' : 'Pay cheapest'} · ${o.minPriceLabel}`;
+	const target = payTarget(o);
+	best.textContent = `${needsCatalog(o) ? 'Open cheapest' : 'Pay cheapest'}${target.isCheapest === false ? ' live' : ''} · ${target.priceLabel || o.minPriceLabel}`;
+	if (target.isCheapest === false) {
+		best.title = `The cheapest listing (${o.cheapest?.host || 'unknown'}, ${o.minPriceLabel}) did not answer its last check, so this pays ${target.host} instead.`;
+	}
 	best.onclick = () => payCheapest(o, best);
 	const worst = document.createElement('a');
 	worst.className = 'btn-worst';
@@ -308,12 +315,21 @@ function shortFac(host) {
 // a blind request that would be charged and then rejected.
 function needsCatalog(o) {
 	if (o.type === 'mcp') return true;
-	const m = String(o.cheapest?.method || 'GET').toUpperCase();
+	const m = String(payTarget(o).method || 'GET').toUpperCase();
 	return m !== 'GET' && m !== 'HEAD';
 }
 
+// The listing "Pay cheapest" sends the buyer to: the cheapest one not known to
+// be down (the server's `payTarget`). A cheap endpoint that does not answer
+// would take the payment and fail the request. Older responses without the
+// field fall back to the plain cheapest listing.
+function payTarget(o) {
+	return o.payTarget?.resource ? o.payTarget : { ...(o.cheapest || {}), isCheapest: true };
+}
+
 async function payCheapest(o, btn) {
-	if (!o.cheapest?.resource) return;
+	const target = payTarget(o);
+	if (!target.resource) return;
 	if (needsCatalog(o)) {
 		window.location.href = bazaarLink(o);
 		return;
@@ -340,9 +356,9 @@ async function payCheapest(o, btn) {
 	btn.textContent = 'Opening modal…';
 	try {
 		const out = await window.X402.pay({
-			endpoint: o.cheapest.resource,
-			method: o.cheapest.method || 'GET',
-			merchant: o.cheapest.host,
+			endpoint: target.resource,
+			method: target.method || 'GET',
+			merchant: target.host,
 			action: o.capability,
 		});
 		if (out?.ok) {

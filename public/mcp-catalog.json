@@ -31918,7 +31918,7 @@
 		{
 			"name": "find_arbitrage",
 			"title": "Find x402 price gaps",
-			"description": "Find capabilities that different providers sell at different prices across the live x402 facilitator network, so you pay the cheapest listing instead of the first one you find. Each result names the capability, the USDC spread, the cheapest and most expensive listing, and a ready pay link for the cheapest. Pass query to compare prices for one capability (e.g. \"image generation\"). Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema. Prices compare verified USDC quotes only, and a spread does not prove two listings return the same data.",
+			"description": "Find capabilities that different providers sell at different prices across the live x402 facilitator network, so you pay the cheapest listing instead of the first one you find. Each result names the capability, the USDC spread, the cheapest and most expensive listing, and a ready pay link for the cheapest. Pass query to compare prices for one capability (e.g. \"image generation\"). Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema. Each listing carries live (true, false, or null when not checked yet) from an unpaid probe; when the cheapest listing is down, cheapest_live names the cheapest one that answered. Prices compare verified USDC quotes only, and a spread does not prove two listings return the same data.",
 			"whenToUse": "Use this before paying for a capability you found with search_services; call get_service on the cheapest resource to confirm its input schema.",
 			"server": {
 				"id": "mcp-bazaar",

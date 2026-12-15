@@ -105,3 +105,54 @@ describe('/arbitrage card actions', () => {
 		expect(document.querySelectorAll('.arb .icon img')).toHaveLength(1);
 	});
 });
+
+// "Pay cheapest" used to pay the lowest price whether or not that endpoint
+// answered. The feed now marks each listing `live` and names a `payTarget`:
+// the cheapest listing not known to be down.
+describe('/arbitrage pays the cheapest listing that answers', () => {
+	function withDownCheapest() {
+		const o = opp({ key: 'weather-now' });
+		o.providers[0].live = false;
+		o.providers[1].live = true;
+		o.cheapest.live = false;
+		o.payTarget = { ...o.providers[1], live: true, isCheapest: false };
+		return o;
+	}
+
+	beforeEach(() => {
+		document.body.innerHTML = body.replace(/^<body[^>]*>/, '');
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				new Response(
+					JSON.stringify({ count: 1, totalGroups: 1, opportunities: [withDownCheapest()], updatedAt: new Date().toISOString(), sources: [], errors: [] }),
+					{ status: 200, headers: { 'content-type': 'application/json' } },
+				),
+			),
+		);
+		vi.resetModules();
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		delete window.X402;
+	});
+
+	it('marks the down listing and sends the payment to the next one up', async () => {
+		const pay = vi.fn(async () => ({ ok: true }));
+		window.X402 = { pay };
+		await import('../public/arbitrage.js');
+		await vi.waitFor(() => expect(document.querySelectorAll('.arb').length).toBe(1));
+
+		const rows = [...document.querySelectorAll('.arb .provider')];
+		expect(rows[0].classList.contains('down')).toBe(true);
+		expect(rows[1].classList.contains('down')).toBe(false);
+
+		const btn = document.querySelector('.arb .btn-best');
+		expect(btn.textContent).toBe('Pay cheapest live · 0.05 USDC');
+		expect(btn.title).toContain('cheap.example.com');
+
+		btn.click();
+		await vi.waitFor(() => expect(pay).toHaveBeenCalledTimes(1));
+		expect(pay.mock.calls[0][0]).toMatchObject({ endpoint: 'https://pricey.example.com/api/weather-now', merchant: 'pricey.example.com', method: 'GET' });
+	});
+});

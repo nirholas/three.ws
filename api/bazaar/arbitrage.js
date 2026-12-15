@@ -12,6 +12,10 @@
 //   minSpreadPct: discard groups whose max/min - 1 is below this (default 0)
 //   minProviders: require at least this many distinct provider hosts (default 2)
 //   limit:        cap returned opportunities (default 100, max 500)
+//
+// Every listing in the response carries `live`, from an unpaid probe of its
+// URL (api/_lib/x402/bazaar-liveness.js), and every opportunity a `payTarget`:
+// the cheapest listing not known to be down, which "Pay cheapest" pays.
 
 import { cors, json, error, wrap, serverError } from '../_lib/http.js';
 import { allSourcesFailed, Bazaar, sourceErrorText } from '../_lib/x402/bazaar-client.js';
@@ -22,6 +26,7 @@ import {
 	listingMethod,
 	venueSpreadListings,
 } from '../_lib/x402/bazaar-arbitrage.js';
+import { withLiveness } from '../_lib/x402/bazaar-liveness.js';
 
 // The grouping lives in api/_lib/x402/bazaar-arbitrage.js, shared with the
 // bazaar MCP `find_arbitrage` tool; the capability key and the USD price live
@@ -58,7 +63,10 @@ async function handler(req, res) {
 
 	const opps = findOpportunities(items, { minSpreadPct, minProviders });
 
-	const trimmed = opps.slice(0, limit);
+	// Each listing carries `live` (true, false, or null while unchecked) and each
+	// opportunity a `payTarget`: the cheapest listing not known to be down.
+	// Probes run in the background and never delay this response.
+	const trimmed = withLiveness(opps.slice(0, limit));
 
 	res.setHeader('cache-control', 'public, max-age=30, stale-while-revalidate=120');
 	return json(res, 200, {
