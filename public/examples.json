@@ -247,7 +247,7 @@
 			"kind": "project",
 			"group": "Example projects",
 			"title": "Sentence to 3D with a remote MCP server",
-			"description": "Grok finds a chair in the free three.ws catalog and, if none fits, makes a low-poly wooden chair. It uses the official xAI TypeScript SDK (@xai-official/sdk) with the three.ws studio server attached as a remote MCP tool.",
+			"description": "Grok finds a chair in the free three.ws catalog and, if none fits, makes a low-poly wooden chair. It uses the official Grok TypeScript SDK (@grok/sdk) with the three.ws studio server attached as a remote MCP tool.",
 			"path": "examples/grok-sentence-to-3d",
 			"files": [],
 			"run": "cd examples/grok-sentence-to-3d/typescript && npm install && npm run start",

@@ -76,7 +76,7 @@ XAI_API_KEY=... python main.py
 
 ## 05. xai-sdk-ts
 
-[examples/grok-sentence-to-3d](../examples/grok-sentence-to-3d/) does the same job with the official TypeScript SDK (`@xai-official/sdk` 0.2.11, Node 22.13 or newer). It streams each tool call as xAI runs it.
+[examples/grok-sentence-to-3d](../examples/grok-sentence-to-3d/) does the same job with the official TypeScript SDK (`@grok/sdk` 0.2.15, Node 22.13 or newer). It streams each tool call as xAI runs it.
 
 ```bash
 cd examples/grok-sentence-to-3d/typescript
