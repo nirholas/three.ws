@@ -1,22 +1,22 @@
 # Reports and privacy requests
 
-Anyone can ask three.ws to take something down or to do something with their personal data at [three.ws/report](https://three.ws/report). No account is needed. Every report gets a reference, a deadline, and a decision with its reason.
+Anyone can ask three.ws to take something down or to do something with their personal data at [three.ws/report](https://three.ws/report). No account is needed. Every report gets a reference, and the reporter hears the outcome if they left an email address.
 
 ## What can be reported
 
-| Kind | What we ask for | Finished within |
+| Kind | What we ask for | Time the law sets |
 |---|---|---|
-| Child safety | A link | 24 hours |
 | Intimate image shared without consent, real or AI-made | Link, name as signature, email, a statement that there was no consent | 48 hours, with identical copies we can find |
-| Illegal content | Link, what is illegal, a statement that it is accurate | 3 days |
-| Face, voice or name used without permission | Link, who it is | 3 days |
-| Content Policy | Link, which rule | 7 days |
-| Privacy: opt out of sale, sharing or profiling | Email | 15 days |
-| Privacy: copy, delete, correct, complain | Email | 30 days |
+| Privacy: opt out of sale, sharing or profiling | Email | 15 business days |
+| Privacy: copy, delete, correct, complain | Email | One month |
+| Child safety | A link | As soon as reasonably possible |
+| Illegal content | Link, what is illegal, a statement that it is accurate | None fixed |
+| Face, voice or name used without permission | Link, who it is | None fixed |
+| Content Policy | Link, which rule | None |
 
 Copyright notices go to dmca@three.ws, because the law lists what they must contain ([Terms, section 5a](/legal/tos#dmca)). A 3D model page also has its own "Request removal" button. Signed-in people can download or delete everything themselves in [Settings](/settings#danger).
 
-The deadlines sit inside the shortest legal window we know of for each kind. The laws and their sources are in [compliance/platform-laws](compliance/platform-laws/README.md).
+We promise a time only where the law sets one. The laws and their sources are in [compliance/platform-laws](compliance/platform-laws/README.md).
 
 ## What we keep
 
@@ -30,7 +30,7 @@ curl -X POST https://three.ws/api/report \
   -d '{"kind":"rules","urls":["https://three.ws/m/MODEL_ID"],"details":"Scam: asks for seed phrases.","contact":"you@example.com"}'
 ```
 
-`201` returns `{ "ok": true, "ref": "XXXX-XXXX-XXXX-XXXX", "due_at": "..." }`. A field that is missing or wrong returns `400` with `field` and a sentence that says what to fix.
+`201` returns `{ "ok": true, "ref": "XXXX-XXXX-XXXX-XXXX", "due_at": "..." }`. `due_at` is set only for an intimate image. A field that is missing or wrong returns `400` with `field` and a sentence that says what to fix.
 
 | Field | Values |
 |---|---|
@@ -60,6 +60,6 @@ Closing a report emails the reporter the reason, word for word. It does not remo
 - **Illegal content, likeness, rules:** decide, and tell the person who posted it what was removed, which rule it broke and how to contest it.
 - **Privacy:** check that the data belongs to the person asking, for example by a reply from the account's email address. Never ask for proof for an opt-out. What a deletion covers is in [account-deletion.md](account-deletion.md).
 
-The operator is alerted when a report arrives, and again from 12 hours before its deadline until it is closed. The second alert needs the `content-safety-sweep` job, which [deploy/oracle/privacy-crons.sh](../deploy/oracle/README.md) schedules.
+The operator is alerted when a report arrives, and reminded from 12 hours before its internal date until it is closed: child safety 24 hours, intimate image 48 hours, illegal content and likeness 7 days, Content Policy 14 days, opt-out 18 days, other privacy requests 28 days. Those dates are reminders, not promises. The second alert needs the `content-safety-sweep` job, which [deploy/oracle/privacy-crons.sh](../deploy/oracle/README.md) schedules.
 
 Code: [api/report.js](../api/report.js), [api/_lib/safety-reports.js](../api/_lib/safety-reports.js), [scripts/safety-reports.mjs](../scripts/safety-reports.mjs). Tests: `tests/safety-reports-db.test.js`.

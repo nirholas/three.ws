@@ -35,6 +35,14 @@ describe('privacy retention inventory', () => {
 		expect(byTable.content_reports.predicate).toMatch(/status <> 'open'/);
 	});
 
+	it('keeps the old 90 day promise for usage events collected under it, and only those', () => {
+		const rule = byTable.usage_events;
+		expect(rule.hours).toBe(24 * 90);
+		expect(rule.predicate).toContain("created_at < '2026-12-16'");
+		expect(rule.predicate).toContain("kind <> 'metered'");
+		expect(readFileSync(new URL('../public/legal/privacy.html', import.meta.url), 'utf8')).toContain('before December 16, 2026 are deleted 90 days after');
+	});
+
 	it('quotes the policy promise and the column it keys on for each rule', () => {
 		for (const r of PRIVACY_RETENTION) {
 			expect(r.promise.length, r.table).toBeGreaterThan(20);

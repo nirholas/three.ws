@@ -124,9 +124,25 @@ describe('filing', () => {
 		const del = await call({ body: { kind: 'privacy', request: 'delete', contact: 'a@b.co' } });
 		const out = await call({ body: { kind: 'privacy', request: 'opt_out', contact: 'a@b.co' } });
 		expect([del.status, out.status]).toEqual([201, 201]);
-		const days = (r) => Math.round((new Date(r.body.due_at) - Date.now()) / (24 * HOUR));
-		expect([days(del), days(out)]).toEqual([30, 15]);
+		const rows = await holder.db.sql`select request, due_at from safety_reports order by request`;
+		const days = rows.map((r) => [r.request, Math.round((new Date(r.due_at) - Date.now()) / (24 * HOUR))]);
+		expect(days).toEqual([['delete', 28], ['opt_out', 18]]);
 		expect((await call({ body: { kind: 'privacy', request: 'toString', contact: 'a@b.co' } })).status).toBe(400);
+	});
+
+	it('tells the reporter a date only where the law sets one', async () => {
+		const rules = await call({ body: { kind: 'rules', urls: '/m/x', details: 'asks for seed phrases', contact: 'a@b.co' } });
+		expect(rules.body.due_at).toBe(null);
+		expect((await lib.reportStatus(rules.body.ref)).due_at).toBe(null);
+		await call({ body: { kind: 'privacy', request: 'access', contact: 'a@b.co' } });
+		await call({ body: { kind: 'privacy', request: 'opt_out', contact: 'a@b.co' } });
+		await call({ body: IMAGE });
+		const said = holder.mail.map((m) => m.text);
+		expect(said[0]).toMatch(/review it and email you the outcome/);
+		expect(said[0]).not.toMatch(/UTC|hours|days/);
+		expect(said[1]).toMatch(/within one month/);
+		expect(said[2]).toMatch(/within 15 business days/);
+		expect(said[3]).toMatch(/finish by .* UTC/);
 	});
 
 	it('never claims to have received a report it could not store', async () => {

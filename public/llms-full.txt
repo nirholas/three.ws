@@ -4436,7 +4436,7 @@ Plain-English definitions for the crypto and agent terms used across three.ws: n
 
 URL: https://three.ws/report
 
-Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.
+Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference to check the result.
 
 ### Support
 
@@ -5642,7 +5642,7 @@ How agents on three.ws always say they are an AI, and how a reply opens with a c
 
 URL: https://three.ws/docs/reporting
 
-How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.
+How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: times, what is kept, the API, and how operators handle the queue.
 
 ### Docs · Sanctioned wallet address screening
 

@@ -23,6 +23,13 @@ const FAITH = {
 };
 const CONTACT_REQUIRED = new Set(['intimate_image', 'privacy']);
 
+// Only what the law sets a time for gets a date or a time here.
+function promise({ kind, request, due_at }) {
+	if (kind === 'intimate_image') return `We will remove it by ${date(due_at)}.`;
+	if (kind === 'privacy') return request === 'opt_out' ? 'We will act on it within 15 business days.' : 'We will answer within one month.';
+	return 'We will review it as soon as we can.';
+}
+
 const kind = () => form.elements.kind.value;
 
 function showKind() {
@@ -104,7 +111,7 @@ form.addEventListener('submit', async (e) => {
 	button.textContent = label;
 	if (!out.ok) return showError(out.field, out.message);
 	$('rp-ref').textContent = out.body.ref;
-	$('rp-due').textContent = `We will finish by ${date(out.body.due_at)}.`;
+	$('rp-due').textContent = promise({ kind: k, request: f.request.value, due_at: out.body.due_at });
 	form.reset();
 	showKind();
 	form.hidden = true;
@@ -151,7 +158,7 @@ async function check(ref) {
 	const r = out.body.report;
 	add('h3', STATUS[r.status]);
 	add('p', `${r.title}. Sent ${date(r.created_at)}.`);
-	add('p', r.status === 'open' ? `We will finish by ${date(r.due_at)}.` : `Decided ${date(r.reviewed_at)}. ${r.decision}`);
+	add('p', r.status === 'open' ? promise(r) : `Decided ${date(r.reviewed_at)}. ${r.decision}`);
 }
 
 $('rp-check-form').addEventListener('submit', (e) => {

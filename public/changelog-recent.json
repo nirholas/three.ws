@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-15T21:42:37.251Z",
+	"generated_at": "2026-12-15T23:16:45.532Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -23,7 +23,7 @@
 			"date": "2026-12-15",
 			"type": "launch",
 			"title": "Docs · Reports and privacy requests",
-			"summary": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.",
+			"summary": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: times, what is kept, the API, and how operators handle the queue.",
 			"link": "/docs/reporting",
 			"tags": [
 				"launch"
@@ -33,7 +33,7 @@
 			"date": "2026-12-15",
 			"type": "launch",
 			"title": "Report content or make a privacy request",
-			"summary": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.",
+			"summary": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference to check the result.",
 			"link": "/report",
 			"tags": [
 				"launch"
@@ -148,7 +148,7 @@
 			"date": "2026-12-15",
 			"type": "update",
 			"title": "Report content or ask for your data, without an account",
-			"summary": "There is now one page for asking us to take something down or to do something with your personal data. An intimate image shared without consent, real or AI-made, is removed within 48 hours. You get a reference to check the result, and the reason for every decision.",
+			"summary": "There is now one page for asking us to take something down or to do something with your personal data. An intimate image shared without consent, real or AI-made, is removed within 48 hours. You get a reference to check the result.",
 			"link": "/report",
 			"tags": [
 				"feature",

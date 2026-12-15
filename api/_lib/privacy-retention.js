@@ -9,12 +9,12 @@
 //
 // Other section 5 windows live elsewhere and are not repeated here:
 //   accounts (30-day soft delete)  api/cron/purge-deleted-accounts.js
-//   usage_events                   api/_lib/db-archive-tables.js (archive, then prune)
+//   usage_events, newer rows       api/_lib/db-archive-tables.js (archive, then prune)
 //   audit_log, x402_audit_log      api/cron/[name].js audit-log-cleanup
 //   home_action_log                api/_lib/home/privacy.js
 //   siwx_nonces, csrf_tokens       api/cron/[name].js siwx-gc, cleanup-csrf-tokens
 
-const NONCE_PROMISE = 'Nonces expire after 5 minutes and are purged within 24 hours.';
+const NONCE_PROMISE = 'Sign-in codes expire after 5 minutes and are then deleted.';
 
 export const PRIVACY_RETENTION = [
 	{
@@ -34,6 +34,16 @@ export const PRIVACY_RETENTION = [
 		hours: 24 * 365,
 		predicate: `created_at < now() - $1 * interval '1 hour'`,
 		promise: 'Widget view events (no personal data) are retained for 12 months.',
+	},
+	{
+		// Until version 8 the policy said usage events are deleted after 90 days.
+		// People gave us these rows under that promise, so it still holds for them;
+		// later rows follow the current policy. Billing rows (kind 'metered') are
+		// financial records and stay.
+		table: 'usage_events',
+		hours: 24 * 90,
+		predicate: `kind <> 'metered' AND created_at < '2026-12-16' AND created_at < now() - $1 * interval '1 hour'`,
+		promise: 'Usage events collected before December 16, 2026 are deleted 90 days after they were collected.',
 	},
 	// Teams bot Responsible AI records (migration 20261116145416). Conversation
 	// and person ids are hashed; none of these rows holds a message's text,

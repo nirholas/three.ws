@@ -154,7 +154,7 @@
 							<tr><td>Deleted accounts</td><td>30 days soft-deleted, then purged: files first, then rows. Financial records are kept but stripped of anything that identifies you.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/cron/purge-deleted-accounts.js">purge-deleted-accounts</a>, daily 04:17</td></tr>
 							<tr><td>Sessions (with sign-in IP and user agent)</td><td>30-day lifetime; the record is deleted 30 days after it expires or is revoked</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/privacy-retention.js">privacy-retention</a>, every 15 minutes</td></tr>
 							<tr><td>Sign-in nonces</td><td>Expire after 5 minutes; deleted within 24 hours</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/privacy-retention.js">privacy-retention</a>, every 15 minutes</td></tr>
-							<tr><td>Usage events</td><td>60 days in the live database, then moved to a private cold-storage archive in us-central1. Metered billing rows stay for invoicing.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/db-archive-tables.js">db-archive-tables</a>, every 15 minutes</td></tr>
+							<tr><td>Usage events</td><td>As long as needed for quotas, billing, security and preventing abuse. Rows from before 16 December 2026: 90 days. Metered billing rows stay for invoicing.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/db-archive-tables.js">db-archive-tables</a>, every 15 minutes</td></tr>
 							<tr><td>Security audit logs</td><td>365 days in the database, archived before pruning. Legal-acceptance records are kept for the life of the account.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/audit-archive.js">audit-archive</a>, daily 04:00</td></tr>
 							<tr><td>Widget view events</td><td>12 months</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/privacy-retention.js">privacy-retention</a>, every 15 minutes</td></tr>
 							<tr><td>Raw MCP client sessions</td><td>30 days; only daily totals remain after that</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/cron/db-retention.js">db-retention</a>, every 15 minutes</td></tr>
@@ -166,7 +166,7 @@
 						</tbody>
 					</table>
 				</div>
-				<p>To access, export or delete your data, use the <a href="/report?kind=privacy">privacy request form</a> (no account needed), or email <a href="mailto:privacy@three.ws">privacy@three.ws</a> from your account address. We answer within 30 days. Data written to a public blockchain cannot be deleted by anyone.</p>
+				<p>To access, export or delete your data, use the <a href="/report?kind=privacy">privacy request form</a> (no account needed), or email <a href="mailto:privacy@three.ws">privacy@three.ws</a> from your account address. We answer within one month. Data written to a public blockchain cannot be deleted by anyone.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="/legal/privacy">Privacy policy, section 5</a>
 					<a href="https://github.com/nirholas/three.ws/blob/main/vercel.json">vercel.json (cron schedules)</a>
@@ -237,7 +237,7 @@
 
 			<section class="tr-section" id="disclosure" aria-labelledby="h-disclosure">
 				<h2 id="h-disclosure">Vulnerability disclosure</h2>
-				<p>Report vulnerabilities privately to <a href="mailto:security@three.ws">security@three.ws</a>. We aim to acknowledge reports within 48 hours and to ship fixes for critical issues within 7 days. Please give us a reasonable window to fix an issue before disclosing it publicly. Do not access other people's data, disrupt the service, or move funds you do not own while testing.</p>
+				<p>Report vulnerabilities privately to <a href="mailto:security@three.ws">security@three.ws</a>. We acknowledge reports and fix critical issues first. Please give us a reasonable window to fix an issue before disclosing it publicly. Do not access other people's data, disrupt the service, or move funds you do not own while testing.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="/.well-known/security.txt">/.well-known/security.txt</a>
 					<a href="https://github.com/nirholas/three.ws/blob/main/docs/security.md">docs/security.md</a>

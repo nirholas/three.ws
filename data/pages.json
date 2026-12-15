@@ -5872,7 +5872,7 @@
 				{
 					"path": "/report",
 					"title": "Report content or make a privacy request",
-					"description": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.",
+					"description": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference to check the result.",
 					"added": "2026-12-15",
 					"priority": 0.5,
 					"changefreq": "monthly"
@@ -7346,7 +7346,7 @@
 				{
 					"path": "/docs/reporting",
 					"title": "Docs · Reports and privacy requests",
-					"description": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.",
+					"description": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: times, what is kept, the API, and how operators handle the queue.",
 					"added": "2026-12-15",
 					"priority": 0.5,
 					"changefreq": "monthly"

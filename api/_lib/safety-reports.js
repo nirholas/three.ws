@@ -23,28 +23,29 @@ const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
 /**
- * What can be filed, the time we give ourselves to finish it, and how loudly the
- * operator hears about it. The intimate image clock is the law's own (47 U.S.C.
- * 223a); the rest sit inside the shortest legal window that applies.
+ * What can be filed, when the operator is reminded about it, and how loudly.
+ *
+ * Only two of these times are the law's: 48 hours for an intimate image (47
+ * U.S.C. 223a), and the privacy windows below. The others are reminders to
+ * ourselves, and are never shown to the reporter as a promise (publicDueAt).
  */
 export const REPORT_KINDS = Object.freeze({
 	intimate_image: { title: 'Intimate image shared without consent', dueMs: 48 * HOUR, severity: 'critical', urlRequired: true },
 	child_safety: { title: 'Child safety', dueMs: 24 * HOUR, severity: 'critical', urlRequired: true },
-	illegal: { title: 'Illegal content', dueMs: 3 * DAY, severity: 'warn', urlRequired: true },
-	likeness: { title: 'My face, voice or name used without permission', dueMs: 3 * DAY, severity: 'warn', urlRequired: true },
-	rules: { title: 'Breaks the Content Policy', dueMs: 7 * DAY, severity: 'warn', urlRequired: true },
-	privacy: { title: 'Privacy request', dueMs: 30 * DAY, severity: 'warn', urlRequired: false },
+	illegal: { title: 'Illegal content', dueMs: 7 * DAY, severity: 'warn', urlRequired: true },
+	likeness: { title: 'My face, voice or name used without permission', dueMs: 7 * DAY, severity: 'warn', urlRequired: true },
+	rules: { title: 'Breaks the Content Policy', dueMs: 14 * DAY, severity: 'warn', urlRequired: true },
+	privacy: { title: 'Privacy request', dueMs: 28 * DAY, severity: 'warn', urlRequired: false },
 });
 
-/** Privacy requests, and the ones with a shorter window than the default. */
+/** Privacy requests. One month under GDPR is 28 days at its shortest. */
 export const PRIVACY_REQUESTS = Object.freeze({
-	access: { title: 'Get a copy of my data', dueMs: 30 * DAY },
-	delete: { title: 'Delete my data', dueMs: 30 * DAY },
-	correct: { title: 'Correct my data', dueMs: 30 * DAY },
-	// 15 business days is the longest California allows; 15 calendar days is
-	// always inside it.
-	opt_out: { title: 'Opt out of sale, sharing or profiling', dueMs: 15 * DAY },
-	complaint: { title: 'Complain about how my data was handled', dueMs: 30 * DAY },
+	access: { title: 'Get a copy of my data', dueMs: 28 * DAY },
+	delete: { title: 'Delete my data', dueMs: 28 * DAY },
+	correct: { title: 'Correct my data', dueMs: 28 * DAY },
+	// California allows 15 business days, which is never less than 19 days.
+	opt_out: { title: 'Opt out of sale, sharing or profiling', dueMs: 18 * DAY },
+	complaint: { title: 'Complain about how my data was handled', dueMs: 28 * DAY },
 });
 
 export const STATUSES = Object.freeze(['open', 'actioned', 'declined']);
@@ -175,6 +176,11 @@ export function dueAt({ kind, request }, now = Date.now()) {
 	return new Date(now + ms);
 }
 
+/** The deadline a reporter is told: only where the law sets a fixed time. */
+export function publicDueAt({ kind }, due) {
+	return kind === 'intimate_image' ? due : null;
+}
+
 /** "Privacy request: delete my data", "Child safety". */
 export function reportTitle({ kind, request }) {
 	if (kind === 'privacy') return `Privacy request: ${PRIVACY_REQUESTS[request].title}`;
@@ -194,11 +200,17 @@ function page(lines) {
 // preview on a lock screen must not give away what was reported. The receipt
 // also goes to an address nobody has confirmed, so it carries no text a sender
 // could use to write to a stranger.
-export function renderReceipt({ ref, due }) {
+export function renderReceipt({ ref, kind, request, due }) {
+	const expect =
+		kind === 'intimate_image'
+			? `We will finish by ${when(due)}.`
+			: kind === 'privacy'
+				? `We will ${request === 'opt_out' ? 'act on it within 15 business days' : 'answer within one month'}.`
+				: 'We will review it and email you the outcome.';
 	const lines = [
 		'We received your report to three.ws.',
 		`Your reference: ${ref}`,
-		`A person will review it and answer by ${when(due)}.`,
+		expect,
 		`Check it at any time: https://three.ws/report?ref=${ref}`,
 		'If you did not send this, someone typed your address by mistake. You can ignore it.',
 	];
@@ -210,7 +222,7 @@ export function renderDecision({ ref, status, decision }) {
 		`We finished reviewing your report ${ref}.`,
 		status === 'actioned' ? 'Result: we acted on it.' : 'Result: we did not take it down or act on it.',
 		`Why: ${decision}`,
-		'If you think we got this wrong, reply to this email and a person will look again. You can also complain to the ' +
+		'If you disagree, reply to this email. You can also complain to the ' +
 			'authority for your country: for privacy, your data protection authority; in the EU, for content, your Digital Services Coordinator.',
 	];
 	return { subject: `Decision on your report (${ref})`, text: lines.join('\n\n'), html: page(lines) };
@@ -218,7 +230,7 @@ export function renderDecision({ ref, status, decision }) {
 
 /**
  * Store a report, alert the operator and send the receipt.
- * @returns {Promise<{ ref: string, due_at: Date }>}
+ * @returns {Promise<{ ref: string, due_at: Date|null }>}
  */
 export async function fileReport(report, { key, country = null, alert = sendOpsAlert, mail = sendEmail, now = Date.now() } = {}) {
 	const ref = newReference();
@@ -236,9 +248,9 @@ export async function fileReport(report, { key, country = null, alert = sendOpsA
 	);
 	if (report.contact) {
 		// A lost receipt must not lose the report: it is stored and alerted above.
-		await mail({ to: report.contact, ...renderReceipt({ ref, due }) }).catch(() => {});
+		await mail({ to: report.contact, ...renderReceipt({ ref, kind: report.kind, request: report.request, due }) }).catch(() => {});
 	}
-	return { ref, due_at: due };
+	return { ref, due_at: publicDueAt(report, due) };
 }
 
 /** What the holder of a reference may see: nothing that identifies anyone. */
@@ -247,7 +259,7 @@ export async function reportStatus(ref) {
 		select ref, kind, request, status, decision, due_at, created_at, reviewed_at
 		from safety_reports where ref = ${ref} limit 1
 	`;
-	return row ? { ...row, title: reportTitle(row) } : null;
+	return row ? { ...row, due_at: publicDueAt(row, row.due_at), title: reportTitle(row) } : null;
 }
 
 /** Reports for the operator: open ones by deadline, closed ones newest first. */
