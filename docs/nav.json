@@ -886,6 +886,10 @@
 					"path": "hold-to-access"
 				},
 				{
+					"label": "Distribution checklist",
+					"path": "distribution-checklist"
+				},
+				{
 					"label": "Closed products",
 					"path": "closed-products"
 				},

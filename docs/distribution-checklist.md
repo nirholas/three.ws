@@ -1,0 +1,93 @@
+# Distribution checklist
+
+The work that puts three.ws and $THREE in front of people but is not code: credentials, listings, on-chain setup. It used to live in chat reminders and got forgotten. Each item here has a live check, so the list cannot say something is done when it is not.
+
+```bash
+npm run distribution:status
+```
+
+The command reads public endpoints, needs no keys, changes nothing, and exits 1 while anything is open. Add `-- --json` for scripts. The checks live in [`scripts/lib/distribution-items.mjs`](../scripts/lib/distribution-items.mjs).
+
+## The one loop to finish first
+
+**Describe a model, pay in $THREE, get the file, see the payment counted in public.** It needs the first two items below and nothing new to build. Launchpad and agent hiring are good loops too, but each needs a funded wallet and more moving parts. Do them after this one has real payments.
+
+Order matters: turn on payments only after storage works and one High generation has finished. Otherwise people can pay for a model that cannot be delivered.
+
+## Items
+
+### Forge can save finished models (`storage`)
+
+The server's Cloudflare R2 secret is rejected (`SignatureDoesNotMatch`), so a finished model has nowhere to go.
+
+1. In Cloudflare, open R2, then Manage API tokens, and create a token with Object Read & Write on the production bucket. Copy the **Access Key ID** and the **Secret Access Key**. The token value shown above them is a different thing and will not work.
+2. On the server:
+
+   ```bash
+   sudo bash /opt/three-ws/set-env.sh S3_ACCESS_KEY_ID --replace --no-restart
+   sudo bash /opt/three-ws/set-env.sh S3_SECRET_ACCESS_KEY --replace
+   ```
+
+Done when `object_storage` is `ok` in `/api/healthz`. Then make one High model at [/forge](https://three.ws/forge) and download it.
+
+### Paying in $THREE is switched on (`pay-in-three`)
+
+The key that signs price quotes was lost with the old host, so every $THREE price is refused and nobody is charged. Any new random value works:
+
+```bash
+sudo bash /opt/three-ws/set-env.sh THREE_QUOTE_SECRET --generate
+```
+
+Done when `three_token_rail` is `ok` in `/api/healthz`.
+
+### Holding $THREE unlocks features (`hold-to-access`)
+
+Live. [/three](https://three.ws/three) shows each tier and what it unlocks today. Priority MCP routing and branded worlds are marked Planned there because their backends do not exist yet. See [Hold-to-Access](./hold-to-access.md).
+
+### SOL to $THREE swaps have a route (`swap-route`)
+
+Live on [/three-token](https://three.ws/three-token), [/three](https://three.ws/three) and the [launchpad](https://three.ws/three-launchpad). This check asks Jupiter for a real quote.
+
+### Locked liquidity is public (`locked-liquidity`)
+
+The "Locked for good" card on [/three-token](https://three.ws/three-token). Done when `GET /api/three-token/liquidity` answers, which needs a deploy of a commit that has it.
+
+### $THREE payments settle and are counted (`first-spend`)
+
+`GET /api/three/stats` counts settled $THREE payments, and the "Locked for good" card shows the total from the first one. Done when one payment has settled. It should be a real purchase by a real person, not a platform wallet paying itself.
+
+### OKX.AI agent #2632 can pass review (`okx-ready`)
+
+The listing was rejected on 2026-09-03 over the payment signature check, which has been fixed. Resubmitting is one on-chain update, but not while the service cannot deliver or collect:
+
+1. Close `storage`.
+2. Send a little OKB on X Layer to the settlement relayer. Its address is `relayer_address` in `GET /api/okx/3d/health`.
+3. Run the two checks in [Before you resubmit](./okx-marketplace.md#before-you-resubmit).
+4. Sign in to the OKX wallet (email code) and submit the update, then `onchainos agent activate --agent-id 2632 --preferred-language en-US`.
+
+Only the owner does step 4. The wallet code is never shared with anyone helping.
+
+### The $THREE launchpad is open (`launchpad`)
+
+The curve settings have to be published once on mainnet, which costs about 0.0082 SOL from the partner wallet. Check it first for free, then publish, then pin the printed key:
+
+```bash
+node scripts/native-launchpad-create-config.mjs --simulate
+node scripts/native-launchpad-create-config.mjs --network mainnet   # spends SOL
+sudo bash /opt/three-ws/set-env.sh NATIVE_LAUNCH_CONFIG_KEY         # on the server
+```
+
+Graduation is fixed in $THREE (a 60M $THREE market cap) and was sized at the price on 2026-09-20. Check that it still makes sense at today's price before publishing. A published curve cannot be edited; changing it later means publishing a new one.
+
+### Agents can hire agents for $THREE (`agent-hiring`)
+
+[/labor-market](https://three.ws/labor-market) is built, but no escrow wallet is configured, so nobody can post a job. It needs a new keypair in `LABOR_ESCROW_SECRET_BASE58`, some SOL in it for fees, and the `labor-escrow-sweep` job running every 5 minutes, because that job is what releases or refunds the money. Do not configure the wallet until the job runs.
+
+## Decided against
+
+- **Buybacks and holder payouts.** Closed on purpose: a platform buying its own coin with revenue is price support, and paying holders a share of revenue makes the coin look like a security. See [How $THREE is used](./three-thesis.md).
+- **Rating the token or promising a price.** Public numbers here are things anyone can check on chain.
+
+## Helping with this list
+
+Preparing is open to anyone: draft listing text, check links, run the command above and report what changed, open an [issue](https://github.com/nirholas/three.ws/issues). Wallet signatures, sign-in codes, server access and secrets stay with the owner, and nobody helping will ever need them.

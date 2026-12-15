@@ -7534,6 +7534,13 @@
 					"added": "2026-12-02"
 				},
 				{
+					"path": "/docs/distribution-checklist",
+					"title": "Docs · Distribution checklist",
+					"description": "The open work that puts three.ws and $THREE in front of people but is not code: credentials, listings and on-chain setup. Each item has a live check against production, the exact steps to close it, and what comes first.",
+					"priority": 0.5,
+					"changefreq": "weekly"
+				},
+				{
 					"path": "/docs/hold-to-access",
 					"title": "Docs · Hold-to-access",
 					"description": "three.ws unlocks premium capability by holding $THREE rather than spending it. A wallet's live value resolves to a membership tier, and tiers unlock fee discounts and higher limits. How tiers are computed and refreshed.",
