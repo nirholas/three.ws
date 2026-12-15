@@ -269,7 +269,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/101arrowz/fflate",
 			"funding": null,
-			"version": "0.8.3",
+			"version": "0.8.4",
 			"powers": "Fast zip/gzip (de)compression for asset bundling and uploads."
 		},
 		{
@@ -314,7 +314,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/hyparam/hyparquet",
 			"funding": null,
-			"version": "1.34.1",
+			"version": "1.35.1",
 			"powers": "Reads Parquet files for dataset and analytics tooling."
 		},
 		{
@@ -594,7 +594,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1185.0",
+			"version": "3.1189.0",
 			"powers": null
 		},
 		{
@@ -748,7 +748,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/coinbase/cdp-sdk",
 			"funding": null,
-			"version": "1.64.0",
+			"version": "1.64.1",
 			"powers": null
 		},
 		{
@@ -814,7 +814,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Ellipsis-Labs/rise-public",
 			"funding": null,
-			"version": "0.8.2",
+			"version": "0.16.0",
 			"powers": null
 		},
 		{
@@ -1034,7 +1034,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/MeteoraAg/dynamic-bonding-curve-sdk",
 			"funding": null,
-			"version": "2.0.0",
+			"version": "2.0.1",
 			"powers": null
 		},
 		{
@@ -1122,7 +1122,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/paulmillr/noble-curves",
 			"funding": "https://paulmillr.com/funding/",
-			"version": "2.4.0",
+			"version": "2.5.0",
 			"powers": null
 		},
 		{
@@ -1144,7 +1144,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/paulmillr/noble-post-quantum",
 			"funding": "https://paulmillr.com/funding/",
-			"version": "0.7.1",
+			"version": "0.8.0",
 			"powers": null
 		},
 		{
@@ -1188,7 +1188,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.65.2",
+			"version": "1.66.0",
 			"powers": null
 		},
 		{
@@ -1199,7 +1199,7 @@
 			"license": "Apache-2.0",
 			"repo": null,
 			"funding": null,
-			"version": "0.79.5",
+			"version": "0.82.2",
 			"powers": null
 		},
 		{
@@ -1397,7 +1397,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/solana-foundation/pay",
 			"funding": null,
-			"version": "1.0.26",
+			"version": "1.2.0",
 			"powers": null
 		},
 		{
@@ -1441,7 +1441,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/Sparticuz/chromium",
 			"funding": null,
-			"version": "158.0.0",
+			"version": "158.0.1",
 			"powers": null
 		},
 		{
@@ -1507,7 +1507,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/upstash/redis-js",
 			"funding": null,
-			"version": "1.41.0",
+			"version": "1.41.1",
 			"powers": null
 		},
 		{
@@ -1540,7 +1540,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.32.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -1573,7 +1573,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.31.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -1595,7 +1595,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.33.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -1606,7 +1606,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.32.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -1880,8 +1880,8 @@
 			"area": "infrastructure",
 			"license": "MIT",
 			"repo": "https://github.com/streetsidesoftware/cspell",
-			"funding": null,
-			"version": "10.5.2",
+			"funding": "https://github.com/sponsors/streetsidesoftware",
+			"version": "10.7.0",
 			"powers": null
 		},
 		{
@@ -2057,7 +2057,7 @@
 			"license": "BlueOak-1.0.0",
 			"repo": "https://github.com/isaacs/node-glob",
 			"funding": "https://github.com/sponsors/isaacs",
-			"version": "14.0.7",
+			"version": "15.0.2",
 			"powers": null
 		},
 		{
@@ -2233,7 +2233,7 @@
 			"license": "BSD-2-Clause",
 			"repo": "https://github.com/mwilliamson/mammoth.js",
 			"funding": null,
-			"version": "1.13.0",
+			"version": "1.13.1",
 			"powers": null
 		},
 		{
@@ -2244,7 +2244,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/markedjs/marked",
 			"funding": null,
-			"version": "18.4.0",
+			"version": "18.4.1",
 			"powers": null
 		},
 		{
@@ -2310,7 +2310,7 @@
 			"license": "ISC",
 			"repo": "https://github.com/N8python/n8ao",
 			"funding": null,
-			"version": "2.1.0",
+			"version": "2.1.1",
 			"powers": null
 		},
 		{
@@ -2431,7 +2431,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/microsoft/playwright",
 			"funding": null,
-			"version": "1.65.2",
+			"version": "1.66.0",
 			"powers": null
 		},
 		{
@@ -2662,7 +2662,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/vitejs/vite",
 			"funding": "https://github.com/vitejs/vite?sponsor=1",
-			"version": "8.3.8",
+			"version": "8.4.2",
 			"powers": null
 		},
 		{
@@ -2849,7 +2849,7 @@
 			"license": "Apache-2.0",
 			"repo": "http://mediapipe.dev",
 			"funding": null,
-			"version": "1.2.3",
+			"version": "1.3.0",
 			"powers": "Pose, hand, and face landmark detection behind video-to-motion capture and the home voice camera lane."
 		},
 		{
@@ -3198,7 +3198,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/gkjohnson/three-mesh-bvh",
 			"funding": null,
-			"version": "0.10.0",
+			"version": "0.10.1",
 			"powers": "Accelerated raycasting and collision queries for the viewer and AR placement."
 		},
 		{
