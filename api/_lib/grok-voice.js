@@ -20,6 +20,7 @@ import {
 	GROK_VOICE_TRANSCRIBE_MODEL,
 	GROK_VOICE_VOICES_URL,
 } from './chat-models.js';
+import { crisisGuidance, safetyPrompt } from './agent-safety.js';
 
 /** Client secret lifetime. Long enough to reconnect a dropped socket, short enough to be worthless if leaked. */
 export const GROK_VOICE_SECRET_TTL_S = 300;
@@ -69,6 +70,10 @@ export function buildVoiceInstructions(agent, { owner }) {
 		'You are speaking out loud through an animated 3D avatar. Keep replies short and ' +
 			'conversational: one to three sentences unless the user asks for more. Never read ' +
 			'out markdown, lists, links or code.',
+		// The browser talks to the model directly, so no later turn passes through
+		// us: the crisis instructions have to be in place from the start.
+		safetyPrompt(),
+		`If the person says they may hurt themselves: ${crisisGuidance(null)}`,
 	].join('\n\n');
 }
 

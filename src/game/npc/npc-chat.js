@@ -18,6 +18,7 @@ import { SERVICES, openService, isServicePanelOpen } from './npc-services.js';
 import { isHomeTown } from '../home-town.js';
 import { log } from '../../shared/log.js';
 import { netErrorMessage } from '../net-error.js';
+import { AI_DISCLOSURE, crisisGuidance, crisisSignal, safetyPrompt } from '../../../api/_lib/agent-safety.js';
 
 const THREE = '$three';
 const ENDPOINT = '/api/brain/chat';
@@ -93,9 +94,10 @@ function buildSystemPrompt({ npc, svc, persona, greeting, world }) {
 	if (greeting) parts.push(`You already greeted them with: "${greeting}". Continue naturally from there — don't greet again.`);
 	parts.push(
 		localCoin
-			? `Rules you never break: stay fully in character; never say or imply you are an AI, a model, a bot, or a program. ${localCoin} is this town's own coin — you may speak about it factually as the local coin. ${THREE} is the platform's coin and the only coin you ever recommend or promote. Never mention, name, link, or recommend any other coin or token; if asked about one, brush it off.`
-			: `Rules you never break: stay fully in character; never say or imply you are an AI, a model, a bot, or a program; never mention, name, link, or recommend any coin or token other than ${THREE}. If asked about any other coin, brush it off and bring it back to ${THREE}.`,
+			? `Rules you never break: stay fully in character. ${localCoin} is this town's own coin; you may speak about it factually as the local coin. ${THREE} is the platform's coin and the only coin you ever recommend or promote. Never mention, name, link, or recommend any other coin or token; if asked about one, brush it off.`
+			: `Rules you never break: stay fully in character; never mention, name, link, or recommend any coin or token other than ${THREE}. If asked about any other coin, brush it off and bring it back to ${THREE}.`,
 	);
+	parts.push(safetyPrompt());
 	return parts.filter(Boolean).join('\n\n');
 }
 
@@ -250,6 +252,7 @@ export function openChat(npc, { ui, serviceId, persona, greeting, world, role, o
 	const sendBtn = el('button', { class: 'npc-chat-send', type: 'submit', 'aria-label': 'Send', text: 'Send' });
 	const form = el('form', { class: 'npc-chat-composer' }, [input, sendBtn]);
 	card.appendChild(form);
+	card.appendChild(el('p', { class: 'npc-chat-ai-note', text: AI_DISCLOSURE }));
 
 	// Keep typing out of the world's movement / interaction handlers.
 	const swallow = (e) => e.stopPropagation();
@@ -298,10 +301,12 @@ export function openChat(npc, { ui, serviceId, persona, greeting, world, role, o
 		const target = addBubble('npc', '');
 		target.parentElement.classList.add('is-typing');
 		let acc = '';
+		// A player who may hurt themselves is answered with care, out of the game.
+		const crisis = crisisSignal(text, history);
 		await streamReply({
 			provider,
 			messages: history.slice(),
-			system,
+			system: crisis.recent ? `${system}\n\n${crisisGuidance(null)}` : system,
 			signal: abort.signal,
 			onChunk: (chunk) => {
 				acc += chunk;

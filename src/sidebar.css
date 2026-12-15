@@ -149,6 +149,13 @@
 .sb-msg.is-pending::after { content: '...'; display: inline-block; width: 1ch; animation: sb-dots 1.2s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; }
 .sb-msg.is-error { color: var(--danger, #f87171); }
 
+.sb-ai-note {
+	margin: 0;
+	font-size: 11px;
+	line-height: 1.4;
+	opacity: 0.75;
+}
+
 .sb-chat,
 .sb-forge {
 	display: flex;

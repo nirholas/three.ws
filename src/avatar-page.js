@@ -42,6 +42,7 @@ import { mountEarningsCard } from './shared/agent-earnings-card.js';
 import { agentBodyReadable } from './shared/agent-body-access.js';
 import { renderHomeConfirmation } from './home-confirm-card.js';
 import { GROK_MENU_MODELS, grokMenuModelId } from '../api/_lib/chat-models.js';
+import { AI_DISCLOSURE } from '../api/_lib/agent-safety.js';
 import { wireModelViewerFallback } from './shared/model-viewer-fallback.js';
 import { isSplatAvatarRecord, mountSplatStage, splatStageMarkup } from './splat-avatar/profile-stage.js';
 import { buildEmbedCredit } from '../api/_lib/embed.js';
@@ -798,6 +799,7 @@ function renderShell(glbUrl) {
 							<button type="button" class="av-chat-mic" id="av-chat-mic" aria-label="Dictate (voice input)" title="Dictate via microphone">🎤</button>
 							<button type="submit" class="av-chat-send" id="av-chat-send">Send</button>
 						</form>
+						<p class="av-chat-ai-note">${AI_DISCLOSURE}</p>
 					</div>
 				</div>
 				<div class="av-panel" data-panel="pose" id="av-panel-pose" role="tabpanel" aria-labelledby="av-tab-pose" tabindex="0">

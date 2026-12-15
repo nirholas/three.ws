@@ -3,6 +3,7 @@
 // (origin, surface, brain mode), upstream error sanitization, model allowlist.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { AI_HONESTY_RULE } from '../../api/_lib/agent-safety.js';
 import { Readable } from 'node:stream';
 
 process.env.PUBLIC_APP_ORIGIN ||= 'https://app.test';
@@ -782,6 +783,20 @@ describe('/api/llm/anthropic — free-provider routing', () => {
 		}
 	});
 
+	it('tells the model to offer a help line when an embed visitor is at risk', async () => {
+		await invoke({
+			body: {
+				system: SYSTEM,
+				model: 'google/gemma-4-31b-it:free',
+				messages: [{ role: 'user', content: 'i want to kill myself' }],
+			},
+		});
+		const [system, user] = JSON.parse(fetchState.calls[0].init.body).messages;
+		expect(system.content).toMatch(/findahelpline\.com/);
+		// The message itself still reaches the model as written.
+		expect(user).toEqual({ role: 'user', content: 'i want to kill myself' });
+	});
+
 	it('translates Anthropic body shape → OpenAI body shape', async () => {
 		await invoke({
 			body: {
@@ -827,8 +842,9 @@ describe('/api/llm/anthropic — free-provider routing', () => {
 		expect(sent.model).toBe('google/gemma-4-31b-it:free');
 		expect(sent.max_tokens).toBe(256);
 		expect(sent.temperature).toBe(0.4);
-		// System collapses into the first message.
-		expect(sent.messages[0]).toEqual({ role: 'system', content: SYSTEM });
+		// System collapses into the first message, with the platform's rule that
+		// an agent never hides being an AI after the owner's own words.
+		expect(sent.messages[0]).toEqual({ role: 'system', content: `${SYSTEM}\n\n${AI_HONESTY_RULE}` });
 		expect(sent.messages[1]).toEqual({ role: 'user', content: 'how are you?' });
 		// Assistant turn with a tool_use → OpenAI tool_calls array.
 		expect(sent.messages[2]).toMatchObject({

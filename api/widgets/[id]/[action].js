@@ -34,6 +34,8 @@ import {
 } from '../../_lib/vertex-gemini.js';
 import { fetchSafePublicUrlPinned, SsrfBlockedError } from '../../_lib/ssrf-guard.js';
 import { listTranscripts, getTranscript } from './_transcripts.js';
+import { crisisMessage, crisisSignal, safetyPrompt } from '../../_lib/agent-safety.js';
+import { clientCountry } from '../../_lib/client-geo.js';
 // _knowledge.js is loaded on demand (dynamic import in handleKnowledge) so the
 // knowledge-ingest path stays isolated: any failure constructing that module
 // surfaces as a 503 on /knowledge alone and can never crash stats/transcripts.
@@ -283,11 +285,16 @@ async function handleChat(req, res) {
 	let result;
 	let usedProvider = provider;
 	let usedModel = requestedModel || null;
+	// Crisis help (api/_lib/agent-safety.js) opens the reply whatever brain the
+	// widget runs, including none. Nothing is refused.
+	const crisis = crisisSignal(body.message, body.history);
+	const country = crisis.recent ? clientCountry(req) : null;
+	const safety = safetyPrompt({ signal: crisis, country, announced: crisis.now });
 	try {
 		if (provider === 'none') {
 			result = { reply: nonePatternReply(body.message, cfg), actions: [] };
 		} else if (provider === 'custom') {
-			result = await callCustomProxy(cfg.proxyURL, body, cfg, allowedSkills);
+			result = await callCustomProxy(cfg.proxyURL, body, cfg, allowedSkills, safety);
 		} else {
 			const routes = pickProviderChain(provider, requestedModel);
 			if (!routes.length) {
@@ -313,7 +320,7 @@ async function handleChat(req, res) {
 							route,
 							message: body.message,
 							history: body.history,
-							systemPrompt: buildSystemPrompt(cfg, widget, knowledgeBlock),
+							systemPrompt: `${buildSystemPrompt(cfg, widget, knowledgeBlock)}\n\n${safety}`,
 							temperature: Number(cfg.temperature) || 0.7,
 							maxTurns: Math.min(20, Math.max(1, Number(cfg.maxTurns) || 20)),
 							allowedSkills,
@@ -346,6 +353,7 @@ async function handleChat(req, res) {
 			}
 		}
 
+		if (crisis.now) result = { ...result, reply: `${crisisMessage(country)}\n\n${result.reply || ''}`.trim(), actions: [] };
 		writeSse(res, 'message', { reply: result.reply || '', actions: result.actions || [] });
 		writeSse(res, 'done', {});
 	} catch (err) {
@@ -709,7 +717,7 @@ async function callWatsonx({ route, messages, systemPrompt, temperature, maxToke
 	return normalizeOpenAI(data, allowedSkills);
 }
 
-async function callCustomProxy(proxyURL, body, cfg, allowedSkills) {
+async function callCustomProxy(proxyURL, body, cfg, allowedSkills, safety) {
 	if (!/^https:\/\//i.test(proxyURL || '')) {
 		return { reply: 'Custom brain misconfigured: proxyURL must be HTTPS.', actions: [] };
 	}
@@ -725,7 +733,7 @@ async function callCustomProxy(proxyURL, body, cfg, allowedSkills) {
 			body: JSON.stringify({
 				message: body.message,
 				history: body.history,
-				systemPrompt: buildSystemPromptForCustom(cfg),
+				systemPrompt: [buildSystemPromptForCustom(cfg), safety].filter(Boolean).join('\n\n'),
 				temperature: Number(cfg.temperature) || 0.7,
 			}),
 		});

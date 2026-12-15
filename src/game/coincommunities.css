@@ -3484,6 +3484,7 @@ select.npc-svc-input { cursor: pointer; appearance: none; -webkit-appearance: no
 	display: flex; align-items: flex-end; gap: 8px;
 	padding: 12px 14px; border-top: 1px solid var(--cc-edge-soft);
 }
+.npc-chat-ai-note { margin: 0; padding: 0 14px 10px; font-size: 11.5px; line-height: 1.4; color: var(--cc-faint); }
 .npc-chat-input {
 	flex: 1; resize: none; max-height: 120px; font: inherit; font-size: 14px; line-height: 1.45;
 	background: var(--cc-bg2); color: var(--cc-text);

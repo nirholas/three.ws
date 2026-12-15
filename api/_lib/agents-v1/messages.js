@@ -25,6 +25,7 @@ import { agentSkillsForPrompt } from '../agent-custom-skills.js';
 import { appendThreadMessage, listThread, threadHistoryForModel } from '../agent-thread.js';
 import { AGENT_SYSTEM_NOTE, createAgentLoop, finalAnswer, initialLoopState, runLoopToEnd } from '../agent-loop.js';
 import { admitCall, chargeCall } from './billing.js';
+import { crisisSignal, safetyPrompt } from '../agent-safety.js';
 import { FreeTierExhaustedError, freeTierErrorBody } from '../free-tier.js';
 
 export const MAX_MESSAGE_CHARS = 8000;
@@ -49,12 +50,13 @@ export function resolveModel(agent, override) {
 	}
 }
 
-async function systemPrompt(agent) {
+async function systemPrompt(agent, message = '') {
 	const parts = [`You are ${agent.name || 'a three.ws agent'}, an AI agent on three.ws talking with your owner.`];
 	if (agent.persona_prompt) parts.push(String(agent.persona_prompt).slice(0, 8000));
 	else if (agent.description) parts.push(String(agent.description).slice(0, 1000));
 	const { block } = await agentSkillsForPrompt(agent.id).catch(() => ({ block: '' }));
 	if (block) parts.push(block);
+	parts.push(safetyPrompt({ signal: crisisSignal(message) }));
 	parts.push(AGENT_SYSTEM_NOTE);
 	parts.push('Answer conversationally and concisely. Cite tool results for any number you state.');
 	return parts.join('\n\n');
@@ -138,7 +140,7 @@ export async function sendMessage(agent, userId, body) {
 	const start = initialLoopState({
 		operationId: randomUUID(),
 		maxSteps: MAX_RUNTIME_STEPS,
-		messages: [{ role: 'system', content: await systemPrompt(agent) }, ...history, { role: 'user', content: message }],
+		messages: [{ role: 'system', content: await systemPrompt(agent, message) }, ...history, { role: 'user', content: message }],
 	});
 	let finalState;
 	try {

@@ -63,6 +63,8 @@ import {
 	vertexGeminiChatUrl,
 	vertexGeminiHeaders,
 } from '../_lib/vertex-gemini.js';
+import { appendSystem, crisisMessage, crisisSignal, safetyPrompt } from '../_lib/agent-safety.js';
+import { clientCountry } from '../_lib/client-geo.js';
 
 const log = logger('llm.anthropic');
 
@@ -661,6 +663,13 @@ export default wrap(async (req, res) => {
 	});
 	const guardSettings = guardAgent?.settings || null;
 	const visitorText = lastVisitorText(body.messages);
+	// An embedded agent says it is an AI when asked, and answers a person in
+	// crisis with a help line (api/_lib/agent-safety.js). Nothing is refused.
+	// Only for a page a visitor is chatting on: an SDK client on a server sends no
+	// Origin and gets its own system prompt through unchanged.
+	const crisis = crisisSignal(visitorText, textHistory(body.messages));
+	const country = crisis.recent ? clientCountry(req) : null;
+	if (originHeader) body.system = appendSystem(body.system, safetyPrompt({ signal: crisis, country }));
 	const inputGuard =
 		guardSettings && guardrailsActive(guardSettings) && visitorText.trim()
 			? runInputChecks(guardSettings, { message: visitorText, history: textHistory(body.messages), agentName: guardAgent.name })
@@ -904,7 +913,7 @@ export default wrap(async (req, res) => {
 	const inputVerdict = inputGuard ? await inputGuard : null;
 	if (inputVerdict?.blocked) {
 		upstream.body?.cancel().catch(() => {});
-		const reply = inputVerdict.blocked.reply;
+		const reply = crisis.now ? crisisMessage(country) : inputVerdict.blocked.reply;
 		recordEvent({
 			kind: 'llm',
 			tool: 'guardrails',

@@ -16,6 +16,7 @@
 import { agentToolSchemas, agentToolHandlers } from './agent-tools.js';
 import { AGENT_SYSTEM_NOTE, createAgentLoop, finalAnswer, initialLoopState, loopFinished } from './agent-loop.js';
 import { modelChain } from './agent-model.js';
+import { AI_HONESTY_RULE, crisisGuidance, crisisMessage, crisisSignal } from './agent-safety.js';
 
 const MAX_TOOL_ROUNDS = 4;
 const MAX_PERSONA_CHARS = 8000;
@@ -36,6 +37,7 @@ export function agentSystemPrompt(agent, { tools }) {
 		'If tokens or coins come up, the only coin you may name, endorse, or recommend is $THREE ' +
 			'(contract FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump).',
 	);
+	parts.push(AI_HONESTY_RULE);
 	if (tools) parts.push(AGENT_SYSTEM_NOTE);
 	return parts.join('\n\n');
 }
@@ -67,8 +69,16 @@ export async function runAgentMessage({ agent, message, history = [], model = nu
 		});
 	}
 
+	// A person in crisis hears the help line first, then the agent. Chat apps do
+	// not tell us a country, so this is the international directory.
+	const crisis = crisisSignal(message, history);
 	const messages = [
-		{ role: 'system', content: agentSystemPrompt(agent, { tools }) },
+		{
+			role: 'system',
+			content: [agentSystemPrompt(agent, { tools }), crisis.recent ? crisisGuidance(null, { announced: crisis.now }) : '']
+				.filter(Boolean)
+				.join('\n\n'),
+		},
 		...history.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && m.content),
 		{ role: 'user', content: String(message) },
 	];
@@ -111,7 +121,7 @@ export async function runAgentMessage({ agent, message, history = [], model = nu
 		costMicroUsd = costMicroUsd == null || call.costMicroUsd == null ? null : costMicroUsd + call.costMicroUsd;
 	}
 	return {
-		content: finalAnswer(state),
+		content: crisis.now ? `${crisisMessage(null)}\n\n${finalAnswer(state)}`.trim() : finalAnswer(state),
 		model: last?.model || model,
 		provider: last?.provider || null,
 		tools,

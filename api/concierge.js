@@ -29,6 +29,8 @@ import { providerChain, LlmUnavailableError } from './_lib/llm.js';
 import { markProviderCooldown, providersInCooldown, AUTH_COOLDOWN_SECONDS } from './_lib/provider-health.js';
 import { recordEvent } from './_lib/usage.js';
 import { captureException } from './_lib/sentry.js';
+import { crisisMessage, crisisSignal, safetyPrompt } from './_lib/agent-safety.js';
+import { clientCountry } from './_lib/client-geo.js';
 import { z } from 'zod';
 
 export const maxDuration = 60;
@@ -211,7 +213,10 @@ export default wrap(async (req, res) => {
 	// question goes to the model as written, and any refusal is the model's own.
 	// Owner directive 2026-08-07.
 
-	const system = buildSystemPrompt(body);
+	// Crisis help (api/_lib/agent-safety.js) opens the reply; nothing is refused.
+	const crisis = crisisSignal(body.message, body.history);
+	const country = crisis.recent ? clientCountry(req) : null;
+	const system = `${buildSystemPrompt(body)}\n\n${safetyPrompt({ signal: crisis, country, announced: crisis.now })}`;
 	const messages = [
 		{ role: 'system', content: system },
 		...body.history.map((m) => ({ role: m.role, content: m.content })),
@@ -272,6 +277,7 @@ export default wrap(async (req, res) => {
 				if (!headSent) {
 					headSent = true;
 					sseHead();
+					if (crisis.now) sendSSE({ type: 'chunk', text: `${crisisMessage(country)}\n\n` });
 				}
 				sendSSE({ type: 'chunk', text });
 			});

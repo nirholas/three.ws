@@ -10,6 +10,7 @@
 import { cors, json, method, readJson, wrap, error, rateLimited } from '../_lib/http.js';
 import { getSessionUser, authenticateBearer, extractBearer, hasScope } from '../_lib/auth.js';
 import { limits } from '../_lib/rate-limit.js';
+import { AI_HONESTY_RULE } from '../_lib/agent-safety.js';
 import { llmComplete, LlmUnavailableError, promptTokens } from '../_lib/llm.js';
 
 const MAX_MSG_CHARS = 1500;
@@ -68,7 +69,8 @@ Rules:
 - Stay in the persona's voice. Borrow from "vocabulary" when natural.
 - Match "communication_style" (terse | detailed | playful | analytical | warm).
 - Never use any phrase listed in "dont_say".
-- Do not break character. Do not mention that you are an AI, agent, or assistant. Do not mention the persona JSON.
+- Stay in character. Do not mention the persona JSON.
+- ${AI_HONESTY_RULE}
 - Do not preface with greetings or sign-offs unless directly asked.`;
 }
 

@@ -224,6 +224,8 @@
 				z-index: 20;
 			}
 
+			#assistant-ai-note { margin: 0; font-size: 11px; line-height: 1.35; color: var(--ink-dim); }
+
 			#assistant-modes {
 				display: none;
 				align-self: flex-start;
@@ -510,6 +512,7 @@
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
 					</button>
 				</div>
+				<p id="assistant-ai-note">You are talking to an AI, not a person. Replies can be wrong.</p>
 				<div id="assistant-hint">
 					<span id="assistant-hint-text" data-i18n="assistant_frame.ask_anything">Ask anything.</span>
 					<span class="lane-pill" id="assistant-lane-pill" title="Which model lane answers your messages" data-i18n="assistant_frame.free" data-i18n-attr="title:assistant_frame.which_model_lane_answers_you_title">free</span>

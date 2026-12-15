@@ -30,6 +30,7 @@ import { AgentAvatar } from './agent-avatar.js';
 // END:EMBED_BRIDGES_IMPORT
 import { AgentNotifier } from './agent-notifier.js';
 import { log } from './shared/log.js';
+import { AI_DISCLOSURE } from '../api/_lib/agent-safety.js';
 import editorPanelsCss from './editor/editor-panels.css?inline';
 import {
 	apiOriginFromScriptURL,
@@ -403,6 +404,18 @@ const BASE_STYLE = `
 		-webkit-backdrop-filter: blur(12px);
 		flex: 0 0 auto;
 		transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+	}
+	.composer { flex: 0 0 auto; min-width: 0; }
+	.ai-note {
+		/* Wraps to the composer's width instead of widening it. */
+		width: 0;
+		min-width: 100%;
+		margin: 4px 0 0;
+		font-size: 11px;
+		line-height: 1.35;
+		text-align: center;
+		color: color-mix(in srgb, var(--agent-on-surface) 75%, transparent);
+		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 	}
 	.input-row:hover { border-color: rgba(255, 255, 255, 0.22); }
 	.input-row:focus-within {
@@ -1220,7 +1233,16 @@ class Agent3DElement extends HTMLElement {
 
 			chat.appendChild(avatarAnchor);
 			chrome.appendChild(chat);
-			chrome.appendChild(this._buildComposer());
+			// The note sits with the composer, so every embed says what the visitor
+			// is talking to before the first message, on any site.
+			const composer = document.createElement('div');
+			composer.className = 'composer';
+			const aiNote = document.createElement('p');
+			aiNote.className = 'ai-note';
+			aiNote.part = 'ai-note';
+			aiNote.textContent = AI_DISCLOSURE;
+			composer.append(this._buildComposer(), aiNote);
+			chrome.appendChild(composer);
 			this.shadowRoot.appendChild(chrome);
 			this._chatEl = chat;
 			this._avatarAnchorEl = avatarAnchor;

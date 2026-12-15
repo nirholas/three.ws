@@ -500,6 +500,13 @@
 	margin: 0 0 0.7rem;
 }
 
+.ia-ai-note {
+	margin: 8px 0 0;
+	font-size: 12px;
+	line-height: 1.4;
+	opacity: 0.75;
+}
+
 .ia-ask {
 	display: flex;
 	gap: 0.5rem;

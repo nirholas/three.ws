@@ -12,6 +12,7 @@
 import { ACTION_TYPES } from './agent-protocol.js';
 import { log } from './shared/log.js';
 import { GROK_MENU_MODELS, grokMenuModelId } from '../api/_lib/chat-models.js';
+import { AI_DISCLOSURE } from '../api/_lib/agent-safety.js';
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -167,6 +168,7 @@ export class NichAgent {
 					<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
 				</button>
 			</div>
+			<p class="nich-ai-note">${AI_DISCLOSURE}</p>
 			${
 				this.voiceInput
 					? `

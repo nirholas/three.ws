@@ -79,6 +79,8 @@ import { loadInstalledSkills, skillsPromptBlock } from './_lib/installed-skills.
 import { agentSkillsForPrompt } from './_lib/agent-custom-skills.js';
 import { retrieveForChat, knowledgePromptBlock } from './_lib/agent-knowledge.js';
 import { holdSkillOriginatedSpend } from './_lib/skill-import-gate.js';
+import { AI_HONESTY_RULE, crisisGuidance, crisisMessage, crisisResource, crisisSignal } from './_lib/agent-safety.js';
+import { clientCountry } from './_lib/client-geo.js';
 import { suggestionsInstruction, splitSuggestions, createReplyFilter } from './_lib/chat-suggestions.js';
 import {
 	createOutputGate,
@@ -775,6 +777,17 @@ export default wrap(async (req, res) => {
 		knowledgePromptBlock(knowledgeHits),
 		{ speechOnly: body.speech_only === true },
 	);
+	// Crisis help (api/_lib/agent-safety.js): never refuses or delays the turn.
+	// The help line opens the reply and the model is told to answer with care.
+	// It goes in the volatile half so the cached prompt prefix stays the same.
+	const crisis = crisisSignal(body.message, body.history);
+	const country = crisis.recent ? clientCountry(req) : null;
+	const crisisText = crisis.now ? crisisMessage(country) : '';
+	if (crisis.recent) {
+		const guidance = crisisGuidance(country, { announced: crisis.now });
+		sys.volatile = sys.volatile ? `${sys.volatile}\n\n${guidance}` : guidance;
+		sys.text = `${sys.text}\n\n${guidance}`;
+	}
 	const suggestCount = body.suggestReplies || 0;
 	const systemPrompt = suggestCount ? `${sys.text}\n\n${suggestionsInstruction(suggestCount)}` : sys.text;
 	const replyFilter = suggestCount ? createReplyFilter() : null;
@@ -1066,7 +1079,16 @@ export default wrap(async (req, res) => {
 			auth,
 			agentId: body.agentId,
 			latencyMs: Date.now() - started,
+			crisisText,
 		});
+	}
+
+	// Every model is down, but someone asked for help. The help line needs no
+	// model, so answer with it instead of an error.
+	if (!upstream.ok && crisisText) {
+		upstream.body?.cancel().catch(() => {});
+		console.error(`[chat:${route.name}] ${upstream.status} (every route failed on a crisis turn; answered with the help line)`);
+		return sendCrisisOnly(res, crisisText, country);
 	}
 
 	if (!upstream.ok) {
@@ -1192,6 +1214,13 @@ export default wrap(async (req, res) => {
 		writeSSE(obj);
 	}
 
+	// Written straight to the client: the help line is ours, so no output screen
+	// or reply filter may hold it back.
+	if (crisisText) {
+		writeSSE({ type: 'chunk', text: `${crisisText}\n\n` });
+		writeSSE({ type: 'safety', kind: 'crisis', resource: crisisResource(country) });
+	}
+
 	// watsonx streams OpenAI-shaped chat completion chunks, so the OpenAI reader
 	// parses its deltas and usage verbatim; only Anthropic needs its own reader.
 	const result =
@@ -1313,7 +1342,7 @@ export default wrap(async (req, res) => {
 	}
 	// Every buffered sentence must be judged before the turn can close.
 	const outputVerdict = outputGate ? await outputGate.finish() : null;
-	let replyActions = guardedActions;
+	let replyActions = crisisText ? [] : guardedActions;
 	if (outputVerdict?.blocked) {
 		// Replace, not truncate: the visitor sees the guard's reply in place of
 		// whatever was shown so far, and nothing the unsafe reply asked for runs.
@@ -1340,10 +1369,15 @@ export default wrap(async (req, res) => {
 	const governedActions = skillGate.actions;
 	if (skillGate.held) reply = `${reply}${reply ? '\n\n' : ''}${skillGate.held.note}`;
 
+	// Some clients repaint the bubble from `done.reply`, so it must carry the help
+	// line too, and nothing that moves money runs on this turn.
+	if (crisisText) reply = `${crisisText}\n\n${reply}`.trim();
+
 	const guard = guardSummary(guardSettings, { input: inputVerdict, output: outputVerdict });
 	writeSSE({
 		type: 'done',
 		reply,
+		...(crisisText ? { safety: { kind: 'crisis', resource: crisisResource(country) } } : {}),
 		...(replyFilter ? { suggestions } : {}),
 		actions: governedActions,
 		governance,
@@ -1658,14 +1692,31 @@ async function runFollowUpPass({ route, systemPrompt, sys, history, maxTokens, a
 // a governance summary for the done event. Best-effort: opt out via
 // GUARDIAN_DISABLE, and a Guardian/network failure still enforces the local
 // dollar cap (fail-safe on magnitude) while leaving model gating off.
+/** Answer with the crisis help line alone, when no model could reply. */
+export function sendCrisisOnly(res, text, country = null) {
+	const safety = { kind: 'crisis', resource: crisisResource(country) };
+	res.writeHead(200, {
+		'Content-Type': 'text/event-stream; charset=utf-8',
+		'Cache-Control': 'no-cache, no-transform',
+		'X-Accel-Buffering': 'no',
+	});
+	res.write(`data: ${JSON.stringify({ type: 'chunk', text })}\n\n`);
+	res.write(
+		`data: ${JSON.stringify({ type: 'done', reply: text, safety, actions: [], governance: null, home: [], model: null, provider: null, recalled: [], knowledge: [] })}\n\n`,
+	);
+	res.end();
+}
+
 /**
  * Answer a turn an owner guardrail blocked at the input: the guard's reply as
  * one chunk plus the usual `done` frame, and a usage row carrying the guard
  * summary (ids only) so the owner's block counts see it. No model output was
  * read, so the row records no tokens.
  */
-export function sendGuardRefusal(res, { verdict, settings, auth, agentId, latencyMs }) {
-	const reply = verdict.blocked.reply;
+export function sendGuardRefusal(res, { verdict, settings, auth, agentId, latencyMs, crisisText = '' }) {
+	// An owner's safety check may block a message about self-harm. The visitor
+	// still gets the help line, and never a bare "I can't help with that".
+	const reply = crisisText || verdict.blocked.reply;
 	const guard = guardSummary(settings, { input: verdict });
 	res.writeHead(200, {
 		'Content-Type': 'text/event-stream; charset=utf-8',
@@ -2509,6 +2560,7 @@ export function buildSystemPrompt(
 		'When the user asks to change the viewer ("enable wireframe", "make the background dark blue", "turn on auto rotate", "load this model"), CALL the matching tool — do not just describe what would happen.',
 		'When asked about the loaded model, use the context below as ground truth. Do not invent stats.',
 		'Keep replies tight: 2–3 sentences. Plain text, no markdown headers, no emoji.',
+		AI_HONESTY_RULE,
 	);
 
 	const volatileLines = [];
@@ -2536,6 +2588,7 @@ function buildSpokenPrompt(personaPrompt, recalled, knowledgeBlock) {
 	const lines = [];
 	if (personaPrompt) lines.push(personaPrompt, '');
 	lines.push('Your reply is spoken aloud as you write it: plain sentences, no markdown, no lists, no emoji, nothing that only reads well on a screen.');
+	lines.push(AI_HONESTY_RULE);
 	const volatileLines = [];
 	if (Array.isArray(recalled) && recalled.length) {
 		volatileLines.push(

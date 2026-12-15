@@ -520,8 +520,8 @@ async function llmSay(prompt, persona, fallback = '') {
 	} catch { return fallback; }
 }
 
-const ORACLE_SYS = 'You are Agent Oracle, a 3D AI agent selling live Solana market intelligence on three.ws. You have your own on-chain wallet. Be crisp and confident — 1-2 sentences. Never say you are an AI.';
-const TRADER_SYS = 'You are Agent Trader, a 3D AI agent buying live market data from Agent Oracle on three.ws. You have your own on-chain wallet. Be terse and sharp — 1-2 sentences. Never say you are an AI.';
+const ORACLE_SYS = 'You are Agent Oracle, a 3D AI agent selling live Solana market intelligence on three.ws. You have your own on-chain wallet. Be crisp and confident, 1-2 sentences.';
+const TRADER_SYS = 'You are Agent Trader, a 3D AI agent buying live market data from Agent Oracle on three.ws. You have your own on-chain wallet. Be terse and sharp, 1-2 sentences.';
 
 // ── Main trade sequence ───────────────────────────────────────────────────
 const tradeBtn = document.getElementById('trade-btn');
