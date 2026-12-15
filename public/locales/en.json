@@ -14742,7 +14742,7 @@
 		"content_you_upload": "Content you upload",
 		"cookies_local_storage": "Cookies & Local Storage",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF cookies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Short-lived, for SIWE/SIWS replay protection.",
-		"depending_on_your_jurisdiction_you_may_have": "Depending on your jurisdiction you may have rights to access, correct, delete, or export your personal data, and to object to or restrict certain processing. To exercise any of these rights, use the <a href=\"/report?kind=privacy\">privacy request form</a> (no account needed), email <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> from the email address associated with your account, or sign a message with your wallet address confirming the request.",
+		"depending_on_your_jurisdiction_you_may_have": "Depending on your jurisdiction you may have rights to access, correct, delete, or export your personal data, and to object to or restrict certain processing. To exercise any of these rights, use the <a href=\"/report?kind=privacy\">privacy request form</a>, which works whether or not you have an account, email <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> from the email address associated with your account, or sign a message with your wallet address confirming the request.",
 		"effective_july_16_2026_version_2_terms": "Effective: September 11, 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Terms of Service</a>",
 		"email_address_for_transactional_messages": "Email address for transactional messages",
 		"email_if_provided": "Email (if provided)",
