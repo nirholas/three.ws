@@ -70,9 +70,15 @@ export const ITEMS = [
 		check: ([stats]) => (stats?.payment_count > 0 ? done(`${stats.payment_count} settled`) : open('no settled payment yet')),
 	},
 	{
+		id: 'okx-chat',
+		title: 'OKX buyers and reviewers get an answer in chat',
+		reads: ['/api/healthz'],
+		check: ([health]) => subsystem(health, 'okx_chat_bot'),
+	},
+	{
 		id: 'okx-ready',
 		title: 'OKX.AI agent #2632 can pass review',
-		needs: ['storage'],
+		needs: ['storage', 'okx-chat'],
 		reads: ['/api/okx/3d/health'],
 		check: ([health]) => {
 			if (health?.ok) return done('every subsystem is up; resubmit the listing');

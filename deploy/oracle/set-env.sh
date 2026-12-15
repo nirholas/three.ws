@@ -5,12 +5,14 @@
 #
 #   sudo bash /opt/three-ws/set-env.sh THREE_QUOTE_SECRET --generate   # new random secret
 #   sudo bash /opt/three-ws/set-env.sh S3_SECRET_ACCESS_KEY            # type or paste it when asked
+#   sudo bash /opt/three-ws/set-env.sh X402_XLAYER_RELAYER_KEY --generate-evm-key --replace
 #
 # `docker restart` keeps the old environment, so this re-runs up.sh for the release
 # that is already live, which recreates the container (a few seconds of downtime).
 #
 # Options:
 #   --generate    use 48 random bytes, base64url, instead of asking
+#   --generate-evm-key  make a new EVM wallet, store its key and print only its address
 #   --replace     overwrite a variable that already has a value
 #   --no-restart  only edit the file (set several variables, then restart on the last)
 #
@@ -23,10 +25,11 @@ ROOT="${ROOT:-/opt/three-ws}"
 ENV_FILE="${ROOT}/app.env"
 die() { printf '[set-env] ERROR: %s\n' "$*" >&2; exit 1; }
 
-KEY="" GENERATE=0 REPLACE=0 RESTART=1
+KEY="" GENERATE=0 EVM=0 REPLACE=0 RESTART=1
 for arg in "$@"; do
   case "${arg}" in
     --generate) GENERATE=1 ;;
+    --generate-evm-key) EVM=1 ;;
     --replace) REPLACE=1 ;;
     --no-restart) RESTART=0 ;;
     -*) die "unknown option ${arg}" ;;
@@ -34,13 +37,19 @@ for arg in "$@"; do
   esac
 done
 
-[[ "${KEY}" =~ ^[A-Z][A-Z0-9_]*$ ]] || die "usage: set-env.sh NAME [--generate] [--replace] [--no-restart]"
+[[ "${KEY}" =~ ^[A-Z][A-Z0-9_]*$ ]] || die "usage: set-env.sh NAME [--generate | --generate-evm-key] [--replace] [--no-restart]"
 [[ -f "${ENV_FILE}" ]] || die "${ENV_FILE} is missing"
 if grep -q "^${KEY}=." "${ENV_FILE}" && (( ! REPLACE )); then
   die "${KEY} already has a value; add --replace to overwrite it"
 fi
 
-if (( GENERATE )); then
+ADDRESS=""
+if (( EVM )); then
+  # viem comes from the live release; the container gets no network and no environment.
+  read -r VALUE ADDRESS < <(docker run --rm --network none -v "$(readlink -f "${ROOT}/current")":/app:ro -w /app node:24 \
+    node --input-type=module -e 'import { generatePrivateKey, privateKeyToAddress } from "viem/accounts"; const k = generatePrivateKey(); console.log(k, privateKeyToAddress(k));') || true
+  [[ "${VALUE:-}" =~ ^0x[0-9a-f]{64}$ && "${ADDRESS}" =~ ^0x[0-9a-fA-F]{40}$ ]] || die "could not generate a wallet; nothing changed"
+elif (( GENERATE )); then
   VALUE="$(head -c 48 /dev/urandom | base64 -w0 | tr '+/' '-_' | tr -d '=')"
 elif [[ -t 0 ]]; then
   read -rsp "Value for ${KEY} (hidden): " VALUE; echo
@@ -61,6 +70,7 @@ printf '%s=%s\n' "${KEY}" "${VALUE}" >> "${NEXT}"
 chmod 600 "${NEXT}"
 mv "${NEXT}" "${ENV_FILE}"
 echo "[set-env] ${KEY} is set (${#VALUE} characters)"
+[[ -z "${ADDRESS}" ]] || echo "[set-env] its wallet address is ${ADDRESS}"
 
 if (( RESTART )); then
   COMMIT="$(basename "$(readlink -f "${ROOT}/current")")"

@@ -15,6 +15,8 @@
 //   node scripts/okx-bot-llm-gateway.mjs --verify   # prove the lane only (no writes)
 //   node scripts/okx-bot-llm-gateway.mjs --verify --cli   # also drive the real `claude` CLI through it
 //   node scripts/okx-bot-llm-gateway.mjs --apply --rotate # mint a new key, then revoke the old one
+//   ... --env-file <path>   keep the key in a file (mode 600) instead of Secret Manager.
+//                           deploy/oracle/okx-bot.sh uses this; it needs no gcloud.
 //
 // What it provisions, and why each piece is shaped the way it is:
 //
@@ -41,6 +43,7 @@
 // statement.
 
 import { execFile, spawn } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -76,6 +79,8 @@ export const KEY_NAME = 'marketplace chat bot: AI gateway';
 // `claude` CLI through the proxy (see the order file for the measurement): it
 // must follow a 25k+ token agentic system prompt and emit real tool calls.
 export const DEFAULT_MODEL = 'nvidia/nemotron-3-super-120b-a12b';
+// Where the key lives: a Docker env file on a plain server, else Secret Manager.
+const ENV_FILE = flag('--env-file', null);
 const MODEL = flag('--model', process.env.OKX_BOT_ANTHROPIC_MODEL || DEFAULT_MODEL);
 
 /**
@@ -109,6 +114,16 @@ export function gatewayPolicy(model = MODEL) {
 /** The base URL the bot's gateway lane is configured with. */
 export function gatewayBaseUrl(agentId, base = API_BASE) {
 	return `${base}/api/llm/anthropic/agents/${agentId}`;
+}
+
+/** The bot's AI lane as Docker env-file lines (config.js gatewayLane reads them). */
+export function gatewayEnvFile(agentId, token, model = MODEL) {
+	return [
+		`OKX_BOT_ANTHROPIC_BASE_URL=${gatewayBaseUrl(agentId)}`,
+		`OKX_BOT_ANTHROPIC_MODEL=${model}`,
+		`OKX_BOT_ANTHROPIC_AUTH_TOKEN=${token}`,
+		'',
+	].join('\n');
 }
 
 const say = (...m) => console.log(...m);
@@ -168,6 +183,11 @@ async function activeKeys(sql, userId) {
 }
 
 async function secretState() {
+	if (ENV_FILE) {
+		const exists = existsSync(ENV_FILE);
+		const line = exists && readFileSync(ENV_FILE, 'utf8').match(/^OKX_BOT_ANTHROPIC_AUTH_TOKEN=(.+)$/m);
+		return { exists, token: line ? line[1].trim() : null };
+	}
 	try {
 		await gcloud(['secrets', 'describe', SECRET, '--format=value(name)']);
 	} catch (err) {
@@ -228,7 +248,7 @@ async function ensureAgent(sql, userId, model) {
  * Mint a key, store it as a new secret version, and only then (on --rotate)
  * revoke the keys it replaces, so there is never a moment with no working key.
  */
-async function mintKeyIntoSecret(sql, userId, { secretExists, revokeIds }) {
+async function mintKeyIntoSecret(sql, userId, { secretExists, revokeIds, agentId }) {
 	const { randomToken, sha256 } = await import('../api/_lib/crypto.js');
 	const raw = `sk_live_${randomToken(28)}`;
 	const [row] = await sql`
@@ -237,8 +257,12 @@ async function mintKeyIntoSecret(sql, userId, { secretExists, revokeIds }) {
 		returning id
 	`;
 	try {
-		if (!secretExists) await gcloud(['secrets', 'create', SECRET, '--replication-policy=automatic']);
-		await gcloud(['secrets', 'versions', 'add', SECRET, '--data-file=-'], { input: raw });
+		if (ENV_FILE) {
+			writeFileSync(ENV_FILE, gatewayEnvFile(agentId, raw), { mode: 0o600 });
+		} else {
+			if (!secretExists) await gcloud(['secrets', 'create', SECRET, '--replication-policy=automatic']);
+			await gcloud(['secrets', 'versions', 'add', SECRET, '--data-file=-'], { input: raw });
+		}
 	} catch (err) {
 		// A key no secret holds is a key nobody can use: take it back.
 		await sql`update api_keys set revoked_at = now() where id = ${row.id}`;
@@ -359,7 +383,7 @@ async function main() {
 	say(`  metering agent   ${agent ? `${agent.id} "${agent.name}"` : 'missing'}`);
 	say(`  model            ${MODEL}`);
 	say(`  api keys         ${keys.length} active`);
-	say(`  secret           ${SECRET}: ${secret.exists === null ? `unknown (${secret.error})` : !secret.exists ? 'missing' : secretKey ? `holds active key ${secretKey.prefix}...` : 'holds no active key'}`);
+	say(`  secret           ${ENV_FILE || SECRET}: ${secret.exists === null ? `unknown (${secret.error})` : !secret.exists ? 'missing' : secretKey ? `holds active key ${secretKey.prefix}...` : 'holds no active key'}`);
 	if (secret.exists === null && (APPLY || VERIFY_ONLY)) die('gcloud cannot read Secret Manager here: run `gcloud auth login`, then re-run');
 
 	if (!APPLY && !VERIFY_ONLY) {
@@ -376,18 +400,20 @@ async function main() {
 		say(`  agent  ${a.created ? 'created' : 'policy re-asserted on'} ${a.id}`);
 		if (!secretKey || ROTATE) {
 			const replaced = ROTATE ? keys.map((k) => k.id) : [];
-			const id = await mintKeyIntoSecret(sql, u.id, { secretExists: secret.exists, revokeIds: replaced });
-			say(`  key    minted ${id} into ${SECRET}${replaced.length ? `, revoked ${replaced.length} older` : ''}`);
+			const id = await mintKeyIntoSecret(sql, u.id, { secretExists: secret.exists, revokeIds: replaced, agentId });
+			say(`  key    minted ${id} into ${ENV_FILE || SECRET}${replaced.length ? `, revoked ${replaced.length} older` : ''}`);
 		} else {
 			say(`  key    kept ${secretKey.prefix}...`);
 		}
-		await grantRuntimeAccess();
-		say(`  iam    ${RUNTIME_SA} holds secretAccessor on ${SECRET}`);
+		if (!ENV_FILE) {
+			await grantRuntimeAccess();
+			say(`  iam    ${RUNTIME_SA} holds secretAccessor on ${SECRET}`);
+		}
 	}
 
 	if (!agentId) die('no metering agent exists yet: run with --apply first');
 	const { token } = await secretState();
-	if (!token) die(`${SECRET} holds no readable version: run with --apply`);
+	if (!token) die(`${ENV_FILE || SECRET} holds no key: run with --apply`);
 
 	const canonical = await proveCanonical(agentId, token, MODEL);
 	say(`\n  proxy  POST ${API_BASE}/api/llm/anthropic?agent=${agentId}`);
@@ -404,10 +430,14 @@ async function main() {
 		say(`         ${JSON.stringify(cli)}`);
 	}
 
-	say('\n  Deploy env for workers/okx-chat-bot/cloudbuild.yaml:');
-	say(`    OKX_BOT_ANTHROPIC_BASE_URL=${gatewayBaseUrl(agentId)}`);
-	say(`    OKX_BOT_ANTHROPIC_MODEL=${MODEL}`);
-	say(`    OKX_BOT_ANTHROPIC_AUTH_TOKEN=${SECRET}:latest   (--set-secrets)\n`);
+	if (ENV_FILE) {
+		say(`\n  The lane is in ${ENV_FILE}.\n`);
+	} else {
+		say('\n  Deploy env for workers/okx-chat-bot/cloudbuild.yaml:');
+		say(`    OKX_BOT_ANTHROPIC_BASE_URL=${gatewayBaseUrl(agentId)}`);
+		say(`    OKX_BOT_ANTHROPIC_MODEL=${MODEL}`);
+		say(`    OKX_BOT_ANTHROPIC_AUTH_TOKEN=${SECRET}:latest   (--set-secrets)\n`);
+	}
 
 	if (verdict.code !== 'ok' || (cli && !cli.ok)) process.exit(2);
 }

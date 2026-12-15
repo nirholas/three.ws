@@ -11,8 +11,9 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | --- | --- | --- |
 | [provision.sh](provision.sh) | the server, as root | Installs Docker, sets log rotation, adds swap, creates `/opt/three-ws`. Safe to re-run. |
 | [up.sh](up.sh) | the server, as root | Builds a commit in `/opt/three-ws/releases/<commit>` while the current release keeps serving, switches the app container to it, rolls back if it does not answer HTTP 200, starts the tunnel connector, prunes old releases. |
-| [set-env.sh](set-env.sh) | the server, as root | Sets one variable in `app.env` (typed at a hidden prompt, piped in, or generated), keeps a backup, and restarts the live release with it. |
+| [set-env.sh](set-env.sh) | the server, as root | Sets one variable in `app.env` (typed at a hidden prompt, piped in, or generated, including a new EVM wallet), keeps a backup, and restarts the live release with it. |
 | [storage.sh](storage.sh) | your machine (OCI CLI) | Creates a private bucket and a key limited to it, gives the key to the server, checks the bucket with the app's own code, and restarts the app. Puts `app.env` back if the check fails. |
+| [okx-bot.sh](okx-bot.sh) | the server, as root | Runs the OKX.AI marketplace chat bot in its own container, signs its wallet in, and resubmits the listing. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
 ## Quick start

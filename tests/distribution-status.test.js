@@ -13,6 +13,7 @@ const healthz = (storage, rail) => ({
 		subsystems: [
 			{ name: 'object_storage', status: storage, detail: `storage ${storage}` },
 			{ name: 'three_token_rail', status: rail, detail: `rail ${rail}` },
+			{ name: 'okx_chat_bot', status: 'ok', detail: 'online' },
 		],
 	},
 });
@@ -107,6 +108,31 @@ describe('deploy/oracle/set-env.sh', () => {
 	it('generates a long random value', () => {
 		expect(run(['QUOTE', '--generate', '--no-restart']).status).toBe(0);
 		expect(env()).toMatch(/^QUOTE=[A-Za-z0-9_-]{64}$/m);
+	});
+
+	it('makes a new EVM wallet and prints its address, never its key', () => {
+		const key = `0x${'ab'.repeat(32)}`;
+		const address = `0x${'Cd'.repeat(20)}`;
+		const bin = join(root, 'bin');
+		mkdirSync(bin);
+		writeFileSync(join(bin, 'docker'), `#!/bin/sh\necho "$@" > "${root}/docker-args"\necho ${key} ${address}\n`, { mode: 0o755 });
+		const r = spawnSync('bash', [script, 'RELAYER', '--generate-evm-key', '--no-restart'], {
+			encoding: 'utf8',
+			env: { ...process.env, ROOT: root, PATH: `${bin}:${process.env.PATH}` },
+		});
+		expect(r.status).toBe(0);
+		expect(env()).toContain(`RELAYER=${key}\n`);
+		expect(r.stdout).toContain(address);
+		expect(r.stdout + r.stderr).not.toContain(key);
+		expect(readFileSync(join(root, 'docker-args'), 'utf8')).toContain('--network none');
+
+		writeFileSync(join(bin, 'docker'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+		const failed = spawnSync('bash', [script, 'OTHER', '--generate-evm-key', '--no-restart'], {
+			encoding: 'utf8',
+			env: { ...process.env, ROOT: root, PATH: `${bin}:${process.env.PATH}` },
+		});
+		expect(failed.status).toBe(1);
+		expect(env()).not.toContain('OTHER=');
 	});
 
 	it('changes nothing for an empty value or a value on the command line', () => {

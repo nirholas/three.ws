@@ -61,16 +61,35 @@ The "Locked for good" card on [/three-token](https://three.ws/three-token) and t
 
 `GET /api/three/stats` counts settled $THREE payments, and the "Locked for good" card shows the total from the first one. Done when one payment has settled. It should be a real purchase by a real person, not a platform wallet paying itself.
 
+### OKX buyers and reviewers get an answer in chat (`okx-chat`)
+
+OKX messages the agent during review and marks it offline if nothing answers. The chat bot used to run on Google Cloud and stopped with it. Its new home is the same server as the site, in its own container:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nirholas/three.ws/main/deploy/oracle/okx-bot.sh | sudo install -m 700 /dev/stdin /opt/three-ws/okx-bot.sh
+sudo bash /opt/three-ws/okx-bot.sh up
+sudo bash /opt/three-ws/okx-bot.sh login    # opens the OKX sign-in; the code goes to the owner's email
+sudo bash /opt/three-ws/okx-bot.sh status
+```
+
+Done when `okx_chat_bot` is `ok` in `/api/healthz`. Details: [workers/okx-chat-bot](../workers/okx-chat-bot/README.md).
+
 ### OKX.AI agent #2632 can pass review (`okx-ready`)
 
-The listing was rejected on 2026-09-03 over the payment signature check, which has been fixed. Resubmitting is one on-chain update, but not while the service cannot deliver or collect:
+The listing was rejected on 2026-09-03 over the payment signature check, which has been fixed. Resubmitting is one on-chain update, but not while the service cannot deliver, collect or answer:
 
-1. Close `storage`.
-2. Send a little OKB on X Layer to the settlement relayer. Its address is `relayer_address` in `GET /api/okx/3d/health`.
+1. Close `storage` and `okx-chat`.
+2. Give the settlement relayer a new wallet. It pays the gas that moves a buyer's payment to us. The wallet it had in November was emptied on 2026-11-23 and must not be funded again:
+
+   ```bash
+   sudo bash /opt/three-ws/set-env.sh X402_XLAYER_RELAYER_KEY --generate-evm-key --replace
+   ```
+
+   It prints the new address. Send 0.02 OKB to it on X Layer, which covers thousands of payments. Keep it that small: it is a hot wallet.
 3. Run the two checks in [Before you resubmit](./okx-marketplace.md#before-you-resubmit).
-4. Sign in to the OKX wallet (email code) and submit the update, then `onchainos agent activate --agent-id 2632 --preferred-language en-US`.
+4. `sudo bash /opt/three-ws/okx-bot.sh resubmit`. It checks the bot and the service again, shows every row it will change, and waits for you to type `resubmit`.
 
-Only the owner does step 4. The wallet code is never shared with anyone helping.
+Only the owner does step 4 and the sign-in. The wallet code is never shared with anyone helping.
 
 ### The $THREE launchpad is open (`launchpad`)
 
