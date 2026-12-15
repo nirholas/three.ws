@@ -7,6 +7,14 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>AI agents can read every page of three.ws as plain text</title>
+			<link>https://three.ws/docs</link>
+			<guid isPermaLink="false">2026-12-15:AI agents can read every page of three.ws as plain text</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.</description>
+		</item>
+		<item>
 			<title>Get $THREE without leaving the launchpad</title>
 			<link>https://three.ws/three-launchpad</link>
 			<guid isPermaLink="false">2026-12-15:Get $THREE without leaving the launchpad</guid>

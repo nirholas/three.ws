@@ -3,6 +3,16 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+			"title": "AI agents can read every page of three.ws as plain text",
+			"summary": "An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.",
+			"tags": [
+				"feature",
+				"improvement"
+			],
+			"link": "/docs"
+		},
+		{
+			"date": "2026-12-15",
 			"title": "See how much $THREE is locked in the main pool",
 			"summary": "The $THREE page has a new \"Locked for good\" card. It reads the main $THREE pool from Solana and shows how much $THREE and SOL nobody can withdraw, because every LP token of that pool is burned. On December 15 that was about 150 million $THREE, 15% of the supply, and 793 SOL. Two links let you check it on Solscan. The same numbers are public at /api/three-token/liquidity.",
 			"tags": [

@@ -5830,6 +5830,12 @@ URL: https://three.ws/docs/closed-products
 
 The money features three.ws no longer offers for US legal reasons, how every entry is refused with HTTP 451 product_closed while every exit stays open, the custody cutoff for new accounts, and how to close another product.
 
+### Docs · Distribution checklist
+
+URL: https://three.ws/docs/distribution-checklist
+
+The open work that puts three.ws and $THREE in front of people but is not code: credentials, listings and on-chain setup. Each item has a live check against production, the exact steps to close it, and what comes first.
+
 ### Docs · Hold-to-access
 
 URL: https://three.ws/docs/hold-to-access
