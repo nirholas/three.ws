@@ -938,7 +938,7 @@
 		"lru-cache": "^11.5.4",
 		"mammoth": "^1.13.1",
 		"manifold-3d": "^3.5.5",
-		"marked": "^18.4.0",
+		"marked": "^18.4.1",
 		"mediabunny": "^1.66.5",
 		"meshoptimizer": "^1.2.0",
 		"mppx": "^0.22.1",
