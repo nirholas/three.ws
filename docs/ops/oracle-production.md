@@ -20,7 +20,7 @@ three.ws, www.three.ws (Cloudflare DNS: proxied CNAMEs to the tunnel)
 | Instance | `three-ws-amd`, `VM.Standard.E5.Flex`, 2 OCPU / 16 GB, Ubuntu 24.04, 100 GB boot volume, 8 GB swap |
 | Billing | Oracle Free Trial credit. When the trial ends this paid shape is stopped unless the account is upgraded to Pay As You Go (see Open items) |
 | Inbound ports | Only ssh (22). No web ports: traffic arrives through the tunnel |
-| App | Built from a pinned commit, the environment from `/opt/three-ws/app.env` (mode 600) |
+| App | The release in `/opt/three-ws/current` (`releases/<commit>`), the environment from `/opt/three-ws/app.env` (mode 600). Live since 2026-12-14 22:40 UTC: `956b0a888`. The previous build (`139d4f3b`, in `/opt/three-ws/src`) is the rollback target |
 | Tunnel token | `/opt/three-ws/tunnel.env` (mode 600) |
 | Restarts | Both containers use `--restart unless-stopped`, and Docker starts on boot |
 | Edge Worker | `three-ws-edge` still exists in Cloudflare but has **no routes**. Its routes were removed on 2026-12-12 after it hit the Workers Free daily limit (see the outage write-up) |
@@ -50,6 +50,7 @@ ssh -i ~/.ssh/oracle_three_ws ubuntu@"$(cat ~/.oci-three-ws-ip)"
 | App logs | `sudo docker logs --tail 100 app` |
 | Restart the app | `sudo docker restart app` |
 | Deploy a commit | Copy [deploy/oracle/up.sh](../../deploy/oracle/up.sh) to `/opt/three-ws/up.sh`, then `sudo THREE_WS_COMMIT=<full hash> bash /opt/three-ws/up.sh` |
+| Deploy with migrations | `sudo BUILD_ONLY=1 THREE_WS_COMMIT=<full hash> bash /opt/three-ws/up.sh`, then from the release: `sudo docker run --rm --env-file /opt/three-ws/app.env -v /opt/three-ws/releases/<hash>:/app -w /app node:24 node scripts/apply-migrations.mjs` (dry run; add `--apply` to apply), then the deploy command |
 | Roll back | The same command with the previous commit. A release that is already built switches in seconds |
 | Tunnel state | Cloudflare dashboard, Zero Trust, Networks, Tunnels, `three-ws-origin`: one healthy connector |
 
@@ -75,4 +76,6 @@ ssh -i ~/.ssh/oracle_three_ws ubuntu@"$(cat ~/.oci-three-ws-ip)"
 | Scheduled jobs | On Google Cloud, Cloud Scheduler called `/api/cron/scheduler-tick` every minute to run the crons in `vercel.json`. Nothing calls it now, so no cron runs | Decide which crons should run (several spend funds or post publicly), then add a host cron on the server that calls the tick with `CRON_SECRET` (see [cron-auth.md](cron-auth.md)) |
 | Subsystems that lived on Google Cloud | The sniper worker, Cloud KMS wallet sealing, Cloud Run workers and GCS buckets went with the billing account. `/api/health` reports them down | Re-home each one deliberately. Credentials that existed only in Google Cloud need reissuing before their features return |
 | External uptime monitoring | The alerting runs inside the app, so a full outage alerts nobody (it happened on 2026-12-12) | Add a probe that runs outside this server and alerts on non-200 from `https://three.ws/` |
+| Pending migrations | Four migrations were pending on 2026-12-14: `20261210190000_google_cloud_marketplace`, `20261210210000_sandbox_e2b_backend`, `20261211230000_bodycam_anchors`, `20261211231000_agent_bodycam_frames`. Until they run, bodycam receipts (`/api/bodycam/anchor`) answer 500 and recordings carry no server receipts | All four only create tables or widen a check constraint, each in a transaction. Run the migration command above with `--apply` |
+| Redis | The configured Redis times out (`[cache] redis degraded`, `[usage] buffer push failed`); the app falls back to memory and direct inserts, so rate limits and caches are per-process. It predates the 2026-12-14 deploy (no Redis code changed) | Point the Redis URL in `app.env` at a reachable instance, or run Valkey on the server |
 | Server backups | The server holds only built code plus two env files, but rebuilding the environment by hand is slow | Keep `~/.three-ws.env` backed up (an encrypted copy exists, see the operator notes), and schedule an Oracle boot volume backup |
