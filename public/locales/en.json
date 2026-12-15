@@ -12338,7 +12338,21 @@
 		"your_agent_remembers_every_visitor_across_de": "Your agent remembers every visitor across devices and sessions. Tie-in to your own data sources or use the built-in vector memory.",
 		"your_agents_don_t_just_talk_they": "Your agents don't just talk. <em>They trade.</em>",
 		"your_ai_deserves_a_body": "Your AI deserves<br>a <em>body.</em>",
-		"your_visitors_walk_together": "Your visitors walk<br><em>together.</em>"
+		"your_visitors_walk_together": "Your visitors walk<br><em>together.</em>",
+		"three_live_eyebrow": "<span class=\"num\">•</span>$THREE",
+		"three_live_title": "Counted in public. <em>Check it yourself.</em>",
+		"three_live_lede": "Holding $THREE unlocks features on three.ws. These are live numbers, and each one links to where it comes from.",
+		"three_live_unlocks": "Features holding unlocks",
+		"three_live_locked": "$THREE locked for good",
+		"three_live_sol": "SOL locked with it",
+		"three_live_sol_note": "LP tokens burned",
+		"three_live_holders": "Wallets holding $THREE",
+		"three_live_agents": "Agents on three.ws",
+		"three_live_spent": "$THREE spent on three.ws",
+		"three_live_error": "The numbers did not load. They are still on chain.",
+		"three_live_retry": "Try again",
+		"three_live_cta_unlocks": "See what holding unlocks →",
+		"three_live_cta_token": "The $THREE page →"
 	},
 	"home_connect": {
 		"auth_failed_body": "Tokens are one per line and easy to truncate on copy. Create a fresh one under {{path}}, then paste the whole string.",

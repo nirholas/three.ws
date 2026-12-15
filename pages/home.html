@@ -1694,6 +1694,68 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 })();
 </script>
 
+<!-- ── $THREE IN PUBLIC: figures anyone can check (src/home-three-live.js) ── -->
+<style>
+	#home-three-live { border-top: 1px solid var(--hairline); }
+	#home-three-live .htl-grid {
+		display: grid; gap: 12px;
+		grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	}
+	#home-three-live .htl-tile {
+		display: flex; flex-direction: column; gap: 6px; min-height: 124px;
+		padding: 18px; border: 1px solid var(--hairline); border-radius: 12px;
+		color: var(--text); text-decoration: none;
+		transition: border-color var(--duration-fast), transform var(--duration-fast);
+	}
+	#home-three-live .htl-tile[hidden] { display: none; }
+	#home-three-live .htl-tile:hover { border-color: var(--hairline-strong); transform: translateY(-1px); }
+	#home-three-live .htl-tile:active { transform: none; }
+	#home-three-live .htl-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	#home-three-live .htl-label { font-size: 13px; color: var(--text-2); }
+	#home-three-live .htl-value {
+		font-family: var(--font-display); font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+		font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums;
+	}
+	#home-three-live .htl-note { font-size: 12.5px; color: var(--text-3); min-height: 1.2em; }
+	#home-three-live .is-loading .htl-value { width: 60%; min-height: 1.1em; border-radius: 6px; background: var(--hairline); }
+	#home-three-live .htl-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+	#home-three-live .htl-btn {
+		font: 500 14px var(--font-body); color: var(--text-2); text-decoration: none; background: none;
+		border: 1px solid var(--hairline); border-radius: 8px; padding: 9px 16px; cursor: pointer;
+		transition: color var(--duration-fast), border-color var(--duration-fast);
+	}
+	#home-three-live .htl-btn:hover { color: var(--text); border-color: var(--hairline-strong); }
+	#home-three-live .htl-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	#home-three-live .htl-error { color: var(--text-2); font-size: 14px; }
+	@media (max-width: 560px) {
+		#home-three-live .htl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		#home-three-live .htl-tile { padding: 14px; min-height: 112px; }
+	}
+	@media (prefers-reduced-motion: reduce) { #home-three-live .htl-tile { transition: none; } #home-three-live .htl-tile:hover { transform: none; } }
+</style>
+<section class="block" id="home-three-live">
+	<div class="wrap-1280">
+		<div class="block-head reveal">
+			<p class="block-eyebrow" data-i18n-html="home.three_live_eyebrow"><span class="num">&bull;</span>$THREE</p>
+			<h2 class="block-h" data-i18n-html="home.three_live_title">Counted in public. <em>Check it yourself.</em></h2>
+			<p class="block-lede" data-i18n="home.three_live_lede">Holding $THREE unlocks features on three.ws. These are live numbers, and each one links to where it comes from.</p>
+		</div>
+		<div class="htl-grid reveal reveal-d1" data-htl-grid aria-live="polite" aria-busy="true">
+			<a class="htl-tile is-loading" data-htl="unlocks" href="/three"><span class="htl-label" data-i18n="home.three_live_unlocks">Features holding unlocks</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-htl-note></span></a>
+			<a class="htl-tile is-loading" data-htl="locked" href="/three-token"><span class="htl-label" data-i18n="home.three_live_locked">$THREE locked for good</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-htl-note></span></a>
+			<a class="htl-tile is-loading" data-htl="sol" href="/three-token"><span class="htl-label" data-i18n="home.three_live_sol">SOL locked with it</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-i18n="home.three_live_sol_note">LP tokens burned</span></a>
+			<a class="htl-tile is-loading" data-htl="holders" href="/three-token"><span class="htl-label" data-i18n="home.three_live_holders">Wallets holding $THREE</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-htl-note></span></a>
+			<a class="htl-tile is-loading" data-htl="agents" href="/agents"><span class="htl-label" data-i18n="home.three_live_agents">Agents on three.ws</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-htl-note></span></a>
+			<a class="htl-tile" data-htl="spent" href="/three-token" hidden><span class="htl-label" data-i18n="home.three_live_spent">$THREE spent on three.ws</span><span class="htl-value" data-htl-value></span><span class="htl-note" data-htl-note></span></a>
+		</div>
+		<p class="htl-error" data-htl-error role="status" hidden><span data-i18n="home.three_live_error">The numbers did not load. They are still on chain.</span> <button type="button" class="htl-btn" data-htl-retry data-i18n="home.three_live_retry">Try again</button></p>
+		<div class="htl-actions reveal reveal-d1">
+			<a class="htl-btn" href="/three" data-i18n="home.three_live_cta_unlocks">See what holding unlocks &rarr;</a>
+			<a class="htl-btn" href="/three-token" data-i18n="home.three_live_cta_token">The $THREE page &rarr;</a>
+		</div>
+	</div>
+</section>
+
 <!-- ── POSE STUDIO — LITE DEMO ────────────────────────────────────── -->
 <style>
 	#home-pose .hp-wrap { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 28px; align-items: stretch; }
@@ -3673,6 +3735,7 @@ import { attendRotation } from '/src/shared/attended-rotation.js';
 <script type="module" src="/src/event-markets/ticker.js"></script>
 <script type="module" src="/src/api-playground.js"></script>
 <script type="module" src="/src/economy-ticker.js"></script>
+<script type="module" src="/src/home-three-live.js"></script>
 <script type="module" src="/src/home-sniper.js"></script>
 <script type="module">
 	import { installHeroGuard, bootsEagerly } from '/src/home-forge-hero-guard.js';
