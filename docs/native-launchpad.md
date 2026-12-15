@@ -238,6 +238,7 @@ The shared Solana connection reuses a `getAccountInfo` answer for up to 4 second
 | Curve economics (single source of truth) | [`api/_lib/native-launch/config.js`](../api/_lib/native-launch/config.js) |
 | DBC wrapper (build launch and swap txs, read pool, quote) | [`api/_lib/native-launch/dbc.js`](../api/_lib/native-launch/dbc.js) |
 | Public page (lane facts, coin directory, buy and sell, launch) | [`pages/three-launchpad.html`](../pages/three-launchpad.html) + [`src/three-launchpad/`](../src/three-launchpad) `→ /three-launchpad` |
+| "Get $THREE" on the page (in-page SOL to $THREE swap; a plain link to `/three-token` with no wallet) | [`src/three-launchpad/get-three.js`](../src/three-launchpad/get-three.js) + [`src/swap-jupiter.js`](../src/swap-jupiter.js) |
 | SOL-in buy (Jupiter swap + curve buy in one v0 tx) | [`api/_lib/native-launch/sol-in.js`](../api/_lib/native-launch/sol-in.js) |
 | Coin page for a native mint (`/launches/<mint>`) | [`src/launch-detail-native.js`](../src/launch-detail-native.js) + [`.css`](../src/launch-detail-native.css), mounted by [`src/launch-detail.js`](../src/launch-detail.js) |
 | Recorded Jupiter responses for the SOL-in tests | [`tests/fixtures/native-launch/`](../tests/fixtures/native-launch) |

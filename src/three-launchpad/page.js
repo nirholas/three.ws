@@ -21,6 +21,7 @@ import {
 	waitForConfirmation,
 } from '../launch/launch-wallet.js';
 import { shortAddress as short } from '../shared/address.js';
+import { wireGetThree } from './get-three.js';
 
 const params = new URLSearchParams(location.search);
 const NETWORK = params.get('network') === 'devnet' ? 'devnet' : 'mainnet';
@@ -50,6 +51,8 @@ const $ = (sel, el = root) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n, digits = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: digits }) : '');
 const compact = (n) => (Number.isFinite(n) ? Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n) : '');
+// $THREE trades on mainnet only, so a devnet visitor gets the plain link.
+const getThree = (text, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="/three-token"${NETWORK === 'mainnet' ? ' data-get-three' : ''}>${text}</a>`;
 const explorerTx = (sig) => `https://solscan.io/tx/${sig}${NETWORK === 'devnet' ? '?cluster=devnet' : ''}`;
 const withNetwork = (path) => `${path}${path.includes('?') ? '&' : '?'}network=${NETWORK}`;
 
@@ -84,8 +87,9 @@ function renderShell() {
 		<div class="tl-cta">
 			<a class="tl-btn tl-btn--primary" href="#tl-launch">Launch a coin</a>
 			<a class="tl-btn" href="#tl-coins">Trade the curve</a>
-			<a class="tl-btn" href="/three-token">Get $THREE</a>
+			${getThree('Get $THREE', 'tl-btn')}
 		</div>
+		<p class="tl-status" id="tl-get-status" role="status" aria-live="polite"></p>
 
 		<dl class="tl-facts" aria-label="Lane economics">
 			<div class="tl-fact"><dt>Priced in</dt><dd>$THREE<small>${esc(short(lane?.quote_mint))}</small></dd></div>
@@ -128,7 +132,7 @@ function feeSectionHtml(extraClass = '') {
 }
 
 function laneClosedNotice() {
-	return `<div class="tl-notice" role="status"><div><strong>Opening soon.</strong><p>The $THREE curve is built and has been verified against Solana mainnet. Launching and trading open here as soon as its curve settings are published on-chain. Until then, the best preparation is simple: <a href="/three-token">hold $THREE</a> and have an agent ready.</p></div></div>`;
+	return `<div class="tl-notice" role="status"><div><strong>Opening soon.</strong><p>The $THREE curve is built and has been verified against Solana mainnet. Launching and trading open here as soon as its curve settings are published on-chain. Until then, you can ${getThree('get $THREE')} and have an agent ready.</p></div></div>`;
 }
 
 // ── Coins ──────────────────────────────────────────────────────────────────
@@ -356,7 +360,7 @@ function renderQuote() {
 	const status = $('#tl-trade-status');
 	if (status && short_ && buying && !state.busy) {
 		status.dataset.tone = '';
-		status.innerHTML = `This wallet holds ${fmt(balance, 2)} $THREE. <a href="/three-token">Get $THREE</a>, then come back.`;
+		status.innerHTML = `This wallet holds ${fmt(balance, 2)} $THREE. ${getThree('Get $THREE')} here, then buy.`;
 	}
 }
 
@@ -546,7 +550,7 @@ async function onLaunchSubmit(event) {
 		if (threeBuyIn > 0) {
 			const held = await tokenBalance(wallet.address, state.lane.quote_mint);
 			if (held < threeBuyIn) {
-				say(`This wallet holds ${fmt(held, 2)} $THREE, less than your ${fmt(threeBuyIn)} $THREE first buy. <a href="/three-token">Get $THREE</a> or lower the first buy.`, 'error');
+				say(`This wallet holds ${fmt(held, 2)} $THREE, less than your ${fmt(threeBuyIn)} $THREE first buy. ${getThree('Get $THREE')} or lower the first buy.`, 'error');
 				return;
 			}
 		}
@@ -628,5 +632,16 @@ async function boot() {
 		refreshBalances();
 	});
 }
+
+wireGetThree(root, {
+	getWallet: () => state.wallet,
+	onWallet: (wallet) => {
+		state.wallet = wallet;
+		setStatus('#tl-get-status', '');
+		refreshBalances();
+	},
+	onSwapped: refreshBalances,
+	onError: (message) => setStatus('#tl-get-status', esc(message), 'error'),
+});
 
 boot();

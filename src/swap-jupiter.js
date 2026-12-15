@@ -6,11 +6,13 @@
  * the connected Phantom wallet on Solana mainnet.
  *
  * Public surface:
- *   openSwapModal({ wallet, getProvider, defaultInputMint?, defaultOutputMint? })
+ *   openSwapModal({ wallet, getProvider, defaultInputMint?, defaultOutputMint?, onSettled? })
  *
  * - `wallet`        — a @solana/web3.js PublicKey (the connected wallet).
- * - `getProvider()` — must return the Phantom provider (signTransaction/connect).
+ * - `getProvider()`   must return the wallet provider (signTransaction/connect).
  * - `defaultInputMint`/`defaultOutputMint` — optional mint addresses (defaults: SOL → USDC).
+ * - `onSettled()`   called when a submitted swap is confirmed, or may still confirm, so the
+ *                   page can re-read balances.
  */
 
 import {
@@ -49,7 +51,7 @@ const QUICK_TOKENS = [
 const SOLANA_MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const JUP_QUOTE_URL = 'https://lite-api.jup.ag/swap/v1/quote';
 const JUP_SWAP_URL  = 'https://lite-api.jup.ag/swap/v1/swap';
-const JUP_PRICE_URL = 'https://lite-api.jup.ag/price/v2';
+const JUP_SEARCH_URL = 'https://lite-api.jup.ag/tokens/v2/search';
 // A quote or swap build that has not answered by now is treated as failed, so
 // the modal's "Quoting…" / "Building swap transaction…" states can never stick.
 const QUOTE_TIMEOUT_MS = 12_000;
@@ -359,7 +361,7 @@ function buildUI() {
 	// Wire input listeners
 	document.getElementById('sj-from-amount').addEventListener('input', onAmountInput);
 	document.getElementById('sj-slippage').addEventListener('input', onSlippageInput);
-	document.getElementById('sj-search').addEventListener('input', renderTokenList);
+	document.getElementById('sj-search').addEventListener('input', onSearchInput);
 
 	return { swapOverlay, pickerOverlay };
 }
@@ -601,7 +603,8 @@ async function refreshBalance() {
 // ── Token picker ───────────────────────────────────────────────────────────
 
 let _pickerSide = 'from';
-let _remoteTokens = []; // Lazily fetched from Jupiter strict list.
+let _remoteTokens = []; // Verified tokens Jupiter has returned for this session's searches.
+let _searchTimer = null;
 
 function openPicker(side) {
 	_pickerSide = side;
@@ -609,38 +612,40 @@ function openPicker(side) {
 	renderTokenList();
 	_ui.pickerOverlay.classList.remove('sj-hidden');
 	setTimeout(() => $('sj-search').focus(), 0);
-	loadRemoteTokens();
 }
 
 function closePicker() {
 	_ui.pickerOverlay.classList.add('sj-hidden');
 }
 
-async function loadRemoteTokens() {
-	if (_remoteTokens.length) return;
+function onSearchInput() {
+	renderTokenList();
+	clearTimeout(_searchTimer);
+	const q = $('sj-search').value.trim();
+	// A pasted mint already has its own row; one letter matches too much to be useful.
+	if (q.length < 2 || SOLANA_MINT_RE.test(q)) return;
+	_searchTimer = setTimeout(() => searchTokens(q), 250);
+}
+
+/** Jupiter's verified matches for `q`, in the picker's shape. */
+export async function fetchTokenMatches(q) {
+	const resp = await fetch(`${JUP_SEARCH_URL}?query=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(8000) });
+	if (!resp.ok) throw new Error(`Jupiter token search ${resp.status}`);
+	const data = await resp.json();
+	return (Array.isArray(data) ? data : [])
+		.filter((t) => t.isVerified && t.id && t.symbol && t.decimals != null)
+		.map((t) => ({ symbol: t.symbol, name: t.name || t.symbol, mint: t.id, decimals: t.decimals, logoURI: t.icon || '' }));
+}
+
+async function searchTokens(q) {
 	try {
-		// The picker already ships QUICK_TOKENS, so this list only widens it: an
-		// unbounded call meant the widening could hang the picker instead.
-		const resp = await fetch('https://lite-api.jup.ag/tokens/v1/tagged/verified', {
-			mode: 'cors',
-			signal: AbortSignal.timeout(8000),
-		});
-		if (!resp.ok) return;
-		const data = await resp.json();
-		if (Array.isArray(data)) {
-			_remoteTokens = data
-				.filter((t) => t.address && t.symbol && t.decimals != null)
-				.map((t) => ({
-					symbol: t.symbol,
-					name: t.name || t.symbol,
-					mint: t.address,
-					decimals: t.decimals,
-					logoURI: t.logoURI || '',
-				}));
-			renderTokenList();
-		}
+		const matches = await fetchTokenMatches(q);
+		_remoteTokens = dedupeBySymbolMint([..._remoteTokens, ...matches]);
+		// A slower answer for an earlier query still widens the pool, but only redraws its own.
+		if ($('sj-search').value.trim() === q) renderTokenList();
 	} catch (err) {
-		log.warn('[swap-jupiter] verified token list unavailable', err);
+		// The built-in tiles and pasting a mint keep working without it.
+		log.warn('[swap-jupiter] token search unavailable', err);
 	}
 }
 
@@ -813,7 +818,7 @@ async function executeSwap() {
 
 	const provider = _ctx.getProvider();
 	if (!provider) {
-		setStatus('Phantom wallet provider not available.', 'sj-err');
+		setStatus('Your wallet is not available. Unlock it and try again.', 'sj-err');
 		btn.disabled = false;
 		btn.textContent = 'Swap';
 		return;
@@ -890,6 +895,7 @@ async function executeSwap() {
 			btn.disabled = false;
 			_phase = 'done';
 			refreshBalance();
+			_ctx.onSettled?.();
 
 			// $THREE holder funnel, step 5: swap settled on-chain.
 			if (_involvesThree()) {
@@ -918,6 +924,7 @@ async function executeSwap() {
 			btn.disabled = false;
 			_phase = 'done';
 			refreshBalance();
+			_ctx.onSettled?.();
 		}
 	} catch (err) {
 		log.error('[swap-jupiter] swap failed', err);
@@ -937,7 +944,7 @@ function closeSwap() {
 	if (_ui) _ui.swapOverlay.classList.add('sj-hidden');
 }
 
-export function openSwapModal({ wallet, getProvider, defaultInputMint, defaultOutputMint } = {}) {
+export function openSwapModal({ wallet, getProvider, defaultInputMint, defaultOutputMint, onSettled } = {}) {
 	if (!wallet) {
 		alert('Connect your wallet first.');
 		return;
@@ -953,7 +960,7 @@ export function openSwapModal({ wallet, getProvider, defaultInputMint, defaultOu
 	const outputToken =
 		(defaultOutputMint && findToken(defaultOutputMint)) || QUICK_TOKENS[1];
 
-	_ctx = { wallet, getProvider, inputToken, outputToken };
+	_ctx = { wallet, getProvider, inputToken, outputToken, onSettled };
 	_quote = null;
 	_phase = 'idle';
 
