@@ -1,14 +1,55 @@
 {
-	"generated_at": "2026-12-14T22:50:06.494Z",
+	"generated_at": "2026-12-15T15:53:28.179Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5146,
+	"total": 5151,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Get $THREE without leaving the launchpad",
+			"summary": "Every Get $THREE button on the $THREE launchpad now opens a swap on the page, already set from SOL to $THREE, with a live quote and the price impact shown before you sign. When the swap settles, your balance on the page updates. In the swap window, searching for a token by name works again; the list it used had been retired.",
+			"link": "/three-launchpad",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Global Privacy Control always turns analytics off",
+			"summary": "When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows \"Opt-out preference signal honored\". The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.",
+			"link": "/legal/privacy",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "See how much $THREE is locked in the main pool",
+			"summary": "The $THREE page has a new \"Locked for good\" card. It reads the main $THREE pool from Solana and shows how much $THREE and SOL nobody can withdraw, because every LP token of that pool is burned. On December 15 that was about 150 million $THREE, 15% of the supply, and 793 SOL. Two links let you check it on Solscan. The same numbers are public at /api/three-token/liquidity.",
+			"link": "/three-token",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Wonder tours no longer show the word \"undefined\"",
+			"summary": "In Wonder, the free 3D explorer for kids at /wonder, every step of a scene's guided tour showed the word \"undefined\" under the explanation. It came from a spot kept for the narration caption, which Wonder does not use. The tour card now leaves that spot out when nothing is narrating.",
+			"link": "/wonder",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-14",
 			"type": "launch",
@@ -127,6 +168,16 @@
 			"title": "Asset Studio: make game assets in your browser",
 			"summary": "A new studio at /asset-studio makes game assets with nothing to install. Grow trees, grass, flowers and cacti from 55 presets and give them leaves cut from your own photos. Generate props from words or a photo, or import a GLB, then size them to the real world with automatic detail levels and colliders. Build houses, shops and towers, make tileable materials such as bricks, wood and stone, animate a rigged character with our motion library, and turn anything into 8-direction sprite sheets. Then sculpt a terrain and paint or place it all, with wind, seasons and snow. Export to Unity, Godot or Unreal as GLB, texture sets, sprite sheets or a complete engine kit. Your work saves in your browser.",
 			"link": "/asset-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-13",
+			"type": "update",
+			"title": "See any model as a glowing wireframe in the Restyle Studio",
+			"summary": "A new Hidden-line slider in the Restyle Studio redraws your model as clean section lines on a dark background, with the back lines hidden the way a technical drawing hides them. The lines scale to the model, stay attached to a rigged character while it animates, and take any color you pick. Slide it part-way to blend the lines over your materials. It is a preview look only, so your exported GLB is unchanged. It works the same on WebGL and on WebGPU.",
+			"link": "/restyle",
 			"tags": [
 				"feature"
 			]
@@ -1507,58 +1558,6 @@
 			"link": "/animations",
 			"tags": [
 				"infra",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The <agent-3d> embed downloads 5MB again, not 26MB",
-			"summary": "The single-file embed script had grown to 26MB because the OpenUSD engine, the splat renderer and a skin texture were all being packed inside it. It is back to 5.2MB (1.5MB compressed). Splat avatars in an embed now fetch the splat renderer from a CDN the first time one appears, the skin detail map loads from three.ws, and USD files in an embed open with the basic reader, as they effectively already did, since the full OpenUSD engine cannot start inside another site's page. Open a USD file at /usd for variants, layers and references.",
-			"link": "/usd",
-			"tags": [
-				"fix",
-				"sdk"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The $THREE allowance panel loads again",
-			"summary": "The allowance panel on the $THREE dashboard page showed a load error instead of its spending cap and expiry choices. It loads again, with the preset caps, the 30 day, 90 day and no-expiry options, and the estimate of how many Forge generations and skill calls your allowance covers.",
-			"link": "/dashboard/three-token",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The agent-forged gallery shows every prop, fast",
-			"summary": "/forged used to load the newest 100 props and stop, so most of the gallery could not be reached, and every card downloaded a full 3D model. It now pages through all of them as you scroll, with search, sort and category chips answered by the server and kept in the address bar so a filtered view can be shared. Cards show a small rendered image and only fall back to 3D when it is missing. The end of the list, a page that fails to load and a model that will not open each have their own message and a way forward. On a model's page you can now report a comment, and its author is told when reports have hidden it.",
-			"link": "/forged",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Animation Studio says up front when describing a motion is unavailable",
-			"summary": "In the Animation Studio the \"Describe a motion\" box now checks whether the motion generator is running before you type. If it is not switched on, the box is turned off with a short note pointing you to the ready-made presets and the fingerspelling box, instead of letting you type, wait, and only then hear it could not run. If the generator is offline, the box stays usable with a note that a failed attempt uses nothing from your allowance.",
-			"link": "/pose",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "The Audio2Face digital human answers sooner, heals itself and runs a booth on its own",
-			"summary": "On /audio2face the avatar now starts speaking a median 2.4 seconds after you stop talking, down from 4.2, and the slowest turns fell from 13 seconds to 6 (20 live turns each). The demo now uses Nemotron 3.5 Lightning, the model that reaches its first word fastest, and starts each next sentence the moment the last one's audio is ready. Four lights (Ears, Brain, Voice, Face) show which service is answering; when one fails, the next one takes over in the same turn and the light says so, instead of the avatar going quiet. Open it with ?kiosk=1 for an unattended booth: tap once for fullscreen, a big hold-to-talk button, short invitations when nobody is talking, a fresh start after 75 seconds of quiet, and the avatar kept on the device so a dropped connection does not blank the screen. Press L for a live latency readout per stage. In kiosk mode the avatar is the only thing on screen, with no site cards or walking mascot over it, and it answers as the demo it is rather than offering the agent pages' wallet features.",
-			"link": "/audio2face",
-			"tags": [
-				"feature",
 				"improvement"
 			]
 		}

@@ -1,11 +1,52 @@
 {
-	"generated_at": "2026-12-14T22:50:04.829Z",
+	"generated_at": "2026-12-15T15:53:27.697Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Get $THREE without leaving the launchpad",
+			"summary": "Every Get $THREE button on the $THREE launchpad now opens a swap on the page, already set from SOL to $THREE, with a live quote and the price impact shown before you sign. When the swap settles, your balance on the page updates. In the swap window, searching for a token by name works again; the list it used had been retired.",
+			"link": "/three-launchpad",
+			"tags": [
+				"improvement",
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Global Privacy Control always turns analytics off",
+			"summary": "When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows \"Opt-out preference signal honored\". The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.",
+			"link": "/legal/privacy",
+			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "See how much $THREE is locked in the main pool",
+			"summary": "The $THREE page has a new \"Locked for good\" card. It reads the main $THREE pool from Solana and shows how much $THREE and SOL nobody can withdraw, because every LP token of that pool is burned. On December 15 that was about 150 million $THREE, 15% of the supply, and 793 SOL. Two links let you check it on Solscan. The same numbers are public at /api/three-token/liquidity.",
+			"link": "/three-token",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Wonder tours no longer show the word \"undefined\"",
+			"summary": "In Wonder, the free 3D explorer for kids at /wonder, every step of a scene's guided tour showed the word \"undefined\" under the explanation. It came from a spot kept for the narration caption, which Wonder does not use. The tour card now leaves that spot out when nothing is narrating.",
+			"link": "/wonder",
+			"tags": [
+				"fix"
+			]
+		},
 		{
 			"date": "2026-12-14",
 			"type": "launch",
@@ -124,6 +165,16 @@
 			"title": "Asset Studio: make game assets in your browser",
 			"summary": "A new studio at /asset-studio makes game assets with nothing to install. Grow trees, grass, flowers and cacti from 55 presets and give them leaves cut from your own photos. Generate props from words or a photo, or import a GLB, then size them to the real world with automatic detail levels and colliders. Build houses, shops and towers, make tileable materials such as bricks, wood and stone, animate a rigged character with our motion library, and turn anything into 8-direction sprite sheets. Then sculpt a terrain and paint or place it all, with wind, seasons and snow. Export to Unity, Godot or Unreal as GLB, texture sets, sprite sheets or a complete engine kit. Your work saves in your browser.",
 			"link": "/asset-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-13",
+			"type": "update",
+			"title": "See any model as a glowing wireframe in the Restyle Studio",
+			"summary": "A new Hidden-line slider in the Restyle Studio redraws your model as clean section lines on a dark background, with the back lines hidden the way a technical drawing hides them. The lines scale to the model, stay attached to a rigged character while it animates, and take any color you pick. Slide it part-way to blend the lines over your materials. It is a preview look only, so your exported GLB is unchanged. It works the same on WebGL and on WebGPU.",
+			"link": "/restyle",
 			"tags": [
 				"feature"
 			]

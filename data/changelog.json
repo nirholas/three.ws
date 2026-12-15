@@ -3,6 +3,25 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+			"title": "See how much $THREE is locked in the main pool",
+			"summary": "The $THREE page has a new \"Locked for good\" card. It reads the main $THREE pool from Solana and shows how much $THREE and SOL nobody can withdraw, because every LP token of that pool is burned. On December 15 that was about 150 million $THREE, 15% of the supply, and 793 SOL. Two links let you check it on Solscan. The same numbers are public at /api/three-token/liquidity.",
+			"tags": [
+				"feature"
+			],
+			"link": "/three-token"
+		},
+		{
+			"date": "2026-12-15",
+			"title": "Get $THREE without leaving the launchpad",
+			"summary": "Every Get $THREE button on the $THREE launchpad now opens a swap on the page, already set from SOL to $THREE, with a live quote and the price impact shown before you sign. When the swap settles, your balance on the page updates. In the swap window, searching for a token by name works again; the list it used had been retired.",
+			"tags": [
+				"improvement",
+				"fix"
+			],
+			"link": "/three-launchpad"
+		},
+		{
+			"date": "2026-12-15",
 			"title": "Wonder tours no longer show the word \"undefined\"",
 			"summary": "In Wonder, the free 3D explorer for kids at /wonder, every step of a scene's guided tour showed the word \"undefined\" under the explanation. It came from a spot kept for the narration caption, which Wonder does not use. The tour card now leaves that spot out when nothing is narrating.",
 			"tags": [
