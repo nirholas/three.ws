@@ -1,0 +1,28 @@
+# three.ws for Home Assistant
+
+> A HACS custom integration (domain `three_ws`) that connects a LAN-only Home Assistant to three.ws over one outbound WebSocket, so a 3D AI agent with a voice can see and control the home. No port forwarding, no tunnel, and no Home Assistant token leaves the house.
+
+The integration signs in to Home Assistant locally with a system user it creates for itself, and enforces an allowlist on the home machine, independently of the three.ws relay. It works on Home Assistant OS, Supervised, Container and Core, version 2024.12.0 or newer. Apache-2.0. Pairing uses a one-time code from https://three.ws/smart-home.
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md): install, pairing and reference
+- [Install](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#install)
+- [Pair it](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#pair-it)
+- [What it adds to Home Assistant](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#what-it-adds-to-home-assistant)
+- [What three.ws can do through this](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#what-threews-can-do-through-this): the allowlist
+- [Remove it](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#remove-it)
+- [Troubleshooting](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#troubleshooting)
+- [FAQ](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#faq)
+- [Developing on it](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/README.md#developing-on-it)
+- [Threat model](https://github.com/nirholas/three.ws/blob/main/docs/home-relay-threat-model.md): what a compromise of three.ws would mean for a connected home
+- [AGENTS.md](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/AGENTS.md): guidance for coding agents
+- [Security policy](https://github.com/nirholas/three-ws-home-assistant/blob/HEAD/SECURITY.md)
+
+## Project
+
+- [Source](https://github.com/nirholas/three-ws-home-assistant)
+- [Issues](https://github.com/nirholas/three-ws-home-assistant/issues)
+- [Homepage](https://three.ws/docs/home-relay)
+- [three.ws](https://three.ws): the platform this is part of; the integration is exported from the three.ws monorepo (`home-assistant-integration/`)
+- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

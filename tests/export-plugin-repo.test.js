@@ -171,10 +171,11 @@ describe('validatePluginTree', () => {
 		expect(problems).toMatch(/may not declare mcpServers/);
 	});
 
-	it('accepts AGENTS.md and SECURITY.md as repository files', () => {
+	it('accepts AGENTS.md, SECURITY.md and llms.txt as repository files', () => {
 		const dir = fixture((d) => {
 			writeFileSync(join(d, 'AGENTS.md'), '# AGENTS.md\n');
 			writeFileSync(join(d, 'SECURITY.md'), '# Security policy\n');
+			writeFileSync(join(d, 'llms.txt'), '# Plugin\n');
 		});
 		expect(validatePluginTree(dir)).toEqual([]);
 	});

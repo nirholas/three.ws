@@ -281,6 +281,7 @@ export function buildSkillRepo({ spec, skills, outRoot, owner = DEFAULT_OWNER })
 	fs.copyFileSync(path.join(ROOT, 'public', 'pwa-512x512.png'), path.join(dest, '.claude-plugin', 'icon.png'));
 	write(path.join(dest, 'README.md'), readme(spec, skills, owner));
 	write(path.join(dest, 'AGENTS.md'), agentsMd(spec, skills, owner));
+	write(path.join(dest, 'llms.txt'), llmsTxt(spec, skills, owner));
 	write(path.join(dest, 'SECURITY.md'), securityMd(spec));
 	fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(dest, 'LICENSE'));
 	write(path.join(dest, '.gitignore'), 'node_modules/\n.DS_Store\n');
@@ -448,6 +449,7 @@ function agentsMd(spec, skills, OWNER) {
 		['README.md', 'Install steps, the skill table and the FAQ'],
 		['AGENTS.md', 'This file: where to make changes and how to rebuild'],
 		['SECURITY.md', 'How to report a vulnerability privately'],
+		['llms.txt', 'Index of this repository for AI agents'],
 		['LICENSE', 'Apache-2.0'],
 	];
 	return `# AGENTS.md
@@ -485,6 +487,51 @@ ${rows.map(([p, w]) => `| \`${p}\` | ${w} |`).join('\n')}
 - Bump \`version\` in the spec for every change that ships, and cut a GitHub release with the same tag.
 - Skills call the hosted three.ws API. Keep keys in environment variables (\`THREE_WS_API_KEY\`), never in a file.
 `;
+}
+
+/** llms.txt for a skill repo: what it is, how to install it, one line per skill, and where to read more. */
+function llmsTxt(spec, skills, OWNER) {
+	const base = `https://github.com/${OWNER}/${spec.repo}`;
+	const blob = (p) => `${base}/blob/HEAD/${p}`;
+	const oneLine = (t) => t.replace(/\s+/g, ' ').replace(/\s*[\u2013\u2014]\s*/g, ', ').trim();
+	const firstSentence = (t) => oneLine(t).match(/^.*?[.!?](?=\s|$)/)?.[0] ?? oneLine(t);
+	const count = countWord(skills.length);
+	return [
+		`# ${spec.displayName}`,
+		'',
+		`> ${oneLine(spec.description)}`,
+		'',
+		`${count[0].toUpperCase()}${count.slice(1)} Agent Skills. Each skill is a folder under \`skills/\` with a \`SKILL.md\` that follows the Agent Skills spec (https://agentskills.io/specification); the agent loads it when a request matches its frontmatter \`description\`. The repository is also a Claude Code plugin marketplace of one plugin (\`${spec.plugin}\`). Apache-2.0. Every file is generated from the three.ws monorepo.`,
+		'',
+		'## Install',
+		'',
+		`- Any Agent Skills runtime: \`npx skills add ${OWNER}/${spec.repo}\``,
+		`- Claude Code: \`/plugin marketplace add ${OWNER}/${spec.repo}\`, then \`/plugin install ${spec.plugin}@${spec.plugin}\``,
+		'',
+		'## Skills',
+		'',
+		...skills.map((s) => `- [${s.name}](${blob(`skills/${s.name}/SKILL.md`)}): ${firstSentence(s.description)}`),
+		'',
+		'## Docs',
+		'',
+		`- [README](${blob('README.md')}): install, skills and FAQ`,
+		`- [Install](${blob('README.md')}#install)`,
+		...(spec.setup ? [`- [Before you start](${blob('README.md')}#before-you-start): which skills need an account`] : []),
+		`- [Skills](${blob('README.md')}#skills)`,
+		...(spec.faq?.length ? [`- [FAQ](${blob('README.md')}#faq)`] : []),
+		`- [AGENTS.md](${blob('AGENTS.md')}): guidance for coding agents`,
+		'- [Agent Skills docs](https://three.ws/docs/agent-skills)',
+		'- [three.ws MCP servers](https://three.ws/docs/mcp)',
+		'',
+		'## Project',
+		'',
+		`- [Source](${base})`,
+		`- [Issues](${base}/issues)`,
+		`- [Homepage](${specHomepage(spec)})`,
+		`- [three.ws](https://three.ws): the platform this is part of; the source of truth is [${OWNER}/three.ws](https://github.com/${OWNER}/three.ws)`,
+		`- [All repositories by ${OWNER}](https://github.com/${OWNER}/${OWNER}#readme)`,
+		'',
+	].join('\n');
 }
 
 function securityMd(spec) {

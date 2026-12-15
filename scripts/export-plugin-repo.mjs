@@ -49,7 +49,7 @@ const MANIFEST_PATHS = ['plugin.json', '.grok-plugin/plugin.json', '.claude-plug
 const PLUGIN_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_NAME = 64;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
-const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', 'AGENTS.md', 'SECURITY.md', '.gitignore']);
+const KNOWN_TOP = new Set(['.grok-plugin', '.claude-plugin', '.cursor-plugin', 'plugin.json', '.mcp.json', 'mcp.json', '.lsp.json', 'skills', 'commands', 'agents', 'hooks', 'rules', 'templates', 'assets', 'README.md', 'REVIEWING.md', 'LICENSE', 'CHANGELOG.md', 'AGENTS.md', 'SECURITY.md', 'llms.txt', '.gitignore']);
 const GITIGNORE = 'node_modules/\n.DS_Store\n';
 
 function git(args, opts = {}) {
@@ -243,6 +243,7 @@ const ENTRIES = {
 	'CHANGELOG.md': 'generated from the three.ws git history of the plugin folder',
 	'AGENTS.md': 'this file',
 	'SECURITY.md': 'how to report a vulnerability',
+	'llms.txt': 'an index of this repository for AI agents',
 };
 
 function isDir(p) {

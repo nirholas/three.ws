@@ -1,0 +1,34 @@
+# three.ws plugin for Cursor
+
+> A Cursor plugin that lets the Cursor agent generate textured 3D models (GLB), create rigged avatars, auto-rig an existing GLB and search a CC0 3D asset catalog through the hosted three.ws studio MCP server. Free; making or rigging a model needs a free three.ws account.
+
+The plugin has no local code: it is configuration plus Markdown in the Cursor plugin format (`.cursor-plugin/plugin.json`, `mcp.json`, `rules/`, `skills/`, `commands/`). It points Cursor at the hosted server and bundles two rules, three slash commands (`/make-3d`, `/rig`, `/embed`) and four skills that teach the agent when to use which tool. The tool list is served by three.ws at run time. Apache-2.0.
+
+## For AI agents
+
+- MCP server (Streamable HTTP, MCP OAuth): https://three.ws/api/mcp-studio?auth=oauth
+  An `Authorization: Bearer <API key>` header also works; keys come from https://three.ws/dashboard/api
+- Server only, without the plugin: add it under `mcpServers` in `~/.cursor/mcp.json` (see Install below)
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md): install, tools, rules, commands and disclosures
+- [Install](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#install)
+- [What the agent gets](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#what-the-agent-gets): the server's tools
+- [Rules](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#rules)
+- [Commands](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#commands)
+- [Bundled skills](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#bundled-skills)
+- [Disclosures](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#disclosures): network calls, data handling, credentials, rate limits
+- [FAQ](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/README.md#faq)
+- [REVIEWING.md](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/REVIEWING.md): marketplace reviewer test plan
+- [CHANGELOG.md](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/CHANGELOG.md)
+- [AGENTS.md](https://github.com/nirholas/three-ws-cursor-plugin/blob/HEAD/AGENTS.md): guidance for coding agents
+- [three.ws MCP docs](https://three.ws/docs/mcp)
+
+## Project
+
+- [Source](https://github.com/nirholas/three-ws-cursor-plugin)
+- [Issues](https://github.com/nirholas/three-ws-cursor-plugin/issues)
+- [Homepage](https://three.ws/docs/mcp)
+- [three.ws](https://three.ws): the platform this is part of; the plugin is exported from the three.ws monorepo (`integrations/cursor/three-ws`)
+- [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

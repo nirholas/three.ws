@@ -51,6 +51,7 @@ describe('scripts/export-hacs-repo.mjs', () => {
 			'LICENSE',
 			'SECURITY.md',
 			'AGENTS.md',
+			'llms.txt',
 			'custom_components/three_ws/manifest.json',
 			'custom_components/three_ws/brand/icon.png',
 			'custom_components/three_ws/brand/icon@2x.png',

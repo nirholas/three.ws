@@ -5,7 +5,7 @@
 //     repo once said "no account, no key" after its skills started requiring a
 //     free account to make a model);
 //   - description, topics and version fit GitHub's and Claude Code's limits;
-//   - every repo ships AGENTS.md and SECURITY.md, and the README FAQ links resolve;
+//   - every repo ships AGENTS.md, SECURITY.md and llms.txt, and the README FAQ links resolve;
 //   - the skills are byte-identical to the canonical folders.
 
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -93,7 +93,7 @@ describe.each(REPO_SPECS.map((spec) => [spec.repo, spec]))('%s', (_repo, spec) =
 			readme.split('\n').filter((l) => /^#{2,3} /.test(l)).map((l) => l.replace(/^#+ /, '').toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-')),
 		);
 		for (const [, a] of readme.matchAll(/\]\(#([^)]+)\)/g)) expect(anchors, a).toContain(a);
-		for (const f of ['README.md', 'AGENTS.md', 'SECURITY.md']) expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
+		for (const f of ['README.md', 'AGENTS.md', 'SECURITY.md', 'llms.txt']) expect(read(f), f).not.toMatch(/[\u2013\u2014]/);
 	});
 
 	it('prints a repo settings command carrying the description, homepage and every topic', () => {
