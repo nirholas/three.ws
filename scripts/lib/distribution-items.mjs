@@ -22,7 +22,11 @@ export const ITEMS = [
 		id: 'storage',
 		title: 'Forge can save finished models',
 		reads: ['/api/healthz'],
-		check: ([health]) => subsystem(health, 'object_storage'),
+		check: ([health]) => {
+			// Saving works through the fallback bucket too; only the primary key still needs the owner.
+			const s = health?.subsystems?.subsystems?.find((x) => x.name === 'object_storage');
+			return s?.status === 'degraded' && s.metrics?.fallback === 'ok' ? done(s.detail) : subsystem(health, 'object_storage');
+		},
 	},
 	{
 		id: 'pay-in-three',

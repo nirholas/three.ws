@@ -44,6 +44,15 @@ describe('distribution checklist', () => {
 		expect(r['pay-in-three']).toMatchObject({ done: false, detail: 'rail down', waiting_on: ['storage'] });
 	});
 
+	it('counts storage as done while the fallback bucket is saving models', async () => {
+		const health = healthz('degraded', 'down');
+		expect(byId(await runItems(reader({ '/api/healthz': health }))).storage.done).toBe(false);
+		health.subsystems.subsystems[0].metrics = { fallback: 'ok' };
+		const r = byId(await runItems(reader({ '/api/healthz': health })));
+		expect(r.storage.done).toBe(true);
+		expect(r['pay-in-three'].waiting_on).toEqual([]);
+	});
+
 	it('keeps the OKX listing open, with the reasons, while its health check fails', async () => {
 		const r = byId(await runItems(reader({ '/api/okx/3d/health': { ok: false, subsystems: [{ name: 'payment-rail', ok: false, error: 'out of gas' }] } })));
 		expect(r['okx-ready']).toMatchObject({ done: false, detail: 'payment-rail: out of gas' });

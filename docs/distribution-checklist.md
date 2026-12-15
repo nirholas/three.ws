@@ -18,17 +18,22 @@ Order matters: turn on payments only after storage works and one High generation
 
 ### Forge can save finished models (`storage`)
 
-The server's Cloudflare R2 secret is rejected (`SignatureDoesNotMatch`), so a finished model has nowhere to go.
+The server's Cloudflare R2 secret is rejected (`SignatureDoesNotMatch`), and the Google bucket that used to catch those files closed with the Google Cloud account, so a finished model has nowhere to go. Either fix below is enough.
 
-1. In Cloudflare, open R2, then Manage API tokens, and create a token with Object Read & Write on the production bucket. Copy the **Access Key ID** and the **Secret Access Key**. The token value shown above them is a different thing and will not work.
-2. On the server:
+**A bucket in our own Oracle account.** One command creates a private bucket and a key that can use only that bucket, checks every call the app makes, then restarts the app:
 
-   ```bash
-   sudo bash /opt/three-ws/set-env.sh S3_ACCESS_KEY_ID --replace --no-restart
-   sudo bash /opt/three-ws/set-env.sh S3_SECRET_ACCESS_KEY --replace
-   ```
+```bash
+bash deploy/oracle/storage.sh
+```
 
-Done when `object_storage` is `ok` in `/api/healthz`. Then make one High model at [/forge](https://three.ws/forge) and download it.
+**A new R2 key.** In Cloudflare, open R2, then Manage API tokens, and create a token with Object Read & Write on the production bucket. Copy the **Access Key ID** and the **Secret Access Key**. The token value shown above them is a different thing and will not work. Then, on the server:
+
+```bash
+sudo bash /opt/three-ws/set-env.sh S3_ACCESS_KEY_ID --replace --no-restart
+sudo bash /opt/three-ws/set-env.sh S3_SECRET_ACCESS_KEY --replace
+```
+
+Done when `object_storage` in `/api/healthz` is `ok`, or `degraded` with the fallback bucket answering. Then make one High model at [/forge](https://three.ws/forge) and download it.
 
 ### Paying in $THREE is switched on (`pay-in-three`)
 
@@ -50,7 +55,7 @@ Live on [/three-token](https://three.ws/three-token), [/three](https://three.ws/
 
 ### Locked liquidity is public (`locked-liquidity`)
 
-The "Locked for good" card on [/three-token](https://three.ws/three-token). Done when `GET /api/three-token/liquidity` answers, which needs a deploy of a commit that has it.
+The "Locked for good" card on [/three-token](https://three.ws/three-token) and the $THREE figures on the [homepage](https://three.ws/#home-three-live). Done when `GET /api/three-token/liquidity` answers.
 
 ### $THREE payments settle and are counted (`first-spend`)
 
