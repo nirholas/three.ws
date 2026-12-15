@@ -1,7 +1,7 @@
 {
-	"$comment": "Source for /trust/subprocessors. Every row names the repo files that call the provider (evidence) and the provider's own published terms (terms). tests/trust-page.test.js fails if an evidence path stops existing. Re-review when a provider key is added to or removed from the three-ws-api Cloud Run service, then bump lastReviewed.",
+	"$comment": "Source for /trust/subprocessors. Every row names the repo files that call the provider (evidence) and the provider's own published terms (terms). tests/trust-page.test.js fails if an evidence path stops existing. Re-review when a provider key is added to or removed from the production environment, then bump lastReviewed.",
 	"lastReviewed": "2026-12-02",
-	"method": "Built from the environment variable names on the production Cloud Run service three-ws-api (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed. Keyless providers that need no environment variable are found from the provider chain in api/_lib/llm.js and api/_lib/ai-image-lanes.js, and are listed when a production request path reaches them.",
+	"method": "Built from the environment variable names on the production server (names only, never values) and the code that reads each one. A key that is set but not called from a production request path is not listed. Keyless providers that need no environment variable are found from the provider chain in api/_lib/llm.js and api/_lib/ai-image-lanes.js, and are listed when a production request path reaches them.",
 	"groups": [
 		{
 			"id": "infrastructure",
@@ -11,7 +11,7 @@
 		{
 			"id": "ai",
 			"title": "AI model providers",
-			"intro": "Receive prompts, images or audio only when a user runs a feature that calls them. Self-hosted models on our own Google Cloud GPU workers are not third parties and are not listed."
+			"intro": "Receive prompts, images or audio only when a user runs a feature that calls them."
 		},
 		{
 			"id": "blockchain",
@@ -31,22 +31,21 @@
 	],
 	"subprocessors": [
 		{
-			"name": "Google Cloud",
+			"name": "Oracle Cloud",
 			"group": "infrastructure",
-			"purpose": "Application hosting (Cloud Run), scheduled jobs (Cloud Scheduler), request and error logs (Cloud Logging), cache and rate-limit store (Memorystore for Redis, private network only), secrets (Secret Manager), cold-storage archive and avatar reconstructions (Cloud Storage), self-hosted 3D and vision GPU workers.",
+			"purpose": "Application hosting (one server), request and error logs on that server, and object storage for files when Cloudflare R2 is unavailable. In use since 12 December 2026; Google Cloud hosted the application before that.",
 			"data": [
 				"All data the API processes in memory",
 				"Request logs (URL, status, client IP)",
-				"Archived audit and usage records",
-				"Uploaded reconstruction photos"
+				"Files users upload or generate"
 			],
-			"region": "United States (us-central1, Iowa)",
+			"region": "United States (us-sanjose-1, California)",
 			"evidence": [
-				"server/cloudbuild.yaml",
-				"docs/ops/gcp-production.md",
-				"api/_lib/db-archive.js"
+				"deploy/oracle/up.sh",
+				"docs/ops/oracle-production.md",
+				"api/_lib/storage-fallback-s3.js"
 			],
-			"terms": "https://cloud.google.com/terms/data-processing-addendum"
+			"terms": "https://www.oracle.com/contracts/cloud-services/"
 		},
 		{
 			"name": "Neon",
@@ -68,12 +67,13 @@
 		{
 			"name": "Cloudflare",
 			"group": "infrastructure",
-			"purpose": "Object storage and public delivery for user files (R2): avatars, generated 3D models, uploads.",
+			"purpose": "Network in front of the site: DNS, TLS and delivery of every request and response. Object storage and public delivery for user files (R2): avatars, generated 3D models, uploads.",
 			"data": [
+				"Every request and response, in transit",
 				"Files users upload or generate",
 				"Files users choose to publish"
 			],
-			"region": "Provider-managed R2 location",
+			"region": "Global network; R2 storage location managed by Cloudflare",
 			"evidence": [
 				"api/_lib/r2.js"
 			],

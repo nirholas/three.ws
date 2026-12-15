@@ -47,10 +47,10 @@
 			<p class="tr-eyebrow">Trust center</p>
 			<h1 class="tr-h1">Security and privacy, sourced from the code</h1>
 			<p class="tr-lede">Answers for IT and security reviewers. three.ws is open source under Apache 2.0, so every answer below links to the file that does what it says. Where a control does not exist yet, we say so.</p>
-			<p class="tr-meta">Last reviewed 11 November 2026 · Contact <a href="mailto:security@three.ws">security@three.ws</a> · Privacy <a href="mailto:privacy@three.ws">privacy@three.ws</a></p>
+			<p class="tr-meta">Last reviewed 11 November 2026, hosting updated 15 December 2026 · Contact <a href="mailto:security@three.ws">security@three.ws</a> · Privacy <a href="mailto:privacy@three.ws">privacy@three.ws</a></p>
 
 			<ul class="tr-glance" aria-label="At a glance">
-				<li><b>Google Cloud, us-central1</b><span>Application runs on Cloud Run. Database on Neon (AWS us-west-2).</span></li>
+				<li><b>Oracle Cloud, US West (San Jose)</b><span>One application server behind Cloudflare. Database on Neon (AWS us-west-2).</span></li>
 				<li><b>TLS everywhere</b><span>HSTS with preload. Keys and tokens stored only as hashes.</span></li>
 				<li><b>Deletion is a job, not a promise</b><span>Scheduled purges enforce every retention window.</span></li>
 				<li><b>No SOC 2 or ISO yet</b><span>Microsoft 365 Publisher Attestation in preparation.</span></li>
@@ -76,11 +76,11 @@
 
 			<section class="tr-section" id="hosting" aria-labelledby="h-hosting">
 				<h2 id="h-hosting">Hosting and regions</h2>
-				<p>The API and website run as one container on Google Cloud Run (service <code>three-ws-api</code>, region <code>us-central1</code>, Iowa, United States), deployed by Cloud Build under dedicated build and runtime service accounts. Scheduled jobs run on Cloud Scheduler. Cache and rate-limit state live in Memorystore for Redis on a private network that is not reachable from the internet.</p>
-				<p>The database is Neon managed PostgreSQL in AWS <code>us-west-2</code> (Oregon). User files are stored in Cloudflare R2. All customer data is processed in the United States. We do not offer data residency in other regions today.</p>
+				<p>The API and website run as one container on an Oracle Cloud server in <code>us-sanjose-1</code> (California, United States), since 12 December 2026. Before that they ran on Google Cloud. The server has no open web ports: it connects out to Cloudflare, and visitors reach it through that connection. Cache and rate-limit state stay on the server.</p>
+				<p>The database is Neon managed PostgreSQL in AWS <code>us-west-2</code> (Oregon). User files are stored in Cloudflare R2 and Oracle Cloud object storage. Accounts, files and the application are in the United States; some AI providers on the <a href="/trust/subprocessors">subprocessor list</a> run elsewhere. We do not offer data residency in other regions today.</p>
 				<p class="tr-evidence"><span>Evidence</span>
-					<a href="https://github.com/nirholas/three.ws/blob/main/server/cloudbuild.yaml">server/cloudbuild.yaml</a>
-					<a href="https://github.com/nirholas/three.ws/blob/main/docs/ops/gcp-production.md">docs/ops/gcp-production.md</a>
+					<a href="https://github.com/nirholas/three.ws/blob/main/deploy/oracle/up.sh">deploy/oracle/up.sh</a>
+					<a href="https://github.com/nirholas/three.ws/blob/main/docs/ops/oracle-production.md">docs/ops/oracle-production.md</a>
 					<a href="/trust/subprocessors">Subprocessor list</a>
 				</p>
 			</section>
@@ -88,9 +88,9 @@
 			<section class="tr-section" id="encryption" aria-labelledby="h-encryption">
 				<h2 id="h-encryption">Encryption</h2>
 				<h3>In transit</h3>
-				<p>HTTPS only, with <code>Strict-Transport-Security: max-age=63072000; includeSubDomains; preload</code> on every response. Calls to the database, object storage and model providers use TLS. The Redis link runs over Google's private network.</p>
+				<p>HTTPS only, with <code>Strict-Transport-Security: max-age=63072000; includeSubDomains; preload</code> on every response. Calls to the database, object storage and model providers use TLS.</p>
 				<h3>At rest</h3>
-				<p>Each storage provider encrypts data at rest by default: <a href="https://cloud.google.com/docs/security/encryption/default-encryption">Google Cloud</a>, <a href="https://neon.com/docs/security/security-overview">Neon</a> and <a href="https://developers.cloudflare.com/r2/reference/data-security/">Cloudflare R2</a>. On top of that, the application encrypts its most sensitive values itself:</p>
+				<p>Each storage provider encrypts data at rest by default: <a href="https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/encryption.htm">Oracle Cloud</a>, <a href="https://neon.com/docs/security/security-overview">Neon</a> and <a href="https://developers.cloudflare.com/r2/reference/data-security/">Cloudflare R2</a>. On top of that, the application encrypts its most sensitive values itself:</p>
 				<ul>
 					<li>Custodial wallet keys and per-agent provider keys: AES-256-GCM with HKDF-derived keys and a random nonce per record, under a key separate from the session secret.</li>
 					<li>Sessions, OAuth refresh tokens and API keys: stored only as SHA-256 hashes. The raw value is shown once and never stored.</li>
@@ -125,7 +125,7 @@
 				<h2 id="h-access">Access control and admin access</h2>
 				<p>Every API request is checked against the caller's scopes. Records belong to the user or agent that owns them, and generated files stay private to their owner until the owner publishes them. Agent skills declare the permissions they need, and the user grants them.</p>
 				<p><b>Roles.</b> A team has an owner and fixed-ceiling specialist roles (Researcher, Entry, Trader, Launcher). A grant can be narrowed but never widened past its role, and the server enforces it. See the <a href="https://github.com/nirholas/three.ws/blob/main/docs/teams.md">Teams documentation</a>.</p>
-				<p>Admin endpoints require a signed-in session whose wallet is on a short allowlist or whose account is flagged as an admin in the database. Production infrastructure is reached through Google Cloud IAM, and secrets are held in Google Secret Manager rather than in the repository.</p>
+				<p>Admin endpoints require a signed-in session whose wallet is on a short allowlist or whose account is flagged as an admin in the database. The production server is reached only over SSH with a key, and secrets are held in a file on it that only root can read, never in the repository.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/admin.js">api/_lib/admin.js</a>
 					<a href="https://github.com/nirholas/three.ws/blob/main/scripts/read-service-env.mjs">scripts/read-service-env.mjs</a>
@@ -135,7 +135,7 @@
 
 			<section class="tr-section" id="logging" aria-labelledby="h-logging">
 				<h2 id="h-logging">Logging and monitoring</h2>
-				<p>Request and error logs go to Google Cloud Logging. Every server fault and every reported browser error becomes an alert, deduplicated by signature. Critical alerts reach the operator by private Telegram chat and email immediately; warnings arrive in an hourly digest. A probe checks the platform, API and payment surfaces every 5 minutes and publishes the results on the <a href="/status">status page</a>. Signer keys are scanned for leaks every 15 minutes.</p>
+				<p>Request and error logs stay on the server and rotate. Every server fault and every reported browser error becomes an alert, deduplicated by signature. Critical alerts reach the operator by private Telegram chat and email immediately; warnings arrive in an hourly digest. A probe checks the platform, API and payment surfaces every 5 minutes and publishes the results on the <a href="/status">status page</a>. Signer keys are scanned for leaks every 15 minutes.</p>
 				<p>Chat message content is not logged. <b>Audit trail:</b> sensitive account actions (API key creation and revocation, two-step verification changes, deletions, legal acceptances, failed sign-ins) are recorded with time, IP address and user agent. Account holders read their own trail in the <a href="/dashboard/account">action log</a> and export it as CSV, and a team owner exports the team's admin activity as CSV or JSON from the team page. Security audit logs are kept for 365 days.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/alerts.js">api/_lib/alerts.js</a>
@@ -161,11 +161,12 @@
 							<tr><td>Connected-home action log</td><td>90 days by default; the owner can shorten it to 1 day</td><td><a href="https://github.com/nirholas/three.ws/blob/main/docs/home-privacy.md">home privacy</a>, every 15 minutes</td></tr>
 							<tr><td>Microsoft 365 Copilot connector index (tenant id, sync state, a hash per indexed item; no Microsoft tokens)</td><td>Until the account disconnects. Disconnect deletes the connection and its items from the customer's tenant, then every stored row. Items that leave three.ws are deleted from the tenant on the next sync.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/docs/microsoft-365-copilot-connector.md">Microsoft 365 connector</a>, sync every 15 minutes</td></tr>
 							<tr><td>Teams bot AI feedback and content reports (hashed conversation and person ids, tenant id, which agent or 3D job wrote the message; no message text except the capped excerpt of reported bot output)</td><td>Message links 90 days. Thumbs feedback and comments 12 months. Reports 12 months after a reviewer closes them.</td><td><a href="https://github.com/nirholas/three.ws/blob/main/docs/microsoft-teams-forge.md#responsible-ai">Teams Responsible AI</a>, db-retention every 15 minutes</td></tr>
+							<tr><td>Reports and privacy requests from <a href="/report">three.ws/report</a></td><td>24 months after we close them, as proof they were handled in time</td><td><a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/privacy-retention.js">privacy-retention</a>, every 15 minutes</td></tr>
 							<tr><td>CSRF tokens</td><td>Until expiry</td><td>cleanup-csrf-tokens, hourly</td></tr>
 						</tbody>
 					</table>
 				</div>
-				<p>To access, export or delete your data, email <a href="mailto:privacy@three.ws">privacy@three.ws</a> from your account address or sign a request with your wallet. We answer within 30 days. Data written to a public blockchain cannot be deleted by anyone.</p>
+				<p>To access, export or delete your data, use the <a href="/report?kind=privacy">privacy request form</a> (no account needed), or email <a href="mailto:privacy@three.ws">privacy@three.ws</a> from your account address. We answer within 30 days. Data written to a public blockchain cannot be deleted by anyone.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="/legal/privacy">Privacy policy, section 5</a>
 					<a href="https://github.com/nirholas/three.ws/blob/main/vercel.json">vercel.json (cron schedules)</a>
@@ -175,11 +176,11 @@
 
 			<section class="tr-section" id="backups" aria-labelledby="h-backups">
 				<h2 id="h-backups">Backups and recovery</h2>
-				<p>The database runs on Neon, which keeps a history of changes so it can be restored to an earlier point in time within the plan's restore window. Audit records, older usage records and pruned market-feed data are archived to Google Cloud Storage and checked against the source before any row is deleted. Every deploy is an immutable Cloud Run revision, so a bad release can be rolled back in one command.</p>
+				<p>The database runs on Neon, which keeps a history of changes so it can be restored to an earlier point in time within the plan's restore window. Audit records, older usage records and pruned market-feed data are archived and checked against the source before any row is deleted. Every deploy builds in its own folder and the previous release is kept, so a bad release can be rolled back in one command.</p>
 				<p>We do not yet run scheduled database dumps to storage outside Neon. The last full dump was taken by hand on 8 July 2026, and automating it is in progress.</p>
 				<p class="tr-evidence"><span>Evidence</span>
 					<a href="https://github.com/nirholas/three.ws/blob/main/api/_lib/db-archive.js">api/_lib/db-archive.js</a>
-					<a href="https://github.com/nirholas/three.ws/blob/main/docs/ops/gcp-production.md">docs/ops/gcp-production.md</a>
+					<a href="https://github.com/nirholas/three.ws/blob/main/docs/ops/oracle-production.md">docs/ops/oracle-production.md</a>
 					<a href="https://neon.com/docs/introduction/branch-restore">Neon point-in-time restore</a>
 				</p>
 			</section>
@@ -202,7 +203,7 @@
 
 			<section class="tr-section" id="ai" aria-labelledby="h-ai">
 				<h2 id="h-ai">AI data use</h2>
-				<p>three.ws does not train models on your prompts, files or photos. Most 3D generation runs on our own GPU workers in Google Cloud, so that content does not go to a third party. Chat goes to hosted model providers in a failover order. Free lanes come first, which means a prompt can reach any provider in the order below. The terms each provider publishes for its API:</p>
+				<p>three.ws does not train models on your prompts, files or photos. 3D generation runs on hosted model providers, so the prompt or photo you use reaches the provider that makes the model; the <a href="/trust/subprocessors">subprocessor list</a> names them. Chat goes to hosted model providers in a failover order. Free lanes come first, which means a prompt can reach any provider in the order below. The terms each provider publishes for its API:</p>
 				<div class="tr-table-scroll">
 					<table class="tr-table">
 						<thead><tr><th scope="col">Provider</th><th scope="col">Used for</th><th scope="col">What the provider publishes</th></tr></thead>
