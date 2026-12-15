@@ -20,6 +20,37 @@ export function listingMethod(it) {
 	return /^(GET|POST|PUT|PATCH|DELETE|HEAD)$/.test(m) ? m : 'GET';
 }
 
+// The request body "Pay cheapest" sends to a POST/PUT/PATCH listing: the
+// publisher's own example from its bazaar input (`input.body`), which ~99% of
+// live POST listings carry (4,107 of 4,144 on 2026-12-14). Without it such a
+// listing could only be opened in the catalog. Only a small JSON object
+// qualifies: anything else (form bodies, arrays, a JSON Schema in place of an
+// example, an oversized blob) returns null and the page keeps sending the
+// buyer to the catalog. The body goes only to the listing's own endpoint, and
+// the page shows it before paying.
+export const MAX_EXAMPLE_BODY_BYTES = 2048;
+const SCHEMA_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'object', 'array', 'null']);
+
+function looksLikeSchema(body) {
+	if (body.type === 'object' && body.properties && typeof body.properties === 'object') return true;
+	const values = Object.values(body);
+	return values.length > 0 && values.every((v) => v && typeof v === 'object' && !Array.isArray(v) && SCHEMA_TYPES.has(v.type));
+}
+
+export function listingExampleBody(it) {
+	const method = listingMethod(it);
+	if (!method || method === 'GET' || method === 'HEAD') return null;
+	const input = it.input;
+	const body = input?.body;
+	const bodyType = String(input?.bodyType || 'json').toLowerCase();
+	if (bodyType !== 'json' || !body || typeof body !== 'object' || Array.isArray(body)) return null;
+	if (!Object.keys(body).length || looksLikeSchema(body)) return null;
+	let text;
+	try { text = JSON.stringify(body); } catch { return null; }
+	if (new TextEncoder().encode(text).length > MAX_EXAMPLE_BODY_BYTES) return null;
+	return JSON.parse(text);
+}
+
 // The cross-venue case: one provider host, one resource, two facilitators
 // quoting it at different prices. Returns only the listings that are actually
 // part of such a gap, so a group that qualifies this way reports the venue
@@ -100,6 +131,7 @@ export function findOpportunities(items, { minSpreadPct = 0, minProviders = DEFA
 				resource: it.resource,
 				toolName: it.toolName || null,
 				method: listingMethod(it),
+				exampleBody: listingExampleBody(it),
 				serviceName: it.serviceName || null,
 				type: it.type,
 				priceAtomic: usdc,
@@ -134,6 +166,7 @@ export function findOpportunities(items, { minSpreadPct = 0, minProviders = DEFA
 				resource: cheapest.it.resource,
 				toolName: cheapest.it.toolName || null,
 				method: listingMethod(cheapest.it),
+				exampleBody: listingExampleBody(cheapest.it),
 				priceLabel: priceLabel(cheapest.usdc),
 			},
 			mostExpensive: {

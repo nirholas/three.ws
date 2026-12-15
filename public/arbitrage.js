@@ -274,9 +274,12 @@ function card(o) {
 	best.className = 'btn-best';
 	const target = payTarget(o);
 	best.textContent = `${needsCatalog(o) ? 'Open cheapest' : 'Pay cheapest'}${target.isCheapest === false ? ' live' : ''} · ${target.priceLabel || o.minPriceLabel}`;
+	const notes = [];
 	if (target.isCheapest === false) {
-		best.title = `The cheapest listing (${o.cheapest?.host || 'unknown'}, ${o.minPriceLabel}) did not answer its last check, so this pays ${target.host} instead.`;
+		notes.push(`The cheapest listing (${o.cheapest?.host || 'unknown'}, ${o.minPriceLabel}) did not answer its last check, so this pays ${target.host} instead.`);
 	}
+	if (sendsExample(o)) notes.push(`Sends the listing's own example request: ${JSON.stringify(target.exampleBody)}`);
+	if (notes.length) best.title = notes.join(' ');
 	best.onclick = () => payCheapest(o, best);
 	const worst = document.createElement('a');
 	worst.className = 'btn-worst';
@@ -309,14 +312,23 @@ function shortFac(host) {
 }
 
 // One click can only pay a listing whose request needs nothing from the user.
-// MCP tools are invoked through a client session, and a POST/PUT/PATCH
-// endpoint needs a request body only its schema describes, so both open the
-// listing in the catalog (schema, example, tool inspector) instead of sending
-// a blind request that would be charged and then rejected.
+// MCP tools are invoked through a client session, so they open in the catalog
+// (schema, example, tool inspector). A POST/PUT/PATCH endpoint needs a request
+// body: when the listing publishes an example (`exampleBody`, vetted server
+// side) one click sends that example, named in the button title and the
+// modal; without one it opens in the catalog instead of sending a blind
+// request that would be charged and then rejected.
 function needsCatalog(o) {
 	if (o.type === 'mcp') return true;
 	const m = String(payTarget(o).method || 'GET').toUpperCase();
-	return m !== 'GET' && m !== 'HEAD';
+	if (m === 'GET' || m === 'HEAD') return false;
+	return !sendsExample(o);
+}
+
+function sendsExample(o) {
+	const target = payTarget(o);
+	const m = String(target.method || 'GET').toUpperCase();
+	return m !== 'GET' && m !== 'HEAD' && !!target.exampleBody && typeof target.exampleBody === 'object';
 }
 
 // The listing "Pay cheapest" sends the buyer to: the cheapest one not known to
@@ -358,8 +370,9 @@ async function payCheapest(o, btn) {
 		const out = await window.X402.pay({
 			endpoint: target.resource,
 			method: target.method || 'GET',
+			...(sendsExample(o) ? { body: target.exampleBody } : {}),
 			merchant: target.host,
-			action: o.capability,
+			action: sendsExample(o) ? `${o.capability} (example request)` : o.capability,
 		});
 		if (out?.ok) {
 			btn.textContent = '✓ Paid';

@@ -156,3 +156,49 @@ describe('/arbitrage pays the cheapest listing that answers', () => {
 		expect(pay.mock.calls[0][0]).toMatchObject({ endpoint: 'https://pricey.example.com/api/weather-now', merchant: 'pricey.example.com', method: 'GET' });
 	});
 });
+
+// A POST listing that publishes an example body is paid in one click with that
+// body; one without an example still opens in the catalog (first describe).
+describe('/arbitrage pays a POST listing with its example request', () => {
+	beforeEach(() => {
+		document.body.innerHTML = body.replace(/^<body[^>]*>/, '');
+		const o = opp({ key: 'dns-lookup', method: 'POST' });
+		o.cheapest.exampleBody = { domain: 'example.com' };
+		o.providers[0].exampleBody = { domain: 'example.com' };
+		o.payTarget = { ...o.providers[0], live: true, isCheapest: true };
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				new Response(
+					JSON.stringify({ count: 1, totalGroups: 1, opportunities: [o], updatedAt: new Date().toISOString(), sources: [], errors: [] }),
+					{ status: 200, headers: { 'content-type': 'application/json' } },
+				),
+			),
+		);
+		vi.resetModules();
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		delete window.X402;
+	});
+
+	it('sends the example body and says so before paying', async () => {
+		const pay = vi.fn(async () => ({ ok: true }));
+		window.X402 = { pay };
+		await import('../public/arbitrage.js');
+		await vi.waitFor(() => expect(document.querySelectorAll('.arb').length).toBe(1));
+
+		const btn = document.querySelector('.arb .btn-best');
+		expect(btn.textContent).toBe('Pay cheapest · 0.01 USDC');
+		expect(btn.title).toContain('{"domain":"example.com"}');
+
+		btn.click();
+		await vi.waitFor(() => expect(pay).toHaveBeenCalledTimes(1));
+		expect(pay.mock.calls[0][0]).toMatchObject({
+			endpoint: 'https://cheap.example.com/api/dns-lookup',
+			method: 'POST',
+			body: { domain: 'example.com' },
+			action: 'dns-lookup (example request)',
+		});
+	});
+});

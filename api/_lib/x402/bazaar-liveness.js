@@ -160,6 +160,7 @@ export function withLiveness(opportunities, { probe = true } = {}) {
 					resource: target.resource,
 					toolName: target.toolName,
 					method: target.method,
+					exampleBody: target.exampleBody ?? null,
 					priceLabel: target.priceLabel,
 					priceAtomic: target.priceAtomic,
 					live: target.live,
