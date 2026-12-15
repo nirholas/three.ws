@@ -19,7 +19,11 @@
  *      proof header (EDGE_PROOF_HEADER) came with them, because the direct
  *      *.run.app URL skips the load balancer and passes a caller's geo header
  *      through untouched. With no secret configured they count as before.
- *   3. Nothing else. Cloud Run does not strip a client-sent cf-ipcountry or
+ *   3. Behind a Cloudflare Tunnel (GEO_EDGE=cloudflare, set by
+ *      deploy/oracle/up.sh): cf-ipcountry, and only that. The tunnel is the one
+ *      way in, Cloudflare overwrites a client-sent value, and it passes the
+ *      load balancer headers above through from anyone.
+ *   4. Nothing else. Cloud Run does not strip a client-sent cf-ipcountry or
  *      x-vercel-ip-country, so those two are ignored here even though
  *      analytics still reads them.
  *
@@ -115,6 +119,12 @@ export function filterLanesForTerritory(laneIds, country) {
 /** The headers our own load balancer sets. Nothing else may decide the gate. */
 export const GEO_TRUSTED_HEADERS = Object.freeze(['x-client-geo-location', 'x-client-region']);
 
+const CLOUDFLARE_GEO_HEADERS = Object.freeze(['cf-ipcountry']);
+
+function behindCloudflareTunnel() {
+	return String(process.env.GEO_EDGE ?? '').trim().toLowerCase() === 'cloudflare';
+}
+
 /**
  * The header the load balancer adds beside the geo headers, carrying
  * EDGE_PROOF_SECRET. A request that reached Cloud Run without passing the load
@@ -203,6 +213,7 @@ function edgeProofHolds(req) {
 export function requestTerritory(req) {
 	const relay = headerValue(req, TERRITORY_RELAY_HEADER);
 	if (relay !== undefined) return verifyTerritoryRelay(relay);
+	if (behindCloudflareTunnel()) return clientCountry(req, CLOUDFLARE_GEO_HEADERS);
 	if (!edgeProofHolds(req)) return null;
 	return clientCountry(req, GEO_TRUSTED_HEADERS);
 }

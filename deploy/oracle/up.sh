@@ -96,6 +96,7 @@ start_app() {
   docker rm -f app >/dev/null 2>&1
   docker run -d --name app --network three-ws --restart unless-stopped \
     -e HOME=/tmp/h --env-file "${ROOT}/app.env" \
+    -e GEO_EDGE=cloudflare \
     -e NODE_ENV=production -e NODE_OPTIONS="--no-deprecation --max-old-space-size=8192" -e PORT=8080 \
     -v "$1":/app -w /app -p 127.0.0.1:18080:8080 node:24 node server/index.mjs >/dev/null
 }
