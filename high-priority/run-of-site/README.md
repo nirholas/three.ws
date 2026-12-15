@@ -1,6 +1,8 @@
 # Run of Site
 
-Plan for a 90-second 3D film that goes through every page of three.ws in one unbroken run. Written 2026-12-15. Nothing has been generated, filmed or spent yet.
+A 90-second 3D film that goes through every page of three.ws in one unbroken run.
+
+**Status, 2026-12-15:** planned in full, not filmed yet. Everything below is the working plan, and every prompt is here to read or try.
 
 **The film in one sentence:** a blinking cursor falls out of a prompt box, stands up, and sprints through all 1,189 pages of three.ws, picking up a shape, moves, a mind, a world and a wallet on the way, until the camera pulls back and the pages it ran through turn out to be its body.
 
@@ -9,6 +11,7 @@ The tagline is already ours: "Give your AI a body." This film takes it literally
 | File | Use it for |
 | --- | --- |
 | [shotlist.md](shotlist.md) | The ten acts: what happens, which pages, which plate, which sound |
+| [production.md](production.md) | Order of work, budget, risks and open decisions |
 | [film.json](film.json) | Timing and page choices as data. Edit this to change the film |
 | [coverage.mjs](coverage.mjs) | Proves every registered page has a place, and prints when it is on screen |
 | [prompts/claude.md](prompts/claude.md) | Capture, 3D world, page layer, sound, edit. This is where the film gets made |
@@ -51,9 +54,9 @@ All 1,189 pages registered in [data/pages.json](../../data/pages.json), counted 
 | Tile | 1,119 | 17 to 48 frames each on the walls the runner passes |
 
 ```bash
-node marketing/run-of-site/coverage.mjs                 # summary
-node marketing/run-of-site/coverage.mjs --act=foundry   # every page in one act
-node marketing/run-of-site/coverage.mjs --csv           # out/coverage.csv
+node high-priority/run-of-site/coverage.mjs                 # summary
+node high-priority/run-of-site/coverage.mjs --act=foundry   # every page in one act
+node high-priority/run-of-site/coverage.mjs --csv           # out/coverage.csv
 ```
 
 On 2026-12-15 all 1,189 addresses were requested from the live site: 1,186 returned a page, one redirects to its documentation, and two are the MCP endpoints, which answer "402 Payment Required". That proves they respond, not that they look good on camera. The capture step checks that.
@@ -68,7 +71,7 @@ A page counts only if its tile is unblocked and at least 120 px wide for 16 fram
 - **Type:** Space Grotesk 700 for the nine act lines, JetBrains Mono for anything typed. One line per act, never over a moving page.
 - **Runner:** starts as the cursor, becomes `public/avatars/mannequin.glb`, then `public/avatars/michelle.glb` once it reaches the wardrobe. Both are real files on the site.
 
-Base rules: [motion-studio/style-guide.md](../motion-studio/style-guide.md). No glass cards, stock particles, neon grids, lens flares or grain.
+Base rules: [motion-studio/style-guide.md](../../marketing/motion-studio/style-guide.md). No glass cards, stock particles, neon grids, lens flares or grain.
 
 **Flashing.** Fast films can trigger seizures. The limit is three full-screen flashes per second. We get speed from camera travel, not hard cuts, and the waking light rises over at least 6 frames. Run the master through a photosensitivity checker such as PEAT before anyone outside the team sees it.
 
@@ -85,52 +88,6 @@ Base rules: [motion-studio/style-guide.md](../motion-studio/style-guide.md). No 
 | Loop | 30 s | Acts 1, 2, 5 and 10. The last frame pushes into the home page cursor and becomes the first frame |
 | Teasers | 3 x 10 s | One act each: foundry, world, outside |
 | Poster | still | The figure made of pages |
-
-## Order of work
-
-1. **Approve** this plan and the decisions below.
-2. **Capture** every page ([Claude prompt 1](prompts/claude.md#1-capture-every-page)). Pick replacements for any shot page that is not working.
-3. **Grey-box film.** The whole 90 seconds with real pages, plain materials and sound. Judge speed and story here, while changes cost nothing.
-4. **Bake-off.** The same 5-second foundry shot on Seedance, Kling and Omni, scored on the sheet in [finishing.md](prompts/finishing.md#bake-off-scorecard). The winner gets the long plates.
-5. **Plates,** cheap drafts first, then finals.
-6. **Composite,** then critique rounds with Gemini 4 Neon and a human watching at full speed with sound.
-7. **Vertical, loop and teasers,** then posting, which is an owner action.
-
-## Cost
-
-Runway's API serves Seedance 2.5, Kling 4.0, Omni 1.2 and Aleph 2.0 on one key at $0.01 per credit, so one account covers every video model here. Going direct to each vendor also works.
-
-| Item | Basis | Estimate |
-| --- | --- | --- |
-| Seedance plates | 55 s of film, 3 drafts at 480p and 2 finals at 1080p, with blockout input | $162 |
-| Kling plates | 24 s, 3 drafts at 720p and 2 finals at 1080p, with blockout input on P3 and P10 | $26 |
-| Omni plates | 25 s, 4 drafts at 720p and 2 finals at 1080p | $12 |
-| Aleph finishing pass | 90 s, optional | $25 |
-| **Total** | | **about $225** |
-
-Set a hard cap of $300 to cover the bake-off, stills, critique calls and retakes. Rates are from [Runway's price list](https://docs.dev.runwayml.com/guides/pricing/) on 2026-12-15. Kling is priced without its launch discount, which ended in November. Recheck before paying.
-
-## What could spoil it
-
-| Risk | Plan |
-| --- | --- |
-| **Production is degraded.** On 2026-12-15 `/api/health` reported wallet and worker down, and the [Oracle runbook](../../docs/ops/oracle-production.md#open-items) says no scheduled jobs run there yet. The pages respond (see below), but live boards may be stale or empty | Capture acts 1 to 5 first. Film the live boards in acts 6 to 8 after those services return. Never fill an empty board with made-up data |
-| **A line on screen is not true.** "Give it a wallet" and "Keep the last word" depend on the wallet service | Test both flows on the day of the final render. Cut the line if the flow fails |
-| **Other projects and partner brands on screen.** Some pages name other crypto projects or carry partner marks | Those pages appear only as tiles, never as a shot, in a plate or in copy. `/play`, `/x402` and the live boards can show them too, so frame those shots on our own content |
-| **Private data in captures** | Use the QA account. Check every signed-in shot for emails, keys and balances |
-| **Wrong sign language** | The signing shot uses only our real avatar renderer. Never ask a video model to sign. Have a fluent signer check it |
-| **AI labels** | Omni output carries a SynthID watermark. Turn on the AI-content label where a platform asks for it |
-| **Cloud Shell** | It reboots often and its home disk is full. Render somewhere with a persistent disk. Every frame stands alone, so a stopped render resumes |
-
-## Decisions for the owner
-
-| Decision | Recommendation |
-| --- | --- |
-| Concept and title | Approve "Run of Site" |
-| Paid account | One Runway API account with a $300 cap. Repo rules require approval before adding a paid API |
-| Live-data pages | Wait for wallets and scheduled jobs, rather than film stale boards |
-| The runner | Mannequin, then Michelle, for continuity with the two earlier films |
-| Other crypto projects | Tiles only, as above |
 
 ## Sources for model limits
 

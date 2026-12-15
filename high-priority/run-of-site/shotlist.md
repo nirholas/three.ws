@@ -1,6 +1,6 @@
 # Shot list
 
-Ten acts, 90 seconds, 2,160 frames at 24 fps. Times and page lengths come from [film.json](film.json). Run `node marketing/run-of-site/coverage.mjs --act=<id>` for the full page list of an act.
+Ten acts, 90 seconds, 2,160 frames at 24 fps. Times and page lengths come from [film.json](film.json). Run `node high-priority/run-of-site/coverage.mjs --act=<id>` for the full page list of an act.
 
 One rule carries the story: **every act leaves something on the runner.** Plates are the AI-generated backgrounds, numbered P1 to P10.
 
@@ -129,7 +129,7 @@ This is the densest passage: up to 57 pages at once, 17 frames each. The rings m
 
 - The runner jumps from the top of the tower. The camera keeps pulling back.
 - The tower is an arm. The canyon is the space between two ribs. The foundry is a heel. All 1,189 pages are now the skin of one standing figure, in the runner's pose.
-- It raises a hand and waves, like the figure in the [wireframe film](../wireframe-film/README.md).
+- It raises a hand and waves, like the figure in the [wireframe film](../../marketing/wireframe-film/README.md).
 - "Give your AI a body." Then, smaller: "1,189 pages. One run." and `three.ws`. The number comes from the render log.
 - **Loop cut only:** the camera pushes into the figure's chest, where the tile is the home page and its cursor is blinking. That is frame one.
 

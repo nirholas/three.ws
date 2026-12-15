@@ -5,9 +5,9 @@ Claude builds the film: captures, 3D world, page layer, sound and edit. Run thes
 ## 1. Capture every page
 
 ```text
-Read marketing/run-of-site/README.md, shotlist.md and film.json first.
+Read high-priority/run-of-site/README.md, shotlist.md and film.json first.
 
-Build marketing/run-of-site/src/capture.mjs. It photographs every page the film needs from https://three.ws, using the page list from `node marketing/run-of-site/coverage.mjs --csv`. Reuse the browser setup, overlay removal and image settling in scripts/capture-tour-atlas.mjs. Do not draw its spotlight ring or caption chip.
+Build high-priority/run-of-site/src/capture.mjs. It photographs every page the film needs from https://three.ws, using the page list from `node high-priority/run-of-site/coverage.mjs --csv`. Reuse the browser setup, overlay removal and image settling in scripts/capture-tour-atlas.mjs. Do not draw its spotlight ring or caption chip.
 
 Output, into a gitignored folder outside the repo given by --out:
 - Tiles: 960x600 WebP, one per tile page.
@@ -27,9 +27,9 @@ Finish with a contact sheet per act and a list of shot pages that are not good e
 ## 2. Build the world in grey boxes
 
 ```text
-Read marketing/run-of-site/README.md, shotlist.md and film.json, and the render contract in marketing/motion-studio/README.md.
+Read high-priority/run-of-site/README.md, shotlist.md and film.json, and the render contract in marketing/motion-studio/README.md.
 
-Build the film's three.js scene in marketing/run-of-site/src/. Every frame is a pure function of its number: no wall clock, no unseeded randomness, no state carried between frames. Expose window.__seek(frame) as motion-studio does, and reuse its Playwright and ffmpeg approach.
+Build the film's three.js scene in high-priority/run-of-site/src/. Every frame is a pure function of its number: no wall clock, no unseeded randomness, no state carried between frames. Expose window.__seek(frame) as motion-studio does, and reuse its Playwright and ffmpeg approach.
 
 This pass is grey boxes: plain matte materials, real page captures on every panel, the real mannequin.glb and michelle.glb as the runner.
 
@@ -47,7 +47,7 @@ Render the whole film at 960x540 without motion blur, then a contact sheet with 
 ## 3. Export camera moves for the video models
 
 ```text
-From the grey-box film in marketing/run-of-site/src/, export one blockout clip for each plate in shotlist.md: P2, P4, P5, P6 and P9 for Seedance, P3 and P10 for Kling.
+From the grey-box film in high-priority/run-of-site/src/, export one blockout clip for each plate in shotlist.md: P2, P4, P5, P6 and P9 for Seedance, P3 and P10 for Kling.
 
 - Hide page textures, text, the runner and helper objects. Panels become blank mid-grey boxes.
 - 1280x720, 24 fps. Use the whole-second lengths in prompts/seedance.md and prompts/kling.md. Where that is longer than the act, let the camera carry on along its path.
@@ -60,7 +60,7 @@ Then write one paragraph per clip describing the camera move in plain words: sta
 ## 4. Put the plates behind the pages
 
 ```text
-The finished plates are in <folder>. For each plate in marketing/run-of-site/shotlist.md:
+The finished plates are in <folder>. For each plate in high-priority/run-of-site/shotlist.md:
 
 1. Compare its camera with the blockout's JSON path. Track at least 30 points across the clip and report the largest drift in pixels at 1080p.
 2. Under 6 px: use the original path. Over 6 px: solve the plate's camera and render the page layer with the solved path. If it cannot be solved: use the plate only as a blurred far background.
@@ -73,7 +73,7 @@ Deliver a side-by-side of grey-box, plate and composite for each act. If the pla
 ## 5. Score and sound
 
 ```text
-Write marketing/run-of-site/src/sound.mjs. It synthesizes the whole soundtrack from film.json, with no samples and no network, the way marketing/motion-studio/src/audio.mjs does.
+Write high-priority/run-of-site/src/sound.mjs. It synthesizes the whole soundtrack from film.json, with no samples and no network, the way marketing/motion-studio/src/audio.mjs does.
 
 - 144 bpm, so one beat is exactly 10 frames at 24 fps. Footsteps are the kick drum.
 - Each act adds one instrument that matches its space: key clicks, metal, claps, ticks, full band, coin tones, room tone, silence, one rising line, one chord. Details are in shotlist.md.
@@ -87,7 +87,7 @@ Also render stems and a spectrogram with the act boundaries marked. Check from t
 ## 6. Final edit and checks
 
 ```text
-Finish marketing/run-of-site: the 90 s master in 16:9 and 9:16, the 30 s loop, three 10 s teasers and the poster, as listed in README.md.
+Finish high-priority/run-of-site: the 90 s master in 16:9 and 9:16, the 30 s loop, three 10 s teasers and the poster, as listed in README.md.
 
 Check and report each result:
 - out/seen.json covers every page in data/pages.json. The end card prints that count.

@@ -3,9 +3,9 @@
  * Puts every page registered in data/pages.json into the film and says when it
  * is on screen, so "every page of three.ws" is a checked number, not a slogan.
  *
- *   node marketing/run-of-site/coverage.mjs                 # summary per act
- *   node marketing/run-of-site/coverage.mjs --act=foundry   # every page in one act
- *   node marketing/run-of-site/coverage.mjs --csv           # out/coverage.csv, one row per page
+ *   node high-priority/run-of-site/coverage.mjs                 # summary per act
+ *   node high-priority/run-of-site/coverage.mjs --act=foundry   # every page in one act
+ *   node high-priority/run-of-site/coverage.mjs --csv           # out/coverage.csv, one row per page
  *
  * Each page is either a shot (listed in film.json with its frame count) or a
  * tile on that act's walls. Exits 1 when a shot names a page that is not
