@@ -25,11 +25,18 @@
 // headers, which is the S3 shape the callers already expect. Auth is the shared
 // token minter (metadata server on Cloud Run, ADC on a developer box), so there
 // is no SDK dependency and no key on disk.
+//
+// Since 2026-12-15 the bucket can also live on any S3-compatible store: set
+// STORAGE_FALLBACK_S3_ENDPOINT and its keys (storage-fallback-s3.js). The Google
+// Cloud account closed on 2026-12-10, so production has no GCS to fall back to.
+// Everything below behaves the same in both modes; an S3 object's ETag stands in
+// for its GCS generation.
 
 import { createHash, createSign } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { forgetGcpAccessToken, getGcpAccessToken, parseServiceAccount } from './gcp-auth.js';
 import { pipeline } from 'node:stream/promises';
+import { parseS3List, presignS3Put, s3FallbackConfig, signS3Request, strictEncode } from './storage-fallback-s3.js';
 
 const GCS_XML = 'https://storage.googleapis.com';
 const TIMEOUT_MS = 30_000;
@@ -39,6 +46,13 @@ export function fallbackBucket() {
 	const name = String(process.env.STORAGE_FALLBACK_BUCKET ?? '').trim();
 	return name || null;
 }
+
+/** What the fallback store is called in logs and health reports. */
+export function fallbackStoreName() {
+	return String(process.env.STORAGE_FALLBACK_S3_ENDPOINT ?? '').trim() ? 'S3' : 'GCS';
+}
+
+const metaPrefix = () => (fallbackStoreName() === 'S3' ? 'x-amz-meta-' : 'x-goog-meta-');
 
 function objectUrl(bucket, key) {
 	return `${GCS_XML}/${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`;
@@ -71,20 +85,34 @@ async function signedFetch(url, { method = 'GET', headers = {}, body, duplex } =
 async function call(method, key, { headers = {}, body, duplex } = {}) {
 	const bucket = fallbackBucket();
 	if (!bucket) throw new Error('storage fallback bucket is not configured');
+	const s3 = s3FallbackConfig();
+	if (s3) return s3Fetch(s3, { method, bucket, key, headers, body, duplex });
 	return signedFetch(objectUrl(bucket, key), { method, headers, body, duplex });
+}
+
+function s3Fetch(s3, { method, bucket, key, query, headers, body, duplex }) {
+	const request = signS3Request(s3, { method, bucket, key, query, headers });
+	return fetch(request.url, {
+		method,
+		headers: request.headers,
+		body,
+		...(duplex ? { duplex } : {}),
+		signal: AbortSignal.timeout(TIMEOUT_MS),
+	});
 }
 
 async function failure(res, op, key) {
 	const text = await res.text().catch(() => '');
-	const err = new Error(`gcs fallback ${op} ${res.status} for ${key}: ${text.slice(0, 160)}`);
+	const err = new Error(`${fallbackStoreName().toLowerCase()} fallback ${op} ${res.status} for ${key}: ${text.slice(0, 160)}`);
 	err.status = res.status;
 	return err;
 }
 
 function metadataFrom(headers) {
 	const out = {};
+	const prefix = metaPrefix();
 	headers.forEach((value, name) => {
-		if (name.toLowerCase().startsWith('x-goog-meta-')) out[name.slice('x-goog-meta-'.length).toLowerCase()] = value;
+		if (name.toLowerCase().startsWith(prefix)) out[name.slice(prefix.length).toLowerCase()] = value;
 	});
 	return out;
 }
@@ -95,7 +123,7 @@ export async function fallbackPut({ key, body, contentType, metadata = {}, conte
 	const headers = { 'content-type': contentType || 'application/octet-stream' };
 	if (contentMd5) headers['content-md5'] = contentMd5;
 	for (const [k, v] of Object.entries(metadata || {})) {
-		if (v != null) headers[`x-goog-meta-${k.toLowerCase()}`] = String(v);
+		if (v != null) headers[`${metaPrefix()}${k.toLowerCase()}`] = String(v);
 	}
 	const payload = Buffer.isBuffer(body) || body instanceof Uint8Array || typeof body === 'string' ? body : Buffer.from(await new Response(body).arrayBuffer());
 	const res = await call('PUT', key, { headers, body: payload });
@@ -111,22 +139,28 @@ export async function fallbackPut({ key, body, contentType, metadata = {}, conte
  */
 export async function fallbackPutIfGeneration({ key, body, contentType, ifGenerationMatch = null }) {
 	const headers = { 'content-type': contentType || 'application/octet-stream' };
-	if (ifGenerationMatch != null) headers['x-goog-if-generation-match'] = String(ifGenerationMatch);
+	const s3 = fallbackStoreName() === 'S3';
+	if (ifGenerationMatch != null) {
+		if (!s3) headers['x-goog-if-generation-match'] = String(ifGenerationMatch);
+		else if (String(ifGenerationMatch) === '0') headers['if-none-match'] = '*';
+		else headers['if-match'] = String(ifGenerationMatch);
+	}
 	const res = await call('PUT', key, { headers, body });
-	if (res.status === 412) {
+	// 409 is S3's answer when two conditional writes to one key overlap.
+	if (res.status === 412 || (s3 && res.status === 409)) {
 		await res.body?.cancel?.();
 		return null;
 	}
 	if (!res.ok) throw await failure(res, 'put', key);
 	await res.body?.cancel?.();
-	return res.headers.get('x-goog-generation');
+	return res.headers.get(s3 ? 'etag' : 'x-goog-generation');
 }
 
 /** Server-side copy inside the fallback bucket. Returns false when the source is absent. */
 export async function fallbackCopy({ fromKey, toKey }) {
 	const bucket = fallbackBucket();
 	const source = `/${bucket}/${fromKey.split('/').map(encodeURIComponent).join('/')}`;
-	const res = await call('PUT', toKey, { headers: { 'x-goog-copy-source': source } });
+	const res = await call('PUT', toKey, { headers: { [fallbackStoreName() === 'S3' ? 'x-amz-copy-source' : 'x-goog-copy-source']: source } });
 	if (res.status === 404) return false;
 	if (!res.ok) throw await failure(res, 'copy', toKey);
 	return true;
@@ -155,7 +189,7 @@ export async function fallbackGet(key, { range } = {}) {
 		contentType: res.headers.get('content-type'),
 		metadata: metadataFrom(res.headers),
 		etag: res.headers.get('etag'),
-		generation: res.headers.get('x-goog-generation'),
+		generation: res.headers.get(fallbackStoreName() === 'S3' ? 'etag' : 'x-goog-generation'),
 	};
 }
 
@@ -181,6 +215,14 @@ export async function fallbackHead(key) {
 export async function fallbackList({ prefix, pageToken = null, maxKeys = 1000 }) {
 	const bucket = fallbackBucket();
 	if (!bucket) throw new Error('storage fallback bucket is not configured');
+	const s3 = s3FallbackConfig();
+	if (s3) {
+		const query = { 'list-type': '2', prefix, 'max-keys': String(Math.max(1, Math.min(1000, maxKeys))) };
+		if (pageToken) query['continuation-token'] = pageToken;
+		const res = await s3Fetch(s3, { method: 'GET', bucket, query });
+		if (!res.ok) throw await failure(res, 'list', prefix);
+		return parseS3List(await res.text());
+	}
 	const qs = new URLSearchParams({ prefix, maxResults: String(Math.max(1, Math.min(1000, maxKeys))), fields: 'items(name,size,updated),nextPageToken' });
 	if (pageToken) qs.set('pageToken', pageToken);
 	const res = await signedFetch(`${GCS_XML}/storage/v1/b/${encodeURIComponent(bucket)}/o?${qs}`);
@@ -208,7 +250,7 @@ export function noteFallback(op, key, err) {
 	if (warned.has(tag)) return;
 	if (warned.size > 5000) warned.clear();
 	warned.add(tag);
-	console.warn(`[storage-fallback] ${op} ${key} served by GCS fallback (R2: ${err?.name || 'error'}: ${String(err?.message || err).slice(0, 120)})`);
+	console.warn(`[storage-fallback] ${op} ${key} served by ${fallbackStoreName()} fallback (R2: ${err?.name || 'error'}: ${String(err?.message || err).slice(0, 120)})`);
 }
 
 // ── Copy-on-read from the R2 public domain ──────────────────────────────────
@@ -258,7 +300,7 @@ export function mirrorWhileServing(key, upstream, { maxBytes = MIRROR_MAX_BYTES 
 				headers: {
 					'content-type': upstream.headers.get('content-type') || 'application/octet-stream',
 					'content-length': String(length),
-					'x-goog-meta-mirrored-from': 'r2-public-domain',
+					[`${metaPrefix()}mirrored-from`]: 'r2-public-domain',
 				},
 				body: copy,
 				duplex: 'half',
@@ -357,12 +399,6 @@ export function holdEndUntil(settled, maxMs = MIRROR_HOLD_MS) {
 const METADATA_EMAIL_URL = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/email';
 let _runtimeEmail = null;
 
-// RFC 3986 unreserved characters only: GCS rebuilds the canonical request with
-// this exact encoding, and encodeURIComponent leaves !'()* bare.
-function strictEncode(value) {
-	return encodeURIComponent(value).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-
 function configuredServiceAccount() {
 	const raw = String(process.env.GCP_SERVICE_ACCOUNT_JSON ?? '').trim();
 	if (!raw) return null;
@@ -417,7 +453,7 @@ async function resolveSigner() {
 export async function fallbackCanPresign() {
 	if (!fallbackBucket()) return false;
 	try {
-		await resolveSigner();
+		if (!s3FallbackConfig()) await resolveSigner();
 		return true;
 	} catch {
 		return false;
@@ -425,7 +461,7 @@ export async function fallbackCanPresign() {
 }
 
 /**
- * A GCS V4 signed URL the browser can PUT one object to, signed over
+ * A signed URL (GCS V4 or S3 SigV4) the browser can PUT one object to, signed over
  * content-type and host so the upload must declare the type it was minted for.
  * @param {{ key: string, contentType: string, expiresIn?: number, now?: Date }} opts
  * @returns {Promise<string>}
@@ -433,6 +469,8 @@ export async function fallbackCanPresign() {
 export async function fallbackPresignPut({ key, contentType, expiresIn = 300, now = new Date() }) {
 	const bucket = fallbackBucket();
 	if (!bucket) throw new Error('storage fallback bucket is not configured');
+	const s3 = s3FallbackConfig();
+	if (s3) return presignS3Put(s3, { bucket, key, contentType, expiresIn, now });
 	const signer = await resolveSigner();
 	const host = 'storage.googleapis.com';
 	const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');

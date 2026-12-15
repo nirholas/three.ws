@@ -31,7 +31,7 @@
 import { ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { r2Unguarded, r2CredentialCooldownActive, objectStorageConfigured, isStorageInfrastructureError } from '../r2.js';
 import { env } from '../env.js';
-import { fallbackBucket, fallbackFetch } from '../storage-fallback.js';
+import { fallbackBucket, fallbackFetch, fallbackStoreName } from '../storage-fallback.js';
 
 const PROBE_TIMEOUT_MS = 3_000;
 // R2 normally answers a one-key list in well under 200ms from Cloud Run. A
@@ -160,7 +160,7 @@ export async function gatherObjectStorageHealth({ probe = probeOnce, fallback } 
 			return {
 				...base,
 				status: 'degraded',
-				detail: `R2 ${v.detail}; writes and reads are diverted to the GCS fallback bucket ${fb.bucket}`,
+				detail: `R2 ${v.detail}; writes and reads are diverted to the ${fallbackStoreName()} fallback bucket ${fb.bucket}`,
 				hint: `Generation keeps working on the fallback, so this is not an outage, but R2 still needs its credential fixed. ${v.hint || ''} Once R2 answers again, run \`node scripts/storage-fallback-backfill.mjs\` to copy the diverted objects back.`.trim(),
 				metrics: { ...metrics, fallback: 'ok', fallbackLatencyMs: fbResult.latencyMs },
 			};
@@ -169,8 +169,8 @@ export async function gatherObjectStorageHealth({ probe = probeOnce, fallback } 
 		return {
 			...base,
 			status: 'down',
-			detail: `R2 ${v.detail}; the GCS fallback ${fb.bucket} failed too: ${fbMessage}`,
-			hint: `${v.hint || ''} The fallback bucket must also be reachable: check it exists and that the runtime service account holds roles/storage.objectAdmin on it.`.trim(),
+			detail: `R2 ${v.detail}; the ${fallbackStoreName()} fallback ${fb.bucket} failed too: ${fbMessage}`,
+			hint: `${v.hint || ''} The fallback bucket must also be reachable: ${fallbackStoreName() === 'S3' ? 'check STORAGE_FALLBACK_S3_* and that its user may manage objects in the bucket.' : 'check it exists and that the runtime service account holds roles/storage.objectAdmin on it.'}`.trim(),
 			metrics: { ...metrics, fallback: 'failed' },
 		};
 	}
