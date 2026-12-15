@@ -878,7 +878,7 @@
 		"@three.ez/instanced-mesh": "^0.3.16",
 		"@upstash/qstash": "^2.13.0",
 		"@upstash/ratelimit": "2.0.8",
-		"@upstash/redis": "^1.40.0",
+		"@upstash/redis": "^1.41.1",
 		"@wallet-standard/app": "^1.1.1",
 		"@walletconnect/ethereum-provider": "^2.26.1",
 		"@x402/axios": "^2.34.0",

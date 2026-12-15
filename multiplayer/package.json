@@ -22,7 +22,7 @@
 		"@colyseus/ws-transport": "^0.16.5",
 		"@solana/spl-token": "^0.4.15",
 		"@solana/web3.js": "^1.99.0",
-		"@upstash/redis": "^1.40.0",
+		"@upstash/redis": "^1.41.1",
 		"bigint-buffer": "file:vendor/bigint-buffer",
 		"deepmerge": "file:vendor/deepmerge",
 		"elliptic": "file:vendor/elliptic",
