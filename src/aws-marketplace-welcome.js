@@ -31,6 +31,7 @@ const ERROR_MESSAGES = {
 	customer_linked_to_other_account: 'This AWS subscription is already linked to a different three.ws account. Sign in with that account, or contact support to move it.',
 	subscription_inactive: 'This AWS Marketplace subscription is no longer active. Re-subscribe in AWS Marketplace, then open this link again.',
 	customer_not_found: 'We could not find this AWS Marketplace subscription. Please return to AWS Marketplace and open the setup link again.',
+	claim_proof_required: 'For your security, a subscription can only be linked from the browser that started its setup. Open "Set up your account" for three.ws in AWS Marketplace in this browser, then sign in here.',
 	default:        'We couldn\'t complete your AWS Marketplace subscription setup.',
 };
 

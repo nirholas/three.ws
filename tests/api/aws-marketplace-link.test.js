@@ -17,6 +17,10 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+// Claiming an unclaimed row also needs the buyer's claim cookie
+// (api/_lib/aws-marketplace-claim.js); these cases run as the buyer's browser.
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-for-claim-proof';
+
 const sqlMock = vi.fn();
 vi.mock('../../api/_lib/db.js', () => ({
 	sql: Object.assign(
@@ -34,6 +38,9 @@ vi.mock('../../api/_lib/auth.js', async (importOriginal) => {
 });
 
 const { default: handler } = await import('../../api/aws-marketplace/link.js');
+const { claimCookie } = await import('../../api/_lib/aws-marketplace-claim.js');
+const ROW_ID = '33333333-3333-4333-8333-333333333333';
+const BUYER_COOKIE = (await claimCookie(ROW_ID)).split(';')[0];
 
 const OWNER = 'user-owner-1';
 const OTHER = 'user-other-2';
@@ -44,7 +51,7 @@ function makeReq(body = { customer: CUSTOMER }) {
 	return {
 		method: 'POST',
 		url: '/api/aws-marketplace/link',
-		headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+		headers: { 'content-type': 'application/json', 'user-agent': 'vitest', cookie: BUYER_COOKIE },
 		rawBody: raw,
 		query: {},
 	};
@@ -68,6 +75,7 @@ function makeRes() {
 /** Row shape the handler's first SELECT returns. */
 function customerRow(overrides = {}) {
 	return {
+		id: ROW_ID,
 		customer_identifier: CUSTOMER,
 		subscription_status: 'active',
 		user_id: null,

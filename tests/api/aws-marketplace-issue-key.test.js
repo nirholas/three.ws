@@ -4,6 +4,10 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
+// Claiming an unclaimed row also needs the buyer's claim cookie
+// (api/_lib/aws-marketplace-claim.js); these cases run as the buyer's browser.
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-for-claim-proof';
+
 const sqlMock = vi.fn();
 vi.mock('../../api/_lib/db.js', () => ({
 	sql: Object.assign((...a) => sqlMock(...a), { transaction: (...a) => sqlMock(...a) }),
@@ -30,12 +34,14 @@ vi.mock('../../api/_lib/aws-marketplace-bridge.js', () => ({
 }));
 
 const { default: handler } = await import('../../api/aws-marketplace/issue-key.js');
+const { claimCookie } = await import('../../api/_lib/aws-marketplace-claim.js');
+const BUYER_COOKIE = (await claimCookie('row-1')).split(';')[0];
 
 function makeReq() {
 	return {
 		method: 'POST',
 		url: '/api/aws-marketplace/issue-key',
-		headers: { 'content-type': 'application/json', 'user-agent': 'vitest' },
+		headers: { 'content-type': 'application/json', 'user-agent': 'vitest', cookie: BUYER_COOKIE },
 		rawBody: Buffer.from(JSON.stringify({ customer: 'row-1' })),
 		query: {},
 	};

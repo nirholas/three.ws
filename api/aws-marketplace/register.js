@@ -25,6 +25,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { resolveCustomer, awsMarketplaceConfigured } from '../_lib/aws-marketplace.js';
 import { upsertResolvedCustomer, claimCustomerForUser } from '../_lib/aws-marketplace-store.js';
 import { getSessionUser } from '../_lib/auth.js';
+import { claimCookie } from '../_lib/aws-marketplace-claim.js';
 import { env } from '../_lib/env.js';
 
 function redirect(res, location) {
@@ -121,6 +122,10 @@ export default wrap(async (req, res) => {
 			return null;
 		});
 	}
+
+	// Only this browser may claim the row later (link / issue-key), whatever
+	// happens to the welcome URL.
+	res.setHeader('set-cookie', await claimCookie(customer.id));
 
 	const params = new URLSearchParams({
 		customer: customer.id,

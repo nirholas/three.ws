@@ -10,6 +10,7 @@ import { cors, json, readJson, wrap, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getSessionUser } from '../_lib/auth.js';
 import { findCustomerByHandle, claimCustomerForUser } from '../_lib/aws-marketplace-store.js';
+import { hasClaimProof, CLAIM_REQUIRED } from '../_lib/aws-marketplace-claim.js';
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'POST,OPTIONS', credentials: true })) return;
@@ -66,6 +67,12 @@ export default wrap(async (req, res) => {
 	// which does check) then answered 403. Give the same answer here.
 	if (row.user_id && row.user_id !== user.id) {
 		return json(res, 403, { error: 'customer_linked_to_other_account' });
+	}
+
+	// An unclaimed row is claimable only from the browser that registered it
+	// (api/_lib/aws-marketplace-claim.js); knowing the row id is not enough.
+	if (!row.user_id && !(await hasClaimProof(req, row.id))) {
+		return json(res, 403, CLAIM_REQUIRED);
 	}
 
 	const linked = await claimCustomerForUser(row.id, user.id);

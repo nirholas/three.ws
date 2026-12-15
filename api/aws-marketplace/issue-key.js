@@ -16,6 +16,7 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getSessionUser } from '../_lib/auth.js';
 import { issueSubscriptionForCustomer } from '../_lib/aws-marketplace-bridge.js';
 import { findCustomerByHandle, claimCustomerForUser } from '../_lib/aws-marketplace-store.js';
+import { hasClaimProof, CLAIM_REQUIRED } from '../_lib/aws-marketplace-claim.js';
 import { customerEntitlement } from '../_lib/aws-marketplace.js';
 import { env } from '../_lib/env.js';
 
@@ -60,6 +61,11 @@ export default wrap(async (req, res) => {
 	}
 	if (row.subscription_status === 'cancelled' || row.subscription_status === 'expired') {
 		return json(res, 409, { error: 'subscription_inactive', status: row.subscription_status });
+	}
+	// An unclaimed row is claimable only from the browser that registered it
+	// (api/_lib/aws-marketplace-claim.js); knowing the row id is not enough.
+	if (!row.user_id && !(await hasClaimProof(req, row.id))) {
+		return json(res, 403, CLAIM_REQUIRED);
 	}
 
 	// Contract (entitlement-based) products: gate key issuance on a REAL
