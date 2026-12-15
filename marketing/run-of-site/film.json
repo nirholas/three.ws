@@ -1,0 +1,179 @@
+{
+	"title": "Run of Site",
+	"fps": 24,
+	"bpm": 144,
+	"framesPerBeat": 10,
+	"beatsPerBar": 4,
+	"wall": { "minVisibleFrames": 16, "maxVisibleFrames": 48, "maxOnScreen": 60 },
+	"acts": [
+		{
+			"id": "cursor",
+			"title": "Give it a body.",
+			"bars": 3,
+			"shots": { "/": 40, "/create/prompt": 30, "/instant": 20 }
+		},
+		{
+			"id": "foundry",
+			"title": "Give it a shape.",
+			"bars": 7,
+			"shots": {
+				"/forge": 60,
+				"/image-to-3d": 30,
+				"/restyle": 40,
+				"/asset-studio": 30,
+				"/cad": 20,
+				"/scene-forge": 20,
+				"/floor-plan-to-3d": 20,
+				"/forge/workflows": 20,
+				"/splat": 10,
+				"/workbench": 10,
+				"/wardrobe": 20
+			}
+		},
+		{
+			"id": "stage",
+			"title": "Give it moves.",
+			"bars": 6,
+			"shots": {
+				"/animations": 40,
+				"/motion": 40,
+				"/sign-language": 40,
+				"/mocap-studio": 30,
+				"/choreograph": 20,
+				"/lipsync": 20,
+				"/pose": 20,
+				"/create/video": 10,
+				"/character-library": 10,
+				"/dissolve": 10
+			}
+		},
+		{
+			"id": "mind",
+			"title": "Give it a mind.",
+			"bars": 5,
+			"shots": {
+				"/create-agent": 30,
+				"/chat": 40,
+				"/brain": 30,
+				"/agents": 20,
+				"/galaxy": 40,
+				"/genome": 20,
+				"/agent-screen": 10,
+				"/crawl": 10
+			}
+		},
+		{
+			"id": "world",
+			"title": "Give it a world.",
+			"bars": 7,
+			"shots": {
+				"/play": 50,
+				"/city": 60,
+				"/globe": 30,
+				"/wonder": 30,
+				"/diorama": 30,
+				"/portal": 30,
+				"/agora": 20,
+				"/assembly": 10,
+				"/anatomy": 10,
+				"/bodycam": 10
+			}
+		},
+		{
+			"id": "exchange",
+			"title": "Give it a wallet.",
+			"bars": 7,
+			"shots": {
+				"/marketplace": 40,
+				"/x402": 50,
+				"/agent-exchange": 40,
+				"/economy": 30,
+				"/labor-market": 30,
+				"/three-live": 30,
+				"/receipts": 20,
+				"/flow": 10,
+				"/bazaar": 10,
+				"/arbitrage": 10,
+				"/pulse": 10
+			}
+		},
+		{
+			"id": "outside",
+			"title": "Let it outside.",
+			"bars": 5,
+			"shots": {
+				"/ar": 40,
+				"/irl": 30,
+				"/drive": 30,
+				"/smart-home": 30,
+				"/glass": 20,
+				"/apps": 20,
+				"/assistant": 10,
+				"/desktop": 10,
+				"/tty": 10
+			}
+		},
+		{
+			"id": "control",
+			"title": "Keep the last word.",
+			"bars": 3,
+			"shots": { "/dashboard": 30, "/approvals": 50, "/spend": 20, "/wallet": 10, "/proof": 10 }
+		},
+		{
+			"id": "library",
+			"title": "Read the manual.",
+			"bars": 6,
+			"shots": { "/docs": 30, "/tutorials": 30, "/changelog": 30 }
+		},
+		{ "id": "body", "title": "Give your AI a body.", "bars": 5, "shots": {} }
+	],
+	"rules": [
+		{
+			"act": "library",
+			"match": "^/(partners|press|pricing|openai|nvidia|microsoft|community|contributors|feed|demos)$|^/(partners|nvidia)/"
+		},
+		{ "act": "control", "match": "^/(link-device|cli/authorize|x/claim|threews/claim)$" },
+		{
+			"act": "foundry",
+			"match": "^/(archive|objects|forged|scene-forge|reality-capture|product-shots|simready|features/forge|viewer|inspect|diff)(/|$)"
+		},
+		{ "act": "exchange", "match": "^/(features/marketplace|features/agent-exchange|ca2x402)$" },
+		{ "act": "library", "match": "^/(docs|blog|tutorials|cookbook|walkthroughs|legal)(/|$)" },
+		{
+			"act": "control",
+			"match": "^/(settings|dashboard|login|register|forgot-password|approvals|spend|wallet|guardian|integrity|proof|notifications|payments|credits|mcp-plans|x402-prepaid|recurring|conversions|earnings|profile|mine|collection|irl-privacy)(/|$)"
+		},
+		{
+			"act": "outside",
+			"match": "^/(ar|irl|drive|glass|temporary|desktop|apps|seeker|smart-home|office|microsoft|google-cloud|discord-activity|sidebar|open|glance|widgets|integrations|assistant|embed-doctor|concierge|readme-3d|tty|herald|companion|knock|walk|features/ar|features/walk|voice/home|world-lines|artifact|studio|avatar-cli)(/|$)"
+		},
+		{
+			"act": "stage",
+			"match": "^/(animations|gestures|sonar|dissolve|choreograph|character-library|sign-|asl-|mocap-studio|motion|motion-swap|video-to-motion|pose|lipsync|voice|create/video|create/selfie|gallery|avatar-|splat-avatar|render-lab|demos/multilingual|symphony|stage|club|hero-demo|import|rig-doctor|stream|features/scan|holo)"
+		},
+		{
+			"act": "mind",
+			"match": "^/(agent|agents|agents-live|chat|brain|skills|bundles|create-agent|genome|genesis|crawl|monitor|discover|galaxy|characters|crews|hydrate|prompts|showcase|demos/agents|teams|team-chat|connect|mcp|chatgpt|grok|features/deploy|features/studio|spotlight|reputation|ledger|runs)(/|-(studio|screen|identities)|$)"
+		},
+		{
+			"act": "world",
+			"match": "^/(play|city|agora|portal|diorama|globe|wonder|assembly|anatomy|pocket|bodycam|communities|event|events|haunted|pumpkin|halloween|cosmos|features/play|timeline|tour|daily|forge-off)(/|$)"
+		},
+		{
+			"act": "cursor",
+			"match": "^/($|what-is$|hub$|everything$|start$|create$|create/prompt$|instant$|features$|atlas$|sitemap$|search$|pitch$|why-three-ws$)"
+		}
+	],
+	"sectionDefaults": {
+		"main": "exchange",
+		"build": "foundry",
+		"labs": "world",
+		"crypto": "exchange",
+		"agent-tools": "mind",
+		"account": "control",
+		"learn": "library",
+		"blog": "library",
+		"legal": "library",
+		"machine": "library"
+	}
+}
