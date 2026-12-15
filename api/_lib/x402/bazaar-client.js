@@ -24,19 +24,6 @@ const DEFAULT_FACILITATORS = (() => {
 	return list;
 })();
 
-const COMMON_ASSETS = {
-	// Base USDC
-	'0x833589fcd6edb6e08f4c7c32d4f71b54bda02913': { symbol: 'USDC', decimals: 6 },
-	// Solana USDC
-	epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v: { symbol: 'USDC', decimals: 6 },
-	// Optimism USDC
-	'0x0b2c639c533813f4aa9d7837caf62653d097ff85': { symbol: 'USDC', decimals: 6 },
-	// Arbitrum USDC
-	'0xaf88d065e77c8cc2239327c5edb3a432268e5831': { symbol: 'USDC', decimals: 6 },
-	// Polygon USDC
-	'0x3c499c542cef5e3811e1192ce70d8cc03d5c3359': { symbol: 'USDC', decimals: 6 },
-};
-
 const SOLANA_MAINNET = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 const SOLANA_DEVNET = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
 
@@ -68,6 +55,25 @@ function normalizeNetwork(net) {
 	return colon < 0 ? n : `${n.slice(0, colon)}:${raw.slice(colon + 1)}`;
 }
 
+// Verified USDC contracts, keyed by network AND address. An address alone is
+// not an asset: the same 20 bytes on another chain is a different contract or
+// nothing at all. Keyed by address only, a listing quoting a known USDC
+// address on any network was priced as USDC, including five live listings on
+// a misspelled Solana network id that no wallet can pay on (2026-12-14).
+const USDC = Object.freeze({ symbol: 'USDC', decimals: 6 });
+const COMMON_ASSETS = new Map([
+	// Base USDC
+	['eip155:8453|0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', USDC],
+	// Solana USDC (mints are base58; matched case-insensitively as before)
+	[`${SOLANA_MAINNET.toLowerCase()}|epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v`, USDC],
+	// Optimism USDC
+	['eip155:10|0x0b2c639c533813f4aa9d7837caf62653d097ff85', USDC],
+	// Arbitrum USDC
+	['eip155:42161|0xaf88d065e77c8cc2239327c5edb3a432268e5831', USDC],
+	// Polygon USDC
+	['eip155:137|0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', USDC],
+]);
+
 function networkFamily(net) {
 	const n = normalizeNetwork(net);
 	if (n.startsWith('eip155:')) return 'evm';
@@ -75,9 +81,9 @@ function networkFamily(net) {
 	return 'unknown';
 }
 
-function assetInfo(asset) {
+function assetInfo(asset, network) {
 	if (!asset) return { symbol: '', decimals: 6 };
-	const meta = COMMON_ASSETS[String(asset).toLowerCase()];
+	const meta = COMMON_ASSETS.get(`${normalizeNetwork(network).toLowerCase()}|${String(asset).toLowerCase()}`);
 	return meta || { symbol: '', decimals: 6 };
 }
 
@@ -88,8 +94,8 @@ function pickAmount(accept) {
 
 // Convert atomic units to a human string. We don't trust the decimals when
 // unknown, so fall back to USDC 6dp which is the common case in practice.
-function formatPrice(atomic, asset) {
-	const { symbol, decimals } = assetInfo(asset);
+function formatPrice(atomic, asset, network) {
+	const { symbol, decimals } = assetInfo(asset, network);
 	const n = Number(atomic) / 10 ** decimals;
 	let str;
 	if (n === 0) str = '0';
@@ -172,8 +178,8 @@ export function normalizeItem(item, facilitator) {
 			amount,
 			amountAtomic: amount,
 			family: networkFamily(a.network),
-			assetInfo: assetInfo(a.asset),
-			priceLabel: formatPrice(amount, a.asset),
+			assetInfo: assetInfo(a.asset, a.network),
+			priceLabel: formatPrice(amount, a.asset, a.network),
 		};
 	});
 
@@ -526,7 +532,7 @@ export function filterByMaxPrice(items, atomicMax, asset = null) {
 		it.accepts.some((a) => {
 			if (wantAsset) {
 				const raw = String(a.asset || '').toLowerCase();
-				const symbol = assetInfo(a.asset).symbol.toLowerCase();
+				const symbol = assetInfo(a.asset, a.network).symbol.toLowerCase();
 				if (raw !== wantAsset && symbol !== wantAsset) return false;
 			}
 			try {
