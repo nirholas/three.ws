@@ -259,7 +259,7 @@ export function applyLane(cfg, lane) {
 	return cfg;
 }
 
-export function loadConfig(env = process.env) {
+export function loadConfig(env = process.env, uid = process.getuid?.()) {
 	const home = env.OKX_BOT_HOME || homedir();
 	const chain = resolveProviderChain(env, home);
 	const host = resolveHost(env);
@@ -269,6 +269,10 @@ export function loadConfig(env = process.env) {
 		//   $home/.onchainos/       wallet keyring, session, machine identity
 		home,
 		port: num(env.PORT, 0),
+		// Who the CLIs run as when the worker itself is root (every container). The
+		// reply subsession acts on text a stranger wrote, so it must not share a user
+		// with the process holding DATABASE_URL: see cliSpawn() in cli.js.
+		cliUid: uid === 0 ? num(env.OKX_BOT_CLI_UID, 1000) : null,
 
 		agentId: env.OKX_BOT_AGENT_ID || '2632',
 

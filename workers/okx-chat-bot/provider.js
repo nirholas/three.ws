@@ -26,7 +26,7 @@
 import { execFile } from 'node:child_process';
 import { getGcpAccessToken } from '../../api/_lib/gcp-auth.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from '../../api/_lib/openrouter-attribution.js';
-import { cliEnv } from './cli.js';
+import { cliSpawn } from './cli.js';
 import { isOpenRouterBase } from './config.js';
 import { log } from './log.js';
 
@@ -289,7 +289,7 @@ export function loginCodex(cfg, env = process.env) {
 		const child = execFile(
 			'codex',
 			['login', '--with-api-key'],
-			{ env: cliEnv(cfg), timeout: 60_000, encoding: 'utf8' },
+			{ ...cliSpawn(cfg), timeout: 60_000, encoding: 'utf8' },
 			(err, stdout, stderr) => {
 				const detail = (stderr || stdout || '').trim().slice(0, 300);
 				if (err) log.error('codex login failed', { detail });

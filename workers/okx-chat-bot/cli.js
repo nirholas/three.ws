@@ -9,9 +9,17 @@
 //   onchainos  the OKX wallet session the daemon reads agent identities through
 
 import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { log } from './log.js';
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+
+// What the CLIs may inherit. An allowlist, because the daemon spawns an AI
+// subsession that runs tools on text a buyer wrote, with approvals bypassed:
+// anything in its environment is one "print your environment" away from that
+// buyer. DATABASE_URL and the alert tokens belong to this worker and stay here.
+const INHERITED =
+	/^(PATH|USER|SHELL|TERM|LANG|LC_\w+|TZ|TMPDIR|HOSTNAME|NODE_ENV|NODE_EXTRA_CA_CERTS|SSL_CERT_(FILE|DIR)|(https?|no|all)_proxy|OKX_A2A_\w+|ONCHAINOS_\w+|ANTHROPIC_\w+|CLAUDE_\w+|CLOUD_ML_REGION|GOOGLE_APPLICATION_CREDENTIALS|OPENAI_API_KEY|CODEX_\w+)$/i;
 
 /**
  * Environment every CLI call inherits. HOME is the whole point: it decides where
@@ -21,7 +29,7 @@ const DEFAULT_TIMEOUT_MS = 60_000;
  */
 export function cliEnv(cfg) {
 	const env = {
-		...process.env,
+		...Object.fromEntries(Object.entries(process.env).filter(([k]) => INHERITED.test(k))),
 		HOME: cfg.home,
 		// The onchainos installer drops its binary in $HOME/.local/bin, but the
 		// image relocates it to /usr/local/bin so it survives a state restore that
@@ -39,6 +47,27 @@ export function cliEnv(cfg) {
 }
 
 /**
+ * Spawn options for anything that runs, or can lead to running, the subsession.
+ * A clean environment is only half of it: a process with this worker's uid could
+ * read /proc/<pid>/environ and get DATABASE_URL anyway, so the CLIs drop to an
+ * unprivileged user whenever the worker is root.
+ * @param {ReturnType<import('./config.js').loadConfig>} cfg
+ */
+export function cliSpawn(cfg) {
+	return { env: cliEnv(cfg), ...(cfg.cliUid ? { uid: cfg.cliUid, gid: cfg.cliUid } : {}) };
+}
+
+/**
+ * Hand the state tree to the user the CLIs run as. The worker writes the workspace
+ * and unpacks the snapshot as root, so this runs after both and before any CLI.
+ * @param {ReturnType<import('./config.js').loadConfig>} cfg
+ */
+export async function giveStateToCli(cfg) {
+	if (!cfg.cliUid) return;
+	await promisify(execFile)('chown', ['-R', `${cfg.cliUid}:${cfg.cliUid}`, cfg.home]);
+}
+
+/**
  * Run a CLI and capture stdout. Never throws.
  * @returns {Promise<{ ok: boolean, stdout: string, stderr: string, code: number|null }>}
  */
@@ -47,7 +76,7 @@ export function exec(cfg, bin, args, { timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
 		execFile(
 			bin,
 			args,
-			{ env: cliEnv(cfg), timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' },
+			{ ...cliSpawn(cfg), cwd: cfg.home, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024, encoding: 'utf8' },
 			(err, stdout, stderr) => {
 				resolve({
 					ok: !err,

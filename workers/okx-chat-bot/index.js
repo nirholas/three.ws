@@ -23,7 +23,7 @@ import { mkdir } from 'node:fs/promises';
 import { sendOpsAlert } from '../../api/_lib/alerts.js';
 import { sql } from '../../api/_lib/db.js';
 import { applyLane, loadConfig, paths } from './config.js';
-import { agentRefresh, beginLogin, daemonStatus, exec, walletStatus } from './cli.js';
+import { agentRefresh, beginLogin, daemonStatus, exec, giveStateToCli, walletStatus } from './cli.js';
 import { startHealthServer } from './health-server.js';
 import { electProvider, loginCodex } from './provider.js';
 import { classify, loginInstructions } from './session.js';
@@ -314,6 +314,7 @@ async function main() {
 	live.stateRestore = await restoreState(cfg);
 	await mkdir(p.logs, { recursive: true });
 	live.workspace = await buildWorkspace(cfg, p);
+	await giveStateToCli(cfg);
 
 	// Provider + permission preset are persisted in ~/.okx-agent-task/config.toml,
 	// which the restored snapshot may carry from an older posture. Re-assert both

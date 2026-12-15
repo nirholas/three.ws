@@ -126,6 +126,15 @@ locally with no code change. Defaults are the production posture.
 | `OKX_BOT_RESTART_BASE_MS` | `2000` | Daemon restart backoff floor. |
 | `OKX_BOT_RESTART_MAX_MS` | `60000` | Daemon restart backoff ceiling. |
 
+### What the reply subsession can reach
+
+The subsession runs tools, with approvals bypassed, on text a buyer wrote, so anything it can read a buyer can ask for. Two rules keep this worker's own secrets out of reach, both in [cli.js](cli.js):
+
+- **A clean environment.** `cliEnv()` passes on an allowlist: locale, proxies, `OKX_A2A_*`, and the AI CLIs' own variables. `DATABASE_URL` is not on it. Until 2026-12-15 the whole worker environment, database URL included, was inherited.
+- **A different user.** When the worker is root, as in every container, the CLIs run as uid 1000 (`OKX_BOT_CLI_UID`). Otherwise the subsession could read the worker's environment from `/proc`.
+
+It can still read the elected AI lane's key and the OKX wallet session, because it needs both to answer. That is why the key belongs to an account that owns nothing else, and why this wallet should never hold real money.
+
 ### The AI chain: whichever lane is funded is the lane that serves
 
 The host used to hold exactly **one** AI lane, which is a chain with a single
@@ -356,7 +365,13 @@ When a human is needed, the response carries a `remedy` array with the real
 commands, so the fix travels with the status instead of living in a runbook
 someone has to go find.
 
-## Deploying
+## Running on the Oracle server
+
+Google Cloud, where this ran until 2026-12-10, is gone, and the saved wallet and XMTP state went with its bucket. Its host from here on is a container on the same server as the site, managed by [deploy/oracle/okx-bot.sh](../../deploy/oracle/okx-bot.sh): `up`, `login`, `status`, `listing`, `resubmit`, `cli`, `logs`. State lives in the Docker volume `three-ws-okx-bot-state`, so no bucket is set and nothing is snapshotted. The AI lane is the payment-free one below, with its key in `/opt/three-ws/okx-bot/gateway.env` instead of Secret Manager.
+
+The section after this one describes the Cloud Run deployment and is kept for reference.
+
+## Deploying (Cloud Run, until 2026-12-10)
 
 **Status: redeployed 2026-09-29.** Service `okx-chat-bot` in
 `aerial-vehicle-466722-p5`, revision `okx-chat-bot-00002-s4s`, at

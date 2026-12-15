@@ -18,7 +18,7 @@ import { afterAll, describe, it, expect, vi } from 'vitest';
 import { classify, loginInstructions, providerInstructions } from '../workers/okx-chat-bot/session.js';
 import { classifyProbeStatus, electProvider, loginCodex, probeLane } from '../workers/okx-chat-bot/provider.js';
 import { applyLane, providerLanes, resolveProviderChain, resolveHost, loadConfig, paths } from '../workers/okx-chat-bot/config.js';
-import { cliEnv } from '../workers/okx-chat-bot/cli.js';
+import { cliEnv, cliSpawn } from '../workers/okx-chat-bot/cli.js';
 import { createHealthHandler } from '../workers/okx-chat-bot/health-server.js';
 import { createSupervisor } from '../workers/okx-chat-bot/supervisor.js';
 import { STATE_ROOTS, STATE_EXCLUDES } from '../workers/okx-chat-bot/state.js';
@@ -392,6 +392,38 @@ describe('okx-chat-bot provider chain', () => {
 		expect(lines).toContain('vertex (vertex): unauthorized');
 		expect(lines).toContain('openai-key (api-key): unauthorized - billing_not_active');
 		expect(lines).toContain('OKX_BOT_ANTHROPIC_BASE_URL');
+	});
+});
+
+// The reply subsession runs tools on text a stranger wrote, with approvals bypassed.
+// Anything it can read, a buyer can ask for.
+describe('okx-chat-bot isolates the reply subsession', () => {
+	const inherited = {
+		DATABASE_URL: 'postgres://user:pw@db/prod',
+		JWT_SECRET: 'x',
+		TELEGRAM_BOT_TOKEN: 'x',
+		OKX_BOT_ANTHROPIC_AUTH_TOKEN: 'x',
+		X402_XLAYER_RELAYER_KEY: 'x',
+		OKX_A2A_AI_PERMISSION_PRESET: 'bypass',
+		CLAUDE_CODE_USE_VERTEX: '1',
+		LANG: 'C.UTF-8',
+	};
+
+	it('passes on what the CLIs need and nothing the worker holds', () => {
+		for (const [k, v] of Object.entries(inherited)) vi.stubEnv(k, v);
+		const env = cliEnv({ home: '/state', activeLane: { env: { ANTHROPIC_AUTH_TOKEN: 'lane' } } });
+		vi.unstubAllEnvs();
+		expect(env).toMatchObject({ HOME: '/state', LANG: 'C.UTF-8', OKX_A2A_AI_PERMISSION_PRESET: 'bypass', CLAUDE_CODE_USE_VERTEX: '1', ANTHROPIC_AUTH_TOKEN: 'lane' });
+		for (const k of ['DATABASE_URL', 'JWT_SECRET', 'TELEGRAM_BOT_TOKEN', 'OKX_BOT_ANTHROPIC_AUTH_TOKEN', 'X402_XLAYER_RELAYER_KEY']) expect(env).not.toHaveProperty(k);
+	});
+
+	// A process running as the same user can read /proc/<worker>/environ, so an
+	// empty environment alone would not keep the database password from it.
+	it('runs the CLIs as an unprivileged user when the worker is root', () => {
+		expect(cliSpawn({ home: '/state', cliUid: 1000 })).toMatchObject({ uid: 1000, gid: 1000 });
+		expect(cliSpawn({ home: '/state', cliUid: null })).not.toHaveProperty('uid');
+		expect(loadConfig({ OKX_BOT_HOME: '/state' }, 0).cliUid).toBe(1000);
+		expect(loadConfig({ OKX_BOT_HOME: '/state' }, 501).cliUid).toBe(null);
 	});
 });
 

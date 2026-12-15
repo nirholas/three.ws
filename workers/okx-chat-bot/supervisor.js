@@ -12,7 +12,7 @@
 
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
-import { cliEnv } from './cli.js';
+import { cliSpawn } from './cli.js';
 import { log } from './log.js';
 
 export function createSupervisor(cfg, p) {
@@ -33,7 +33,7 @@ export function createSupervisor(cfg, p) {
 		if (stopping) return;
 		rmSync(p.lock, { force: true, recursive: true });
 		child = spawn(cfg.daemonBin, ['run'], {
-			env: cliEnv(cfg),
+			...cliSpawn(cfg),
 			cwd: cfg.home,
 			stdio: ['ignore', 'pipe', 'pipe'],
 		});
