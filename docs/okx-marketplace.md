@@ -43,6 +43,20 @@ endpoints cannot drift apart. The rows OKX stores are the one copy that is not a
 they only change when an `agent update` is submitted, so `npm run okx:three-copy` compares
 them against the module and fails on the difference rather than letting it go unnoticed.
 
+### Before you resubmit
+
+Resubmit only when both of these pass. A reviewer who pays and gets a 502, or a job that
+cannot be delivered, rejects the listing again.
+
+```bash
+curl -s https://three.ws/api/okx/3d/health | jq '{ok, down: [.subsystems[] | select(.ok | not) | {name, error}]}'
+node scripts/okx-compliance-probe.mjs
+```
+
+On 2026-12-15 the probe passed (20 of 20) and the health check did not: storage was
+rejecting its credential and the settlement relayer held no OKB. Closing those, then the
+resubmission itself, is tracked in the [distribution checklist](./distribution-checklist.md).
+
 ### The A2MCP listing description format
 
 OKX listing QA requires **four** newline-separated parts on an A2MCP service and rejects a
@@ -93,6 +107,7 @@ paying. It carries:
 | `token` | The fee token's `symbol()`, read from the contract rather than from our config |
 | `facilitator_configured` | Whether settlement routes through the OKX facilitator |
 | `relayer_funded` | When settlement routes through our own relayer instead, whether that relayer holds the gas to broadcast the redemption. `null` means the relayer is not the route in use |
+| `relayer_address` | The relayer's public address, so whoever keeps it funded knows where to send OKB. Present when the relayer's balance could be read |
 | `relayer_error` | Present only when the relayer's balance could not be read at all, which is a different fact from a balance of zero |
 
 The row goes `ok: false` (and the endpoint `503`) when nothing can settle, because a rail that

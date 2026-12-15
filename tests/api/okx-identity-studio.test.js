@@ -333,6 +333,8 @@ describe('free lanes over HTTP', () => {
 		expect(rail.settleable).toBe(false);
 		expect(rail.relayer_funded).toBe(false);
 		expect(rail.error).toMatch(/out of gas/);
+		// Whoever tops the relayer up needs to know where to send the OKB.
+		expect(rail.relayer_address).toMatch(/^0x[0-9a-fA-F]{40}$/);
 	});
 
 	// A balance READ that fails carries an error and no reading at all, which is

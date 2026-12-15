@@ -212,6 +212,7 @@ async function healthReport() {
 				token: rail.token?.symbol,
 				facilitator_configured: facilitator,
 				relayer_funded: relayerFunded,
+				...(relayer.address ? { relayer_address: relayer.address } : {}),
 				...(relayerError ? { relayer_error: relayerError } : {}),
 			};
 			if (!settleable) {
