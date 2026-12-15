@@ -37,17 +37,35 @@ const COMMON_ASSETS = {
 	'0x3c499c542cef5e3811e1192ce70d8cc03d5c3359': { symbol: 'USDC', decimals: 6 },
 };
 
+const SOLANA_MAINNET = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const SOLANA_DEVNET = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+
+// CAIP-2 references are case-sensitive: Solana's is a base58 genesis hash.
+// Lowercasing the whole id gave Solana mainnet two spellings in one catalog,
+// 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' for listings that said "solana"
+// and 'solana:5eykt4usfv8p8njdtrepy1vzqkqzkvdp' for listings that sent the
+// CAIP-2 id itself, so a network chip or a per-network count split one chain
+// in two. Only the namespace and the legacy aliases are case-folded; a known
+// Solana cluster always comes back in its canonical spelling.
+const CANONICAL_NETWORKS = new Map(
+	[SOLANA_MAINNET, SOLANA_DEVNET].map((id) => [id.toLowerCase(), id]),
+);
+
 function normalizeNetwork(net) {
 	if (!net) return '';
-	const n = String(net).toLowerCase();
+	const raw = String(net).trim();
+	const n = raw.toLowerCase();
 	if (n === 'base') return 'eip155:8453';
 	if (n === 'base-sepolia') return 'eip155:84532';
 	if (n === 'arbitrum') return 'eip155:42161';
 	if (n === 'optimism') return 'eip155:10';
 	if (n === 'polygon') return 'eip155:137';
-	if (n === 'solana') return 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
-	if (n === 'solana-devnet') return 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
-	return n;
+	if (n === 'solana') return SOLANA_MAINNET;
+	if (n === 'solana-devnet') return SOLANA_DEVNET;
+	const known = CANONICAL_NETWORKS.get(n);
+	if (known) return known;
+	const colon = raw.indexOf(':');
+	return colon < 0 ? n : `${n.slice(0, colon)}:${raw.slice(colon + 1)}`;
 }
 
 function networkFamily(net) {
