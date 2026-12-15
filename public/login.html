@@ -1488,6 +1488,9 @@ function authPageHref(path, next, fallback) {
 			try {
 				agent = await createAgentUI({
 					canvas: document.getElementById('avatar-canvas'),
+					// The version query skips week-long browser caches of the copy
+					// whose textures were flattened (2026-11-27 to 2026-12-15).
+					avatar: '/avatars/cz.glb?v=2',
 					// Plant him: no camera parallax means he holds his mark and never
 					// drifts after the cursor.
 					parallax: false,

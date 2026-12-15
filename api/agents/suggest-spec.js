@@ -46,6 +46,7 @@ export const CATEGORY_SET = new Set(CATEGORIES);
 // wizard can pre-select. The model picks the one that best fits the vibe.
 const STARTERS = [
 	{ id: 'default', vibe: 'a friendly, approachable humanoid host (good default)' },
+	{ id: 'cz', vibe: 'a relaxed, recognizable crypto persona' },
 	{ id: 'max', vibe: 'a sharp, confident finance/markets persona' },
 	{ id: 'robot', vibe: 'a playful, expressive robot — tech, games, fun' },
 	{ id: 'soldier', vibe: 'a serious, disciplined, tactical character' },

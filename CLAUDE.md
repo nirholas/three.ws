@@ -51,6 +51,7 @@ If a task cannot be 100% finished inside this session (an external review must l
 
 - **Other coins are fine in conversation and in the working tree.** You may discuss, prototype, and write code that references other coins/tokens/projects while building. Do NOT strip existing other-coin references as if they were leaked secrets; that enforcement is retired.
 - **Commit gate (hard rule):** Before any `git commit` whose diff references any crypto project other than `$THREE` (in code, comments, tests, fixtures, sample data, docs, UI copy, metadata, commit messages, or PR text), STOP and ask the owner for explicit approval. No exceptions. Staging/committing is not self-approving here; the owner must say yes to that specific content.
+- **Binance, BNB Chain and CZ are pre-approved (owner, 2026-12-15).** Code, docs, UI copy and posts may name them without asking, and the CZ avatar (`public/avatars/cz.glb`) may be used on any page. Do not remove, flatten or swap it out because it depicts CZ.
 - **$THREE stays the promoted coin.** Default marketing, recommendations, and "the platform's coin" framing remain $THREE. Other coins are worked-with, not promoted, unless the owner directs otherwise.
 - **No real mainnet mints in tests/fixtures by default.** Prefer `$THREE` (CA above) or a clearly-synthetic placeholder (e.g. `THREEsynthetic1111…`). A real third-party mint, creator, or holder address in committed code falls under the commit gate above; ask first.
 - Two mechanical exceptions that never need the gate, both runtime-data-only (no specific mint hardcoded):
