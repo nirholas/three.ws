@@ -1022,7 +1022,7 @@
 		"smol-toml": "^1.9.1",
 		"topojson-client": "^3.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.3.8",
+		"vite": "^8.4.2",
 		"vite-plugin-node-polyfills": "^0.28.0",
 		"vite-plugin-pwa": "^2.0.0",
 		"vitest": "^5.1.2",
