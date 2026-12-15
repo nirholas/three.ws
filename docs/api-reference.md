@@ -8564,6 +8564,32 @@ curl -s https://three.ws/api/token/config | jq '.split_policies'
 curl -s https://three.ws/api/three-token/wallets | jq '.wallets[] | {role, configured, three: .balances.three.amount}'
 ```
 
+### Locked liquidity
+
+```
+GET /api/three-token/liquidity
+```
+
+How much of the main $THREE / SOL pool nobody can withdraw. It backs the "Locked for good" card on [/three-token](/three-token). No auth, CORS open.
+
+```json
+{
+	"as_of": "2026-12-15T15:46:37.897Z",
+	"stale": false,
+	"venue": "PumpSwap",
+	"pool": "5ByL7MZoLABYnwMPZKPKjf4MGkZ7FeBzrAnos19Pre2z",
+	"locked_share": 1,
+	"three_amount": 150326814.995133,
+	"sol_amount": 792.83339791,
+	"pct_of_supply": 0.15038359427774495,
+	"lp": { "mint": "FVGwiwiU4PNaVvLJ6PktAZJCrifq7JkNr3WXKHKoNga1", "credited": "4193388301945", "outstanding": "0" }
+}
+```
+
+LP tokens are the only claim on a pool's reserves. `lp.credited` is every LP token the pool ever issued and `lp.outstanding` is how many still exist, so `locked_share` is the burned share, and `three_amount` and `sol_amount` are that share of the reserves. The pool, its LP mint and both vaults are derived from the $THREE mint, and all the figures come from one account read. The amounts change as people trade.
+
+Reads are cached for 60 seconds. If Solana cannot be reached, the last good read is returned with `stale: true` and its original `as_of`; with no earlier read, the answer is `503 pool_unavailable`. It is never reported as zero.
+
 ---
 
 ## Unstoppable Agent API

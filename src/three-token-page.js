@@ -15,6 +15,7 @@ import { paintVerifiedBadge } from './pump/verified-badge.js';
 import { chartEmbedUrls } from './shared/chart-embeds.js';
 import { watchEmbed, embedFallbackNode } from './shared/embed-guard.js';
 import { mountFeeFlow, FEE_FLOW_CSS } from './three-token-fee-flow.js';
+import { mountLocked, LOCKED_CSS } from './three-token-locked.js';
 import { riskNoteHTML } from './shared/risk-note.js';
 import { mountDueDiligence, DD_PANEL_CSS } from './token-dd-panel.js';
 import {
@@ -215,7 +216,7 @@ function injectStyles() {
 	@media (prefers-reduced-motion: reduce){ html { scroll-behavior:auto; } .tk-trade.in { animation:none; } .tk-skel { animation:none; } .tk-why-card { transition:none; } .tk-chart-skel, .tk-chart-frame { transition:none; } }
 	`;
 	const el = document.createElement('style');
-	el.textContent = css + FEE_FLOW_CSS + DD_PANEL_CSS;
+	el.textContent = css + FEE_FLOW_CSS + LOCKED_CSS + DD_PANEL_CSS;
 	document.head.appendChild(el);
 }
 
@@ -489,6 +490,7 @@ function boot() {
 		<div class="tk-stats" data-stats>
 			${Array.from({ length: 4 }, () => `<div class="tk-stat"><div class="tk-skel" style="height:48px"></div></div>`).join('')}
 		</div>
+		<section class="tk-card tk-lk" id="tk-locked" data-locked aria-label="Locked liquidity"></section>
 		<div class="tk-why" data-why>${renderWhyHold()}</div>
 		<div class="tk-card tk-chart">
 			<h2 class="tk-chart-h">Live chart <a href="${DEXTOOLS_PAIR_URL}" target="_blank" rel="noopener">Chart by DEXTools ↗</a></h2>
@@ -554,6 +556,8 @@ function boot() {
 		});
 		buyThree().catch(() => window.open(PUMP_URL, '_blank', 'noopener'));
 	});
+
+	mountLocked(wrap.querySelector('[data-locked]'));
 
 	mountDextoolsChart(wrap.querySelector('[data-chart]'));
 

@@ -6,6 +6,7 @@
  * GET /api/three-token/activity       — protocol activity feed
  * GET /api/three-token/leaderboard    — ranked $THREE holders (public, paginated)
  * GET /api/three-token/wallets: treasury wallet address and live balances (public)
+ * GET /api/three-token/liquidity: the main pool's burned-LP share and what it locks (public)
  *
  * Market data (price, market cap, supply, holders) comes from the shared market
  * module — Birdeye → DexScreener → GeckoTerminal failover with a stale cache —
@@ -22,6 +23,7 @@ import { fetchTokenMarketData } from '../_lib/market/token-market.js';
 import { threeHolderBalances, threeHolderCount } from '../_lib/coin/three-holders.js';
 import { fetchPumpVerification } from '../_lib/pump-verification.js';
 import { publicWalletBalances } from '../_lib/token/wallet-balances.js';
+import { lockedLiquidity } from '../_lib/token/locked-liquidity.js';
 
 // Truncate a base58 wallet for display: "FeMb…Jpump".
 function shortWallet(addr) {
@@ -140,6 +142,16 @@ export default wrap(async (req, res) => {
 		// balance the RPC chain could not read comes back `ok: false` (never zero).
 		const snapshot = await publicWalletBalances();
 		return json(res, 200, snapshot, { 'cache-control': 'public, s-maxage=30, stale-while-revalidate=60' });
+	}
+
+	if (action === 'liquidity') {
+		try {
+			return json(res, 200, await lockedLiquidity(), { 'cache-control': 'public, s-maxage=60, stale-while-revalidate=300' });
+		} catch (err) {
+			console.error('[three-token/liquidity]', err?.message || err);
+			res.setHeader('retry-after', '30');
+			return error(res, 503, 'pool_unavailable', 'The $THREE pool could not be read from Solana right now.');
+		}
 	}
 
 	if (action === 'burns') {
