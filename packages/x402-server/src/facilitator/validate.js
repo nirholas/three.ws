@@ -84,7 +84,17 @@ export const DEFAULT_POLICY = Object.freeze({
 	maxCuLimit: 300_000,
 	maxCuPriceMicroLamports: 100_000,
 	maxPriorityLamports: 20_000,
+	// Every required signature is a 5000-lamport base fee on the sponsor. A
+	// sponsor-mode payment needs two (sponsor + buyer authority); one spare
+	// leaves room for a wallet that adds its own co-signer.
+	maxRequiredSignatures: 3,
 });
+
+// With no SetComputeUnitLimit the runtime grants this many CU to EVERY
+// instruction that is not a compute-budget instruction (memos included), up
+// to the per-transaction maximum. The priority fee is price x that total.
+const DEFAULT_CU_PER_INSTRUCTION = 200_000;
+const MAX_TX_CU = 1_400_000;
 
 function readU32LE(data, offset) {
 	return (
@@ -179,7 +189,8 @@ export function validateRingTransaction({
 	let transferCount = 0;
 	let payer = null;
 	let transferAmount = 0n;
-	let cuLimit = 200_000; // Solana default when unset
+	let cuLimit = null; // set by SetComputeUnitLimit; the runtime default otherwise
+	let budgetedIxs = 0; // instructions the runtime default CU limit counts
 	let cuPrice = 0n;
 	let ataCreatePresent = false;
 	let lighthouseCount = 0;
@@ -199,6 +210,8 @@ export function validateRingTransaction({
 			// A top-level System instruction could move the sponsor's SOL. Never allow.
 			return { ok: false, reason: 'system_instruction_forbidden' };
 		}
+
+		if (!programId.equals(COMPUTE_BUDGET_PROGRAM_ID)) budgetedIxs += 1;
 
 		if (programId.equals(COMPUTE_BUDGET_PROGRAM_ID)) {
 			const tag = data[0];
@@ -338,8 +351,19 @@ export function validateRingTransaction({
 		}
 	}
 
-	// Bound the priority fee the fee-paying wallet will pay.
-	if (cuLimit > limits.maxCuLimit) return { ok: false, reason: `cu_limit_too_high:${cuLimit}` };
+	const signers = msg.header.numRequiredSignatures;
+	if (signers > limits.maxRequiredSignatures) {
+		return { ok: false, reason: `too_many_signers:${signers}` };
+	}
+
+	// Bound the priority fee the fee-paying wallet will pay. An explicit limit is
+	// capped; without one, price the fee at the limit the runtime will actually
+	// grant (200k per counted instruction), which an honest transfer with no
+	// priority price never comes near.
+	if (cuLimit != null && cuLimit > limits.maxCuLimit) {
+		return { ok: false, reason: `cu_limit_too_high:${cuLimit}` };
+	}
+	if (cuLimit == null) cuLimit = Math.min(MAX_TX_CU, DEFAULT_CU_PER_INSTRUCTION * Math.max(1, budgetedIxs));
 	if (cuPrice > BigInt(limits.maxCuPriceMicroLamports)) {
 		return { ok: false, reason: `cu_price_too_high:${cuPrice}` };
 	}
@@ -348,7 +372,7 @@ export function validateRingTransaction({
 		return { ok: false, reason: `priority_fee_too_high:${priorityLamports}` };
 	}
 
-	const baseFee = 5000 * msg.header.numRequiredSignatures;
+	const baseFee = 5000 * signers;
 	const estFeeLamports =
 		baseFee + priorityLamports + (ataCreatePresent ? ataRentLamports(tokenProgram.toBase58()) : 0);
 

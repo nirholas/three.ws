@@ -15,6 +15,8 @@ export interface FacilitatorGuards {
 	maxCuLimit?: Lazy<number>;
 	maxCuPriceMicroLamports?: Lazy<number>;
 	maxPriorityLamports?: Lazy<number>;
+	/** Most signatures a payment may require; each is a 5000-lamport sponsor fee. Default 3. */
+	maxRequiredSignatures?: Lazy<number>;
 	confirmTimeoutMs?: Lazy<number>;
 	/** Rolling cap on lamports the sponsor may burn. */
 	feeBudget?: { lamports: number; windowMs: number };

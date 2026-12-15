@@ -256,3 +256,53 @@ test('settle books the ATA rent the chain charged, not the pre-SIMD-0437 constan
 	assert.equal(r.success, true, r.reason);
 	assert.equal(r.feeLamports, 5000 + RENT);
 });
+
+// Fee ceiling, run E (2026-12-15). With no SetComputeUnitLimit the runtime gives
+// every non-compute-budget instruction 200k CU, memos included, but the check
+// assumed 200k for the whole transaction. A high CU price plus a few memos then
+// passed maxPriorityLamports at several times the fee the sponsor really paid.
+test('guard: an unset CU limit is priced per instruction, so memos cannot hide a priority fee', () => {
+	const { facilitator, pay } = setup();
+	const p = pay({ unitLimit: null, priceMicroLamports: 100_000, memos: 4 });
+	const r = facilitator.validateRingTransaction({
+		txBase64: p.paymentPayload.payload.transaction,
+		requirement: p.requirement,
+	});
+	assert.equal(r.ok, false);
+	assert.match(r.reason, /^priority_fee_too_high:/);
+});
+
+test('guard: an honest payment with no CU limit and a small price still validates', () => {
+	const { facilitator, pay } = setup();
+	const p = pay({ unitLimit: null, priceMicroLamports: 1000 });
+	const r = facilitator.validateRingTransaction({
+		txBase64: p.paymentPayload.payload.transaction,
+		requirement: p.requirement,
+	});
+	assert.equal(r.ok, true, r.reason);
+	// One TransferChecked at 200k CU and 1000 micro-lamports: 200 lamports.
+	assert.equal(r.decoded.estFeeLamports, 2 * 5000 + 200);
+});
+
+// Each extra required signature is another 5000-lamport base fee on the sponsor,
+// and nothing capped how many a buyer could add.
+test('guard: throwaway extra signers are refused', () => {
+	const { facilitator, pay } = setup();
+	const p = pay({ extraSigners: 4 });
+	const r = facilitator.validateRingTransaction({
+		txBase64: p.paymentPayload.payload.transaction,
+		requirement: p.requirement,
+	});
+	assert.equal(r.ok, false);
+	assert.match(r.reason, /^too_many_signers:/);
+});
+
+test('guard: a sponsor-mode payment with one extra signer is within the default cap', () => {
+	const { facilitator, pay } = setup();
+	const p = pay({ extraSigners: 1 });
+	const r = facilitator.validateRingTransaction({
+		txBase64: p.paymentPayload.payload.transaction,
+		requirement: p.requirement,
+	});
+	assert.equal(r.ok, true, r.reason);
+});

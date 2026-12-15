@@ -244,15 +244,26 @@ export function buildPayment({
 	buyer = Keypair.generate(),
 	createRecipientAta = false,
 	priceMicroLamports = 1000,
+	// null leaves SetComputeUnitLimit out, so the runtime default applies.
+	unitLimit = 60_000,
+	memos = 0,
+	extraSigners = 0,
 }) {
 	const sponsor = new PublicKey(feePayer);
 	const mintKey = new PublicKey(mint);
 	const owner = new PublicKey(payTo);
 	const dest = ata(mintKey, owner, tokenProgram);
-	const ixs = [
-		ComputeBudgetProgram.setComputeUnitLimit({ units: 60_000 }),
-		ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priceMicroLamports }),
-	];
+	const ixs = [];
+	if (unitLimit != null) ixs.push(ComputeBudgetProgram.setComputeUnitLimit({ units: unitLimit }));
+	ixs.push(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priceMicroLamports }));
+	for (let i = 0; i < memos; i += 1) {
+		ixs.push(new TransactionInstruction({ programId: MEMO, keys: [], data: Buffer.from(`m${i}`) }));
+	}
+	// Throwaway co-signers: each one adds a 5000-lamport base fee the sponsor pays.
+	const extra = Array.from({ length: extraSigners }, () => Keypair.generate());
+	for (const k of extra) {
+		ixs.push(new TransactionInstruction({ programId: MEMO, keys: [{ pubkey: k.publicKey, isSigner: true, isWritable: false }], data: Buffer.from('s') }));
+	}
 	if (createRecipientAta) {
 		ixs.push(createAssociatedTokenAccountIdempotentInstruction(sponsor, dest, owner, mintKey, tokenProgram));
 	}
@@ -274,7 +285,7 @@ export function buildPayment({
 		instructions: ixs,
 	}).compileToV0Message();
 	const t = new VersionedTransaction(message);
-	t.sign([buyer]);
+	t.sign([buyer, ...extra]);
 	return {
 		buyer,
 		paymentPayload: {

@@ -12,6 +12,7 @@
 //   payToAllowlist            the only recipients that may be settled to
 //   settleableMints           the only mints that may be settled
 //   maxCuLimit / maxCuPriceMicroLamports / maxPriorityLamports   priority-fee ceilings
+//   maxRequiredSignatures     signatures a payment may require (each is a sponsor base fee)
 //
 // Everything is read through the options at call time, so an operator can rotate a
 // value without rebuilding the facilitator.
@@ -72,6 +73,7 @@ export function createFacilitator(options = {}) {
 		maxCuLimit: num(g.maxCuLimit, DEFAULT_POLICY.maxCuLimit),
 		maxCuPriceMicroLamports: num(g.maxCuPriceMicroLamports, DEFAULT_POLICY.maxCuPriceMicroLamports),
 		maxPriorityLamports: num(g.maxPriorityLamports, DEFAULT_POLICY.maxPriorityLamports),
+		maxRequiredSignatures: num(g.maxRequiredSignatures, DEFAULT_POLICY.maxRequiredSignatures),
 	});
 
 	const feeBudget = g.feeBudget?.lamports
