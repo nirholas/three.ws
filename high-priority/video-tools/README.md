@@ -108,7 +108,7 @@ We read the main files of the first five. We ran none of them, and this is not a
 
 1. **Test Atlas and LTX before paying for Seedance.** Same 5-second shot, with marker points in the scene so camera drift can be measured.
 2. **Show a silent grey version of all 90 seconds before buying any AI footage.** One team [reports](https://getlago.com/blog/we-killed-our-motion-design-job) that adding this step and a storyboard check took feedback from about 12 rounds to one.
-3. **Hold each line of text for 40 frames, fully still.** Our 0.9-second minimum is too short: a line needs about one second for every 12 characters.
+3. **Hold each line of text for 40 frames, fully still.** Our 0.9-second minimum is too short. We suggest one second for every 12 characters, which is our own judgement for small screens and a moving background. Netflix allows up to [20 characters a second](https://partnerhelp.netflixstudios.com/hc/en-us/articles/217350977-English-USA-Timed-Text-Style-Guide) for adult subtitles.
 4. **Add flat text after motion blur,** as its own layer, so it stays sharp.
 5. **Capture pages one frame at a time,** and reject any clip with repeated frames.
 6. **Replace the flash checker.** The licence for [PEAT](https://trace.umd.edu/peat/) bars checking commercially produced film. Use [seizurecheck](https://github.com/martinfrancois/seizurecheck) while working, then buy one [HardingTest](https://hardingtest.com/) certificate, from £30.
