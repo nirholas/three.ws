@@ -262,6 +262,7 @@
 		"seeker:feature-tour": "node solana-mobile/scripts/make-feature-tour.mjs --authed",
 		"seeker:launch:cuts": "node marketing/seeker-launch/make-cuts.mjs",
 		"demo:video": "node scripts/make-product-demo.mjs --authed",
+		"clip:forge": "node scripts/forge-clip.mjs",
 		"demo:video:highlights": "node scripts/make-product-demo.mjs --authed --route=highlights",
 		"render:pumpfun-verified": "node scripts/render-pumpfun-verified.mjs",
 		"render:dextools-card": "node scripts/render-pumpfun-verified.mjs --set=dextools",

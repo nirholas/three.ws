@@ -774,3 +774,6 @@ examples/metagpt-3d-studio/logs/
 2026-12-02 04-11-48.mp4
 docs/ops/env-backup.md
 docs/ops/essentials-only.md
+
+# Forge clips rendered by scripts/forge-clip.mjs
+marketing/forge-clips/out/
