@@ -3,15 +3,6 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
-<<<<<<< HEAD
-			"title": "AI agents can read every page of three.ws as plain text",
-			"summary": "An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.",
-			"tags": [
-				"feature",
-				"improvement"
-			],
-			"link": "/docs"
-=======
 			"title": "$THREE numbers on the homepage, with links to check them",
 			"summary": "The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.",
 			"tags": [
@@ -27,7 +18,16 @@
 				"improvement"
 			],
 			"link": "/three"
->>>>>>> 6352562e (docs(changelog): homepage $THREE figures and holder limits in the MCP studio)
+		},
+		{
+			"date": "2026-12-15",
+			"title": "AI agents can read every page of three.ws as plain text",
+			"summary": "An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.",
+			"tags": [
+				"feature",
+				"improvement"
+			],
+			"link": "/docs"
 		},
 		{
 			"date": "2026-12-15",
