@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-15T17:42:22.308Z",
+	"generated_at": "2026-12-15T18:38:50.353Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -9,12 +9,53 @@
 		{
 			"date": "2026-12-15",
 			"type": "update",
+			"title": "$THREE holders get higher limits when an AI assistant makes their 3D models",
+			"summary": "Holding $THREE already raised the free generation limit on the website. It now does the same in the 3D Studio that Claude, ChatGPT and other assistants connect to: 60 models an hour at Bronze, 90 at Silver, 150 at Gold and 240 at Genesis, instead of 30. Link your wallet to your three.ws account and sign in from your assistant. There is nothing else to set up.",
+			"link": "/three",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "$THREE numbers on the homepage, with links to check them",
+			"summary": "The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.",
+			"link": "/",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Agents stay on topic again, with a faster check",
+			"summary": "If you turned on \"Keep conversations on topic\" for your agent, off-topic questions were slipping through because the NVIDIA model behind the check had stopped answering, and each message could wait up to two seconds for it. The check now runs on NVIDIA's new Nemotron 3.5 Decision model and takes about a tenth of a second in our tests. If that model stalls, a second one steps in.",
+			"link": null,
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
 			"title": "AI agents can read every page of three.ws as plain text",
 			"summary": "An AI agent that asks any page for Markdown now gets the page's text with links to the docs, the API reference and the MCP directory, instead of a web page it has to pick apart. Nothing changes in a browser. API answers now also say how many requests you have left, and a public catalog at /.well-known/api-catalog lists every API, MCP and agent endpoint in one place.",
 			"link": "/docs",
 			"tags": [
 				"feature",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Get $THREE on the launchpad now stays on the launchpad",
+			"summary": "With a wallet installed, the Get $THREE buttons opened the swap and then moved you to another page before you could use it. They now keep you on the launchpad while you swap.",
+			"link": "/three-launchpad",
+			"tags": [
+				"fix"
 			]
 		},
 		{

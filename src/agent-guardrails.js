@@ -75,7 +75,7 @@ export function mountGuardrails(host, { agentId }) {
 		const secs = (state.budgetMs / 1000).toFixed(state.budgetMs % 1000 ? 1 : 0);
 		host.innerHTML = `
 			<div class="gr">
-				<p class="hint gr-sub">Optional checks on this agent's chat, run on NVIDIA NemoGuard models. Everything here is off until you turn it on. A visitor's message waits at most ${secs}s for the checks, and if a guard model cannot answer the message goes through rather than breaking your agent.</p>
+				<p class="hint gr-sub">Optional checks on this agent's chat, run on NVIDIA NemoGuard and Nemotron models. Everything here is off until you turn it on. A visitor's message waits at most ${secs}s for the checks, and if a guard model cannot answer the message goes through rather than breaking your agent.</p>
 				${state.available ? '' : '<div class="gr-warn" role="status">Guard models are not configured on this server, so turned-on checks are recorded as unchecked and nothing is blocked.</div>'}
 
 				${toggle('jailbreak', 'Block jailbreak attempts', 'Stops messages that try to make the agent ignore its instructions or persona.', d.jailbreak)}

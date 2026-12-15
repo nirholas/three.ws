@@ -219,6 +219,7 @@
 		"nvidia:embed-eval": "node scripts/nvidia-embed-eval.mjs",
 		"nvidia:reembed": "node scripts/nvidia-reembed.mjs",
 		"nvidia:guard-eval": "node scripts/nvidia-guard-eval.mjs",
+		"nvidia:topic-eval": "node scripts/nvidia-topic-eval.mjs",
 		"nvidia:pdf-eval": "node scripts/nvidia-pdf-extraction-eval.mjs",
 		"knowledge:pdf-live-check": "node scripts/knowledge-pdf-live-check.mjs",
 		"dev:walk-all": "node scripts/dev-walk-all.mjs",

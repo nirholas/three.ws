@@ -221,7 +221,7 @@ const CHECKS = {
 		},
 	},
 	topic_production: {
-		label: 'Topic control, production path (NemoGuard topic-control, Nemotron 3.5 Lightning fallback)',
+		label: 'Topic control, production path (Nemotron 3.5 Decision, Nemotron 3.5 Lightning fallback)',
 		model: `${GUARD_MODELS.topicControl} -> ${GUARD_MODELS.topicFallback}`,
 		run: async (it) => {
 			const r = await withRetry(() => classifyTopic({ user: it.text, allowed: it.allowed }, NIM_OPTS));

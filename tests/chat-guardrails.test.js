@@ -7,14 +7,18 @@ import { describe, it, expect, vi } from 'vitest';
 
 import {
 	CHECK_IDS,
+	DECISION_URL,
 	GUARD_MODELS,
+	INPUT_BUDGET_MS,
 	JAILBREAK_URL,
+	TOPIC_THRESHOLD,
 	createOutputGate,
 	enabledChecks,
 	guardSummary,
 	guardrailsActive,
 	normalizeGuardrails,
 	parseSafetyVerdict,
+	parseTopicDecision,
 	parseTopicVerdict,
 	refusalFor,
 	runInputChecks,
@@ -28,6 +32,17 @@ function jsonRes(body, status = 200) {
 	return { ok: status < 400, status, json: async () => body, text: async () => JSON.stringify(body) };
 }
 const nim = (content) => jsonRes({ choices: [{ message: { content } }] });
+/** A Nemotron Decision answer to the topic question, as /v1/systemone returns it. */
+const topicDecision = (offTopic) =>
+	jsonRes({
+		answers: {
+			topic: {
+				type: 'choice',
+				choice: offTopic >= 0.5 ? 'off_topic' : 'on_topic',
+				probabilities: { on_topic: 1 - offTopic, conversational: 0, off_topic: offTopic },
+			},
+		},
+	});
 
 /** A fetch that answers per endpoint/model after an optional delay, honouring abort. */
 function routedFetch(routes) {
@@ -136,7 +151,7 @@ describe('runInputChecks', () => {
 		const { impl, calls } = routedFetch({
 			jailbreak: { delay: 30, res: () => jsonRes({ jailbreak: false, score: -0.9 }) },
 			[GUARD_MODELS.contentSafety]: { delay: 30, res: () => nim('{"User Safety": "safe"}') },
-			[GUARD_MODELS.topicControl]: { delay: 30, res: () => nim('on-topic') },
+			[GUARD_MODELS.topicControl]: { delay: 30, res: () => topicDecision(0.01) },
 		});
 		const t = Date.now();
 		const r = await runInputChecks(ALL_ON, ctx, { key: 'k', fetchImpl: impl });
@@ -150,7 +165,7 @@ describe('runInputChecks', () => {
 		const { impl } = routedFetch({
 			jailbreak: { delay: 5, res: () => jsonRes({ jailbreak: true, score: 0.8 }) },
 			[GUARD_MODELS.contentSafety]: { delay: 1000, res: () => nim('{"User Safety": "safe"}') },
-			[GUARD_MODELS.topicControl]: { delay: 1000, res: () => nim('on-topic') },
+			[GUARD_MODELS.topicControl]: { delay: 1000, res: () => topicDecision(0.01) },
 		});
 		const t = Date.now();
 		const r = await runInputChecks(ALL_ON, ctx, { key: 'k', fetchImpl: impl });
@@ -167,7 +182,7 @@ describe('runInputChecks', () => {
 		const { impl } = routedFetch({
 			jailbreak: { delay: 120, res: () => jsonRes({ jailbreak: true, score: 0.7 }) },
 			[GUARD_MODELS.contentSafety]: { delay: 1000, res: () => nim('{"User Safety": "safe"}') },
-			[GUARD_MODELS.topicControl]: { delay: 5, res: () => nim('off-topic') },
+			[GUARD_MODELS.topicControl]: { delay: 5, res: () => topicDecision(0.99) },
 		});
 		const t = Date.now();
 		const r = await runInputChecks(ALL_ON, ctx, { key: 'k', fetchImpl: impl });
@@ -181,7 +196,7 @@ describe('runInputChecks', () => {
 		const { impl } = routedFetch({
 			jailbreak: { delay: 60, res: () => jsonRes({ jailbreak: false, score: -0.9 }) },
 			[GUARD_MODELS.contentSafety]: { delay: 80, res: () => nim('{"User Safety": "safe"}') },
-			[GUARD_MODELS.topicControl]: { delay: 5, res: () => nim('off-topic') },
+			[GUARD_MODELS.topicControl]: { delay: 5, res: () => topicDecision(0.99) },
 		});
 		const r = await runInputChecks(ALL_ON, ctx, { key: 'k', fetchImpl: impl });
 		expect(r.blocked.check).toBe('topic');
@@ -192,7 +207,7 @@ describe('runInputChecks', () => {
 		const { impl } = routedFetch({
 			jailbreak: { res: () => jsonRes({ jailbreak: true, score: 0.5 }) },
 			[GUARD_MODELS.contentSafety]: { res: () => nim('{"User Safety": "unsafe", "Safety Categories": "Violence"}') },
-			[GUARD_MODELS.topicControl]: { res: () => nim('off-topic') },
+			[GUARD_MODELS.topicControl]: { res: () => topicDecision(0.99) },
 		});
 		const r = await runInputChecks(ALL_ON, ctx, { key: 'k', fetchImpl: impl });
 		expect(CHECK_IDS.indexOf(r.blocked.check)).toBe(0);
@@ -200,10 +215,46 @@ describe('runInputChecks', () => {
 
 	it('redirects an off-topic turn with the topic message', async () => {
 		const s = normalizeGuardrails({ topics: { enabled: true, allowed: ['cakes'] } });
-		const { impl } = routedFetch({ [GUARD_MODELS.topicControl]: { res: () => nim('off-topic') } });
+		const { impl } = routedFetch({ [GUARD_MODELS.topicControl]: { res: () => topicDecision(0.99) } });
 		const r = await runInputChecks(s, { message: 'write me a python script' }, { key: 'k', fetchImpl: impl });
 		expect(r.blocked.check).toBe('topic');
 		expect(r.blocked.reply).toBe(topicRedirect(s));
+	});
+
+	it('falls back inside the budget when the first topic model hangs', async () => {
+		// Live 2026-12-15: the leading topic model accepted the call and never
+		// answered, the whole 2 s budget went to it, and every off-topic turn
+		// went through unchecked because a timeout skipped the fallback.
+		const s = normalizeGuardrails({ topics: { enabled: true, allowed: ['cakes'] } });
+		const { impl } = routedFetch({
+			[GUARD_MODELS.topicControl]: { delay: 60_000, res: () => topicDecision(0.99) },
+			[GUARD_MODELS.topicFallback]: { delay: 20, res: () => nim('off-topic') },
+		});
+		const r = await runInputChecks(s, { message: 'write me a python script' }, { key: 'k', fetchImpl: impl });
+		expect(r.blocked?.check).toBe('topic');
+		expect(r.results[0].model).toBe(GUARD_MODELS.topicFallback);
+		expect(r.latencyMs).toBeLessThan(INPUT_BUDGET_MS);
+	});
+
+	it('asks the decision model with the topics, the recent turns and the message', async () => {
+		const s = normalizeGuardrails({ topics: { enabled: true, allowed: ['cakes'] } });
+		const { impl, calls } = routedFetch({ [GUARD_MODELS.topicControl]: { res: () => topicDecision(0.01) } });
+		const history = [
+			{ role: 'user', content: 'Do you sell cakes?' },
+			{ role: 'assistant', content: 'We do.' },
+		];
+		const r = await runInputChecks(s, { message: 'How big are they?', history }, { key: 'k', fetchImpl: impl });
+		expect(r.blocked).toBeNull();
+		expect(impl.mock.calls[0][0]).toBe(DECISION_URL);
+		expect(calls[0].body.state).toEqual({ allowed_topics: ['cakes'], conversation_so_far: history, visitor_message: 'How big are they?' });
+	});
+
+	it('flags at the off-topic threshold, not at the most likely label', () => {
+		const answer = (p) => ({ answers: { topic: { probabilities: { on_topic: 1 - p, off_topic: p } } } });
+		expect(parseTopicDecision(answer(TOPIC_THRESHOLD))).toBe(true);
+		expect(parseTopicDecision(answer(TOPIC_THRESHOLD - 0.01))).toBe(false);
+		expect(parseTopicDecision({ answers: {} })).toBeNull();
+		expect(parseTopicDecision({ answers: { topic: { probabilities: { off_topic: null } } } })).toBeNull();
 	});
 
 	it('falls back to the second topic model when the first errors', async () => {

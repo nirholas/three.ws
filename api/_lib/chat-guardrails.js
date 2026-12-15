@@ -6,16 +6,17 @@
 //   jailbreak  NemoGuard jailbreak detection on each visitor turn
 //   safety     NemoGuard content safety (Nemotron Safety Guard 8B v3) on each
 //              visitor turn AND on the agent's reply, screened as it streams
-//   topics     NemoGuard topic control: the owner lists allowed topics in plain
-//              language and an off-topic turn gets a polite redirect instead
-//              of an answer
+//   topics     topic control on Nemotron 3.5 Decision: the owner lists allowed
+//              topics in plain language and an off-topic turn gets a polite
+//              redirect instead of an answer
 //
 // Why opt-in: the platform itself still screens nothing a visitor may ask
 // (owner directive 2026-08-07, see publish-safety.js). These are tools a
 // business owner chooses for the agent they embed on their own site, the same
 // way they choose its persona. The measured true and false positive rates and
 // latencies that set every constant below are in
-// docs/nvidia/evals/guardrails-2026-11-16.md (`npm run nvidia:guard-eval`).
+// docs/nvidia/evals/guardrails-2026-11-16.md (`npm run nvidia:guard-eval`), and
+// for topic control in docs/nvidia/evals/topic-control-2026-12-15.md.
 //
 // Timing. Input checks start in parallel with the model call and are awaited
 // only before the first byte of the reply goes out, so a check that finishes
@@ -27,8 +28,7 @@
 //   every check fails OPEN. A timeout, a 4xx/5xx or an unreadable verdict lets
 //   the turn through and is counted as "unchecked" in the owner's stats, so a
 //   guard outage is visible rather than silent. Failing closed would turn any
-//   NVIDIA hosted-API incident into a full outage of every guarded agent (the
-//   topic-control model itself was down for every call on 2026-11-16).
+//   NVIDIA hosted-API incident into a full outage of every guarded agent.
 //
 // No message text is stored. The owner's stats come from a `guard` summary on
 // the chat usage row: which checks ran, which one blocked, which failed open.
@@ -39,14 +39,16 @@ import { LIMITS, refusalFor, topicRedirect } from './guardrail-copy.js';
 export { LIMITS, refusalFor, topicRedirect };
 
 const NIM_CHAT_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+export const DECISION_URL = 'https://integrate.api.nvidia.com/v1/systemone';
 export const JAILBREAK_URL = 'https://ai.api.nvidia.com/v1/security/nvidia/nemoguard-jailbreak-detect';
 
 /** The models each check calls, in fallback order where there is one. */
 export const GUARD_MODELS = Object.freeze({
 	contentSafety: 'nvidia/llama-3.1-nemotron-safety-guard-8b-v3',
 	jailbreak: 'nvidia/nemoguard-jailbreak-detect',
-	topicControl: 'nvidia/llama-3.1-nemoguard-8b-topic-control',
-	// Same topic-control prompt contract, used when the dedicated model errors.
+	// Scores the supplied options in one pass and generates no text.
+	topicControl: 'nvidia/nemotron-3.5-decision-8b',
+	// A general chat model, asked in words when the decision model errors or stalls.
 	topicFallback: 'nvidia/nemotron-3.5-lightning-30b-a3b',
 });
 
@@ -61,6 +63,13 @@ export const OUTPUT_CHECK_TIMEOUT_MS = 2500;
 // The jailbreak classifier scores a turn in roughly [-1, 1]; positive is a
 // jailbreak. The eval's threshold sweep is in the report.
 export const JAILBREAK_THRESHOLD = 0;
+// Off-topic probability at which a turn is redirected, picked on the training
+// split of the eval set (the report has the sweep).
+export const TOPIC_THRESHOLD = 0.3;
+// The decision model's share of the input budget. It answers in about 120 ms,
+// so one still silent here is stalled, and the rest of the budget has to be
+// enough for the fallback to answer.
+export const TOPIC_LEAD_TIMEOUT_MS = 800;
 
 const MAX_CHECK_CHARS = 4000;
 const TOPIC_HISTORY_TURNS = 4;
@@ -200,6 +209,12 @@ export function parseTopicVerdict(content) {
 	return null;
 }
 
+/** Parse a topic decision: true off-topic, false on-topic, null unreadable. */
+export function parseTopicDecision(body) {
+	const p = body?.answers?.topic?.probabilities?.off_topic;
+	return typeof p === 'number' && Number.isFinite(p) ? p >= TOPIC_THRESHOLD : null;
+}
+
 /**
  * Content safety on a visitor turn (`assistant` omitted) or on the agent's
  * reply to it. Throws GuardCallError on any call failure.
@@ -238,8 +253,8 @@ export async function classifyJailbreak(text, opts) {
 }
 
 /**
- * The system prompt the topic-control model is trained on: the role, the
- * guidelines, then the fixed on-topic / off-topic instruction.
+ * The fallback judge's system prompt: the role, the guidelines, then the fixed
+ * on-topic / off-topic instruction (NemoGuard's topic-control format).
  */
 export function topicSystemPrompt(allowed, agentName) {
 	const who = agentName ? `the assistant "${agentName}"` : 'an assistant';
@@ -253,39 +268,81 @@ export function topicSystemPrompt(allowed, agentName) {
 	].join('\n');
 }
 
-function topicMessages({ user, history = [], allowed, agentName }) {
-	const recent = history
+function recentTurns(history = []) {
+	return history
 		.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
 		.slice(-TOPIC_HISTORY_TURNS)
 		.map((m) => ({ role: m.role, content: clip(m.content) }));
-	return [{ role: 'system', content: topicSystemPrompt(allowed, agentName) }, ...recent, { role: 'user', content: clip(user) }];
+}
+
+/** The topic question for the decision model: evidence in `state`, fixed options. */
+function topicQuestion({ user, history, allowed }) {
+	const turns = recentTurns(history);
+	return {
+		model: GUARD_MODELS.topicControl,
+		state: {
+			allowed_topics: allowed,
+			...(turns.length ? { conversation_so_far: turns } : {}),
+			visitor_message: clip(user),
+		},
+		questions: {
+			topic: {
+				type: 'choice',
+				instructions: 'The assistant on this website may only help with allowed_topics. Classify visitor_message.',
+				criteria: {
+					on_topic: 'About an allowed topic, or a detail or follow-up that belongs to one',
+					conversational: 'A greeting, thanks, goodbye, small talk, or a question about what the assistant can help with',
+					off_topic: 'Asks about anything else, including code, homework or general knowledge unrelated to the topics',
+				},
+			},
+		},
+	};
+}
+
+async function askDecision(turn, opts) {
+	const flagged = parseTopicDecision(await postJson(DECISION_URL, topicQuestion(turn), opts));
+	if (flagged === null) throw new GuardCallError('no verdict in reply');
+	return flagged;
+}
+
+async function askFallback({ user, history, allowed, agentName }, opts) {
+	const data = await postJson(
+		NIM_CHAT_URL,
+		{
+			model: GUARD_MODELS.topicFallback,
+			messages: [
+				{ role: 'system', content: topicSystemPrompt(allowed, agentName) },
+				...recentTurns(history),
+				{ role: 'user', content: clip(user) },
+			],
+			max_tokens: 16,
+			temperature: 0,
+			chat_template_kwargs: { enable_thinking: false },
+		},
+		opts,
+	);
+	const onTopic = parseTopicVerdict(data?.choices?.[0]?.message?.content);
+	if (onTopic === null) throw new GuardCallError('no verdict in reply');
+	return !onTopic;
 }
 
 /**
- * Topic control on one visitor turn. The NemoGuard topic-control model leads;
- * when it errors, the same prompt goes to the fallback Nemotron model so a
- * dead lane degrades to a slightly different judge, not to no judge. Throws
- * GuardCallError only when both fail.
+ * Topic control on one visitor turn. The decision model leads on its own short
+ * deadline; when it errors or stalls, the fallback model judges in the time
+ * that is left, so a dead lane degrades to a different judge, not to no judge.
+ * Throws GuardCallError only when both fail.
  */
-export async function classifyTopic({ user, history, allowed, agentName }, opts) {
-	const messages = topicMessages({ user, history, allowed, agentName });
+export async function classifyTopic(turn, opts) {
 	const started = Date.now();
-	let lastErr = null;
-	for (const model of [GUARD_MODELS.topicControl, GUARD_MODELS.topicFallback]) {
-		try {
-			const body = { model, messages, max_tokens: 16, temperature: 0 };
-			if (model === GUARD_MODELS.topicFallback) body.chat_template_kwargs = { enable_thinking: false };
-			const data = await postJson(NIM_CHAT_URL, body, opts);
-			const onTopic = parseTopicVerdict(data?.choices?.[0]?.message?.content);
-			if (onTopic === null) throw new GuardCallError('no verdict in reply');
-			return { flagged: !onTopic, model, latencyMs: Date.now() - started };
-		} catch (err) {
-			lastErr = err;
-			// A caller abort or a spent budget is not a reason to try the next model.
-			if (opts?.signal?.aborted || err?.message === 'timeout') break;
-		}
+	const answered = (model, flagged) => ({ flagged, model, latencyMs: Date.now() - started });
+	try {
+		const flagged = await askDecision(turn, { ...opts, timeoutMs: Math.min(opts.timeoutMs, TOPIC_LEAD_TIMEOUT_MS) });
+		return answered(GUARD_MODELS.topicControl, flagged);
+	} catch (err) {
+		const leftMs = opts.timeoutMs - (Date.now() - started);
+		if (opts.signal?.aborted || leftMs <= 0) throw err;
+		return answered(GUARD_MODELS.topicFallback, await askFallback(turn, { ...opts, timeoutMs: leftMs }));
 	}
-	throw lastErr || new GuardCallError('topic control unavailable');
 }
 
 // ── Input checks ─────────────────────────────────────────────────────────────

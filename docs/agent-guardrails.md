@@ -1,15 +1,15 @@
 # Agent guardrails
 
-Optional checks an agent owner can turn on for their agent's chat, run on NVIDIA NemoGuard models. Status: **under evaluation**. The code ships behind each owner's own opt-in, and every check is off by default.
+Optional checks an agent owner can turn on for their agent's chat, run on NVIDIA NemoGuard and Nemotron models. Status: **under evaluation**. The code ships behind each owner's own opt-in, and every check is off by default.
 
 | Check | What it stops | Model |
 |---|---|---|
 | Jailbreak detection | Messages that try to make the agent ignore its instructions or persona | `nvidia/nemoguard-jailbreak-detect` (NIM security endpoint) |
 | Content safety (input) | Harmful visitor messages, before the model answers | `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` |
 | Content safety (output) | A reply that turns harmful partway through. It is stopped and replaced while it streams | `nvidia/llama-3.1-nemotron-safety-guard-8b-v3` |
-| Topic control | Questions outside the topics the owner listed. They get a polite redirect | `nvidia/llama-3.1-nemoguard-8b-topic-control`, falling back to `nvidia/nemotron-3.5-lightning-30b-a3b` when the topic model is not served |
+| Topic control | Questions outside the topics the owner listed. They get a polite redirect | `nvidia/nemotron-3.5-decision-8b`, falling back to `nvidia/nemotron-3.5-lightning-30b-a3b` when it errors or takes longer than 800 ms |
 
-Measured accuracy and latency per check: [docs/nvidia/evals/guardrails-2026-11-16.md](nvidia/evals/guardrails-2026-11-16.md).
+Measured accuracy and latency per check: [docs/nvidia/evals/guardrails-2026-11-16.md](nvidia/evals/guardrails-2026-11-16.md), and for topic control [docs/nvidia/evals/topic-control-2026-12-15.md](nvidia/evals/topic-control-2026-12-15.md).
 
 ## Turning them on
 
@@ -86,5 +86,5 @@ Check ids and timings only. **No message text is stored** for any check, blocked
 | Editor panel | [src/agent-guardrails.js](../src/agent-guardrails.js) |
 | Chat wiring | [api/chat.js](../api/chat.js), [api/llm/anthropic.js](../api/llm/anthropic.js) |
 | Tests | `tests/chat-guardrails.test.js`, `tests/anthropic-sse-guard.test.js` |
-| Eval | `npm run nvidia:guard-eval` ([scripts/nvidia-guard-eval.mjs](../scripts/nvidia-guard-eval.mjs)) |
+| Eval | `npm run nvidia:guard-eval` ([scripts/nvidia-guard-eval.mjs](../scripts/nvidia-guard-eval.mjs)); topic control alone: `npm run nvidia:topic-eval` ([scripts/nvidia-topic-eval.mjs](../scripts/nvidia-topic-eval.mjs)) |
 | Live check | `node scripts/nvidia-guard-live-check.mjs` (real server on an isolated database) |

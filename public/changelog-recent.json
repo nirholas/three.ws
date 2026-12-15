@@ -1,14 +1,45 @@
 {
-	"generated_at": "2026-12-15T17:42:22.393Z",
+	"generated_at": "2026-12-15T18:38:50.520Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5152,
+	"total": 5156,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "$THREE holders get higher limits when an AI assistant makes their 3D models",
+			"summary": "Holding $THREE already raised the free generation limit on the website. It now does the same in the 3D Studio that Claude, ChatGPT and other assistants connect to: 60 models an hour at Bronze, 90 at Silver, 150 at Gold and 240 at Genesis, instead of 30. Link your wallet to your three.ws account and sign in from your assistant. There is nothing else to set up.",
+			"link": "/three",
+			"tags": [
+				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "$THREE numbers on the homepage, with links to check them",
+			"summary": "The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.",
+			"link": "/",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Agents stay on topic again, with a faster check",
+			"summary": "If you turned on \"Keep conversations on topic\" for your agent, off-topic questions were slipping through because the NVIDIA model behind the check had stopped answering, and each message could wait up to two seconds for it. The check now runs on NVIDIA's new Nemotron 3.5 Decision model and takes about a tenth of a second in our tests. If that model stalls, a second one steps in.",
+			"link": null,
+			"tags": [
+				"fix",
+				"improvement"
+			]
+		},
 		{
 			"date": "2026-12-15",
 			"type": "update",
@@ -18,6 +49,16 @@
 			"tags": [
 				"feature",
 				"improvement"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Get $THREE on the launchpad now stays on the launchpad",
+			"summary": "With a wallet installed, the Get $THREE buttons opened the swap and then moved you to another page before you could use it. They now keep you on the launchpad while you swap.",
+			"link": "/three-launchpad",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1518,47 +1559,6 @@
 			"link": "/forge/kit",
 			"tags": [
 				"feature"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Shared Forge models unfurl with a small, reliable preview, and pasted embeds just work",
-			"summary": "A shared Forge model link now unfurls as a compact render of the model that loads fast and stays small enough for WhatsApp, and when a render is not possible it falls back to the reference image or a designed card instead of a broken image. The copied model-viewer snippet now opens three.ws's compressed models on any site, where before it showed an empty box, the iframe embed no longer shows the site's language picker over your page, and the walk companion snippet now appears in the corner on a visitor's first visit instead of staying hidden.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Sharing from /app works again",
-			"summary": "Opening the share popover on /app threw an error and nothing appeared. It opens again and shares a link to your own model, or to the default avatar when you have not picked one yet.",
-			"link": "/app",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Skin glow costs half as much, leaves hair alone, and avatar swaps stop leaking GPU memory",
-			"summary": "The soft skin glow on avatars was measured on a real GPU for the first time and made cheaper: it now adds about 0.2 to 0.3 milliseconds a frame instead of 0.5, because it draws only the skin for its mask instead of the whole scene a second time, and skips pixels that are not skin. The fringe and hair resting over the forehead, and glasses frames close to the face, are no longer softened along with the skin, on both renderers. Swapping avatars in the viewer used to leave each old avatar's skeleton data on the graphics card, ten textures per swap for the default avatar; it is now freed, so a long session of trying on avatars holds steady.",
-			"link": "/docs/realism/skin-sss",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Splat downloads save in their real format, and photo to splat says when it is paused",
-			"summary": "In the Forge Studio lab, the Splat Viewer and Mesh to Splats tools now save a download under its real format: an uploaded PLY capture saves as .ply with the PLY content type, behind a button that names the format, where it used to save as a generic file under a button that said .splat. On the Splat page, the Generate from a photo card checks whether the photo to splat GPU is running before you pick a photo. While it is paused, the card says so up front and points to the Studio lab's Mesh to Splats tool, instead of uploading your photo and refusing it afterwards.",
-			"link": "/splat",
-			"tags": [
-				"fix"
 			]
 		}
 	]
