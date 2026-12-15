@@ -13172,7 +13172,6 @@
 		"content_policy": "Politika tal-Kontenut",
 		"effective_june_21_2026_terms_of_service": "Effettiva: 21 ta' Ġunju, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termini tas-Servizz</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Politika tal-Privatezza</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Jibbulja, jiddefama, jew jiddooxxa persuna, jew jippersona individwu jew organizzazzjoni reali biex iqarraq.",
-		"if_you_believe_content_on_three_ws": "Jekk temmen li kontenut fuq three.ws jikser din il-politika jew id-drittijiet tiegħek, ibgħat email lil <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> bl-URL u deskrizzjoni. Nirrevedu rapporti u nistgħu nneħħu kontenut, nissospendu kontijiet jew aġenti, nirrevokaw tranżazzjonijiet, jew nirrappurtaw lill-awtoritajiet. L-infurzar huwa fid-diskrezzjoni tagħna u ma jneħħi l-ebda rimedju ieħor.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Huwa illegali, jew jiffaċilita attività illegali, skont il-liġi applikabbli.",
 		"items_you_list_for_sale_must_be": "Oġġetti li telenka għall-bejgħ iridu jkunu deskritti b'mod preċiż, iridu jkunu kontenut li int intitolat tbigħ, u jridu jwasslu dak li twiegħed il-lista. Ir-reviżjonijiet iridu jirriflettu esperjenza ġenwina. Nistgħu nneħħu oġġetti mil-lista, nirrevokaw pagamenti għal frodi, u nżommu dħul marbut ma' ksur tal-politika.",
 		"meta_description": "Politika tal-kontenut għal three.ws — dak li tista' tippubblika, timmintja, u timmonetizza fuq il-pjattaforma.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Kontenut li ttella'",
 		"cookies_local_storage": "Cookies u Ħażna Lokali",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Għal żmien qasir, għall-protezzjoni kontra r-replay ta' SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Skont il-ġurisdizzjoni tiegħek, jista' jkollok drittijiet biex taċċessa, tikkoreġi, tħassar, jew tesporta d-data personali tiegħek, u biex topponi jew tirrestrinġi ċertu proċessar. Biex teżerċita kwalunkwe minn dawn id-drittijiet, ibgħat email lil <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> mill-indirizz tal-email assoċjat mal-kont tiegħek, jew iffirma messaġġ bl-indirizz tal-wallet tiegħek li jikkonferma t-talba.",
 		"effective_july_16_2026_version_2_terms": "Effettiva: 11 ta' Settembru 2026 &nbsp;·&nbsp; Verżjoni 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termini tas-Servizz</a>",
 		"email_address_for_transactional_messages": "Indirizz tal-email għal messaġġi transazzjonali",
 		"email_if_provided": "Email (jekk ipprovdut)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Biex naħżnu u nservu l-kontenut 3D tiegħek permezz tas-CDN tagħna.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Inputs tal-għodda li nirċievu:</strong> l-argumenti li int (jew il-klijent tal-AI tiegħek) tibgħat lil għodda: prompts tat-test, URLs ta' immaġini ta' referenza, GLB/glTF URLs tal-mudelli, indirizzi tal-kartieri jew tal-aġenti, mints tat-tokens, u termini ta' tfittxija. Aħna nipproċessaw dawn biex inwettqu t-talba u nirreġistrawhom biss kif meħtieġ għall-kwota, il-prevenzjoni tal-abbuż, u d-debugging.",
 		"usage_data": "Data tal-użu",
-		"usage_events_are_retained_for_90_days": "Avvenimenti tal-użu jinżammu għal 90 jum għall-analiżi tal-kwota u l-abbuż, imbagħad jitħassru. Avvenimenti tal-wiri tal-widgets (l-ebda data personali) jinżammu għal 12-il xahar. Logs tal-awditjar tas-sigurtà jinżammu għal 365 jum.",
 		"wallet_address_email_optional_username_displ": "Indirizz tal-kartiera, email (fakultattiva), isem tal-utent, isem tal-wiri",
 		"wallet_addresses_and_on_chain_registrations": "Indirizzi tal-kartieri u reġistrazzjonijiet on-chain huma pubbliċi min-natura tat-teknoloġija tal-blockchain. Aħna nindiċizzaw data on-chain disponibbli pubblikament (ERC-8004 avvenimenti, metadata Metaplex) biex inħaddmu d-direttorju tal-aġenti. Aħna ma noħolqux profili li jgħaqqdu l-identità on-chain ma' informazzjoni personali off-chain lil hinn minn dak li tipprovdi espliċitament. Innota li kull ħaġa miktuba fuq blockchain pubblika hija permanenti u barra mill-kontroll tagħna; ma nistgħux inħassruha.",
 		"we_do_not_collect_advertising_identifiers_us": "Aħna <strong>ma</strong> niġbrux identifikaturi ta' reklamar, ma nużawx pixels ta' traċċar ta' partijiet terzi, jew inbigħu data personali lil xi parti terza.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Dak li nirritornaw:</strong> URL pubbliku għall-mudell GLB ġenerat (ospitat fuq is-CDN tagħna) u link biex tarah. Ir-rispons ma fihx identifikaturi tal-kont jew data personali. Fajls tal-mudell ġenerati huma servuti minn URLs pubbliċi sabiex tkun tista' tniżżilhom u taqsamhom; ittratta URL ta' mudell bħala pubbliku.",
 		"why": "Għaliex",
 		"you_can_see_export_and_delete_everything": "Tista' tara, texporti u tiddeliti kull ħaja li dan il-feature għandu f'kwalunkwe ħin, u tsetta r-retention window tiegħek għall-action log. Ara <a href=\"/docs/home-privacy\">Home privacy and retention</a> għall-inventarju sħiħ u l-API.",
-		"you_have_the_right_to_lodge_a": "Għandek id-dritt li tippreżenta ilment mal-awtorità superviżorja lokali tiegħek. Tista' wkoll tikkuntattjana l-ewwel fuq <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; nilqgħu l-opportunità li nsolvu t-tħassib tiegħek direttament.",
-		"you_have_the_rights_to_know_access": "Għandek id-drittijiet li tkun taf, taċċessa, tikkoreġi, tħassar, u tittrasferixxi l-informazzjoni personali tiegħek, u li ma tiġix diskriminat talli teżerċitahom. Eżerċitahom permezz ta' <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sezzjoni 6). Aħna nivverifikaw it-talbiet billi nużaw is-sessjoni illoggjata tiegħek, l-email tal-kont tiegħek, jew messaġġ iffirmat mill-wallet tiegħek. Aġent awtorizzat jista' jaġixxi għalik b'permess bil-miktub."
+		"you_have_the_right_to_lodge_a": "Għandek id-dritt li tippreżenta ilment mal-awtorità superviżorja lokali tiegħek. Tista' wkoll tikkuntattjana l-ewwel fuq <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; nilqgħu l-opportunità li nsolvu t-tħassib tiegħek direttament."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kuntatt",

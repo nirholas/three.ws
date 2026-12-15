@@ -14531,7 +14531,6 @@
 		"content_policy": "የይዘት ፖሊሲ",
 		"effective_june_21_2026_terms_of_service": "ከጁን 21, 2026 ጀምሮ ተግባራዊ ይሆናል &nbsp;·&nbsp; <a href=\"/legal/tos\">የአገልግሎት ውሎች</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">የግላዊነት ፖሊሲ</a>",
 		"harasses_defames_or_doxxes_a_person_or": "ሰውን የሚያንገላታ፣ የሚያንቋሽሽ፣ ወይም የግል መረጃውን አውጥቶ የሚያጋልጥ፣ ወይም ለማታለል እውነተኛ ግለሰብን ወይም ድርጅትን መስሎ የሚቀርብ።",
-		"if_you_believe_content_on_three_ws": "በthree.ws ላይ ያለ ይዘት ይህንን ፖሊሲ ወይም መብቶችዎን ይጥሳል ብለው ካመኑ፣ የዩአርኤሉን እና መግለጫውን በመያዝ ወደ <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ኢሜይል ያድርጉ። ሪፖርቶችን እንገመግማለን እና ይዘትን ልናስወግድ፣ አካውንቶችን ወይም ወኪሎችን ልናግድ፣ ግብይቶችን ልንቀለብስ፣ ወይም ለባለስልጣናት ልናሳውቅ እንችላለን። ማስፈጸም በእኛ ውሳኔ ላይ የተመሰረተ ነው እና ሌላ ማንኛውንም መፍትሄ አያስቀርም።",
 		"infringes_copyright_trademark_or_other_ip_in": "",
 		"is_designed_to_defraud_fake_giveaways_phishi": "",
 		"is_illegal_or_facilitates_illegal_activity_u": "በሚመለከተው ህግ መሰረት ህገወጥ የሆነ፣ ወይም ህገወጥ ተግባርን የሚያመቻች።",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "የሚሰቅሉት ይዘት",
 		"cookies_local_storage": "ኩኪዎች እና የአካባቢ ማከማቻ",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF ኩኪዎች</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): ለአጭር ጊዜ የሚቆዩ፣ ለSIWE/SIWS ድግግሞሽ ጥበቃ።",
-		"depending_on_your_jurisdiction_you_may_have": "እንደ ስልጣንዎ መጠን የግል ውሂብዎን የመድረስ፣ የማረም፣ የመሰረዝ ወይም ወደ ውጭ የመላክ መብቶች ሊኖሩዎት ይችላሉ፣ እንዲሁም የተወሰኑ ሂደቶችን የመቃወም ወይም የመገደብ መብት ሊኖርዎት ይችላል። ከእነዚህ መብቶች ውስጥ ማንኛውንም ለመጠቀም፣ ከመለያዎ ጋር ከተያያዘው የኢሜይል አድራሻ ወደ <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ኢሜይል ይላኩ፣ ወይም ጥያቄውን የሚያረጋግጥ መልእክት በኪስ ቦርሳ አድራሻዎ ይፈርሙ።",
 		"effective_july_16_2026_version_2_terms": "የተገበረ፡ መስከረም 11፣ 2026 &nbsp;·&nbsp; ለውጭ 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">የአገልግሎት ውሎች</a>",
 		"email_address_for_transactional_messages": "ለግብይት መልዕክቶች የኢሜይል አድራሻ",
 		"email_if_provided": "ኢሜይል (ከተሰጠ)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "የእርስዎን 3D ይዘት በእኛ CDN በኩል ለማከማቸት እና ለማቅረብ።",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>የምንቀበላቸው የመሳሪያ ግብዓቶች:</strong> እርስዎ (ወይም የእርስዎ AI ደንበኛ) ለመሳሪያ የሚልኩዋቸው ክርክሮች: የጽሑፍ ጥያቄዎች፣ የማጣቀሻ ምስል ዩአርኤሎች፣ GLB/glTF ሞዴል ዩአርኤሎች፣ የኪስ ቦርሳ ወይም ወኪል አድራሻዎች፣ ቶከን ሚንቶች እና የፍለጋ ቃላት። እነዚህን ጥያቄውን ለማሟላት እና ለኮታ፣ አላግባብ መጠቀምን ለመከላከል እና ስህተቶችን ለማስተካከል በሚያስፈልግ ጊዜ ብቻ እንመዘግባቸዋለን።",
 		"usage_data": "የአጠቃቀም መረጃ",
-		"usage_events_are_retained_for_90_days": "የአጠቃቀም ክስተቶች ለኮታ እና አላግባብ መጠቀም ትንተና ለ90 ቀናት ይቀመጣሉ፣ ከዚያ ይሰረዛሉ። የዊጅት እይታ ክስተቶች (የግል መረጃ የሌላቸው) ለ12 ወራት ይቀመጣሉ። የደህንነት ኦዲት ምዝግብ ማስታወሻዎች ለ365 ቀናት ይቀመጣሉ።",
 		"wallet_address_email_optional_username_displ": "የኪስ ቦርሳ አድራሻ፣ ኢሜይል (አማራጭ)፣ የተጠቃሚ ስም፣ የማሳያ ስም",
 		"wallet_addresses_and_on_chain_registrations": "የኪስ ቦርሳ አድራሻዎች እና በሰንሰለት ላይ ያሉ ምዝገባዎች በብሎክቼይን ቴክኖሎጂ ባህሪ ምክንያት ይፋዊ ናቸው። የወኪል ማውጫውን ለማንቀሳቀስ በይፋ የሚገኙ በሰንሰለት ላይ ያሉ መረጃዎችን (ERC-8004 ክስተቶች፣ Metaplex metadata) እንጠቁማለን። እርስዎ በግልጽ ከሰጡት በላይ በሰንሰለት ላይ ያለውን ማንነት ከሰንሰለት ውጪ ካለው የግል መረጃ ጋር የሚያገናኙ መገለጫዎችን አንፈጥርም። በይፋዊ ብሎክቼይን ላይ የተጻፈ ማንኛውም ነገር ቋሚ እና ከቁጥጥራችን ውጪ መሆኑን ልብ ይበሉ፤ እኛ ልንሰርዘው አንችልም።",
 		"we_do_not_collect_advertising_identifiers_us": "እኛ የማስታወቂያ መለያዎችን <strong>አንሰበስብም</strong>፣ የሶስተኛ ወገን መከታተያ ፒክስሎችን አንጠቀምም፣ ወይም የግል መረጃን ለማንኛውም ሶስተኛ ወገን አንሸጥም።",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>የምንመልሰው:</strong> ለተፈጠረው GLB ሞዴል (በእኛ CDN ላይ የሚስተናገድ) የህዝብ URL እና ለማየት የሚያስችል አገናኝ። ምላሹ ምንም የመለያ መለያዎች ወይም የግል መረጃ አልያዘም። የተፈጠሩ የሞዴል ፋይሎች ከህዝብ URLs የሚቀርቡ በመሆናቸው ማውረድ እና ማጋራት ይችላሉ፤ የሞዴል URLን እንደ ህዝባዊ ይቁጠሩት።",
 		"why": "ለምን",
 		"you_can_see_export_and_delete_everything": "ይህንን ባህሪ ያለውን ሁሉንም ማየት፣ ማውጣት እና ማጥፋት በማይቀርበው ጊዜ ይችላሉ፣ እና ለሥራ መዝገብ የራሳችሁን የጠበቃ መጠን ማድረግ ይችላሉ። ለሙሉ ዝርዝር እና ለAPI <a href=\"/docs/home-privacy\">የቤት ግላዊነት እና ጠበቃ</a> ይመልከቱ።",
-		"you_have_the_right_to_lodge_a": "በአካባቢዎ ባለው የቁጥጥር አካል ቅሬታ የማቅረብ መብት አለዎት። መጀመሪያ በ<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ሊያገኙን ይችላሉ፤ ስጋትዎን በቀጥታ ለመፍታት እድሉን በደስታ እንቀበላለን።",
-		"you_have_the_rights_to_know_access": "የግል መረጃዎን የማወቅ፣ የመድረስ፣ የማረም፣ የመሰረዝ እና የማስተላለፍ መብቶች አሉዎት፣ እንዲሁም እነዚህን በመጠቀምዎ ምክንያት እንዳይዳሉ የመብትዎ ባለቤት ነዎት። በ<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (ክፍል 6) ይጠቀሙባቸው። ጥያቄዎችን በተመዘገቡበት ክፍለ ጊዜዎ፣ በመለያ ኢሜይልዎ ወይም በኪስ ቦርሳዎ በተፈረመ መልእክት እናረጋግጣለን። የተፈቀደ ወኪል በጽሑፍ ፈቃድ ለእርስዎ ሊሰራ ይችላል።"
+		"you_have_the_right_to_lodge_a": "በአካባቢዎ ባለው የቁጥጥር አካል ቅሬታ የማቅረብ መብት አለዎት። መጀመሪያ በ<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ሊያገኙን ይችላሉ፤ ስጋትዎን በቀጥታ ለመፍታት እድሉን በደስታ እንቀበላለን።"
 	},
 	"legal_risk": {
 		"10_contact": "10. ያግኙን",

@@ -13172,7 +13172,6 @@
 		"content_policy": "Tartalompolitika",
 		"effective_june_21_2026_terms_of_service": "Hatályos: 2026. június 21. &nbsp;·&nbsp; <a href=\"/legal/tos\">Szolgáltatási feltételek</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Adatvédelmi irányelvek</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Zaklat, rágalmaz vagy doxxingol egy személyt, vagy valós személyt vagy szervezetet utánoz megtévesztés céljából.",
-		"if_you_believe_content_on_three_ws": "Ha úgy gondolja, hogy a three.ws platformon található tartalom sérti ezt az irányelvet vagy az Ön jogait, küldjön e-mailt a <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> címre az URL-lel és egy leírással. Felülvizsgáljuk a bejelentéseket, és eltávolíthatunk tartalmat, felfüggeszthetünk fiókokat vagy ügynököket, visszavonhatunk tranzakciókat, vagy jelentést tehetünk a hatóságoknak. A végrehajtás a mi belátásunk szerint történik, és nem mond le semmilyen más jogorvoslatról.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Illegális, vagy illegális tevékenységet segít elő az alkalmazandó jog szerint.",
 		"items_you_list_for_sale_must_be": "Az eladásra kínált tételeknek pontosan leírtnak kell lenniük, olyan tartalomnak kell lenniük, amelyet Ön jogosult értékesíteni, és teljesíteniük kell, amit a hirdetés ígér. Az értékeléseknek valós tapasztalatot kell tükrözniük. Eltávolíthatunk tételeket a listáról, visszavonhatunk kifizetéseket csalás esetén, és visszatarthatjuk az irányelvsértésekhez kapcsolódó bevételeket.",
 		"meta_description": "Tartalompolitika a three.ws számára — amit közzétehet, mintezhet és monetizálhat a platformon.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Feltöltött tartalom",
 		"cookies_local_storage": "Sütik és helyi tárolás",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF sütik</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Rövid élettartamúak, SIWE/SIWS visszajátszás elleni védelemhez.",
-		"depending_on_your_jurisdiction_you_may_have": "Joghatóságától függően joga lehet személyes adataihoz való hozzáféréshez, azok helyesbítéséhez, törléséhez vagy exportálásához, valamint bizonyos adatkezelés elleni tiltakozáshoz vagy annak korlátozásához. Ezen jogok bármelyikének gyakorlásához küldjön e-mailt a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> címre a fiókjához társított e-mail címről, vagy írjon alá egy üzenetet a tárca címével, megerősítve a kérést.",
 		"effective_july_16_2026_version_2_terms": "Hatályos: 2026. szeptember 11. &nbsp;·&nbsp; Verzió 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Felhasználási feltételek</a>",
 		"email_address_for_transactional_messages": "E-mail cím tranzakciós üzenetekhez",
 		"email_if_provided": "E-mail (amennyiben megadta)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Az Ön 3D tartalmának tárolásához és kiszolgálásához CDN-ünkön keresztül.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Eszközbemenetek, amelyeket kapunk:</strong> az Ön (vagy AI kliense) által egy eszköznek küldött argumentumok: szöveges promptok, referencia kép URL-ek, GLB/glTF modell URL-ek, tárca- vagy ügynökcímek, token minták és keresési kifejezések. Ezeket a kérések teljesítéséhez dolgozzuk fel, és csak a kvóta, a visszaélések megelőzése és a hibakeresés céljából naplózzuk őket.",
 		"usage_data": "Használati adatok",
-		"usage_events_are_retained_for_90_days": "A használati eseményeket 90 napig őrizzük meg a kvóta- és visszaélés-elemzés céljából, majd töröljük. A widget megtekintési eseményeket (személyes adatok nélkül) 12 hónapig őrizzük meg. A biztonsági naplókat 365 napig őrizzük meg.",
 		"wallet_address_email_optional_username_displ": "Tárcacím, e-mail (opcionális), felhasználónév, megjelenítési név",
 		"wallet_addresses_and_on_chain_registrations": "A tárcacímek és a láncon belüli regisztrációk a blokklánc technológia természetéből adódóan nyilvánosak. Nyilvánosan elérhető láncon belüli adatokat (ERC-8004 események, Metaplex metaadatok) indexelünk az ügynök-könyvtár működtetéséhez. Nem hozunk létre olyan profilokat, amelyek a láncon belüli identitást a láncon kívüli személyes adatokhoz kapcsolják, kivéve, amit Ön kifejezetten megad. Felhívjuk figyelmét, hogy a nyilvános blokkláncra írt bármi végleges és kívül esik az ellenőrzésünkön; nem tudjuk törölni.",
 		"we_do_not_collect_advertising_identifiers_us": "Mi <strong>nem</strong> gyűjtünk hirdetési azonosítókat, nem használunk harmadik féltől származó követőpixeleket, és nem adunk el személyes adatokat harmadik félnek.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Amit visszaadunk:</strong> egy nyilvános URL-t a generált GLB modellhez (CDN-ünkön tárolva) és egy linket annak megtekintéséhez. A válasz nem tartalmaz fiókazonosítókat vagy személyes adatokat. A generált modellfájlok nyilvános URL-ekről érhetők el, így letöltheti és megoszthatja őket; egy modell URL-t kezeljen nyilvánosként.",
 		"why": "Mért",
 		"you_can_see_export_and_delete_everything": "Bármikor láthatod, exportálhatod és törölheted ezt a funkció által tárolt mindent, és beállíthatod saját megőrzési ablakod az akciónaplóhoz. A teljes készletet és az API-t a <a href=\"/docs/home-privacy\">Otthon magánélete és őrizete</a> oldalon találod.",
-		"you_have_the_right_to_lodge_a": "Joga van panaszt tenni a helyi felügyeleti hatóságnál. Először is felveheti velünk a kapcsolatot a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> címen; örömmel vennénk, ha közvetlenül megoldhatnánk aggodalmát.",
-		"you_have_the_rights_to_know_access": "Joga van személyes adatai megismeréséhez, hozzáféréséhez, helyesbítéséhez, törléséhez és hordozhatóságához, és nem érheti hátrányos megkülönböztetés e jogok gyakorlása miatt. E jogokat a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> címen (6. szakasz) gyakorolhatja. A kéréseket az Ön bejelentkezett munkamenete, fiókjának e-mail címe vagy a tárcájával aláírt üzenet alapján ellenőrizzük. Meghatalmazott ügynök írásos engedéllyel járhat el Ön helyett."
+		"you_have_the_right_to_lodge_a": "Joga van panaszt tenni a helyi felügyeleti hatóságnál. Először is felveheti velünk a kapcsolatot a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> címen; örömmel vennénk, ha közvetlenül megoldhatnánk aggodalmát."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kapcsolat",

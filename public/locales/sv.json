@@ -13172,7 +13172,6 @@
 		"content_policy": "Innehållspolicy",
 		"effective_june_21_2026_terms_of_service": "Gäller från: 21 juni 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Användarvillkor</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Integritetspolicy</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Trakasserar, förtalar eller doxxar en person, eller utger sig för att vara en verklig individ eller organisation i syfte att bedra.",
-		"if_you_believe_content_on_three_ws": "Om du anser att innehåll på three.ws bryter mot denna policy eller dina rättigheter, mejla <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> med URL och en beskrivning. Vi granskar rapporter och kan ta bort innehåll, stänga av konton eller agenter, återföra transaktioner eller rapportera till myndigheter. Verkställande sker efter vårt gottfinnande och frånsäger sig inte andra rättsmedel.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Är olagligt, eller underlättar olaglig aktivitet, enligt tillämplig lag.",
 		"items_you_list_for_sale_must_be": "Objekt du listar till försäljning måste vara korrekt beskrivna, måste vara innehåll du har rätt att sälja, och måste leverera vad annonsen lovar. Recensioner måste återspegla äkta upplevelser. Vi kan avlista objekt, återföra utbetalningar vid bedrägeri och hålla inne intäkter kopplade till policyöverträdelser.",
 		"meta_description": "Innehållspolicy för three.ws — vad du får publicera, mint:a och monetisera på plattformen.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Innehåll du laddar upp",
 		"cookies_local_storage": "Cookies & lokal lagring",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF-cookies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kortlivade, för SIWE/SIWS uppspelningsskydd.",
-		"depending_on_your_jurisdiction_you_may_have": "Beroende på din jurisdiktion kan du ha rätt att få tillgång till, korrigera, radera eller exportera dina personuppgifter, samt att invända mot eller begränsa viss behandling. För att utöva någon av dessa rättigheter, mejla <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> från den e-postadress som är kopplad till ditt konto, eller signera ett meddelande med din plånboksadress som bekräftar begäran.",
 		"effective_july_16_2026_version_2_terms": "Gäller från: 11 september 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Användarvillkor</a>",
 		"email_address_for_transactional_messages": "E-postadress för transaktionsmeddelanden",
 		"email_if_provided": "E-post (om angivet)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "För att lagra och leverera ditt 3D-innehåll via vårt CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Verktygsinput vi tar emot:</strong> de argument du (eller din AI-klient) skickar till ett verktyg: textprompter, URL:er för referensbilder, GLB/glTF modell-URL:er, plånboks- eller agentadresser, token-mints och söktermer. Vi behandlar dessa för att uppfylla begäran och loggar dem endast vid behov för kvotkontroll, missbruksförebyggande och felsökning.",
 		"usage_data": "Användningsdata",
-		"usage_events_are_retained_for_90_days": "Användningshändelser sparas i 90 dagar för kvot- och missbruksanalys och raderas sedan. Widgetvisningshändelser (inga personuppgifter) sparas i 12 månader. Säkerhetsgranskningsloggar sparas i 365 dagar.",
 		"wallet_address_email_optional_username_displ": "Plånboksadress, e-post (valfritt), användarnamn, visningsnamn",
 		"wallet_addresses_and_on_chain_registrations": "Plånboksadresser och on-chain-registreringar är offentliga till sin natur på grund av blockkedjetekniken. Vi indexerar offentligt tillgänglig on-chain-data (ERC-8004 händelser, Metaplex-metadata) för att driva agentkatalogen. Vi skapar inga profiler som kopplar on-chain-identitet till off-chain personlig information utöver det du uttryckligen tillhandahåller. Observera att allt som skrivs till en offentlig blockkedja är permanent och utanför vår kontroll; vi kan inte radera det.",
 		"we_do_not_collect_advertising_identifiers_us": "Vi samlar <strong>inte</strong> in annonsidentifierare, använder tredjepartsspårningspixlar eller säljer personuppgifter till någon tredje part.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Vad vi returnerar:</strong> en offentlig URL till den genererade GLB modellen (hostad på vårt CDN) och en länk för att visa den. Svaret innehåller inga kontoidentifierare eller personuppgifter. Genererade modellfiler serveras från offentliga URL:er så att du kan ladda ner och dela dem; behandla en modell-URL som offentlig.",
 		"why": "Varför",
 		"you_can_see_export_and_delete_everything": "Du kan se, exportera och radera allt denna funktion innehåller när som helst, och ställa in ditt eget retentionsfönster för aktivitetsloggen. Se <a href=\"/docs/home-privacy\">Hem integritet och retentionsperiod</a> för den fullständiga inventeringen och API:et.",
-		"you_have_the_right_to_lodge_a": "Du har rätt att lämna in ett klagomål till din lokala tillsynsmyndighet. Du kan också kontakta oss först på <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; vi välkomnar möjligheten att lösa ditt ärende direkt.",
-		"you_have_the_rights_to_know_access": "Du har rätt att få veta, få tillgång till, korrigera, radera och portera din personliga information, och att inte bli diskriminerad för att du utövar dessa rättigheter. Utöva dem via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Avsnitt 6). Vi verifierar förfrågningar med din inloggade session, din kontoe-post eller ett meddelande signerat av din plånbok. En auktoriserad agent får agera för din räkning med skriftligt tillstånd."
+		"you_have_the_right_to_lodge_a": "Du har rätt att lämna in ett klagomål till din lokala tillsynsmyndighet. Du kan också kontakta oss först på <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; vi välkomnar möjligheten att lösa ditt ärende direkt."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

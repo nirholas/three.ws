@@ -13172,7 +13172,6 @@
 		"content_policy": "Iwu Ọdịnaya",
 		"effective_june_21_2026_terms_of_service": "Dị irè: June 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Usoro Ọrụ</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Iwu Nzuzo</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Na-enye nsogbu, na-ekwutọ, ma ọ bụ na-ekpughe ozi nkeonwe mmadụ, ma ọ bụ na-eme ka mmadụ ma ọ bụ nzukọ dị adị iji duhie.",
-		"if_you_believe_content_on_three_ws": "Ọ bụrụ na ị kwenyere na ọdịnaya dị na three.ws mebiri iwu a ma ọ bụ ikike gị, zitere <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ozi-e tinyere URL na nkọwa. Anyị na-enyocha akụkọ ma nwee ike iwepụ ọdịnaya, kwụsịtụ akaụntụ ma ọ bụ ndị nnọchiteanya, gbanwee azụmahịa, ma ọ bụ kọọrọ ndị ọchịchị. Mmanye dị n'aka anyị ma ọ naghị ewepụ ihe ngwọta ọ bụla ọzọ.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Bụ iwu na-akwadoghị, ma ọ bụ na-eme ka ọrụ iwu na-akwadoghị dị mfe, n'okpuru iwu dị adị.",
 		"items_you_list_for_sale_must_be": "Ihe ị depụtara maka ire ere ga-abụrịrị nke akọwara nke ọma, ga-abụrịrị ọdịnaya ị nwere ikike ire, ma ga-ebugarịrị ihe ndepụta ahụ kwere nkwa. Nyocha ga-egosipụtarịrị ahụmịhe n'ezie. Anyị nwere ike iwepụ ihe, gbanwee ụgwọ maka aghụghọ, ma jide ego ejikọtara na mmebi iwu.",
 		"meta_description": "Iwu ọdịnaya maka three.ws — ihe ị nwere ike bipụta, mepụta, na nweta ego na ikpo okwu.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Ọdịnaya ị bulitere",
 		"cookies_local_storage": "Kuki & Nchekwa Obodo",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Kuki CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Na-adị mkpụmkpụ, maka nchedo mmegharị SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Dabere na ikike iwu gị, ị nwere ike ịnwe ikike ịnweta, mezie, hichapụ, ma ọ bụ bupụ data nkeonwe gị, na igbochi ma ọ bụ machibido nhazi ụfọdụ. Iji mee ka ikike ndị a rụọ ọrụ, zipụ ozi-e na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> site na adreesị ozi-e jikọtara na akaụntụ gị, ma ọ bụ bịanye aka na ozi site na adreesị obere akpa gị na-akwado arịrịọ ahụ.",
 		"effective_july_16_2026_version_2_terms": "Dịka: 11 Septemba, 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Usoro Ọrụ</a>",
 		"email_address_for_transactional_messages": "Adreesị ozi-e maka ozi azụmahịa",
 		"email_if_provided": "Ozi-e (ọ bụrụ na enyere ya)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Iji chekwaa ma nye ọdịnaya 3D gị site na CDN anyị.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Ntinye ngwaọrụ anyị na-enweta:</strong> arụmụka ị (ma ọ bụ onye ahịa AI gị) na-ezigara ngwaọrụ: ederede ngwa ngwa, URL onyonyo ntụaka, GLB/glTF URL ihe nlereanya, adreesị obere akpa ma ọ bụ onye nnọchi anya, mkpụrụ ego token, na okwu ọchụchọ. Anyị na-edozi ihe ndị a iji mezuo arịrịọ ahụ ma na-edekọ ha naanị dị ka achọrọ maka oke, mgbochi mmegbu, na nchọpụta nsogbu.",
 		"usage_data": "Data ojiji",
-		"usage_events_are_retained_for_90_days": "A na-ejigide ihe omume ojiji maka ụbọchị 90 maka oke na nyocha mmegbu, wee hichapụ ya. A na-ejigide ihe omume nlele widget (enweghị data nkeonwe) maka ọnwa 12. A na-ejigide ndekọ nyocha nchekwa maka ụbọchị 365.",
 		"wallet_address_email_optional_username_displ": "Adreesị obere akpa, email (nhọrọ), aha njirimara, aha ngosi",
 		"wallet_addresses_and_on_chain_registrations": "Adreesị obere akpa na ndebanye aha n'agbụ bụ ọha na eze n'ihi ọdịdị teknụzụ blockchain. Anyị na-edepụta data n'agbụ dị n'ihu ọha (ERC-8004 ihe omume, metadata Metaplex) iji kwado ndekọ onye nnọchi anya. Anyị anaghị emepụta profaịlụ na-ejikọta njirimara n'agbụ na ozi nkeonwe na-abụghị agbụ karịa ihe ị nyere n'ụzọ doro anya. Rịba ama na ihe ọ bụla edere na blockchain ọha na eze bụ ihe na-adịgide adịgide ma na-abụghị njikwa anyị; anyị enweghị ike ihichapụ ya.",
 		"we_do_not_collect_advertising_identifiers_us": "Anyị anaghị <strong>anakọta</strong> ihe nchọpụta mgbasa ozi, jiri pikselụ nsochi ndị ọzọ, ma ọ bụ ree data nkeonwe nye onye ọ bụla nke atọ.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ihe anyị na-eweghachi:</strong> URL ọha na eze maka GLB model emepụtara (nke dị na CDN anyị) na njikọ iji lelee ya. Nzaghachi ahụ enweghị ihe nchọpụta akaụntụ ma ọ bụ data nkeonwe. A na-enye faịlụ model emepụtara site na URL ọha ka ị nwee ike ibudata ma kesaa ha; were URL model dị ka ọha.",
 		"why": "Gịnị mere",
 		"you_can_see_export_and_delete_everything": "Ị nwere ike ịhụ, mbupụ na ihichapụ ihe niile atụmatụ a nwere mgbe ọ bụla, ma debe oge nchekwa gị maka ndekọ omume. Lee <a href=\"/docs/home-privacy\">Nchekwa na nchekwa nke </a> maka ndepụta zuru ezu na API.",
-		"you_have_the_right_to_lodge_a": "Ị nwere ikike ịgba akwụkwọ mkpesa n'aka ndị nlekọta mpaghara gị. Ị nwekwara ike ịkpọtụrụ anyị mbụ na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; anyị ga-anabata ohere idozi nsogbu gị ozugbo.",
-		"you_have_the_rights_to_know_access": "Ị nwere ikike ịmara, ịnweta, idozi, ihichapụ, na ibugharị ozi nkeonwe gị, na ịghara ịkpa ókè megide gị maka iji ha. Jiri ha site na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Nkeji 6). Anyị na-enyocha arịrịọ site na iji nnọkọ ị banyere, email akaụntụ gị, ma ọ bụ ozi obere akpa gị bịanyere aka. Onye nnọchi anya ikike nwere ike ime ihe maka gị site na ikike edere ede."
+		"you_have_the_right_to_lodge_a": "Ị nwere ikike ịgba akwụkwọ mkpesa n'aka ndị nlekọta mpaghara gị. Ị nwekwara ike ịkpọtụrụ anyị mbụ na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; anyị ga-anabata ohere idozi nsogbu gị ozugbo."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kpọtụrụ",

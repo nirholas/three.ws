@@ -14531,7 +14531,6 @@
 		"content_policy": "Sisältökäytäntö",
 		"effective_june_21_2026_terms_of_service": "Voimassa: 21. kesäkuuta 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Käyttöehdot</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Tietosuojakäytäntö</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ahdistelee, panettelee tai doxxaa henkilöä, tai esiintyy todellisena henkilönä tai organisaationa harhauttamistarkoituksessa.",
-		"if_you_believe_content_on_three_ws": "Jos uskot, että three.ws-palvelun sisältö rikkoo tätä käytäntöä tai oikeuksiasi, lähetä sähköpostia osoitteeseen <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> URL-osoitteen ja kuvauksen kera. Käsittelemme ilmoitukset ja voimme poistaa sisältöä, keskeyttää tilejä tai agentteja, peruuttaa tapahtumia tai ilmoittaa viranomaisille. Täytäntöönpano on harkintamme mukaan eikä poista muita oikeussuojakeinoja.",
 		"infringes_copyright_trademark_or_other_ip_in": "",
 		"is_designed_to_defraud_fake_giveaways_phishi": "",
 		"is_illegal_or_facilitates_illegal_activity_u": "On laitonta tai edistää laitonta toimintaa sovellettavan lain mukaan.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Lataamasi sisältö",
 		"cookies_local_storage": "Evästeet ja paikallinen tallennustila",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF-evästeet</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Lyhytikäisiä, SIWE/SIWS-toistohyökkäysten estämiseksi.",
-		"depending_on_your_jurisdiction_you_may_have": "Riippuen lainkäyttöalueestasi sinulla voi olla oikeus päästä käsiksi, korjata, poistaa tai viedä henkilötietojasi, sekä vastustaa tai rajoittaa tiettyä käsittelyä. Näiden oikeuksien käyttämiseksi lähetä sähköpostia osoitteeseen <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> tiliisi liitetystä sähköpostiosoitteesta, tai allekirjoita viesti lompakkosi osoitteella vahvistaen pyynnön.",
 		"effective_july_16_2026_version_2_terms": "Voimaantulo: 11. syyskuuta 2026 &nbsp;·&nbsp; Versio 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Käyttöehdot</a>",
 		"email_address_for_transactional_messages": "Sähköpostiosoite transaktioviestejä varten",
 		"email_if_provided": "Sähköposti (jos annettu)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "3D-sisältösi tallentamiseksi ja jakamiseksi CDN-verkkomme kautta.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Työkalun syötteet, joita vastaanotamme:</strong> argumentit, jotka sinä (tai tekoälyasiakkaasi) lähetät työkalulle: tekstikehotteet, viitekuvien URL-osoitteet, GLB/glTF mallien URL-osoitteet, lompakko- tai agentti-osoitteet, tokenien luonnit ja hakusanat. Käsittelemme nämä pyynnön täyttämiseksi ja kirjaamme ne vain tarvittaessa kiintiöiden, väärinkäytösten estämisen ja virheenkorjauksen vuoksi.",
 		"usage_data": "Käyttötiedot",
-		"usage_events_are_retained_for_90_days": "Käyttötapahtumat säilytetään 90 päivää kiintiö- ja väärinkäyttöanalyysiä varten, minkä jälkeen ne poistetaan. Widget-näkymätapahtumat (ei henkilötietoja) säilytetään 12 kuukautta. Tietoturvan tarkastuslokit säilytetään 365 päivää.",
 		"wallet_address_email_optional_username_displ": "Lompakon osoite, sähköposti (valinnainen), käyttäjänimi, näyttönimi",
 		"wallet_addresses_and_on_chain_registrations": "Lompakko-osoitteet ja ketjun sisäiset rekisteröinnit ovat julkisia lohkoketjuteknologian luonteen vuoksi. Indeksoimme julkisesti saatavilla olevia ketjun sisäisiä tietoja (ERC-8004 tapahtumat, Metaplex-metatiedot) agenttihakemiston toiminnan mahdollistamiseksi. Emme luo profiileja, jotka yhdistävät ketjun sisäisen identiteetin ketjun ulkopuolisiin henkilötietoihin enempää kuin mitä nimenomaisesti annat. Huomaa, että kaikki julkiseen lohkoketjuun kirjoitettu on pysyvää ja meidän hallintamme ulkopuolella; emme voi poistaa sitä.",
 		"we_do_not_collect_advertising_identifiers_us": "Emme <strong>kerää</strong> mainostunnisteita, käytä kolmannen osapuolen seurantapikseleitä tai myy henkilötietoja millekään kolmannelle osapuolelle.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Mitä palautamme:</strong> julkisen URL-osoitteen luotuun GLB-malliin (isännöity CDN-verkossamme) ja linkin sen katseluun. Vastaus ei sisällä tilitunnisteita tai henkilötietoja. Luodut mallitiedostot tarjoillaan julkisista URL-osoitteista, joten voit ladata ja jakaa ne; käsittele mallin URL-osoitetta julkisena.",
 		"why": "Miksi",
 		"you_can_see_export_and_delete_everything": "Voit nähdä, viedä ja poistaa kaiken, mitä tämä toiminto sisältää, milloin tahansa, ja asettaa oman säilyttämisikkunasi toimintolokille. Katso <a href=\"/docs/home-privacy\">Kotien yksityisyys ja säilyttäminen</a> täydellistä luetteloa ja API:ta varten.",
-		"you_have_the_right_to_lodge_a": "Sinulla on oikeus tehdä valitus paikalliselle valvontaviranomaiselle. Voit myös ottaa meihin ensin yhteyttä osoitteessa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; otamme mielellämme vastaan mahdollisuuden ratkaista huolesi suoraan.",
-		"you_have_the_rights_to_know_access": "Sinulla on oikeus tietää, päästä käsiksi, korjata, poistaa ja siirtää henkilötietojasi, eikä sinua saa syrjiä näiden oikeuksien käyttämisen vuoksi. Käytä niitä osoitteen <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> kautta (kohta 6). Vahvistamme pyynnöt käyttämällä kirjautunutta istuntoasi, tiliisi liitettyä sähköpostiosoitetta tai lompakollasi allekirjoitettua viestiä. Valtuutettu edustaja voi toimia puolestasi kirjallisella luvalla."
+		"you_have_the_right_to_lodge_a": "Sinulla on oikeus tehdä valitus paikalliselle valvontaviranomaiselle. Voit myös ottaa meihin ensin yhteyttä osoitteessa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; otamme mielellämme vastaan mahdollisuuden ratkaista huolesi suoraan."
 	},
 	"legal_risk": {
 		"10_contact": "10. Yhteystiedot",

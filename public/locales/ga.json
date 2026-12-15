@@ -13172,7 +13172,6 @@
 		"content_policy": "Polasaí Ábhair",
 		"effective_june_21_2026_terms_of_service": "I bhfeidhm: 21 Meitheamh, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Téarmaí Seirbhíse</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Polasaí Príobháideachais</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ciapann, clúmhilltear, nó doxxáiltear duine, nó déantar bréagriocht ar dhuine aonair nó ar eagraíocht fhíor chun mealladh.",
-		"if_you_believe_content_on_three_ws": "Má chreideann tú go sáraíonn ábhar ar three.ws an polasaí seo nó do chearta, seol ríomhphost chuig <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> leis an URL agus cur síos. Déanaimid athbhreithniú ar thuarascálacha agus féadfaimid ábhar a bhaint, cuntais nó gníomhairí a chur ar fionraí, idirbhearta a aisiompú, nó tuairisciú a dhéanamh d'údaráis. Tá forfheidhmiú faoi ár rogha féin agus ní thréigeann sé aon leigheas eile.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Tá sé mídhleathach, nó éascaíonn sé gníomhaíocht mhídhleathach, faoin dlí is infheidhme.",
 		"items_you_list_for_sale_must_be": "Ní mór cur síos cruinn a bheith ar earraí a liostaíonn tú le díol, ní mór gur ábhar é atá tú i dteideal a dhíol, agus ní mór dó an méid a gheallann an liostú a sheachadadh. Ní mór d'athbhreithnithe eispéireas fíor a léiriú. Féadfaimid earraí a bhaint de liosta, íocaíochtaí a aisiompú mar gheall ar chalaois, agus ioncam a choinneáil siar atá nasctha le sáruithe polasaí.",
 		"meta_description": "Polasaí ábhair do three.ws — an méid is féidir leat a fhoilsiú, a mhiontasú, agus a airgeadú ar an ardán.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Ábhar a uaslódálann tú",
 		"cookies_local_storage": "Fianáin agus Stóráil Áitiúil",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Fianáin CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Gearrshaolach, le haghaidh cosaint athsheinm SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Ag brath ar do dhlínse, d'fhéadfadh sé go mbeadh cearta agat do shonraí pearsanta a rochtain, a cheartú, a scriosadh, nó a easpórtáil, agus agóid a dhéanamh i gcoinne próiseála áirithe nó í a shrianadh. Chun aon cheann de na cearta seo a fheidhmiú, seol ríomhphost chuig <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ón seoladh ríomhphoist atá nasctha le do chuntas, nó sínigh teachtaireacht le do sheoladh sparán ag deimhniú an iarratais.",
 		"effective_july_16_2026_version_2_terms": "Éifeachtach: 11 Meán Fómhair 2026 &nbsp;·&nbsp; Leagan 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Téarmaí Seirbhíse</a>",
 		"email_address_for_transactional_messages": "Seoladh ríomhphoist le haghaidh teachtaireachtaí idirbheartacha",
 		"email_if_provided": "Ríomhphost (má chuirtear ar fáil é)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Chun d'ábhar 3D a stóráil agus a sheirbheáil trínár CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Ionchuir uirlisí a fhaighimid:</strong> na hargóintí a sheolann tú (nó do chliant AI) chuig uirlis: prasanna téacs, URLanna íomhánna tagartha, URLanna múnla GLB/glTF, seoltaí sparán nó gníomhaire, miontaí comharthaí, agus téarmaí cuardaigh. Déanaimid iad seo a phróiseáil chun an t-iarratas a chomhlíonadh agus ní logálaimid iad ach amháin de réir mar is gá le haghaidh cuóta, cosc ar mhí-úsáid, agus dífhabhtú.",
 		"usage_data": "Sonraí úsáide",
-		"usage_events_are_retained_for_90_days": "Coinnítear imeachtaí úsáide ar feadh 90 lá le haghaidh anailíse cuóta agus mí-úsáide, ansin scriostar iad. Coinnítear imeachtaí amharc giuirléidí (gan sonraí pearsanta) ar feadh 12 mhí. Coinnítear logaí iniúchta slándála ar feadh 365 lá.",
 		"wallet_address_email_optional_username_displ": "Seoladh sparán, ríomhphost (roghnach), ainm úsáideora, ainm taispeána",
 		"wallet_addresses_and_on_chain_registrations": "Tá seoltaí sparán agus clárúcháin ar-slabhra poiblí de réir nádúr na teicneolaíochta blockchain. Déanaimid sonraí ar-slabhra atá ar fáil go poiblí (ERC-8004 imeachtaí, meiteashonraí Metaplex) a innéacsú chun an eolaire gníomhairí a chumhachtú. Ní chruthaímid próifílí a nascann aitheantas ar-slabhra le faisnéis phearsanta lasmuigh den slabhra thar a sholáthraíonn tú go sainráite. Tabhair faoi deara go bhfuil aon rud a scríobhtar chuig blockchain poiblí buan agus lasmuigh dár smacht; ní féidir linn é a scriosadh.",
 		"we_do_not_collect_advertising_identifiers_us": "Ní bhailímid <strong>ní</strong> aitheantóirí fógraíochta, ní úsáidimid picteilíní rianaithe tríú páirtí, ná ní dhíolaimid sonraí pearsanta le haon tríú páirtí.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>An méid a chuirimid ar ais:</strong> URL poiblí chuig an tsamhail GLB ginte (atá á óstáil ar ár CDN) agus nasc chun é a fheiceáil. Níl aon aitheantóirí cuntais ná sonraí pearsanta sa fhreagra. Déantar comhaid mhúnla ginte a sheirbheáil ó URLanna poiblí ionas gur féidir leat iad a íoslódáil agus a roinnt; caith le URL múnla mar URL poiblí.",
 		"why": "Cén Fáth",
 		"you_can_see_export_and_delete_everything": "Feicfidh tú, easpórtálfaidh tú agus scriosfaidh tú gach rud a bhaineann leis an n-eochras seo ar bith am ar bith, agus socraíonn tú do bhuaic feabhais feabhais don log gnímh. Féach <a href=\"/docs/home-privacy\">Sainoirseáil phríobháideach an tí agus a choinneáil</a> don liosta iomlán agus an API.",
-		"you_have_the_right_to_lodge_a": "Tá an ceart agat gearán a dhéanamh leis an údarás maoirseachta áitiúil. Féadfaidh tú teagmháil a dhéanamh linn ar dtús ag <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chuirfimis fáilte roimh an deis do imní a réiteach go díreach.",
-		"you_have_the_rights_to_know_access": "Tá na cearta agat chun do chuid faisnéise pearsanta a bheith ar eolas agat, rochtain a fháil uirthi, í a cheartú, í a scriosadh, agus í a aistriú, agus gan idirdhealú a dhéanamh ort as iad a fheidhmiú. Feidhmigh iad trí <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Alt 6). Fíoraímid iarratais ag baint úsáide as do sheisiún sínithe isteach, do ríomhphost cuntais, nó teachtaireacht sínithe ag do sparán. Féadfaidh gníomhaire údaraithe gníomhú ar do shon le cead scríofa."
+		"you_have_the_right_to_lodge_a": "Tá an ceart agat gearán a dhéanamh leis an údarás maoirseachta áitiúil. Féadfaidh tú teagmháil a dhéanamh linn ar dtús ag <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chuirfimis fáilte roimh an deis do imní a réiteach go díreach."
 	},
 	"legal_risk": {
 		"10_contact": "10. Teagmháil",

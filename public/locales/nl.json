@@ -13519,7 +13519,6 @@
 		"content_policy": "Contentbeleid",
 		"effective_june_21_2026_terms_of_service": "Ingangsdatum: 21 juni 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Servicevoorwaarden</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Privacybeleid</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Iemand lastigvallen, belasteren of doxen, of zich voordoen als een echt individu of een organisatie om te misleiden.",
-		"if_you_believe_content_on_three_ws": "Als je van mening bent dat content op three.ws dit beleid of je rechten schendt, e-mail dan <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> met de URL en een beschrijving. We beoordelen meldingen en kunnen content verwijderen, accounts of agents opschorten, transacties terugdraaien of melding doen bij autoriteiten. Handhaving is naar ons goeddunken en doet geen afstand van enig ander rechtsmiddel.",
 		"infringes_copyright_trademark_or_other_ip_in": "Schendt auteursrecht, handelsmerk of ander IP, inclusief ongelicenseerde brand assets, personages, of game rips.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Is ontworpen om te bedriegen: fake giveaways, phishing, geïmpersonifieerde betalingsverzoeken, of rug-pull mechanics.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Is illegaal, of faciliteert illegale activiteiten, onder toepasselijk recht.",
@@ -13712,7 +13711,6 @@
 		"content_you_upload": "Inhoud die u uploadt",
 		"cookies_local_storage": "Cookies & Lokale opslag",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF-cookies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kortstondig, voor SIWE/SIWS replay-beveiliging.",
-		"depending_on_your_jurisdiction_you_may_have": "Afhankelijk van uw rechtsgebied heeft u mogelijk rechten om uw persoonsgegevens in te zien, te corrigeren, te verwijderen of te exporteren, en om bezwaar te maken tegen of beperkingen op te leggen aan bepaalde verwerkingen. Om een van deze rechten uit te oefenen, stuurt u een e-mail naar <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> vanaf het e-mailadres dat aan uw account is gekoppeld, of ondertekent u een bericht met uw walletadres ter bevestiging van het verzoek.",
 		"effective_july_16_2026_version_2_terms": "In werking: 11 september 2026 &nbsp;·&nbsp; Versie 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Servicevoorwaarden</a>",
 		"email_address_for_transactional_messages": "E-mailadres voor transactionele berichten",
 		"email_if_provided": "E-mail (indien opgegeven)",
@@ -13774,7 +13772,6 @@
 		"to_store_and_serve_your_3d_content": "Om uw 3D-content op te slaan en te leveren via ons CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Tool-inputs die we ontvangen:</strong> de argumenten die u (of uw AI-client) naar een tool stuurt: tekstprompts, URL's van referentieafbeeldingen, GLB/glTF model-URL's, wallet- of agentadressen, token mints en zoektermen. We verwerken deze om het verzoek uit te voeren en loggen ze alleen indien nodig voor quota, misbruikpreventie en debugging.",
 		"usage_data": "Gebruiksgegevens",
-		"usage_events_are_retained_for_90_days": "Gebruiksgebeurtenissen worden 90 dagen bewaard voor quota- en misbruikanalyse en daarna verwijderd. Widgetweergavegebeurtenissen (geen persoonlijke gegevens) worden 12 maanden bewaard. Beveiligingsauditlogs worden 365 dagen bewaard.",
 		"wallet_address_email_optional_username_displ": "Walletadres, e-mail (optioneel), gebruikersnaam, weergavenaam",
 		"wallet_addresses_and_on_chain_registrations": "Walletadressen en on-chain registraties zijn openbaar door de aard van blockchaintechnologie. We indexeren openbaar beschikbare on-chain gegevens (ERC-8004 gebeurtenissen, Metaplex metadata) om de agentdirectory aan te drijven. We creëren geen profielen die on-chain identiteit koppelen aan off-chain persoonlijke informatie, verder dan wat u expliciet verstrekt. Houd er rekening mee dat alles wat naar een openbare blockchain wordt geschreven permanent is en buiten onze controle valt; we kunnen het niet verwijderen.",
 		"we_do_not_collect_advertising_identifiers_us": "Wij verzamelen <strong>geen</strong> advertentie-identificatoren, gebruiken geen trackingpixels van derden, noch verkopen wij persoonlijke gegevens aan derden.",
@@ -13790,8 +13787,7 @@
 		"what_we_return_a_public_url_to": "<strong>Wat we retourneren:</strong> een openbare URL naar het gegenereerde GLB model (gehost op ons CDN) en een link om het te bekijken. Het antwoord bevat geen accountidentificatoren of persoonlijke gegevens. Gegenereerde modelbestanden worden via openbare URL's aangeboden, zodat u ze kunt downloaden en delen; behandel een model-URL als openbaar.",
 		"why": "Waarom",
 		"you_can_see_export_and_delete_everything": "U kunt alles wat deze functie bevat op elk moment bekijken, exporteren en verwijderen, en uw eigen bewaartermijn voor het actielog instellen. Zie <a href=\"/docs/home-privacy\">Home privacy and retention</a> voor de volledige inventaris en de API.",
-		"you_have_the_right_to_lodge_a": "U heeft het recht om een klacht in te dienen bij uw lokale toezichthoudende autoriteit. U kunt ook eerst contact met ons opnemen via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; we lossen uw zorg graag direct op.",
-		"you_have_the_rights_to_know_access": "U heeft het recht om uw persoonlijke informatie te kennen, in te zien, te corrigeren, te verwijderen en over te dragen, en om niet gediscrimineerd te worden voor het uitoefenen van deze rechten. Oefen deze uit via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sectie 6). We verifiëren verzoeken met behulp van uw ingelogde sessie, uw account-e-mailadres of een bericht ondertekend door uw wallet. Een geautoriseerde vertegenwoordiger mag namens u handelen met schriftelijke toestemming."
+		"you_have_the_right_to_lodge_a": "U heeft het recht om een klacht in te dienen bij uw lokale toezichthoudende autoriteit. U kunt ook eerst contact met ons opnemen via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; we lossen uw zorg graag direct op."
 	},
 	"legal_risk": {
 		"10_contact": "10. Contact",

@@ -14531,7 +14531,6 @@
 		"content_policy": "콘텐츠 정책",
 		"effective_june_21_2026_terms_of_service": "시행일: 2026년 6월 21일 &nbsp;·&nbsp; <a href=\"/legal/tos\">서비스 약관</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">개인정보 처리방침</a>",
 		"harasses_defames_or_doxxes_a_person_or": "개인을 괴롭히거나, 명예를 훼손하거나, 신상 정보를 유출하거나, 실제 개인이나 조직을 사칭하여 기만하는 행위.",
-		"if_you_believe_content_on_three_ws": "three.ws의 콘텐츠가 본 정책 또는 귀하의 권리를 침해한다고 판단되면, URL과 설명을 첨부하여 <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a>으로 이메일을 보내주십시오. 당사는 신고를 검토하고 콘텐츠를 제거하거나, 계정 또는 에이전트를 정지하거나, 거래를 취소하거나, 당국에 신고할 수 있습니다. 제재는 당사의 재량에 따르며, 다른 구제 수단을 포기하는 것이 아닙니다.",
 		"infringes_copyright_trademark_or_other_ip_in": "저작권, 상표권 또는 기타 지식재산권을 침해하는 경우. 무단 브랜드 에셋, 캐릭터, 게임 리핑 포함.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "사기 목적: 가짜 이벤트, 피싱, 결제 요청 사칭, 러그풀 메커니즘 등.",
 		"is_illegal_or_facilitates_illegal_activity_u": "관련 법률에 따라 불법이거나 불법 활동을 조장하는 행위.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "귀하가 업로드하는 콘텐츠",
 		"cookies_local_storage": "쿠키 및 로컬 스토리지",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF 쿠키</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): SIWE/SIWS 재전송 공격 방지용으로 단기적으로 사용됩니다.",
-		"depending_on_your_jurisdiction_you_may_have": "귀하의 관할권에 따라 귀하는 개인 데이터에 접근, 수정, 삭제 또는 내보낼 권리, 그리고 특정 처리에 이의를 제기하거나 제한할 권리를 가질 수 있습니다. 이러한 권리를 행사하려면 귀하의 계정과 연결된 이메일 주소에서 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>로 이메일을 보내거나, 요청을 확인하는 메시지를 귀하의 지갑 주소로 서명하십시오.",
 		"effective_july_16_2026_version_2_terms": "시행일: 2026년 9월 11일 &nbsp;·&nbsp; 버전 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">서비스 약관</a>",
 		"email_address_for_transactional_messages": "거래 메시지용 이메일 주소",
 		"email_if_provided": "이메일 (제공된 경우)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "당사의 CDN을 통해 귀하의 3D 콘텐츠를 저장하고 제공하기 위해.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>수신하는 도구 입력:</strong> 귀하(또는 귀하의 AI 클라이언트)가 도구로 보내는 인자: 텍스트 프롬프트, 참조 이미지 URL, GLB/glTF 모델 URL, 지갑 또는 에이전트 주소, 토큰 발행, 검색어. 당사는 요청을 이행하기 위해 이를 처리하며, 할당량, 남용 방지 및 디버깅에 필요한 경우에만 기록합니다.",
 		"usage_data": "사용량 데이터",
-		"usage_events_are_retained_for_90_days": "사용량 이벤트는 할당량 및 남용 분석을 위해 90일간 보관된 후 삭제됩니다. 위젯 조회 이벤트(개인 데이터 없음)는 12개월간 보관됩니다. 보안 감사 로그는 365일간 보관됩니다.",
 		"wallet_address_email_optional_username_displ": "지갑 주소, 이메일(선택 사항), 사용자 이름, 표시 이름",
 		"wallet_addresses_and_on_chain_registrations": "지갑 주소 및 온체인 등록은 블록체인 기술의 특성상 공개됩니다. 당사는 에이전트 디렉토리를 구동하기 위해 공개적으로 사용 가능한 온체인 데이터(ERC-8004 이벤트, Metaplex 메타데이터)를 인덱싱합니다. 당사는 귀하가 명시적으로 제공한 정보 외에 온체인 신원을 오프체인 개인 정보와 연결하는 프로필을 생성하지 않습니다. 공개 블록체인에 기록된 모든 내용은 영구적이며 당사의 통제 범위를 벗어나므로 삭제할 수 없습니다.",
 		"we_do_not_collect_advertising_identifiers_us": "당사는 광고 식별자를 수집하거나, 제3자 추적 픽셀을 사용하거나, 개인 데이터를 제3자에게 판매하지 <strong>않습니다</strong>.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>반환 정보:</strong> 생성된 GLB 모델(당사 CDN에서 호스팅)의 공개 URL과 이를 볼 수 있는 링크. 응답에는 계정 식별자나 개인 데이터가 포함되지 않습니다. 생성된 모델 파일은 공개 URL을 통해 제공되므로 다운로드하고 공유할 수 있습니다. 모델 URL은 공개된 것으로 간주하십시오.",
 		"why": "이유",
 		"you_can_see_export_and_delete_everything": "이 기능이 보유한 모든 데이터를 언제든지 확인, 내보내기 및 삭제할 수 있으며, 액션 로그의 보관 기간을 직접 설정할 수 있습니다. 전체 목록 및 API는 <a href=\"/docs/home-privacy\">홈 개인정보 및 보관</a>을 참조하세요.",
-		"you_have_the_right_to_lodge_a": "귀하는 지역 감독 당국에 불만을 제기할 권리가 있습니다. 또한 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>으로 먼저 당사에 연락할 수 있습니다. 귀하의 우려 사항을 직접 해결할 기회를 환영합니다.",
-		"you_have_the_rights_to_know_access": "귀하는 자신의 개인 정보를 알 권리, 접근할 권리, 수정할 권리, 삭제할 권리, 이전할 권리가 있으며, 이러한 권리 행사를 이유로 차별받지 않을 권리가 있습니다. <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (섹션 6)을 통해 권리를 행사하십시오. 당사는 귀하의 로그인 세션, 계정 이메일 또는 지갑으로 서명된 메시지를 사용하여 요청을 확인합니다. 공인 대리인은 서면 허가를 받아 귀하를 대리할 수 있습니다."
+		"you_have_the_right_to_lodge_a": "귀하는 지역 감독 당국에 불만을 제기할 권리가 있습니다. 또한 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>으로 먼저 당사에 연락할 수 있습니다. 귀하의 우려 사항을 직접 해결할 기회를 환영합니다."
 	},
 	"legal_risk": {
 		"10_contact": "10. 문의",

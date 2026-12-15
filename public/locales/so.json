@@ -13172,7 +13172,6 @@
 		"content_policy": "Siyaasadda Waxyaabaha",
 		"effective_june_21_2026_terms_of_service": "Waxay dhaqan galaysaa: Juun 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Shuruudaha Adeegga</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Siyaasadda Qarsoodiga</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Dhibaateeya, sumcad-dila, ama xogta shakhsiga ah ee qof faafiya, ama iska dhiga shakhsi dhab ah ama urur si uu u khiyaaneeyo.",
-		"if_you_believe_content_on_three_ws": "Haddii aad aaminsan tahay in waxyaabaha ku jira three.ws ay ku xadgudbaan siyaasaddan ama xuquuqdaada, u soo dir email <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> oo wata URL-ka iyo sharaxaad. Waxaan dib u eegnaa warbixinada waxaana laga yaabaa inaan ka saarno waxyaabaha, joojino akoonada ama wakiilada, dib u celino macaamilada, ama aan u gudbino mas'uuliyiinta. Dhaqangelinta waxay ku xiran tahay go'aankayaga mana burinayso wax daawo kale ah.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Waa sharci darro, ama fududeeya waxqabad sharci darro ah, sida sharciga khuseeya.",
 		"items_you_list_for_sale_must_be": "Alaabta aad iibka u soo bandhigto waa in si sax ah loo sharaxo, waa in ay noqdaan waxyaabo aad xaq u leedahay inaad iibiso, waana in ay bixiyaan wixii liiska lagu ballanqaaday. Faallooyinka waa in ay ka turjumaan waayo-aragnimo dhab ah. Waxaan ka saari karnaa alaabta liiska, dib u celin karnaa lacagaha la bixiyay ee khiyaanada ah, waxaana xajisan karnaa dakhliga la xiriira xadgudubyada siyaasadda.",
 		"meta_description": "Siyaasadda waxyaabaha ee three.ws — waxa aad ku daabici karto, ku samayn karto, iyo ku lacagayn karto madasha.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Waxyaabaha aad soo geliso",
 		"cookies_local_storage": "Cookies & Kaydinta Deegaanka",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies-ka CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Cimri-gaaban, si looga ilaaliyo dib-u-ciyaarista SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Iyadoo ku xiran awooddaada, waxaad xaq u yeelan kartaa inaad gasho, saxdo, tirtirto, ama dhoofiso xogtaada gaarka ah, iyo inaad diido ama xaddido habaynta qaarkood. Si aad u isticmaasho mid ka mid ah xuquuqahan, farriin u dir <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> cinwaanka emailka ee ku xiran akoonkaaga, ama saxiix farriin leh cinwaanka boorsadaada si aad u xaqiijiso codsiga.",
 		"effective_july_16_2026_version_2_terms": "Aqoonsiga: September 11, 2026 &nbsp;·&nbsp; Nooca 3aad &nbsp;·&nbsp; <a href=\"/legal/tos\">Shuruudaha Adeegga</a>",
 		"email_address_for_transactional_messages": "Cinwaanka emailka ee farriimaha ganacsiga",
 		"email_if_provided": "Email (haddii la bixiyo)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Si loo kaydiyo loona adeego waxyaabahaaga 3D ah iyada oo loo marayo CDN-keena.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Galinta qalabka aan helno:</strong> doodaha aad (ama macmiilkaaga AI) u dirto qalab: qoraallo degdeg ah, URL-yada sawirada tixraaca, GLB/glTF URL-yada moodelka, ciwaanada boorsada ama wakiilka, lacagaha token-ka, iyo ereyada raadinta. Waxaan ku shaqaynaa kuwan si aan u fulino codsiga waxaana diiwaangelinaa kaliya sida loogu baahdo qoondada, ka hortagga xadgudubka, iyo cilad-saarka.",
 		"usage_data": "Xogta Isticmaalka",
-		"usage_events_are_retained_for_90_days": "Dhacdooyinka isticmaalka waxaa la hayaa 90 maalmood si loo falanqeeyo qoondada iyo xadgudubka, ka dibna waa la tirtiraa. Dhacdooyinka aragtida widget-ka (aan lahayn xog shakhsi ah) waxaa la hayaa 12 bilood. Diiwaanka hubinta amniga waxaa la hayaa 365 maalmood.",
 		"wallet_address_email_optional_username_displ": "Ciwaanka boorsada, iimayl (ikhtiyaari), magaca isticmaalaha, magaca la soo bandhigo",
 		"wallet_addresses_and_on_chain_registrations": "Ciwaanada boorsada iyo diiwaangelinta silsiladda dhexdeeda ah waa kuwo dadweyne ah dabeecadda tignoolajiyada blockchain awgeed. Waxaan tusmaynaa xogta silsiladda dhexdeeda ah ee dadweynaha laga heli karo (ERC-8004 dhacdooyinka, Metaplex metadata) si aan u xoojino tusaha wakiilka. Ma abuurno profiles isku xira aqoonsiga silsiladda dhexdeeda ah iyo macluumaadka shakhsi ahaaneed ee ka baxsan silsiladda wixii aad si cad u bixiso. Ogsoonow in wax kasta oo lagu qoro blockchain dadweyne ay yihiin kuwo joogto ah oo ka baxsan xakamayntayada; ma tirtiri karno.",
 		"we_do_not_collect_advertising_identifiers_us": "Ma <strong>qabanno</strong> aqoonsiyada xayeysiiska, ma isticmaalno pixels-ka dabagalka ee dhinac saddexaad, ama ma iibino xogta shakhsi ahaaneed dhinac saddexaad kasta.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Waxa aan soo celinno:</strong> waa URL dadweyne oo ku saabsan moodelka GLB ee la soo saaray (oo lagu martigeliyay CDN-kayaga) iyo xiriiriye lagu daawado. Jawaabta kuma jiraan aqoonsiyada akoonka ama xog shakhsi ah. Faylasha moodelka ee la soo saaray waxaa laga soo saaraa URL-yo dadweyne si aad u soo dejisan karto oo aad u wadaagi karto; ula dhaqan URL-ka moodelka mid dadweyne ah.",
 		"why": "Sababta",
 		"you_can_see_export_and_delete_everything": "Aad arki karto, export-in karto oo tirtir karto wax kasta oo feature-kan haysto wakhtiga oo dhan, oo u dooro xakamadka retention-ka aad ee logga dhaqanka. Ee <a href=\"/docs/home-privacy\">Home privacy and retention</a> si aad u arko inventariska buuxa iyo API-ka.",
-		"you_have_the_right_to_lodge_a": "Waxaad xaq u leedahay inaad cabasho u gudbiso hay'adda kormeerka ee deegaankaaga. Waxaad sidoo kale nala soo xiriiri kartaa marka hore <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; waxaan soo dhaweyneynaa fursadda aan si toos ah uga xallin karno walaacaaga.",
-		"you_have_the_rights_to_know_access": "Waxaad xaq u leedahay inaad ogaato, gasho, saxdo, tirtirto, oo aad wareejiso macluumaadkaaga shakhsi ahaaneed, iyo inaan lagu takoorin isticmaalka xuquuqdaas. Ku isticmaal iyaga <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Qaybta 6). Waxaan xaqiijinaynaa codsiyada annagoo isticmaalayna fadhigaaga galay, emailka akoonkaaga, ama fariin ay saxiixday boorsadaada (wallet). Wakiil idman ayaa kuugu dhaqmi kara ogolaansho qoraal ah."
+		"you_have_the_right_to_lodge_a": "Waxaad xaq u leedahay inaad cabasho u gudbiso hay'adda kormeerka ee deegaankaaga. Waxaad sidoo kale nala soo xiriiri kartaa marka hore <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; waxaan soo dhaweyneynaa fursadda aan si toos ah uga xallin karno walaacaaga."
 	},
 	"legal_risk": {
 		"10_contact": "10. La Xiriir",

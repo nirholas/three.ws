@@ -14531,7 +14531,6 @@
 		"content_policy": "Məzmun Siyasəti",
 		"effective_june_21_2026_terms_of_service": "Qüvvədədir: 21 İyun 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Xidmət Şərtləri</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Məxfilik Siyasəti</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Şəxsi təqib edir, böhtan atır və ya şəxsi məlumatlarını yayır, yaxud aldatmaq məqsədilə real şəxsi və ya təşkilatı təqlid edir.",
-		"if_you_believe_content_on_three_ws": "Əgər three.ws-dəki məzmunun bu siyasəti və ya hüquqlarınızı pozduğuna inanırsınızsa, URL və təsvirlə birlikdə <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ünvanına e-poçt göndərin. Biz hesabatları nəzərdən keçirir və məzmunu silə, hesabları və ya agentləri dayandıra, əməliyyatları geri qaytara və ya səlahiyyətli orqanlara məlumat verə bilərik. İcra bizim mülahizəmizə əsaslanır və hər hansı digər hüquqi müdafiə vasitəsindən imtina etmir.",
 		"infringes_copyright_trademark_or_other_ip_in": "Müəllif hüququnu, ticarət nişanını və ya digər intelektual mülkiyyəti pozur, lisenziyasız brand assetləri, personajlar və ya oyun rip-ləri daxil olmaqla.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Aldatmaq üçün nəzərdə tutulub: yalancı giveaway-lər, phishing, ödəniş sorğularının taklidi, və ya rug-pull mexanizmləri.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Tətbiq olunan qanunlara əsasən qeyri-qanunidir və ya qeyri-qanuni fəaliyyəti asanlaşdırır.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Yüklədiyiniz məzmun",
 		"cookies_local_storage": "Kukilər və Lokal Saxlama",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF kukiləri</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Qısaömürlüdür, SIWE/SIWS təkrar hücumdan qorunmaq üçündür.",
-		"depending_on_your_jurisdiction_you_may_have": "Yurisdiksiyanızdan asılı olaraq, şəxsi məlumatlarınıza daxil olmaq, onları düzəltmək, silmək və ya ixrac etmək, həmçinin müəyyən emala etiraz etmək və ya onu məhdudlaşdırmaq hüququnuz ola bilər. Bu hüquqlardan hər hansı birini həyata keçirmək üçün hesabınızla əlaqəli e-poçt ünvanından <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ünvanına e-poçt göndərin və ya sorğunu təsdiqləyən bir mesajı pulqabı ünvanınızla imzalayın.",
 		"effective_july_16_2026_version_2_terms": "Tarix: 11 Sentyabr 2026 &nbsp;·&nbsp; Versiya 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Xidmət Şərtləri</a>",
 		"email_address_for_transactional_messages": "Transaksional mesajlar üçün e-poçt ünvanı",
 		"email_if_provided": "E-poçt (təqdim edildiyi təqdirdə)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "3D məzmununuzu CDN-imiz vasitəsilə saxlamaq və təqdim etmək üçün.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Aldığımız alət girişləri:</strong> sizin (və ya süni intellekt müştərinizin) bir alətə göndərdiyi arqumentlər: mətn sorğuları, istinad şəkil URL-ləri, GLB/glTF model URL-ləri, cüzdan və ya agent ünvanları, token zərbələri və axtarış terminləri. Biz bunları sorğunu yerinə yetirmək üçün emal edirik və yalnız kvota, sui-istifadənin qarşısının alınması və sazlama üçün lazım olduqda qeyd edirik.",
 		"usage_data": "İstifadə məlumatları",
-		"usage_events_are_retained_for_90_days": "İstifadə hadisələri kvota və sui-istifadə analizi üçün 90 gün saxlanılır, sonra silinir. Vidjet baxış hadisələri (şəxsi məlumat yoxdur) 12 ay saxlanılır. Təhlükəsizlik audit jurnalları 365 gün saxlanılır.",
 		"wallet_address_email_optional_username_displ": "Cüzdan ünvanı, e-poçt (isteğe bağlı), istifadəçi adı, görüntü adı",
 		"wallet_addresses_and_on_chain_registrations": "Kripto pulqabı ünvanları və zəncirüstü qeydiyyatlar blokçeyn texnologiyasının təbiətinə görə ictimaidir. Agent kataloqunu gücləndirmək üçün ictimaiyyətə açıq zəncirüstü məlumatları (ERC-8004 hadisələri, Metaplex metadataları) indeksləşdiririk. Açıq şəkildə təqdim etdiyinizdən başqa, zəncirüstü şəxsiyyəti zəncirdənkənar şəxsi məlumatlarla əlaqələndirən profillər yaratmırıq. Qeyd edək ki, ictimai blokçeynə yazılan hər hansı bir şey daimi olub nəzarətimizdən kənardadır; biz onu silə bilmərik.",
 		"we_do_not_collect_advertising_identifiers_us": "Biz reklam identifikatorlarını <strong>toplamırıq</strong>, üçüncü tərəf izləmə piksellərindən istifadə etmirik və ya şəxsi məlumatları heç bir üçüncü tərəfə satmırıq.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Nə qaytarırıq:</strong> yaradılmış GLB modelə (CDN-imizdə yerləşir) ictimai URL və onu görmək üçün keçid. Cavabda heç bir hesab identifikatoru və ya şəxsi məlumat yoxdur. Yaradılmış model faylları ictimai URL-lərdən təqdim olunur ki, siz onları yükləyə və paylaşa biləsiniz; model URL-ini ictimai hesab edin.",
 		"why": "Niyə",
 		"you_can_see_export_and_delete_everything": "Bu funksiyanın hər şeyi istədiyiniz vaxt görə, ixra edə və silə bilərsiniz və əməliyyat jurnalı üçün öz saxlanma pəncərənizi təyin edin. Tam siyahı və API üçün <a href=\"/docs/home-privacy\">Home privacy and retention</a>-ə baxın.",
-		"you_have_the_right_to_lodge_a": "Yerli nəzarət orqanınıza şikayət etmək hüququnuz var. Həmçinin əvvəlcə <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ünvanı ilə bizimlə əlaqə saxlaya bilərsiniz; narahatlığınızı birbaşa həll etmək imkanını məmnuniyyətlə qarşılayarıq.",
-		"you_have_the_rights_to_know_access": "Şəxsi məlumatlarınızı bilmək, ona daxil olmaq, düzəltmək, silmək və köçürmək, habelə bu hüquqları həyata keçirdiyiniz üçün ayrı-seçkiliyə məruz qalmamaq hüququnuz var. Onları <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Bölmə 6) vasitəsilə həyata keçirin. Sorğuları daxil olduğunuz sessiyanız, hesab e-poçtunuz və ya kripto pulqabınızla imzalanmış mesaj vasitəsilə yoxlayırıq. Səlahiyyətli agent yazılı icazə ilə sizin adınızdan çıxış edə bilər."
+		"you_have_the_right_to_lodge_a": "Yerli nəzarət orqanınıza şikayət etmək hüququnuz var. Həmçinin əvvəlcə <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ünvanı ilə bizimlə əlaqə saxlaya bilərsiniz; narahatlığınızı birbaşa həll etmək imkanını məmnuniyyətlə qarşılayarıq."
 	},
 	"legal_risk": {
 		"10_contact": "10. Əlaqə",

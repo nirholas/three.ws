@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-15T17:42:22.221Z",
+	"generated_at": "2026-12-15T21:21:44.894Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -8781,6 +8781,18 @@
 					"job": null
 				},
 				{
+					"path": "/report",
+					"title": "Report content or make a privacy request",
+					"description": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.",
+					"added": "2026-12-15",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
 					"path": "/support",
 					"title": "Support",
 					"description": "Get help with three.ws: report bugs, ask integration questions, reach support and security via GitHub Issues, Discussions, and email, all in one place.",
@@ -11166,6 +11178,30 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/ai-safety",
+					"title": "Docs · AI safety: disclosure and crisis help",
+					"description": "How agents on three.ws always say they are an AI, and how a reply opens with a crisis line when someone may hurt themselves: what triggers it, the lines by country, what is not stored, and the API event.",
+					"added": "2026-12-15",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/reporting",
+					"title": "Docs · Reports and privacy requests",
+					"description": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.",
+					"added": "2026-12-15",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
 					"job": null
 				},
 				{

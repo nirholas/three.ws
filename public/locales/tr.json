@@ -14531,7 +14531,6 @@
 		"content_policy": "İçerik Politikası",
 		"effective_june_21_2026_terms_of_service": "Yürürlük Tarihi: 21 Haziran 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Hizmet Şartları</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Gizlilik Politikası</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Bir kişiyi taciz eder, karalar veya doxxing yapar ya da aldatmak amacıyla gerçek bir kişiyi veya kuruluşu taklit eder.",
-		"if_you_believe_content_on_three_ws": "three.ws üzerindeki içeriğin bu politikayı veya haklarınızı ihlal ettiğini düşünüyorsanız, URL ve bir açıklama ile <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> adresine e-posta gönderin. Raporları inceleriz ve içeriği kaldırabilir, hesapları veya ajanları askıya alabilir, işlemleri geri alabilir veya yetkililere bildirebiliriz. Uygulama bizim takdirimizdedir ve başka hiçbir çözümden feragat etmez.",
 		"infringes_copyright_trademark_or_other_ip_in": "Telif hakkı, ticari marka veya diğer FI haklarını ihlal eder; lisanssız marka varlıkları, karakterler veya oyun rip'leri dahil.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Dolandırıcılık için tasarlanmıştır: sahte hediyeler, phishing, taklit ödeme talepleri veya rug-pull mekanizmaları.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Yürürlükteki yasalara göre yasa dışıdır veya yasa dışı faaliyeti kolaylaştırır.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Yüklediğiniz içerik",
 		"cookies_local_storage": "Çerezler ve Yerel Depolama",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF çerezleri</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): SIWE/SIWS tekrar oynatma koruması için kısa ömürlüdür.",
-		"depending_on_your_jurisdiction_you_may_have": "Yetki alanınıza bağlı olarak kişisel verilerinize erişme, bunları düzeltme, silme veya dışa aktarma ve belirli işlemlere itiraz etme veya bunları kısıtlama haklarınız olabilir. Bu haklardan herhangi birini kullanmak için, hesabınızla ilişkili e-posta adresinden <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> adresine e-posta gönderin veya isteği onaylayan cüzdan adresinizle bir mesaj imzalayın.",
 		"effective_july_16_2026_version_2_terms": "Geçerlilik: 11 Eylül 2026 &nbsp;·&nbsp; Sürüm 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Hizmet Şartları</a>",
 		"email_address_for_transactional_messages": "İşlem mesajları için e-posta adresi",
 		"email_if_provided": "E-posta (sağlandıysa)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "3D içeriğinizi CDN'imiz aracılığıyla depolamak ve sunmak için.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Aldığımız araç girdileri:</strong> sizin (veya yapay zeka istemcinizin) bir araca gönderdiği argümanlar: metin istemleri, referans görsel URL'leri, GLB/glTF model URL'leri, cüzdan veya ajan adresleri, token basımları ve arama terimleri. Bunları isteği yerine getirmek için işler ve yalnızca kota, kötüye kullanımı önleme ve hata ayıklama için gerektiği kadar kaydederiz.",
 		"usage_data": "Kullanım verileri",
-		"usage_events_are_retained_for_90_days": "Kullanım olayları, kota ve kötüye kullanım analizi için 90 gün boyunca saklanır, ardından silinir. Widget görüntüleme olayları (kişisel veri içermez) 12 ay boyunca saklanır. Güvenlik denetim günlükleri 365 gün boyunca saklanır.",
 		"wallet_address_email_optional_username_displ": "Cüzdan adresi, e-posta (isteğe bağlı), kullanıcı adı, görünen ad",
 		"wallet_addresses_and_on_chain_registrations": "Cüzdan adresleri ve zincir üstü kayıtlar, blok zinciri teknolojisinin doğası gereği herkese açıktır. Ajan dizinini güçlendirmek için herkese açık zincir üstü verileri (ERC-8004 olayları, Metaplex meta verileri) indeksleriz. Zincir üstü kimliği, açıkça sağladığınızın ötesinde zincir dışı kişisel bilgilerle ilişkilendiren profiller oluşturmayız. Herkese açık bir blok zincirine yazılan her şeyin kalıcı olduğunu ve kontrolümüz dışında olduğunu unutmayın; bunu silemeyiz.",
 		"we_do_not_collect_advertising_identifiers_us": "Reklam tanımlayıcıları <strong>toplamayız</strong>, üçüncü taraf izleme pikselleri kullanmayız veya kişisel verileri herhangi bir üçüncü tarafa satmayız.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Döndürdüklerimiz:</strong> oluşturulan GLB modeline (CDN'imizde barındırılan) herkese açık bir URL ve onu görüntülemek için bir bağlantı. Yanıt, hesap tanımlayıcıları veya kişisel veri içermez. Oluşturulan model dosyaları herkese açık URL'lerden sunulur, böylece onları indirebilir ve paylaşabilirsiniz; bir model URL'sini herkese açık olarak kabul edin.",
 		"why": "Neden",
 		"you_can_see_export_and_delete_everything": "Bu özelliğin tuttuğu her şeyi her zaman görüntüleyebilir, dışa aktarabilir ve silebilirsiniz; ayrıca eylem günlüğü için kendi bekletme pencerenizi belirleyebilirsiniz. Tam envanter ve API için <a href=\"/docs/home-privacy\">Ev gizliliği ve bekletme</a> bölümüne bakın.",
-		"you_have_the_right_to_lodge_a": "Yerel denetleyici makamınıza şikayette bulunma hakkınız vardır. Öncelikle <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> adresinden de bizimle iletişime geçebilirsiniz; endişenizi doğrudan çözme fırsatını memnuniyetle karşılarız.",
-		"you_have_the_rights_to_know_access": "Kişisel bilgilerinizi bilme, erişme, düzeltme, silme ve taşıma haklarına ve bunları kullandığınız için ayrımcılığa uğramama hakkına sahipsiniz. Bu hakları <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Bölüm 6) aracılığıyla kullanın. İstekleri oturum açmış oturumunuz, hesap e-postanız veya cüzdanınız tarafından imzalanmış bir mesaj kullanarak doğrularız. Yetkili bir temsilci yazılı izinle sizin adınıza hareket edebilir."
+		"you_have_the_right_to_lodge_a": "Yerel denetleyici makamınıza şikayette bulunma hakkınız vardır. Öncelikle <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> adresinden de bizimle iletişime geçebilirsiniz; endişenizi doğrudan çözme fırsatını memnuniyetle karşılarız."
 	},
 	"legal_risk": {
 		"10_contact": "10. İletişim",

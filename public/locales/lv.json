@@ -13172,7 +13172,6 @@
 		"content_policy": "Satura politika",
 		"effective_june_21_2026_terms_of_service": "Spēkā no: 2026. gada 21. jūnija &nbsp;·&nbsp; <a href=\"/legal/tos\">Pakalpojumu sniegšanas noteikumi</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Privātuma politika</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Aizskar, apmelo vai publisko personas datus, vai uzdodas par reālu personu vai organizāciju, lai maldinātu.",
-		"if_you_believe_content_on_three_ws": "Ja uzskatāt, ka saturs vietnē three.ws pārkāpj šo politiku vai jūsu tiesības, sūtiet e-pastu uz <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ar URL un aprakstu. Mēs izskatām ziņojumus un varam noņemt saturu, apturēt kontus vai aģentus, atcelt darījumus vai ziņot iestādēm. Izpilde ir mūsu ieskatā un neatceļ nekādus citus tiesiskās aizsardzības līdzekļus.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Ir nelikumīgs vai veicina nelikumīgas darbības saskaņā ar piemērojamiem tiesību aktiem.",
 		"items_you_list_for_sale_must_be": "Pārdošanai izliktajām precēm jābūt precīzi aprakstītām, tām jābūt saturam, ko jums ir tiesības pārdot, un tām jānodrošina tas, ko solīts sludinājumā. Atsauksmēm jāatspoguļo patiesa pieredze. Mēs varam noņemt preces no saraksta, atcelt izmaksas par krāpšanu un ieturēt ieņēmumus, kas saistīti ar politikas pārkāpumiem.",
 		"meta_description": "Satura politika vietnei three.ws — ko jūs varat publicēt, kalt un monetizēt platformā.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Jūsu augšupielādētais saturs",
 		"cookies_local_storage": "Sīkdatnes un vietējā krātuve",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF sīkdatnes</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Īslaicīgas, SIWE/SIWS atkārtotas atskaņošanas aizsardzībai.",
-		"depending_on_your_jurisdiction_you_may_have": "Atkarībā no jūsu jurisdikcijas jums var būt tiesības piekļūt, labot, dzēst vai eksportēt savus personas datus, kā arī iebilst pret noteiktu apstrādi vai to ierobežot. Lai izmantotu kādas no šīm tiesībām, sūtiet e-pastu uz <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> no ar jūsu kontu saistītās e-pasta adreses vai parakstiet ziņojumu ar savu maka adresi, apstiprinot pieprasījumu.",
 		"effective_july_16_2026_version_2_terms": "Spēkā: 2026. gada 11. septembris &nbsp;·&nbsp; 3. versija &nbsp;·&nbsp; <a href=\"/legal/tos\">Lietošanas noteikumi</a>",
 		"email_address_for_transactional_messages": "E-pasta adrese darījumu ziņojumiem",
 		"email_if_provided": "E-pasts (ja norādīts)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Lai uzglabātu un nodrošinātu jūsu 3D saturu, izmantojot mūsu CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Rīka ievaddati, ko saņemam:</strong> argumenti, ko jūs (vai jūsu AI klients) sūtāt rīkam: teksta uzvednes, atsauces attēlu URL, GLB/glTF modeļu URL, maka vai aģenta adreses, marķieru kalumi un meklēšanas termini. Mēs tos apstrādājam, lai izpildītu pieprasījumu, un reģistrējam tikai tik daudz, cik nepieciešams kvotu, ļaunprātīgas izmantošanas novēršanas un atkļūdošanas nolūkos.",
 		"usage_data": "Lietošanas dati",
-		"usage_events_are_retained_for_90_days": "Lietošanas notikumi tiek saglabāti 90 dienas kvotu un ļaunprātīgas izmantošanas analīzei, pēc tam dzēsti. Logrīku skatījumu notikumi (bez personas datiem) tiek saglabāti 12 mēnešus. Drošības audita žurnāli tiek saglabāti 365 dienas.",
 		"wallet_address_email_optional_username_displ": "Maka adrese, e-pasts (pēc izvēles), lietotājvārds, attēlojamais vārds",
 		"wallet_addresses_and_on_chain_registrations": "Maka adreses un reģistrācijas blokķēdē ir publiskas blokķēdes tehnoloģijas dēļ. Mēs indeksējam publiski pieejamus blokķēdes datus (ERC-8004 notikumus, Metaplex metadatus), lai darbinātu aģentu direktoriju. Mēs neveidojam profilus, kas saista blokķēdes identitāti ar ārpusblokķēdes personas informāciju, izņemot to, ko jūs skaidri norādāt. Ņemiet vērā, ka viss, kas ierakstīts publiskā blokķēdē, ir pastāvīgs un ārpus mūsu kontroles; mēs to nevaram dzēst.",
 		"we_do_not_collect_advertising_identifiers_us": "Mēs <strong>ne</strong>ievācam reklāmas identifikatorus, neizmantojam trešo pušu izsekošanas pikseļus un nepārdodam personas datus nevienai trešajai pusei.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ko mēs atgriežam:</strong> publisku URL uz ģenerēto GLB modeli (mitinātu mūsu CDN) un saiti, lai to apskatītu. Atbilde nesatur konta identifikatorus vai personas datus. Ģenerētie modeļu faili tiek nodrošināti no publiskiem URL, lai jūs varētu tos lejupielādēt un koplietot; uzskatiet modeļa URL par publisku.",
 		"why": "Kāpēc",
 		"you_can_see_export_and_delete_everything": "Varat jebkurā brīdī skatīt, eksportēt un dzēst visu, ko šī funkcija saglabā, un iestatīt savu datu saglabāšanas periodu darbību žurnālam. Skatiet <a href=\"/docs/home-privacy\">Home privacy and retention</a> pilnai inventārā un API.",
-		"you_have_the_right_to_lodge_a": "Jums ir tiesības iesniegt sūdzību jūsu vietējā uzraudzības iestādē. Jūs varat arī vispirms sazināties ar mums pa e-pastu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; mēs labprāt izmantotu iespēju atrisināt jūsu problēmu tieši.",
-		"you_have_the_rights_to_know_access": "Jums ir tiesības zināt, piekļūt, labot, dzēst un pārsūtīt savu personisko informāciju, kā arī netikt diskriminētam par šo tiesību izmantošanu. Izmantojiet tās, sazinoties ar <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (6. sadaļa). Mēs pārbaudām pieprasījumus, izmantojot jūsu pieteikšanās sesiju, jūsu konta e-pastu vai ar jūsu maku parakstītu ziņojumu. Pilnvarots aģents var rīkoties jūsu vārdā ar rakstisku atļauju."
+		"you_have_the_right_to_lodge_a": "Jums ir tiesības iesniegt sūdzību jūsu vietējā uzraudzības iestādē. Jūs varat arī vispirms sazināties ar mums pa e-pastu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; mēs labprāt izmantotu iespēju atrisināt jūsu problēmu tieši."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakti",

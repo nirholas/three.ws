@@ -14531,7 +14531,6 @@
 		"content_policy": "Zásady obsahu",
 		"effective_june_21_2026_terms_of_service": "Účinnost: 21. června 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Podmínky služby</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Zásady ochrany osobních údajů</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Obtěžuje, pomlouvá nebo doxxuje osobu, nebo se vydává za skutečnou osobu či organizaci za účelem podvodu.",
-		"if_you_believe_content_on_three_ws": "Pokud se domníváte, že obsah na three.ws porušuje tyto zásady nebo vaše práva, zašlete e-mail na <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> s URL adresou a popisem. Zprávy kontrolujeme a můžeme odstranit obsah, pozastavit účty nebo agenty, zrušit transakce nebo nahlásit úřadům. Vymáhání je na našem uvážení a nevzdáváme se žádných jiných opravných prostředků.",
 		"infringes_copyright_trademark_or_other_ip_in": "",
 		"is_designed_to_defraud_fake_giveaways_phishi": "",
 		"is_illegal_or_facilitates_illegal_activity_u": "Je nezákonný nebo usnadňuje nezákonnou činnost podle platných právních předpisů.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Obsah, který nahrajete",
 		"cookies_local_storage": "Soubory cookie a lokální úložiště",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Soubory cookie CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Krátkodobé, pro ochranu proti opakovanému přehrání SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "V závislosti na vaší jurisdikci můžete mít právo na přístup, opravu, vymazání nebo export vašich osobních údajů a vznést námitku proti určitému zpracování nebo jej omezit. Pro uplatnění těchto práv napište e-mail na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> z e-mailové adresy spojené s vaším účtem, nebo podepište zprávu s adresou vaší peněženky potvrzující požadavek.",
 		"effective_july_16_2026_version_2_terms": "Účinné: 11. září 2026 &nbsp;·&nbsp; Verze 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Podmínky služby</a>",
 		"email_address_for_transactional_messages": "E-mailová adresa pro transakční zprávy",
 		"email_if_provided": "E-mail (pokud je uveden)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Pro ukládání a poskytování vašeho 3D obsahu prostřednictvím naší CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Vstupy nástrojů, které přijímáme:</strong> argumenty, které vy (nebo váš AI klient) posíláte nástroji: textové prompty, URL referenčních obrázků, URL GLB/glTF modelů, adresy peněženek nebo agentů, token minty a vyhledávací dotazy. Tyto zpracováváme k splnění požadavku a logujeme je pouze v nezbytné míře pro kvóty, prevenci zneužití a ladění.",
 		"usage_data": "Údaje o používání",
-		"usage_events_are_retained_for_90_days": "Události používání jsou uchovávány po dobu 90 dnů pro analýzu kvót a zneužití, poté jsou smazány. Události zobrazení widgetů (bez osobních údajů) jsou uchovávány po dobu 12 měsíců. Bezpečnostní auditní záznamy jsou uchovávány po dobu 365 dnů.",
 		"wallet_address_email_optional_username_displ": "Adresa peněženky, e-mail (volitelné), uživatelské jméno, zobrazované jméno",
 		"wallet_addresses_and_on_chain_registrations": "Adresy peněženek a on-chain registrace jsou veřejné z povahy blockchainové technologie. Indexujeme veřejně dostupná on-chain data (ERC-8004 události, Metaplex metadata) pro napájení adresáře agentů. Nevytváříme profily, které by propojovaly on-chain identitu s off-chain osobními údaji nad rámec toho, co výslovně poskytnete. Vezměte na vědomí, že cokoli zapsaného do veřejného blockchainu je trvalé a mimo naši kontrolu; nemůžeme to smazat.",
 		"we_do_not_collect_advertising_identifiers_us": "<strong>Neshromažďujeme</strong> reklamní identifikátory, nepoužíváme sledovací pixely třetích stran ani neprodáváme osobní údaje žádné třetí straně.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Co vracíme:</strong> veřejnou URL adresu na vygenerovaný GLB model (hostovaný na našem CDN) a odkaz pro jeho zobrazení. Odpověď neobsahuje žádné identifikátory účtu ani osobní údaje. Vygenerované soubory modelů jsou dostupné z veřejných URL adres, takže si je můžete stáhnout a sdílet; URL adresu modelu považujte za veřejnou.",
 		"why": "Proč",
 		"you_can_see_export_and_delete_everything": "Můžete vidět, exportovat a smazat vše, co tato funkce obsahuje, kdykoli, a nastavit si vlastní okno uchování protokolu akcí. Kompletní seznam a API najdete v <a href=\"/docs/home-privacy\">Home privacy and retention</a>.",
-		"you_have_the_right_to_lodge_a": "Máte právo podat stížnost u vašeho místního dozorového úřadu. Můžete nás také nejprve kontaktovat na adrese <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; uvítáme příležitost vyřešit váš problém přímo.",
-		"you_have_the_rights_to_know_access": "Máte právo znát, přistupovat k, opravovat, mazat a přenášet své osobní údaje a nebýt diskriminováni za jejich uplatnění. Uplatněte je prostřednictvím <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sekce 6). Žádosti ověřujeme pomocí vaší přihlášené relace, e-mailu vašeho účtu nebo zprávy podepsané vaší peněženkou. Oprávněný zástupce může jednat vaším jménem s písemným povolením."
+		"you_have_the_right_to_lodge_a": "Máte právo podat stížnost u vašeho místního dozorového úřadu. Můžete nás také nejprve kontaktovat na adrese <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; uvítáme příležitost vyřešit váš problém přímo."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

@@ -13172,7 +13172,6 @@
 		"content_policy": "Politika e Përmbajtjes",
 		"effective_june_21_2026_terms_of_service": "Në fuqi: 21 Qershor 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Kushtet e Shërbimit</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Politika e Privatësisë</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ngacmon, shpif, ose publikon të dhëna personale (doxxes) për një person, ose imiton një individ apo organizatë reale për të mashtruar.",
-		"if_you_believe_content_on_three_ws": "Nëse besoni se përmbajtja në three.ws shkel këtë politikë ose të drejtat tuaja, dërgoni email në <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> me URL-në dhe një përshkrim. Ne shqyrtojmë raportet dhe mund të heqim përmbajtjen, të pezullojmë llogaritë ose agjentët, të anulojmë transaksionet, ose të raportojmë tek autoritetet. Zbatimi është në diskrecionin tonë dhe nuk heq dorë nga asnjë mjet tjetër juridik.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Është e paligjshme, ose lehtëson aktivitetin e paligjshëm, sipas ligjit në fuqi.",
 		"items_you_list_for_sale_must_be": "Artikujt që listoni për shitje duhet të përshkruhen saktë, duhet të jenë përmbajtje që keni të drejtë të shisni, dhe duhet të ofrojnë atë që premton listimi. Vlerësimet duhet të pasqyrojnë përvojën e vërtetë. Ne mund të heqim artikujt nga lista, të anulojmë pagesat për mashtrim, dhe të mbajmë të ardhurat e lidhura me shkeljet e politikave.",
 		"meta_description": "Politika e përmbajtjes për three.ws — çfarë mund të publikoni, të krijoni (mint), dhe të monetizoni në platformë.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Përmbajtja që ngarkoni",
 		"cookies_local_storage": "Cookies & Ruajtja Lokale",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Jetëshkurtra, për mbrojtje nga sulmet replay SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Në varësi të juridiksionit tuaj, mund të keni të drejta për të aksesuar, korrigjuar, fshirë ose eksportuar të dhënat tuaja personale, si dhe për të kundërshtuar ose kufizuar përpunimin e caktuar. Për të ushtruar ndonjë nga këto të drejta, dërgoni email në <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> nga adresa e emailit e lidhur me llogarinë tuaj, ose nënshkruani një mesazh me adresën e portofolit tuaj duke konfirmuar kërkesën.",
 		"effective_july_16_2026_version_2_terms": "Në fuqi: 11 shtator 2026 &nbsp;·&nbsp; Versioni 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Kushtet e Shërbimit</a>",
 		"email_address_for_transactional_messages": "Adresa e emailit për mesazhe transaksionale",
 		"email_if_provided": "Email (nëse ofrohet)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Për të ruajtur dhe shërbyer përmbajtjen tuaj 3D nëpërmjet CDN-së sonë.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Inputet e mjeteve që marrim:</strong> argumentet që ju (ose klienti juaj i AI) i dërgoni një mjeti: kërkesa teksti, URL të imazheve referencë, URL të modeleve GLB/glTF, adresa portofoli ose agjenti, token mints dhe terma kërkimi. Ne i përpunojmë këto për të përmbushur kërkesën dhe i regjistrojmë vetëm sipas nevojës për kuotë, parandalim abuzimi dhe debugim.",
 		"usage_data": "Të dhënat e përdorimit",
-		"usage_events_are_retained_for_90_days": "Ngjarjet e përdorimit ruhen për 90 ditë për analizën e kuotave dhe abuzimit, më pas fshihen. Ngjarjet e shikimit të widget-eve (pa të dhëna personale) ruhen për 12 muaj. Regjistrat e auditimit të sigurisë ruhen për 365 ditë.",
 		"wallet_address_email_optional_username_displ": "Adresa e portofolit, emaili (opsional), emri i përdoruesit, emri i shfaqur",
 		"wallet_addresses_and_on_chain_registrations": "Adresat e portofolit dhe regjistrimet në zinxhir janë publike nga natyra e teknologjisë blockchain. Ne indeksojmë të dhënat publike në zinxhir (ERC-8004 ngjarje, metadata Metaplex) për të fuqizuar direktorinë e agjentëve. Ne nuk krijojmë profile që lidhin identitetin në zinxhir me informacionin personal jashtë zinxhirit përtej asaj që ju ofroni shprehimisht. Vini re se çdo gjë e shkruar në një blockchain publik është e përhershme dhe jashtë kontrollit tonë; ne nuk mund ta fshijmë atë.",
 		"we_do_not_collect_advertising_identifiers_us": "Ne <strong>nuk</strong> mbledhim identifikues reklamimi, nuk përdorim pikselë gjurmimi të palëve të treta, ose shesim të dhëna personale palëve të treta.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Çfarë kthejmë:</strong> një URL publike për modelin e gjeneruar GLB (i hostuar në CDN-në tonë) dhe një lidhje për ta parë. Përgjigja nuk përmban identifikues llogarie apo të dhëna personale. Skedarët e modelit të gjeneruar shërbehen nga URL publike në mënyrë që t'i shkarkoni dhe shpërndani; trajtojeni një URL modeli si publike.",
 		"why": "Pse",
 		"you_can_see_export_and_delete_everything": "Ju mund të shikoni, të eksportoni dhe të fshini çdo gjë që kjo funksion mbaj në çdo moment, dhe të vendosni dritaren tuaj të ruajtjes për regjistrin e veprimeve. Shihni <a href=\"/docs/home-privacy\">Home privacy and retention</a> për inventarin plotë dhe API-në.",
-		"you_have_the_right_to_lodge_a": "Ju keni të drejtën të paraqisni një ankesë pranë autoritetit tuaj mbikëqyrës lokal. Mund të na kontaktoni fillimisht në <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; ne do të mirëprisnim mundësinë për të zgjidhur shqetësimin tuaj drejtpërdrejt.",
-		"you_have_the_rights_to_know_access": "Ju keni të drejtat të dini, të aksesoni, korrigjoni, fshini dhe transferoni informacionin tuaj personal, si dhe të mos diskriminoheni për ushtrimin e tyre. Ushtrojini ato përmes <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Seksioni 6). Ne verifikojmë kërkesat duke përdorur sesionin tuaj të hyrë, emailin e llogarisë tuaj, ose një mesazh të nënshkruar nga portofoli juaj. Një agjent i autorizuar mund të veprojë për ju me leje me shkrim."
+		"you_have_the_right_to_lodge_a": "Ju keni të drejtën të paraqisni një ankesë pranë autoritetit tuaj mbikëqyrës lokal. Mund të na kontaktoni fillimisht në <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; ne do të mirëprisnim mundësinë për të zgjidhur shqetësimin tuaj drejtpërdrejt."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

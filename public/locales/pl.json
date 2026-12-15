@@ -13519,7 +13519,6 @@
 		"content_policy": "Polityka treści",
 		"effective_june_21_2026_terms_of_service": "Obowiązuje od: 21 czerwca 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Warunki świadczenia usług</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Polityka prywatności</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Nęka, zniesławia lub doxxuje osobę, lub podszywa się pod prawdziwą osobę lub organizację w celu oszustwa.",
-		"if_you_believe_content_on_three_ws": "Jeśli uważasz, że treści na three.ws naruszają tę politykę lub Twoje prawa, wyślij e-mail na adres <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> z adresem URL i opisem. Przeglądamy zgłoszenia i możemy usuwać treści, zawieszać konta lub agentów, cofać transakcje lub zgłaszać sprawę władzom. Egzekwowanie odbywa się według naszego uznania i nie wyklucza żadnych innych środków zaradczych.",
 		"infringes_copyright_trademark_or_other_ip_in": "Narusza prawa autorskie, znaki towarowe lub inne prawa własności intelektualnej, w tym nieautoryzowane aktywa marek, postacie lub rippy z gier.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Jest zaprojektowane do oszustw: fałszywe giveawaye, phishing, podszywanie się pod żądania płatności lub mechaniki rug-pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Jest nielegalne lub ułatwia nielegalną działalność, zgodnie z obowiązującym prawem.",
@@ -13712,7 +13711,6 @@
 		"content_you_upload": "Treści, które przesyłasz",
 		"cookies_local_storage": "Pliki cookie i pamięć lokalna",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Pliki cookie CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Krótkotrwałe, do ochrony przed atakami powtórzeniowymi SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "W zależności od Twojej jurysdykcji możesz mieć prawo do dostępu, poprawiania, usuwania lub eksportowania swoich danych osobowych, a także do sprzeciwu wobec lub ograniczenia ich przetwarzania. Aby skorzystać z któregokolwiek z tych praw, wyślij wiadomość e-mail na adres <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> z adresu e-mail powiązanego z Twoim kontem lub podpisz wiadomość swoim adresem portfela, potwierdzając żądanie.",
 		"effective_july_16_2026_version_2_terms": "W vigueur: 11 września 2026 r. &nbsp;·&nbsp; Wersja 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Regulamin usług</a>",
 		"email_address_for_transactional_messages": "Adres e-mail do wiadomości transakcyjnych",
 		"email_if_provided": "E-mail (jeśli podano)",
@@ -13774,7 +13772,6 @@
 		"to_store_and_serve_your_3d_content": "Aby przechowywać i udostępniać Twoje treści 3D za pośrednictwem naszej sieci CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Dane wejściowe narzędzi, które otrzymujemy:</strong> argumenty, które Ty (lub Twój klient AI) wysyłasz do narzędzia: podpowiedzi tekstowe, adresy URL obrazów referencyjnych, adresy URL modeli GLB/glTF, adresy portfeli lub agentów, tokeny mint i wyszukiwane hasła. Przetwarzamy je w celu realizacji żądania i rejestrujemy je tylko w zakresie niezbędnym do zarządzania limitami, zapobiegania nadużyciom i debugowania.",
 		"usage_data": "Dane dotyczące użytkowania",
-		"usage_events_are_retained_for_90_days": "Zdarzenia użytkowania są przechowywane przez 90 dni w celu analizy limitów i nadużyć, a następnie usuwane. Zdarzenia wyświetleń widżetów (bez danych osobowych) są przechowywane przez 12 miesięcy. Logi audytu bezpieczeństwa są przechowywane przez 365 dni.",
 		"wallet_address_email_optional_username_displ": "Adres portfela, e-mail (opcjonalnie), nazwa użytkownika, nazwa wyświetlana",
 		"wallet_addresses_and_on_chain_registrations": "Adresy portfeli i rejestracje on-chain są publiczne z natury technologii blockchain. Indeksujemy publicznie dostępne dane on-chain (zdarzenia ERC-8004, metadane Metaplex), aby zasilać katalog agentów. Nie tworzymy profili, które łączą tożsamość on-chain z danymi osobowymi off-chain poza tym, co wyraźnie podajesz. Pamiętaj, że wszystko zapisane w publicznym blockchainie jest trwałe i poza naszą kontrolą; nie możemy tego usunąć.",
 		"we_do_not_collect_advertising_identifiers_us": "<strong>Nie</strong> zbieramy identyfikatorów reklamowych, nie używamy pikseli śledzących stron trzecich ani nie sprzedajemy danych osobowych żadnym stronom trzecim.",
@@ -13790,8 +13787,7 @@
 		"what_we_return_a_public_url_to": "<strong>Co zwracamy:</strong> publiczny adres URL do wygenerowanego modelu GLB (hostowanego na naszym CDN) oraz link do jego podglądu. Odpowiedź nie zawiera identyfikatorów konta ani danych osobowych. Wygenerowane pliki modeli są udostępniane z publicznych adresów URL, dzięki czemu możesz je pobierać i udostępniać; traktuj adres URL modelu jako publiczny.",
 		"why": "Dlaczego",
 		"you_can_see_export_and_delete_everything": "Możesz przeglądać, eksportować i usuwać wszystko, co ta funkcja przechowuje, w dowolnym momencie, oraz ustawić własne okno retencji dla dziennika akcji. Zobacz <a href=\"/docs/home-privacy\">Home privacy and retention</a>, aby uzyskać pełną listę i API.",
-		"you_have_the_right_to_lodge_a": "Masz prawo złożyć skargę do lokalnego organu nadzorczego. Możesz również najpierw skontaktować się z nami pod adresem <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chętnie rozwiążemy Twój problem bezpośrednio.",
-		"you_have_the_rights_to_know_access": "Masz prawo do informacji, dostępu, sprostowania, usunięcia i przenoszenia swoich danych osobowych oraz do tego, by nie być dyskryminowanym za korzystanie z tych praw. Możesz z nich skorzystać, pisząc na adres <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sekcja 6). Weryfikujemy żądania za pomocą Twojej aktywnej sesji, adresu e-mail konta lub wiadomości podpisanej Twoim portfelem. Upoważniony przedstawiciel może działać w Twoim imieniu za pisemną zgodą."
+		"you_have_the_right_to_lodge_a": "Masz prawo złożyć skargę do lokalnego organu nadzorczego. Możesz również najpierw skontaktować się z nami pod adresem <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chętnie rozwiążemy Twój problem bezpośrednio."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

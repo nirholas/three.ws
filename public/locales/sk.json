@@ -13172,7 +13172,6 @@
 		"content_policy": "Zásady obsahu",
 		"effective_june_21_2026_terms_of_service": "Platné od: 21. júna 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Podmienky používania</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Zásady ochrany osobných údajov</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Obťažuje, ohovára alebo doxxuje osobu, alebo sa vydáva za skutočného jednotlivca či organizáciu s cieľom podviesť.",
-		"if_you_believe_content_on_three_ws": "Ak sa domnievate, že obsah na three.ws porušuje tieto zásady alebo vaše práva, pošlite e-mail na <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> s URL adresou a popisom. Preverujeme hlásenia a môžeme odstrániť obsah, pozastaviť účty alebo agentov, zvrátiť transakcie alebo nahlásiť úradom. Presadzovanie je na našom uvážení a nevzdáva sa žiadneho iného opravného prostriedku.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Je nezákonný alebo uľahčuje nezákonnú činnosť podľa platných právnych predpisov.",
 		"items_you_list_for_sale_must_be": "Položky, ktoré ponúkate na predaj, musia byť presne popísané, musí ísť o obsah, ktorý ste oprávnení predávať, a musia dodržať to, čo sľubuje ponuka. Recenzie musia odrážať skutočnú skúsenosť. Môžeme odstrániť položky z ponuky, zvrátiť výplaty za podvod a zadržať príjmy spojené s porušením zásad.",
 		"meta_description": "Zásady obsahu pre three.ws — čo môžete publikovať, raziť a monetizovať na platforme.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Vsebina, ki jo naložite",
 		"cookies_local_storage": "Piškotki in lokalna shramba",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Piškotki CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kratkotrajni, za zaščito pred ponovnim predvajanjem SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Odvisno od vaše jurisdikcije imate morda pravico do dostopa, popravka, izbrisa ali izvoza vaših osebnih podatkov ter do ugovora ali omejitve določene obdelave. Za uveljavljanje katere koli od teh pravic pošljite e-pošto na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> z e-poštnega naslova, povezanega z vašim računom, ali podpišite sporočilo z naslovom vaše denarnice, ki potrjuje zahtevo.",
 		"effective_july_16_2026_version_2_terms": "Účinné: 11. septembra 2026 &nbsp;·&nbsp; Verzia 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Podmienky služby</a>",
 		"email_address_for_transactional_messages": "E-poštni naslov za transakcijska sporočila",
 		"email_if_provided": "E-pošta (če je navedena)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Za shranjevanje in posredovanje vaše 3D vsebine prek našega CDN-ja.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Vhodni podatki orodja, ki jih prejmemo:</strong> argumenti, ki jih vi (ali vaš odjemalec umetne inteligence) pošljete orodju: besedilni pozivi, URL-ji referenčnih slik, URL-ji modelov GLB/glTF, naslovi denarnic ali agentov, kovanci žetonov in iskalni izrazi. Te obdelamo za izpolnitev zahteve in jih beležimo le po potrebi za kvote, preprečevanje zlorab in odpravljanje napak.",
 		"usage_data": "Podatki o uporabi",
-		"usage_events_are_retained_for_90_days": "Dogodki uporabe se hranijo 90 dni za analizo kvot in zlorab, nato se izbrišejo. Dogodki ogledov pripomočkov (brez osebnih podatkov) se hranijo 12 mesecev. Dnevniki varnostnih revizij se hranijo 365 dni.",
 		"wallet_address_email_optional_username_displ": "Naslov denarnice, e-pošta (neobvezno), uporabniško ime, prikazno ime",
 		"wallet_addresses_and_on_chain_registrations": "Naslovi denarnic in registracije na verigi so javni po naravi tehnologije veriženja blokov. Indeksiramo javno dostopne podatke na verigi (ERC-8004 dogodki, Metaplex metapodatki), da poganjamo imenik agentov. Ne ustvarjamo profilov, ki bi povezovali identiteto na verigi z osebnimi podatki zunaj verige, razen tistih, ki jih izrecno posredujete. Upoštevajte, da je vse, kar je zapisano v javno verigo blokov, trajno in izven našega nadzora; tega ne moremo izbrisati.",
 		"we_do_not_collect_advertising_identifiers_us": "Mi <strong>ne</strong> zbiramo oglaševalskih identifikatorjev, ne uporabljamo sledilnih pik tretjih oseb in ne prodajamo osebnih podatkov nobeni tretji osebi.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Čo vraciame:</strong> verejnú URL adresu vygenerovaného GLB modelu (hostovaného na našom CDN) a odkaz na jeho zobrazenie. Odpoveď neobsahuje žiadne identifikátory účtu ani osobné údaje. Vygenerované súbory modelov sú dostupné z verejných URL adries, takže si ich môžete stiahnuť a zdieľať; URL adresu modelu považujte za verejnú.",
 		"why": "Prečo",
 		"you_can_see_export_and_delete_everything": "Môžete vidieť, exportovať a vymazať všetko, čo táto funkcia obsahuje, kedykoľvek, a nastaviť si svoje okno uchovávania pre protokol akcií. Pozrite si <a href=\"/docs/home-privacy\">Ochranu súkromia a uchovávanie doma</a> kompletný zoznam a rozhranie API.",
-		"you_have_the_right_to_lodge_a": "Máte právo podať sťažnosť u vášho miestneho dozorného orgánu. Môžete nás tiež najprv kontaktovať na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; uvítame príležitosť vyriešiť váš problém priamo.",
-		"you_have_the_rights_to_know_access": "Máte právo vedieť, pristupovať, opravovať, mazať a prenášať svoje osobné údaje a nebyť diskriminovaní za ich uplatňovanie. Uplatnite ich prostredníctvom <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sekcia 6). Žiadosti overujeme pomocou vašej prihlásenej relácie, e-mailu vášho účtu alebo správy podpísanej vašou peňaženkou. Splnomocnený zástupca môže konať vo vašom mene s písomným povolením."
+		"you_have_the_right_to_lodge_a": "Máte právo podať sťažnosť u vášho miestneho dozorného orgánu. Môžete nás tiež najprv kontaktovať na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; uvítame príležitosť vyriešiť váš problém priamo."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

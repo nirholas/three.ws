@@ -7,6 +7,30 @@
 		<description>What's new on three.ws: features, improvements, and releases, newest first.</description>
 		<language>en</language>
 		<item>
+			<title>Docs · AI safety: disclosure and crisis help</title>
+			<link>https://three.ws/docs/ai-safety</link>
+			<guid isPermaLink="false">2026-12-15:Docs · AI safety: disclosure and crisis help</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How agents on three.ws always say they are an AI, and how a reply opens with a crisis line when someone may hurt themselves: what triggers it, the lines by country, what is not stored, and the API event.</description>
+		</item>
+		<item>
+			<title>Docs · Reports and privacy requests</title>
+			<link>https://three.ws/docs/reporting</link>
+			<guid isPermaLink="false">2026-12-15:Docs · Reports and privacy requests</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.</description>
+		</item>
+		<item>
+			<title>Report content or make a privacy request</title>
+			<link>https://three.ws/report</link>
+			<guid isPermaLink="false">2026-12-15:Report content or make a privacy request</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.</description>
+		</item>
+		<item>
 			<title>$THREE holders get higher limits when an AI assistant makes their 3D models</title>
 			<link>https://three.ws/three</link>
 			<guid isPermaLink="false">2026-12-15:$THREE holders get higher limits when an AI assistant makes their 3D models</guid>
@@ -21,6 +45,14 @@
 			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.</description>
+		</item>
+		<item>
+			<title>Agents always tell you they are an AI</title>
+			<link>https://three.ws/docs/ai-safety</link>
+			<guid isPermaLink="false">2026-12-15:Agents always tell you they are an AI</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>Chat screens and embedded agents now say you are talking to an AI, and an agent will not deny it when you ask. Game characters and a few agent screens had been told to stay in character instead. If someone writes that they may hurt themselves, the reply now opens with a crisis line for their country. Nothing is blocked or stored.</description>
 		</item>
 		<item>
 			<title>Agents stay on topic again, with a faster check</title>
@@ -61,6 +93,22 @@
 			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
 			<category>security</category>
 			<description>When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows &quot;Opt-out preference signal honored&quot;. The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.</description>
+		</item>
+		<item>
+			<title>Privacy policy and trust center match our new hosting</title>
+			<link>https://three.ws/legal/privacy</link>
+			<guid isPermaLink="false">2026-12-15:Privacy policy and trust center match our new hosting</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>docs</category>
+			<description>Both pages now say that three.ws runs on Oracle Cloud in California since December 12, and who makes your 3D models. The privacy policy also covers the new report form.</description>
+		</item>
+		<item>
+			<title>Report content or ask for your data, without an account</title>
+			<link>https://three.ws/report</link>
+			<guid isPermaLink="false">2026-12-15:Report content or ask for your data, without an account</guid>
+			<pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>There is now one page for asking us to take something down or to do something with your personal data. An intimate image shared without consent, real or AI-made, is removed within 48 hours. You get a reference to check the result, and the reason for every decision.</description>
 		</item>
 		<item>
 			<title>See how much $THREE is locked in the main pool</title>

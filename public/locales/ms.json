@@ -13519,7 +13519,6 @@
 		"content_policy": "Dasar Kandungan",
 		"effective_june_21_2026_terms_of_service": "Berkuat Kuasa: 21 Jun 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Syarat Perkhidmatan</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Dasar Privasi</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Mengganggu, memfitnah, atau mendedahkan maklumat peribadi seseorang, atau menyamar sebagai individu atau organisasi sebenar untuk menipu.",
-		"if_you_believe_content_on_three_ws": "Jika anda percaya kandungan di three.ws melanggar dasar ini atau hak anda, e-mel <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> dengan URL dan penerangan. Kami menyemak laporan dan boleh membuang kandungan, menggantung akaun atau ejen, membalikkan transaksi, atau melaporkan kepada pihak berkuasa. Penguatkuasaan adalah mengikut budi bicara kami dan tidak mengetepikan sebarang remedi lain.",
 		"infringes_copyright_trademark_or_other_ip_in": "Melanggar hak cipta, merek dagang, atau IP lain, termasuk aset brand tidak dilindis, karakter, atau rip game.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Didesain untuk menipu: giveaway palsu, phishing, permintaan pembayaran dipertuaan, atau mekanik rug-pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Adalah haram, atau memudahkan aktiviti haram, di bawah undang-undang yang terpakai.",
@@ -13712,7 +13711,6 @@
 		"content_you_upload": "Kandungan yang anda muat naik",
 		"cookies_local_storage": "Kuki & Storan Tempatan",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Kuki CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Jangka pendek, untuk perlindungan ulangan SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Bergantung pada bidang kuasa anda, anda mungkin mempunyai hak untuk mengakses, membetulkan, memadam, atau mengeksport data peribadi anda, dan untuk membantah atau menyekat pemprosesan tertentu. Untuk menggunakan mana-mana hak ini, e-mel <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> dari alamat e-mel yang dikaitkan dengan akaun anda, atau tandatangani mesej dengan alamat dompet anda yang mengesahkan permintaan tersebut.",
 		"effective_july_16_2026_version_2_terms": "Berkuat kuasa: 11 September 2026 &nbsp;·&nbsp; Versi 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Terma Perkhidmatan</a>",
 		"email_address_for_transactional_messages": "Alamat e-mel untuk mesej transaksi",
 		"email_if_provided": "E-mel (jika diberikan)",
@@ -13774,7 +13772,6 @@
 		"to_store_and_serve_your_3d_content": "Untuk menyimpan dan menyajikan kandungan 3D anda melalui CDN kami.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Input alat yang kami terima:</strong> argumen yang anda (atau klien AI anda) hantar ke alat: gesaan teks, URL imej rujukan, URL model GLB/glTF, alamat dompet atau ejen, token mint, dan istilah carian. Kami memproses ini untuk memenuhi permintaan dan mencatatnya hanya apabila diperlukan untuk kuota, pencegahan penyalahgunaan, dan penyahpepijatan.",
 		"usage_data": "Data penggunaan",
-		"usage_events_are_retained_for_90_days": "Peristiwa penggunaan disimpan selama 90 hari untuk analisis kuota dan penyalahgunaan, kemudian dipadam. Peristiwa paparan widget (tiada data peribadi) disimpan selama 12 bulan. Log audit keselamatan disimpan selama 365 hari.",
 		"wallet_address_email_optional_username_displ": "Alamat dompet, e-mel (pilihan), nama pengguna, nama paparan",
 		"wallet_addresses_and_on_chain_registrations": "Alamat dompet dan pendaftaran on-chain adalah awam mengikut sifat teknologi blockchain. Kami mengindeks data on-chain yang tersedia secara awam (peristiwa ERC-8004, metadata Metaplex) untuk menggerakkan direktori ejen. Kami tidak mencipta profil yang menghubungkan identiti on-chain dengan maklumat peribadi off-chain melebihi apa yang anda berikan secara eksplisit. Ambil perhatian bahawa apa-apa yang ditulis ke blockchain awam adalah kekal dan di luar kawalan kami; kami tidak boleh memadamnya.",
 		"we_do_not_collect_advertising_identifiers_us": "Kami <strong>tidak</strong> mengumpul pengecam pengiklanan, menggunakan piksel penjejakan pihak ketiga, atau menjual data peribadi kepada mana-mana pihak ketiga.",
@@ -13790,8 +13787,7 @@
 		"what_we_return_a_public_url_to": "<strong>Apa yang kami kembalikan:</strong> URL awam ke model GLB yang dijana (dihoskan di CDN kami) dan pautan untuk melihatnya. Respons tidak mengandungi pengecam akaun atau data peribadi. Fail model yang dijana dihidangkan dari URL awam supaya anda boleh memuat turun dan berkongsinya; anggap URL model sebagai awam.",
 		"why": "Mengapa",
 		"you_can_see_export_and_delete_everything": "Anda boleh melihat, mengekspor dan memadam segala yang disimpan oleh ciri ini pada bila-bila masa, dan menetapkan tetingkap penahanan anda sendiri untuk log tindakan. Lihat <a href=\"/docs/home-privacy\">Privasi dan penahanan rumah</a> untuk inventori lengkap dan API.",
-		"you_have_the_right_to_lodge_a": "Anda berhak untuk membuat aduan kepada pihak berkuasa penyeliaan tempatan anda. Anda juga boleh menghubungi kami terlebih dahulu di <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; kami mengalu-alukan peluang untuk menyelesaikan kebimbangan anda secara langsung.",
-		"you_have_the_rights_to_know_access": "Anda mempunyai hak untuk mengetahui, mengakses, membetulkan, memadam, dan memindahkan maklumat peribadi anda, serta tidak didiskriminasi kerana menggunakannya. Gunakan hak ini melalui <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Seksyen 6). Kami mengesahkan permintaan menggunakan sesi log masuk anda, e-mel akaun anda, atau mesej yang ditandatangani oleh dompet anda. Ejen yang diberi kuasa boleh bertindak bagi pihak anda dengan kebenaran bertulis."
+		"you_have_the_right_to_lodge_a": "Anda berhak untuk membuat aduan kepada pihak berkuasa penyeliaan tempatan anda. Anda juga boleh menghubungi kami terlebih dahulu di <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; kami mengalu-alukan peluang untuk menyelesaikan kebimbangan anda secara langsung."
 	},
 	"legal_risk": {
 		"10_contact": "10. Hubungi Kami",

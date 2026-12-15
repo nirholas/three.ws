@@ -14531,7 +14531,6 @@
 		"content_policy": "内容政策",
 		"effective_june_21_2026_terms_of_service": "生效日期：2026年6月21日 &nbsp;·&nbsp; <a href=\"/legal/tos\">服务条款</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">隐私政策</a>",
 		"harasses_defames_or_doxxes_a_person_or": "骚扰、诽谤或人肉搜索他人，或冒充真实个人或组织进行欺骗。",
-		"if_you_believe_content_on_three_ws": "如果您认为 three.ws 上的内容违反本政策或您的权利，请发送电子邮件至 <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a>，并附上URL和描述。我们将审查报告，并可能删除内容、暂停账户或代理、撤销交易或向有关部门报告。执行由我们自行决定，且不放弃任何其他补救措施。",
 		"infringes_copyright_trademark_or_other_ip_in": "侵犯版权、商标或其他知识产权，包括未授权的品牌资产、角色或游戏提取资源。",
 		"is_designed_to_defraud_fake_giveaways_phishi": "旨在欺诈：虚假赠品、钓鱼、冒充支付请求或 Rug Pull 机制。",
 		"is_illegal_or_facilitates_illegal_activity_u": "根据适用法律，属于非法行为或协助非法活动。",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "您上传的内容",
 		"cookies_local_storage": "Cookie 与本地存储",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF Cookie</strong>（<code>__Host-csrf-siwe</code>、<code>__Host-csrf-siws</code>）：短期有效，用于 SIWE/SIWS 重放保护。",
-		"depending_on_your_jurisdiction_you_may_have": "根据您所在司法管辖区的规定，您可能拥有访问、更正、删除或导出个人数据，以及反对或限制某些处理的权利。如需行使这些权利，请使用您账户关联的电子邮件地址发送邮件至 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>，或使用您的钱包地址签署一条消息以确认请求。",
 		"effective_july_16_2026_version_2_terms": "生效日期：2026 年 9 月 11 日 &nbsp;·&nbsp; 版本 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">服务条款</a>",
 		"email_address_for_transactional_messages": "用于交易消息的电子邮件地址",
 		"email_if_provided": "电子邮件（如果提供）",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "用于通过我们的 CDN 存储和提供您的 3D 内容。",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>我们接收的工具输入：</strong> 您（或您的 AI 客户端）发送给工具的参数：文本提示、参考图片 URL、GLB/glTF 模型 URL、钱包或代理地址、代币铸造以及搜索词。我们处理这些信息以完成请求，并仅在配额、滥用预防和调试需要时记录它们。",
 		"usage_data": "使用数据",
-		"usage_events_are_retained_for_90_days": "使用事件保留 90 天用于配额和滥用分析，之后删除。小部件查看事件（不含个人数据）保留 12 个月。安全审计日志保留 365 天。",
 		"wallet_address_email_optional_username_displ": "钱包地址、电子邮件（可选）、用户名、显示名称",
 		"wallet_addresses_and_on_chain_registrations": "钱包地址和链上注册信息因区块链技术的性质而公开。我们索引公开可用的链上数据（ERC-8004 事件、Metaplex 元数据）以支持代理目录。我们不会创建将链上身份与您明确提供的链下个人信息关联起来的档案。请注意，写入公共区块链的任何内容都是永久性的，超出我们的控制范围；我们无法删除它。",
 		"we_do_not_collect_advertising_identifiers_us": "我们 <strong>不</strong> 收集广告标识符、使用第三方跟踪像素，或将个人数据出售给任何第三方。",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>我们返回什么：</strong> 生成的GLB模型的公共URL（托管在我们的CDN上）以及一个查看链接。响应不包含任何账户标识符或个人数据。生成模型文件通过公共URL提供，您可以下载和分享；请将模型URL视为公开。",
 		"why": "原因",
 		"you_can_see_export_and_delete_everything": "您可以随时查看、导出并删除此功能持有的所有数据，并为操作日志设置自己的保留窗口。完整清单和 API 请参见 <a href=\"/docs/home-privacy\">住宅隐私与保留</a>。",
-		"you_have_the_right_to_lodge_a": "您有权向当地监管机构投诉。您也可以先通过<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>联系我们；我们很乐意直接解决您的问题。",
-		"you_have_the_rights_to_know_access": "您有权了解、访问、更正、删除和迁移您的个人信息，并且不会因行使这些权利而受到歧视。请通过<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>（第6节）行使这些权利。我们通过您的登录会话、账户电子邮件或由您的钱包签名的消息来验证请求。授权代理人可在获得书面许可后代表您行事。"
+		"you_have_the_right_to_lodge_a": "您有权向当地监管机构投诉。您也可以先通过<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>联系我们；我们很乐意直接解决您的问题。"
 	},
 	"legal_risk": {
 		"10_contact": "10. 联系方式",

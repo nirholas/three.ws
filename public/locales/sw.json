@@ -13172,7 +13172,6 @@
 		"content_policy": "Sera ya Maudhui",
 		"effective_june_21_2026_terms_of_service": "Inaanza kutumika: Juni 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Masharti ya Huduma</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Sera ya Faragha</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ananyanyasa, anachafua jina, au anafichua taarifa binafsi (doxxes) za mtu, au anaiga mtu halisi au shirika kwa lengo la kudanganya.",
-		"if_you_believe_content_on_three_ws": "Iwapo unaamini maudhui kwenye three.ws yanakiuka sera hii au haki zako, tuma barua pepe kwa <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ukiwa na URL na maelezo. Tunapitia ripoti na tunaweza kuondoa maudhui, kusitisha akaunti au mawakala, kubatilisha miamala, au kuripoti kwa mamlaka. Utekelezaji uko chini ya uamuzi wetu na haubatilishi suluhisho lingine lolote.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Ni haramu, au inawezesha shughuli haramu, chini ya sheria husika.",
 		"items_you_list_for_sale_must_be": "Bidhaa unazoorodhesha kwa ajili ya kuuza lazima zieleze kwa usahihi, lazima ziwe maudhui unayostahili kuuza, na lazima zitoe kile orodha inachoahidi. Maoni lazima yaakisi uzoefu halisi. Tunaweza kuondoa bidhaa kwenye orodha, kubatilisha malipo kwa udanganyifu, na kuzuia mapato yanayohusiana na ukiukaji wa sera.",
 		"meta_description": "Sera ya maudhui kwa three.ws — unachoweza kuchapisha, kutengeneza (mint), na kuwezesha mapato kwenye jukwaa.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Maudhui unayopakia",
 		"cookies_local_storage": "Vidakuzi & Hifadhi ya Ndani",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Vidakuzi vya CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Ya muda mfupi, kwa ulinzi dhidi ya marudio ya SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Kulingana na mamlaka yako unaweza kuwa na haki za kufikia, kusahihisha, kufuta, au kusafirisha data yako binafsi, na kupinga au kuzuia usindikaji fulani. Ili kutumia haki zozote kati ya hizi, tuma barua pepe kwa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> kutoka anwani ya barua pepe inayohusiana na akaunti yako, au saini ujumbe kwa anwani yako ya pochi ukithibitisha ombi.",
 		"effective_july_16_2026_version_2_terms": "Inafanya kazi: Septemba 11, 2026 &nbsp;·&nbsp; Toleo 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Masharti ya Huduma</a>",
 		"email_address_for_transactional_messages": "Anwani ya barua pepe kwa ujumbe wa miamala",
 		"email_if_provided": "Barua pepe (ikiwa imetolewa)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Kuhifadhi na kutoa maudhui yako ya 3D kupitia CDN yetu.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Ingizo za zana tunazopokea:</strong> hoja unazotuma (au mteja wako wa AI) kwa zana: amri za maandishi, URL za picha za marejeleo, URL za modeli za GLB/glTF, anwani za pochi au wakala, tokeni zilizochapishwa, na maneno ya utafutaji. Tunazichakata hizi ili kutimiza ombi na kuzihifadhi tu inavyohitajika kwa ajili ya viwango, kuzuia matumizi mabaya, na utatuzi wa matatizo.",
 		"usage_data": "Data ya matumizi",
-		"usage_events_are_retained_for_90_days": "Matukio ya matumizi huhifadhiwa kwa siku 90 kwa ajili ya uchambuzi wa viwango na matumizi mabaya, kisha hufutwa. Matukio ya kutazama wijeti (hakuna data binafsi) huhifadhiwa kwa miezi 12. Kumbukumbu za ukaguzi wa usalama huhifadhiwa kwa siku 365.",
 		"wallet_address_email_optional_username_displ": "Anwani ya pochi, barua pepe (si lazima), jina la mtumiaji, jina la kuonyesha",
 		"wallet_addresses_and_on_chain_registrations": "Anwani za pochi na usajili wa mnyororo ni za umma kutokana na asili ya teknolojia ya blockchain. Tunarekodi data ya mnyororo inayopatikana hadharani (ERC-8004 matukio, metadata ya Metaplex) ili kuwezesha saraka ya wakala. Hatuundi wasifu unaounganisha utambulisho wa mnyororo na taarifa za kibinafsi za nje ya mnyororo zaidi ya zile unazotoa waziwazi. Kumbuka kuwa chochote kinachoandikwa kwenye blockchain ya umma ni cha kudumu na nje ya udhibiti wetu; hatuwezi kukifuta.",
 		"we_do_not_collect_advertising_identifiers_us": "Sisi <strong>hatukusanyi</strong> vitambulisho vya matangazo, hatutumii pikseli za ufuatiliaji za wahusika wengine, wala hatuuzi data binafsi kwa mtu mwingine yeyote.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Tunachorejesha:</strong> ni URL ya umma ya modeli ya GLB iliyotengenezwa (iliyohifadhiwa kwenye CDN yetu) na kiungo cha kuiona. Jibu halina vitambulisho vya akaunti au data ya kibinafsi. Faili za modeli zilizotengenezwa hutolewa kutoka URL za umma ili uweze kuzipakua na kuzishiriki; chukulia URL ya modeli kama ya umma.",
 		"why": "Kwa nini",
 		"you_can_see_export_and_delete_everything": "Unaweza kuona, kutesha na kusanduka kila kitu hiki feature inahifadiki kwa wakati wowote, na weka retention window yako mwenyewe kwa action log. Angalia <a href=\"/docs/home-privacy\">Home privacy and retention</a> kwa inventori kamili na API.",
-		"you_have_the_right_to_lodge_a": "Una haki ya kuwasilisha malalamiko kwa mamlaka yako ya usimamizi wa ndani. Unaweza pia kuwasiliana nasi kwanza kwa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; tungependa fursa ya kutatua suala lako moja kwa moja.",
-		"you_have_the_rights_to_know_access": "Una haki ya kujua, kufikia, kusahihisha, kufuta, na kuhamisha taarifa zako za kibinafsi, na kutobaguliwa kwa kuzitumia. Zitumie kupitia <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sehemu ya 6). Tunathibitisha maombi kwa kutumia kipindi chako cha kuingia, barua pepe ya akaunti yako, au ujumbe uliotiwa saini na pochi yako. Wakala aliyeidhinishwa anaweza kukufanyia kazi kwa idhini iliyoandikwa."
+		"you_have_the_right_to_lodge_a": "Una haki ya kuwasilisha malalamiko kwa mamlaka yako ya usimamizi wa ndani. Unaweza pia kuwasiliana nasi kwanza kwa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; tungependa fursa ya kutatua suala lako moja kwa moja."
 	},
 	"legal_risk": {
 		"10_contact": "10. Mawasiliano",

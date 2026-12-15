@@ -13172,7 +13172,6 @@
 		"content_policy": "Politica de Conținut",
 		"effective_june_21_2026_terms_of_service": "În vigoare de la: 21 iunie 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termeni și Condiții</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Politica de Confidențialitate</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Hărțuiește, defăimează sau doxează o persoană, sau uzurpează identitatea unei persoane fizice sau organizații reale pentru a înșela.",
-		"if_you_believe_content_on_three_ws": "Dacă considerați că un conținut de pe three.ws încalcă această politică sau drepturile dvs., trimiteți un e-mail la <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> cu URL-ul și o descriere. Analizăm rapoartele și putem elimina conținut, suspenda conturi sau agenți, anula tranzacții sau raporta autorităților. Aplicarea este la discreția noastră și nu exclude niciun alt remediu.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Este ilegal sau facilitează activități ilegale, conform legii aplicabile.",
 		"items_you_list_for_sale_must_be": "Articolele pe care le listați spre vânzare trebuie descrise cu exactitate, trebuie să fie conținut pe care aveți dreptul să îl vindeți și trebuie să livreze ceea ce promite listarea. Recenziile trebuie să reflecte o experiență autentică. Putem delista articole, anula plăți pentru fraudă și reține veniturile legate de încălcări ale politicii.",
 		"meta_description": "Politica de conținut pentru three.ws — ce puteți publica, crea și monetiza pe platformă.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Conținutul pe care îl încarci",
 		"cookies_local_storage": "Cookie-uri și Stocare Locală",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookie-uri CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): De scurtă durată, pentru protecția împotriva atacurilor de tip replay SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "În funcție de jurisdicția ta, poți avea drepturi de a accesa, corecta, șterge sau exporta datele tale personale și de a te opune sau de a restricționa anumite prelucrări. Pentru a exercita oricare dintre aceste drepturi, trimite un email la <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> de la adresa de email asociată contului tău, sau semnează un mesaj cu adresa portofelului tău, confirmând solicitarea.",
 		"effective_july_16_2026_version_2_terms": "În vigoare: 11 septembrie 2026 &nbsp;·&nbsp; Versiunea 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termeni de Serviciu</a>",
 		"email_address_for_transactional_messages": "Adresă de email pentru mesaje tranzacționale",
 		"email_if_provided": "Email (dacă este furnizat)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Pentru a stoca și servi conținutul tău 3D prin CDN-ul nostru.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Intrări de instrumente pe care le primim:</strong> argumentele pe care tu (sau clientul tău AI) le trimiți unui instrument: prompturi text, URL-uri de imagini de referință, URL-uri de modele GLB/glTF, adrese de portofel sau de agent, token mints și termeni de căutare. Le procesăm pentru a îndeplini cererea și le înregistrăm doar atunci când este necesar pentru cote, prevenirea abuzurilor și depanare.",
 		"usage_data": "Date de utilizare",
-		"usage_events_are_retained_for_90_days": "Evenimentele de utilizare sunt reținute timp de 90 de zile pentru analiza cotelor și a abuzurilor, apoi sunt șterse. Evenimentele de vizualizare a widget-urilor (fără date personale) sunt reținute timp de 12 luni. Jurnalele de audit de securitate sunt reținute timp de 365 de zile.",
 		"wallet_address_email_optional_username_displ": "Adresă de portofel, e-mail (opțional), nume de utilizator, nume afișat",
 		"wallet_addresses_and_on_chain_registrations": "Adresele de portofel și înregistrările on-chain sunt publice prin natura tehnologiei blockchain. Indexăm datele on-chain disponibile public (ERC-8004 evenimente, metadate Metaplex) pentru a alimenta directorul de agenți. Nu creăm profiluri care să lege identitatea on-chain de informațiile personale off-chain, dincolo de ceea ce furnizezi explicit. Reține că orice este scris pe un blockchain public este permanent și în afara controlului nostru; nu îl putem șterge.",
 		"we_do_not_collect_advertising_identifiers_us": "Noi <strong>nu</strong> colectăm identificatori de publicitate, nu folosim pixeli de urmărire de la terți și nu vindem date personale niciunei terțe părți.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ce returnăm:</strong> un URL public către modelul GLB generat (găzduit pe CDN-ul nostru) și un link pentru a-l vizualiza. Răspunsul nu conține identificatori de cont sau date personale. Fișierele model generate sunt servite de pe URL-uri publice, astfel încât să le poți descărca și partaja; tratează un URL de model ca fiind public.",
 		"why": "De ce",
 		"you_can_see_export_and_delete_everything": "Poți vedea, exporta și șterge orice deține această funcție oricând și poți seta propria fereastră de păstrare pentru jurnalul de acțiuni. Vezi <a href=\"/docs/home-privacy\">Home privacy and retention</a> pentru inventarul complet și API.",
-		"you_have_the_right_to_lodge_a": "Ai dreptul de a depune o plângere la autoritatea locală de supraveghere. De asemenea, ne poți contacta mai întâi la <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; am aprecia oportunitatea de a-ți rezolva direct problema.",
-		"you_have_the_rights_to_know_access": "Ai dreptul de a cunoaște, accesa, corecta, șterge și porta informațiile tale personale, și de a nu fi discriminat pentru exercitarea acestora. Le poți exercita prin <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Secțiunea 6). Verificăm solicitările folosind sesiunea ta autentificată, e-mailul contului tău sau un mesaj semnat de portofelul tău. Un agent autorizat poate acționa în numele tău cu permisiune scrisă."
+		"you_have_the_right_to_lodge_a": "Ai dreptul de a depune o plângere la autoritatea locală de supraveghere. De asemenea, ne poți contacta mai întâi la <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; am aprecia oportunitatea de a-ți rezolva direct problema."
 	},
 	"legal_risk": {
 		"10_contact": "10. Contact",

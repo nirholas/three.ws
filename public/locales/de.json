@@ -14531,7 +14531,6 @@
 		"content_policy": "Inhaltsrichtlinie",
 		"effective_june_21_2026_terms_of_service": "Gültig ab: 21. Juni 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Nutzungsbedingungen</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Datenschutzrichtlinie</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Belästigt, verleumdet oder doxt eine Person oder gibt sich als reale Person oder Organisation aus, um zu täuschen.",
-		"if_you_believe_content_on_three_ws": "Wenn Sie der Meinung sind, dass Inhalte auf three.ws gegen diese Richtlinie oder Ihre Rechte verstoßen, senden Sie eine E-Mail an <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> mit der URL und einer Beschreibung. Wir prüfen Meldungen und können Inhalte entfernen, Konten oder Agenten sperren, Transaktionen rückgängig machen oder Behörden informieren. Die Durchsetzung liegt in unserem Ermessen und schließt andere Rechtsmittel nicht aus.",
 		"infringes_copyright_trademark_or_other_ip_in": "Verletzt Urheberrecht, Markenrecht oder andere IP-Rechte, einschließlich unlizenzierter Brand-Assets, Charaktere oder Game-Rips.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Ist darauf ausgelegt, zu betrügen: Fake-Giveaways, Phishing, vorgetäuschte Zahlungsaufforderungen oder Rug-Pull-Mechaniken.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Ist illegal oder erleichtert illegale Aktivitäten gemäß geltendem Recht.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Inhalte, die Sie hochladen",
 		"cookies_local_storage": "Cookies & Lokaler Speicher",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF-Cookies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kurzzeitig, zum Schutz vor SIWE/SIWS-Replay-Angriffen.",
-		"depending_on_your_jurisdiction_you_may_have": "Je nach Ihrer Gerichtsbarkeit haben Sie möglicherweise das Recht, auf Ihre personenbezogenen Daten zuzugreifen, diese zu korrigieren, zu löschen oder zu exportieren sowie bestimmten Verarbeitungen zu widersprechen oder diese einzuschränken. Um diese Rechte auszuüben, senden Sie eine E-Mail an <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> von der mit Ihrem Konto verknüpften E-Mail-Adresse oder signieren Sie eine Nachricht mit Ihrer Wallet-Adresse, die die Anfrage bestätigt.",
 		"effective_july_16_2026_version_2_terms": "Gültig ab: 11. September 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Nutzungsbedingungen</a>",
 		"email_address_for_transactional_messages": "E-Mail-Adresse für Transaktionsnachrichten",
 		"email_if_provided": "E-Mail (falls angegeben)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Um Ihre 3D-Inhalte über unser CDN zu speichern und bereitzustellen.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Tool-Eingaben, die wir erhalten:</strong> die Argumente, die Sie (oder Ihr KI-Client) an ein Tool senden: Text-Prompts, Referenzbild-URLs, GLB/glTF Modell-URLs, Wallet- oder Agentenadressen, Token-Mints und Suchbegriffe. Wir verarbeiten diese, um die Anfrage zu erfüllen, und protokollieren sie nur bei Bedarf für Quoten, Missbrauchsprävention und Debugging.",
 		"usage_data": "Nutzungsdaten",
-		"usage_events_are_retained_for_90_days": "Nutzungsereignisse werden für 90 Tage zur Quoten- und Missbrauchsanalyse gespeichert und danach gelöscht. Widget-Ansichtsereignisse (keine personenbezogenen Daten) werden 12 Monate lang gespeichert. Sicherheits-Audit-Logs werden 365 Tage lang gespeichert.",
 		"wallet_address_email_optional_username_displ": "Wallet-Adresse, E-Mail (optional), Benutzername, Anzeigename",
 		"wallet_addresses_and_on_chain_registrations": "Wallet-Adressen und On-Chain-Registrierungen sind aufgrund der Blockchain-Technologie öffentlich. Wir indizieren öffentlich verfügbare On-Chain-Daten (ERC-8004 Ereignisse, Metaplex-Metadaten), um das Agentenverzeichnis zu betreiben. Wir erstellen keine Profile, die On-Chain-Identitäten mit Off-Chain-personenbezogenen Informationen verknüpfen, die über das von Ihnen explizit Bereitgestellte hinausgehen. Beachten Sie, dass alles, was auf eine öffentliche Blockchain geschrieben wird, dauerhaft und außerhalb unserer Kontrolle ist; wir können es nicht löschen.",
 		"we_do_not_collect_advertising_identifiers_us": "Wir sammeln <strong>keine</strong> Werbe-Identifikatoren, verwenden keine Tracking-Pixel von Drittanbietern und verkaufen keine personenbezogenen Daten an Dritte.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Was wir zurückgeben:</strong> eine öffentliche URL zum generierten GLB-Modell (gehostet auf unserem CDN) und einen Link zur Ansicht. Die Antwort enthält keine Konto-Identifikatoren oder persönlichen Daten. Generierte Modelldateien werden über öffentliche URLs bereitgestellt, sodass Sie sie herunterladen und teilen können; behandeln Sie eine Modell-URL als öffentlich.",
 		"why": "Warum",
 		"you_can_see_export_and_delete_everything": "Du kannst alles, was diese Funktion speichert, jederzeit einsehen, exportieren und löschen sowie dein eigenes Aufbewahrungsfenster für das Aktionsprotokoll festlegen. Siehe <a href=\"/docs/home-privacy\">Heim-Datenschutz und Aufbewahrung</a> für den vollständigen Überblick und die API.",
-		"you_have_the_right_to_lodge_a": "Sie haben das Recht, eine Beschwerde bei Ihrer lokalen Aufsichtsbehörde einzureichen. Sie können uns auch zuerst unter <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> kontaktieren; wir würden uns freuen, Ihr Anliegen direkt zu klären.",
-		"you_have_the_rights_to_know_access": "Sie haben das Recht, Ihre persönlichen Daten zu kennen, darauf zuzugreifen, sie zu korrigieren, zu löschen und zu übertragen, und nicht diskriminiert zu werden, wenn Sie diese Rechte ausüben. Üben Sie diese Rechte über <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Abschnitt 6) aus. Wir überprüfen Anfragen anhand Ihrer angemeldeten Sitzung, Ihrer Konto-E-Mail oder einer von Ihrer Wallet signierten Nachricht. Ein bevollmächtigter Vertreter kann mit schriftlicher Genehmigung für Sie handeln."
+		"you_have_the_right_to_lodge_a": "Sie haben das Recht, eine Beschwerde bei Ihrer lokalen Aufsichtsbehörde einzureichen. Sie können uns auch zuerst unter <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> kontaktieren; wir würden uns freuen, Ihr Anliegen direkt zu klären."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

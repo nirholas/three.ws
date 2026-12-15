@@ -14531,7 +14531,6 @@
 		"content_policy": "Inhoudsbeleid",
 		"effective_june_21_2026_terms_of_service": "Van krag: 21 Junie 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Diensbepalings</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Privaatheidsbeleid</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Teister, belaster of doxx 'n persoon, of boots 'n regte individu of organisasie na om te mislei.",
-		"if_you_believe_content_on_three_ws": "As jy glo inhoud op three.ws hierdie beleid of jou regte skend, e-pos <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> met die URL en 'n beskrywing. Ons hersien verslae en mag inhoud verwyder, rekeninge of agente opskort, transaksies omkeer, of aan owerhede rapporteer. Handhawing is na ons goeddunke en doen geen afstand van enige ander remedie nie.",
 		"infringes_copyright_trademark_or_other_ip_in": "Skend auteursreg, handelsmerk, of ander IP, insluitend ongelisensiëerde merkbates, karakters, of spel-rips.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Is ontwerp om te bedrog: valse weggees, phishing, nageboote betaalversoeke, of rug-pull-meganika.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Is onwettig, of fasiliteer onwettige aktiwiteit, onder toepaslike wetgewing.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Inhoud wat jy oplaai",
 		"cookies_local_storage": "Koekies & Plaaslike Berging",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF-koekies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kortstondig, vir SIWE/SIWS herhalingbeskerming.",
-		"depending_on_your_jurisdiction_you_may_have": "Afhangende van jou jurisdiksie, mag jy die reg hê om toegang tot jou persoonlike data te verkry, dit te korrigeer, te verwyder of uit te voer, en om beswaar te maak teen of sekere verwerking te beperk. Om enige van hierdie regte uit te oefen, e-pos <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> vanaf die e-posadres wat met jou rekening geassosieer word, of teken 'n boodskap met jou beursie-adres om die versoek te bevestig.",
 		"effective_july_16_2026_version_2_terms": "Effektief: 11 September 2026 &nbsp;·&nbsp; Weergawe 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Diensvoorwaardes</a>",
 		"email_address_for_transactional_messages": "E-posadres vir transaksionele boodskappe",
 		"email_if_provided": "E-pos (indien verskaf)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Om jou 3D-inhoud te stoor en te bedien via ons CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Gereedskapinsette wat ons ontvang:</strong> die argumente wat jy (of jou KI-kliënt) na 'n gereedskap stuur: teksaanvrae, verwysingsbeeld-URL's, GLB/glTF model-URL's, beursie- of agentadresse, token-mints, en soekterme. Ons verwerk dit om die versoek te vervul en teken dit slegs aan soos benodig vir kwota, misbruikvoorkoming en ontfouting.",
 		"usage_data": "Gebruiksdata",
-		"usage_events_are_retained_for_90_days": "Gebruiksgebeure word vir 90 dae vir kwota- en misbruikanalise behou, en dan uitgevee. Widget-kykgebeure (geen persoonlike data) word vir 12 maande behou. Sekuriteitsouditlogboeke word vir 365 dae behou.",
 		"wallet_address_email_optional_username_displ": "Beursie-adres, e-pos (opsioneel), gebruikersnaam, vertoonnaam",
 		"wallet_addresses_and_on_chain_registrations": "Beursie-adresse en on-chain registrasies is publiek van aard as gevolg van blokkettingtegnologie. Ons indekseer publiek beskikbare on-chain data (ERC-8004 gebeure, Metaplex metadata) om die agentgids aan te dryf. Ons skep nie profiele wat on-chain identiteit koppel aan off-chain persoonlike inligting bo en behalwe wat jy eksplisiet verskaf nie. Let daarop dat enigiets wat op 'n publieke blokketting geskryf word permanent is en buite ons beheer; ons kan dit nie uitvee nie.",
 		"we_do_not_collect_advertising_identifiers_us": "Ons versamel <strong>nie</strong> advertensie-identifiseerders nie, gebruik derdeparty-nasporingspiksels nie, of verkoop persoonlike data aan enige derde party nie.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Wat ons terugstuur:</strong> 'n publieke URL na die gegenereerde GLB model (aangebied op ons CDN) en 'n skakel om dit te bekyk. Die antwoord bevat geen rekeningidentifiseerders of persoonlike data nie. Gegenereerde model lêers word vanaf publieke URL's bedien sodat jy dit kan aflaai en deel; behandel 'n model-URL as publiek.",
 		"why": "Hoekom",
 		"you_can_see_export_and_delete_everything": "Jy kan alles wat hierdie funksie hou, te eniger tyd sien, uitvoer en verwyder, en jou eie bewaringsvenster vir die aksielog stel. Sien <a href=\"/docs/home-privacy\">Huis-privacy en -bewaring</a> vir die volledige inventaris en die API.",
-		"you_have_the_right_to_lodge_a": "Jy het die reg om 'n klag by jou plaaslike toesighoudende owerheid in te dien. Jy kan ons ook eers kontak by <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; ons sal die geleentheid verwelkom om jou bekommernis direk op te los.",
-		"you_have_the_rights_to_know_access": "Jy het die regte om jou persoonlike inligting te ken, toegang daartoe te verkry, dit te korrigeer, te skrap en oor te dra, en om nie gediskrimineer te word vir die uitoefening daarvan nie. Oefen dit uit via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Afdeling 6). Ons verifieer versoeke deur jou aangemelde sessie, jou rekening-e-pos, of 'n boodskap wat deur jou beursie onderteken is. 'n Gemagtigde agent mag namens jou optree met skriftelike toestemming."
+		"you_have_the_right_to_lodge_a": "Jy het die reg om 'n klag by jou plaaslike toesighoudende owerheid in te dien. Jy kan ons ook eers kontak by <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; ons sal die geleentheid verwelkom om jou bekommernis direk op te los."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontak",

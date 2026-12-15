@@ -14531,7 +14531,6 @@
 		"content_policy": "Política de Contenido",
 		"effective_june_21_2026_terms_of_service": "Vigente: 21 de junio de 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Términos de Servicio</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Política de Privacidad</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Acosa, difama o «doxxea» a una persona, o suplanta a un individuo u organización real para engañar.",
-		"if_you_believe_content_on_three_ws": "Si crees que el contenido en three.ws infringe esta política o tus derechos, envía un correo a <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> con la URL y una descripción. Revisamos las denuncias y podemos eliminar contenido, suspender cuentas o agentes, revertir transacciones o informar a las autoridades. La aplicación queda a nuestra discreción y no renuncia a ningún otro recurso.",
 		"infringes_copyright_trademark_or_other_ip_in": "Infringe derechos de autor, marcas comerciales u otra propiedad intelectual (PI), incluyendo activos de marca sin licencia, personajes o extracciones de juegos.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Está diseñado para defraudar: sorteos falsos, phishing, solicitudes de pago suplantadas o mecánicas de «rug-pull».",
 		"is_illegal_or_facilitates_illegal_activity_u": "Es ilegal o facilita actividades ilegales, según la legislación aplicable.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Contenido que subes",
 		"cookies_local_storage": "Cookies y almacenamiento local",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): De corta duración, para protección contra ataques de repetición SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Dependiendo de tu jurisdicción, puedes tener derechos para acceder, corregir, eliminar o exportar tus datos personales, y para oponerte o restringir cierto procesamiento. Para ejercer cualquiera de estos derechos, envía un correo electrónico a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> desde la dirección de correo electrónico asociada a tu cuenta, o firma un mensaje con la dirección de tu wallet confirmando la solicitud.",
 		"effective_july_16_2026_version_2_terms": "Vigente: 11 de septiembre de 2026 &nbsp;·&nbsp; Versión 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Términos de Servicio</a>",
 		"email_address_for_transactional_messages": "Dirección de correo electrónico para mensajes transaccionales",
 		"email_if_provided": "Correo electrónico (si se proporciona)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Para almacenar y servir su contenido 3D a través de nuestra CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Entradas de herramientas que recibimos:</strong> los argumentos que usted (o su cliente de IA) envía a una herramienta: prompts de texto, URLs de imágenes de referencia, URLs de modelos GLB/glTF, direcciones de billetera o agente, acuñaciones de tokens y términos de búsqueda. Los procesamos para cumplir con la solicitud y los registramos solo según sea necesario para la cuota, la prevención de abusos y la depuración.",
 		"usage_data": "Datos de uso",
-		"usage_events_are_retained_for_90_days": "Los eventos de uso se retienen durante 90 días para el análisis de cuotas y abusos, y luego se eliminan. Los eventos de visualización de widgets (sin datos personales) se retienen durante 12 meses. Los registros de auditoría de seguridad se retienen durante 365 días.",
 		"wallet_address_email_optional_username_displ": "Dirección de billetera, correo electrónico (opcional), nombre de usuario, nombre para mostrar",
 		"wallet_addresses_and_on_chain_registrations": "Las direcciones de billetera y los registros en cadena son públicos por la naturaleza de la tecnología blockchain. Indexamos datos en cadena disponibles públicamente (eventos ERC-8004, metadatos de Metaplex) para impulsar el directorio de agentes. No creamos perfiles que vinculen la identidad en cadena con información personal fuera de la cadena más allá de lo que usted proporciona explícitamente. Tenga en cuenta que cualquier cosa escrita en una blockchain pública es permanente y está fuera de nuestro control; no podemos eliminarla.",
 		"we_do_not_collect_advertising_identifiers_us": "<strong>No</strong> recopilamos identificadores de publicidad, utilizamos píxeles de seguimiento de terceros ni vendemos datos personales a terceros.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Lo que devolvemos:</strong> una URL pública al modelo GLB generado (alojado en nuestra CDN) y un enlace para verlo. La respuesta no contiene identificadores de cuenta ni datos personales. Los archivos de modelo generados se sirven desde URLs públicas para que puedas descargarlos y compartirlos; trata la URL de un modelo como pública.",
 		"why": "Por qué",
 		"you_can_see_export_and_delete_everything": "Puedes ver, exportar y eliminar todo lo que esta función guarda en cualquier momento, y configurar tu propia ventana de retención para el registro de acciones. Consulta <a href=\"/docs/home-privacy\">Privacidad y retención del hogar</a> para el inventario completo y la API.",
-		"you_have_the_right_to_lodge_a": "Tienes derecho a presentar una queja ante tu autoridad de supervisión local. También puedes contactarnos primero en <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; agradeceríamos la oportunidad de resolver tu inquietud directamente.",
-		"you_have_the_rights_to_know_access": "Tienes derecho a conocer, acceder, corregir, eliminar y portar tu información personal, y a no ser discriminado por ejercer estos derechos. Ejércelos a través de <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sección 6). Verificamos las solicitudes utilizando tu sesión iniciada, el correo electrónico de tu cuenta o un mensaje firmado por tu wallet. Un agente autorizado puede actuar en tu nombre con permiso por escrito."
+		"you_have_the_right_to_lodge_a": "Tienes derecho a presentar una queja ante tu autoridad de supervisión local. También puedes contactarnos primero en <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; agradeceríamos la oportunidad de resolver tu inquietud directamente."
 	},
 	"legal_risk": {
 		"10_contact": "10. Contacto",

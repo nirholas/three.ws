@@ -13172,7 +13172,6 @@
 		"content_policy": "Politiki y'Ibirimo",
 		"effective_june_21_2026_terms_of_service": "Ifite agaciro: Ku wa 21 Kamena 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Amasezerano y'Imikoreshereze</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Politiki y'Ubuzima bwite</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ihohotera, isebanya, cyangwa itangaza amakuru y'umuntu ku mugaragaro, cyangwa kwiyita umuntu nyamuntu cyangwa ikigo kugira ngo ushuke.",
-		"if_you_believe_content_on_three_ws": "Niba wumva ibirimo kuri three.ws binyuranyije n'iyi politiki cyangwa uburenganzira bwawe, ohereza email kuri <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> urimo URL n'ibisobanuro. Dusuzuma raporo kandi dushobora gukuraho ibirimo, guhagarika konti cyangwa abajyanama, gusubika ibikorwa, cyangwa gutanga raporo ku nzego z'ubuyobozi. Ishyirwa mu bikorwa rikorwa ku bushake bwacu kandi ntibukuraho ubundi buryo ubwo aribwo bwose bwo gukemura ikibazo.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Ni bitemewe, cyangwa bifasha ibikorwa bitemewe n'amategeko, hakurikijwe amategeko agenga.",
 		"items_you_list_for_sale_must_be": "Ibintu ushyira ku isoko bigomba gusobanurwa neza, bigomba kuba ibirimo ufite uburenganzira bwo kugurisha, kandi bigomba gutanga ibyo itangazo ryasezeranyije. Ibisuzuma bigomba kugaragaza uburambe nyabwo. Dushobora gukuraho ibicuruzwa ku isoko, gusubika ibyishyuwe kubera uburiganya, no guhagarika inyungu zifitanye isano no kurenga kuri politiki.",
 		"meta_description": "Politiki y'ibirimo ya three.ws — ibyo wemerewe gutangaza, gukora, no kwinjiza amafaranga kuri platform.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Ibirimo ushyiraho",
 		"cookies_local_storage": "Cookies n'Ububiko bw'aho",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies za CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Iby'igihe gito, zo kurinda SIWE/SIWS gusubiramo ibikorwa.",
-		"depending_on_your_jurisdiction_you_may_have": "Bitewe n'aho uherereye mu mategeko, ushobora kugira uburenganzira bwo kureba, gukosora, gusiba, cyangwa kohereza amakuru yawe bwite, no kwanga cyangwa kubuza ibikorwa bimwe na bimwe byo kuyatunganya. Kugira ngo ukoreshe ubwo burenganzira ubwo aribwo bwose, ohereza imeri kuri <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> ukoresheje imeri ifitanye isano na konti yawe, cyangwa usinyire ubutumwa ukoresheje aderesi ya wallet yawe wemeza icyifuzo.",
 		"effective_july_16_2026_version_2_terms": "Byanzewe: 11 Nzeli 2026 &nbsp;·&nbsp; Umwaka 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Ibiro bya Serivisi</a>",
 		"email_address_for_transactional_messages": "Aderesi ya imeri y'ubutumwa bw'ibikorwa",
 		"email_if_provided": "Imeri (niba yatanzwe)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Kugira ngo tubike kandi dutange ibikubiyemo bya 3D binyuze muri CDN yacu.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Ibyinjira mu bikoresho twakira:</strong> impaka wowe (cyangwa umukiriya wa AI wawe) wohereza ku gikoresho: amagambo yanditse (text prompts), URLs z'amashusho y'icyitegererezo, URLs za GLB/glTF model, aderesi z'ikofi cyangwa za agent, token mints, n'amagambo yo gushakisha. Tubitunganya kugira ngo dusohoze icyifuzo kandi tubibika gusa igihe bibaye ngombwa ku bijyanye n'imipaka y'imikoreshereze, gukumira ihohoterwa, no gukosora amakosa.",
 		"usage_data": "Amakuru y'imikoreshereze",
-		"usage_events_are_retained_for_90_days": "Ibiranga imikoreshereze bibikwa iminsi 90 kugira ngo bisesengurwe ku bijyanye n'imipaka y'imikoreshereze n'ihohoterwa, hanyuma bigahanagurwa. Ibiranga kureba widget (nta makuru bwite) bibikwa amezi 12. Inyandiko z'igenzura ry'umutekano zibitse iminsi 365.",
 		"wallet_address_email_optional_username_displ": "Aderesi y'ikofi, imeri (bishobora kuba bitari ngombwa), izina ry'umukoresha, izina rigaragara.",
 		"wallet_addresses_and_on_chain_registrations": "Aderesi z'ikofi n'iyandikisha kuri blockchain ni rusange kubera imiterere ya tekinoroji ya blockchain. Dukusanya amakuru rusange aboneka kuri blockchain (ERC-8004 events, Metaplex metadata) kugira ngo dushyigikire urutonde rw'aba-agent. Ntabwo dushyiraho amakuru y'umwirondoro ahuriza hamwe umwirondoro wo kuri blockchain n'amakuru bwite atari kuri blockchain, uretse ayo watanze ku mugaragaro. Menya ko ikintu cyose cyanditswe kuri blockchain rusange kidashobora guhinduka kandi kitari mu bubasha bwacu; ntabwo dushobora kugihanagura.",
 		"we_do_not_collect_advertising_identifiers_us": "Ntabwo <strong>dukusanya</strong> ibiranga kwamamaza, dukoresha tracking pixels z'abandi, cyangwa tugurisha amakuru bwite ku muntu uwo ari we wese.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ibyo dusubiza:</strong> ni URL rusange y'icyitegererezo cya GLB cyakozwe (kibitswe kuri CDN yacu) n'umurongo wo kukireba. Igisubizo ntikirimo ibiranga konti cyangwa amakuru yihariye. Dosiyeri z'icyitegererezo cyakozwe zitangwa binyuze kuri URL rusange kugira ngo uzishobore gukuramo no kuzisangiza abandi; fata URL y'icyitegererezo nka rusange.",
 		"why": "Impamvu",
 		"you_can_see_export_and_delete_everything": "Ushobora kureba, gusohoka n'ugusiba byose iyi ngingo ifite igihe cyose, kandi utege imbere y'uko urupapuro rw'ibyakozwe ruzaba rigamije. Reba <a href=\"/docs/home-privacy\">Ubuzima bwo mu rugo n'igihe cyo kuzigama</a> kugira urupapuro ruzuye n'API.",
-		"you_have_the_right_to_lodge_a": "Ufite uburenganzira bwo kugeza ikirego ku rwego rw'ubugenzuzi rw'aho utuye. Ushobora kandi kutwandikira mbere kuri <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; twishimiye amahirwe yo gukemura ikibazo cyawe mu buryo bweruye.",
-		"you_have_the_rights_to_know_access": "Ufite uburenganzira bwo kumenya, kugera kuri, gukosora, gusiba, no kwimura amakuru yawe bwite, no kutagupinga kubera ko wabukoresheje. Ubukoreshe binyuze kuri <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Ingingo ya 6). Tugenzura ibyifuzo dukoresheje session yawe winjiyemo, imeyili ya konti yawe, cyangwa ubutumwa bwasinywe na wallet yawe. Umukozi wemewe ashobora kugukorera afite uruhushya rwanditse."
+		"you_have_the_right_to_lodge_a": "Ufite uburenganzira bwo kugeza ikirego ku rwego rw'ubugenzuzi rw'aho utuye. Ushobora kandi kutwandikira mbere kuri <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; twishimiye amahirwe yo gukemura ikibazo cyawe mu buryo bweruye."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kwandikira",

@@ -13172,7 +13172,6 @@
 		"content_policy": "Sisupoliitika",
 		"effective_june_21_2026_terms_of_service": "Kehtiv alates: 21. juuni 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Kasutustingimused</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Privaatsuspoliitika</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ahistab, laimab või doxxib isikut, või esineb reaalse isiku või organisatsioonina petmise eesmärgil.",
-		"if_you_believe_content_on_three_ws": "Kui arvate, et three.ws sisu rikub seda poliitikat või teie õigusi, saatke e-kiri aadressile <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> koos URL-i ja kirjeldusega. Vaatame aruanded läbi ja võime sisu eemaldada, kontosid või agente peatada, tehinguid tühistada või võimudele teatada. Jõustamine on meie äranägemisel ja ei välista muid õiguskaitsevahendeid.",
 		"is_illegal_or_facilitates_illegal_activity_u": "On ebaseaduslik või hõlbustab ebaseaduslikku tegevust vastavalt kehtivale seadusele.",
 		"items_you_list_for_sale_must_be": "Müügiks pakutavad esemed peavad olema täpselt kirjeldatud, peavad olema sisu, mida teil on õigus müüa, ja peavad pakkuma seda, mida kuulutus lubab. Arvustused peavad peegeldama ehtsat kogemust. Võime eemaldada esemeid nimekirjast, tühistada pettuse eest väljamakseid ja kinni pidada tulud, mis on seotud poliitika rikkumistega.",
 		"meta_description": "Sisupoliitika three.ws jaoks — mida võite platvormil avaldada, vermida ja monetiseerida.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Üleslaetud sisu",
 		"cookies_local_storage": "Küpsised ja kohalik salvestusruum",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF küpsised</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Lühiajalised, SIWE/SIWS kordusrünnete kaitseks.",
-		"depending_on_your_jurisdiction_you_may_have": "Sõltuvalt teie jurisdiktsioonist võivad teil olla õigused oma isikuandmetele juurde pääseda, neid parandada, kustutada või eksportida ning teatud töötlemisele vastuväiteid esitada või seda piirata. Nende õiguste kasutamiseks saatke e-kiri aadressile <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> oma kontoga seotud e-posti aadressilt või allkirjastage oma rahakoti aadressiga sõnum, mis kinnitab taotlust.",
 		"effective_july_16_2026_version_2_terms": "Kehtib: 11. september 2026 &nbsp;·&nbsp; Versioon 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Teenustingimused</a>",
 		"email_address_for_transactional_messages": "E-posti aadress tehingusõnumite jaoks",
 		"email_if_provided": "E-post (kui on esitatud)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Teie 3D-sisu salvestamiseks ja edastamiseks meie CDN-i kaudu.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Tööriista sisendid, mida me saame:</strong> argumendid, mida teie (või teie AI klient) tööriistale saadate: tekstipäringud, viitepiltide URL-id, GLB/glTF mudelite URL-id, rahakoti- või agendi aadressid, tokenite vermimised ja otsingutermid. Töötleme neid päringu täitmiseks ja logime neid ainult vajaduse korral kvootide, kuritarvituste ennetamise ja silumise eesmärgil.",
 		"usage_data": "Kasutusandmed",
-		"usage_events_are_retained_for_90_days": "Kasutussündmusi säilitatakse 90 päeva kvootide ja kuritarvituste analüüsimiseks, seejärel kustutatakse. Vidinate vaatamise sündmusi (isikuandmeteta) säilitatakse 12 kuud. Turvaauditi logisid säilitatakse 365 päeva.",
 		"wallet_address_email_optional_username_displ": "Rahakoti aadress, e-post (valikuline), kasutajanimi, kuvatav nimi",
 		"wallet_addresses_and_on_chain_registrations": "Rahakoti aadressid ja ahelasisesed registreeringud on plokiahela tehnoloogia olemuse tõttu avalikud. Indekseerime avalikult kättesaadavaid ahelasiseseid andmeid (ERC-8004 sündmused, Metaplexi metaandmed), et toetada agendi kataloogi. Me ei loo profiile, mis seovad ahelasisese identiteedi ahelavälise isikliku teabega, välja arvatud see, mida te selgesõnaliselt esitate. Pange tähele, et kõik avalikku plokiahelasse kirjutatu on püsiv ja väljaspool meie kontrolli; me ei saa seda kustutada.",
 		"we_do_not_collect_advertising_identifiers_us": "Me <strong>ei</strong> kogu reklaami identifikaatoreid, kasuta kolmandate osapoolte jälgimispiksleid ega müü isikuandmeid ühelegi kolmandale osapoolele.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Mida me tagastame:</strong> avaliku URL-i genereeritud GLB mudelile (mis asub meie CDN-is) ja lingi selle vaatamiseks. Vastus ei sisalda kontotunnuseid ega isikuandmeid. Genereeritud mudelifailid on kättesaadavad avalike URL-ide kaudu, et saaksite neid alla laadida ja jagada; käsitlege mudeli URL-i avalikuna.",
 		"why": "Miks",
 		"you_can_see_export_and_delete_everything": "Sa saad näha, eksportida ja kustutada kõik, mida see funktsioon hoiab, millalgi ajal, ja seada oma taastamisaken tegude logile. Vaata <a href=\"/docs/home-privacy\">Home privacy and retention</a> täieliku inventari ja API jaoks.",
-		"you_have_the_right_to_lodge_a": "Teil on õigus esitada kaebus oma kohalikule järelevalveasutusele. Võite meiega esmalt ühendust võtta aadressil <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; me tervitaksime võimalust teie mure otse lahendada.",
-		"you_have_the_rights_to_know_access": "Teil on õigus teada, oma isikuandmetele ligi pääseda, neid parandada, kustutada ja üle kanda, ning teid ei diskrimineerita nende õiguste kasutamise eest. Kasutage neid õigusi aadressil <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (punkt 6). Kontrollime taotlusi teie sisselogitud seansi, kontoga seotud e-posti või teie rahakotiga allkirjastatud sõnumi abil. Volitatud esindaja võib teie eest tegutseda kirjaliku loaga."
+		"you_have_the_right_to_lodge_a": "Teil on õigus esitada kaebus oma kohalikule järelevalveasutusele. Võite meiega esmalt ühendust võtta aadressil <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; me tervitaksime võimalust teie mure otse lahendada."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",

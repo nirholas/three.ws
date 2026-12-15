@@ -4432,6 +4432,12 @@ URL: https://three.ws/glossary
 
 Plain-English definitions for the crypto and agent terms used across three.ws: no jargon required to get started.
 
+### Report content or make a privacy request
+
+URL: https://three.ws/report
+
+Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.
+
 ### Support
 
 URL: https://three.ws/support
@@ -5625,6 +5631,18 @@ Recipes, prices, label guarantees, the REST route, the generate_synthetic_datase
 URL: https://three.ws/docs/synthetic-recipes
 
 Write synthetic computer-vision dataset recipes in YAML with line-numbered errors, render them as staged curricula that widen pose, color, lighting, textures and clutter, and emit worker-ready COCO, YOLO and KITTI jobs from the CLI.
+
+### Docs · AI safety: disclosure and crisis help
+
+URL: https://three.ws/docs/ai-safety
+
+How agents on three.ws always say they are an AI, and how a reply opens with a crisis line when someone may hurt themselves: what triggers it, the lines by country, what is not stored, and the API event.
+
+### Docs · Reports and privacy requests
+
+URL: https://three.ws/docs/reporting
+
+How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.
 
 ### Docs · Sanctioned wallet address screening
 

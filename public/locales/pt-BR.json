@@ -14531,7 +14531,6 @@
 		"content_policy": "Política de Conteúdo",
 		"effective_june_21_2026_terms_of_service": "Vigência: 21 de junho de 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termos de Serviço</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Política de Privacidade</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Assedia, difama ou divulga dados pessoais de uma pessoa, ou se passa por um indivíduo ou organização real para enganar.",
-		"if_you_believe_content_on_three_ws": "Se você acredita que o conteúdo em three.ws viola esta política ou seus direitos, envie um e-mail para <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> com a URL e uma descrição. Analisamos denúncias e podemos remover conteúdo, suspender contas ou agentes, reverter transações ou reportar às autoridades. A aplicação é a nosso critério e não anula qualquer outro recurso.",
 		"infringes_copyright_trademark_or_other_ip_in": "Viola direitos autorais, marca registrada ou outra PI, incluindo assets de marca não licenciados, personagens ou rips de jogos.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "É feito para fraudar: giveaways falsos, phishing, pedidos de pagamento se passando por outro, ou mecânicas de rug pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "É ilegal ou facilita atividades ilegais, de acordo com a lei aplicável.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Conteúdo que você carrega",
 		"cookies_local_storage": "Cookies e Armazenamento Local",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): De curta duração, para proteção contra ataques de repetição SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Dependendo da sua jurisdição, você pode ter direitos de acesso, correção, exclusão ou exportação de seus dados pessoais, e de se opor ou restringir certos processamentos. Para exercer qualquer um desses direitos, envie um e-mail para <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> do endereço de e-mail associado à sua conta, ou assine uma mensagem com o endereço da sua carteira confirmando a solicitação.",
 		"effective_july_16_2026_version_2_terms": "Vigente: 11 de setembro de 2026 &nbsp;·&nbsp; Versão 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Termos de Serviço</a>",
 		"email_address_for_transactional_messages": "Endereço de e-mail para mensagens transacionais",
 		"email_if_provided": "E-mail (se fornecido)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Para armazenar e servir seu conteúdo 3D via nossa CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Entradas de ferramenta que recebemos:</strong> os argumentos que você (ou seu cliente de IA) envia a uma ferramenta: prompts de texto, URLs de imagem de referência, URLs de modelo GLB/glTF, endereços de carteira ou agente, cunhagens de token e termos de busca. Processamos isso para atender à solicitação e os registramos apenas conforme necessário para cota, prevenção de abuso e depuração.",
 		"usage_data": "Dados de uso",
-		"usage_events_are_retained_for_90_days": "Eventos de uso são retidos por 90 dias para análise de cota e abuso, e depois excluídos. Eventos de visualização de widget (sem dados pessoais) são retidos por 12 meses. Logs de auditoria de segurança são retidos por 365 dias.",
 		"wallet_address_email_optional_username_displ": "Endereço da carteira, e-mail (opcional), nome de usuário, nome de exibição",
 		"wallet_addresses_and_on_chain_registrations": "Endereços de carteira e registros on-chain são públicos por natureza da tecnologia blockchain. Indexamos dados on-chain publicamente disponíveis (eventos ERC-8004, metadados Metaplex) para alimentar o diretório de agentes. Não criamos perfis que vinculam a identidade on-chain a informações pessoais off-chain além do que você explicitamente fornece. Observe que qualquer coisa escrita em uma blockchain pública é permanente e fora do nosso controle; não podemos excluí-la.",
 		"we_do_not_collect_advertising_identifiers_us": "Nós <strong>não</strong> coletamos identificadores de publicidade, usamos pixels de rastreamento de terceiros ou vendemos dados pessoais a terceiros.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>O que retornamos:</strong> uma URL pública para o modelo GLB gerado (hospedado em nossa CDN) e um link para visualizá-lo. A resposta não contém identificadores de conta ou dados pessoais. Arquivos de modelo gerados são servidos a partir de URLs públicas para que você possa baixá-los e compartilhá-los; trate uma URL de modelo como pública.",
 		"why": "Por que",
 		"you_can_see_export_and_delete_everything": "Você pode visualizar, exportar e excluir tudo que esse recurso armazena a qualquer momento, e definir sua própria janela de retenção para o log de ações. Consulte <a href=\"/docs/home-privacy\">Home privacy and retention</a> para o inventário completo e a API.",
-		"you_have_the_right_to_lodge_a": "Você tem o direito de apresentar uma reclamação à sua autoridade supervisora local. Você também pode nos contatar primeiro em <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; teremos o prazer de resolver sua preocupação diretamente.",
-		"you_have_the_rights_to_know_access": "Você tem os direitos de saber, acessar, corrigir, excluir e portar suas informações pessoais, e de não ser discriminado por exercê-los. Exerça-os via <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Seção 6). Verificamos as solicitações usando sua sessão logada, seu e-mail de conta ou uma mensagem assinada por sua carteira. Um agente autorizado pode agir em seu nome com permissão por escrito."
+		"you_have_the_right_to_lodge_a": "Você tem o direito de apresentar uma reclamação à sua autoridade supervisora local. Você também pode nos contatar primeiro em <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; teremos o prazer de resolver sua preocupação diretamente."
 	},
 	"legal_risk": {
 		"10_contact": "10. Contato",

@@ -14531,7 +14531,6 @@
 		"content_policy": "Política de Contingut",
 		"effective_june_21_2026_terms_of_service": "Vigent: 21 de juny de 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Condicions del Servei</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Política de Privadesa</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Assetja, difama o revela dades personals d'una persona, o suplanta una persona o organització real per enganyar.",
-		"if_you_believe_content_on_three_ws": "Si creieu que el contingut a three.ws infringeix aquesta política o els vostres drets, envieu un correu electrònic a <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> amb l'URL i una descripció. Revisem els informes i podem eliminar contingut, suspendre comptes o agents, revertir transaccions o informar a les autoritats. L'aplicació és a la nostra discreció i no renuncia a cap altre recurs.",
 		"infringes_copyright_trademark_or_other_ip_in": "Infringeix drets d'autor, marques registrades, o altra PI, inclosos actius de marca sense llicència, personatges, o rips de jocs.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Està dissenyat per estafar: regals falsos, phishing, sol·licituds de pagament suplantades, o mecàniques de rug-pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "És il·legal o facilita activitats il·legals, segons la legislació aplicable.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Contingut que puges",
 		"cookies_local_storage": "Cookies i emmagatzematge local",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): De curta durada, per a la protecció contra la repetició de SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Segons la vostra jurisdicció, podeu tenir dret a accedir, corregir, suprimir o exportar les vostres dades personals, i a oposar-vos o restringir certs tractaments. Per exercir qualsevol d'aquests drets, envieu un correu electrònic a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> des de l'adreça de correu electrònic associada al vostre compte, o signeu un missatge amb la vostra adreça de cartera confirmant la sol·licitud.",
 		"effective_july_16_2026_version_2_terms": "En vigor: 11 de setembre de 2026 &nbsp;·&nbsp; Versió 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Condicions del servei</a>",
 		"email_address_for_transactional_messages": "Adreça de correu electrònic per a missatges transaccionals",
 		"email_if_provided": "Correu electrònic (si es proporciona)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Per emmagatzemar i servir el vostre contingut 3D a través de la nostra CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Entrades d'eines que rebem:</strong> els arguments que vosaltres (o el vostre client d'IA) envieu a una eina: prompts de text, URL d'imatges de referència, URL de models GLB/glTF, adreces de cartera o d'agent, mints de tokens i termes de cerca. Els processem per complir la sol·licitud i els registrem només quan sigui necessari per a la quota, la prevenció d'abusos i la depuració.",
 		"usage_data": "Dades d'ús",
-		"usage_events_are_retained_for_90_days": "Els esdeveniments d'ús es conserven durant 90 dies per a l'anàlisi de quotes i abusos, i després s'eliminen. Els esdeveniments de visualització de widgets (sense dades personals) es conserven durant 12 mesos. Els registres d'auditoria de seguretat es conserven durant 365 dies.",
 		"wallet_address_email_optional_username_displ": "Adreça de cartera, correu electrònic (opcional), nom d'usuari, nom de visualització",
 		"wallet_addresses_and_on_chain_registrations": "Les adreces de cartera i els registres on-chain són públics per la naturalesa de la tecnologia blockchain. Indexem dades on-chain disponibles públicament (esdeveniments ERC-8004, metadades de Metaplex) per alimentar el directori d'agents. No creem perfils que vinculin la identitat on-chain amb informació personal off-chain més enllà del que proporcioneu explícitament. Tingueu en compte que qualsevol cosa escrita a una blockchain pública és permanent i fora del nostre control; no la podem eliminar.",
 		"we_do_not_collect_advertising_identifiers_us": "<strong>No</strong> recopilem identificadors de publicitat, utilitzem píxels de seguiment de tercers ni venem dades personals a cap tercer.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>El que retornem:</strong> una URL pública al model GLB generat (allotjat al nostre CDN) i un enllaç per visualitzar-lo. La resposta no conté identificadors de compte ni dades personals. Els fitxers de model generats es serveixen des d'URL públiques perquè els pugueu descarregar i compartir; tracteu una URL de model com a pública.",
 		"why": "Per què",
 		"you_can_see_export_and_delete_everything": "Pots veure, exportar i esborrar tot el que aquesta funcionalitat guarda en qualsevol moment, i establir la teva pròpia finestra de retenció per al registre d'accions. Consulta <a href=\"/docs/home-privacy\">Home privacy and retention</a> per a l'inventari complet i l'API.",
-		"you_have_the_right_to_lodge_a": "Teniu dret a presentar una reclamació davant la vostra autoritat de supervisió local. També podeu contactar-nos primer a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; agrairíem l'oportunitat de resoldre la vostra preocupació directament.",
-		"you_have_the_rights_to_know_access": "Teniu dret a conèixer, accedir, rectificar, suprimir i portar la vostra informació personal, i a no ser discriminat per exercir-los. Exerciteu-los a través de <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Secció 6). Verifiquem les sol·licituds utilitzant la vostra sessió iniciada, el vostre correu electrònic de compte o un missatge signat per la vostra cartera. Un agent autoritzat pot actuar en nom vostre amb permís escrit."
+		"you_have_the_right_to_lodge_a": "Teniu dret a presentar una reclamació davant la vostra autoritat de supervisió local. També podeu contactar-nos primer a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; agrairíem l'oportunitat de resoldre la vostra preocupació directament."
 	},
 	"legal_risk": {
 		"10_contact": "10. Contacte",

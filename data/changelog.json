@@ -3,6 +3,36 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+			"title": "Report content or ask for your data, without an account",
+			"summary": "There is now one page for asking us to take something down or to do something with your personal data. An intimate image shared without consent, real or AI-made, is removed within 48 hours. You get a reference to check the result, and the reason for every decision.",
+			"tags": [
+				"feature",
+				"security"
+			],
+			"link": "/report"
+		},
+		{
+			"date": "2026-12-15",
+			"title": "Agents always tell you they are an AI",
+			"summary": "Chat screens and embedded agents now say you are talking to an AI, and an agent will not deny it when you ask. Game characters and a few agent screens had been told to stay in character instead. If someone writes that they may hurt themselves, the reply now opens with a crisis line for their country. Nothing is blocked or stored.",
+			"tags": [
+				"improvement",
+				"security"
+			],
+			"link": "/docs/ai-safety"
+		},
+		{
+			"date": "2026-12-15",
+			"title": "Privacy policy and trust center match our new hosting",
+			"summary": "Both pages now say that three.ws runs on Oracle Cloud in California since December 12, and who makes your 3D models. The privacy policy also covers the new report form.",
+			"tags": [
+				"docs",
+				"security"
+			],
+			"link": "/legal/privacy"
+		},
+		{
+			"date": "2026-12-15",
 			"title": "Agents stay on topic again, with a faster check",
 			"summary": "If you turned on \"Keep conversations on topic\" for your agent, off-topic questions were slipping through because the NVIDIA model behind the check had stopped answering, and each message could wait up to two seconds for it. The check now runs on NVIDIA's new Nemotron 3.5 Decision model and takes about a tenth of a second in our tests. If that model stalls, a second one steps in.",
 			"tags": [

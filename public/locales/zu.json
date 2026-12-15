@@ -13172,7 +13172,6 @@
 		"content_policy": "Inqubomgomo Yokuqukethwe",
 		"effective_june_21_2026_terms_of_service": "Isebenza kusukela: Juni 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Imigomo Yesevisi</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Inqubomgomo Yobumfihlo</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Ihlukumeza, ihlambalaza, noma idoxxa umuntu, noma izenza umuntu wangempela noma inhlangano ukuze ikhohlise.",
-		"if_you_believe_content_on_three_ws": "Uma ukholwa ukuthi okuqukethwe ku-three.ws kwephula le nqubomgomo noma amalungelo akho, thumela i-imeyili ku-<a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> ne-URL kanye nencazelo. Sibuyekeza imibiko futhi singase sisuse okuqukethwe, simise ama-akhawunti noma ama-ejenti, sibuyisele emuva ukuthengiselana, noma sibike eziphathimandleni. Ukuphoqelela kusekuzikhetheleni kwethu futhi akukhiphi noma yisiphi esinye isixazululo.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Akukho emthethweni, noma kusiza umsebenzi ongekho emthethweni, ngaphansi komthetho osebenzayo.",
 		"items_you_list_for_sale_must_be": "Izinto ozifaka ukuze zithengiswe kufanele zichazwe ngokunembile, kufanele kube okuqukethwe onelungelo lokukuthengisa, futhi kufanele kulethwe lokho okuthenjiswe ohlwini. Ukubuyekezwa kufanele kubonise ulwazi lwangempela. Singase sisuse izinto ohlwini, sibuyisele emuva izinkokhelo zokukhwabanisa, futhi sibambe imali engenayo ehlobene nokwephulwa kwenqubomgomo.",
 		"meta_description": "Inqubomgomo yokuqukethwe ye-three.ws — okungukuthi, ongakushicilela, ukukhiqize, nokukwenza imali ngeplatifomu.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Okuqukethwe okulayishayo",
 		"cookies_local_storage": "Amakhukhi Nesitoreji Sasendaweni",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Amakhukhi e-CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Okuhlala isikhashana, okokuvikela ukudlalwa kabusha kwe-SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Ngokuya ngendawo yakho, ungase ube namalungelo okufinyelela, ukulungisa, ukususa, noma ukuthumela idatha yakho yomuntu siqu, nokwenqaba noma ukuvala ukucubungula okuthile. Ukuze usebenzise noma yimaphi kulawa malungelo, thumela i-imeyili ku- <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> kusuka ekhelini le-imeyili elixhunywe ne-akhawunti yakho, noma usayine umyalezo ngekheli lakho lesikhwama semali uqinisekisa isicelo.",
 		"effective_july_16_2026_version_2_terms": "Kusebenza: ngoMandulo 11, 2026 &nbsp;·&nbsp; Inguqulo 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Imigomo yemisebenzi</a>",
 		"email_address_for_transactional_messages": "Ikheli le-imeyili lemilayezo yokwenziwe",
 		"email_if_provided": "I-imeyili (uma inikeziwe)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Ukuze sigcine futhi sinikeze okuqukethwe kwakho kwe-3D nge-CDN yethu.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Okufakwayo kwamathuluzi esikutholayo:</strong> izimpikiswano wena (noma iklayenti lakho le-AI) ozithumela kuthuluzi: imiyalo yombhalo, ama-URL ezithombe zereferensi, ama-URL emodeli GLB/glTF, amakheli esikhwama noma e-ejenti, ama-token mints, namagama okusesha. Siyazicubungula lezi ukuze sifeze isicelo futhi siziloge kuphela lapho kudingeka khona ukuze kuthotshelwe isilinganiso, kuvinjelwe ukuhlukumeza, nokulungisa amaphutha.",
 		"usage_data": "Idatha yokusetshenziswa",
-		"usage_events_are_retained_for_90_days": "Izigameko zokusetshenziswa zigcinwa izinsuku ezingama-90 ukuze kuhlaziywe isabelo nokuhlukumeza, bese zisuswa. Izigameko zokubuka iwijethi (akukho datha yomuntu siqu) zigcinwa izinyanga eziyi-12. Amalogi okuhlola ukuphepha agcinwa izinsuku ezingama-365.",
 		"wallet_address_email_optional_username_displ": "Ikheli lesikhwama semali, i-imeyili (ongayifaka), igama lomsebenzisi, igama elibonakalayo",
 		"wallet_addresses_and_on_chain_registrations": "Amakheli esikhwama semali kanye nokubhaliswa okuse-chain kuyinto esobala ngenxa yobuchwepheshe be-blockchain. Sifaka ohlwini idatha esobala etholakala ku-chain (ERC-8004 izigameko, i-Metaplex metadata) ukuze kunike amandla uhla lwemibhalo lwama-agent. Asidali amaphrofayili ahlanganisa ubunikazi obuse-chain nolwazi lomuntu siqu olungaphandle kwe-chain ngaphezu kwalokho okuhlinzeka ngokusobala. Qaphela ukuthi noma yini ebhalwe ku-blockchain esobala ihlala njalo futhi ingaphandle kokulawula kwethu; asikwazi ukuyisusa.",
 		"we_do_not_collect_advertising_identifiers_us": "Asiwaqoqi <strong>nakancane</strong> ama-identifier okukhangisa, sisebenzise ama-pixel okulandelela ezinkampani zangaphandle, noma sithengise idatha yomuntu siqu kunoma iyiphi inkampani yangaphandle.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Esikubuyisayo:</strong> i-URL yomphakathi yemodeli ye-GLB ekhiqiziwe (ebanjwe ku-CDN yethu) kanye nesixhumanisi sokuyibuka. Impendulo ayiqukethe izihlonzi ze-akhawunti noma idatha yomuntu siqu. Amafayela emodeli akhiqiziwe anikezwa kusuka kuma-URL omphakathi ukuze ukwazi ukuwalanda futhi uwahlanganyele; phatha i-URL yemodeli njengomphakathi.",
 		"why": "Kungani",
 		"you_can_see_export_and_delete_everything": "Ungayibona, ukuyihambisa nokuyisusa konke lokhu icici ligcina nganoma yisiphi isikhathi, kwaye ubeke isikhathi sakho sokugcina log yezenzo. Bheka <a href=\"/docs/home-privacy\">Home privacy and retention</a> ukwazisa uhlelo lwezinto zonke ne-API.",
-		"you_have_the_right_to_lodge_a": "Unelungelo lokufaka isikhalazo kugunya lakho lokugada lendawo. Ungaphinda usithinte kuqala ku-<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; singakwamukela ithuba lokuxazulula inkinga yakho ngokuqondile.",
-		"you_have_the_rights_to_know_access": "Unamalungelo okwazi, ukufinyelela, ukulungisa, ukususa, nokudlulisa ulwazi lwakho lomuntu siqu, futhi unelungelo lokungabandlululwa ngokusebenzisa wona. Wasebenzise nge-<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Isigaba 6). Siqinisekisa izicelo sisebenzisa iseshini yakho engenile, i-imeyili ye-akhawunti yakho, noma umyalezo osayinwe isikhwama sakho. Ummeleli ogunyaziwe angakwenzela lokho ngemvume ebhaliwe."
+		"you_have_the_right_to_lodge_a": "Unelungelo lokufaka isikhalazo kugunya lakho lokugada lendawo. Ungaphinda usithinte kuqala ku-<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; singakwamukela ithuba lokuxazulula inkinga yakho ngokuqondile."
 	},
 	"legal_risk": {
 		"10_contact": "10. Xhumana",

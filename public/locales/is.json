@@ -13172,7 +13172,6 @@
 		"content_policy": "Efnistefna",
 		"effective_june_21_2026_terms_of_service": "Gildistaka: 21. júní 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Þjónustuskilmálar</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Persónuverndarstefna</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Áreitir, rógber eða birtir persónuupplýsingar um einstakling (doxxes), eða þykist vera raunverulegur einstaklingur eða stofnun í blekkingarskyni.",
-		"if_you_believe_content_on_three_ws": "Ef þú telur að efni á three.ws brjóti í bága við þessa stefnu eða réttindi þín, sendu tölvupóst á <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> með vefslóð og lýsingu. Við förum yfir tilkynningar og kunnum að fjarlægja efni, stöðva reikninga eða umboðsmenn, afturkalla færslur eða tilkynna til yfirvalda. Framfylgni er á okkar ábyrgð og afsalar ekki öðrum úrræðum.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Er ólöglegt, eða auðveldar ólöglega starfsemi, samkvæmt gildandi lögum.",
 		"items_you_list_for_sale_must_be": "Hlutir sem þú skráir til sölu verða að vera nákvæmlega lýstir, verða að vera efni sem þú hefur rétt á að selja og verða að standa við það sem skráningin lofar. Umsagnir verða að endurspegla raunverulega reynslu. Við kunnum að fjarlægja hluti af skráningu, afturkalla útborgun vegna svika og halda eftir tekjum sem tengjast brotum á stefnu.",
 		"meta_description": "Efnistefna fyrir three.ws — hvað þú mátt birta, mynta og afla tekna af á vettvanginum.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Efni sem þú hleður upp",
 		"cookies_local_storage": "Vafrakökur og staðbundin geymsla",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF vafrakökur</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Stuttlífar, fyrir endurspilunarvörn SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Þú gætir átt rétt á aðgangi, leiðréttingu, eyðingu eða útflutningi persónuupplýsinga þinna, og til að mótmæla eða takmarka ákveðna vinnslu, eftir lögsögu þinni. Til að nýta þér einhvern þessara réttinda, sendu tölvupóst á <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> frá tölvupóstfanginu sem tengist reikningnum þínum, eða undirritaðu skilaboð með veskisnetfangi þínu til að staðfesta beiðnina.",
 		"effective_july_16_2026_version_2_terms": "Gildir frá: 11. september 2026 &nbsp;·&nbsp; Útgáfa 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Skilmálar þjónustu</a>",
 		"email_address_for_transactional_messages": "Tölvupóstfang fyrir viðskiptaskilaboð",
 		"email_if_provided": "Tölvupóstur (ef gefinn upp)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Til að geyma og birta 3D efni þitt í gegnum CDN okkar.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Inntak tækja sem við fáum:</strong> röksemdirnar sem þú (eða gervigreindarforritið þitt) sendir til tækis: textafyrirmæli, vefslóðir viðmiðunarmynda, GLB/glTF vefslóðir líkana, veskis- eða umboðsaðgang, myntslátt og leitarorð. Við vinnum úr þessu til að uppfylla beiðnina og skráum þau aðeins eftir þörfum vegna kvóta, forvarna gegn misnotkun og villuleitar.",
 		"usage_data": "Notkunargögn",
-		"usage_events_are_retained_for_90_days": "Notkunaratburðir eru geymdir í 90 daga vegna kvóta- og misnotkunargreiningar, síðan eytt. Skoðunaratburðir búnaðar (engin persónugögn) eru geymdir í 12 mánuði. Öryggisskoðunarskrár eru geymdar í 365 daga.",
 		"wallet_address_email_optional_username_displ": "Veskisnúmer, tölvupóstur (valfrjálst), notandanafn, birtingarnafn",
 		"wallet_addresses_and_on_chain_registrations": "Veskisnúmer og skráningar á keðju eru opinberar vegna eðlis blockchain tækni. Við skráum opinberlega tiltæk gögn á keðju (ERC-8004 atburði, Metaplex lýsigögn) til að knýja umboðsskrána. Við búum ekki til prófíla sem tengja auðkenni á keðju við persónulegar upplýsingar utan keðju umfram það sem þú gefur beinlínis upp. Athugið að allt sem skrifað er á opinbera blockchain er varanlegt og utan okkar stjórnar; við getum ekki eytt því.",
 		"we_do_not_collect_advertising_identifiers_us": "Við söfnum <strong>ekki</strong> auglýsingaauðkennum, notum rakningarpixla frá þriðja aðila eða seljum persónugögn til nokkurs þriðja aðila.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Hvað við skilar:</strong> opinberri vefslóð á myndað GLB líkan (hýst á CDN okkar) og tengil til að skoða það. Svarið inniheldur engin auðkenni reikninga eða persónuupplýsingar. Myndaðar líkanaskrár eru afhentar frá opinberum vefslóðum svo þú getur sótt og deilt þeim; meðhöndlaðu líkanavefslóð sem opinbera.",
 		"why": "Hvers vegna",
 		"you_can_see_export_and_delete_everything": "Þú getur séð, flutt út og eytt öllu sem þessi eiginleiki heldur utan tímamarka, og getur sett eigin beholdunarglugga fyrir aðgerðarlög. Sjá <a href=\"/docs/home-privacy\">Heimili persónuvernd og beholdan</a> fyrir fullkomna yfirlit og API.",
-		"you_have_the_right_to_lodge_a": "Þú hefur rétt til að leggja fram kvörtun hjá staðbundinni eftirlitsstofnun. Þú getur einnig haft samband við okkur fyrst á <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; við myndum fagna tækifæri til að leysa áhyggjur þínar beint.",
-		"you_have_the_rights_to_know_access": "Þú hefur rétt til að vita, fá aðgang að, leiðrétta, eyða og flytja persónuupplýsingar þínar, og að vera ekki mismunað fyrir að nýta þau. Nýttu þau í gegnum <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (kafla 6). Við staðfestum beiðnir með því að nota innskráða lotu þína, tölvupóst reikningsins þíns eða skilaboð undirrituð af veskinu þínu. Viðurkenndur umboðsmaður getur starfað fyrir þig með skriflegu leyfi."
+		"you_have_the_right_to_lodge_a": "Þú hefur rétt til að leggja fram kvörtun hjá staðbundinni eftirlitsstofnun. Þú getur einnig haft samband við okkur fyrst á <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; við myndum fagna tækifæri til að leysa áhyggjur þínar beint."
 	},
 	"legal_risk": {
 		"10_contact": "10. Samskipti",

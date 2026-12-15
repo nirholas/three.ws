@@ -14531,7 +14531,6 @@
 		"content_policy": "コンテンツポリシー",
 		"effective_june_21_2026_terms_of_service": "発効日：2026年6月21日 &nbsp;・&nbsp; <a href=\"/legal/tos\">利用規約</a> &nbsp;・&nbsp; <a href=\"/legal/privacy\">プライバシーポリシー</a>",
 		"harasses_defames_or_doxxes_a_person_or": "個人を嫌がらせ、中傷、または晒し行為を行うもの、あるいは実在の個人や組織になりすまして欺くもの。",
-		"if_you_believe_content_on_three_ws": "three.ws上のコンテンツが本ポリシーまたはお客様の権利を侵害していると思われる場合は、URLと説明を添えて<a href=\"mailto:abuse@three.ws\">abuse@three.ws</a>までメールでご連絡ください。当社は報告を審査し、コンテンツの削除、アカウントまたはエージェントの停止、取引の取り消し、または当局への報告を行う場合があります。執行は当社の裁量で行われ、他のいかなる救済措置も放棄するものではありません。",
 		"infringes_copyright_trademark_or_other_ip_in": "著作権、商標、その他の知的財産権を侵害するもの（ライセンスのないブランドアセット、キャラクター、ゲームのリッピングを含む）",
 		"is_designed_to_defraud_fake_giveaways_phishi": "詐欺を目的としたもの：偽のギブアウェイ、フィッシング、なりすまし支払いリクエスト、ラグプル仕様",
 		"is_illegal_or_facilitates_illegal_activity_u": "適用される法律の下で違法であるもの、または違法行為を助長するもの。",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "アップロードするコンテンツ",
 		"cookies_local_storage": "Cookieとローカルストレージ",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF Cookie</strong> (<code>__Host-csrf-siwe</code>、<code>__Host-csrf-siws</code>): 短期間のみ有効で、SIWE/SIWSのリプレイ攻撃保護のため。",
-		"depending_on_your_jurisdiction_you_may_have": "管轄区域によっては、個人データへのアクセス、訂正、削除、またはエクスポートの権利、および特定の処理に異議を唱えるか、制限する権利を有する場合があります。これらの権利を行使するには、アカウントに関連付けられたメールアドレスから<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>にメールを送信するか、ウォレットアドレスでリクエストを確認するメッセージに署名してください。",
 		"effective_july_16_2026_version_2_terms": "施行日：2026年9月11日 &nbsp;・&nbsp; バージョン3 &nbsp;・&nbsp; <a href=\"/legal/tos\">利用規約</a>",
 		"email_address_for_transactional_messages": "トランザクションメッセージ用メールアドレス",
 		"email_if_provided": "メールアドレス (提供された場合)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "お客様の3Dコンテンツを当社のCDN経由で保存および配信するため。",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>当社が受け取るツール入力:</strong> お客様（またはお客様のAIクライアント）がツールに送信する引数：テキストプロンプト、参照画像URL、GLB/glTFモデルURL、ウォレットまたはエージェントアドレス、トークンミント、検索語。当社はこれらの情報をリクエストの処理のために使用し、クォータ、不正利用防止、デバッグに必要な場合にのみ記録します。",
 		"usage_data": "利用データ",
-		"usage_events_are_retained_for_90_days": "利用イベントは、クォータおよび不正利用分析のために90日間保持され、その後削除されます。ウィジェット表示イベント（個人データなし）は12ヶ月間保持されます。セキュリティ監査ログは365日間保持されます。",
 		"wallet_address_email_optional_username_displ": "ウォレットアドレス、メールアドレス（任意）、ユーザー名、表示名",
 		"wallet_addresses_and_on_chain_registrations": "ウォレットアドレスおよびオンチェーン登録は、ブロックチェーン技術の性質上、公開されています。当社は、エージェントディレクトリを強化するために、公開されているオンチェーンデータ（ERC-8004イベント、Metaplexメタデータ）をインデックス化します。お客様が明示的に提供した情報以外で、オンチェーンIDとオフチェーンの個人情報を関連付けるプロファイルを作成することはありません。公開ブロックチェーンに書き込まれたものは永続的であり、当社の管理外であるため、削除できないことにご注意ください。",
 		"we_do_not_collect_advertising_identifiers_us": "当社は、広告識別子を収集したり、サードパーティのトラッキングピクセルを使用したり、個人データをいかなる第三者にも販売したりすることは<strong>ありません</strong>。",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>当社が返すもの：</strong> 生成されたGLBモデル（当社のCDNでホスト）への公開URLと、それを表示するためのリンクです。レスポンスにはアカウント識別子や個人データは含まれません。生成されたモデルファイルは公開URLから提供されるため、ダウンロードして共有できます。モデルURLは公開情報として扱ってください。",
 		"why": "理由",
 		"you_can_see_export_and_delete_everything": "この機能が保持するすべてのデータをいつでも閲覧、エクスポート、削除でき、アクションログの保存期間を自分で設定できます。完全なインベントリとAPIについては<a href=\"/docs/home-privacy\">ホームのプライバシーと保持</a>を参照してください。",
-		"you_have_the_right_to_lodge_a": "お客様は、現地の監督機関に苦情を申し立てる権利を有します。また、まずは<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>までご連絡いただくことも可能です。お客様の懸念を直接解決する機会を歓迎いたします。",
-		"you_have_the_rights_to_know_access": "お客様は、ご自身の個人情報を知る、アクセスする、訂正する、削除する、およびポータビリティの権利を有し、これらの権利を行使したことに対して差別されない権利を有します。これらの権利は、<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>（セクション6）を通じて行使してください。当社は、お客様のサインイン済みセッション、アカウントメール、またはウォレットで署名されたメッセージを使用して要求を検証します。許可された代理人は、書面による許可を得てお客様のために行動することができます。"
+		"you_have_the_right_to_lodge_a": "お客様は、現地の監督機関に苦情を申し立てる権利を有します。また、まずは<a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>までご連絡いただくことも可能です。お客様の懸念を直接解決する機会を歓迎いたします。"
 	},
 	"legal_risk": {
 		"10_contact": "10. お問い合わせ",

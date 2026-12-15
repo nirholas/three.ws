@@ -13519,7 +13519,6 @@
 		"content_policy": "內容政策",
 		"effective_june_21_2026_terms_of_service": "生效日期：2026 年 6 月 21 日 &nbsp;·&nbsp; <a href=\"/legal/tos\">服務條款</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">隱私權政策</a>",
 		"harasses_defames_or_doxxes_a_person_or": "騷擾、誹謗或人肉搜索他人，或冒充真實個人或組織進行欺騙。",
-		"if_you_believe_content_on_three_ws": "如果您認為 three.ws 上的內容違反本政策或您的權利，請將 URL 和描述寄送至 <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a>。我們將審查報告，並可能移除內容、暫停帳戶或代理、撤銷交易，或向當局舉報。執行權由我們自行決定，且不放棄任何其他補救措施。",
 		"infringes_copyright_trademark_or_other_ip_in": "侵犯著作權、商標權或其他智慧財產權，包含未授權品牌素材、角色或遊戲提取資產。",
 		"is_designed_to_defraud_fake_giveaways_phishi": "旨在詐騙：假贈品、釣魚、冒充付款請求或割韭菜機制。",
 		"is_illegal_or_facilitates_illegal_activity_u": "根據適用法律，屬非法行為或助長非法活動。",
@@ -13712,7 +13711,6 @@
 		"content_you_upload": "您上傳的內容",
 		"cookies_local_storage": "Cookie 與本機儲存",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF Cookie</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): 短期有效，用於 SIWE/SIWS 重放攻擊保護。",
-		"depending_on_your_jurisdiction_you_may_have": "根據您所屬的司法管轄區，您可能擁有存取、更正、刪除或匯出您的個人資料，以及反對或限制某些處理的權利。若要行使這些權利，請從您帳戶相關聯的電子郵件地址發送電子郵件至 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>，或使用您的錢包地址簽署訊息以確認請求。",
 		"effective_july_16_2026_version_2_terms": "生效日期：2026 年 9 月 11 日 &nbsp;·&nbsp; 版本 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">服務條款</a>",
 		"email_address_for_transactional_messages": "用於交易訊息的電子郵件地址",
 		"email_if_provided": "電子郵件 (若有提供)",
@@ -13774,7 +13772,6 @@
 		"to_store_and_serve_your_3d_content": "用於透過我們的 CDN 儲存和提供您的 3D 內容。",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>我們收到的工具輸入：</strong> 您（或您的 AI 用戶端）發送給工具的參數：文字提示、參考圖片 URL、GLB/glTF 模型 URL、錢包或代理地址、代幣鑄造和搜尋詞。我們處理這些資訊以完成請求，並僅在配額、濫用預防和偵錯所需時記錄它們。",
 		"usage_data": "使用資料",
-		"usage_events_are_retained_for_90_days": "使用事件會保留 90 天，用於配額和濫用分析，之後刪除。小工具檢視事件（無個人資料）會保留 12 個月。安全稽核日誌會保留 365 天。",
 		"wallet_address_email_optional_username_displ": "錢包地址、電子郵件（選填）、使用者名稱、顯示名稱",
 		"wallet_addresses_and_on_chain_registrations": "錢包地址和鏈上註冊因區塊鏈技術的性質而公開。我們索引公開可用的鏈上資料（ERC-8004 事件、Metaplex 元資料）以支援代理目錄。我們不會建立將鏈上身份與鏈下個人資訊連結的個人檔案，除非您明確提供。請注意，任何寫入公共區塊鏈的內容都是永久性的，且超出我們的控制範圍；我們無法刪除它。",
 		"we_do_not_collect_advertising_identifiers_us": "我們<strong>不</strong>收集廣告識別碼、使用第三方追蹤像素，或將個人資料出售給任何第三方。",
@@ -13790,8 +13787,7 @@
 		"what_we_return_a_public_url_to": "<strong>我們回傳的內容：</strong> 生成的 GLB 模型（託管於我們的 CDN）的公開 URL 以及一個檢視連結。回應不包含任何帳戶識別碼或個人資料。生成的模型檔案透過公開 URL 提供，因此您可以下載和分享；請將模型 URL 視為公開。",
 		"why": "為何",
 		"you_can_see_export_and_delete_everything": "您隨時可以查看、匯出及刪除此功能所保存的所有資料，並可自行設定操作日誌的保留窗口。請參閱 <a href=\"/docs/home-privacy\">住宅隱私與保留</a> 以取得完整清單與 API。",
-		"you_have_the_right_to_lodge_a": "您有權向當地監管機構提出投訴。您也可以先透過 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> 聯絡我們；我們很樂意直接解決您的疑慮。",
-		"you_have_the_rights_to_know_access": "您有權知悉、存取、更正、刪除和轉移您的個人資訊，並且不會因行使這些權利而受到歧視。請透過 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> 行使這些權利（第 6 節）。我們將使用您的登入工作階段、您的帳戶電子郵件或您的錢包簽署的訊息來驗證請求。經授權的代理人可憑書面許可代表您行事。"
+		"you_have_the_right_to_lodge_a": "您有權向當地監管機構提出投訴。您也可以先透過 <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> 聯絡我們；我們很樂意直接解決您的疑慮。"
 	},
 	"legal_risk": {
 		"10_contact": "10. 聯絡方式",

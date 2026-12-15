@@ -182,6 +182,14 @@
 					"path": "sanctions-screening"
 				},
 				{
+					"label": "AI safety: disclosure and crisis help",
+					"path": "ai-safety"
+				},
+				{
+					"label": "Reports and privacy requests",
+					"path": "reporting"
+				},
+				{
 					"label": "Pocket Console",
 					"path": "pocket"
 				},

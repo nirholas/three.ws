@@ -1,11 +1,41 @@
 {
-	"generated_at": "2026-12-15T18:38:50.353Z",
+	"generated_at": "2026-12-15T21:21:44.924Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-15",
+			"type": "launch",
+			"title": "Docs · AI safety: disclosure and crisis help",
+			"summary": "How agents on three.ws always say they are an AI, and how a reply opens with a crisis line when someone may hurt themselves: what triggers it, the lines by country, what is not stored, and the API event.",
+			"link": "/docs/ai-safety",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "launch",
+			"title": "Docs · Reports and privacy requests",
+			"summary": "How to report an intimate image, child safety, illegal content or a copied likeness, and how to make a privacy request: deadlines, what is kept, the API, and how operators handle the queue.",
+			"link": "/docs/reporting",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "launch",
+			"title": "Report content or make a privacy request",
+			"summary": "Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference and a decision with its reason.",
+			"link": "/report",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-15",
 			"type": "update",
@@ -24,6 +54,17 @@
 			"link": "/",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Agents always tell you they are an AI",
+			"summary": "Chat screens and embedded agents now say you are talking to an AI, and an agent will not deny it when you ask. Game characters and a few agent screens had been told to stay in character instead. If someone writes that they may hurt themselves, the reply now opens with a crisis line for their country. Nothing is blocked or stored.",
+			"link": "/docs/ai-safety",
+			"tags": [
+				"improvement",
+				"security"
 			]
 		},
 		{
@@ -76,6 +117,28 @@
 			"summary": "When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows \"Opt-out preference signal honored\". The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.",
 			"link": "/legal/privacy",
 			"tags": [
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Privacy policy and trust center match our new hosting",
+			"summary": "Both pages now say that three.ws runs on Oracle Cloud in California since December 12, and who makes your 3D models. The privacy policy also covers the new report form.",
+			"link": "/legal/privacy",
+			"tags": [
+				"docs",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-15",
+			"type": "update",
+			"title": "Report content or ask for your data, without an account",
+			"summary": "There is now one page for asking us to take something down or to do something with your personal data. An intimate image shared without consent, real or AI-made, is removed within 48 hours. You get a reference to check the result, and the reason for every decision.",
+			"link": "/report",
+			"tags": [
+				"feature",
 				"security"
 			]
 		},

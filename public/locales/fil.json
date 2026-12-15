@@ -13519,7 +13519,6 @@
 		"content_policy": "Patakaran sa Nilalaman",
 		"effective_june_21_2026_terms_of_service": "Epektibo: Hunyo 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Mga Tuntunin ng Serbisyo</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Patakaran sa Privacy</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Nanggugulo, naninira ng reputasyon, o naglalabas ng personal na impormasyon ng isang tao, o nagpapanggap bilang isang tunay na indibidwal o organisasyon upang manlinlang.",
-		"if_you_believe_content_on_three_ws": "Kung naniniwala kang nilalabag ng nilalaman sa three.ws ang patakarang ito o ang iyong mga karapatan, mag-email sa <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> kasama ang URL at isang paglalarawan. Sinusuri namin ang mga ulat at maaaring alisin ang nilalaman, suspindihin ang mga account o ahente, baligtarin ang mga transaksyon, o iulat sa mga awtoridad. Ang pagpapatupad ay nasa aming pagpapasya at hindi nagtatanggal ng anumang iba pang remedyo.",
 		"infringes_copyright_trademark_or_other_ip_in": "Naglalabag sa copyright, trademark, o ibang IP, kabilang ang unlicensed brand assets, characters, o game rips.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Dinisenyo upang mandaya: fake giveaways, phishing, impersonated payment requests, o rug-pull mechanics.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Iligal, o nagpapadali ng ilegal na aktibidad, sa ilalim ng naaangkop na batas.",
@@ -13712,7 +13711,6 @@
 		"content_you_upload": "Nilalaman na iyong ina-upload",
 		"cookies_local_storage": "Cookies at Lokal na Storage",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF cookies</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Panandalian, para sa proteksyon laban sa replay ng SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Depende sa iyong hurisdiksyon, maaari kang magkaroon ng karapatang i-access, itama, burahin, o i-export ang iyong personal na data, at tumutol o paghigpitan ang ilang pagproseso. Upang gamitin ang alinman sa mga karapatang ito, mag-email sa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> mula sa email address na nauugnay sa iyong account, o pumirma ng mensahe gamit ang iyong wallet address na nagkukumpirma sa kahilingan.",
 		"effective_july_16_2026_version_2_terms": "Effective: September 11, 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Terms of Service</a>",
 		"email_address_for_transactional_messages": "Email address para sa mga transactional na mensahe",
 		"email_if_provided": "Email (kung ibinigay)",
@@ -13774,7 +13772,6 @@
 		"to_store_and_serve_your_3d_content": "Para iimbak at ihatid ang iyong 3D content sa pamamagitan ng aming CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Mga input ng tool na natatanggap namin:</strong> ang mga argumentong ipinapadala mo (o ng iyong AI client) sa isang tool: text prompts, URL ng reference image, GLB/glTF URL ng model, mga address ng wallet o agent, token mints, at mga search term. Pinoproseso namin ang mga ito para matupad ang kahilingan at inilalagay lang sa log kung kinakailangan para sa quota, pag-iwas sa pang-aabuso, at pag-debug.",
 		"usage_data": "Data ng paggamit",
-		"usage_events_are_retained_for_90_days": "Ang mga event ng paggamit ay itinatago sa loob ng 90 araw para sa quota at pagsusuri ng pang-aabuso, pagkatapos ay binubura. Ang mga event ng pagtingin sa widget (walang personal na data) ay itinatago sa loob ng 12 buwan. Ang mga security audit log ay itinatago sa loob ng 365 araw.",
 		"wallet_address_email_optional_username_displ": "Address ng wallet, email (opsyonal), username, display name",
 		"wallet_addresses_and_on_chain_registrations": "Ang mga address ng wallet at on-chain registration ay pampubliko dahil sa likas na katangian ng teknolohiya ng blockchain. Ini-index namin ang pampublikong available na on-chain data (ERC-8004 events, Metaplex metadata) para paganahin ang direktoryo ng agent. Hindi kami gumagawa ng mga profile na nag-uugnay ng on-chain identity sa off-chain na personal na impormasyon maliban sa tahasan mong ibinibigay. Tandaan na ang anumang isinulat sa isang pampublikong blockchain ay permanente at wala sa aming kontrol; hindi namin ito maaaring burahin.",
 		"we_do_not_collect_advertising_identifiers_us": "Hindi kami <strong>nangongolekta</strong> ng mga advertising identifier, gumagamit ng third-party tracking pixel, o nagbebenta ng personal na data sa anumang third party.",
@@ -13790,8 +13787,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ang ibinabalik namin:</strong> isang pampublikong URL sa nabuong GLB model (naka-host sa aming CDN) at isang link para tingnan ito. Ang tugon ay walang account identifiers o personal na data. Ang mga nabuong model file ay inihahatid mula sa mga pampublikong URL upang ma-download at maibahagi mo ang mga ito; ituring ang isang model URL bilang pampubliko.",
 		"why": "Bakit",
 		"you_can_see_export_and_delete_everything": "Maaari mong makita, i-export, at i-delete ang lahat na nakakaloob sa feature na ito kahit kailan, at magsagawa ng iyong sariling retention window para sa action log. Tingnan ang <a href=\"/docs/home-privacy\">Home privacy and retention</a> para sa buong inventory at API.",
-		"you_have_the_right_to_lodge_a": "May karapatan kang maghain ng reklamo sa iyong lokal na awtoridad sa pangangasiwa. Maaari mo rin kaming kontakin muna sa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; malugod naming tatanggapin ang pagkakataong direktang ayusin ang iyong alalahanin.",
-		"you_have_the_rights_to_know_access": "May karapatan kang malaman, i-access, itama, burahin, at ilipat ang iyong personal na impormasyon, at hindi diskriminahin dahil sa paggamit ng mga ito. Gamitin ang mga ito sa pamamagitan ng <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Seksyon 6). Bine-verify namin ang mga kahilingan gamit ang iyong signed-in session, iyong account email, o isang mensaheng nilagdaan ng iyong wallet. Maaaring kumilos para sa iyo ang isang awtorisadong ahente na may nakasulat na pahintulot."
+		"you_have_the_right_to_lodge_a": "May karapatan kang maghain ng reklamo sa iyong lokal na awtoridad sa pangangasiwa. Maaari mo rin kaming kontakin muna sa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; malugod naming tatanggapin ang pagkakataong direktang ayusin ang iyong alalahanin."
 	},
 	"legal_risk": {
 		"10_contact": "10. Makipag-ugnayan",

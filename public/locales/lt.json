@@ -13172,7 +13172,6 @@
 		"content_policy": "Turinio politika",
 		"effective_june_21_2026_terms_of_service": "Galioja nuo: 2026 m. birželio 21 d. &nbsp;·&nbsp; <a href=\"/legal/tos\">Paslaugų teikimo sąlygos</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Privatumo politika</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Priekabiauja, šmeižia ar viešina asmens duomenis (doxxes), arba apsimeta realiu asmeniu ar organizacija siekiant apgauti.",
-		"if_you_believe_content_on_three_ws": "Jei manote, kad three.ws turinys pažeidžia šią politiką ar jūsų teises, atsiųskite el. laišką adresu <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> su URL ir aprašymu. Mes peržiūrime pranešimus ir galime pašalinti turinį, sustabdyti paskyras ar agentus, anuliuoti operacijas arba pranešti valdžios institucijoms. Vykdymas yra mūsų nuožiūra ir nepanaikina jokių kitų teisių gynimo priemonių.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Yra neteisėtas arba palengvina neteisėtą veiklą pagal galiojančius įstatymus.",
 		"items_you_list_for_sale_must_be": "Pardavimui nurodytos prekės turi būti tiksliai aprašytos, turi būti turinys, kurį turite teisę parduoti, ir turi atitikti tai, kas žadama sąraše. Atsiliepimai turi atspindėti tikrą patirtį. Galime pašalinti prekes iš sąrašo, anuliuoti išmokas dėl sukčiavimo ir sulaikyti pajamas, susijusias su politikos pažeidimais.",
 		"meta_description": "three.ws turinio politika – ką galite publikuoti, kurti ir monetizuoti platformoje.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Jūsų įkeltas turinys",
 		"cookies_local_storage": "Slapukai ir vietinė saugykla",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF slapukai</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Trumpalaikiai, skirti SIWE/SIWS pakartotinio paleidimo apsaugai.",
-		"depending_on_your_jurisdiction_you_may_have": "Priklausomai nuo jūsų jurisdikcijos, galite turėti teisę pasiekti, taisyti, ištrinti ar eksportuoti savo asmens duomenis, taip pat prieštarauti tam tikram duomenų tvarkymui ar jį apriboti. Norėdami pasinaudoti šiomis teisėmis, siųskite el. laišką adresu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> iš su jūsų paskyra susieto el. pašto adreso arba pasirašykite pranešimą savo piniginės adresu, patvirtindami prašymą.",
 		"effective_july_16_2026_version_2_terms": "Įsigalioja: 2026 m. rugsėjo 11 d. &nbsp;·&nbsp; 3 versija &nbsp;·&nbsp; <a href=\"/legal/tos\">Naudojimosi sąlygos</a>",
 		"email_address_for_transactional_messages": "El. pašto adresas transakciniams pranešimams",
 		"email_if_provided": "El. paštas (jei pateiktas)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Saugoti ir teikti jūsų 3D turinį per mūsų CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Įrankio įvestys, kurias gauname:</strong> argumentai, kuriuos jūs (arba jūsų AI klientas) siunčiate įrankiui: teksto užklausos, nuorodų paveikslėlių URL, GLB/glTF modelių URL, piniginės ar agento adresai, žetonų kūrimas ir paieškos terminai. Mes juos apdorojame, kad įvykdytume užklausą, ir registruojame tik tiek, kiek reikia kvotoms, piktnaudžiavimo prevencijai ir derinimo tikslams.",
 		"usage_data": "Naudojimo duomenys",
-		"usage_events_are_retained_for_90_days": "Naudojimo įvykiai saugomi 90 dienų kvotų ir piktnaudžiavimo analizei, po to ištrinami. Valdiklio peržiūros įvykiai (be asmens duomenų) saugomi 12 mėnesių. Saugumo audito žurnalai saugomi 365 dienas.",
 		"wallet_address_email_optional_username_displ": "Piniginės adresas, el. paštas (neprivaloma), naudotojo vardas, rodomas vardas",
 		"wallet_addresses_and_on_chain_registrations": "Piniginės adresai ir grandinės registracijos yra viešos dėl blokų grandinės technologijos prigimties. Mes indeksuojame viešai prieinamus grandinės duomenis (ERC-8004 įvykius, Metaplex metaduomenis), kad palaikytume agentų katalogą. Mes nekuriame profilių, kurie susietų grandinės tapatybę su ne grandinės asmenine informacija, išskyrus tą, kurią jūs aiškiai pateikiate. Atkreipkite dėmesį, kad viskas, kas įrašoma į viešą blokų grandinę, yra nuolatinė ir nepriklauso nuo mūsų kontrolės; mes negalime to ištrinti.",
 		"we_do_not_collect_advertising_identifiers_us": "Mes <strong>nerenkame</strong> reklamos identifikatorių, nenaudojame trečiųjų šalių sekimo pikselių ir neparduodame asmens duomenų jokioms trečiosioms šalims.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Ką grąžiname:</strong> viešą nuorodą į sugeneruotą GLB modelį (talpinamą mūsų CDN) ir nuorodą jam peržiūrėti. Atsakyme nėra jokių paskyros identifikatorių ar asmens duomenų. Sugeneruoti modelio failai pasiekiami viešomis nuorodomis, kad galėtumėte juos atsisiųsti ir bendrinti; modelio nuorodą laikykite vieša.",
 		"why": "Kodėl",
 		"you_can_see_export_and_delete_everything": "Jūs bet kada galite peržiūrėti, eksportuoti ir ištrinti viską, ką ši funkcija saugo, bei nustatyti savo saugojimo langą veiksmų žurnalui. Pilną inventorių ir API rasite <a href=\"/docs/home-privacy\">Namo privatumo ir saugojimo politika</a>.",
-		"you_have_the_right_to_lodge_a": "Turite teisę pateikti skundą vietinei priežiūros institucijai. Taip pat galite pirmiausia susisiekti su mumis adresu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; mielai išspręstume jūsų problemą tiesiogiai.",
-		"you_have_the_rights_to_know_access": "Turite teisę žinoti, pasiekti, taisyti, ištrinti ir perkelti savo asmeninę informaciją, taip pat teisę nebūti diskriminuojamiems už šių teisių įgyvendinimą. Jas įgyvendinkite per <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (6 skirsnis). Prašymus tikriname naudodami jūsų prisijungimo sesiją, paskyros el. paštą arba jūsų piniginės pasirašytą pranešimą. Įgaliotas atstovas gali veikti jūsų vardu turėdamas rašytinį leidimą."
+		"you_have_the_right_to_lodge_a": "Turite teisę pateikti skundą vietinei priežiūros institucijai. Taip pat galite pirmiausia susisiekti su mumis adresu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; mielai išspręstume jūsų problemą tiesiogiai."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontaktai",

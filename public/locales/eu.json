@@ -13172,7 +13172,6 @@
 		"content_policy": "Eduki Politika",
 		"effective_june_21_2026_terms_of_service": "Indarrean: 2026ko ekainaren 21a &nbsp;·&nbsp; <a href=\"/legal/tos\">Zerbitzu Baldintzak</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Pribatutasun Politika</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Pertsona bat jazartzen, difamatzen edo doxxing egiten du, edo benetako pertsona edo erakunde bat ordezkatzen du engainatzeko.",
-		"if_you_believe_content_on_three_ws": "three.ws plataformako edukiak politika hau edo zure eskubideak urratzen dituela uste baduzu, bidali mezu elektroniko bat <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> helbidera, URLarekin eta deskribapen batekin. Txostenak berrikusten ditugu eta edukia kendu, kontuak edo agenteak eten, transakzioak desegin edo agintariei jakinarazi ditzakegu. Betearazpena gure diskrezioaren araberakoa da eta ez du beste edozein erremedio baztertzen.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Legez kanpokoa da, edo legez kanpoko jarduera errazten du, aplikagarri den legediaren arabera.",
 		"items_you_list_for_sale_must_be": "Salmentan jartzen dituzun elementuak zehatz deskribatuta egon behar dute, saltzeko eskubidea duzun edukia izan behar dute, eta zerrendak agintzen duena bete behar dute. Iritziek benetako esperientzia islatu behar dute. Elementuak zerrendatik kendu, iruzurragatik ordainketak desegin eta politika-hausteekin lotutako diru-sarrerak atxiki ditzakegu.",
 		"meta_description": "three.ws plataformaren eduki politika — plataforman argitaratu, mint eta dirua irabazteko zer egin dezakezun.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Igotzen duzun edukia",
 		"cookies_local_storage": "Cookieak eta Tokiko Biltegiratzea",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF cookieak</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Iraupen laburrekoak, SIWE/SIWS errepikapen-babeserako.",
-		"depending_on_your_jurisdiction_you_may_have": "Zure jurisdikzioaren arabera, eskubidea izan dezakezu zure datu pertsonalak atzitzeko, zuzentzeko, ezabatzeko edo esportatzeko, eta prozesamendu jakin batzuei aurka egiteko edo mugatzeko. Eskubide horietako edozein baliatzeko, bidali mezu elektroniko bat <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> helbidera, zure kontuarekin lotutako helbide elektronikotik, edo sinatu mezu bat zure zorroaren helbidearekin eskaera berresteko.",
 		"effective_july_16_2026_version_2_terms": "Eraginkorra: 2026ko irailaren 11 &nbsp;·&nbsp; Bertsioa 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Zerbitzu-baldintzak</a>",
 		"email_address_for_transactional_messages": "Helbide elektronikoa transakzio-mezuentzat",
 		"email_if_provided": "Helbide elektronikoa (emanez gero)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Zure 3D edukia gure CDN bidez biltegiratzeko eta zerbitzatzeko.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Jasotzen ditugun tresna-sarrerak:</strong> zuk (edo zure AI bezeroak) tresna bati bidaltzen dizkiozun argumentuak: testu-gonbitak, erreferentziazko irudi-URLak, GLB/glTF eredu-URLak, zorro edo agente helbideak, token mint-ak eta bilaketa-terminoak. Hauek eskaera betetzeko prozesatzen ditugu eta kuota, abusu-prebentzio eta arazketa beharretarako soilik erregistratzen ditugu.",
 		"usage_data": "Erabilera-datuak",
-		"usage_events_are_retained_for_90_days": "Erabilera-gertaerak 90 egunez gordetzen dira kuota eta abusu-analisirako, eta gero ezabatu egiten dira. Widget-ikuspen-gertaerak (datu pertsonalik gabe) 12 hilabetez gordetzen dira. Segurtasun-ikuskaritza-erregistroak 365 egunez gordetzen dira.",
 		"wallet_address_email_optional_username_displ": "Zorroaren helbidea, posta elektronikoa (aukerakoa), erabiltzaile-izena, bistaratzeko izena",
 		"wallet_addresses_and_on_chain_registrations": "Zorro-helbideak eta kateko erregistroak publikoak dira blockchain teknologiaren izaeragatik. Publikoki eskuragarri dauden kateko datuak (ERC-8004 gertaerak, Metaplex metadatuak) indexatzen ditugu agente-direktorioa bultzatzeko. Ez dugu profilik sortzen kateko identitatea katez kanpoko informazio pertsonalarekin lotzen duenik, zuk esplizituki ematen duzunaz haratago. Kontuan izan blockchain publiko batean idatzitako edozer iraunkorra dela eta gure kontroletik kanpo dagoela; ezin dugu ezabatu.",
 		"we_do_not_collect_advertising_identifiers_us": "<strong>Ez</strong> ditugu publizitate-identifikatzaileak biltzen, ez ditugu hirugarrenen jarraipen-pixelak erabiltzen, eta ez diegu datu pertsonalik saltzen hirugarrenei.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Itzultzen duguna:</strong> sortutako GLB modeloaren URL publiko bat (gure CDN-n ostatatua) eta hura ikusteko esteka bat. Erantzunak ez du kontu-identifikatzailerik edo datu pertsonalik. Sortutako modelo-fitxategiak URL publikoetatik zerbitzatzen dira, deskargatu eta partekatu ahal izateko; tratatu modeloaren URL bat publiko gisa.",
 		"why": "Zergatik",
 		"you_can_see_export_and_delete_everything": "Funtsio honek duen guztia ikusi, esportatu eta ezin dezakezu edozein unetan ezabatu, eta ekintza-logarako zure propioa zehaztu dezakezu zure kontserbazio leihoa. Ikusi <a href=\"/docs/home-privacy\">Home privacy and retention</a> inbentario osoa eta APIrako.",
-		"you_have_the_right_to_lodge_a": "Zure tokiko gainbegiratze-agintaritzan kexa bat aurkezteko eskubidea duzu. Gurekin harremanetan jar zaitezke lehenik <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> helbidean; pozik hartuko genuke zure kezka zuzenean konpontzeko aukera.",
-		"you_have_the_rights_to_know_access": "Zure informazio pertsonala ezagutzeko, atzitzeko, zuzentzeko, ezabatzeko eta eramateko eskubideak dituzu, eta horiek erabiltzeagatik ez diskriminatzeko eskubidea. Erabili itzazu <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> bidez (6. atala). Eskaerak egiaztatzen ditugu zure saio hasi bidez, zure kontuaren helbide elektronikoaren bidez edo zure zorroak sinatutako mezu baten bidez. Baimendutako agente batek zure izenean jardun dezake idatzizko baimenarekin."
+		"you_have_the_right_to_lodge_a": "Zure tokiko gainbegiratze-agintaritzan kexa bat aurkezteko eskubidea duzu. Gurekin harremanetan jar zaitezke lehenik <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> helbidean; pozik hartuko genuke zure kezka zuzenean konpontzeko aukera."
 	},
 	"legal_risk": {
 		"10_contact": "10. Harremanetarako",

@@ -14531,7 +14531,6 @@
 		"content_policy": "Chính sách Nội dung",
 		"effective_june_21_2026_terms_of_service": "Hiệu lực: 21 tháng 6, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Điều khoản Dịch vụ</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Chính sách Quyền riêng tư</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Quấy rối, phỉ báng hoặc doxxing một người, hoặc mạo danh cá nhân hoặc tổ chức có thật để lừa đảo.",
-		"if_you_believe_content_on_three_ws": "Nếu bạn tin rằng nội dung trên three.ws vi phạm chính sách này hoặc quyền của bạn, hãy gửi email đến <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> kèm URL và mô tả. Chúng tôi xem xét các báo cáo và có thể xóa nội dung, đình chỉ tài khoản hoặc agent, đảo ngược giao dịch hoặc báo cáo cho cơ quan chức năng. Việc thực thi tùy thuộc vào quyết định của chúng tôi và không từ bỏ bất kỳ biện pháp khắc phục nào khác.",
 		"infringes_copyright_trademark_or_other_ip_in": "Vi phạm bản quyền, thương hiệu, hoặc IP khác, bao gồm brand assets, characters, hoặc game rips chưa được cấp phép.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Được thiết kế để lừa đảo: giveaway giả, phishing, yêu cầu thanh toán mạo danh, hoặc cơ chế rug-pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Là bất hợp pháp, hoặc tạo điều kiện cho hoạt động bất hợp pháp, theo luật hiện hành.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Nội dung bạn tải lên",
 		"cookies_local_storage": "Cookie & Bộ nhớ cục bộ",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookie CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Ngắn hạn, để bảo vệ chống lại tấn công phát lại SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Tùy thuộc vào khu vực pháp lý của bạn, bạn có thể có quyền truy cập, chỉnh sửa, xóa hoặc xuất dữ liệu cá nhân của mình, cũng như phản đối hoặc hạn chế một số hoạt động xử lý nhất định. Để thực hiện bất kỳ quyền nào trong số này, hãy gửi email đến <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> từ địa chỉ email liên kết với tài khoản của bạn, hoặc ký một tin nhắn bằng địa chỉ ví của bạn để xác nhận yêu cầu.",
 		"effective_july_16_2026_version_2_terms": "Có hiệu lực: 11 tháng 9, 2026 &nbsp;·&nbsp; Phiên bản 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Điều khoản dịch vụ</a>",
 		"email_address_for_transactional_messages": "Địa chỉ email cho các tin nhắn giao dịch",
 		"email_if_provided": "Email (nếu được cung cấp)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "Để lưu trữ và phân phối nội dung 3D của bạn thông qua CDN của chúng tôi.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Đầu vào công cụ chúng tôi nhận được:</strong> các đối số mà bạn (hoặc máy khách AI của bạn) gửi đến một công cụ: lời nhắc văn bản, URL hình ảnh tham chiếu, URL mô hình GLB/glTF, địa chỉ ví hoặc tác nhân, token mint và các cụm từ tìm kiếm. Chúng tôi xử lý những thông tin này để thực hiện yêu cầu và chỉ ghi nhật ký chúng khi cần thiết cho hạn mức, ngăn chặn lạm dụng và gỡ lỗi.",
 		"usage_data": "Dữ liệu sử dụng",
-		"usage_events_are_retained_for_90_days": "Các sự kiện sử dụng được lưu giữ trong 90 ngày để phân tích hạn mức và lạm dụng, sau đó sẽ bị xóa. Các sự kiện xem widget (không có dữ liệu cá nhân) được lưu giữ trong 12 tháng. Nhật ký kiểm tra bảo mật được lưu giữ trong 365 ngày.",
 		"wallet_address_email_optional_username_displ": "Địa chỉ ví, email (tùy chọn), tên người dùng, tên hiển thị",
 		"wallet_addresses_and_on_chain_registrations": "Địa chỉ ví và đăng ký trên chuỗi là công khai theo bản chất của công nghệ blockchain. Chúng tôi lập chỉ mục dữ liệu trên chuỗi có sẵn công khai (sự kiện ERC-8004, siêu dữ liệu Metaplex) để cung cấp năng lượng cho thư mục tác nhân. Chúng tôi không tạo hồ sơ liên kết danh tính trên chuỗi với thông tin cá nhân ngoài chuỗi vượt quá những gì bạn cung cấp rõ ràng. Lưu ý rằng bất kỳ điều gì được ghi vào blockchain công khai đều là vĩnh viễn và nằm ngoài tầm kiểm soát của chúng tôi; chúng tôi không thể xóa nó.",
 		"we_do_not_collect_advertising_identifiers_us": "Chúng tôi <strong>không</strong> thu thập các định danh quảng cáo, sử dụng pixel theo dõi của bên thứ ba hoặc bán dữ liệu cá nhân cho bất kỳ bên thứ ba nào.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Những gì chúng tôi trả về:</strong> một URL công khai đến mô hình GLB đã tạo (được lưu trữ trên CDN của chúng tôi) và một liên kết để xem nó. Phản hồi không chứa bất kỳ định danh tài khoản hoặc dữ liệu cá nhân nào. Các tệp mô hình được tạo được cung cấp từ các URL công khai để bạn có thể tải xuống và chia sẻ; hãy coi URL mô hình là công khai.",
 		"why": "Tại sao",
 		"you_can_see_export_and_delete_everything": "Bạn có thể xem, xuất và xóa mọi thứ mà tính năng này giữ ở bất kỳ thời điểm nào, và đặt cửa sổ giữ lại riêng cho nhật ký hành động của bạn. Xem <a href=\"/docs/home-privacy\">Home privacy and retention</a> để biết danh sách đầy đủ và API.",
-		"you_have_the_right_to_lodge_a": "Bạn có quyền gửi khiếu nại đến cơ quan giám sát địa phương của mình. Bạn cũng có thể liên hệ với chúng tôi trước tại <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chúng tôi rất sẵn lòng giải quyết trực tiếp mối lo ngại của bạn.",
-		"you_have_the_rights_to_know_access": "Bạn có quyền được biết, truy cập, chỉnh sửa, xóa và chuyển dữ liệu cá nhân của mình, và không bị phân biệt đối xử khi thực hiện các quyền này. Thực hiện chúng qua <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Mục 6). Chúng tôi xác minh các yêu cầu bằng phiên đăng nhập của bạn, email tài khoản của bạn hoặc một tin nhắn được ký bởi ví của bạn. Một đại lý được ủy quyền có thể hành động thay mặt bạn với sự cho phép bằng văn bản."
+		"you_have_the_right_to_lodge_a": "Bạn có quyền gửi khiếu nại đến cơ quan giám sát địa phương của mình. Bạn cũng có thể liên hệ với chúng tôi trước tại <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; chúng tôi rất sẵn lòng giải quyết trực tiếp mối lo ngại của bạn."
 	},
 	"legal_risk": {
 		"10_contact": "10. Liên hệ",

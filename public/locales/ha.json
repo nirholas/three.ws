@@ -13172,7 +13172,6 @@
 		"content_policy": "Manufar Abubuwan da aka ƙirƙira",
 		"effective_june_21_2026_terms_of_service": "Mai aiki daga: Yuni 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Sharuɗɗan Sabis</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Manufar Sirri</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Yana cin zarafi, ɓata suna, ko fallasa bayanan sirri na mutum, ko kuma yin kama da mutum na gaske ko ƙungiya don yaudara.",
-		"if_you_believe_content_on_three_ws": "Idan ka yi imani cewa abubuwan da aka ƙirƙira a three.ws sun keta wannan manufa ko haƙƙoƙinka, aika imel zuwa <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> tare da URL da bayani. Muna nazarin rahotanni kuma muna iya cire abubuwan da aka ƙirƙira, dakatar da asusu ko wakilai, soke ma'amaloli, ko kai rahoto ga hukumomi. Aiwatarwa yana ƙarƙashin ikonmu kuma baya soke wani magani.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Ba bisa ka'ida ba ne, ko kuma yana sauƙaƙa ayyukan da ba bisa ka'ida ba, a ƙarƙashin dokar da ta dace.",
 		"items_you_list_for_sale_must_be": "Abubuwan da ka lissafa don siyarwa dole ne a bayyana su daidai, dole ne su zama abubuwan da aka ƙirƙira waɗanda kake da haƙƙin siyarwa, kuma dole ne su isar da abin da lissafin ya yi alkawari. Bita dole ne su nuna gaskiyar gogewa. Muna iya cire abubuwa daga lissafi, soke biyan kuɗi saboda zamba, da kuma riƙe kuɗin shiga da ke da alaƙa da keta manufa.",
 		"meta_description": "Manufar abubuwan da aka ƙirƙira na three.ws — abin da za ka iya wallafawa, ƙirƙira, da samun kuɗi a kan dandali.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Abun ciki da ka ɗora",
 		"cookies_local_storage": "Cookies & Ma'ajiyar Gida",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cookies na CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Na ɗan gajeren lokaci, don kariya daga sake kunnawa na SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Dangane da yankin ikonka, kana iya samun haƙƙin shiga, gyarawa, sharewa, ko fitar da bayanan sirrinka, da kuma kin amincewa ko iyakance wasu sarrafawa. Don amfani da kowane ɗayan waɗannan haƙƙoƙin, aika imel zuwa <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> daga adireshin imel ɗin da ke da alaƙa da asusunka, ko sanya hannu kan saƙo da adireshin walat ɗinka yana tabbatar da buƙatar.",
 		"effective_july_16_2026_version_2_terms": "An fara: Satumba 11, 2026 &nbsp;·&nbsp; Version 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Sharudda Sabis</a>",
 		"email_address_for_transactional_messages": "Adireshin imel don saƙonnin ma'amala",
 		"email_if_provided": "Imel (idan an bayar)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Don adanawa da bayar da abun cikin 3D ɗinka ta hanyar CDN ɗinmu.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Bayanan shigarwa na kayan aiki da muke karɓa:</strong> muhawarar da kai (ko abokin cinikin AI ɗinka) ke aikawa zuwa kayan aiki: umarnin rubutu, URLs na hoton tunani, GLB/glTF URLs na samfuri, adiresoshin walat ko wakili, mintunan alama, da kalmomin bincike. Muna sarrafa waɗannan don cika buƙatar kuma muna adana su kawai kamar yadda ake buƙata don ƙayyadaddun adadi, rigakafin cin zarafi, da gyara kurakurai.",
 		"usage_data": "Bayanan amfani",
-		"usage_events_are_retained_for_90_days": "Abubuwan amfani ana adana su na kwanaki 90 don ƙayyadaddun adadi da binciken cin zarafi, sannan a goge su. Abubuwan kallon widget (babu bayanan sirri) ana adana su na watanni 12. Rajistan binciken tsaro ana adana su na kwanaki 365.",
 		"wallet_address_email_optional_username_displ": "Adireshi na walat, imel (na zaɓi), sunan mai amfani, sunan nuni",
 		"wallet_addresses_and_on_chain_registrations": "Adiresoshin walat da rajistar kan-sarkar suna bayyane a fili saboda yanayin fasahar blockchain. Muna tattara bayanan kan-sarkar da ke akwai a fili (ERC-8004 abubuwan da suka faru, Metaplex metadata) don ƙarfafa kundin wakilai. Ba ma ƙirƙirar bayanan martaba da ke haɗa asalin kan-sarkar zuwa bayanan sirri na waje fiye da abin da kuka bayar a fili. Lura cewa duk abin da aka rubuta zuwa blockchain na jama'a yana dindindin kuma ba a ƙarƙashin ikonmu ba; ba za mu iya goge shi ba.",
 		"we_do_not_collect_advertising_identifiers_us": "Ba ma <strong>tattara</strong> masu gano talla, amfani da pixels na bin diddigin ɓangare na uku, ko sayar da bayanan sirri ga kowane ɓangare na uku.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Abin da muke mayarwa:</strong> URL na jama'a zuwa samfurin GLB da aka samar (wanda aka shirya a kan CDN ɗinmu) da hanyar haɗi don duba shi. Amsar ba ta ƙunshi wani mai gano asusu ko bayanan sirri ba. Fayilolin samfurin da aka samar ana ba da su daga URL na jama'a don ka iya saukewa da rabawa; ɗauki URL na samfurin a matsayin na jama'a.",
 		"why": "Dalili",
 		"you_can_see_export_and_delete_everything": "Ka iya ganin, saita da share duk abinda wannan ƙwallo tana da shi a kowane lokaci, kuma ka saita lokacin da ka ke so ga lambar aiki. Duba <a href=\"/docs/home-privacy\">Tsarin kulawa da ajiyar gida</a> ga dukkan lambar da API.",
-		"you_have_the_right_to_lodge_a": "Kana da haƙƙin shigar da ƙara ga hukumar sa ido ta yankinka. Hakanan zaka iya tuntuɓar mu da farko a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; za mu yi maraba da damar warware matsalar ka kai tsaye.",
-		"you_have_the_rights_to_know_access": "Kana da haƙƙin sani, shiga, gyarawa, gogewa, da kuma canja bayanan sirrinka, kuma kada a nuna maka bambanci saboda amfani da su. Yi amfani da su ta hanyar <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Sashe na 6). Muna tabbatar da buƙatun ta amfani da zaman shiga naka, imel ɗin asusunka, ko saƙon da walat ɗinka ya sanya hannu. Wakili mai izini na iya yin aiki a madadin ka da izinin rubutu."
+		"you_have_the_right_to_lodge_a": "Kana da haƙƙin shigar da ƙara ga hukumar sa ido ta yankinka. Hakanan zaka iya tuntuɓar mu da farko a <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; za mu yi maraba da damar warware matsalar ka kai tsaye."
 	},
 	"legal_risk": {
 		"10_contact": "10. Tuntuɓa",

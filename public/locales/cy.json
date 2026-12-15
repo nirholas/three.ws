@@ -14531,7 +14531,6 @@
 		"content_policy": "Polisi Cynnwys",
 		"effective_june_21_2026_terms_of_service": "Yn effeithiol: Mehefin 21, 2026 &nbsp;·&nbsp; <a href=\"/legal/tos\">Telerau Gwasanaeth</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Polisi Preifatrwydd</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Yn aflonyddu, yn difenwi, neu'n doxxio person, neu'n dynwared unigolyn neu sefydliad go iawn i dwyllo.",
-		"if_you_believe_content_on_three_ws": "Os credwch fod cynnwys ar three.ws yn torri'r polisi hwn neu eich hawliau, e-bostiwch <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> gyda'r URL a disgrifiad. Rydym yn adolygu adroddiadau a gallwn dynnu cynnwys, atal cyfrifon neu asiantau, gwrthdroi trafodion, neu adrodd i'r awdurdodau. Mae gorfodi yn ôl ein disgresiwn ac nid yw'n hepgor unrhyw ateb arall.",
 		"infringes_copyright_trademark_or_other_ip_in": "Torri hawlfraint, trydmarc, neu Hawliau Ymdeallachol eraill, gan gynnwys asedau brand heb drwydded, cymeriadau, neu ripiau gêm.",
 		"is_designed_to_defraud_fake_giveaways_phishi": "Wedi'i dylunio i fwgulio: rhoddion ffug, phishing, cais talu a gynrychiolir, neu meicnigau rug-pull.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Yn anghyfreithlon, neu'n hwyluso gweithgaredd anghyfreithlon, o dan y gyfraith berthnasol.",
@@ -14724,7 +14723,6 @@
 		"content_you_upload": "Cynnwys rydych chi'n ei uwchlwytho",
 		"cookies_local_storage": "Cwcis a Storio Lleol",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>Cwcis CSRF</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Byrhoedlog, ar gyfer amddiffyniad ailchwarae SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "Yn dibynnu ar eich awdurdodaeth, efallai y bydd gennych hawliau i gael mynediad at, cywiro, dileu, neu allforio eich data personol, ac i wrthwynebu neu gyfyngu ar brosesu penodol. I arfer unrhyw un o'r hawliau hyn, e-bostiwch <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> o'r cyfeiriad e-bost sy'n gysylltiedig â'ch cyfrif, neu lofnodwch neges gyda chyfeiriad eich waled yn cadarnhau'r cais.",
 		"effective_july_16_2026_version_2_terms": "Effeithiol: 11 Medi 2026 &nbsp;·&nbsp; Fersiwn 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Telerau Gwasanaeth</a>",
 		"email_address_for_transactional_messages": "Cyfeiriad e-bost ar gyfer negeseuon trafodion",
 		"email_if_provided": "E-bost (os caiff ei ddarparu)",
@@ -14786,7 +14784,6 @@
 		"to_store_and_serve_your_3d_content": "I storio a gweini eich cynnwys 3D drwy ein CDN.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Mewnbynnau offer rydym yn eu derbyn:</strong> y dadleuon rydych chi (neu'ch cleient AI) yn eu hanfon at offeryn: anogaethau testun, URLau delweddau cyfeirio, URLau model GLB/glTF, cyfeiriadau waled neu asiant, bathiadau tocyn, a thelerau chwilio. Rydym yn prosesu'r rhain i gyflawni'r cais ac yn eu logio dim ond pan fo angen ar gyfer cwota, atal camdriniaeth, a difa chwilod.",
 		"usage_data": "Data defnydd",
-		"usage_events_are_retained_for_90_days": "Cedwir digwyddiadau defnydd am 90 diwrnod ar gyfer dadansoddiad cwota a chamddefnydd, yna'u dileu. Cedwir digwyddiadau gwylio teclynnau (dim data personol) am 12 mis. Cedwir logiau archwilio diogelwch am 365 diwrnod.",
 		"wallet_address_email_optional_username_displ": "Cyfeiriad waled, e-bost (dewisol), enw defnyddiwr, enw arddangos",
 		"wallet_addresses_and_on_chain_registrations": "Mae cyfeiriadau waledi a chofrestriadau ar-gadwyn yn gyhoeddus oherwydd natur technoleg blockchain. Rydym yn mynegeio data ar-gadwyn sydd ar gael yn gyhoeddus (digwyddiadau ERC-8004, metaddata Metaplex) i bweru'r cyfeiriadur asiantau. Nid ydym yn creu proffiliau sy'n cysylltu hunaniaeth ar-gadwyn â gwybodaeth bersonol oddi ar yr-gadwyn y tu hwnt i'r hyn rydych chi'n ei ddarparu'n benodol. Sylwch fod unrhyw beth a ysgrifennir i blockchain cyhoeddus yn barhaol ac y tu hwnt i'n rheolaeth; ni allwn ei ddileu.",
 		"we_do_not_collect_advertising_identifiers_us": "Nid ydym <strong>yn</strong> casglu dynodwyr hysbysebu, defnyddio picseli olrhain trydydd parti, neu werthu data personol i unrhyw drydydd parti.",
@@ -14802,8 +14799,7 @@
 		"what_we_return_a_public_url_to": "<strong>Yr hyn a ddychwelwn:</strong> URL cyhoeddus i'r model GLB a gynhyrchwyd (wedi'i gynnal ar ein CDN) a dolen i'w weld. Nid yw'r ymateb yn cynnwys unrhyw ddynodwyr cyfrif na data personol. Mae ffeiliau model a gynhyrchir yn cael eu gweini o URLau cyhoeddus fel y gallwch eu lawrlwytho a'u rhannu; trin URL model fel un cyhoeddus.",
 		"why": "Pam",
 		"you_can_see_export_and_delete_everything": "Gallwch chi gweld, allforio, a dileu pob unrhyw beth rydych ei nodwedd yn ei gadw am unrhyw amser, a osod eich ffenestr cadw eich hun ar gyfer log weithredu. Gweler <a href=\"/docs/home-privacy\">Preifatrwydd a chadw cartref</a> ar gyfer y store llawn a'r API.",
-		"you_have_the_right_to_lodge_a": "Mae gennych hawl i gyflwyno cwyn i'ch awdurdod goruchwylio lleol. Gallwch hefyd gysylltu â ni yn gyntaf yn <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; byddem yn croesawu'r cyfle i ddatrys eich pryder yn uniongyrchol.",
-		"you_have_the_rights_to_know_access": "Mae gennych yr hawliau i wybod, cyrchu, cywiro, dileu, a phorthi eich gwybodaeth bersonol, ac i beidio â chael eich gwahaniaethu am eu harfer. Arferwch nhw trwy <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Adran 6). Rydym yn gwirio ceisiadau gan ddefnyddio'ch sesiwn mewngofnodi, eich e-bost cyfrif, neu neges wedi'i llofnodi gan eich waled. Gall asiant awdurdodedig weithredu ar eich rhan gyda chaniatâd ysgrifenedig."
+		"you_have_the_right_to_lodge_a": "Mae gennych hawl i gyflwyno cwyn i'ch awdurdod goruchwylio lleol. Gallwch hefyd gysylltu â ni yn gyntaf yn <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; byddem yn croesawu'r cyfle i ddatrys eich pryder yn uniongyrchol."
 	},
 	"legal_risk": {
 		"10_contact": "10. Cyswllt",

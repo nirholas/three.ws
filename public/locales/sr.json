@@ -13172,7 +13172,6 @@
 		"content_policy": "Politika sadržaja",
 		"effective_june_21_2026_terms_of_service": "Važi od: 21. jun 2026. &nbsp;·&nbsp; <a href=\"/legal/tos\">Uslovi korišćenja</a> &nbsp;·&nbsp; <a href=\"/legal/privacy\">Politika privatnosti</a>",
 		"harasses_defames_or_doxxes_a_person_or": "Uznemirava, kleveta ili objavljuje lične podatke (doxxing) osobe, ili se lažno predstavlja kao stvarna osoba ili organizacija radi obmane.",
-		"if_you_believe_content_on_three_ws": "Ako smatrate da sadržaj na three.ws krši ovu politiku ili vaša prava, pošaljite e-mail na <a href=\"mailto:abuse@three.ws\">abuse@three.ws</a> sa URL-om i opisom. Pregledamo prijave i možemo ukloniti sadržaj, suspendovati naloge ili agente, poništiti transakcije ili prijaviti nadležnim organima. Sprovođenje je po našem nahođenju i ne odriče se bilo kog drugog pravnog leka.",
 		"is_illegal_or_facilitates_illegal_activity_u": "Je nezakonit, ili olakšava nezakonite aktivnosti, prema važećem zakonu.",
 		"items_you_list_for_sale_must_be": "Stavke koje nudite na prodaju moraju biti tačno opisane, moraju biti sadržaj koji imate pravo da prodate i moraju isporučiti ono što oglas obećava. Recenzije moraju odražavati autentično iskustvo. Možemo ukloniti stavke sa liste, poništiti isplate zbog prevare i zadržati prihod povezan sa kršenjem politike.",
 		"meta_description": "Politika sadržaja za three.ws — šta možete objavljivati, kovati i monetizovati na platformi.",
@@ -13363,7 +13362,6 @@
 		"content_you_upload": "Sadržaj koji otpremate",
 		"cookies_local_storage": "Kolačići i lokalna skladišta",
 		"csrf_cookies_short_lived_for_siwe_siws": "<strong>CSRF kolačići</strong> (<code>__Host-csrf-siwe</code>, <code>__Host-csrf-siws</code>): Kratkotrajni, za zaštitu od ponovnog izvršavanja SIWE/SIWS.",
-		"depending_on_your_jurisdiction_you_may_have": "U zavisnosti od vaše jurisdikcije, možda imate prava da pristupite, ispravite, obrišete ili izvezete svoje lične podatke, i da se usprotivite ili ograničite određenu obradu. Da biste ostvarili bilo koje od ovih prava, pošaljite e-poštu na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> sa adrese e-pošte povezane sa vašim nalogom, ili potpišite poruku sa adresom vašeg novčanika potvrđujući zahtev.",
 		"effective_july_16_2026_version_2_terms": "Na snazi: 11. septembar 2026. &nbsp;·&nbsp; Verzija 3 &nbsp;·&nbsp; <a href=\"/legal/tos\">Uslovi korišćenja</a>",
 		"email_address_for_transactional_messages": "Adresa e-pošte za transakcione poruke",
 		"email_if_provided": "E-pošta (ako je navedena)",
@@ -13425,7 +13423,6 @@
 		"to_store_and_serve_your_3d_content": "Za skladištenje i isporuku vašeg 3D sadržaja preko našeg CDN-a.",
 		"tool_inputs_we_receive_the_arguments_you": "<strong>Ulazni podaci alata koje primamo:</strong> argumenti koje vi (ili vaš AI klijent) šaljete alatu: tekstualni promptovi, URL-ovi referentnih slika, URL-ovi GLB/glTF modela, adrese novčanika ili agenata, mintovi tokena i termini za pretragu. Obrađujemo ih da bismo ispunili zahtev i beležimo ih samo po potrebi za kvote, sprečavanje zloupotreba i otklanjanje grešaka.",
 		"usage_data": "Podaci o korišćenju",
-		"usage_events_are_retained_for_90_days": "Događaji korišćenja se čuvaju 90 dana radi analize kvota i zloupotreba, a zatim se brišu. Događaji pregleda vidžeta (bez ličnih podataka) čuvaju se 12 meseci. Sigurnosni revizorski zapisi čuvaju se 365 dana.",
 		"wallet_address_email_optional_username_displ": "Adresa novčanika, imejl (opciono), korisničko ime, ime za prikaz",
 		"wallet_addresses_and_on_chain_registrations": "Adrese novčanika i registracije na lancu su javne po prirodi blokčejn tehnologije. Indeksiramo javno dostupne podatke na lancu (ERC-8004 događaji, Metaplex metapodaci) kako bismo pokretali direktorijum agenata. Ne kreiramo profile koji povezuju identitet na lancu sa ličnim informacijama van lanca, osim onih koje eksplicitno pružite. Imajte na umu da je sve što je upisano u javni blokčejn trajno i van naše kontrole; ne možemo to izbrisati.",
 		"we_do_not_collect_advertising_identifiers_us": "Mi <strong>ne</strong> prikupljamo identifikatore za oglašavanje, ne koristimo piksele za praćenje trećih strana, niti prodajemo lične podatke bilo kojoj trećoj strani.",
@@ -13441,8 +13438,7 @@
 		"what_we_return_a_public_url_to": "<strong>Šta vraćamo:</strong> javni URL do generisanog GLB modela (hostovanog na našem CDN-u) i link za pregled. Odgovor ne sadrži identifikatore naloga niti lične podatke. Generisani fajlovi modela se serviraju sa javnih URL-ova, tako da ih možete preuzeti i deliti; tretirajte URL modela kao javni.",
 		"why": "Zašto",
 		"you_can_see_export_and_delete_everything": "Možete da vidite, izvezete i obrišete sve što ova funkcija čuva u bilo kom trenutku, i da postavite sopstveni prozor zadržavanja za žurnal akcija. Pogledajte <a href=\"/docs/home-privacy\">Home privacy and retention</a> za kompletan inventar i API.",
-		"you_have_the_right_to_lodge_a": "Imate pravo da podnesete žalbu svom lokalnom nadzornom organu. Takođe nas možete prvo kontaktirati na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; rado bismo rešili vašu brigu direktno.",
-		"you_have_the_rights_to_know_access": "Imate prava da znate, pristupite, ispravite, obrišete i prenesete svoje lične podatke, kao i da ne budete diskriminisani zbog njihovog ostvarivanja. Ostvarite ih putem <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a> (Odeljak 6). Zahteve proveravamo koristeći vašu prijavljenu sesiju, e-mail naloga ili poruku potpisanu vašim novčanikom. Ovlašćeni agent može delovati u vaše ime uz pismenu dozvolu."
+		"you_have_the_right_to_lodge_a": "Imate pravo da podnesete žalbu svom lokalnom nadzornom organu. Takođe nas možete prvo kontaktirati na <a href=\"mailto:privacy@three.ws\">privacy@three.ws</a>; rado bismo rešili vašu brigu direktno."
 	},
 	"legal_risk": {
 		"10_contact": "10. Kontakt",
