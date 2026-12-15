@@ -58,6 +58,14 @@ export const PRIVACY_RETENTION = [
 		predicate: `status <> 'open' AND reviewed_at < now() - $1 * interval '1 hour'`,
 		promise: 'Content reports, with the reported excerpt, are kept for 12 months after a reviewer closes them.',
 	},
+	{
+		table: 'safety_reports',
+		hours: 24 * 730,
+		// The record that a report or privacy request was handled in time. An open
+		// one is never purged.
+		predicate: `status <> 'open' AND reviewed_at < now() - $1 * interval '1 hour'`,
+		promise: 'Reports and privacy requests filed at three.ws/report are kept for 24 months after we close them.',
+	},
 ];
 
 /**

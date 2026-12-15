@@ -636,6 +636,14 @@
 			"dest": "/support.html"
 		},
 		{
+			"src": "/report",
+			"dest": "/report.html"
+		},
+		{
+			"src": "/report/",
+			"dest": "/report.html"
+		},
+		{
 			"src": "/500",
 			"dest": "/500.html"
 		},

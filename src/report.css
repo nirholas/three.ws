@@ -1,0 +1,75 @@
+/* /report. Layout and tokens come from src/trust.css and the site's style.css. */
+.rp-urgent {
+	margin: var(--space-lg) 0;
+	padding: var(--space-md);
+	border: 1px solid var(--stroke);
+	border-left: 3px solid var(--warn, #f59e0b);
+	border-radius: 8px;
+	color: var(--ink);
+	line-height: 1.6;
+}
+.rp-urgent p { margin: 0; }
+.rp-urgent p + p { margin-top: var(--space-xs); color: var(--ink-dim); }
+
+.rp-form fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rp-form legend { padding: 0 0 var(--space-xs); color: var(--ink-bright); font-weight: var(--weight-medium, 500); }
+.rp-kinds label {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 12px 14px;
+	border: 1px solid var(--stroke);
+	border-radius: 8px;
+	cursor: pointer;
+	transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+}
+.rp-kinds label:hover { border-color: var(--ink-dim); background: var(--surface-2); }
+.rp-kinds label:active { background: var(--surface-3); }
+.rp-kinds label:has(input:checked) { border-color: var(--accent); background: var(--surface-2); }
+.rp-kinds label:has(input:focus-visible) { outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #3b82f6); outline-offset: 2px; }
+.rp-kinds input { margin: 4px 0 0; accent-color: var(--accent); flex: 0 0 auto; }
+.rp-kinds b { display: block; color: var(--ink-bright); font-weight: var(--weight-medium, 500); }
+.rp-kinds small { color: var(--ink-dim); font-size: var(--text-sm); line-height: 1.5; }
+
+.rp-field { margin-top: var(--space-md); }
+.rp-field > label:not(.rp-check) { display: block; margin-bottom: 6px; color: var(--ink-bright); font-weight: var(--weight-medium, 500); }
+.rp-field input:not([type='checkbox']),
+.rp-field select,
+.rp-field textarea,
+.rp-inline input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 1px solid var(--stroke);
+	border-radius: 8px;
+	background: var(--surface-2);
+	color: var(--ink-bright);
+	font: inherit;
+	transition: border-color var(--duration-fast) var(--ease-standard);
+}
+.rp-field textarea { resize: vertical; }
+.rp-field :is(input, select, textarea):hover, .rp-inline input:hover { border-color: var(--ink-dim); }
+.rp-field :is(input, select, textarea):focus-visible, .rp-inline input:focus-visible {
+	outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, #3b82f6);
+	outline-offset: 1px;
+}
+.rp-form [aria-invalid='true'] { border-color: var(--danger, #f87171); }
+.rp-check { display: flex; gap: 10px; align-items: flex-start; margin-top: var(--space-xs); color: var(--ink); line-height: 1.5; cursor: pointer; }
+.rp-check:hover { color: var(--ink-bright); }
+.rp-check input { margin-top: 4px; accent-color: var(--accent); flex: 0 0 auto; }
+
+.tr-section .rp-hint { margin: 6px 0 0; color: var(--ink-dim); font-size: var(--text-sm); }
+.tr-section .rp-err { margin: 6px 0 0; color: var(--danger, #f87171); font-size: var(--text-sm); }
+.rp-form #rp-send { margin-top: var(--space-md); }
+.rp-form #rp-send:disabled, .rp-inline button:disabled { opacity: 0.6; cursor: progress; }
+
+.rp-done:focus { outline: none; }
+.rp-ref { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rp-ref code { font-size: var(--text-md); letter-spacing: 0.04em; padding: 6px 10px; }
+.rp-inline { display: flex; flex-wrap: wrap; gap: 10px; }
+.rp-inline input { flex: 1 1 240px; width: auto; }
+#rp-status { margin-top: var(--space-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+	.rp-kinds label, .rp-field :is(input, select, textarea) { transition: none; }
+}

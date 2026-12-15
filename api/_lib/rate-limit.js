@@ -2539,6 +2539,11 @@ export const limits = {
 	// review queue. Keyed to the account, else the IP.
 	forgeRemovalWrite: (id) =>
 		getLimiter('forge:removal-write', { limit: 10, window: '1 h' }).limit(id),
+	// The public report and privacy request form (/api/report). Open to everyone
+	// on purpose; this only stops a script from flooding the queue or using the
+	// receipt email to write to strangers.
+	safetyReportWrite: (ip) => getLimiter('safety-report:write', { limit: 6, window: '1 h' }).limit(ip),
+	safetyReportRead: (ip) => getLimiter('safety-report:read', { limit: 30, window: '1 m', local: true }).limit(ip),
 	// The admin review queue (/api/feedback). One admin refreshing a dashboard.
 	feedbackRead: (userId) =>
 		getLimiter('feedback:read', { limit: 240, window: '1 m', local: true }).limit(userId),
