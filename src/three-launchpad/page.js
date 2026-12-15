@@ -21,7 +21,7 @@ import {
 	waitForConfirmation,
 } from '../launch/launch-wallet.js';
 import { shortAddress as short } from '../shared/address.js';
-import { wireGetThree } from './get-three.js';
+import { getThreeLink, wireGetThree } from './get-three.js';
 
 const params = new URLSearchParams(location.search);
 const NETWORK = params.get('network') === 'devnet' ? 'devnet' : 'mainnet';
@@ -52,7 +52,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmt = (n, digits = 0) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: digits }) : '');
 const compact = (n) => (Number.isFinite(n) ? Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n) : '');
 // $THREE trades on mainnet only, so a devnet visitor gets the plain link.
-const getThree = (text, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="/three-token"${NETWORK === 'mainnet' ? ' data-get-three' : ''}>${text}</a>`;
+const getThree = (text, cls = '') => getThreeLink(text, { cls, live: NETWORK === 'mainnet' });
 const explorerTx = (sig) => `https://solscan.io/tx/${sig}${NETWORK === 'devnet' ? '?cluster=devnet' : ''}`;
 const withNetwork = (path) => `${path}${path.includes('?') ? '&' : '?'}network=${NETWORK}`;
 

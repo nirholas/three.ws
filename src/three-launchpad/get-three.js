@@ -11,6 +11,14 @@ import { THREE_MINT } from '../pump/three-token-data.js';
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
 
 /**
+ * The link's markup. data-no-transition keeps the site-wide transition script
+ * (view-transitions.js), which takes link clicks before this page can, from
+ * navigating away as the swap opens. `live` is false on devnet, where there is no $THREE to swap for.
+ */
+export const getThreeLink = (text, { cls = '', live = true } = {}) =>
+	`<a${cls ? ` class="${cls}"` : ''} href="/three-token"${live ? ' data-get-three data-no-transition="1"' : ''}>${text}</a>`;
+
+/**
  * Handle every click on a `[data-get-three]` link inside `root`.
  * @param {HTMLElement} root
  * @param {{

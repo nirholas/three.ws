@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-15",
+			"title": "Get $THREE on the launchpad now stays on the launchpad",
+			"summary": "With a wallet installed, the Get $THREE buttons opened the swap and then moved you to another page before you could use it. They now keep you on the launchpad while you swap.",
+			"tags": [
+				"fix"
+			],
+			"link": "/three-launchpad"
+		},
+		{
+			"date": "2026-12-15",
 			"title": "$THREE numbers on the homepage, with links to check them",
 			"summary": "The homepage has a new $THREE section with live figures: how many features holding unlocks, how much $THREE and SOL is locked in the main pool, how many wallets hold $THREE, and how many agents are on three.ws. A figure that cannot be read is hidden, never shown as zero. $THREE spent on three.ws joins them when the first payment settles.",
 			"tags": [

@@ -15,7 +15,14 @@ vi.mock('../src/launch/launch-wallet.js', () => ({
 	connectTradingWallet: (...a) => connectTradingWallet(...a),
 }));
 
-const { wireGetThree } = await import('../src/three-launchpad/get-three.js');
+// Every page also runs the site-wide transition script, which takes link clicks in the
+// capture phase, before any handler on the page. Load the real one.
+const startViewTransition = vi.fn(() => ({}));
+document.startViewTransition = startViewTransition;
+const { enableViewTransitions } = await import('../src/view-transitions.js');
+enableViewTransitions();
+
+const { getThreeLink, wireGetThree } = await import('../src/three-launchpad/get-three.js');
 const { fetchTokenMatches } = await import('../src/swap-jupiter.js');
 const { THREE_MINT } = await import('../src/pump/three-token-data.js');
 
@@ -34,7 +41,7 @@ beforeEach(() => {
 	provider = {};
 	connectTradingWallet.mockResolvedValue(WALLET);
 	root = document.createElement('div');
-	root.innerHTML = '<a href="/three-token" data-get-three>Get $THREE</a>';
+	root.innerHTML = getThreeLink('Get $THREE');
 	document.body.replaceChildren(root);
 	page = { wallet: null, getWallet: () => page.wallet, onWallet: vi.fn(), onSwapped: vi.fn(), onError: vi.fn() };
 	wireGetThree(root, page);
@@ -51,6 +58,13 @@ describe('launchpad Get $THREE', () => {
 		expect(page.onWallet).toHaveBeenCalledWith(WALLET);
 		opened.onSettled();
 		expect(page.onSwapped).toHaveBeenCalledOnce();
+	});
+
+	it('stays on the page while the swap opens', async () => {
+		page.wallet = WALLET;
+		click();
+		await vi.waitFor(() => expect(openSwapModal).toHaveBeenCalledOnce());
+		expect(startViewTransition).not.toHaveBeenCalled();
 	});
 
 	it('does not ask to connect again when the page already has a wallet', async () => {
@@ -77,7 +91,7 @@ describe('launchpad Get $THREE', () => {
 
 	it('every "Get $THREE" on the page goes through the in-page swap', () => {
 		const src = readFileSync('src/three-launchpad/page.js', 'utf8');
-		expect(src.match(/href="\/three-token"/g)).toHaveLength(1); // the one helper
+		expect(src).not.toMatch(/href="\/three-token"/); // only getThreeLink writes that link
 		expect(src.match(/\$\{getThree\(/g).length).toBeGreaterThanOrEqual(4);
 	});
 });
