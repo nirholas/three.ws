@@ -2,6 +2,15 @@
 	"$comment": "Curated changelog entries for three.ws, the editorial layer of the public changelog. New PAGE launches are tracked automatically via the `added` field in data/pages.json; this file is for everything else holders care about: improvements, fixes, SDK releases, trading/payments capabilities, security work. scripts/build-page-index.mjs merges both sources into CHANGELOG.md, public/changelog.json, and public/changelog.xml. Newest first. Allowed tags: feature, improvement, fix, sdk, infra, docs, security, desktop (desktop entries become the desktop app's release notes). `link` is optional and must be a live three.ws path.",
 	"entries": [
 		{
+			"date": "2026-12-15",
+			"title": "Global Privacy Control always turns analytics off",
+			"summary": "When your browser sends Global Privacy Control, three.ws now treats it as an opt-out of the sale or sharing of personal information every time, even if you accepted analytics cookies before. PostHog never loads, its cookies are cleared, and the footer shows \"Opt-out preference signal honored\". The site also publishes /.well-known/gpc.json, and the Privacy Policy has a Global Privacy Control section.",
+			"tags": [
+				"security"
+			],
+			"link": "/legal/privacy"
+		},
+		{
 			"date": "2026-12-14",
 			"title": "Wonder: a bicycle, a wind turbine, and Read to me",
 			"summary": "Wonder, the free 3D explorer for kids at /wonder, has two new scenes. The bicycle shows how pedals, a chain and two gears turn one push of your legs into more than two turns of the back wheel, and how brakes stop it. The wind turbine shows wind spinning the blades, a gearbox speeding the turning up, and magnets in the generator making electricity. Each has a guided tour and a three-question quiz. A new Read to me button reads the tour and the quiz aloud for children still learning to read. It only uses voices that run on the device, so nothing a child does is sent anywhere, and it does not appear on devices without one.",

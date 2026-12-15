@@ -8,8 +8,11 @@
 //
 // Rules:
 //   - Accept and Reject carry equal visual weight. Customize is optional.
-//   - Global Privacy Control and Do Not Track count as a reject until the visitor
-//     makes an explicit choice (an explicit choice always wins).
+//   - Global Privacy Control is an opt-out of sale/sharing under Cal. Civ. Code
+//     §1798.135/.136 and 11 CCR §7025: while it is on, PostHog never starts,
+//     whatever choice is stored, and the footer says the signal was honored.
+//   - Do Not Track counts as a reject until the visitor makes an explicit choice
+//     (for DNT an explicit choice wins).
 //   - The choice lives in localStorage under CONSENT_KEY and is changeable at any
 //     time through window.threewsConsent.open() (the footer "Cookie settings").
 //   - Rejecting wipes every ph_* cookie and localStorage key PostHog wrote.
@@ -55,6 +58,8 @@ export function optOutSignal(nav) {
 
 /** @returns {{ status: 'granted'|'denied'|'unset', source: 'user'|'gpc'|'dnt'|null }} */
 export function resolveConsent(storage, nav) {
+	// GPC wins over a stored choice (11 CCR §7025(c)(3)).
+	if (optOutSignal(nav) === 'gpc') return { status: 'denied', source: 'gpc' };
 	const stored = readConsent(storage);
 	if (stored) return { status: stored.analytics, source: 'user' };
 	const signal = optOutSignal(nav);
@@ -152,6 +157,7 @@ export function applyToPosthog(status, win, storage, doc) {
 	const ph = win?.posthog;
 	try {
 		if (status === 'granted') {
+			if (optOutSignal(win?.navigator) === 'gpc') return;
 			if (ph?.__loaded && typeof ph.opt_in_capturing === 'function') ph.opt_in_capturing();
 			if (typeof win.__threewsStartAnalytics === 'function') win.__threewsStartAnalytics();
 		} else if (status === 'denied') {

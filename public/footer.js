@@ -124,6 +124,12 @@
 		const btn = container.querySelector('#footer-cookie-settings');
 		const note = container.querySelector('#footer-cookie-note');
 		if (!btn) return;
+		// Global Privacy Control (Cal. Civ. Code §1798.135/.136, 11 CCR §7025):
+		// analytics never start under it, and §7025(c)(6) asks us to say so.
+		if (note && navigator.globalPrivacyControl === true) {
+			note.hidden = false;
+			note.textContent = 'Opt-out preference signal honored';
+		}
 		const open = () => {
 			if (window.threewsConsent) window.threewsConsent.open();
 		};

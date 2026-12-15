@@ -50,6 +50,23 @@ describe('footer buttons', () => {
 		expect(FOOTER_HTML).not.toMatch(/<script[\s>]/i);
 	});
 
+	it('says the Global Privacy Control signal was honored when the browser sends it', async () => {
+		Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+		try {
+			await mountFooter();
+			const note = document.getElementById('footer-cookie-note');
+			expect(note.hidden).toBe(false);
+			expect(note.textContent).toBe('Opt-out preference signal honored');
+		} finally {
+			delete navigator.globalPrivacyControl;
+		}
+	});
+
+	it('keeps the note hidden without a Global Privacy Control signal', async () => {
+		await mountFooter();
+		expect(document.getElementById('footer-cookie-note').hidden).toBe(true);
+	});
+
 	it('opens the consent dialog when the consent script is already on the page', async () => {
 		await mountFooter();
 		const open = vi.fn();

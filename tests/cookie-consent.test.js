@@ -1,7 +1,7 @@
 // Consent state logic for the analytics cookie banner (src/shared/cookie-consent.js).
-// PostHog may only run after an explicit "accept", and browser opt-out signals
-// (Global Privacy Control, Do Not Track) count as a reject until the visitor
-// chooses otherwise.
+// PostHog may only run after an explicit "accept". Global Privacy Control always
+// counts as a reject (11 CCR §7025); Do Not Track counts as a reject until the
+// visitor chooses otherwise.
 import { describe, it, expect, vi } from 'vitest';
 import {
 	CONSENT_KEY,
@@ -73,10 +73,16 @@ describe('browser opt-out signals', () => {
 		expect(r).toEqual({ status: 'denied', source: 'gpc' });
 	});
 
-	it('lets an explicit stored choice override a signal', () => {
+	it('keeps Global Privacy Control in force over a stored grant', () => {
 		const s = memoryStorage();
 		writeConsent(s, 'granted');
-		expect(resolveConsent(s, { globalPrivacyControl: true })).toEqual({ status: 'granted', source: 'user' });
+		expect(resolveConsent(s, { globalPrivacyControl: true })).toEqual({ status: 'denied', source: 'gpc' });
+	});
+
+	it('lets an explicit stored choice override Do Not Track', () => {
+		const s = memoryStorage();
+		writeConsent(s, 'granted');
+		expect(resolveConsent(s, { doNotTrack: '1' })).toEqual({ status: 'granted', source: 'user' });
 	});
 
 	it('is unset with no choice and no signal', () => {
@@ -113,6 +119,15 @@ describe('applyToPosthog', () => {
 		expect(start).not.toHaveBeenCalled();
 		applyToPosthog('granted', win, memoryStorage(), null);
 		expect(start).toHaveBeenCalledTimes(1);
+	});
+
+	it('never starts analytics under Global Privacy Control, even on granted', () => {
+		const start = vi.fn();
+		const ph = { __loaded: true, opt_in_capturing: vi.fn() };
+		const win = { __threewsStartAnalytics: start, posthog: ph, navigator: { globalPrivacyControl: true } };
+		applyToPosthog('granted', win, memoryStorage(), null);
+		expect(start).not.toHaveBeenCalled();
+		expect(ph.opt_in_capturing).not.toHaveBeenCalled();
 	});
 
 	it('on denied: opts out, stops replay, and wipes ph_ storage and cookies', () => {
