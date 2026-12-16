@@ -37,7 +37,12 @@ The maker has its own wallet. Set `MAKER_PRIVATE_KEY` to choose it, or leave it 
 
 ## Status
 
-The tests cover signing, limits and failures against a simulated Coinbase. The maker's tests use a simulated Base node and seller. The real seller has accepted a signed request up to its balance check. Neither agent has been confirmed with a real payment yet. Two things to know:
+Try it at [demo.three.ws](https://demo.three.ws). You need an invite link to spend the agents' money.
+
+- **Maker: works with real money.** On 2026-12-16 a [$0.52 payment](https://basescan.org/tx/0xbcc010d0ba4e269d8323dc155ee4e3fa2379aa94b60f37627d56fa907386254d) started a job, the maker [paid the 3D seller $0.15](https://basescan.org/tx/0xef4053c399c07fa443b9d4b6b29ed8d8b0a2fc2f436a7a13dca3c2ccbab03d8a), and [the finished model](https://demo.three.ws/hire?job=job_eb45d36e0d72f4247bc7746353b6386e) was ready 33 seconds after the agent saw the payment.
+- **Customer: not yet tried on a live checkout.** Its tests cover signing, limits and failures against a simulated Coinbase.
+
+Two things to know before paying a checkout:
 
 - Turning a normal link into an agent link relies on both using the same session id, as they do in Coinbase's docs. If that fails, paste the `x402_url`.
 - The seller's account must be enabled for agent payments. If a checkout has no `x402_url`, it is not. Coinbase's sandbox does not return one either.
