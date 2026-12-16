@@ -376,6 +376,19 @@ test.describe('/video-to-motion in the browser', () => {
 		await expect(page.locator('#vtm-local')).toBeVisible();
 	});
 
+	test('a converter that is down points to the GLB', async ({ page }) => {
+		test.setTimeout(120_000);
+		await page.route('**/api/avatar/presign-glb', (r) =>
+			r.fulfill({ json: { upload_url: 'https://cdn.example.invalid/glb', public_url: 'https://cdn.example.invalid/a.glb' } }),
+		);
+		await page.route('https://cdn.example.invalid/glb', (r) => r.fulfill({ status: 200, body: '' }));
+		await page.route('**/api/forge-remesh', (r) => r.fulfill({ status: 502, json: { error: 'x' } }));
+		await openWithTwoPeople(page);
+		await page.locator('#vtm-export-fbx').click();
+		await expect(page.locator('#vtm-status')).toContainText('Download the GLB instead');
+		await expect(page.locator('#vtm-export-fbx')).toBeEnabled();
+	});
+
 	test('a file no browser can read fails with a way back', async ({ page }) => {
 		test.setTimeout(120_000);
 		await page.goto('/video-to-motion');

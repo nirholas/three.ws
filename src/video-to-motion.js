@@ -641,6 +641,11 @@ function exportTarget() {
 	return { ids, id: null, name: 'motion-group' };
 }
 
+// The converter is a separate service. When it fails, for any reason, give the
+// way round it instead of a bare error code.
+const FBX_DOWN =
+	'Could not convert to FBX right now. Download the GLB instead and export it as FBX from Blender (File, Export, FBX).';
+
 const glbOf = (id) => state.stage.exportGlb(id, state.trimStart, state.trimEnd);
 
 async function withButton(id, label, run) {
@@ -707,6 +712,7 @@ const exportFbx = () =>
 		});
 		const started = await res.json().catch(() => ({}));
 		if (!res.ok || !started.job_id) {
+			if (res.status >= 500) throw new Error(FBX_DOWN);
 			throw new Error(started.message || started.error || `FBX conversion returned ${res.status}`);
 		}
 		const deadline = Date.now() + CONVERT_TIMEOUT_MS;
@@ -717,15 +723,16 @@ const exportFbx = () =>
 				headers: { accept: 'application/json' },
 			});
 			const data = await pollRes.json().catch(() => ({}));
+			if (pollRes.status >= 500) throw new Error(FBX_DOWN);
 			if (!pollRes.ok) throw new Error(data.message || `FBX conversion returned ${pollRes.status}`);
 			if (data.status === 'done' && data.result_url) {
 				resultUrl = data.result_url;
 				break;
 			}
-			if (data.status === 'failed') throw new Error(data.error || 'FBX conversion failed.');
+			if (data.status === 'failed') throw new Error(FBX_DOWN);
 			setStatus(data.status === 'running' ? 'Converting to FBX…' : 'Queued for conversion…');
 		}
-		if (!resultUrl) throw new Error('FBX conversion timed out.');
+		if (!resultUrl) throw new Error(FBX_DOWN);
 		const fbxRes = await fetch(resultUrl);
 		if (!fbxRes.ok) throw new Error(`Could not fetch the converted FBX (${fbxRes.status}).`);
 		const fbxBlob = await fbxRes.blob();
