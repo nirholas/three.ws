@@ -2535,6 +2535,10 @@ export const limits = {
 	// tighter than companionWrite.
 	companionCheckout: (userId) =>
 		getLimiter('companion:checkout', { limit: 40, window: '10 m' }).limit(userId),
+	// Coinbase credit top-ups: each POST creates a checkout in our Coinbase
+	// account, so it is capped per account rather than per address.
+	coinbaseTopup: (userId) =>
+		getLimiter('coinbase:topup', { limit: 20, window: '1 h' }).limit(userId),
 	// Visitor feedback (POST /api/feedback/report). Deliberately generous: the
 	// cost of dropping a real bug report is far higher than the cost of storing a
 	// few extra rows, and the reporter may be anonymous and mid-outage. Keyed to

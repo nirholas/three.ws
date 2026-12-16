@@ -176,6 +176,12 @@ discount".
 `balance_after`, `action`, `ref_type`, `ref_id`, `tx_signature`, `asset`,
 `asset_amount`, `price_usd`, and `created_at`.
 
+### `POST /api/credits/coinbase`
+
+Pay on a Coinbase page instead of sending a transfer yourself, when the
+platform has it switched on (`deposit.coinbase` in `GET /api/credits` is not
+`null`). See [coinbase-business.md](./coinbase-business.md).
+
 ### `POST /api/credits/deposit`
 
 Verify an on-chain transfer into the deposit wallet and credit your balance.

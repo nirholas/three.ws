@@ -13,6 +13,7 @@ import { cors, error, json, method, wrap, rateLimited } from '../_lib/http.js';
 import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getCreditAccount, listLedger } from '../_lib/credits.js';
 import { depositWallet, depositAssetCatalog } from '../_lib/credit-deposit.js';
+import { coinbaseTopupOptions } from '../_lib/credit-coinbase.js';
 import { TOKEN_MINT, TOKEN_SYMBOL, TOKEN_DECIMALS } from '../_lib/token/config.js';
 import { publicCatalog } from '../_lib/pricing/catalog.js';
 import { resolveUserTier, nextTier } from '../_lib/three-tier.js';
@@ -105,6 +106,9 @@ export default wrap(async (req, res) => {
 			three_mint: TOKEN_MINT,
 			three_symbol: TOKEN_SYMBOL,
 			three_decimals: TOKEN_DECIMALS,
+			// Pay through a Coinbase checkout page instead of a connected wallet
+			// (POST /api/credits/coinbase). Null until a Coinbase key is set.
+			coinbase: coinbaseTopupOptions(),
 		},
 		buys,
 		ledger: ledger.items,

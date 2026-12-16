@@ -159,6 +159,7 @@
 			}
 			.seg {
 				display: inline-flex;
+				flex-wrap: wrap;
 				background: var(--surface-2, #1c1f27);
 				border: 1px solid var(--stroke, #262a33);
 				border-radius: 10px;
@@ -732,6 +733,15 @@
 							data-i18n="credits.connect_wallet_deposit"
 						>
 							Connect wallet &amp; deposit
+						</button>
+						<button
+							class="btn"
+							id="coinbase-btn"
+							type="button"
+							hidden
+							data-i18n="credits.continue_to_coinbase"
+						>
+							Continue to Coinbase
 						</button>
 						<div class="status" id="status" role="status" aria-live="polite"></div>
 

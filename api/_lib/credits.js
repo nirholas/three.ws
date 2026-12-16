@@ -199,6 +199,61 @@ export async function debitCredits({
 }
 
 /**
+ * Take back credits whose payment was returned to the buyer. Removes up to
+ * `amountUsd` and stops at a zero balance, because credits already spent cannot
+ * be recovered; the part that could not be taken is recorded as
+ * `meta.shortfall_usd` on the ledger row. Idempotent on idempotencyKey, and not
+ * counted as spending.
+ * @returns {Promise<{ balanceUsd: number, ledgerId: string|null, replay: boolean, takenUsd: number }>}
+ */
+export async function reverseCredits({
+	userId,
+	amountUsd,
+	action = null,
+	refType = null,
+	refId = null,
+	idempotencyKey,
+	meta = {},
+}) {
+	if (!userId) throw badRequest('userId is required');
+	const amt = Number(amountUsd);
+	if (!Number.isFinite(amt) || amt <= 0) throw badRequest('amountUsd must be a positive number');
+	if (!idempotencyKey) throw badRequest('idempotencyKey is required');
+	const usd = usd6(amt);
+	try {
+		const [row] = await sql`
+			with cur as (
+				select user_id, least(balance_usd, ${usd}::numeric) as taken
+				from credit_accounts where user_id = ${userId} for update
+			), upd as (
+				update credit_accounts a
+					set balance_usd = a.balance_usd - cur.taken, updated_at = now()
+					from cur where a.user_id = cur.user_id
+					returning a.balance_usd, cur.taken
+			), led as (
+				insert into credit_ledger
+					(user_id, kind, amount_usd, balance_after, action, ref_type, ref_id, idempotency_key, meta)
+				select ${userId}, 'adjust', -taken, balance_usd, ${action}, ${refType}, ${refId}, ${idempotencyKey},
+					   ${JSON.stringify(meta || {})}::jsonb || jsonb_build_object('shortfall_usd', ${usd}::numeric - taken)
+				from upd
+				returning id, balance_after, amount_usd
+			)
+			select id, balance_after, amount_usd from led
+		`;
+		return {
+			balanceUsd: Number(row?.balance_after ?? 0),
+			ledgerId: row?.id ?? null,
+			replay: false,
+			takenUsd: Math.abs(Number(row?.amount_usd ?? 0)),
+		};
+	} catch (err) {
+		if (!isUniqueViolation(err)) throw err;
+		const prior = await priorLedger(idempotencyKey);
+		return { balanceUsd: Number(prior?.balance_after ?? 0), ledgerId: prior?.id ?? null, replay: true, takenUsd: 0 };
+	}
+}
+
+/**
  * Resolve the credit price for an action with the user's $THREE holder discount
  * applied — without charging. Use for display / affordability checks.
  * @returns {Promise<{ action: string, usd: number, label: string, discountBps: number }>}

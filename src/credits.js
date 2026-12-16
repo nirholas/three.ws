@@ -18,6 +18,28 @@ import { solToUsd, getTokenPriceUsd } from './shared/usd-price.js';
 import { leaveAppForPayment } from './shared/native-handoff.js';
 import { confirmEarlyStart } from './shared/early-start.js';
 
+// Paying on Coinbase's hosted page. It sits in the same picker as the wallet
+// assets but is not one: there is no transfer to sign here, so the amount is in
+// dollars and the button leaves for a checkout page (docs/coinbase-business.md).
+const COINBASE = 'COINBASE';
+
+function coinbaseOption(options) {
+	if (!options) return [];
+	return [
+		{
+			asset: COINBASE,
+			label: options.sandbox ? 'Coinbase (test)' : 'Coinbase',
+			unit: 'USD',
+			decimals: 2,
+			native: false,
+			rate: { kind: 'fixed', usd_per_unit: 1 },
+			bonus_bps: 0,
+			min: options.min_usd,
+			max: options.max_usd,
+		},
+	];
+}
+
 const $ = (id) => document.getElementById(id);
 const fmtUsd = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 const origin = window.location.origin;
@@ -69,7 +91,9 @@ const LEDGER_LABEL = {
 };
 
 function ledgerActivity(row) {
+	if (row.kind === 'deposit' && row.ref_type === 'deposit_coinbase') return 'Deposit · Coinbase';
 	if (row.kind === 'deposit') return `Deposit · ${row.asset || ''}`.trim();
+	if (row.action === 'deposit.coinbase_refund') return 'Coinbase payment refunded';
 	if (row.kind === 'grant' && row.action === 'deposit.three_bonus') return 'Deposit bonus · $THREE';
 	if (row.kind === 'spend') return row.action ? `Spend · ${row.action}` : 'Spend';
 	if (row.kind === 'refund') return row.action ? `Refund · ${row.action}` : 'Refund';
@@ -279,7 +303,7 @@ function updateEstimate() {
 	const a = currentAsset();
 	const price = unitPriceFor(a);
 	const el = $('estimate');
-	const unit = a?.label || state.asset;
+	const unit = a?.unit || a?.label || state.asset;
 	const fallback = 'Credited at the live USD value when your deposit confirms.';
 	el.textContent = '';
 	if (!(amt > 0)) {
@@ -302,9 +326,18 @@ function updateEstimate() {
 	}
 }
 
+// A new amount answers the last complaint about the old one.
+function onAmountChange() {
+	if ($('status').classList.contains('err')) setStatus('');
+	updateEstimate();
+}
+
 // One line per accepted asset: its rate rule and bonus, straight from the
 // server catalog so the copy can never drift from what the verifier credits.
 function rateCopy(a) {
+	if (a.asset === COINBASE) {
+		return 'pay USDC from a Coinbase account or any wallet, on Coinbase\u2019s page';
+	}
 	if (a.rate?.kind === 'fixed') {
 		return `1 ${a.label} = ${fmtUsd(a.rate.usd_per_unit)} of credits`;
 	}
@@ -359,7 +392,12 @@ function setAsset(asset) {
 	for (const li of document.querySelectorAll('#asset-rates li')) {
 		li.classList.toggle('is-active', li.dataset.asset === asset);
 	}
-	const label = a?.label || asset;
+	const label = a?.unit || a?.label || asset;
+	const isCoinbase = asset === COINBASE;
+	// The manual path verifies a Solana signature, which a Coinbase payment has not got.
+	document.querySelector('details.manual').hidden = isCoinbase;
+	$('deposit-btn').hidden = isCoinbase;
+	$('coinbase-btn').hidden = !isCoinbase;
 	$('amount-label').textContent = `Amount (${label})`;
 	$('amount-unit').textContent = label;
 	const decimals = Number(a?.decimals ?? 9);
@@ -370,10 +408,11 @@ function setAsset(asset) {
 	for (const p of presetsFor(a)) {
 		const b = document.createElement('button');
 		b.type = 'button';
-		b.textContent = a?.native || a?.rate?.kind === 'fixed' ? `${p} ${label}` : fmtAmount(p, 0);
+		if (isCoinbase) b.textContent = `$${p}`;
+		else b.textContent = a?.native || a?.rate?.kind === 'fixed' ? `${p} ${label}` : fmtAmount(p, 0);
 		b.addEventListener('click', () => {
 			$('amount').value = String(p);
-			updateEstimate();
+			onAmountChange();
 		});
 		quick.appendChild(b);
 	}
@@ -430,7 +469,10 @@ async function refresh() {
 	}
 	const data = await r.json();
 	state.deposit = data.deposit;
-	state.assets = Array.isArray(data.deposit?.assets) ? data.deposit.assets : [];
+	state.assets = [
+		...(Array.isArray(data.deposit?.assets) ? data.deposit.assets : []),
+		...coinbaseOption(data.deposit?.coinbase),
+	];
 	showState('app');
 	renderAll(data);
 	renderAssets();
@@ -592,6 +634,93 @@ async function doDeposit() {
 	}
 }
 
+async function coinbaseApi(query = '', init = {}) {
+	let r;
+	try {
+		r = await fetch(`/api/credits/coinbase${query}`, { credentials: 'include', ...init });
+	} catch {
+		throw new Error('We could not reach three.ws. Check your connection, then try again.');
+	}
+	const data = await r.json().catch(() => ({}));
+	if (!r.ok) throw new Error(data.error_description || 'Coinbase payments are not responding. Try again in a moment.');
+	return data;
+}
+
+async function doCoinbaseCheckout() {
+	if (leaveAppForPayment()) return;
+	const a = currentAsset();
+	const amount = Number($('amount').value);
+	if (!(amount >= a.min && amount <= a.max)) {
+		return setStatus(`Enter an amount from $${a.min} to $${fmtAmount(a.max, 0)}.`, 'err');
+	}
+	const btn = $('coinbase-btn');
+	btn.disabled = true;
+	try {
+		if (!(await confirmEarlyStart({ item: 'credits', name: 'your credits' }))) return;
+		setStatus('Opening Coinbase…');
+		const { topup } = await coinbaseApi('', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ amount_usd: amount.toFixed(2) }),
+		});
+		window.location.assign(topup.url);
+	} catch (err) {
+		setStatus(err?.message, 'err');
+	} finally {
+		btn.disabled = false;
+	}
+}
+
+// Coinbase sends the buyer back before the payment is final, so the top-up is
+// polled until Coinbase reports an outcome. Giving up here loses nothing: the
+// webhook, or the next visit to this page, still collects it.
+const COINBASE_POLL_MS = 4000;
+const COINBASE_MAX_TRIES = 30; // 2 minutes
+
+async function followCoinbaseTopup(id) {
+	for (let attempt = 0; attempt < COINBASE_MAX_TRIES; attempt += 1) {
+		if (attempt) await sleep(COINBASE_POLL_MS);
+		const { topup, balance_usd: balance } = await coinbaseApi(`?id=${encodeURIComponent(id)}`);
+		if (topup.status === 'credited') {
+			await refresh().catch(() => {});
+			return setStatus(`Added ${fmtUsd(topup.amount_usd)}. New balance ${fmtUsd(balance)}.`, 'ok');
+		}
+		if (topup.status === 'refunded') return setStatus('This Coinbase payment was refunded.', 'work');
+		if (topup.status !== 'pending') {
+			return setStatus('This Coinbase checkout closed without a payment. You can start a new one.', 'err');
+		}
+		setStatus('Waiting for Coinbase to confirm your payment…');
+	}
+	setStatus(
+		'Coinbase has not confirmed a payment yet. If you paid, your credits arrive on their own once it does.',
+		'work',
+	);
+}
+
+async function settleCoinbase() {
+	if (!state.deposit?.coinbase) return;
+	const url = new URL(window.location.href);
+	const id = url.searchParams.get('topup');
+	try {
+		if (id) {
+			url.searchParams.delete('topup');
+			window.history.replaceState(null, '', url);
+			setAsset(COINBASE);
+			await followCoinbaseTopup(id);
+			return;
+		}
+		const { topups } = await coinbaseApi();
+		const credited = topups.filter((t) => t.status === 'credited');
+		if (!credited.length) return;
+		await refresh();
+		const total = credited.reduce((sum, t) => sum + t.amount_usd, 0);
+		setStatus(`Your Coinbase payment arrived: ${fmtUsd(total)} added.`, 'ok');
+	} catch (err) {
+		// Only someone who just came back from paying is waiting on this answer.
+		if (id) setStatus(`${err?.message} If you paid, your credits are safe and will arrive.`, 'err');
+	}
+}
+
 // Solana finalization (rooting) lands a few seconds after confirmation. The
 // server credits only finalized deposits, returning a `pending` result until
 // then; we poll the same endpoint on a real interval (not a fake progress bar)
@@ -684,8 +813,9 @@ async function copyDepositAddress() {
 }
 
 function wire() {
-	$('amount').addEventListener('input', updateEstimate);
+	$('amount').addEventListener('input', onAmountChange);
 	$('deposit-btn').addEventListener('click', doDeposit);
+	$('coinbase-btn').addEventListener('click', doCoinbaseCheckout);
 	$('verify-btn').addEventListener('click', doManualVerify);
 	$('ledger-more').addEventListener('click', loadMoreLedger);
 	$('copy-addr').addEventListener('click', copyDepositAddress);
@@ -695,8 +825,9 @@ function wire() {
 async function main() {
 	wire();
 	try {
-		await refresh();
+		if (!(await refresh())) return;
 		setAsset(state.asset);
+		settleCoinbase();
 	} catch (err) {
 		showError(err?.message);
 	}

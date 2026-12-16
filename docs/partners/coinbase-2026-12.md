@@ -54,6 +54,8 @@ Not checked: the Coinbase Business and Developer Platform marketing pages, which
 | [watch-agent](../../examples/watch-agent), web | Voice, a payments dial with live Solana data, taking a payment, Apple Pay top-up | As above. The dial runs on real data |
 | [watch-agent](../../examples/watch-agent/watchos), Apple Watch | The same, native | Written, never compiled |
 
+**In the product itself:** [buying credits on a Coinbase checkout page](../coinbase-business.md) is built and off. It needs our own Coinbase Business account and a key. No real payment has been made through it yet.
+
 Together the first two close the loop: one agent creates the checkout and another pays it. That needs a live checkout, because the sandbox does not return an agent payment link.
 
 Tutorials: [checkout agent](../tutorials/coinbase-checkout-agent.md), [watch agent](../tutorials/watch-agent.md).
