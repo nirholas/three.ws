@@ -856,7 +856,7 @@
 		"@pump-fun/pump-swap-sdk": "^2.2.0",
 		"@pythnetwork/hermes-client": "^3.1.0",
 		"@ricky0123/vad-web": "^0.0.31",
-		"@scure/base": "^2.4.0",
+		"@scure/base": "^2.5.1",
 		"@solana-mobile/mobile-wallet-adapter-protocol-web3js": "^3.0.2",
 		"@solana-program/compute-budget": "^0.20.0",
 		"@solana-program/memo": "^0.16.0",
