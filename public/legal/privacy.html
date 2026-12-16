@@ -64,7 +64,7 @@
 	<script src="/nav.js"></script>
 <main id="main-content" class="wrap" tabindex="-1">
 	<h1 data-i18n="legal_privacy.privacy_policy">Privacy Policy</h1>
-	<p class="meta">Effective: December 16, 2026 &nbsp;·&nbsp; Version 9 &nbsp;·&nbsp; <a href="/legal/tos">Terms of Service</a></p>
+	<p class="meta">Effective: December 16, 2026 &nbsp;·&nbsp; Version 10 &nbsp;·&nbsp; <a href="/legal/tos">Terms of Service</a></p>
 
 	<p data-i18n="legal_privacy.this_privacy_policy_explains_how_three_ws">This Privacy Policy explains how three.ws ("we", "us", "our") collects, uses, and shares information about you when you use three.ws (the "Service"). We take your privacy seriously and collect only what we need to operate.</p>
 
@@ -192,6 +192,14 @@
 				<li>Why: to answer the question, and to limit how many requests one person can make. The code and the IP address are held in memory for about a minute for that limit and are not saved.</li>
 				<li>Who else receives it: the service that has the answer gets only the part it needs. These are market data providers (such as CoinGecko, CoinPaprika, DefiLlama and DEX Screener), blockchain network providers for addresses and signatures, name services for .sol and .eth names, and the website that hosts a 3D model you link to.</li>
 				<li>How long: we do not save your questions or the answers with anything that identifies you. Public balances and market figures are cached for up to 24 hours. We keep counts of tool use, speed and errors for 90 days, without what was asked or who asked.</li>
+			</ul>
+		</li>
+		<li id="3d-library"><strong>The three.ws 3D Library for Claude:</strong> the connector described at <a href="/3d-library">three.ws/3d-library</a> connects to <code>https://three.ws/api/mcp-3d-library</code>. It needs no account and only reads public data.
+			<ul>
+				<li>What we receive: the words Claude sends to answer your question, such as search words, the name of an object, a link to a 3D model, words to sign or a line for the guide to say. We do not receive your conversation or anything that says who you are. Our server sees the IP address the request comes from, which is Claude's server, or your own device if you use an app that connects to us directly.</li>
+				<li>Why: to answer the question, and to limit how many requests one address can make. The IP address is held in memory for about a minute for that limit and is not saved.</li>
+				<li>Who else receives it: if you link to a 3D model, the website that hosts it gets a request from our server. The 3D views run on your device and load their code from jsDelivr and the model from three.ws.</li>
+				<li>How long: we do not save your questions, the answers or the models you link to. We keep counts of tool use, speed and errors for 90 days, without what was asked or who asked.</li>
 			</ul>
 		</li>
 		<li data-i18n-html="legal_privacy.generated_models_a_model_made_through_a"><strong>Generated models:</strong> a model made through a connector is filed under your account and stays unlisted until you publish it. Its GLB file is stored on the three.ws CDN at an unguessable URL that anyone you share the link with can open, and it is kept until you delete it from the model page or ask for its removal at <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</li>

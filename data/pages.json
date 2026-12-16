@@ -5535,6 +5535,14 @@
 					"added": "2026-07-14"
 				},
 				{
+					"path": "/docs/claude-directory",
+					"title": "The three.ws 3D Library for the Claude directory",
+					"description": "What the 3D Library connector offers, why it is separate from the plugin, and how to check, submit and update it.",
+					"priority": 0.4,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
+				},
+				{
 					"path": "/docs/chatgpt-plugin",
 					"title": "The three.ws plugin for the OpenAI directory",
 					"description": "What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.",
@@ -7940,6 +7948,14 @@
 					"priority": 0.8,
 					"changefreq": "weekly",
 					"added": "2026-09-29"
+				},
+				{
+					"path": "/3d-library",
+					"title": "three.ws 3D Library: find, view and check 3D models in Claude",
+					"description": "Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
 				},
 				{
 					"path": "/plugin",

@@ -1088,6 +1088,10 @@
 					"path": "mcp-studio"
 				},
 				{
+					"label": "3D Library for the Claude directory",
+					"path": "claude-directory"
+				},
+				{
 					"label": "Plugin for the OpenAI directory",
 					"path": "chatgpt-plugin"
 				},

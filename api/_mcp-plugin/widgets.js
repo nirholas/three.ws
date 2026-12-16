@@ -83,12 +83,12 @@ const BRIDGE_JS = String.raw`
 })();
 `;
 
-const page = ({ title, css, body, script, head = '' }) =>
+export const page = ({ title, css, body, script, head = '' }) =>
 	`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>${head}<style>${BASE_CSS}${css}</style></head><body>${body}<script>${script}</script><script>${BRIDGE_JS}</script></body></html>`;
 
 // ── the guide ────────────────────────────────────────────────────────────────
 
-const GUIDE_CSS = String.raw`
+export const GUIDE_CSS = String.raw`
 #stage{padding-top:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,var(--stage1) 0%,var(--stage2) 75%)}
 #robot{position:relative;height:250px}
 #robot>canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
@@ -117,18 +117,11 @@ const GUIDE_CSS = String.raw`
 @media(max-width:420px){#robot{height:220px}#card{padding:12px}}
 `;
 
-const GUIDE_BODY = `<div id="stage"><p id="bubble" role="status" hidden></p><div id="robot"><div id="drawn"></div></div></div><div id="card"></div>`;
+export const GUIDE_BODY = `<div id="stage"><p id="bubble" role="status" hidden></p><div id="robot"><div id="drawn"></div></div></div><div id="card"></div>`;
 
-const GUIDE_JS =
-	`var THREE_SRC=${JSON.stringify(THREE_SRC)};` +
-	String.raw`
-(function(){
-var stage=document.getElementById('stage'),room=document.getElementById('robot'),bubble=document.getElementById('bubble'),card=document.getElementById('card'),drawn=document.getElementById('drawn');
-var calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-var RING={grey:'#8a93a6',teal:'#2fb7a3',gold:'#e0a72e',violet:'#8a7bff'};
-var face={mood:'neutral',open:0,blink:0},scene=null,view=null,spoken='',speakUntil=0,timer=null;
-
-// Numbers
+// What the guide can show besides its own words. A server with no market or
+// wallet tools leaves this out, so its view carries no code for them.
+const FINANCE_NUMBERS = String.raw`// Numbers
 function isNum(v){return typeof v==='number'&&isFinite(v)}
 function money(v){
   if(!isNum(v))return 'Unknown';var a=Math.abs(v),s=v<0?'-$':'$';
@@ -143,8 +136,9 @@ function short(a){a=String(a||'');return a.length>14?a.slice(0,4)+'…'+a.slice(
 function head(t,big){return '<div class="top"><h2>'+esc(t)+'</h2>'+(big?'<span class="big">'+esc(big)+'</span>':'')+'</div>'}
 var NOTE='<p class="note foot">Information only, not financial advice.</p>';
 
-var CARDS={
-  speech:function(){return ''},
+`;
+
+const FINANCE_CARDS = String.raw`,
   market:function(d){
     return head('Crypto market',money(d.market_cap_usd))+'<div class="grid">'+stat('24-hour change',change(d.market_cap_change_24h_pct))+stat('24-hour volume',money(d.volume_24h_usd))+
       (d.fear_greed&&isNum(d.fear_greed.value)?stat('Fear and greed',d.fear_greed.value+' of 100, '+(d.fear_greed.label||'')):'')+
@@ -177,7 +171,37 @@ var CARDS={
     return head('Token safety check',{few:'Few warning signs',some:'Some warning signs',many:'Many warning signs'}[d.risk_signs]||'Not enough data')+'<p class="note">'+esc(short(d.address))+'</p>'+
       '<div class="rows">'+(d.checks||[]).map(function(c){var s=c.passed===true?['up','Passed']:c.passed===false?['down','Failed']:['','Unknown'];return '<div class="row"><span class="n">'+esc(c.check)+'</span><b class="v '+s[0]+'">'+s[1]+'</b></div>'}).join('')+'</div>'+
       '<div class="grid">'+stat('Liquidity',money(d.liquidity_usd))+'</div><p class="note foot">A clean result does not mean the token is safe to buy. Information only, not financial advice.</p>';
+  }`;
+
+const FINANCE_COIN = String.raw`  function coin(label,size,color){
+    var c=document.createElement('canvas');c.width=c.height=160;var g=c.getContext('2d');
+    g.fillStyle=color;g.fillRect(0,0,160,160);g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
+    var text=String(label||'?').slice(0,6);g.font='700 '+(text.length>4?36:50)+'px system-ui,sans-serif';g.fillText(text,80,84);
+    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+    var side=new T.MeshStandardMaterial({color:color,roughness:.4,metalness:.3}),front=new T.MeshStandardMaterial({map:t,roughness:.45,metalness:.1});
+    var m=new T.Mesh(new T.CylinderGeometry(size,size,size*.22,40),[side,front,front]);m.rotation.x=Math.PI/2;m.rotation.y=Math.PI/2;
+    var holder=new T.Group();holder.add(m);return holder;
   }
+`;
+
+const FINANCE_ORBIT = String.raw`    var items=[];
+    if(d.view==='wallet')items=(d.holdings||[]).slice(0,8).map(function(h){return [h.symbol,.13+.17*Math.sqrt(Math.max(0,h.share_pct||0)/100),'#4a3fd1']});
+    else if(d.view==='market')items=(d.dominance||[]).slice(0,5).map(function(h){return [h.symbol,.14+.17*Math.sqrt(Math.max(0,h.share_pct||0)/100),'#4a3fd1']});
+    else if(d.view==='coin'||d.view==='chart')items=[[d.symbol||d.name,.27,(isNum(d.change_24h_pct)?d.change_24h_pct:d.change_pct)<0?'#bf2a36':'#0b7a45']];
+    items.forEach(function(x){orbit.add(coin(x[0],x[1],x[2]))});
+`;
+
+export const guideScript = ({ finance }) =>
+	`var THREE_SRC=${JSON.stringify(THREE_SRC)};` +
+	String.raw`
+(function(){
+var stage=document.getElementById('stage'),room=document.getElementById('robot'),bubble=document.getElementById('bubble'),card=document.getElementById('card'),drawn=document.getElementById('drawn');
+var calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+var RING={grey:'#8a93a6',teal:'#2fb7a3',gold:'#e0a72e',violet:'#8a7bff'};
+var face={mood:'neutral',open:0,blink:0},scene=null,view=null,spoken='',speakUntil=0,timer=null;
+
+${finance ? FINANCE_NUMBERS : ''}var CARDS={
+  speech:function(){return ''}${finance ? FINANCE_CARDS : ''}
 };
 
 // The face, shared by the 3D head and the drawn fallback.
@@ -231,16 +255,7 @@ function buildScene(T){
   var ring=mesh(new T.TorusGeometry(.74,.022,14,96),ringMat,0,-.72,0,world);ring.rotation.x=Math.PI/2;
   var orbit=new T.Group();orbit.position.y=.02;orbit.rotation.x=.16;world.add(orbit);
   renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','The three.ws robot guide');room.insertBefore(renderer.domElement,room.firstChild);
-  function coin(label,size,color){
-    var c=document.createElement('canvas');c.width=c.height=160;var g=c.getContext('2d');
-    g.fillStyle=color;g.fillRect(0,0,160,160);g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';
-    var text=String(label||'?').slice(0,6);g.font='700 '+(text.length>4?36:50)+'px system-ui,sans-serif';g.fillText(text,80,84);
-    var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
-    var side=new T.MeshStandardMaterial({color:color,roughness:.4,metalness:.3}),front=new T.MeshStandardMaterial({map:t,roughness:.45,metalness:.1});
-    var m=new T.Mesh(new T.CylinderGeometry(size,size,size*.22,40),[side,front,front]);m.rotation.x=Math.PI/2;m.rotation.y=Math.PI/2;
-    var holder=new T.Group();holder.add(m);return holder;
-  }
-  function clear(){while(orbit.children.length){var h=orbit.children[0];orbit.remove(h);h.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(function(x){if(x.map)x.map.dispose();x.dispose()})})}}
+${finance ? FINANCE_COIN : ''}  function clear(){while(orbit.children.length){var h=orbit.children[0];orbit.remove(h);h.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material)[].concat(o.material).forEach(function(x){if(x.map)x.map.dispose();x.dispose()})})}}
   function resize(){var w=room.clientWidth||320,h=room.clientHeight||250;renderer.setSize(w,h,false);camera.aspect=w/h;var wide=Math.max(1,1.25/camera.aspect);camera.position.set(0,.5,5.5*wide);camera.lookAt(0,.36,0);camera.updateProjectionMatrix()}
   if(window.ResizeObserver)new ResizeObserver(function(){resize();frame(performance.now(),true)}).observe(room);
   resize();
@@ -268,12 +283,7 @@ function buildScene(T){
   function start(){if(running)return;running=true;requestAnimationFrame(frame)}
   return {set:function(d){
     clear();var hex=RING[d.ring]||(d.view==='speech'?RING.violet:RING.teal);ringMat.color.set(hex);ringMat.emissive.set(hex);
-    var items=[];
-    if(d.view==='wallet')items=(d.holdings||[]).slice(0,8).map(function(h){return [h.symbol,.13+.17*Math.sqrt(Math.max(0,h.share_pct||0)/100),'#4a3fd1']});
-    else if(d.view==='market')items=(d.dominance||[]).slice(0,5).map(function(h){return [h.symbol,.14+.17*Math.sqrt(Math.max(0,h.share_pct||0)/100),'#4a3fd1']});
-    else if(d.view==='coin'||d.view==='chart')items=[[d.symbol||d.name,.27,(isNum(d.change_24h_pct)?d.change_24h_pct:d.change_pct)<0?'#bf2a36':'#0b7a45']];
-    items.forEach(function(x){orbit.add(coin(x[0],x[1],x[2]))});
-    frame(performance.now(),true);start();
+${finance ? FINANCE_ORBIT : ''}    frame(performance.now(),true);start();
   }};
 }
 
@@ -308,7 +318,7 @@ import(THREE_SRC).then(function(T){scene=buildScene(T);drawn.hidden=true;if(view
 
 // ── one 3D model ─────────────────────────────────────────────────────────────
 
-const MODEL_CSS = String.raw`
+export const MODEL_CSS = String.raw`
 #stage{position:relative;height:360px;background:radial-gradient(120% 120% at 50% 0%,var(--stage1) 0%,var(--stage2) 75%)}
 model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-color:#4a3fd1;background:transparent}
 #say{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);pointer-events:none}
@@ -317,9 +327,9 @@ model-viewer{width:100%;height:100%;--poster-color:transparent;--progress-bar-co
 @media(max-width:420px){#stage{height:300px}}
 `;
 
-const MODEL_BODY = `<div id="stage"><model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" touch-action="pan-y" interaction-prompt="none" alt="3D model"><div slot="progress-bar"></div></model-viewer><p id="say" role="status">Waiting for a model.</p></div><div id="bar" hidden><div><h2 id="name"></h2><p class="note" id="about"></p></div><a class="btn" id="get" data-open href="#" target="_blank" rel="noopener">Download model</a></div>`;
+export const MODEL_BODY = `<div id="stage"><model-viewer id="mv" camera-controls auto-rotate shadow-intensity="1" touch-action="pan-y" interaction-prompt="none" alt="3D model"><div slot="progress-bar"></div></model-viewer><p id="say" role="status">Waiting for a model.</p></div><div id="bar" hidden><div><h2 id="name"></h2><p class="note" id="about"></p></div><a class="btn" id="get" data-open href="#" target="_blank" rel="noopener">Download model</a></div>`;
 
-const MODEL_JS = String.raw`
+export const MODEL_JS = String.raw`
 (function(){
 var mv=document.getElementById('mv'),say=document.getElementById('say'),bar=document.getElementById('bar');
 function https(u){return typeof u==='string'&&/^https:\/\//.test(u)?u:null}
@@ -344,7 +354,7 @@ export const WIDGETS = {
 		name: 'three-ws-guide',
 		title: '3D guide',
 		description: 'A 3D robot that presents the result and a card with the figures. The card already shows every figure, so a reply can be short.',
-		html: page({ title: '3D guide', css: GUIDE_CSS, body: GUIDE_BODY, script: GUIDE_JS }),
+		html: page({ title: '3D guide', css: GUIDE_CSS, body: GUIDE_BODY, script: guideScript({ finance: true }) }),
 		connect: () => [],
 	},
 	model: {

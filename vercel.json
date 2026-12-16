@@ -7328,6 +7328,10 @@
 			"dest": "/legal/index.html"
 		},
 		{
+			"src": "/3d-library/?",
+			"dest": "/3d-library.html"
+		},
+		{
 			"src": "/plugin/?",
 			"dest": "/plugin.html"
 		},

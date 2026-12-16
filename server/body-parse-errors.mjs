@@ -19,6 +19,7 @@ const MCP_RPC_PATHS = new Set([
 	'/api/mcp-studio',
 	'/api/mcp-chatgpt',
 	'/api/mcp-plugin',
+	'/api/mcp-3d-library',
 	'/api/mcp-grok',
 	'/api/mcp-agent',
 	'/api/mcp-bazaar',

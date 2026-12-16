@@ -1146,6 +1146,8 @@ export const limits = {
 	// address across every subject it sends, sized for an assistant's shared egress.
 	pluginCaller: (key) => getLimiter('plugin:caller', { limit: 60, window: '1 m', local: true }).limit(key),
 	pluginAddress: (ip) => getLimiter('plugin:address', { limit: 3000, window: '1 m', local: true }).limit(ip),
+	// /api/mcp-3d-library: one address, sized for Claude's shared egress.
+	libraryAddress: (ip) => getLimiter('library:address', { limit: 3000, window: '1 m', local: true }).limit(ip),
 	// Free-studio persona writes (create_agent_persona / persona_say): each fetches
 	// or restores a bounded GLB and writes a small identity record — cheap, but not
 	// free, so a per-IP burst cap stops a scripted flood from filling storage. The
