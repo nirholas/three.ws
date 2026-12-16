@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Corner Coffee</title>
+		<link rel="stylesheet" href="./style.css" />
+	</head>
+	<body>
+		<main>
+			<section class="counter" aria-label="Shop assistant">
+				<div id="stage"></div>
+				<p id="line" class="line" role="status" aria-live="polite">One moment.</p>
+			</section>
+
+			<section class="menu">
+				<header>
+					<h1 id="shop">Corner Coffee</h1>
+					<p id="mode" class="mode" hidden>Test mode. No real money moves.</p>
+				</header>
+				<ul id="products"></ul>
+
+				<div id="order" class="order" hidden>
+					<div class="order-head">
+						<span id="order-item"></span>
+						<strong id="order-total"></strong>
+					</div>
+					<a id="order-pay" class="pay" target="_blank" rel="noopener">Pay with Coinbase</a>
+					<p id="order-status" class="order-status" role="status"></p>
+				</div>
+			</section>
+		</main>
+		<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
+		<script type="module" src="./page.js"></script>
+	</body>
+</html>

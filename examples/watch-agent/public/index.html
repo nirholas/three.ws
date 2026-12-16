@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Watch agent</title>
+		<link rel="stylesheet" href="./watch.css" />
+	</head>
+	<body>
+		<div class="device">
+			<div class="crown" aria-hidden="true"></div>
+			<main id="screen" class="screen" data-view="pair">
+				<section class="view" data-name="home">
+					<svg id="dial" class="dial" viewBox="-104 -104 208 208" role="img" aria-label="Payments around the day"></svg>
+					<div id="stage" class="stage"></div>
+					<p id="caption" class="caption" role="status" aria-live="polite"></p>
+					<nav class="dock">
+						<button type="button" class="side" data-say="Show my payments" aria-label="Payments">
+							<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9" /></svg>
+						</button>
+						<button type="button" id="mic" class="mic" aria-label="Talk">
+							<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M6 11a6 6 0 0 0 12 0M12 17v4" /></svg>
+						</button>
+						<button type="button" class="side" data-say="Top up" aria-label="Top up">
+							<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+						</button>
+					</nav>
+				</section>
+
+				<section class="view code" data-name="code" hidden>
+					<button type="button" class="back" aria-label="Back">‹</button>
+					<strong id="code-amount"></strong>
+					<canvas id="qr" role="img" aria-label="Code to scan"></canvas>
+					<p id="code-status" role="status"></p>
+				</section>
+
+				<section class="view list" data-name="activity" hidden>
+					<button type="button" class="back" aria-label="Back">‹</button>
+					<strong>Payments</strong>
+					<ul id="payments"></ul>
+				</section>
+
+				<section class="view list" data-name="amounts" hidden>
+					<button type="button" class="back" aria-label="Back">‹</button>
+					<strong>Top up</strong>
+					<div class="amounts">
+						<button type="button" data-say="Top up 10 dollars">$10</button>
+						<button type="button" data-say="Top up 20 dollars">$20</button>
+						<button type="button" data-say="Top up 50 dollars">$50</button>
+					</div>
+				</section>
+
+				<section class="view pair" data-name="pair">
+					<form id="pair">
+						<label for="pin">Pairing code</label>
+						<input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+						<button>Pair</button>
+						<p id="pair-error" role="alert"></p>
+					</form>
+				</section>
+			</main>
+		</div>
+
+		<form id="type" class="type" hidden>
+			<label for="words">Or type what you would say</label>
+			<div>
+				<input id="words" maxlength="300" autocomplete="off" placeholder="Charge 12 dollars for a haircut" />
+				<button>Send</button>
+			</div>
+			<p id="voice-note" hidden>This browser cannot listen. Chrome, Edge and Safari can.</p>
+		</form>
+		<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
+		<script type="module" src="./watch.js"></script>
+	</body>
+</html>

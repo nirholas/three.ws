@@ -2,7 +2,7 @@
 
 Record of our outreach to Rahul on the Base side about x402, sent on X on 2026-12-12. It has the public reply, the DM that followed it, and what we asked for, so whoever picks up the thread can see exactly what was said.
 
-The Base and Coinbase programs we track (Base Builder Grants, Base Ecosystem Fund, CDP x402 Bazaar) are in the [Coinbase section of crypto-programs.md](./crypto-programs.md#coinbase). Follow-up cadence comes from [outreach-plan.md](./outreach-plan.md#cadence-and-follow-up).
+The Base and Coinbase programs we track (Base Builder Grants, Base Ecosystem Fund, CDP x402 Bazaar) are in the [Coinbase section of crypto-programs.md](./crypto-programs.md#coinbase). Follow-up cadence comes from [outreach-plan.md](./outreach-plan.md#cadence-and-follow-up). Contact with Coinbase Business, and what Coinbase offers for co-marketing, is in [coinbase-2026-12.md](./coinbase-2026-12.md).
 
 ## Status
 

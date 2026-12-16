@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-16",
+			"title": "Two new tutorials: an agent that takes payments, and an agent on a watch",
+			"summary": "Build a 3D shop assistant that creates a Coinbase payment link while you talk to it, then put an agent on a watch-sized screen: take a payment by voice, see your USDC payments around the dial, and top up with Apple Pay. Both run in test mode, so you can try them without spending anything.",
+			"tags": [
+				"docs"
+			],
+			"link": "/tutorials/watch-agent"
+		},
+		{
+			"date": "2026-12-16",
 			"title": "Ten avatar animations fixed",
 			"summary": "Avatars playing Agree, Head Shake, Sad, Sneak or the X-Bot idle, walk and run had their legs folded up over their heads. They now stand on their feet. The Soldier idle, walk and run also face forward instead of backward. Nothing to update: every avatar that uses these animations gets the fix.",
 			"tags": [

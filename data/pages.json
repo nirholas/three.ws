@@ -8396,6 +8396,22 @@
 					"added": "2026-05-14"
 				},
 				{
+					"path": "/tutorials/coinbase-checkout-agent",
+					"title": "Tutorial · Let your 3D agent take a payment with Coinbase",
+					"description": "A 3D agent creates a Coinbase Business payment link in the middle of a conversation, shows it as a button, and notices when it is paid. Runs in the sandbox, with prices kept on the server.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
+				},
+				{
+					"path": "/tutorials/watch-agent",
+					"title": "Tutorial · Put a 3D agent on a watch",
+					"description": "Talk to a 3D agent at watch size: take a payment by voice, see your USDC payments around the dial, and top up your wallet with Apple Pay.",
+					"priority": 0.8,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
+				},
+				{
 					"path": "/tutorials/monetize-mcp-server",
 					"title": "Tutorial · Monetize an MCP server: charge per tool call",
 					"description": "Build an MCP server whose tools charge other agents per call in USDC on Solana. One free orientation tool, one paid tool that does real work, and a test that proves the product never escapes unpaid.",

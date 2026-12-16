@@ -1,0 +1,92 @@
+:root { color-scheme: dark; --in: #5be49b; --out: #ffb454; --dim: #9a9aa2; --panel: #1d1d21; --u: 2px; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+	margin: 0;
+	min-height: 100vh;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 28px;
+	background: #d9dbe0;
+	color: #f5f5f7;
+	font: 500 15px/1.25 ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+button, input { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+
+/* One unit is one point on the watch: the screen is 208 by 248 of them. Off the watch the
+   unit is bigger, so the same layout can be seen from a chair. */
+.device { position: relative; padding: calc(11 * var(--u)); border-radius: calc(58 * var(--u)); background: #2c2d31; box-shadow: 0 calc(10 * var(--u)) calc(24 * var(--u)) rgb(0 0 0 / 0.28), inset 0 0 0 calc(1.5 * var(--u)) #55575e; }
+.crown { position: absolute; right: calc(-6 * var(--u)); top: calc(66 * var(--u)); width: calc(7 * var(--u)); height: calc(34 * var(--u)); border-radius: 0 calc(4 * var(--u)) calc(4 * var(--u)) 0; background: #55575e; }
+.screen { position: relative; font-size: calc(15 * var(--u)); width: calc(208 * var(--u)); height: calc(248 * var(--u)); overflow: hidden; border-radius: calc(47 * var(--u)); background: #000; }
+.view { position: absolute; inset: 0; }
+
+.dial { position: absolute; inset: 0 0 auto; width: calc(208 * var(--u)); height: calc(208 * var(--u)); }
+.dial .tick { stroke: #3a3a40; stroke-width: 1.5; stroke-linecap: round; }
+.dial .tick.main { stroke: #77777f; }
+.dial .now { stroke: #f5f5f7; stroke-width: 2.5; stroke-linecap: round; }
+.dial .in { fill: var(--in); }
+.dial .out { fill: #000; stroke: var(--out); stroke-width: 2; }
+.dial .fresh { animation: land 0.7s ease-out; }
+@keyframes land { from { r: 18px; opacity: 0; } }
+.stage { position: absolute; left: calc(22 * var(--u)); top: calc(22 * var(--u)); width: calc(164 * var(--u)); height: calc(164 * var(--u)); border-radius: 50%; overflow: hidden; }
+.stage agent-3d { display: block; width: 100%; height: 100%; }
+.caption {
+	position: absolute; inset: auto calc(22 * var(--u)) calc(54 * var(--u)); margin: 0; padding: calc(20 * var(--u)) calc(4 * var(--u)) calc(2 * var(--u));
+	background: linear-gradient(transparent, #000 45%);
+	font-size: calc(14 * var(--u)); text-align: center; text-wrap: balance;
+	max-height: calc(92 * var(--u)); overflow: hidden;
+}
+.caption:empty { display: none; }
+.dock { position: absolute; inset: auto 0 calc(8 * var(--u)); display: flex; justify-content: center; align-items: center; gap: calc(14 * var(--u)); }
+.dock button { display: grid; place-items: center; border-radius: 50%; }
+.dock svg { width: 60%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.side { width: calc(36 * var(--u)); height: calc(36 * var(--u)); background: var(--panel); }
+.mic { width: calc(44 * var(--u)); height: calc(44 * var(--u)); background: #f5f5f7; color: #000; }
+.mic rect { fill: currentColor; }
+button:hover { filter: brightness(1.15); }
+button:active { transform: scale(0.95); }
+.mic[aria-pressed='true'] { background: #ff5d5d; color: #fff; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 calc(7 * var(--u)) rgb(255 93 93 / 0.3); } }
+
+.back { position: absolute; left: calc(14 * var(--u)); top: calc(12 * var(--u)); width: calc(32 * var(--u)); height: calc(32 * var(--u)); border-radius: 50%; background: var(--panel); font-size: calc(22 * var(--u)); line-height: 1; }
+.code { padding-top: calc(17 * var(--u)); text-align: center; }
+.code strong { font-size: calc(19 * var(--u)); }
+#qr { display: block; margin: calc(9 * var(--u)) auto 0; width: calc(156 * var(--u)); height: calc(156 * var(--u)); border-radius: calc(8 * var(--u)); background: #fff; image-rendering: pixelated; }
+.code p { margin: calc(7 * var(--u)) calc(24 * var(--u)) 0; font-size: calc(13 * var(--u)); color: var(--dim); }
+.code[data-done] p { margin-top: calc(70 * var(--u)); font-size: calc(24 * var(--u)); color: var(--in); }
+.code[data-done] #qr { display: none; }
+
+.list { padding: calc(18 * var(--u)) calc(12 * var(--u)) calc(20 * var(--u)); overflow-y: auto; text-align: center; scrollbar-width: none; }
+.list ul { list-style: none; margin: calc(14 * var(--u)) 0 0; padding: 0; text-align: left; }
+.list li { margin-bottom: calc(5 * var(--u)); padding: calc(9 * var(--u)) calc(12 * var(--u)); border-radius: calc(13 * var(--u)); background: var(--panel); }
+.list li a { display: flex; gap: calc(8 * var(--u)); align-items: baseline; justify-content: space-between; color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+.list li small { color: var(--dim); white-space: nowrap; }
+.list li .in { color: var(--in); }
+.list li .out { color: var(--out); }
+.amounts { display: grid; gap: calc(7 * var(--u)); margin-top: calc(16 * var(--u)); }
+.amounts button { padding: calc(13 * var(--u)); border-radius: calc(22 * var(--u)); background: var(--panel); font-size: calc(18 * var(--u)); }
+
+.pair form { display: grid; gap: calc(9 * var(--u)); padding: calc(50 * var(--u)) calc(26 * var(--u)) 0; text-align: center; }
+.pair input { width: 100%; padding: calc(9 * var(--u)) calc(4 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: var(--panel); font-size: calc(22 * var(--u)); letter-spacing: calc(5 * var(--u)); text-align: center; }
+.pair button { padding: calc(10 * var(--u)); border-radius: calc(22 * var(--u)); background: #f5f5f7; color: #000; }
+.pair p { margin: 0; font-size: calc(12 * var(--u)); color: var(--out); }
+
+.type { width: min(440px, 92vw); color: #33343a; font-size: 14px; }
+.type div { display: flex; gap: 8px; margin-top: 6px; }
+.type input { flex: 1; min-width: 0; padding: 11px 13px; border: 1px solid #b3b6be; border-radius: 10px; background: #fff; color: #17181c; }
+.type button { padding: 0 18px; border-radius: 10px; background: #17181c; color: #fff; }
+.type p { margin: 8px 0 0; }
+
+@media (max-width: 520px) { :root { --u: 1.45px; } }
+/* On a watch's own browser the page is the screen: no case, no enlargement, no keyboard row. */
+@media (max-width: 300px) {
+	body { display: block; background: #000; }
+	:root { --u: 1px; }
+	.device { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+	.crown, .type { display: none; }
+	.screen { margin: 0 auto; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { *, .dial .fresh { animation: none !important; } }

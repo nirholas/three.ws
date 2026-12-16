@@ -1,0 +1,30 @@
+{
+	"tools": [
+		{
+			"name": "list_products",
+			"description": "List everything the shop sells, with product codes and prices.",
+			"input_schema": { "type": "object", "properties": {} }
+		},
+		{
+			"name": "create_checkout",
+			"description": "Create a Coinbase payment link for one product. The page shows it to the shopper as a button.",
+			"input_schema": {
+				"type": "object",
+				"properties": {
+					"sku": { "type": "string", "description": "Product code from list_products." },
+					"quantity": { "type": "integer", "minimum": 1, "maximum": 20 }
+				},
+				"required": ["sku"]
+			}
+		},
+		{
+			"name": "get_checkout",
+			"description": "Check whether a checkout was paid.",
+			"input_schema": {
+				"type": "object",
+				"properties": { "id": { "type": "string" } },
+				"required": ["id"]
+			}
+		}
+	]
+}
