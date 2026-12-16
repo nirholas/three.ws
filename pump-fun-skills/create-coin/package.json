@@ -60,6 +60,7 @@
     "bigint-buffer": "$bigint-buffer",
     "zod": "^4.6.7",
     "glob@^7": "^14.0.7",
-    "glob@^8": "^14.0.7"
+    "glob@^8": "^14.0.7",
+    "semver@^7": "^7.8.6"
   }
 }

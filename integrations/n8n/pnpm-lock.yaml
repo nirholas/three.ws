@@ -11,6 +11,7 @@ overrides:
   stream-json@<3.6.0: ^3.6.0
   glob@>=9 <14.0.6: ^14.0.7
   css-what@<8.1.0: ^8.1.0
+  semver@>=7 <7.8.6: ^7.8.6
 
 pnpmfileChecksum: sha256-w5mRoRRb53q1u2CHZ+CyDXQq018qapePZZI9o/o+S7o=
 
@@ -3039,11 +3040,6 @@ packages:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
 
-  semver@7.7.3:
-    resolution: {integrity: sha512-SdsKMrI9TdgjdweUSR9MweHA4EJ8YxHn8DFaDisvhVlUOe4BF1tLD7GAj0lIqWVl+dPb/rExr0Btby5loQm20Q==}
-    engines: {node: '>=10'}
-    hasBin: true
-
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -4564,7 +4560,7 @@ snapshots:
       '@n8n/constants': 1.3.1
       jssha: 3.3.1
       nanoid: 3.3.18
-      semver: 7.7.3
+      semver: 7.8.6
 
   '@n8n_io/ai-assistant-sdk@1.27.0': {}
 
@@ -5895,7 +5891,7 @@ snapshots:
       jsonwebtoken: 9.0.3
       load-esm: 1.0.3
       mime-types: 2.1.35
-      retry-axios: 2.6.0(axios@1.20.0(debug@4.4.3))
+      retry-axios: 2.6.0(axios@1.20.0)
       tough-cookie: 6.0.2
     transitivePeerDependencies:
       - supports-color
@@ -6661,7 +6657,7 @@ snapshots:
       onetime: 7.0.0
       signal-exit: 4.1.0
 
-  retry-axios@2.6.0(axios@1.20.0(debug@4.4.3)):
+  retry-axios@2.6.0(axios@1.20.0):
     dependencies:
       axios: 1.20.0(debug@4.4.3)
 
@@ -6719,8 +6715,6 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
-
-  semver@7.7.3: {}
 
   semver@7.8.6: {}
 

@@ -13,6 +13,7 @@ overrides:
   stream-json@<3.6.0: ^3.6.0
   glob@>=9 <14.0.6: ^14.0.7
   css-what@<8.1.0: ^8.1.0
+  semver@>=7 <7.8.6: ^7.8.6
 onlyBuiltDependencies: []
 # n8n-workflow, @n8n/api-types and @n8n/ai-utilities pin zod 3.25.76 exactly,
 # and no zod 3 release fixes GHSA-mrhx-c7xc-m3w5 (a capped array, set or map
