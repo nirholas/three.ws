@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run a company of agents</title>
+<meta name="description" content="One agent buys, one runs the shop, one does the work. You approve the money.">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{display:block;max-width:1000px}
+.stage{height:min(44dvh,400px);display:grid;grid-template-columns:repeat(3,1fr)}
+.seat{position:relative;min-width:0;opacity:.5;transition:opacity .3s}
+.seat.on{opacity:1}
+.seat agent-3d{position:absolute;inset:44px 0 34px;height:auto}
+.seat b{position:absolute;inset:auto 0 12px;text-align:center;font-weight:600;font-size:.9rem}
+.seat q{position:absolute;z-index:1;top:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:8px 14px;border-radius:14px;background:var(--ink);color:#14161c;font-size:.86rem;line-height:1.3;quotes:none;text-align:center;opacity:0;transition:opacity .3s}
+.seat.on q:not(:empty){opacity:1}
+.desk{display:grid;grid-template-columns:1fr 250px;gap:40px;padding-top:30px;align-items:start}
+.desk h1{font-size:clamp(1.7rem,4vw,2.5rem)}
+.desk p{max-width:52ch}
+dl{display:grid;grid-template-columns:1fr auto;gap:10px 16px;margin:6px 0 0;padding:20px;border:1px solid var(--line);border-radius:18px}
+dt{color:var(--dim)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+dl .sum{padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-weight:600}
+@media(max-width:780px){.stage{height:36dvh}.desk{grid-template-columns:1fr;gap:18px;padding-top:18px}.seat b{font-size:.78rem}.seat q{font-size:.74rem;padding:6px 10px}}
+@media(prefers-reduced-motion:reduce){.seat,.seat q{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage">
+    <div class="seat" id="customer"><q></q><b>Customer</b></div>
+    <div class="seat" id="shop"><q></q><b>Shopkeeper</b></div>
+    <div class="seat" id="maker"><q></q><b>Maker</b></div>
+  </div>
+  <div class="desk">
+    <section>
+      <form id="start">
+        <h1>Run a company of agents</h1>
+        <p>They sell custom 3D trophies. One agent buys, one runs the shop, one does the work. You make the checkout and approve the payout.</p>
+        <label for="brief">What should the first customer order?</label>
+        <input id="brief" required minlength="3" maxlength="200" autocomplete="off" placeholder="A trophy for our first sale">
+        <button>Open for business</button>
+      </form>
+      <form id="sell" hidden>
+        <h1>Charge the customer</h1>
+        <p>Make a checkout for $1 in Coinbase Business, then paste its link. The customer agent will pay it.</p>
+        <label for="link">Checkout link</label>
+        <input id="link" type="url" required autocomplete="off" spellcheck="false" placeholder="https://payments.coinbase.com/payment-sessions/…">
+        <div class="pair"><button id="copySell" type="button" class="quiet">Copy checkout request</button><button>Show the customer</button></div>
+      </form>
+      <div id="buy" hidden>
+        <h1 id="buyTitle"></h1>
+        <p>The customer pays this from its own wallet, in USDC on Base.</p>
+        <div class="pair"><button id="back" type="button" class="quiet">Use another link</button><button id="approve" type="button">Approve the sale</button></div>
+      </div>
+      <div id="pay" hidden>
+        <h1 id="payTitle"></h1>
+        <p>Send exactly this much USDC on Base. The maker starts when it arrives.</p>
+        <code class="box mono" id="to"></code>
+        <div class="pair"><button id="copyTo" type="button" class="quiet">Copy address</button><button id="copyPay" type="button">Copy payout request</button></div>
+      </div>
+      <div id="done" hidden>
+        <h1 id="doneTitle"></h1>
+        <p id="doneText"></p>
+        <div class="pair"><button id="again" type="button" class="quiet">Take another order</button><button id="file" type="button">Download the trophy</button></div>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+    <dl aria-label="Company books">
+      <dt>Sales</dt><dd id="sales">$0.00</dd>
+      <dt>Paid to the maker</dt><dd id="costs">$0.00</dd>
+      <dt class="sum">Profit</dt><dd class="sum" id="profit">$0.00</dd>
+    </dl>
+  </div>
+  <footer>A demo by three.ws, using real USDC. The customer's wallet is funded by three.ws.</footer>
+</main>
+<script type="module">
+import { $, api, copy, invite, needInvite, play, say, wait } from '/common.js';
+const CAST = { customer: 'default', shop: 'realistic-male', maker: 'xbot' };
+const bodies = {};
+for (const [id, body] of Object.entries(CAST)) {
+  const a = bodies[id] = document.createElement('agent-3d');
+  for (const [k, v] of Object.entries({ body: `https://three.ws/avatars/${body}.glb`, mode: 'inline', kiosk: '', 'aria-label': id })) a.setAttribute(k, v);
+  a.addEventListener('agent:ready', () => { a.ready3d = true; }, { once: true });
+  $(id).prepend(a);
+}
+import('https://three.ws/agent-3d/1.5/agent-3d.js').catch(() => {});
+
+const show = (id) => { for (const s of ['start', 'sell', 'buy', 'pay', 'done']) $(s).hidden = s !== id; };
+const money = (atomic) => (atomic < 0 ? '-' : '') + '$' + (Math.abs(atomic) / 1e6).toFixed(2);
+/** Puts one agent in the light with something to say. */
+function speak(id, text, clip) {
+  for (const k of Object.keys(CAST)) $(k).classList.toggle('on', k === id);
+  $(id).querySelector('q').textContent = text;
+  if (clip) play(bodies[id], clip);
+}
+// The order survives a refresh, so a paid step is never lost.
+const KEY = 'company';
+let order = {};
+try { order = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { /* start fresh */ }
+function save(change) { order = { ...order, ...change }; try { sessionStorage.setItem(KEY, JSON.stringify(order)); } catch { /* storage is off */ } books(); }
+function books() {
+  const sales = Number(order.sale || 0), costs = Number(order.cost || 0);
+  $('sales').textContent = money(sales); $('costs').textContent = money(costs); $('profit').textContent = money(sales - costs);
+}
+async function busy(button, text, work) {
+  button.disabled = true; say(text);
+  try { await work(); } catch (err) { say(err.message, true); }
+  button.disabled = false;
+}
+
+function takeOrder() { show('start'); say(''); speak('customer', 'Hi! I would like to buy a trophy.', 'wave'); }
+function sell() {
+  show('sell'); say(''); speak('shop', 'That will be one dollar, please.', 'nod');
+  $('copySell').onclick = () => copy(`Create a Coinbase Business checkout link for 1 USDC. Description: Custom trophy, ${order.brief}`, $('copySell'));
+}
+async function hire() {
+  if (!order.job) { say('Asking the maker for a price…'); const job = await api('jobs', { brief: order.brief }); save({ job: job.id }); }
+  for (;;) {
+    const job = await api('jobs/' + order.job).catch((err) => { if (err.code === 'no_job') throw err; return null; });
+    if (!job) { say('No connection. Trying again…', true); await wait(4000); continue; }
+    if (job.status !== 'waiting' && !order.cost) save({ cost: job.amount });
+    if (job.status === 'delivered') return finish(job);
+    if (job.status === 'waiting') {
+      if ($('pay').hidden) speak('maker', `I can make that for ${job.display}.`, 'wave');
+      $('payTitle').textContent = `Pay the maker ${job.display}`; $('to').textContent = job.payTo;
+      $('copyTo').onclick = () => copy(job.payTo, $('copyTo'));
+      $('copyPay').onclick = () => copy(`Send exactly ${Number(job.amount) / 1e6} USDC on Base to ${job.payTo}`, $('copyPay'));
+      show('pay'); say('Waiting for your payout…');
+    } else { show(''); speak('maker', 'Payment received. On it!', 'think'); say('The maker is designing the trophy…'); }
+    await wait(job.status === 'waiting' ? 3000 : 1500);
+  }
+}
+async function finish(job) {
+  const { showTrophy, downloadTrophy } = await import('/trophy.js');
+  // The trophy takes the shopkeeper's place on stage, so the result is shown without another tall panel.
+  const view = document.createElement('div'); view.id = 'prize'; view.style.cssText = 'position:absolute;inset:0 0 34px';
+  bodies.shop.style.display = 'none'; $('shop').querySelector('q').textContent = ''; $('shop').querySelector('b').textContent = job.design.title;
+  $('shop').append(view); showTrophy(view, job.design);
+  speak('maker', 'Here it is!', 'celebrate'); $('customer').classList.add('on'); $('shop').classList.add('on');
+  $('customer').querySelector('q').textContent = 'I love it.'; play(bodies.customer, 'celebrate');
+  const profit = Number(order.sale) - Number(order.cost);
+  $('doneTitle').textContent = profit > 0 ? `${money(profit)} profit` : 'Order complete';
+  $('doneText').textContent = `${job.design.note} Two real payments, both approved by you.`;
+  $('file').onclick = () => downloadTrophy(job.design);
+  show('done'); say('');
+}
+$('start').onsubmit = (e) => { e.preventDefault(); save({ brief: $('brief').value.trim() }); sell(); };
+$('sell').onsubmit = (e) => {
+  e.preventDefault();
+  busy(e.submitter, 'Reading the checkout…', async () => {
+    const link = $('link').value.trim(); const quote = await api('quote', { link }); save({ link, amount: quote.amount });
+    $('buyTitle').textContent = `${quote.display} for a custom trophy`; show('buy'); say(''); speak('customer', `${quote.display}? Deal.`, 'nod');
+  });
+};
+$('back').onclick = sell;
+$('approve').onclick = () => busy($('approve'), 'The customer is paying…', async () => {
+  // "Already paid" means an earlier try worked and only its reply was lost.
+  await api('pay', { link: order.link, amount: order.amount }).catch((err) => { if (err.code !== 'already_paid') throw err; });
+  save({ sale: order.amount }); speak('shop', 'Paid! Let me get the maker.', 'celebrate'); show(''); say('The checkout is paid.');
+  await wait(1800); await hire();
+});
+$('again').onclick = () => { sessionStorage.removeItem(KEY); location.reload(); };
+books();
+if (!invite) { takeOrder(); needInvite($('start').querySelector('button')); }
+else if (order.sale) hire().catch((err) => say(err.message, true));
+else if (order.brief) sell();
+else takeOrder();
+</script>
+</body>
+</html>

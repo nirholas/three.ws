@@ -19,21 +19,24 @@ async function readJson(request) {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, origin } = new URL(request.url);
     const service = () => makeService(env, env.LEDGER.get(env.LEDGER.idFromName('demo')));
     try {
       if (pathname.startsWith('/mcp/')) {
         if (!(await sameSecret(pathname.slice(5), env.INVITE_CODE))) return json({ error: 'Not found' }, 404);
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
-        const out = await handleRpc(service(), await readJson(request));
+        const out = await handleRpc(service(), await readJson(request), origin);
         return out ? json(out) : new Response(null, { status: 202 });
       }
       if (pathname.startsWith('/api/')) {
+        // A job link works for anyone who has it: the id cannot be guessed.
+        if (request.method === 'GET' && pathname.startsWith('/api/jobs/')) return json(await service().job(pathname.slice(10)));
         if (request.method !== 'POST') return json({ error: 'Use POST.' }, 405);
         if (!(await sameSecret(request.headers.get('x-invite'), env.INVITE_CODE))) throw new CheckoutError('invite', 'This demo needs its invite link.', 401);
         const body = await readJson(request);
         if (pathname === '/api/quote') return json(await service().quote(body?.link));
         if (pathname === '/api/pay') return json(await service().pay(body?.link, body?.amount));
+        if (pathname === '/api/jobs') return json(await service().hire(body?.brief));
         if (pathname === '/api/wallet') return json(await service().wallet());
         return json({ error: 'Not found' }, 404);
       }

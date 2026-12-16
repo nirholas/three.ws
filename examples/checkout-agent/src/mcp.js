@@ -17,6 +17,18 @@ export const TOOLS = [
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   },
   {
+    name: 'hire_agent', title: 'Hire the agent',
+    description: 'Hires the three.ws maker agent to design a custom 3D trophy. Returns the exact price and the wallet to pay in USDC on Base. Nothing is paid by this tool: tell the user the price, and once they approve, send that exact amount with your payout tool.',
+    inputSchema: { type: 'object', properties: { brief: { type: 'string', minLength: 3, maxLength: 200, description: 'What the trophy is for, in a sentence.' } }, required: ['brief'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  {
+    name: 'job_status', title: 'Check a job',
+    description: 'Checks whether the agent was paid and has finished. Returns a link to the 3D trophy when it is ready.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The job id returned by hire_agent.' } }, required: ['id'], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
     name: 'agent_wallet', title: 'Agent wallet',
     description: "Returns the three.ws agent's wallet address, USDC balance and remaining demo budget.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -24,7 +36,7 @@ export const TOOLS = [
   },
 ];
 
-async function callTool(service, name, args) {
+async function callTool(service, name, args, origin) {
   if (name === 'check_checkout') {
     const q = await service.quote(args.link);
     return [`This checkout is ${q.display} in USDC on Base. Ask the user to approve before paying.`, q];
@@ -33,11 +45,18 @@ async function callTool(service, name, args) {
     const r = await service.pay(args.link, args.amount);
     return [`Done. The three.ws agent paid ${r.display} in USDC on Base. Coinbase is settling it now.`, r];
   }
+  if (name === 'hire_agent' || name === 'job_status') {
+    const job = name === 'hire_agent' ? await service.hire(args.brief) : await service.job(args.id);
+    const data = { ...job, link: `${origin}/hire?job=${job.id}` };
+    if (job.status === 'waiting') return [`The agent will start once it receives exactly ${job.display} in USDC on Base at ${job.payTo}.`, data];
+    if (job.status === 'delivered') return [`The trophy "${job.design.title}" is ready: ${data.link}`, data];
+    return ['The payment arrived and the agent is working. Check again in a few seconds.', data];
+  }
   const w = await service.wallet();
   return [`The agent has ${w.balance ?? 'an unknown balance'} in USDC and ${w.budgetLeft} of its demo budget left.`, w];
 }
 
-export async function handleRpc(service, msg) {
+export async function handleRpc(service, msg, origin = '') {
   const reply = (result) => ({ jsonrpc: '2.0', id: msg.id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id: msg?.id ?? null, error: { code, message } });
   if (!msg || Array.isArray(msg) || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fail(-32600, 'Invalid request');
@@ -54,7 +73,7 @@ export async function handleRpc(service, msg) {
       const { name, arguments: args = {} } = msg.params ?? {};
       if (!TOOLS.some((t) => t.name === name)) return fail(-32602, 'Unknown tool');
       try {
-        const [text, data] = await callTool(service, name, args);
+        const [text, data] = await callTool(service, name, args, origin);
         return reply({ content: [{ type: 'text', text: `${text}\n${JSON.stringify(data)}` }], structuredContent: data });
       } catch (e) {
         if (!(e instanceof CheckoutError)) console.error('tool failed', name, e?.message);
