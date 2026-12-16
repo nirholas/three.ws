@@ -1,6 +1,6 @@
 # Incident record: phishing copy of three.ws at three-ws[.]com
 
-**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar and Google Safe Browsing, on 2026-12-16. Cloudflare now shows a "Suspected Phishing" warning on `node-endpoint.pages[.]dev` (seen 16:44 UTC). `three-ws[.]com` was still up with no Cloudflare warning at 16:47 UTC.
+**Status:** open, partly blocked. By 16:49 UTC on 2026-12-16 Cloudflare was showing a "Suspected Phishing" warning on the addresses we reported on both hosts. The block is per path: other paths, such as `/login` and `/claim`, still load the copy. The domain is not suspended.
 
 The domain is written as `three-ws[.]com` here so nobody clicks it. Never open it in a browser that has a wallet installed.
 
@@ -26,22 +26,23 @@ Between 2026-05-13 and 2026-06-20, 22 wallets appear to have been emptied into t
 
 | Sent to | Date | Status |
 |---|---|---|
-| Cloudflare, `three-ws[.]com` | 2026-12-16 | Received. No reference number shown. |
-| Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Warning page in place by 16:44 UTC. It has a bypass button, so the page may still be reachable. |
+| Cloudflare, `three-ws[.]com` | 2026-12-16 | Warning page on `/`, `/loader.js` and `/frame` by 16:49 UTC. Other paths still load. |
+| Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Warning page on `/` by 16:44 UTC. Other paths still load. |
 | NiceNIC, the registrar (abuse@nicenic.net) | 2026-12-16 | Emailed, asking for the domain to be suspended. |
-| Google Safe Browsing | 2026-12-16 | Submitted. Not flagged yet at 16:47 UTC. |
+| Google Safe Browsing | 2026-12-16 | Submitted. Not flagged yet at 16:49 UTC. |
 | Microsoft | | Not sent |
 | Netcraft | | Not sent |
-| Phantom blocklist | | Not sent |
+| Phantom blocklist | 2026-12-16 | [Pull request 1905](https://github.com/phantom/blocklist/pull/1905) open. |
 | Chainabuse, for the wallet | | Not sent |
 
 The owner holds the saved pages, script, file hashes, wallet addresses and transaction signatures. They are kept out of this repository.
 
 ## Open items
 
-1. Send the remaining reports: Microsoft, Netcraft, the Phantom blocklist and Chainabuse.
-2. If NiceNIC does not act, file a DNS Abuse complaint with ICANN: https://www.icann.org/compliance/complaint
-3. Post a warning from the official three.ws accounts.
-4. Check whether both addresses still load, then update the status and table above.
+1. Ask Cloudflare to block both hosts completely, not only the reported paths. The warning page also has a bypass button.
+2. Send the remaining reports: Microsoft, Netcraft and Chainabuse.
+3. If NiceNIC does not act, file a DNS Abuse complaint with ICANN: https://www.icann.org/compliance/complaint
+4. Post a warning from the official three.ws accounts.
+5. Check whether both addresses still load, then update the status and table above.
 
 The public notice is in [SECURITY.md](../../.github/SECURITY.md).
