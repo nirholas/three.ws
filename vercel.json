@@ -7328,6 +7328,10 @@
 			"dest": "/legal/index.html"
 		},
 		{
+			"src": "/plugin/?",
+			"dest": "/plugin.html"
+		},
+		{
 			"src": "/legal/privacy/?",
 			"dest": "/legal/privacy.html"
 		},

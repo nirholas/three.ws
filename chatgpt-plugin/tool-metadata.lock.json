@@ -1,0 +1,260 @@
+[
+	{
+		"name": "speak_as_guide",
+		"inputs": [
+			"mood",
+			"text"
+		],
+		"required": [
+			"text"
+		]
+	},
+	{
+		"name": "search_3d_models",
+		"inputs": [
+			"limit",
+			"query"
+		],
+		"required": [
+			"query"
+		]
+	},
+	{
+		"name": "view_3d_model",
+		"inputs": [
+			"id"
+		],
+		"required": [
+			"id"
+		]
+	},
+	{
+		"name": "get_3d_model_code",
+		"inputs": [
+			"framework",
+			"id"
+		],
+		"required": [
+			"id"
+		]
+	},
+	{
+		"name": "inspect_3d_model",
+		"inputs": [
+			"url"
+		],
+		"required": [
+			"url"
+		]
+	},
+	{
+		"name": "check_3d_print",
+		"inputs": [
+			"url"
+		],
+		"required": [
+			"url"
+		]
+	},
+	{
+		"name": "show_sign_language",
+		"inputs": [
+			"text"
+		],
+		"required": [
+			"text"
+		]
+	},
+	{
+		"name": "list_signs",
+		"inputs": [
+			"starts_with"
+		],
+		"required": []
+	},
+	{
+		"name": "view_wallet",
+		"inputs": [
+			"wallet"
+		],
+		"required": [
+			"wallet"
+		]
+	},
+	{
+		"name": "resolve_wallet_name",
+		"inputs": [
+			"name_or_address"
+		],
+		"required": [
+			"name_or_address"
+		]
+	},
+	{
+		"name": "check_payment",
+		"inputs": [
+			"signature"
+		],
+		"required": [
+			"signature"
+		]
+	},
+	{
+		"name": "get_token",
+		"inputs": [
+			"address"
+		],
+		"required": [
+			"address"
+		]
+	},
+	{
+		"name": "check_token_safety",
+		"inputs": [
+			"address"
+		],
+		"required": [
+			"address"
+		]
+	},
+	{
+		"name": "get_token_holders",
+		"inputs": [
+			"address"
+		],
+		"required": [
+			"address"
+		]
+	},
+	{
+		"name": "get_market_overview",
+		"inputs": [],
+		"required": []
+	},
+	{
+		"name": "list_top_coins",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "find_coin",
+		"inputs": [
+			"query"
+		],
+		"required": [
+			"query"
+		]
+	},
+	{
+		"name": "get_coin",
+		"inputs": [
+			"coin"
+		],
+		"required": [
+			"coin"
+		]
+	},
+	{
+		"name": "get_price_history",
+		"inputs": [
+			"coin",
+			"days"
+		],
+		"required": [
+			"coin"
+		]
+	},
+	{
+		"name": "get_trending_coins",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "list_coin_categories",
+		"inputs": [
+			"limit",
+			"sort"
+		],
+		"required": []
+	},
+	{
+		"name": "list_exchanges",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "list_futures_markets",
+		"inputs": [
+			"asset",
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "get_ethereum_gas",
+		"inputs": [],
+		"required": []
+	},
+	{
+		"name": "get_crypto_news",
+		"inputs": [
+			"limit",
+			"topic"
+		],
+		"required": [
+			"topic"
+		]
+	},
+	{
+		"name": "list_defi_protocols",
+		"inputs": [
+			"chain",
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "list_defi_yields",
+		"inputs": [
+			"chain",
+			"limit",
+			"search",
+			"stablecoins_only"
+		],
+		"required": []
+	},
+	{
+		"name": "list_blockchains",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "list_stablecoins",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "get_exchange_volume",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	},
+	{
+		"name": "get_protocol_fees",
+		"inputs": [
+			"limit"
+		],
+		"required": []
+	}
+]

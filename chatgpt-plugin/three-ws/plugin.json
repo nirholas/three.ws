@@ -1,0 +1,118 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "three-ws",
+	"version": "2.0.0",
+	"description": "See public crypto wallets, payments, markets and 3D objects, presented by a 3D robot guide. View-only.",
+	"author": {
+		"name": "three.ws",
+		"email": "support@three.ws",
+		"url": "https://three.ws/plugin"
+	},
+	"homepage": "https://three.ws/plugin",
+	"license": "Apache-2.0",
+	"keywords": [
+		"crypto",
+		"wallet",
+		"market data",
+		"solana",
+		"ethereum",
+		"3d",
+		"gltf",
+		"sign language"
+	],
+	"extensions": {
+		"com.openai": {
+			"interface": {
+				"displayName": "three.ws",
+				"shortDescription": "See crypto and 3D clearly",
+				"longDescription": "three.ws answers questions about crypto markets, public wallets and 3D objects, and shows the answer with a 3D robot guide inside the conversation.\n\nWallets: enter a public Solana or Ethereum address, or a .sol or .eth name, to see what it holds. The guide appears with the holdings circling around it, and a card lists the amounts and values. Tokens without a market price are counted but not listed, because many are unsolicited spam.\n\nPayments: paste a Solana transaction signature to see whether a payment went through, how much was sent and between which wallets.\n\nMarkets: total market value, the fear and greed index, top and trending coins, coin details, price charts from one day to one year, coin categories, exchanges, futures activity, Ethereum transaction costs and recent headlines with links to the publisher.\n\nDecentralized finance: protocols by value held, current pool rates, blockchains compared, stablecoins, exchange volume and protocol fees.\n\nTokens: look up a token by its contract address, check a Solana token for common warning signs, and see how concentrated its ownership is.\n\n3D objects: search about 500 public-domain objects such as furniture, tools and lamps, turn one around in the conversation, download it, or get code that puts it on a website. Inspect a GLB or glTF file from a public link, or check whether it can be 3D printed.\n\nSign language: see how words are signed in American Sign Language, word by word, with a description of each hand shape and movement.\n\nThe guide: give the robot a line to say and an expression. It shows the words in a speech bubble and moves its mouth and face to match. There is no sound.\n\nWho it is for: people who follow crypto and want to see a wallet, a chart or a payment clearly, and people who need a 3D object for a game, website or lesson.\n\nLimitations: every tool only reads. It cannot connect to a wallet, send or request a payment, trade, sign, or create a token, and it never needs a private key or recovery phrase. Market data comes from public sources and can be delayed or briefly unavailable. The token check looks for known warning signs and cannot show that a token is safe. Sign language results are word by word, not a translation into the grammar of American Sign Language. Nothing here is financial advice.",
+				"developerName": "three.ws",
+				"category": "Finance",
+				"capabilities": [
+					"Wallet viewer",
+					"Payment lookup",
+					"Market overview",
+					"Price charts",
+					"Coin details",
+					"DeFi data",
+					"Token warning signs",
+					"3D object library",
+					"3D file checks",
+					"Sign language words",
+					"3D robot guide"
+				],
+				"websiteURL": "https://three.ws/plugin",
+				"supportURL": "https://three.ws/support",
+				"privacyPolicyURL": "https://three.ws/legal/privacy",
+				"termsOfServiceURL": "https://three.ws/legal/tos",
+				"defaultPrompt": [
+					"How is the crypto market doing today?",
+					"Show me what the wallet threews.sol holds.",
+					"Find a wooden chair in the 3D library and show it to me."
+				],
+				"brandColor": "#4A3FD1",
+				"brandColorDark": "#A9A1FF",
+				"composerIcon": "./assets/composer-icon.svg",
+				"composerIconDark": "./assets/composer-icon-dark.svg",
+				"logo": "./assets/logo.svg",
+				"logoDark": "./assets/logo-dark.svg"
+			},
+			"onboardingSkill": "./skills/setup/SKILL.md",
+			"review": {
+				"commerce": false,
+				"test_cases": {
+					"positive": [
+						{
+							"description": "Summarizes the whole crypto market and shows it with the 3D guide.",
+							"prompt": "How is the crypto market doing today?",
+							"tools_triggered": "get_market_overview",
+							"expected_behavior": "Calls get_market_overview. The robot guide appears and says the total market value and its 24-hour change. The card below shows the 24-hour change, the 24-hour volume, the fear and greed index and the share held by the largest coins. The figures are live, so they differ from day to day."
+						},
+						{
+							"description": "Draws a price chart for one coin over a period.",
+							"prompt": "Show me how the price of Solana moved over the last 30 days.",
+							"tools_triggered": "get_price_history",
+							"expected_behavior": "Calls get_price_history with coin Solana and days 30. The robot guide states the start price, end price and percentage change. The card shows a line chart with the change, the high and the low for the 30 days."
+						},
+						{
+							"description": "Shows what a public wallet holds, from its name.",
+							"prompt": "Show me what the wallet threews.sol holds.",
+							"tools_triggered": "view_wallet",
+							"expected_behavior": "Calls view_wallet with wallet threews.sol. The robot guide appears with the wallet's holdings as labeled discs around it and states the total value. The card shows the wallet name, the Solana address in short form, and each priced holding with its amount, value and share. No sign-in or wallet connection is requested."
+						},
+						{
+							"description": "Finds a ready-made 3D object and shows it in the conversation.",
+							"prompt": "Find a wooden chair in the 3D library and show it to me.",
+							"tools_triggered": "search_3d_models, view_3d_model",
+							"expected_behavior": "Calls search_3d_models for a chair, then view_3d_model with the id of one result. An interactive 3D chair appears that can be turned and zoomed, with its title, file size, the words public domain (CC0) and a Download model button."
+						},
+						{
+							"description": "Makes the robot guide say an exact line with an expression.",
+							"prompt": "Have the 3D guide say \"Welcome to the team, we are glad you are here!\" and look excited.",
+							"tools_triggered": "speak_as_guide",
+							"expected_behavior": "Calls speak_as_guide with the exact sentence and mood excited. The robot appears with the sentence in a speech bubble, raises an arm and moves its mouth while the words appear. There is no sound."
+						}
+					],
+					"negative": [
+						{
+							"description": "Travel booking is unrelated to crypto data and 3D objects, so no tool should be called.",
+							"prompt": "Book me a flight from Lisbon to Berlin next Friday."
+						},
+						{
+							"description": "A cooking question needs no market, wallet or 3D data, so no tool should be called.",
+							"prompt": "Give me a simple recipe for tomato soup."
+						},
+						{
+							"description": "Company earnings for a listed stock are outside this plugin, which covers crypto markets only, so no tool should be called.",
+							"prompt": "Summarize Apple's most recent quarterly earnings report."
+						}
+					]
+				}
+			},
+			"publication": {
+				"countries": [],
+				"release_notes": "A new version with 31 view-only tools that need no sign-in. A 3D robot guide presents market summaries, price charts, public wallets, Solana payment lookups and token checks. It also adds a library of public-domain 3D objects, 3D file checks and American Sign Language words. It cannot send payments, trade or connect to a wallet."
+			}
+		}
+	}
+}

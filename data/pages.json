@@ -5535,6 +5535,14 @@
 					"added": "2026-07-14"
 				},
 				{
+					"path": "/docs/chatgpt-plugin",
+					"title": "The three.ws plugin for the OpenAI directory",
+					"description": "What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.",
+					"priority": 0.4,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
+				},
+				{
 					"path": "/docs/ai-sdk",
 					"title": "Docs · Vercel AI SDK tools",
 					"description": "@three-ws/ai-sdk: forge, rig, render and animate 3D models and chat with a three.ws agent from any Vercel AI SDK agent loop. Four of the five tools are free; forge, rig and render take a free account's API key.",
@@ -7932,6 +7940,14 @@
 					"priority": 0.8,
 					"changefreq": "weekly",
 					"added": "2026-09-29"
+				},
+				{
+					"path": "/plugin",
+					"title": "The three.ws plugin: see crypto and 3D clearly",
+					"description": "Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.",
+					"priority": 0.7,
+					"changefreq": "monthly",
+					"added": "2026-12-16"
 				},
 				{
 					"path": "/chatgpt",

@@ -777,3 +777,6 @@ docs/ops/essentials-only.md
 
 # Forge clips rendered by scripts/forge-clip.mjs
 marketing/forge-clips/out/
+
+# Built plugin package (scripts/build-chatgpt-plugin.mjs)
+chatgpt-plugin/dist/

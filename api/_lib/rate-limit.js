@@ -1141,6 +1141,11 @@ export const limits = {
 	// ping, resources). Bounds discovery floods without touching the generation
 	// budget. Non-critical: a missing-Redis misconfig degrades gracefully.
 	studioIp: (ip) => getLimiter('studio:ip', { limit: 300, window: '1 m' }).limit(ip),
+	// The read-only plugin server (/api/mcp-plugin). `pluginCaller` is one person:
+	// the host's anonymous subject, else the address. `pluginAddress` bounds one
+	// address across every subject it sends, sized for an assistant's shared egress.
+	pluginCaller: (key) => getLimiter('plugin:caller', { limit: 60, window: '1 m', local: true }).limit(key),
+	pluginAddress: (ip) => getLimiter('plugin:address', { limit: 3000, window: '1 m', local: true }).limit(ip),
 	// Free-studio persona writes (create_agent_persona / persona_say): each fetches
 	// or restores a bounded GLB and writes a small identity record — cheap, but not
 	// free, so a per-IP burst cap stops a scripted flood from filling storage. The

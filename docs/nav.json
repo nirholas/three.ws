@@ -1088,6 +1088,10 @@
 					"path": "mcp-studio"
 				},
 				{
+					"label": "Plugin for the OpenAI directory",
+					"path": "chatgpt-plugin"
+				},
+				{
 					"label": "Grok and Grok Bot",
 					"path": "grok"
 				},

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>The three.ws plugin: see crypto and 3D clearly</title>
+	<meta name="description" content="Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.">
+	<link rel="canonical" href="https://three.ws/plugin">
+	<link rel="icon" href="/favicon.ico" />
+	<meta name="robots" content="index, follow, max-image-preview:large">
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="three.ws">
+	<meta property="og:title" content="The three.ws plugin: see crypto and 3D clearly">
+	<meta property="og:description" content="Ask about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer.">
+	<meta property="og:url" content="https://three.ws/plugin">
+	<style>
+		:root { color-scheme: light dark; --bg: #fff; --soft: #f3f2fc; --fg: #14171f; --muted: #565f71; --line: #dfe3ea; --accent: #4a3fd1; }
+		@media (prefers-color-scheme: dark) { :root { --bg: #14151b; --soft: #1f1d33; --fg: #eceef4; --muted: #a7afbe; --line: #30343f; --accent: #a9a1ff; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+		.in { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+		header { padding: 20px 0; }
+		a { color: var(--accent); }
+		a:hover { text-decoration-thickness: 2px; }
+		a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+		.home { font-weight: 700; text-decoration: none; color: var(--fg); }
+		.hero { background: var(--soft); }
+		.hero .in { display: grid; grid-template-columns: 1fr 260px; gap: 32px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+		h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14px; }
+		.hero p { margin: 0; font-size: 19px; max-width: 34em; }
+		.hero svg { width: 100%; height: auto; }
+		h2 { font-size: 24px; margin: 52px 0 12px; }
+		ul { padding-left: 20px; margin: 0; }
+		li { margin: 8px 0; }
+		dl { display: grid; grid-template-columns: 200px 1fr; margin: 0; border-top: 1px solid var(--line); }
+		dt, dd { margin: 0; padding: 13px 0; border-bottom: 1px solid var(--line); }
+		dt { font-weight: 650; padding-right: 16px; }
+		footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid var(--line); color: var(--muted); }
+		footer a { margin-right: 18px; }
+		@media (max-width: 640px) { .hero .in { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 36px; } .hero svg { width: 170px; } dl { grid-template-columns: 1fr; } dt { border: 0; padding-bottom: 0; } dd { padding-top: 2px; } }
+	</style>
+</head>
+<body>
+	<header><div class="in"><a class="home" href="/">three.ws</a></div></header>
+	<main>
+		<div class="hero"><div class="in">
+			<div>
+				<h1>Ask about crypto or 3D, and see the answer</h1>
+				<p>The three.ws plugin adds a 3D robot guide to your assistant. It shows a wallet, a chart, a payment or a 3D object right in the conversation.</p>
+			</div>
+			<svg viewBox="0 0 256 256" role="img" aria-label="The three.ws robot guide, smiling"><path d="M128 34v30" stroke="#8d93ad" stroke-width="10" stroke-linecap="round"/><circle cx="128" cy="30" r="13" fill="#41d8c4"/><rect x="24" y="112" width="24" height="52" rx="12" fill="#8d93ad"/><rect x="208" y="112" width="24" height="52" rx="12" fill="#8d93ad"/><rect x="38" y="60" width="180" height="152" rx="62" fill="#fff" stroke="#d5d8e8" stroke-width="2"/><rect x="62" y="88" width="132" height="94" rx="38" fill="#0d1022"/><path d="M84 130q14-20 28 0M144 130q14-20 28 0" fill="none" stroke="#7ff0e0" stroke-width="10" stroke-linecap="round"/><path d="M106 152q22 18 44 0" fill="none" stroke="#7ff0e0" stroke-width="9" stroke-linecap="round"/></svg>
+		</div></div>
+		<div class="in">
+			<h2>What you can ask</h2>
+			<dl>
+				<dt>Wallets</dt><dd>“Show me what the wallet threews.sol holds.” Works with public Solana and Ethereum addresses and names.</dd>
+				<dt>Payments</dt><dd>“Did this Solana payment go through?” Paste the transaction signature.</dd>
+				<dt>Markets</dt><dd>“How is the crypto market doing today?” Prices, charts, trends, DeFi figures and headlines.</dd>
+				<dt>Tokens</dt><dd>“Does this token show any warning signs?” Paste the contract address of a Solana token.</dd>
+				<dt>3D objects</dt><dd>“Find a wooden chair and show it to me.” About 500 public-domain objects to view, download or put on a website.</dd>
+				<dt>Sign language</dt><dd>“How do I sign thank you?” Words in American Sign Language, described one by one.</dd>
+			</dl>
+			<h2>What it will not do</h2>
+			<ul>
+				<li>It cannot send money, trade, sign, or create a token.</li>
+				<li>It does not connect to your wallet. Never give anyone your private key or recovery phrase, including this plugin.</li>
+				<li>It does not give financial advice. Market data comes from public sources and can be delayed.</li>
+			</ul>
+			<h2>Your data</h2>
+			<p>There is no account. We receive only what your assistant sends to answer the question, such as a coin name or a public wallet address, and we do not save your questions. The <a href="/legal/privacy#plugin">privacy policy</a> has the details.</p>
+		</div>
+	</main>
+	<footer><div class="in"><a href="/support">Support</a><a href="/legal/privacy">Privacy</a><a href="/legal/tos">Terms</a></div></footer>
+</body>
+</html>
