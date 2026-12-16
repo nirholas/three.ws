@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>three.ws 3D Library: find, view and check 3D models in Claude</title>
+	<meta name="description" content="Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.">
+	<link rel="canonical" href="https://three.ws/3d-library">
+	<link rel="icon" href="/favicon.ico" />
+	<meta name="robots" content="index, follow, max-image-preview:large">
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="three.ws">
+	<meta property="og:title" content="three.ws 3D Library: find, view and check 3D models in Claude">
+	<meta property="og:description" content="Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.">
+	<meta property="og:url" content="https://three.ws/3d-library">
+	<style>
+		:root { color-scheme: light dark; --bg: #fff; --soft: #f3f2fc; --fg: #14171f; --muted: #565f71; --line: #dfe3ea; --accent: #4a3fd1; }
+		@media (prefers-color-scheme: dark) { :root { --bg: #14151b; --soft: #1f1d33; --fg: #eceef4; --muted: #a7afbe; --line: #30343f; --accent: #a9a1ff; } }
+		* { box-sizing: border-box; }
+		body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+		.in { max-width: 880px; margin: 0 auto; padding: 0 24px; }
+		header { padding: 20px 0; }
+		a { color: var(--accent); }
+		a:hover { text-decoration-thickness: 2px; }
+		a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+		.home { font-weight: 700; text-decoration: none; color: var(--fg); }
+		.hero { background: var(--soft); }
+		.hero .in { display: grid; grid-template-columns: 1fr 260px; gap: 32px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+		h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.15; letter-spacing: -.02em; margin: 0 0 14px; }
+		.hero p { margin: 0; font-size: 19px; max-width: 34em; }
+		.hero svg { width: 100%; height: auto; }
+		h2 { font-size: 24px; margin: 52px 0 12px; }
+		ul { padding-left: 20px; margin: 0; }
+		li { margin: 8px 0; }
+		dl { display: grid; grid-template-columns: 200px 1fr; margin: 0; border-top: 1px solid var(--line); }
+		dt, dd { margin: 0; padding: 13px 0; border-bottom: 1px solid var(--line); }
+		dt { font-weight: 650; padding-right: 16px; }
+		footer { margin-top: 64px; padding: 24px 0 48px; border-top: 1px solid var(--line); color: var(--muted); }
+		footer a { margin-right: 18px; }
+		@media (max-width: 640px) { .hero .in { grid-template-columns: 1fr; padding-top: 36px; padding-bottom: 36px; } .hero svg { width: 170px; } dl { grid-template-columns: 1fr; } dt { border: 0; padding-bottom: 0; } dd { padding-top: 2px; } }
+			code { background: var(--soft); padding: 2px 6px; border-radius: 5px; font-size: .92em; overflow-wrap: anywhere; }
+		ol { padding-left: 22px; margin: 0; }
+		.url { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+		.url code { padding: 11px 14px; }
+		button { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+		button:hover { border-color: var(--accent); }
+		button:active { transform: translateY(1px); }
+		button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+	</style>
+</head>
+<body>
+	<header><div class="in"><a class="home" href="/">three.ws</a></div></header>
+	<main>
+		<div class="hero"><div class="in">
+			<div>
+				<h1>Find, view and check 3D models in Claude</h1>
+				<p>The three.ws 3D Library shows public-domain 3D objects right in the conversation. It needs no account and only reads.</p>
+			</div>
+			<svg viewBox="0 0 256 256" role="img" aria-label="The three.ws robot guide, smiling"><path d="M128 34v30" stroke="#8d93ad" stroke-width="10" stroke-linecap="round"/><circle cx="128" cy="30" r="13" fill="#41d8c4"/><rect x="24" y="112" width="24" height="52" rx="12" fill="#8d93ad"/><rect x="208" y="112" width="24" height="52" rx="12" fill="#8d93ad"/><rect x="38" y="60" width="180" height="152" rx="62" fill="#fff" stroke="#d5d8e8" stroke-width="2"/><rect x="62" y="88" width="132" height="94" rx="38" fill="#0d1022"/><path d="M84 130q14-20 28 0M144 130q14-20 28 0" fill="none" stroke="#7ff0e0" stroke-width="10" stroke-linecap="round"/><path d="M106 152q22 18 44 0" fill="none" stroke="#7ff0e0" stroke-width="9" stroke-linecap="round"/></svg>
+		</div></div>
+		<div class="in">
+			<h2>Add it to Claude</h2>
+			<ol>
+				<li>Open <a href="https://claude.ai/customize/connectors">Connectors</a> in Claude and choose to add a custom connector. On a Team or Enterprise plan, an owner does this step.</li>
+				<li>Paste this address. There is nothing to sign in to.
+					<div class="url"><code id="address">https://three.ws/api/mcp-3d-library</code><button type="button" id="copy">Copy address</button></div>
+				</li>
+				<li>In a chat, turn the connector on from <strong>+</strong>, then <strong>Connectors</strong>, and ask for a 3D object.</li>
+			</ol>
+			<p>In Claude Code, run <code>claude mcp add --transport http three-ws-3d https://three.ws/api/mcp-3d-library</code>.</p>
+			<h2>What you can ask</h2>
+			<dl>
+				<dt>Find an object</dt><dd>“Find a wooden chair I can use in a game.” Searches about 500 public-domain (CC0) objects. <br><code>search_3d_models</code></dd>
+				<dt>See it</dt><dd>“Show me the second one.” Opens the object in the conversation, where you can turn it, zoom in and download it. <br><code>view_3d_model</code></dd>
+				<dt>Use it on a website</dt><dd>“Give me the React code for that chair.” Also works for three.js and plain web pages. <br><code>get_3d_model_code</code></dd>
+				<dt>Inspect a file</dt><dd>“What is in this model, and how do I make it smaller?” Include a public link to a .glb or .gltf file. <br><code>inspect_3d_model</code></dd>
+				<dt>Check for 3D printing</dt><dd>“Can I 3D print this?” Include a public link to a .glb file. You get a score and the reasons. <br><code>check_3d_print</code></dd>
+				<dt>Sign language</dt><dd>“How do I sign thank you?” Describes American Sign Language signs word by word. It is not a translation into ASL grammar. <br><code>show_sign_language</code>, <code>list_signs</code></dd>
+				<dt>The robot guide</dt><dd>“Have the 3D guide welcome my team.” A robot says your words in a speech bubble. There is no sound. <br><code>speak_as_guide</code></dd>
+			</dl>
+			<h2>Good to know</h2>
+			<ul>
+				<li>It finds existing objects. It does not make new 3D models, images, sound or video.</li>
+				<li>Every object in the library is CC0, so you can use it in any project without credit.</li>
+				<li>Files you want checked must be at a public https link. We read the file once and do not keep it.</li>
+				<li>The print check measures the shape. It does not order a print.</li>
+			</ul>
+			<h2>If something does not work</h2>
+			<ul>
+				<li><strong>The preview stays empty:</strong> use the Download model button. Some office networks block the 3D viewer.</li>
+				<li><strong>A file cannot be opened:</strong> check that the link works in a private browser window and ends in .glb or .gltf.</li>
+				<li><strong>Anything else:</strong> <a href="/support">contact support</a> and tell us what you asked.</li>
+			</ul>
+			<h2>Your data</h2>
+			<p>We receive only what Claude sends to answer you, such as search words or a link to a model, and we do not save it. The <a href="/legal/privacy#3d-library">privacy policy</a> has the details.</p>
+		</div>
+	</main>
+	<footer><div class="in"><a href="/support">Support</a><a href="/legal/privacy#3d-library">Privacy</a><a href="/legal/tos">Terms</a></div></footer>
+	<script>
+		document.getElementById('copy').addEventListener('click', async (e) => {
+			const button = e.currentTarget;
+			const address = document.getElementById('address');
+			try {
+				await navigator.clipboard.writeText(address.textContent);
+				button.textContent = 'Copied';
+			} catch {
+				getSelection().selectAllChildren(address);
+				button.textContent = 'Press Ctrl or Cmd + C';
+			}
+		});
+	</script>
+</body>
+</html>
