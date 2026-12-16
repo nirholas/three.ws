@@ -20,7 +20,7 @@
  * It is the precise inverse of the missing parent node, not a heuristic reshape.
  *
  * Sources that already export upright (Xbot/Robot GLBs, every Mixamo FBX) carry
- * no bias, so this is opt-in per source via `uprightFix` in animations.config.json
+ * no Hips bias (Xbot's other bones do differ, see clip-frame-fix.mjs), so this is opt-in per source via `uprightFix` in animations.config.json
  * — an authored bent pose (a yoga fold, a crouch) is never silently straightened.
  * The function is self-gating regardless: a clip already within tolerance of
  * vertical is returned unchanged, so applying it twice — or to a healthy clip —

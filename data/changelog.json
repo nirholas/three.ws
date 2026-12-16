@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-16",
+			"title": "Ten avatar animations fixed",
+			"summary": "Avatars playing Agree, Head Shake, Sad, Sneak or the X-Bot idle, walk and run had their legs folded up over their heads. They now stand on their feet. The Soldier idle, walk and run also face forward instead of backward. Nothing to update: every avatar that uses these animations gets the fix.",
+			"tags": [
+				"fix"
+			],
+			"link": "/animations"
+		},
+		{
+			"date": "2026-12-16",
 			"title": "A 3D robot guide for wallets, markets and 3D objects",
 			"summary": "We built a view-only plugin for AI assistants. A 3D robot shows you what a public wallet holds, how the market is moving, whether a payment went through, or a 3D object you can turn around. It needs no account and cannot move money. It still has to pass review before it appears in any plugin directory.",
 			"tags": [

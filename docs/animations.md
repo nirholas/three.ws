@@ -42,6 +42,8 @@ There are 5 animation collections across the codebase. They are separate and use
 | ----- | ------ |
 | `trim` | Cut the clip to its first N seconds. Use on a long looping source where only the opening beat is ever played. |
 | `uprightFix` | Remove a constant orientation bias from the Hips track. Needed when a source bakes its up-axis conversion onto the Hips instead of a parent node, which lands the avatar on its back (`scripts/upright-hips.mjs`). |
+| `worldAlignedRig` | Convert the clip from a rig whose bones all rest aligned with the world, such as three.js's `Xbot.glb`, into the canonical rig's bone frames. Without it the legs point up past the head (`scripts/clip-frame-fix.mjs`). |
+| `faceForwardFix` | Turn a clip authored facing backwards, such as those from `Soldier.glb`, half way round, root motion included. Runs after `uprightFix` (`scripts/clip-frame-fix.mjs`). |
 | `recenterHips` | Remove a constant translation offset from the Hips track, anchoring the clip's first frame to the reference rig's rest Hips. Needed when a source bakes the armature's own transform onto the Hips, which leaves the avatar standing off its mark and floating (`scripts/recenter-hips.mjs`). Authored root motion is preserved. |
 
 Both correction flags are opt-in and self-gating: a clip already upright or already on its mark is returned unchanged, so applying one to a healthy clip is a no-op. They are opt-in rather than automatic so an authored pose (a yoga fold, a clip that deliberately walks in from off-screen) is never silently "corrected".

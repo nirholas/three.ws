@@ -735,7 +735,8 @@
   "label": "Idle",
   "icon": "🧍",
   "loop": true,
-  "uprightFix": true
+  "uprightFix": true,
+  "faceForwardFix": true
  },
  {
   "name": "soldier-run",
@@ -743,7 +744,8 @@
   "label": "Run",
   "icon": "🏃",
   "loop": true,
-  "uprightFix": true
+  "uprightFix": true,
+  "faceForwardFix": true
  },
  {
   "name": "soldier-walk",
@@ -751,7 +753,8 @@
   "label": "Walk",
   "icon": "🚶",
   "loop": true,
-  "uprightFix": true
+  "uprightFix": true,
+  "faceForwardFix": true
  },
  {
   "name": "michelle-samba-dance",
@@ -766,49 +769,56 @@
   "source": "xbot-agree.glb",
   "label": "Agree",
   "icon": "👍",
-  "loop": false
+  "loop": false,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-head-shake",
   "source": "xbot-head-shake.glb",
   "label": "Head Shake",
   "icon": "🙅",
-  "loop": false
+  "loop": false,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-idle",
   "source": "xbot-idle.glb",
   "label": "Idle (Xbot)",
   "icon": "🧍",
-  "loop": true
+  "loop": true,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-run",
   "source": "xbot-run.glb",
   "label": "Run",
   "icon": "🏃",
-  "loop": true
+  "loop": true,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-sad-pose",
   "source": "xbot-sad-pose.glb",
   "label": "Sad",
   "icon": "😔",
-  "loop": true
+  "loop": true,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-sneak-pose",
   "source": "xbot-sneak-pose.glb",
   "label": "Sneak",
   "icon": "🕵️",
-  "loop": true
+  "loop": true,
+  "worldAlignedRig": true
  },
  {
   "name": "xbot-walk",
   "source": "xbot-walk.glb",
   "label": "Walk (Xbot)",
   "icon": "🚶",
-  "loop": true
+  "loop": true,
+  "worldAlignedRig": true
  },
  {
   "name": "robot-dance",

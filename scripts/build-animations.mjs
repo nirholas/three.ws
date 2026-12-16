@@ -23,6 +23,7 @@ import { dirname, resolve, basename } from 'node:path';
 import { Blob } from 'node:buffer';
 import { liftHipsUpright } from './upright-hips.mjs';
 import { recenterHips } from './recenter-hips.mjs';
+import { fixClipFrame } from './clip-frame-fix.mjs';
 import { clipCountDisplay, patchClipCount } from './lib/clip-count.mjs';
 import { canonicalizeBoneName } from '../src/glb-canonicalize.js';
 
@@ -434,6 +435,11 @@ async function main() {
 					);
 				}
 			}
+			// Sources whose rig rests or faces differently from the canonical one
+			// (three.js Xbot and Soldier GLBs) are re-expressed in its frames. Runs
+			// after uprightFix, which the Soldier clips need first.
+			const reframed = fixClipFrame(json, def);
+			if (reframed.length) console.log(`[animations] reframe ${def.name.padEnd(12)} ${reframed.join(', ')}`);
 			// Sources with the armature transform baked onto the Hips track stand
 			// permanently off-origin. Runs after uprightFix so the offset is
 			// measured in the corrected frame. Opt-in per source; a no-op on clips
