@@ -1,6 +1,6 @@
 # Incident record: phishing copy of three.ws at three-ws[.]com
 
-**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar, on 2026-12-16. No decision from either yet.
+**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar, on 2026-12-16. Cloudflare now shows a "Suspected Phishing" warning on `node-endpoint.pages[.]dev` (seen 16:44 UTC). `three-ws[.]com` was still up with no warning at that time.
 
 The domain is written as `three-ws[.]com` here so nobody clicks it. Never open it in a browser that has a wallet installed.
 
@@ -27,7 +27,7 @@ Between 2026-05-13 and 2026-06-20, 22 wallets appear to have been emptied into t
 | Sent to | Date | Status |
 |---|---|---|
 | Cloudflare, `three-ws[.]com` | 2026-12-16 | Received. No reference number shown. |
-| Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Submitted. |
+| Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Warning page in place by 16:44 UTC. It has a bypass button, so the page may still be reachable. |
 | NiceNIC, the registrar (abuse@nicenic.net) | 2026-12-16 | Emailed, asking for the domain to be suspended. |
 | Google Safe Browsing | | Not sent |
 | Microsoft | | Not sent |
