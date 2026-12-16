@@ -616,7 +616,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1185.0",
+			"version": "3.1189.0",
 			"powers": null
 		},
 		{
@@ -1254,7 +1254,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/paulmillr/scure-base",
 			"funding": "https://paulmillr.com/funding/",
-			"version": "2.4.0",
+			"version": "2.5.1",
 			"powers": null
 		},
 		{
@@ -1265,7 +1265,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/solana-mobile/mobile-wallet-adapter",
 			"funding": null,
-			"version": "3.0.2",
+			"version": "3.0.3",
 			"powers": null
 		},
 		{
@@ -1551,7 +1551,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.33.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -2123,7 +2123,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/panva/jose",
 			"funding": "https://github.com/sponsors/panva",
-			"version": "6.3.0",
+			"version": "6.3.1",
 			"powers": null
 		},
 		{
@@ -2167,7 +2167,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/dmonad/lib0",
 			"funding": "https://github.com/sponsors/dmonad",
-			"version": "0.2.120",
+			"version": "0.2.121",
 			"powers": null
 		},
 		{
@@ -2222,7 +2222,7 @@
 			"license": "BlueOak-1.0.0",
 			"repo": "https://github.com/isaacs/node-lru-cache",
 			"funding": null,
-			"version": "11.5.4",
+			"version": "11.6.0",
 			"powers": null
 		},
 		{
