@@ -1,0 +1,15 @@
+{
+	"name": "@three-ws/example-coinbase-checkout-agent",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "A 3D agent that creates a Coinbase Business checkout link in the middle of a conversation. Zero dependencies, Coinbase sandbox by default.",
+	"scripts": {
+		"start": "node --env-file-if-exists=.env src/index.js",
+		"check": "node --env-file-if-exists=.env src/check.js",
+		"test": "node --test \"test/**/*.test.mjs\""
+	},
+	"engines": {
+		"node": ">=22.9"
+	}
+}

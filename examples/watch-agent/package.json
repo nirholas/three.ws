@@ -1,0 +1,17 @@
+{
+	"name": "@three-ws/example-watch-agent",
+	"private": true,
+	"version": "0.1.0",
+	"type": "module",
+	"description": "A 3D agent on your wrist: talk to it, see your payments around the dial, take a payment with Coinbase, and top up with Apple Pay.",
+	"scripts": {
+		"start": "node --env-file-if-exists=.env src/index.js",
+		"test": "node --test \"test/**/*.test.mjs\""
+	},
+	"dependencies": {
+		"uqr": "^0.1.2"
+	},
+	"engines": {
+		"node": ">=22.9"
+	}
+}

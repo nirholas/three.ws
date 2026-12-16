@@ -50,6 +50,8 @@ The demos import the framework source directly (`../src/element.js`, `../src/lib
 | [metamask-agent-wallet/](./metamask-agent-wallet/) | A localhost bridge plus single page that gives an agent a real server-side wallet through the authenticated MetaMask Agentic CLI. |
 | [paid-mcp-server/](./paid-mcp-server/) | An MCP server whose tools charge per call in USDC on Solana over x402: one free orientation tool, one paid glTF/GLB inspector. The seller side of the agent economy, with the verify-work-settle ordering that means a failed call never takes money. |
 | [checkout-agent/](./checkout-agent/) | A 3D agent that pays Coinbase Business checkout links in USDC on Base over x402, with a web page, an MCP server, and hard spending limits. The buyer side of the agent economy. |
+| [coinbase-checkout-agent/](./coinbase-checkout-agent/) | A 3D shop assistant that creates a Coinbase Business payment link mid-conversation and notices when it is paid. Prices stay on the server, the sandbox is the default, and the same shop answers MCP. Zero dependencies, 12 tests. |
+| [watch-agent/](./watch-agent/) | A 3D agent at watch size: voice commands, real Solana USDC payments around the dial, taking a payment with Coinbase, and Apple Pay top-ups. Web version plus native Apple Watch source that has not been compiled yet. 29 tests. |
 | [monicas-apartment/](./monicas-apartment/) | A walkable first-person Three.js scene in one self-contained HTML file: procedural textures, AABB collision, pointer-lock controls. |
 
 More SDK-specific examples live next to their SDKs: [concierge-sdk/examples/](../concierge-sdk/examples/) and [assistant-sdk/examples/](../assistant-sdk/examples/).

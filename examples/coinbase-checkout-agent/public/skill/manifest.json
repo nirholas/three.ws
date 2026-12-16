@@ -1,0 +1,13 @@
+{
+	"spec": "skill/0.1",
+	"name": "coinbase-checkout",
+	"version": "0.1.0",
+	"description": "Sell from a shop catalog: look up products, create a Coinbase payment link, and check whether it was paid.",
+	"license": "Apache-2.0",
+	"tags": ["checkout", "payments", "usdc"],
+	"requires": { "rig": ["any"], "runtime": ">=0.1.0" },
+	"provides": {
+		"tools": ["list_products", "create_checkout", "get_checkout"],
+		"triggers": ["buy", "checkout", "pay"]
+	}
+}
