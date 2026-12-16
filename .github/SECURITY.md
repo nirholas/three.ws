@@ -4,7 +4,7 @@ We take the security of three.ws and the people who use it seriously. Thank you 
 
 ## Known phishing site
 
-**`three-ws[.]com` is not ours.** It is a copy of our homepage that tries to empty Solana wallets through its "Connect Wallet" and "Claim $three" buttons. The real site is [three.ws](https://three.ws). We reported the copy to Cloudflare on 2026-12-16.
+**`three-ws[.]com` is not ours.** It is a copy of our homepage that tries to empty Solana wallets through its "Connect Wallet" and "Claim $three" buttons. The real site is [three.ws](https://three.ws). We reported the copy to Cloudflare, its domain registrar and Google Safe Browsing on 2026-12-16.
 
 - Check that the address bar says `three.ws` before you connect a wallet or sign anything.
 - If you approved a transaction on the fake site, move what is left to a new wallet with a new recovery phrase.

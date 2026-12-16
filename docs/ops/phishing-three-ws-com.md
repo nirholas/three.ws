@@ -1,6 +1,6 @@
 # Incident record: phishing copy of three.ws at three-ws[.]com
 
-**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar, on 2026-12-16. Cloudflare now shows a "Suspected Phishing" warning on `node-endpoint.pages[.]dev` (seen 16:44 UTC). `three-ws[.]com` was still up with no warning at that time.
+**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar and Google Safe Browsing, on 2026-12-16. Cloudflare now shows a "Suspected Phishing" warning on `node-endpoint.pages[.]dev` (seen 16:44 UTC). `three-ws[.]com` was still up with no Cloudflare warning at 16:47 UTC.
 
 The domain is written as `three-ws[.]com` here so nobody clicks it. Never open it in a browser that has a wallet installed.
 
@@ -29,7 +29,7 @@ Between 2026-05-13 and 2026-06-20, 22 wallets appear to have been emptied into t
 | Cloudflare, `three-ws[.]com` | 2026-12-16 | Received. No reference number shown. |
 | Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Warning page in place by 16:44 UTC. It has a bypass button, so the page may still be reachable. |
 | NiceNIC, the registrar (abuse@nicenic.net) | 2026-12-16 | Emailed, asking for the domain to be suspended. |
-| Google Safe Browsing | | Not sent |
+| Google Safe Browsing | 2026-12-16 | Submitted. Not flagged yet at 16:47 UTC. |
 | Microsoft | | Not sent |
 | Netcraft | | Not sent |
 | Phantom blocklist | | Not sent |
@@ -39,7 +39,7 @@ The owner holds the saved pages, script, file hashes, wallet addresses and trans
 
 ## Open items
 
-1. Send the remaining reports. Google Safe Browsing comes first, because it can make browsers warn visitors.
+1. Send the remaining reports: Microsoft, Netcraft, the Phantom blocklist and Chainabuse.
 2. If NiceNIC does not act, file a DNS Abuse complaint with ICANN: https://www.icann.org/compliance/complaint
 3. Post a warning from the official three.ws accounts.
 4. Check whether both addresses still load, then update the status and table above.
