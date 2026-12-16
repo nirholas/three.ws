@@ -1,0 +1,8 @@
+{
+  "name": "checkout-agent-edge",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "demo.three.ws", "custom_domain": true }],
+  "vars": { "DEMO_URL": "https://checkout-agent.nirholas-api.workers.dev" }
+}

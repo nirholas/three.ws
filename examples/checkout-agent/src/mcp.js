@@ -18,13 +18,13 @@ export const TOOLS = [
   },
   {
     name: 'hire_agent', title: 'Hire the agent',
-    description: 'Hires the three.ws maker agent to design a custom 3D trophy. Returns the exact price and the wallet to pay in USDC on Base. Nothing is paid by this tool: tell the user the price, and once they approve, send that exact amount with your payout tool.',
-    inputSchema: { type: 'object', properties: { brief: { type: 'string', minLength: 3, maxLength: 200, description: 'What the trophy is for, in a sentence.' } }, required: ['brief'], additionalProperties: false },
+    description: 'Hires the three.ws maker agent to create a custom 3D model. It draws the idea, then pays a 3D agent from another company to model it. Returns the exact price and the wallet to pay in USDC on Base. Nothing is paid by this tool: tell the user the price, and once they approve, send that exact amount with your payout tool.',
+    inputSchema: { type: 'object', properties: { brief: { type: 'string', minLength: 3, maxLength: 200, description: 'The object or character to model, in a sentence.' } }, required: ['brief'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
   {
     name: 'job_status', title: 'Check a job',
-    description: 'Checks whether the agent was paid and has finished. Returns a link to the 3D trophy when it is ready.',
+    description: 'Checks whether the agent was paid and has finished. Returns a link to the 3D model when it is ready.',
     inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The job id returned by hire_agent.' } }, required: ['id'], additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
@@ -49,8 +49,8 @@ async function callTool(service, name, args, origin) {
     const job = name === 'hire_agent' ? await service.hire(args.brief) : await service.job(args.id);
     const data = { ...job, link: `${origin}/hire?job=${job.id}` };
     if (job.status === 'waiting') return [`The agent will start once it receives exactly ${job.display} in USDC on Base at ${job.payTo}.`, data];
-    if (job.status === 'delivered') return [`The trophy "${job.design.title}" is ready: ${data.link}`, data];
-    return ['The payment arrived and the agent is working. Check again in a few seconds.', data];
+    if (job.status === 'delivered') return [job.model ? `"${job.idea.title}" is ready: ${data.link}. The agent paid ${job.purchase?.display} to ${job.purchase?.seller} for the 3D work.` : `The 3D service failed, so the agent made a trophy instead: ${data.link}`, data];
+    return ['The payment arrived and the agent is working. Check again in about 20 seconds.', data];
   }
   const w = await service.wallet();
   return [`The agent has ${w.balance ?? 'an unknown balance'} in USDC and ${w.budgetLeft} of its demo budget left.`, w];

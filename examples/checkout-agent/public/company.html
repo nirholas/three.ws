@@ -36,9 +36,9 @@ dl .sum{padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-
     <section>
       <form id="start">
         <h1>Run a company of agents</h1>
-        <p>They sell custom 3D trophies. One agent buys, one runs the shop, one does the work. You make the checkout and approve the payout.</p>
+        <p>They sell custom 3D models. One agent buys, one runs the shop, and the maker hires a 3D agent from another company. You make the checkout and approve the payout.</p>
         <label for="brief">What should the first customer order?</label>
-        <input id="brief" required minlength="3" maxlength="200" autocomplete="off" placeholder="A trophy for our first sale">
+        <input id="brief" required minlength="3" maxlength="200" autocomplete="off" placeholder="A ceramic robot holding a gold coin">
         <button>Open for business</button>
       </form>
       <form id="sell" hidden>
@@ -59,10 +59,14 @@ dl .sum{padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-
         <code class="box mono" id="to"></code>
         <div class="pair"><button id="copyTo" type="button" class="quiet">Copy address</button><button id="copyPay" type="button">Copy payout request</button></div>
       </div>
+      <div id="work" hidden>
+        <h1>The maker is working</h1>
+        <ol class="steps" id="steps"></ol>
+      </div>
       <div id="done" hidden>
         <h1 id="doneTitle"></h1>
         <p id="doneText"></p>
-        <div class="pair"><button id="again" type="button" class="quiet">Take another order</button><button id="file" type="button">Download the trophy</button></div>
+        <div class="pair"><button id="again" type="button" class="quiet">Take another order</button><button id="file" type="button">Download the model</button></div>
       </div>
       <p id="status" role="status"></p>
     </section>
@@ -75,7 +79,7 @@ dl .sum{padding-top:10px;border-top:1px solid var(--line);color:var(--ink);font-
   <footer>A demo by three.ws, using real USDC. The customer's wallet is funded by three.ws.</footer>
 </main>
 <script type="module">
-import { $, api, copy, invite, needInvite, play, say, wait } from '/common.js';
+import { $, api, copy, invite, needInvite, play, reveal, say, steps, wait } from '/common.js';
 const CAST = { customer: 'default', shop: 'realistic-male', maker: 'xbot' };
 const bodies = {};
 for (const [id, body] of Object.entries(CAST)) {
@@ -86,7 +90,7 @@ for (const [id, body] of Object.entries(CAST)) {
 }
 import('https://three.ws/agent-3d/1.5/agent-3d.js').catch(() => {});
 
-const show = (id) => { for (const s of ['start', 'sell', 'buy', 'pay', 'done']) $(s).hidden = s !== id; };
+const show = (id) => { for (const s of ['start', 'sell', 'buy', 'pay', 'work', 'done']) $(s).hidden = s !== id; };
 const money = (atomic) => (atomic < 0 ? '-' : '') + '$' + (Math.abs(atomic) / 1e6).toFixed(2);
 /** Puts one agent in the light with something to say. */
 function speak(id, text, clip) {
@@ -109,10 +113,10 @@ async function busy(button, text, work) {
   button.disabled = false;
 }
 
-function takeOrder() { show('start'); say(''); speak('customer', 'Hi! I would like to buy a trophy.', 'wave'); }
+function takeOrder() { show('start'); say(''); speak('customer', 'Hi! I would like a custom 3D model.', 'wave'); }
 function sell() {
   show('sell'); say(''); speak('shop', 'That will be one dollar, please.', 'nod');
-  $('copySell').onclick = () => copy(`Create a Coinbase Business checkout link for 1 USDC. Description: Custom trophy, ${order.brief}`, $('copySell'));
+  $('copySell').onclick = () => copy(`Create a Coinbase Business checkout link for 1 USDC. Description: Custom 3D model, ${order.brief}`, $('copySell'));
 }
 async function hire() {
   if (!order.job) { say('Asking the maker for a price…'); const job = await api('jobs', { brief: order.brief }); save({ job: job.id }); }
@@ -127,22 +131,25 @@ async function hire() {
       $('copyTo').onclick = () => copy(job.payTo, $('copyTo'));
       $('copyPay').onclick = () => copy(`Send exactly ${Number(job.amount) / 1e6} USDC on Base to ${job.payTo}`, $('copyPay'));
       show('pay'); say('Waiting for your payout…');
-    } else { show(''); speak('maker', 'Payment received. On it!', 'think'); say('The maker is designing the trophy…'); }
+    } else {
+      if ($('work').hidden) { show('work'); speak('maker', 'Payment received. On it!', 'think'); }
+      steps($('steps'), job); say(job.stage === 'hiring' || job.stage === 'modeling' ? 'The 3D agent is modeling. This takes up to a minute…' : '');
+      if (job.purchase) $('maker').querySelector('q').textContent = `I hired ${job.purchase.seller} for ${job.purchase.display}.`;
+      if (job.art && !$('art')) { const art = new Image(); art.id = 'art'; art.className = 'art'; art.style.cssText = 'inset:60px 0 40px;height:calc(100% - 100px);border-radius:18px'; art.alt = 'Concept drawing'; art.src = job.art; bodies.shop.style.display = 'none'; $('shop').append(art); $('shop').classList.add('on'); $('shop').querySelector('q').textContent = ''; }
+    }
     await wait(job.status === 'waiting' ? 3000 : 1500);
   }
 }
 async function finish(job) {
-  const { showTrophy, downloadTrophy } = await import('/trophy.js');
-  // The trophy takes the shopkeeper's place on stage, so the result is shown without another tall panel.
+  // The result takes the shopkeeper's place on stage, so the result is shown without another tall panel.
   const view = document.createElement('div'); view.id = 'prize'; view.style.cssText = 'position:absolute;inset:0 0 34px';
-  bodies.shop.style.display = 'none'; $('shop').querySelector('q').textContent = ''; $('shop').querySelector('b').textContent = job.design.title;
-  $('shop').append(view); showTrophy(view, job.design);
+  bodies.shop.style.display = 'none'; $('shop').querySelector('q').textContent = ''; $('shop').querySelector('b').textContent = job.model ? job.idea.title : job.design.title;
+  $('art')?.remove(); $('shop').append(view); $('file').onclick = await reveal(view, job);
   speak('maker', 'Here it is!', 'celebrate'); $('customer').classList.add('on'); $('shop').classList.add('on');
   $('customer').querySelector('q').textContent = 'I love it.'; play(bodies.customer, 'celebrate');
   const profit = Number(order.sale) - Number(order.cost);
   $('doneTitle').textContent = profit > 0 ? `${money(profit)} profit` : 'Order complete';
-  $('doneText').textContent = `${job.design.note} Two real payments, both approved by you.`;
-  $('file').onclick = () => downloadTrophy(job.design);
+  $('doneText').textContent = job.model ? `You approved two payments. The maker then spent ${job.purchase.display} of its pay hiring ${job.purchase.seller}.` : 'The 3D agent could not make this one, so the maker built a trophy instead.';
   show('done'); say('');
 }
 $('start').onsubmit = (e) => { e.preventDefault(); save({ brief: $('brief').value.trim() }); sell(); };
@@ -150,7 +157,7 @@ $('sell').onsubmit = (e) => {
   e.preventDefault();
   busy(e.submitter, 'Reading the checkout…', async () => {
     const link = $('link').value.trim(); const quote = await api('quote', { link }); save({ link, amount: quote.amount });
-    $('buyTitle').textContent = `${quote.display} for a custom trophy`; show('buy'); say(''); speak('customer', `${quote.display}? Deal.`, 'nod');
+    $('buyTitle').textContent = `${quote.display} for a custom 3D model`; show('buy'); say(''); speak('customer', `${quote.display}? Deal.`, 'nod');
   });
 };
 $('back').onclick = sell;

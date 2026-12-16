@@ -7,7 +7,7 @@ Reply with one JSON object and nothing else:
 {"title": up to 28 characters, "engraving": up to 60 characters, "topper": one of ${TOPPERS.join('|')}, "metal": one of ${METALS.join('|')}, "accent": a hex color that suits the theme, "tiers": 1, 2 or 3, "note": one short friendly sentence to the customer about the design}
 Pick the topper closest to the theme. Keep it family friendly.`;
 
-const line = (value, max) => String(value ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+export const line = (value, max) => String(value ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s*[\u2013\u2014]\s*/g, ', ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
 
 export function cleanDesign(d) {
   if (!d || typeof d !== 'object' || !TOPPERS.includes(d.topper)) throw new Error('The design had no usable topper');
@@ -18,7 +18,7 @@ export function cleanDesign(d) {
     metal: METALS.includes(d.metal) ? d.metal : 'gold',
     accent: /^#[0-9a-f]{6}$/i.test(d.accent ?? '') ? d.accent.toLowerCase() : '#3a6ff7',
     tiers: Math.min(3, Math.max(1, Math.round(Number(d.tiers)) || 2)),
-    note: line(d.note, 160).replace(/([\p{L}\p{N}])$/u, '$1.'),
+    note: line(d.note, 160),
   };
 }
 

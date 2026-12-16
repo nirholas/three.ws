@@ -2,13 +2,13 @@
 
 A 3D agent that pays Coinbase Business checkout links. Paste a link, see the price, approve it, and the agent pays from its own wallet in USDC on Base. The seller gets a normal, paid checkout.
 
-A second agent works the other way round: send it a payout and it designs a 3D trophy. Both run as web pages and as an MCP server, so an assistant can use them from a chat or a voice command.
+A second agent works the other way round: send it a payout and it makes a 3D model, spending part of its pay to hire another company's agent. Both run as web pages and as an MCP server, so an assistant can use them from a chat or a voice command.
 
 | Page | What happens |
 | --- | --- |
 | `/` Get paid | You make a checkout, and the customer agent pays it. |
-| `/hire` Hire | You send a payout, and the maker agent designs a 3D trophy you can download. |
-| `/company` Company | Both together: one agent buys, one runs the shop, one does the work. You approve the money. |
+| `/hire` Hire | You send a payout, and the maker agent makes a 3D model you can download. |
+| `/company` Company | Both together: one agent buys, one runs the shop, and the maker hires outside help. You approve the money. |
 
 Also published on its own at [nirholas/checkout-agent](https://github.com/nirholas/checkout-agent). Not affiliated with Coinbase. For the seller side, see [paid-mcp-server](../paid-mcp-server/).
 
@@ -25,16 +25,19 @@ You can paste either the `x402_url` or the normal `https://payments.coinbase.com
 
 ## How the maker gets paid
 
-1. You describe a trophy and get an exact price, such as $0.51. Every job in a day has a different price, so a payment can only match one job.
+1. You describe a 3D model and get an exact price, such as $0.51. Every job in a day has a different price, so a payment can only match one job.
 2. You send that amount in USDC on Base to the maker's wallet.
-3. The server watches Base for that payment, then Workers AI picks a design from a fixed set of options. If the model fails three times, you get a standard trophy with your words on it.
-4. Your browser builds the trophy in 3D and can save it as a GLB file.
+3. The server watches Base for that payment. Then the maker plans the model and draws a concept image, both on Workers AI.
+4. The maker pays [freeq.one](https://x402.freeq.one/tools), an unrelated service, $0.15 over x402 to turn the drawing into a 3D model. It keeps the rest.
+5. You get the model as a GLB file, with a link to each payment on Base.
 
-The maker's wallet is derived from `BUYER_PRIVATE_KEY`, so that one key controls both wallets. To withdraw what the maker earned, use `makerKey()` in `src/service.js`. A payment for the wrong amount does not start a job and is not refunded automatically.
+The maker only pays that one seller, at one fixed wallet, at most $0.15, once per job. Change `SELLER` in `src/studio.js` to use another. If the seller fails, the customer gets a custom 3D trophy instead, built in the browser.
+
+The maker has its own wallet. Set `MAKER_PRIVATE_KEY` to choose it, or leave it out to derive one from `BUYER_PRIVATE_KEY` (see `makerKey()` in `src/service.js`). A payment for the wrong amount does not start a job and is not refunded automatically.
 
 ## Status
 
-The tests cover signing, limits and failures against a simulated Coinbase. The maker's tests use a simulated Base node. Neither agent has been confirmed with a real payment yet. Two things to know:
+The tests cover signing, limits and failures against a simulated Coinbase. The maker's tests use a simulated Base node and seller. The real seller has accepted a signed request up to its balance check. Neither agent has been confirmed with a real payment yet. Two things to know:
 
 - Turning a normal link into an agent link relies on both using the same session id, as they do in Coinbase's docs. If that fails, paste the `x402_url`.
 - The seller's account must be enabled for agent payments. If a checkout has no `x402_url`, it is not. Coinbase's sandbox does not return one either.
@@ -52,7 +55,7 @@ cp .dev.vars.example .dev.vars   # then fill in both values
 npm run dev
 ```
 
-The design model runs on Cloudflare, so sign in first with `npx wrangler login`.
+The AI models run on Cloudflare, so sign in first with `npx wrangler login`.
 
 Open `http://localhost:8787/#YOUR_INVITE_CODE`.
 
@@ -66,6 +69,8 @@ npx wrangler secret put INVITE_CODE
 npm run deploy
 ```
 
+To use a domain held in another Cloudflare account, edit `edge/wrangler.jsonc` and run `npx wrangler deploy -c edge/wrangler.jsonc` with that account. Set `PUBLIC_URL` in `wrangler.jsonc` to your own address.
+
 Anyone with the invite code can spend up to your limits, so use a long random one and share it carefully. Change the limits in `wrangler.jsonc` (1000000 is $1.00).
 
 ## Use it from an assistant
@@ -76,13 +81,13 @@ Add `https://YOUR_WORKER/mcp/YOUR_INVITE_CODE` as a remote MCP server (Streamabl
 | --- | --- |
 | `check_checkout` | Reads the price and who gets paid. Pays nothing. |
 | `pay_checkout` | Pays, after you approve the amount. |
-| `hire_agent` | Opens a trophy job and returns the price and wallet to pay. Pays nothing. |
-| `job_status` | Checks for the payment and returns the finished trophy's link. |
+| `hire_agent` | Opens a 3D model job and returns the price and wallet to pay. Pays nothing. |
+| `job_status` | Checks for the payment and returns the finished model's link. |
 | `agent_wallet` | Shows the address, balance and remaining budget. |
 
 ## Safety
 
-- It only contacts Coinbase's payment API, public Base nodes and Workers AI. It never opens the link you paste.
+- It only contacts Coinbase's payment API, public Base nodes, Workers AI and the 3D seller, plus the download link that seller returns. It never opens the link you paste.
 - It only signs USDC on Base, through the escrow contracts built into [`@x402/evm`](https://www.npmjs.com/package/@x402/evm).
 - It refuses to pay if the price changed after you approved it.
 - It reserves the money before signing, so two requests cannot both slip past a limit, and it pays each checkout once.

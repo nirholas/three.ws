@@ -7,6 +7,9 @@ export class Book {
     sql.exec('CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, amount INTEGER NOT NULL, status TEXT NOT NULL, tx TEXT, at INTEGER NOT NULL)');
     sql.exec(`CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, brief TEXT NOT NULL, price INTEGER NOT NULL, cursor INTEGER NOT NULL,
       status TEXT NOT NULL, tx TEXT, log TEXT UNIQUE, design TEXT, tries INTEGER NOT NULL DEFAULT 0, touched INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL)`);
+    const columns = new Set(this.all('SELECT name FROM pragma_table_info(?)', 'jobs').map((c) => c.name));
+    for (const name of ['stage', 'idea', 'purchase']) if (!columns.has(name)) sql.exec(`ALTER TABLE jobs ADD COLUMN ${name} TEXT`);
+    sql.exec('CREATE TABLE IF NOT EXISTS files (job TEXT NOT NULL, kind TEXT NOT NULL, part INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY (job, kind, part))');
   }
   all(query, ...args) { return this.sql.exec(query, ...args).toArray(); }
 
@@ -36,7 +39,10 @@ export class Book {
   }
   job(id) {
     const row = this.all('SELECT * FROM jobs WHERE id = ?', id)[0];
-    return row ? { ...row, design: row.design ? JSON.parse(row.design) : null } : null;
+    if (!row) return null;
+    const kinds = new Set(this.all('SELECT DISTINCT kind FROM files WHERE job = ?', id).map((f) => f.kind));
+    const parse = (text) => (text ? JSON.parse(text) : null);
+    return { ...row, design: parse(row.design), idea: parse(row.idea), purchase: parse(row.purchase), art: kinds.has('art'), model: kinds.has('model') };
   }
   /** True when it is time to look at the chain again. Stops many open pages from flooding the RPC. */
   due(id, now = Date.now()) {
@@ -44,11 +50,26 @@ export class Book {
   }
   scanned(id, cursor) { this.sql.exec('UPDATE jobs SET cursor = MAX(cursor, ?) WHERE id = ?', cursor, id); }
   paid(id, tx, log) { return this.all("UPDATE OR IGNORE jobs SET status = 'paid', tx = ?, log = ?, touched = 0 WHERE id = ? AND status = 'waiting' RETURNING id", tx, log, id).length > 0; }
-  /** One caller does the work. A caller that died is replaced after a minute. */
+  /** One caller does the work. A run that died is replaced after five minutes. */
   claim(id, now = Date.now()) {
-    const row = this.all("UPDATE jobs SET status = 'working', tries = tries + 1, touched = ? WHERE id = ? AND (status = 'paid' OR (status = 'working' AND touched < ?)) RETURNING tries", now, id, now - 60_000)[0];
+    const row = this.all("UPDATE jobs SET status = 'working', tries = tries + 1, touched = ? WHERE id = ? AND (status = 'paid' OR (status = 'working' AND touched < ?)) RETURNING tries", now, id, now - 300_000)[0];
     return row ? Number(row.tries) : 0;
   }
-  unclaim(id) { this.sql.exec("UPDATE jobs SET status = 'paid' WHERE id = ? AND status = 'working'", id); }
-  deliver(id, design) { this.sql.exec("UPDATE jobs SET status = 'delivered', design = ? WHERE id = ?", JSON.stringify(design), id); }
+  working() { return this.all("SELECT id FROM jobs WHERE status = 'working' ORDER BY at").map((r) => r.id); }
+  stage(id, stage, { idea, purchase } = {}) {
+    this.sql.exec('UPDATE jobs SET stage = ?, idea = COALESCE(?, idea), purchase = COALESCE(?, purchase) WHERE id = ?', stage, idea ? JSON.stringify(idea) : null, purchase ? JSON.stringify(purchase) : null, id);
+  }
+  deliver(id, design) { this.sql.exec("UPDATE jobs SET status = 'delivered', design = ? WHERE id = ?", design ? JSON.stringify(design) : null, id); }
+  /** Rows hold at most 2 MB, so files are kept in 1 MB parts. */
+  putFile(id, kind, bytes) {
+    this.sql.exec('DELETE FROM files WHERE job = ? AND kind = ?', id, kind);
+    for (let i = 0; i * 1_000_000 < bytes.length; i++) this.sql.exec('INSERT INTO files VALUES (?, ?, ?, ?)', id, kind, i, bytes.slice(i * 1_000_000, (i + 1) * 1_000_000).buffer);
+  }
+  getFile(id, kind) {
+    const parts = this.all('SELECT data FROM files WHERE job = ? AND kind = ? ORDER BY part', id, kind).map((r) => new Uint8Array(r.data));
+    if (!parts.length) return null;
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
 }

@@ -20,13 +20,19 @@ async function readJson(request) {
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
-    const service = () => makeService(env, env.LEDGER.get(env.LEDGER.idFromName('demo')));
+    const service = () => makeService(env, env.LEDGER.get(env.LEDGER.idFromName('demo')), fetch, origin);
     try {
       if (pathname.startsWith('/mcp/')) {
         if (!(await sameSecret(pathname.slice(5), env.INVITE_CODE))) return json({ error: 'Not found' }, 404);
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } });
-        const out = await handleRpc(service(), await readJson(request), origin);
+        const out = await handleRpc(service(), await readJson(request), env.PUBLIC_URL || origin);
         return out ? json(out) : new Response(null, { status: 202 });
+      }
+      const file = /^\/(art|model)\/(job_[0-9a-f]{32})\.(jpg|glb)$/.exec(pathname);
+      if (file) {
+        const bytes = await service().file(file[2], file[1]);
+        if (!bytes) return json({ error: 'Not found' }, 404);
+        return new Response(request.method === 'HEAD' ? null : bytes, { headers: { 'content-type': file[1] === 'art' ? 'image/jpeg' : 'model/gltf-binary', 'content-length': String(bytes.length), 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } });
       }
       if (pathname.startsWith('/api/')) {
         // A job link works for anyone who has it: the id cannot be guessed.

@@ -1,8 +1,10 @@
-// Builds the trophy from its design, shows it, and exports it as a GLB file.
+// Shows a finished 3D model, or builds and exports the trophy that stands in when modeling fails.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 
 const METAL = { gold: '#f2b632', silver: '#d4d9e0', bronze: '#b8733a', black: '#22252c' };
@@ -85,20 +87,32 @@ export function buildTrophy(design) {
   return trophy;
 }
 
-export function showTrophy(el, design) {
+function stage(el, object, label, { tall, spin }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
   const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(3, 5, 4); scene.add(key);
-  const trophy = buildTrophy(design); scene.add(trophy);
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50); camera.position.set(1.6, 2.1, 6.2);
-  const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 1.35, 0); controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 3.5; controls.maxDistance = 10;
+  scene.add(object);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50); camera.position.set(1.6, tall / 2 + 0.75, 6.2);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, tall / 2, 0); controls.enablePan = false; controls.enableDamping = true; controls.minDistance = 3.5; controls.maxDistance = 10;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // A slow sway rather than a full spin keeps the engraving readable.
-  el.replaceChildren(renderer.domElement); renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', `3D trophy: ${design.title}. ${design.engraving}`);
+  el.replaceChildren(renderer.domElement); renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', label);
   const size = () => { const { clientWidth: w, clientHeight: h } = el; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 40 : 32; camera.updateProjectionMatrix(); };
   new ResizeObserver(size).observe(el); size();
-  renderer.setAnimationLoop((t) => { if (!still) trophy.rotation.y = Math.sin(t / 2400) * 0.55; controls.update(); renderer.render(scene, camera); });
+  renderer.setAnimationLoop((t) => { if (!still) object.rotation.y = spin(t); controls.update(); renderer.render(scene, camera); });
+}
+
+// A slow sway rather than a full turn keeps the engraving readable.
+export const showTrophy = (el, design) => stage(el, buildTrophy(design), `3D trophy: ${design.title}. ${design.engraving}`, { tall: 2.7, spin: (t) => Math.sin(t / 2400) * 0.55 });
+
+export async function showModel(el, url, title) {
+  const { scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  // Any model is scaled to the same size and stood on the ground in the middle.
+  const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); const middle = box.getCenter(new THREE.Vector3());
+  const scale = 2.6 / Math.max(size.x, size.y, size.z, 1e-6);
+  model.position.set(-middle.x * scale, -box.min.y * scale, -middle.z * scale); model.scale.multiplyScalar(scale);
+  const turn = new THREE.Group(); turn.add(model);
+  stage(el, turn, `3D model: ${title}`, { tall: size.y * scale, spin: (t) => t / 3200 });
 }
 
 export async function downloadTrophy(design) {
