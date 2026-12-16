@@ -1,0 +1,30 @@
+{
+  "name": "checkout-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A 3D agent that pays Coinbase Business checkout links in USDC on Base, over x402.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "viem": "^2.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nirholas/three.ws.git",
+    "directory": "examples/checkout-agent"
+  },
+  "homepage": "https://three.ws",
+  "engines": {
+    "node": ">=22.18"
+  }
+}

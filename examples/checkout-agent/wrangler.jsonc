@@ -1,0 +1,12 @@
+{
+  "name": "checkout-agent",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+  // Atomic USDC, 6 decimals: $1.00 per checkout, $5.00 for the whole demo.
+  "vars": { "MAX_PER_CHECKOUT": "1000000", "MAX_TOTAL": "5000000" }
+  // Secrets: BUYER_PRIVATE_KEY, INVITE_CODE
+}

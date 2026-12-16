@@ -753,7 +753,7 @@ genuinely invested in the user's progress.
 
 ## Every runnable example in the repo
 
-The repo ships 67 examples: 12 web component demos, 22 end-to-end projects, and 33 package example sets. This table is generated from what is on disk, so it cannot list one that was deleted or miss one that was added. The machine-readable version is [data/examples.json](../data/examples.json).
+The repo ships 68 examples: 12 web component demos, 23 end-to-end projects, and 33 package example sets. This table is generated from what is on disk, so it cannot list one that was deleted or miss one that was added. The machine-readable version is [data/examples.json](../data/examples.json).
 
 ### Example projects
 
@@ -763,6 +763,7 @@ The repo ships 67 examples: 12 web component demos, 22 end-to-end projects, and 
 | [`examples/agenc-task-roundtrip`](../examples/agenc-task-roundtrip) | End-to-end demonstration of a three.ws agent participating in the AgenC coordination protocol on Solana devnet. A creator wallet posts a task; a worker wallet (the "three.ws agent") claims and completes it. | `node examples/agenc-task-roundtrip/run.mjs` |
 | [`examples/agent-native-3d`](../examples/agent-native-3d) | An agent given a goal ("get yourself a body") generates the 3D assets it needs and uses them - no browser, no mocks, no human in the loop. | `node examples/agent-native-3d/run.mjs` |
 | [`examples/grok`](../examples/grok) | Six runnable examples that pair xAI's Grok with the three.ws studio server: a free catalog of CC0 3D assets, free text-to-3D generation, rigging and rendering, all over MCP or plain HTTP. | Reference files, nothing to execute |
+| [`examples/checkout-agent`](../examples/checkout-agent) | A 3D agent that pays Coinbase Business checkout links. Paste a link, see the price, approve it, and the agent pays from its own wallet in USDC on Base. The seller gets a normal, paid checkout. | `cd examples/checkout-agent && npm install && npm run dev` |
 | [`examples/coach-leo`](../examples/coach-leo) | A complete, minimal example of a three.ws agent defined entirely as files: a manifest pointing at a 3D body, a brain, a voice, a memory policy, and one installed skill. | Reference files, nothing to execute |
 | [`examples/skills`](../examples/skills) | Six installable skill bundles for the three.ws agent runtime. | Reference files, nothing to execute |
 | [`examples/grok-node-responses`](../examples/grok-node-responses) | Grok finds a chair in the free three.ws catalog and, if none fits, makes a low-poly wooden chair. Then the script renders the GLB to a PNG through the three.ws renderer. | `node examples/grok-node-responses/index.mjs` |
