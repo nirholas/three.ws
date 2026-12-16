@@ -78,6 +78,7 @@ export function usd(v) {
 	if (a >= 1e12) return `${sign}$${(a / 1e12).toFixed(2)}T`;
 	if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
 	if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(2)}M`;
+	if (a >= 100_000) return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
 	if (a >= 1) return `${sign}$${a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 	if (a === 0) return '$0';
 	return `${sign}$${Number(a.toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 10 })}`;

@@ -15,6 +15,14 @@ vi.mock('../api/_lib/market-fallbacks.js', async (orig) => ({ ...(await orig()),
 vi.mock('../api/coin/global.js', async (orig) => ({ ...(await orig()), fetchFearGreed: vi.fn(async () => ({ value: 40, label: 'Fear' })) }));
 vi.mock('../api/coin/detail.js', async (orig) => ({ ...(await orig()), buildCoinDetail: vi.fn(() => src.detail()) }));
 vi.mock('../api/defi/fees.js', async (orig) => ({ ...(await orig()), buildFees: vi.fn(() => src.fees()) }));
+vi.mock('../api/coin/trending.js', async (orig) => ({ ...(await orig()), buildTrending: vi.fn(() => src.trending()) }));
+vi.mock('../api/coin/categories.js', async (orig) => ({ ...(await orig()), buildCategories: vi.fn(() => src.down()) }));
+vi.mock('../api/coin/exchanges.js', async (orig) => ({ ...(await orig()), buildExchanges: vi.fn(() => src.down()) }));
+vi.mock('../api/coin/markets.js', async (orig) => ({ ...(await orig()), searchCoins: vi.fn(() => src.down()) }));
+vi.mock('../api/_lib/news.js', async (orig) => ({ ...(await orig()), getNews: vi.fn(() => src.news()) }));
+vi.mock('../api/_lib/cmc.js', async (orig) => ({ ...(await orig()), reserveCmcCredits: vi.fn(async () => true), cmcGet: vi.fn(async () => ({ data: [{ title: 'Storage', market_cap: 5e9, market_cap_change: 1, volume: 1e8 }] })) }));
+vi.mock('../api/_lib/upstream-fetch.js', async (orig) => ({ ...(await orig()), fetchUpstreamJson: vi.fn(async () => ({ 5: { name: 'Small', volume_usd: 1 }, 6: { name: 'Large', volume_usd: 9 } })) }));
+vi.mock('../api/_lib/solana/connection.js', async (orig) => ({ ...(await orig()), solanaConnection: vi.fn(() => ({ getParsedTransaction: (...a) => src.transaction(...a) })) }));
 vi.mock('../api/_lib/balances.js', async (orig) => ({ ...(await orig()), getBalances: vi.fn(() => src.balances()) }));
 vi.mock('../src/solana/sns.js', async (orig) => ({ ...(await orig()), resolveSnsOwner: vi.fn(() => src.owner()), reverseLookupAddress: vi.fn(async () => null) }));
 vi.mock('../api/_lib/asset-catalog.js', async (orig) => ({ ...(await orig()), searchCatalog: vi.fn(() => src.catalog()), getCatalogItem: vi.fn(() => src.item()) }));
@@ -35,6 +43,18 @@ const row = { id: 'coin-a', symbol: 'AAA', name: 'Coin A', rank: 1, price: 10, c
 beforeEach(() => {
 	Object.assign(src, {
 		events: [],
+		down: async () => {
+			throw Object.assign(new Error('429'), { status: 429 });
+		},
+		trending: async () => ({
+			coins: [
+				{ name: 'Minutes Old', symbol: 'NEW', market_cap_usd: 40_000, change_24h_pct: 4689 },
+				...['AAA', 'BBB', 'CCC'].map((symbol) => ({ name: `Coin ${symbol}`, symbol, id: symbol, market_cap_usd: 1e9, change_24h_pct: 2 })),
+			],
+		}),
+		news: async () => ({
+			articles: [300, 1, 0].map((days) => ({ title: `Coin story, ${days} days ago`, source: 'P', link: `https://p.test/${days}`, pub_date: new Date(Date.now() - days * 864e5).toISOString() })),
+		}),
 		market: async () => ({ market_cap_usd: 2e12, volume_24h_usd: 1e11, market_cap_change_pct_24h: -1.5, dominance: [{ symbol: 'AAA', pct: 50 }] }),
 		table: async () => ({ rows: [row] }),
 		detail: async () => {
@@ -128,6 +148,28 @@ describe('answers', () => {
 		expect(r.content[0].text).toMatch(/up to 6 hours old/);
 	});
 
+	it('keeps answering when the main market provider rate-limits us', async () => {
+		expect((await call('list_coin_categories')).structuredContent.categories[0]).toMatchObject({ name: 'Storage', market_cap_usd: 5e9 });
+		expect((await call('list_exchanges')).structuredContent.exchanges.map((e) => e.name)).toEqual(['Large', 'Small']);
+		expect((await call('find_coin', { query: 'AAA' })).structuredContent.matches[0].id).toBe('coin-a');
+	});
+
+	it('never lists a token launched minutes ago as trending', async () => {
+		expect((await call('get_trending_coins')).structuredContent.coins.map((c) => c.symbol)).toEqual(['AAA', 'BBB', 'CCC']);
+	});
+
+	it('lists only headlines from the last two weeks, newest first', async () => {
+		const full = src.news;
+		let reads = 0;
+		// The first read after a restart is empty.
+		src.news = async () => (reads++ ? full() : { articles: [] });
+		const r = await call('get_crypto_news', { topic: 'coin', limit: 2 });
+		expect(r.structuredContent.headlines.map((h) => h.title)).toEqual(['Coin story, 0 days ago', 'Coin story, 1 days ago']);
+		expect(reads).toBeGreaterThan(1);
+		// Words match in any order, and filler words are ignored.
+		expect((await call('get_crypto_news', { topic: 'latest story coin news', limit: 1 })).structuredContent.headlines).toHaveLength(1);
+	});
+
 	it('offers only public-domain objects', async () => {
 		expect((await call('search_3d_models', { query: 'a' })).structuredContent.models.map((m) => m.id)).toEqual(['object:chair']);
 		const r = await call('view_3d_model', { id: 'character:abe' });
@@ -188,6 +230,17 @@ describe('text from strangers', () => {
 });
 
 describe('payments', () => {
+	it('reads the newest transaction format', async () => {
+		src.transaction = async (_signature, opts) => {
+			if (!(opts.maxSupportedTransactionVersion >= 1)) throw new Error('Transaction version (1) is not supported by the requesting client.');
+			const transfer = { program: 'system', parsed: { type: 'transfer', info: { lamports: 1e9, source: WALLET, destination: WALLET } } };
+			return { blockTime: 1797400000, meta: { err: null, fee: 5000 }, transaction: { message: { accountKeys: [], instructions: [transfer] } } };
+		};
+		const r = await call('check_payment', { signature: '2'.repeat(88) });
+		expect(matches('check_payment', r.structuredContent)).toBe(true);
+		expect(r.structuredContent).toMatchObject({ status: 'completed', transfers: [{ asset: 'SOL', amount: 1 }] });
+	});
+
 	it('maps token accounts back to the wallets that own them', () => {
 		const tx = {
 			transaction: { message: { accountKeys: ['acctA', 'acctB'].map((pubkey) => ({ pubkey })), instructions: [{ program: 'system', parsed: { type: 'transfer', info: { lamports: 5e8, source: 'A', destination: 'B' } } }] } },

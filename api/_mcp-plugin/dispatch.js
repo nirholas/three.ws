@@ -10,7 +10,7 @@ import addFormats from 'ajv-formats';
 
 import { logger, recordEvent } from '../_lib/usage.js';
 import { PluginToolError } from './kit.js';
-import { MARKET_TOOLS } from './market-tools.js';
+import { MARKET_TOOLS, warmNews } from './market-tools.js';
 import { STUDIO_TOOLS } from './studio-tools.js';
 import { WALLET_TOOLS } from './wallet-tools.js';
 import { WIDGETS, WIDGET_MIME, widgetMeta } from './widgets.js';
@@ -107,6 +107,7 @@ export async function dispatch(msg) {
 		if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') throw new RpcError(-32600, 'Invalid request.');
 		switch (msg.method) {
 			case 'initialize':
+				warmNews();
 				return ok(id, {
 					protocolVersion: PROTOCOL_VERSION,
 					serverInfo: SERVER_INFO,
@@ -116,6 +117,7 @@ export async function dispatch(msg) {
 			case 'ping':
 				return ok(id, {});
 			case 'tools/list':
+				warmNews();
 				return ok(id, { tools: CATALOG });
 			case 'tools/call':
 				return ok(id, await callTool(msg.params));

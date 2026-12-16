@@ -17,7 +17,9 @@ import { buildChains } from '../defi/chains.js';
 import { buildStablecoins } from '../defi/stablecoins.js';
 import { buildDexVolumes } from '../defi/dex-volumes.js';
 import { buildFees } from '../defi/fees.js';
-import { searchNews } from '../_lib/news.js';
+import { getNews } from '../_lib/news.js';
+import { cmcGet, reserveCmcCredits } from '../_lib/cmc.js';
+import { fetchUpstreamJson } from '../_lib/upstream-fetch.js';
 import { B, N, PluginToolError, T, clean, httpsUrl, input, int, list, num, obj, pct, source, steady, str, suitable, usd } from './kit.js';
 
 const COIN = str('Coin name, ticker or id, for example "Solana", "SOL" or "solana".', { minLength: 1, maxLength: 64 });
@@ -63,10 +65,106 @@ export async function resolveCoin(query) {
 		rows.find((c) => c.symbol?.toLowerCase() === q) ||
 		rows.find((c) => c.name?.toLowerCase() === q);
 	if (row) return { id: row.id, row };
-	const found = (await source('Coin search', () => searchCoins(q))).coins;
+	const found = await source('Coin search', () => findCoins(q));
 	const hit = found.find((c) => c.id === q || c.symbol?.toLowerCase() === q || c.name?.toLowerCase() === q) || found[0];
 	if (!hit) throw new PluginToolError(`No coin matches "${clean(query, 40)}". Try the full name or the ticker.`);
 	return { id: hit.id, row: null };
+}
+
+// Second sources for the two lists that only CoinGecko fed. It rate-limits a
+// busy server, and an empty answer would look like a broken tool.
+async function loadCategories() {
+	try {
+		return await buildCategories();
+	} catch (err) {
+		if (!(await reserveCmcCredits(1))) throw err;
+		const { data } = await cmcGet('/v1/cryptocurrency/categories?limit=200', { name: 'cmc-categories' });
+		if (!Array.isArray(data) || !data.length) throw err;
+		return { categories: data.map((c) => ({ name: c.title || c.name, market_cap: c.market_cap, market_cap_change_24h: c.market_cap_change, volume_24h: c.volume })) };
+	}
+}
+
+async function loadExchanges() {
+	try {
+		return await buildExchanges();
+	} catch (err) {
+		const raw = await fetchUpstreamJson('https://api.coinlore.com/api/exchanges/', { headers: { accept: 'application/json' } }, { name: 'coinlore-exchanges', timeoutMs: 8_000, attempts: 2 });
+		const rows = Object.values(raw || {}).filter((e) => e?.name && Number(e.volume_usd) > 0);
+		if (!rows.length) throw err;
+		return { exchanges: rows.sort((a, b) => b.volume_usd - a.volume_usd).map((e) => ({ name: e.name, volume_24h_usd: e.volume_usd })) };
+	}
+}
+
+// The trending feed's own backup lists tokens launched minutes ago, which swing by
+// thousands of percent. Only established coins are ever shown here.
+const ESTABLISHED_USD = 50_000_000;
+async function loadTrending() {
+	const { coins } = await buildTrending();
+	const established = (coins || []).filter((c) => Number(c.market_cap_usd) >= ESTABLISHED_USD && suitable(c.name, c.symbol));
+	// One or two survivors means the feed is on that backup, so the last good list
+	// is the better answer.
+	if (established.length < 3) throw new Error('the trending feed has no established coins');
+	return { coins: established };
+}
+
+const NEWS_DAYS = 14;
+const NEWS_WAITS_MS = [0, 1_500, 2_500, 3_500, 4_500];
+const readFeed = () => getNews({ limit: 600, curated: true });
+
+/**
+ * Start loading the publishers' feeds without waiting for them. They take up to
+ * a minute after a restart, so the server does this on the first connection,
+ * before anyone asks for news. Later calls find them loaded.
+ */
+let warmed = false;
+export function warmNews() {
+	if (warmed) return;
+	warmed = true;
+	readFeed().catch(() => {
+		warmed = false;
+	});
+}
+
+// Words that describe the request rather than the topic.
+const NEWS_FILLER = new Set(['news', 'latest', 'recent', 'crypto', 'cryptocurrency', 'headlines', 'about', 'the', 'and', 'on', 'for', 'of', 'in']);
+
+/**
+ * Headlines from the last two weeks, newest first. A headline matches when its
+ * title, summary or tickers hold every word of the topic. A short answer is
+ * asked for again while the feeds are still loading.
+ */
+async function recentNews(topic, limit) {
+	const words = topic.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !NEWS_FILLER.has(w));
+	let rows = [];
+	for (const wait of NEWS_WAITS_MS) {
+		if (wait) await new Promise((done) => setTimeout(done, wait));
+		const { articles } = await readFeed();
+		const oldest = Date.now() - NEWS_DAYS * 86_400_000;
+		rows = (articles || [])
+			.filter((a) => Date.parse(a.pub_date) >= oldest)
+			.filter((a) => {
+				const text = `${a.title} ${a.description || ''} ${(a.tickers || []).join(' ')}`.toLowerCase();
+				return words.every((w) => text.includes(w));
+			})
+			.sort((a, b) => Date.parse(b.pub_date) - Date.parse(a.pub_date))
+			.map((a) => ({ title: clean(a.title, 200), publisher: clean(a.source, 60), published: String(a.pub_date).slice(0, 10), link: httpsUrl(a.link) }))
+			.filter((a) => a.title && a.link && suitable(a.title));
+		if (rows.length >= Math.min(limit, 3)) break;
+	}
+	return rows.slice(0, limit);
+}
+
+/** Coins matching a name or ticker, from the ranked table when search is down. */
+async function findCoins(query) {
+	const q = query.trim().toLowerCase().replace(/^\$/, '');
+	try {
+		return (await searchCoins(q)).coins;
+	} catch (err) {
+		const { value } = await topCoins();
+		const rows = value.rows.filter((c) => c.symbol?.toLowerCase() === q || c.name?.toLowerCase().includes(q));
+		if (!rows.length) throw err;
+		return rows.slice(0, 10);
+	}
 }
 
 const moodFor = (change) => (change === null ? 'neutral' : change >= 1 ? 'happy' : change <= -1 ? 'concerned' : 'neutral');
@@ -136,7 +234,7 @@ export const MARKET_TOOLS = [
 		inputSchema: input({ query: str('Coin name or ticker to search for.', { minLength: 1, maxLength: 64 }) }, ['query']),
 		outputSchema: obj({ matches: list(obj({ id: T, name: T, symbol: T, rank: N })) }),
 		async run({ query }) {
-			const { coins } = await source('Coin search', () => searchCoins(query.trim()));
+			const coins = await source('Coin search', () => findCoins(query));
 			const matches = coins.filter((c) => suitable(c.name, c.symbol)).map((c) => ({ id: c.id, name: clean(c.name, 60), symbol: clean(c.symbol, 16), rank: num(c.rank, 0) }));
 			return {
 				data: { matches },
@@ -260,12 +358,12 @@ export const MARKET_TOOLS = [
 		name: 'get_trending_coins',
 		title: 'Get trending coins',
 		status: ['Checking what is trending…', 'Trending coins loaded'],
-		description: 'Use this when the user asks which coins people are searching for most right now. Popularity in searches is not a sign of quality.',
+		description: 'Use this when the user asks which coins people are searching for most right now. Only coins worth at least $50 million are listed. Popularity in searches is not a sign of quality.',
 		inputSchema: input({ limit: LIMIT(15) }),
 		outputSchema: obj({ coins: list(obj({ name: T, symbol: T, id: T, rank: N, price_usd: N, change_24h_pct: N, market_cap_usd: N })) }),
 		async run({ limit }) {
-			const { value, note } = await steady('trending', 'Trending data', () => buildTrending());
-			const coins = (value.coins || []).filter((c) => suitable(c.name, c.symbol)).slice(0, limit).map((c) => ({
+			const { value, note } = await steady('trending', 'Trending data', loadTrending);
+			const coins = value.coins.slice(0, limit).map((c) => ({
 				name: clean(c.name, 60),
 				symbol: clean(c.symbol, 16),
 				id: c.id || null,
@@ -285,7 +383,7 @@ export const MARKET_TOOLS = [
 		inputSchema: input({ limit: LIMIT(), sort: { type: 'string', enum: ['size', 'gainers', 'decliners'], default: 'size', description: 'Order by market value, by largest 24-hour rise, or by largest 24-hour fall.' } }),
 		outputSchema: obj({ categories: list(obj({ name: T, market_cap_usd: N, change_24h_pct: N, volume_24h_usd: N })) }),
 		async run({ limit, sort }) {
-			const { value: built, note } = await steady('categories', 'Category data', () => buildCategories());
+			const { value: built, note } = await steady('categories', 'Category data', loadCategories);
 			const rows = (built.categories || []).filter((c) => suitable(c.name) && Number(c.market_cap) > (sort === 'size' ? 0 : 100_000_000));
 			const key = { size: (a, b) => b.market_cap - a.market_cap, gainers: (a, b) => b.market_cap_change_24h - a.market_cap_change_24h, decliners: (a, b) => a.market_cap_change_24h - b.market_cap_change_24h }[sort];
 			const categories = [...rows].sort(key).slice(0, limit).map((c) => ({
@@ -305,7 +403,7 @@ export const MARKET_TOOLS = [
 		inputSchema: input({ limit: LIMIT() }),
 		outputSchema: obj({ exchanges: list(obj({ name: T, volume_24h_usd: N, trust_score: N, year_established: N, country: T })) }),
 		async run({ limit }) {
-			const { value: built, note } = await steady('exchanges', 'Exchange data', () => buildExchanges());
+			const { value: built, note } = await steady('exchanges', 'Exchange data', loadExchanges);
 			const exchanges = (built.exchanges || []).slice(0, limit).map((e) => ({
 				name: clean(e.name, 60),
 				volume_24h_usd: num(e.volume_24h_usd, 0),
@@ -369,15 +467,11 @@ export const MARKET_TOOLS = [
 		name: 'get_crypto_news',
 		title: 'Get crypto news',
 		status: ['Finding headlines…', 'Headlines loaded'],
-		description: 'Use this when the user asks for recent crypto headlines about a coin or topic. Returns headlines with the publisher, date and a link to the original article, not the article text.',
+		description: 'Use this when the user asks for recent crypto headlines about a coin or topic. Returns headlines from the last two weeks with the publisher, date and a link to the original article, not the article text.',
 		inputSchema: input({ topic: str('Coin, project or topic, for example "Solana".', { minLength: 2, maxLength: 64 }), limit: LIMIT(10, 6) }, ['topic']),
 		outputSchema: obj({ headlines: list(obj({ title: T, publisher: T, published: T, link: T })) }),
 		async run({ topic, limit }) {
-			const found = await source('News', () => searchNews(topic.trim(), limit + 8));
-			const headlines = (found.articles || [])
-				.map((a) => ({ title: clean(a.title, 200), publisher: clean(a.source, 60), published: typeof a.pub_date === 'string' ? a.pub_date.slice(0, 10) : null, link: httpsUrl(a.link) }))
-				.filter((a) => a.title && a.link && suitable(a.title))
-				.slice(0, limit);
+			const headlines = await source('News', () => recentNews(topic.trim(), limit), 25_000);
 			return { data: { headlines }, text: headlines.length ? headlines.map((h) => `${h.title} (${h.publisher}, ${h.published}) ${h.link}`).join('\n') : 'No recent headlines match that topic.' };
 		},
 	},

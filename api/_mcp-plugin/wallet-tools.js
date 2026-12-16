@@ -205,7 +205,9 @@ export const WALLET_TOOLS = [
 			guide: obj({ mood: T, line: T }),
 		}),
 		async run({ signature }) {
-			const look = () => solanaConnection({ network: 'mainnet' }).getParsedTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+			// Version 1 is the newest transaction format. The network refuses to return
+			// one to a caller that asks for 0, and recent payments already use it.
+			const look = () => solanaConnection({ network: 'mainnet' }).getParsedTransaction(signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' });
 			const tx = await source('Payment lookup', () => look().catch(look), 25_000);
 			if (!tx) throw new PluginToolError('No Solana payment has that signature yet. A new payment can take a minute to appear; otherwise check that the whole signature was copied.');
 			const failed = Boolean(tx.meta?.err);
