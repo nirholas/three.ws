@@ -8,6 +8,7 @@ Start with [oracle-production.md](oracle-production.md): production runs on an O
 |---|---|
 | [oracle-production.md](oracle-production.md) | Current production: the Oracle server, the Cloudflare Tunnel, deploy, rollback, recovery and open items. |
 | [outage-2026-12-12.md](outage-2026-12-12.md) | Write-up of the December 2026 outage: timeline, root causes, action items. |
+| [phishing-three-ws-com.md](phishing-three-ws-com.md) | Incident record: the wallet-draining copy of our homepage found 2026-12-16, who it was reported to, and what is still open. |
 | [gcp-production.md](gcp-production.md) | Historical (until 2026-12-10): the Google Cloud platform end to end: Cloud Run services, LB/DNS/TLS, env, deploy, rollback, recovery. |
 | [hosting-and-credentials.md](hosting-and-credentials.md) | Hosting source of truth, Vercel GitHub App removal, GCP authentication, Secret Manager boundaries, R2 rotation, and exposed-credential response. |
 | [gcp-credits-plan.md](gcp-credits-plan.md) | Standing map of the ~$100k GCP credit spend: fleet, quota, pre-approved scaling, what to do next without asking. |

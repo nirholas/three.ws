@@ -1,0 +1,47 @@
+# Incident record: phishing copy of three.ws at three-ws[.]com
+
+**Status:** open. Both addresses were reported to Cloudflare on 2026-12-16. No response yet.
+
+The domain is written as `three-ws[.]com` here so nobody clicks it. Never open it in a browser that has a wallet installed.
+
+## Summary
+
+`three-ws[.]com` is a saved copy of the three.ws homepage with a Solana wallet drainer added. It is not ours. The owner found it on 2026-12-16, and it was still up at 15:50 UTC that day. Nothing found so far suggests three.ws itself was breached: the copy needs only the public homepage.
+
+## What we found
+
+- **Copied page.** The second line of its HTML reads `saved from url=(0017)https://three.ws/`. Every path that was tried returned the same copy, including `/login` and `/dashboard`.
+- **Drainer.** The page loads its own `/loader.js`, which three.ws does not have. Its settings include `spoofPrompt: true`, and one comment describes the "amount of tokens victim should see on prompt".
+- **Trigger.** The script runs from two buttons, "Connect Wallet" and "Claim $three". They open an obfuscated page at `/frame`.
+- **Second address.** The script also names `node-endpoint.pages[.]dev`, a Cloudflare Pages project serving a similarly obfuscated page.
+- **Visitor tracking.** The script tries to send each visitor's IP address, country, browser and referrer to a server on Fly.io. That hostname did not resolve when checked.
+- **Registration.** Registered on 2026-06-04 through NiceNIC (IANA ID 3765). It uses Cloudflare nameservers, and its responses look like Cloudflare Pages.
+- **Blocklists.** Google Safe Browsing and the Phantom and MetaMask lists did not include it on 2026-12-16.
+
+## Losses
+
+Between 2026-05-13 and 2026-06-20, 22 wallets appear to have been emptied into the wallet named in the script, losing about 183 SOL in total. This is inferred from the transfer pattern. The same wallet may serve other sites, so we cannot say how many of those people came through this copy.
+
+## Reports
+
+| Sent to | Date | Status |
+|---|---|---|
+| Cloudflare, `three-ws[.]com` | 2026-12-16 | Received. No reference number shown. |
+| Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Submitted. |
+| NiceNIC, the registrar (abuse@nicenic.net) | | Not sent |
+| Google Safe Browsing | | Not sent |
+| Microsoft | | Not sent |
+| Netcraft | | Not sent |
+| Phantom blocklist | | Not sent |
+| Chainabuse, for the wallet | | Not sent |
+
+The owner holds the saved pages, script, file hashes, wallet addresses and transaction signatures. They are kept out of this repository.
+
+## Open items
+
+1. Send the remaining reports. NiceNIC comes first, because it can suspend the domain.
+2. If NiceNIC does not act, file a DNS Abuse complaint with ICANN: https://www.icann.org/compliance/complaint
+3. Post a warning from the official three.ws accounts.
+4. Check whether both addresses still load, then update the status and table above.
+
+The public notice is in [SECURITY.md](../../.github/SECURITY.md).
