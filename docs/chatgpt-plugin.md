@@ -26,6 +26,17 @@ The plugin answers questions about public crypto wallets, payments, markets and 
 
 Seven tools show the robot guide. It is drawn in code in [`widgets.js`](../api/_mcp-plugin/widgets.js), so we own it and it loads no avatar file.
 
+## When a data source fails
+
+| Needed | First | Then |
+|---|---|---|
+| Who holds a `.sol` name | Solana network | The name service's resolver, `sdk-proxy.sns.id` |
+| An address's main `.sol` name | Solana network | The name service's index, `sns-api.bonfida.com` |
+| What a Solana wallet holds | Solana network | Jupiter's wallet index, which allows five requests in ten seconds, then the last saved copy |
+| Token prices | Jupiter | DefiLlama |
+
+A holding "worth" more than the whole of a small market (under $250,000) is counted as having no reliable price. One last trade can otherwise add hundreds of thousands of dollars that nobody could sell for.
+
 ## What is left out, and why
 
 | Left out | Reason |

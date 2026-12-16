@@ -21,15 +21,16 @@ vi.mock('../api/coin/exchanges.js', async (orig) => ({ ...(await orig()), buildE
 vi.mock('../api/coin/markets.js', async (orig) => ({ ...(await orig()), searchCoins: vi.fn(() => src.down()) }));
 vi.mock('../api/_lib/news.js', async (orig) => ({ ...(await orig()), getNews: vi.fn(() => src.news()) }));
 vi.mock('../api/_lib/cmc.js', async (orig) => ({ ...(await orig()), reserveCmcCredits: vi.fn(async () => true), cmcGet: vi.fn(async () => ({ data: [{ title: 'Storage', market_cap: 5e9, market_cap_change: 1, volume: 1e8 }] })) }));
-vi.mock('../api/_lib/upstream-fetch.js', async (orig) => ({ ...(await orig()), fetchUpstreamJson: vi.fn(async () => ({ 5: { name: 'Small', volume_usd: 1 }, 6: { name: 'Large', volume_usd: 9 } })) }));
+vi.mock('../api/_lib/upstream-fetch.js', async (orig) => ({ ...(await orig()), fetchUpstreamJson: vi.fn(async (url) => (/sns\.id|bonfida/.test(url) ? src.names(url) : { 5: { name: 'Small', volume_usd: 1 }, 6: { name: 'Large', volume_usd: 9 } })) }));
 vi.mock('../api/_lib/solana/connection.js', async (orig) => ({ ...(await orig()), solanaConnection: vi.fn(() => ({ getParsedTransaction: (...a) => src.transaction(...a) })) }));
-vi.mock('../api/_lib/balances.js', async (orig) => ({ ...(await orig()), getBalances: vi.fn(() => src.balances()) }));
+vi.mock('../api/_lib/balances.js', async (orig) => ({ ...(await orig()), getBalances: vi.fn(() => src.balances()), solanaBalancesViaIndex: vi.fn(() => src.index()) }));
+vi.mock('../api/_lib/dexscreener-pairs.js', async (orig) => ({ ...(await orig()), fetchDexPairsByMint: vi.fn(() => src.pairs()) }));
 vi.mock('../src/solana/sns.js', async (orig) => ({ ...(await orig()), resolveSnsOwner: vi.fn(() => src.owner()), reverseLookupAddress: vi.fn(async () => null) }));
 vi.mock('../api/_lib/asset-catalog.js', async (orig) => ({ ...(await orig()), searchCatalog: vi.fn(() => src.catalog()), getCatalogItem: vi.fn(() => src.item()) }));
 
 const { dispatch, toolCatalog } = await import('../api/_mcp-plugin/dispatch.js');
 const { clean, suitable } = await import('../api/_mcp-plugin/kit.js');
-const { transfersIn } = await import('../api/_mcp-plugin/wallet-tools.js');
+const { transfersIn, withSoundPrices } = await import('../api/_mcp-plugin/wallet-tools.js');
 const { contractOf, loadPackage, problemsWith } = await import('../scripts/build-chatgpt-plugin.mjs');
 
 const call = async (name, args = {}) => (await dispatch({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -43,6 +44,13 @@ const row = { id: 'coin-a', symbol: 'AAA', name: 'Coin A', rank: 1, price: 10, c
 beforeEach(() => {
 	Object.assign(src, {
 		events: [],
+		pairs: async () => new Map(),
+		index: async () => {
+			throw new Error('index down');
+		},
+		names: async () => {
+			throw new Error('names down');
+		},
 		down: async () => {
 			throw Object.assign(new Error('429'), { status: 429 });
 		},
@@ -197,6 +205,57 @@ describe('failures read as plain sentences', () => {
 			throw new Error('429 Too Many Requests');
 		};
 		expect((await call('view_wallet', { wallet: 'nobody.sol' })).content[0].text).toMatch(/not available right now/);
+	});
+
+	it('still shows a .sol wallet when every Solana network provider refuses us', async () => {
+		const held = await src.balances();
+		const refuse = async () => {
+			throw new Error('429 Too Many Requests');
+		};
+		src.owner = refuse;
+		src.balances = refuse;
+		src.names = async () => ({ s: 'ok', result: WALLET });
+		src.index = async () => held;
+		const r = await call('view_wallet', { wallet: 'example.sol' });
+		expect(matches('view_wallet', r.structuredContent)).toBe(true);
+		expect(r.structuredContent).toMatchObject({ name: 'example.sol', address: WALLET, total_usd: 400, balances_delayed: false });
+	});
+
+	it('prefers a live backup over a saved copy, and says so when only the copy is left', async () => {
+		const held = await src.balances();
+		src.owner = async () => ({ toBase58: () => WALLET });
+		src.balances = async () => ({ ...held, stale: true });
+		expect((await call('view_wallet', { wallet: 'example.sol' })).structuredContent.balances_delayed).toBe(true);
+		src.index = async () => held;
+		expect((await call('view_wallet', { wallet: 'example.sol' })).structuredContent.balances_delayed).toBe(false);
+	});
+
+	it('does not count a holding worth more than its whole small market', async () => {
+		src.pairs = async () =>
+			new Map([
+				['thin', { liquidity: { usd: 41_000 }, baseToken: { symbol: 'THIN' } }],
+				['fair', { liquidity: { usd: 90_000 }, baseToken: { symbol: 'FAIR', name: 'Fair' } }],
+			]);
+		const token = (mint, usd, more) => ({ mint, symbol: null, name: null, amount: 1, price: usd, usd, ...more });
+		const { tokens } = await withSoundPrices({
+			tokens: [token('thin', 844_000), token('fair', 2_000), token('deep', 9_000_000, { symbol: 'DEEP', liquidity: 5_000_000 }), token('unlisted-token-mint', 300)],
+		});
+		expect(tokens.map((t) => [t.symbol, t.usd])).toEqual([
+			['THIN', 0],
+			['FAIR', 2_000],
+			['DEEP', 9_000_000],
+			['unli…mint', 300],
+		]);
+	});
+
+	it('does not say an address has no name when the lookup failed', async () => {
+		const down = await call('resolve_wallet_name', { name_or_address: WALLET });
+		expect(down.isError).toBe(true);
+		expect(down.content[0].text).toMatch(/not available right now/);
+		src.names = async () => ({});
+		expect((await call('resolve_wallet_name', { name_or_address: WALLET })).content[0].text).toMatch(/has no name set/);
+		src.names = async () => ({ [WALLET]: 'example' });
+		expect((await call('resolve_wallet_name', { name_or_address: WALLET })).structuredContent.name).toBe('example.sol');
 	});
 
 	it.each([

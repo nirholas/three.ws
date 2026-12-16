@@ -166,7 +166,7 @@ var CARDS={
   wallet:function(d){
     return head(d.name||short(d.address),money(d.total_usd))+'<p class="note">'+esc(d.blockchain||'')+(d.name?', '+esc(short(d.address)):'')+(d.balances_delayed?'. Balances may be a few hours old.':'')+'</p>'+
       ((d.holdings||[]).length?'<div class="rows">'+d.holdings.map(function(x){var s=isNum(x.share_pct)?x.share_pct:0;return '<div class="row"><div class="n" style="flex:1"><b>'+esc(x.symbol||'Token')+'</b> <span class="note">'+esc(count(x.amount))+'</span><div class="bar"><i style="width:'+Math.max(1,Math.min(100,s))+'%"></i></div></div><div class="v">'+esc(money(x.value_usd))+'<div class="note">'+s.toFixed(1)+'%</div></div></div>'}).join('')+'</div>':'<p class="empty">No holdings with a market price.</p>')+
-      (d.unpriced_tokens>0?'<p class="note foot">'+esc(count(d.unpriced_tokens))+' more tokens have no market price and are not shown.</p>':'')+NOTE;
+      (d.unpriced_tokens>0?'<p class="note foot">'+esc(count(d.unpriced_tokens))+' more tokens have no reliable market price and are not shown.</p>':'')+NOTE;
   },
   payment:function(d){
     return head(d.status==='completed'?'Payment completed':'Payment failed')+'<p class="note">'+esc(d.date||'')+'</p>'+

@@ -180,9 +180,26 @@ async function jupiterPrices(mints) {
 			if (data && typeof data === 'object') Object.assign(out, data);
 		} catch (err) {
 			console.warn('[balances] jupiter price chunk failed:', err?.message);
+			Object.assign(out, await llamaPrices(mints.slice(i, i + 100)));
 		}
 	}
 	return out;
+}
+
+// Jupiter allows one address five requests in ten seconds. Without a second
+// source, a refused request reads as "these coins are worth nothing".
+async function llamaPrices(mints) {
+	try {
+		const { coins } = await fetchJson(`https://coins.llama.fi/prices/current/${mints.map((m) => `solana:${m}`).join(',')}?searchWidth=4h`);
+		return Object.fromEntries(
+			Object.entries(coins || {})
+				.filter(([, c]) => c.price > 0 && c.confidence >= 0.9)
+				.map(([id, c]) => [id.slice('solana:'.length), { usdPrice: c.price }]),
+		);
+	} catch (err) {
+		console.warn('[balances] llama price chunk failed:', err?.message);
+		return {};
+	}
 }
 
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
@@ -475,7 +492,41 @@ async function getSolanaBalancesFallback(address) {
 			return { mint, amount: tokenAmount.uiAmount, decimals: tokenAmount.decimals };
 		})
 		.filter(Boolean);
+	return priceSolanaHoldings(address, solAmount, fungible);
+}
 
+// The limit is five requests in ten seconds, so a refusal is worth waiting out.
+async function jupiterHoldings(address) {
+	for (let attempt = 0; ; attempt++) {
+		const r = await fetch(`https://lite-api.jup.ag/ultra/v1/holdings/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(6000) });
+		if (r.ok) return r.json();
+		await r.body?.cancel();
+		if (r.status !== 429 || attempt) throw new Error(`wallet index answered ${r.status}`);
+		const wait = Number(r.headers.get('x-ratelimit-reset')) * 1000 - Date.now();
+		await new Promise((done) => setTimeout(done, Math.min(Math.max(wait || 0, 500), 10_000) + 250));
+	}
+}
+
+/**
+ * The same balances read from Jupiter's public wallet index, which answers when
+ * every Solana RPC lane is rate-limited. It is not one of getBalances' lanes:
+ * that function also decides holder tiers and payments, which stay on RPC
+ * reads. Throws when the index does not answer.
+ */
+export async function solanaBalancesViaIndex(address) {
+	const held = await jupiterHoldings(address);
+	if (!held || !Number.isFinite(Number(held.uiAmount)) || typeof held.tokens !== 'object') throw new Error('unexpected wallet index answer');
+	const fungible = Object.entries(held.tokens || {})
+		.map(([mint, accounts]) => ({
+			mint,
+			amount: (accounts || []).reduce((sum, a) => sum + (Number(a.uiAmount) || 0), 0),
+			decimals: accounts?.[0]?.decimals ?? 0,
+		}))
+		.filter((t) => t.amount > 0);
+	return priceSolanaHoldings(address, Number(held.uiAmount), fungible);
+}
+
+async function priceSolanaHoldings(address, solAmount, fungible) {
 	const mints = fungible.map((t) => t.mint);
 	const [metadata, jupPrices, solUsd] = await Promise.all([
 		getMetadataForMints(mints),
@@ -497,6 +548,7 @@ async function getSolanaBalancesFallback(address) {
 				price,
 				change24h: null,
 				usd: t.amount * price,
+				liquidity: Number(priceInfo.liquidity) || null,
 				logo: md.logo || null,
 			};
 		})

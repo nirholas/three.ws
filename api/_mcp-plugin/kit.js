@@ -102,6 +102,32 @@ export function within(ms, work, message) {
 }
 
 /**
+ * Ask the main source, and a second one if the first fails or is still silent
+ * after `patienceMs`. The first answer wins. Rejects only when both fail.
+ */
+export async function either(main, backup, patienceMs) {
+	let answered = false;
+	let timer;
+	const first = Promise.resolve()
+		.then(main)
+		.then((value) => {
+			answered = true;
+			return value;
+		});
+	const second = (async () => {
+		await Promise.race([
+			first.catch(() => {}),
+			new Promise((done) => {
+				timer = setTimeout(done, patienceMs);
+			}),
+		]);
+		clearTimeout(timer);
+		return answered ? first : backup();
+	})();
+	return Promise.any([first, second]);
+}
+
+/**
  * Run a data-source call. A PluginToolError passes through; any other failure is
  * reported as the source being unavailable, with no upstream detail.
  */

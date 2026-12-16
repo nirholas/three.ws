@@ -29,7 +29,7 @@ const fail = (m) => {
 	console.log(`FAIL  ${m}`);
 };
 
-async function rpc(method, params = {}) {
+async function rpc(method, params = {}, patience = 3) {
 	const started = Date.now();
 	const res = await fetch(ENDPOINT, {
 		method: 'POST',
@@ -37,6 +37,13 @@ async function rpc(method, params = {}) {
 		body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: { ...params, _meta: { 'openai/subject': subject } } }),
 		signal: AbortSignal.timeout(60_000),
 	});
+	// This makes more calls a minute than one person is allowed, so it waits its
+	// turn. A reviewer works far slower and never meets the limit.
+	if (res.status === 429 && patience) {
+		await res.body?.cancel();
+		await new Promise((done) => setTimeout(done, (Number(res.headers.get('retry-after')) || 30) * 1000 + 500));
+		return rpc(method, params, patience - 1);
+	}
 	const body = await res.json();
 	if (body.error) throw new Error(`${body.error.code} ${body.error.message}`);
 	return { result: body.result, ms: Date.now() - started };

@@ -1,13 +1,15 @@
 // Public wallet, token and payment lookups. Everything here reads a public
 // ledger. Nothing connects to a wallet, holds a key, or builds a transaction.
 
-import { getBalances } from '../_lib/balances.js';
+import { getBalances, solanaBalancesViaIndex } from '../_lib/balances.js';
 import { buildOverview } from '../_lib/portfolio-overview.js';
+import { fetchDexPairsByMint } from '../_lib/dexscreener-pairs.js';
 import { composeTokenSnapshot } from '../_lib/crypto-token-snapshot.js';
 import { composeTokenSecurity } from '../_lib/crypto-token-security.js';
 import { composeTokenHolders } from '../_lib/crypto-token-holders.js';
 import { ensLookupName, ensResolveAddress } from '../_lib/evm/ens.js';
 import { solanaConnection } from '../_lib/solana/connection.js';
+import { fetchUpstreamJson } from '../_lib/upstream-fetch.js';
 import { isSnsNameNotFound, resolveSnsOwner, reverseLookupAddress } from '../../src/solana/sns.js';
 import {
 	B,
@@ -19,6 +21,7 @@ import {
 	SOL_NAME,
 	T,
 	clean,
+	either,
 	input,
 	list,
 	num,
@@ -29,24 +32,111 @@ import {
 	str,
 	suitable,
 	usd,
+	within,
 } from './kit.js';
 
 const CHAIN_LABEL = { solana: 'Solana', ethereum: 'Ethereum' };
 
+// The name service's own resolver and index. They answer when every Solana
+// network provider is rate-limiting us.
+const SNS_RESOLVER = 'https://sdk-proxy.sns.id/resolve/';
+const SNS_MAIN_NAMES = 'https://sns-api.bonfida.com/v2/user/fav-domains/';
+const PATIENCE_MS = 3_000;
+
+const readJson = (url, name) => fetchUpstreamJson(url, { headers: { accept: 'application/json' } }, { name, timeoutMs: 5_000, attempts: 2 });
+
 /**
  * The address a .sol name points to, or null when nobody holds the name. A
- * failed lookup is retried once and then thrown, so an outage is never reported
- * as "not registered".
+ * lookup that fails everywhere throws, so an outage is never reported as "not
+ * registered".
  */
-async function solNameOwner(name) {
-	for (let attempt = 0; ; attempt++) {
-		try {
-			return (await resolveSnsOwner(solanaConnection({ network: 'mainnet' }), name)).toBase58();
-		} catch (err) {
-			if (isSnsNameNotFound(err)) return null;
-			if (attempt) throw err;
+function solNameOwner(name) {
+	const onChain = async () => {
+		for (let attempt = 0; ; attempt++) {
+			try {
+				return (await resolveSnsOwner(solanaConnection({ network: 'mainnet' }), name)).toBase58();
+			} catch (err) {
+				if (isSnsNameNotFound(err)) return null;
+				if (attempt) throw err;
+			}
 		}
+	};
+	const resolver = async () => {
+		const bare = name.replace(/\.sol$/, '');
+		const r = await readJson(SNS_RESOLVER + encodeURIComponent(bare), 'sns-resolver');
+		if (r?.s === 'ok' && SOLANA_ADDRESS.test(r.result)) return r.result;
+		// It does not know every name under a name, so only a plain one is settled.
+		if (r?.result === 'Domain not found' && !bare.includes('.')) return null;
+		throw new Error('the name resolver gave no answer');
+	};
+	return either(onChain, resolver, PATIENCE_MS);
+}
+
+/**
+ * The main .sol name of an address, or null when none is set. The on-chain
+ * helper also answers null when it fails, so null is checked with the index,
+ * and this throws when the index does not answer either.
+ */
+async function solMainName(address) {
+	const onChain = await within(3_500, reverseLookupAddress(address), 'late').catch(() => null);
+	if (onChain) return onChain;
+	const r = await readJson(SNS_MAIN_NAMES + address, 'sns-main-name');
+	if (!r || typeof r !== 'object') throw new Error('the name index gave no answer');
+	const name = r[address];
+	return typeof name === 'string' && name ? `${name.replace(/\.sol$/, '')}.sol` : null;
+}
+
+/** A Solana wallet's balances. An older saved copy is used only as a last resort. */
+async function solanaHoldings(address) {
+	let saved = null;
+	const live = async () => {
+		const value = await getBalances({ chain: 'solana', address, deadlineMs: 12_000 });
+		if (!value.stale) return value;
+		saved = value;
+		throw new Error('only a saved copy is available');
+	};
+	try {
+		return await withSoundPrices(await either(live, () => solanaBalancesViaIndex(address), 4_000));
+	} catch (err) {
+		if (saved) return withSoundPrices(saved);
+		throw err;
 	}
+}
+
+// Nearly every pool is quoted in these two, so a market list that counts only
+// pools selling them understates their depth.
+const ALWAYS_DEEP = new Set(['EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB']);
+const SMALL_MARKET_USD = 250_000;
+
+/**
+ * Remove the price of a holding that is "worth" more than the whole of a small
+ * market. One last trade can put a huge number on tokens nobody could sell, and
+ * the wallet's total would then be wrong. Also names tokens that have no label.
+ */
+export async function withSoundPrices(balances) {
+	const tokens = balances.tokens || [];
+	const unsure = tokens
+		.filter((t) => t.mint && t.usd >= 50 && !ALWAYS_DEEP.has(t.mint) && (!t.symbol || !(t.liquidity >= SMALL_MARKET_USD)))
+		.sort((a, b) => b.usd - a.usd)
+		.slice(0, 30);
+	if (!unsure.length) return balances;
+	const pairs = await fetchDexPairsByMint(unsure.map((t) => t.mint), { timeoutMs: 3_000 }).catch(() => new Map());
+	const checked = new Set(unsure);
+	return {
+		...balances,
+		tokens: tokens.map((t) => {
+			if (!checked.has(t)) return t;
+			const pair = pairs.get(t.mint);
+			const market = Math.max(Number(t.liquidity) || 0, Number(pair?.liquidity?.usd) || 0);
+			const sound = !market || market >= SMALL_MARKET_USD || t.usd <= market;
+			return {
+				...t,
+				symbol: t.symbol || pair?.baseToken?.symbol || shortAddress(t.mint),
+				name: t.name || pair?.baseToken?.name || null,
+				...(sound ? {} : { price: 0, usd: 0, change24h: null }),
+			};
+		}),
+	};
 }
 
 /** What the user typed, as one address on one chain. */
@@ -67,8 +157,7 @@ export async function resolveWallet(raw) {
 	throw new PluginToolError('That is not a Solana or Ethereum address, or a .sol or .eth name. Check for a missing character.');
 }
 
-const primaryName = (address, chain) =>
-	source('Name lookup', () => (chain === 'solana' ? reverseLookupAddress(address) : ensLookupName(address, { timeoutMs: 3_000 })), 3_500).catch(() => null);
+const primaryName = (address, chain, ms = 4_000) => source('Name lookup', () => (chain === 'solana' ? solMainName(address) : ensLookupName(address, { timeoutMs: 3_000 })), ms);
 
 // How brightly the guide's ring glows. It reflects only how much priced value is
 // visible, and is decoration: it is never described as a score.
@@ -116,7 +205,7 @@ export const WALLET_TOOLS = [
 		widget: 'guide',
 		status: ['Reading the wallet…', 'Wallet ready'],
 		description:
-			'Use this when the user wants to see what a public Solana or Ethereum wallet holds. Accepts an address or a .sol or .eth name. The 3D guide shows the holdings around it. Returns total value and the largest priced holdings; unpriced tokens are only counted, because many are unsolicited spam. It is view-only: it cannot connect to a wallet or move anything.',
+			'Use this when the user wants to see what a public Solana or Ethereum wallet holds. Accepts an address or a .sol or .eth name. The 3D guide shows the holdings around it. Returns total value and the largest priced holdings; tokens with no reliable price are only counted, because many are unsolicited spam. It is view-only: it cannot connect to a wallet or move anything.',
 		inputSchema: input({ wallet: str('Public wallet address, or a name ending in .sol or .eth. Never a private key or recovery phrase.', { minLength: 5, maxLength: 120 }) }, ['wallet']),
 		outputSchema: obj({
 			view: { type: 'string' },
@@ -136,14 +225,14 @@ export const WALLET_TOOLS = [
 		async run({ wallet }) {
 			const found = await resolveWallet(wallet);
 			const [balances, reverse] = await Promise.all([
-				source('Wallet data', () => getBalances({ chain: found.chain === 'solana' ? 'solana' : 'evm', address: found.address, deadlineMs: 16_000 }), 20_000),
-				found.name ? null : primaryName(found.address, found.chain),
+				source('Wallet data', () => (found.chain === 'solana' ? solanaHoldings(found.address) : getBalances({ chain: 'evm', address: found.address, deadlineMs: 16_000 })), 20_000),
+				found.name ? null : primaryName(found.address, found.chain).catch(() => null),
 			]);
 			const o = buildOverview(balances);
 			const priced = o.rows.filter((r) => Number(r.usd) >= 0.01 && suitable(r.symbol, r.name));
 			const total = priced.reduce((s, r) => s + r.usd, 0);
 			const share = (v) => (total > 0 ? num((v / total) * 100) : 0);
-			const holdings = priced.slice(0, 12).map((r) => ({ symbol: clean(r.symbol, 16), name: clean(r.name, 40), amount: num(r.amount, 4), value_usd: num(r.usd), share_pct: share(r.usd) }));
+			const holdings = priced.slice(0, 12).map((r) => ({ symbol: clean(r.symbol, 16) || shortAddress(r.id), name: clean(r.name, 40), amount: num(r.amount, 4), value_usd: num(r.usd), share_pct: share(r.usd) }));
 			const stable = share(priced.filter((r) => r.class === 'stable').reduce((s, r) => s + r.usd, 0));
 			const name = found.name || clean(reverse, 80);
 			const label = name || shortAddress(found.address);
@@ -180,7 +269,7 @@ export const WALLET_TOOLS = [
 		outputSchema: obj({ name: T, address: T, blockchain: T }),
 		async run({ name_or_address }) {
 			const found = await resolveWallet(name_or_address);
-			const name = found.name || clean(await primaryName(found.address, found.chain), 80);
+			const name = found.name || clean(await primaryName(found.address, found.chain, 15_000), 80);
 			return {
 				data: { name, address: found.address, blockchain: CHAIN_LABEL[found.chain] },
 				text: name ? `${name} is ${found.address} on ${CHAIN_LABEL[found.chain]}.` : `${found.address} has no name set as its main name on ${CHAIN_LABEL[found.chain]}.`,
