@@ -14,7 +14,7 @@ import { AnimationClip, Quaternion, Vector3 } from 'three';
 
 import { canonicalLocalOffset, clipToBVH } from '../src/animation-bvh-export.js';
 import { CANONICAL_PARENT, CANONICAL_REST, CANONICAL_REST_POSITION } from '../src/animation-canonical-rest.js';
-import { bodyHeight, buildCapture, detectionTiles, swapPerformers } from '../src/group-mocap/capture.js';
+import { bodyHeight, buildCapture, detectionTiles, fillsTrack, swapPerformers } from '../src/group-mocap/capture.js';
 import { fillGaps, gaussian, rollingPercentile, spans, unwrap } from '../src/group-mocap/filters.js';
 import { airborne, plantedFeet, stagePaths } from '../src/group-mocap/formation.js';
 import { CLIP_BONES, findBadEdges, findSideFlips, solveClip } from '../src/group-mocap/solver.js';
@@ -358,6 +358,20 @@ describe('shared stage', () => {
 			pixels(standing().map((p, k) => (k === 25 || k === 26 ? [p[0] * 4, 0.28, -0.2] : k > 26 ? [p[0], 0.5, p[2]] : p)), 400, 500, 400),
 		);
 		expect(Math.abs(Math.log(crouched / tall))).toBeLessThan(0.25);
+	});
+});
+
+describe('reading checks', () => {
+	it('refuses a knot of joints beside another performer, but not a real body or an open crouch', () => {
+		const body = pixels(standing(), 400, 500, 400);
+		// The shape the detector returned for a dancer half hidden behind another:
+		// limbs zigzagging over a hand-sized patch.
+		const knot = body.map((p, k) => ({ ...p, x: 400 + (k % 3) * 60, y: 500 + (k % 2) * 60 }));
+		expect(bodyHeight(knot)).toBeGreaterThan(0.55 * 400);
+		expect(fillsTrack(knot, 400, true)).toBe(false);
+		expect(fillsTrack(body, 400, true)).toBe(true);
+		const crouch = pixels(standing().map((p, k) => (k > 24 ? [p[0] * 2, p[1] * 0.4, p[2]] : p)), 400, 500, 400);
+		expect(fillsTrack(crouch, 400, false)).toBe(true);
 	});
 });
 

@@ -150,6 +150,24 @@ export function bodyHeight(points) {
 	return Math.max(3.1 * torso, 1.55 * (torso + legs) * 0.85);
 }
 
+/** Corner-to-corner size of the body in pixels, head, hands and feet left out. */
+export function bodyExtent(points) {
+	const xs = BODY.map((k) => points[k].x);
+	const ys = BODY.map((k) => points[k].y);
+	return Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+}
+
+/**
+ * Whether a reading is big enough to be this performer. A half-hidden body can
+ * come back as a knot of joints folded over one hand: its limb lengths add up,
+ * but it covers a fraction of the space. Someone curled up in the open is
+ * allowed to be small; next to another performer the false reading is far more
+ * likely than the curl.
+ */
+export function fillsTrack(points, height, crowded) {
+	return bodyExtent(points) >= (crowded ? 0.55 : 0.35) * height;
+}
+
 function sampleColour(crop, frame, points, h) {
 	const x = mean(TORSO.map((k) => points[k].x));
 	const y = mean(TORSO.map((k) => points[k].y));
@@ -333,6 +351,7 @@ function followPerformer(models, crop, frame, p, boxes, colours) {
 		for (const pose of readPose(model, crop, frame, at)) {
 			const x = mean(TORSO.map((k) => pose.points[k].x));
 			const y = mean(TORSO.map((k) => pose.points[k].y));
+			if (!fillsTrack(pose.points, box.h, crowded)) continue;
 			const own = Math.hypot(x - box.x, y - box.y) / box.h;
 			const size = Math.abs(Math.log(bodyHeight(pose.points) / box.h));
 			const rival = Math.min(Infinity, ...others.map((o) => Math.hypot(x - o.x, y - o.y) / o.h));
