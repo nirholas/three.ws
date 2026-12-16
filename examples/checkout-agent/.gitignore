@@ -3,3 +3,4 @@ node_modules
 .dev.vars
 *.env
 node_modules
+public/trophy.js

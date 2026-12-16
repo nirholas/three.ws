@@ -3,10 +3,12 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "npm run build", "watch_dir": "web" },
+  "ai": { "binding": "AI" },
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
-  // Atomic USDC, 6 decimals: $1.00 per checkout, $5.00 for the whole demo.
-  "vars": { "MAX_PER_CHECKOUT": "1000000", "MAX_TOTAL": "5000000" }
+  // Atomic USDC, 6 decimals: $1.00 per checkout, $5.00 for the whole demo, $0.50 plus a few cents per job.
+  "vars": { "MAX_PER_CHECKOUT": "1000000", "MAX_TOTAL": "5000000", "JOB_PRICE": "500000" }
   // Secrets: BUYER_PRIVATE_KEY, INVITE_CODE
 }

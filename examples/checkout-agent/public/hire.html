@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hire an agent</title>
+<meta name="description" content="Send a payout in USDC on Base and a 3D agent starts work.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <div class="stage" id="stage"></div>
+  <section>
+    <form id="ask">
+      <h1>Hire an agent</h1>
+      <p>It designs a 3D trophy for anything you like. It starts when your payout lands in its wallet.</p>
+      <label for="brief">What is the trophy for?</label>
+      <input id="brief" required minlength="3" maxlength="200" autocomplete="off" placeholder="First payout sent from a watch">
+      <button>Get a price</button>
+    </form>
+    <div id="pay" hidden>
+      <p class="amount" id="amount"></p>
+      <p>Send exactly this much USDC on Base to the agent:</p>
+      <code class="box mono" id="to"></code>
+      <div class="pair"><button id="copyTo" type="button" class="quiet">Copy address</button><button id="copyAll" type="button">Copy payout request</button></div>
+    </div>
+    <div id="done" hidden>
+      <h1 id="title"></h1>
+      <p id="note"></p>
+      <div class="pair"><button id="file" type="button">Download 3D file</button><button id="share" type="button" class="quiet">Copy link</button></div>
+      <p style="margin-top:18px"><a id="tx" target="_blank" rel="noopener noreferrer">See the payout on Base</a></p>
+    </div>
+    <p id="status" role="status"></p>
+    <footer>A demo by three.ws. Payouts are real USDC and cannot be refunded automatically.</footer>
+  </section>
+</main>
+<script type="module">
+import { $, api, basescan, copy, needInvite, play, say, wait } from '/common.js';
+let agent;
+const show = (id) => { for (const s of ['ask', 'pay', 'done']) $(s).hidden = s !== id; };
+// The agent's body loads only while there is a job to do. A finished job shows just the trophy.
+function showAgent() {
+  if (agent) return;
+  agent = document.createElement('agent-3d');
+  for (const [k, v] of Object.entries({ body: 'https://three.ws/avatars/xbot.glb', mode: 'inline', kiosk: '', 'aria-label': '3D agent' })) agent.setAttribute(k, v);
+  agent.addEventListener('agent:ready', () => { agent.ready3d = true; play(agent, 'wave'); }, { once: true });
+  $('stage').append(agent);
+  import('https://three.ws/agent-3d/1.5/agent-3d.js').catch(() => {});
+}
+
+async function follow(id) {
+  let working = false;
+  for (;;) {
+    let job;
+    try { job = await api('jobs/' + id); } catch (err) {
+      if (err.code === 'no_job') { show('ask'); return say(err.message, true); }
+      say(err.message, true); await wait(5000); continue;
+    }
+    if (job.status === 'delivered') return deliver(job);
+    showAgent();
+    if (job.status === 'waiting') {
+      $('amount').textContent = job.display; $('to').textContent = job.payTo;
+      $('copyTo').onclick = () => copy(job.payTo, $('copyTo'));
+      $('copyAll').onclick = () => copy(`Send exactly ${Number(job.amount) / 1e6} USDC on Base to ${job.payTo}`, $('copyAll'));
+      show('pay'); say('Waiting for your payout…');
+    } else {
+      if (!working) { working = true; play(agent, 'think'); }
+      show(''); say('Paid. The agent is designing your trophy…');
+    }
+    await wait(job.status === 'waiting' ? 3000 : 1500);
+  }
+}
+async function deliver(job) {
+  say('Finishing the trophy…');
+  const { showTrophy, downloadTrophy } = await import('/trophy.js');
+  const view = document.createElement('div'); view.style.cssText = 'position:absolute;inset:0';
+  // Removing a body that is still loading makes it throw, so that one is only hidden.
+  if (agent?.ready3d) agent.remove(); else if (agent) agent.style.display = 'none';
+  $('stage').append(view); showTrophy(view, job.design);
+  $('title').textContent = job.design.title; $('note').textContent = job.design.note; document.title = job.design.title;
+  $('file').onclick = () => downloadTrophy(job.design);
+  $('share').onclick = () => copy(location.origin + '/hire?job=' + job.id, $('share'));
+  $('tx').href = basescan(job.transaction);
+  show('done'); say('');
+}
+$('ask').onsubmit = async (e) => {
+  e.preventDefault();
+  const button = e.target.querySelector('button'); button.disabled = true; say('Asking the agent…');
+  try { const job = await api('jobs', { brief: $('brief').value }); history.replaceState(null, '', '/hire?job=' + job.id + location.hash); follow(job.id); }
+  catch (err) { say(err.message, true); }
+  button.disabled = false;
+};
+const id = new URLSearchParams(location.search).get('job');
+if (id) { show(''); say('Loading…'); follow(id); } else { showAgent(); needInvite($('ask').querySelector('button')); }
+</script>
+</body>
+</html>

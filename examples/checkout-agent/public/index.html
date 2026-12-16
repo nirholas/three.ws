@@ -6,30 +6,7 @@
 <title>Your first agent customer</title>
 <meta name="description" content="Send a checkout link to a 3D agent and it pays in USDC on Base.">
 <script type="module" src="https://three.ws/agent-3d/1.5/agent-3d.js"></script>
-<style>
-:root{color-scheme:dark;--bg:#0c0d10;--line:#2a2d35;--ink:#f3f4f6;--dim:#a2a7b3;--go:#c8f560}
-*{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;max-width:1080px;min-height:100dvh;margin:auto;padding:24px}
-.stage{height:min(78dvh,700px);border-radius:28px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2b3040,#14161c 70%)}
-agent-3d{display:block;width:100%;height:100%}
-h1{font-size:clamp(2rem,4.6vw,3.3rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
-p{margin:0 0 22px;color:var(--dim);max-width:44ch}
-label{display:block;font-size:.9rem;margin-bottom:8px}
-input{width:100%;padding:15px 16px;font:inherit;color:var(--ink);background:#15171c;border:1px solid var(--line);border-radius:14px}
-button{width:100%;min-height:54px;margin-top:12px;font:inherit;font-weight:600;border:0;border-radius:14px;background:var(--go);color:#12150a;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}
-button.plain{background:none;color:var(--dim);min-height:44px}
-:focus-visible{outline:3px solid var(--go);outline-offset:3px}
-.amount{font-size:4rem;font-weight:650;letter-spacing:-.04em;line-height:1;margin:0 0 10px;color:var(--ink)}
-.mono{font-family:ui-monospace,Menlo,monospace;font-size:.85rem;overflow-wrap:anywhere}
-#status{min-height:1.5em;margin:14px 0 0}
-#status.bad{color:#ff9d8f}
-a{color:var(--go)}
-footer{margin-top:34px;font-size:.82rem;color:var(--dim)}
-[hidden]{display:none!important}
-@media(max-width:780px){main{grid-template-columns:1fr;gap:22px;padding:16px;align-content:start}.stage{height:40dvh}}
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main>
@@ -59,21 +36,12 @@ footer{margin-top:34px;font-size:.82rem;color:var(--dim)}
     <footer id="wallet">A demo by three.ws. It spends real USDC, with a limit per checkout.</footer>
   </section>
 </main>
-<script>
-const $ = (id) => document.getElementById(id);
+<script type="module">
+import { $, api, basescan, invite, needInvite, play as act, say } from '/common.js';
 const agent = $('agent');
-const invite = decodeURIComponent(location.hash.slice(1));
+const play = (clip) => act(agent, clip);
 let quote, link;
-const play = (clip) => { try { Promise.resolve(agent.play?.(clip)).catch(() => {}); } catch {} };
-const say = (text, bad) => { $('status').textContent = text; $('status').classList.toggle('bad', !!bad); };
 const show = (id) => { for (const s of ['ask', 'review', 'done']) $(s).hidden = s !== id; };
-async function api(path, body) {
-  const r = await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-invite': invite }, body: JSON.stringify(body || {}) })
-    .catch(() => { throw new Error('No connection. Try again.'); });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'Something went wrong.');
-  return data;
-}
 agent.addEventListener('agent:ready', () => play('wave'), { once: true });
 $('ask').onsubmit = async (e) => {
   e.preventDefault();
@@ -97,17 +65,17 @@ $('pay').onclick = async () => {
     const r = await api('pay', { link, amount: quote.amount });
     $('receipt').textContent = r.display + ' in USDC is authorized. Coinbase is settling it now, so your checkout should turn to completed shortly.';
     $('tx').hidden = !r.transaction;
-    if (r.transaction) $('tx').firstElementChild.href = 'https://basescan.org/tx/' + r.transaction;
+    if (r.transaction) $('tx').firstElementChild.href = basescan(r.transaction);
     show('done'); say(''); play('celebrate'); $('again').focus(); wallet();
   } catch (err) { say(err.message, true); }
   $('back').disabled = false;
 };
 $('back').onclick = $('again').onclick = () => { $('ask').reset(); show('ask'); say(''); $('link').focus(); };
 async function wallet() {
-  const w = await api('wallet').catch(() => null);
+  const w = await api('wallet', {}).catch(() => null);
   if (w) $('wallet').textContent = `A demo by three.ws. The agent's wallet has ${w.balance ?? 'an unknown amount'} in USDC and can pay up to ${w.perCheckout} per checkout.`;
 }
-if (invite) wallet(); else { say('This demo needs its invite link.', true); $('ask').querySelector('button').disabled = true; }
+if (invite) wallet(); else needInvite($('ask').querySelector('button'));
 </script>
 </body>
 </html>

@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A 3D agent that pays Coinbase Business checkout links in USDC on Base, over x402.",
+  "description": "3D agents that pay Coinbase Business checkouts, and do work for USDC payouts, on Base.",
   "scripts": {
+    "build": "esbuild web/trophy.js --bundle --minify --format=esm --outfile=public/trophy.js",
     "dev": "wrangler dev",
     "test": "node --test test/*.test.js",
     "deploy": "wrangler deploy"
@@ -15,6 +16,8 @@
     "viem": "^2.18.0"
   },
   "devDependencies": {
+    "esbuild": "^0.28.0",
+    "three": "0.180.0",
     "wrangler": "^4.0.0"
   },
   "license": "Apache-2.0",

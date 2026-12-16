@@ -84,7 +84,7 @@ test('MCP: handshake, list, check, pay, errors', async () => {
   const { service } = setup(); const call = (method, params) => handleRpc(service, { jsonrpc: '2.0', id: 1, method, params });
   assert.equal((await call('initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion, '2025-06-18');
   assert.equal(await handleRpc(service, { jsonrpc: '2.0', method: 'notifications/initialized' }), null);
-  assert.equal((await call('tools/list')).result.tools.length, 3);
+  assert.equal((await call('tools/list')).result.tools.length, 5);
   const q = (await call('tools/call', { name: 'check_checkout', arguments: { link: LINK } })).result.structuredContent;
   assert.match((await call('tools/call', { name: 'pay_checkout', arguments: { link: LINK, amount: q.amount } })).result.content[0].text, /paid \$0\.50/);
   assert.equal((await call('tools/call', { name: 'pay_checkout', arguments: { link: 'x', amount: '1' } })).result.isError, true);
