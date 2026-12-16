@@ -72,6 +72,16 @@ const COMMON_ASSETS = new Map([
 	['eip155:42161|0xaf88d065e77c8cc2239327c5edb3a432268e5831', USDC],
 	// Polygon USDC
 	['eip155:137|0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', USDC],
+	// Native USDC on seven more mainnets, from Circle's contract list and read
+	// on chain on 2026-12-14 (chainId, name, symbol "USDC", decimals 6). Their
+	// quotes were left out of the comparison before.
+	['eip155:1|0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48', USDC], // Ethereum
+	['eip155:43114|0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e', USDC], // Avalanche C-Chain
+	['eip155:42220|0xceba9300f2b948710d2653dd7b07f33a8b32118c', USDC], // Celo
+	['eip155:480|0x79a02482a880bce3f13e09da970dc34db4cd24d1', USDC], // World Chain
+	['eip155:143|0x754704bc059f8c67012fed69bc8a327a5aafb603', USDC], // Monad
+	['eip155:999|0xb88339cb7199b77e23db6e890353e22632ba630f', USDC], // HyperEVM
+	['eip155:1329|0xe15fc38f6d8c56af07bbcbe3baf5708a2bf42392', USDC], // Sei
 ]);
 
 function networkFamily(net) {
