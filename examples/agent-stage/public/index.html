@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="referrer" content="no-referrer" />
+		<meta name="robots" content="noindex" />
+		<title>Agent Stage</title>
+		<link rel="stylesheet" href="./stage.css" />
+	</head>
+	<body>
+		<main>
+			<section class="agent">
+				<div id="body"></div>
+				<p id="line" role="status" aria-live="polite">Give your assistant a body.</p>
+			</section>
+
+			<section class="side">
+				<div id="card" class="card" hidden></div>
+
+				<div id="setup" class="setup">
+					<h1>Your watch talks.<br />Your agent shows up here.</h1>
+					<ol>
+						<li>
+							<span>Give this address to Muse, or any assistant that takes connectors:</span>
+							<div class="copy"><code id="address"></code><button type="button" id="copy">Copy</button></div>
+						</li>
+						<li>
+							<span>Then tell it:</span>
+							<q>Make a $5 checkout for coffee and show it on my stage.</q>
+							<q>Pay Sam $1. Get approval on my stage first.</q>
+						</li>
+					</ol>
+					<p class="note">It works next to your own Coinbase connection. This page never sees your account and cannot move money.</p>
+				</div>
+
+				<form id="find">
+					<label for="what">Put something in 3D on everyone's screen</label>
+					<div class="copy"><input id="what" maxlength="60" placeholder="coffee cup" required /><button>Show it</button></div>
+				</form>
+				<div class="row">
+					<button type="button" id="rehearse">Watch a rehearsal</button>
+					<button type="button" id="wave">Wave</button>
+					<button type="button" id="sound" aria-pressed="false">Turn sound on</button>
+					<button type="button" id="share">Invite someone</button>
+					<button type="button" id="clear" hidden>Start over</button>
+				</div>
+				<form id="paste">
+					<label for="link">Or paste a Coinbase checkout link</label>
+					<div class="copy"><input id="link" type="url" placeholder="https://payments.coinbase.com/…" required /><button>Show it</button></div>
+				</form>
+				<p class="note"><span id="people"></span> <span id="state" role="status">Connecting.</span></p>
+			</section>
+		</main>
+		<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js" integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p" crossorigin="anonymous"></script>
+		<script type="module" src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
+		<script type="module" src="./stage.js"></script>
+	</body>
+</html>
