@@ -308,6 +308,32 @@ def test_arm_hang_down_does_not_fold():
     assert fore[1] < -0.9, f"forearm should hang down (no fold), got {np.round(fore,2)}"
 
 
+def test_turning_the_whole_body_leaves_the_arms_alone():
+    """A rigid turn moves the Hips track and nothing else.
+
+    The clavicles are not driven by the landmarks. They have to ride the chest:
+    when they stayed frozen in world space, every arm keyframe was resolved
+    against a clavicle facing the camera, so a performer who turned around came
+    back with both arms rotated by the size of the turn.
+    """
+    facing = t_pose_world()
+    angle = np.radians(120.0)
+    turn = np.array(
+        [[np.cos(angle), 0.0, np.sin(angle)], [0.0, 1.0, 0.0], [-np.sin(angle), 0.0, np.cos(angle)]]
+    )
+    turned = facing @ turn.T
+
+    def arms(pose):
+        clip = landmarks_to_clip(np.stack([pose] * 3), fps=24, smooth=False)
+        by_name = {t["name"]: np.asarray(t["values"][:4]) for t in clip["tracks"]}
+        return {b: by_name[f"{b}.quaternion"] for b in ("LeftArm", "RightArm", "LeftForeArm", "RightForeArm")}
+
+    before, after = arms(facing), arms(turned)
+    for bone, q in before.items():
+        drift = 2.0 * np.degrees(np.arccos(np.clip(abs(float(np.dot(q, after[bone]))), 0.0, 1.0)))
+        assert drift < 0.5, f"{bone} moved {drift:.1f} degrees when only the body turned"
+
+
 def test_unsettled_boundary_frames_are_held():
     """A garbage lock-on frame at the very start (and its no-detection repeat)
     must be replaced by the first settled pose, not left inverting the body."""

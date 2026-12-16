@@ -266,6 +266,9 @@ for _side in ("Left", "Right"):
 _BODY_PARENTS = {
     "Hips": None, "Spine": "Hips", "Spine1": "Spine", "Spine2": "Spine1",
     "Neck": "Spine2", "Head": "Neck",
+    # Undriven, but they need a parent: without one _canonical_world_anim pins
+    # them to their rest world, and the arms come out wrong once the body turns.
+    "LeftShoulder": "Spine2", "RightShoulder": "Spine2",
     "LeftUpLeg": "Hips", "LeftLeg": "LeftUpLeg", "LeftFoot": "LeftLeg",
     "RightUpLeg": "Hips", "RightLeg": "RightUpLeg", "RightFoot": "RightLeg",
     # The canonical (Wolf3D/Mixamo) skeleton has a clavicle bone between the
