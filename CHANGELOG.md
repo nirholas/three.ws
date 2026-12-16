@@ -6,7 +6,10 @@ Public history for [three.ws](https://three.ws), newest first. New pages come fr
 
 ## 2026-12-16
 
+- **Docs · Withdrawing from a purchase** (`/docs/withdrawals`): How buyers in the European Economic Area and the UK withdraw from a three.ws purchase within 14 days, what checkout asks them first, and how operators work out the refund.
+- **Withdraw from a purchase** (`/withdraw`): Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.
 - **A skill that teaches AI agents motion capture from video**: dance-video-to-avatars joins the three.ws Agent Skills pack. It shows an AI assistant how to turn a video of one to four people into animated characters, either on the Video to Motion page or on your own computer with the open-source MOV2RIG project, and it includes a script that prepares a three.ws avatar for it. (`/docs/video-to-motion`) `[feature, docs]`
+- **Buyers in Europe and the UK can change their mind online**: If you live in the European Economic Area or the UK, you can now withdraw from a plan, pass or credit purchase within 14 days on one page, without signing in. Checkout asks whether to start right away, and you pay only for the part you used. (`/withdraw`) `[feature]`
 - **Turn a group dance video into animated avatars**: Video to Motion now follows up to four people in one video and gives each of them their own 3D avatar, dancing in formation under the original footage. It runs in your browser, so the video is not uploaded and you do not need an account. It keeps track of who is who when people cross, and you can swap two dancers yourself if it gets one wrong. Download a finished video with sound, or the animation as GLB, BVH or FBX. (`/video-to-motion`) `[feature]`
 
 ## 2026-12-15

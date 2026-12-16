@@ -190,6 +190,10 @@
 					"path": "reporting"
 				},
 				{
+					"label": "Withdrawing from a purchase",
+					"path": "withdrawals"
+				},
+				{
 					"label": "Pocket Console",
 					"path": "pocket"
 				},

@@ -49,7 +49,7 @@ export const RISK_ACK_REQUIRED_ERROR = 'risk_ack_required';
 
 /** The documents a real-funds signature covers, with the version signed. */
 export const AGREEMENT_DOCUMENTS = Object.freeze([
-	Object.freeze({ key: 'tos', title: 'Terms of Service', path: '/legal/tos', version: 4 }),
+	Object.freeze({ key: 'tos', title: 'Terms of Service', path: '/legal/tos', version: 5 }),
 	Object.freeze({ key: 'risk', title: 'Risk Disclosure', path: '/legal/risk', version: 2 }),
 	Object.freeze({ key: 'agentWallet', title: 'Agent Wallet Agreement', path: '/legal/agent-wallet', version: 1 }),
 ]);

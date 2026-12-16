@@ -13887,7 +13887,6 @@
 		"prepaid_credits": "<strong>預付點數。</strong> 您透過存款新增的點數，僅作為本服務專用的預付餘額。它們不是貨幣、銀行存款或投資標的；不生息；不可提領、兌換現金或數位資產，或轉移至其他帳戶。若付費動作扣款後未成功交付，其點數將退回您的餘額。刪除帳戶時，未使用的點數將歸零。",
 		"questions_email_legal_three_ws": "有疑問？請發送電子郵件至 <a href=\"mailto:legal@three.ws\">legal@three.ws</a>。",
 		"recurring_payments_you_set_up": "<strong>您設定的定期付款。</strong> 部分功能可讓您按週期向創作者或 Agent 付款，方式為每次續訂皆需核准，或簽署支出授權讓服務依您核准的金額與間隔自動扣款，無需再次詢問。定期付款將持續至您暫停、取消，或撤銷其資金授權為止。取消僅停止未來扣款；不退還已扣款項。",
-		"refunds_and_payment_errors": "<strong>退款。</strong> 鏈上付款一經確認即為最終，因區塊鏈交易不可逆轉，除非適用法律賦予您退款權利。若您已付款但未收到對應服務（例如付款確認但方案未啟用），請於 30 天內將交易簽名或雜湊值寄送至 <a href=\"mailto:support@three.ws\">support@three.ws</a>；若錯誤在我方，我們將交付您付費購買的內容或辦理退款。若您為歐洲經濟區或英國的消費者，您要求我們在付款後盡快開始提供付費數位服務，並確認您的 14 天撤銷權在供應開始後即行終止。",
 		"resell_sublicence_or_otherwise_commercially": "轉售、再授權或以其他方式超出明確許可範圍商業利用本服務。",
 		"reverse_engineer_decompile_or_disassemble_an": "對未受開源許可證涵蓋的本服務任何部分進行逆向工程、反編譯或反彙編。",
 		"severability_of_this_section_if_the_class": "<strong>本節的可分割性。</strong> 如果集體訴訟豁免被認定對特定索賠不可執行，則該索賠（且僅該索賠）應在法院而非仲裁中進行，且該豁免對所有其他索賠仍然有效。如果本節全部被認定不可執行，則第 16 條規定爭議的審理地點。",

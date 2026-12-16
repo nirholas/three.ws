@@ -1554,6 +1554,7 @@ const appConfig = {
 				'autopilot-activity': resolve(__dirname, 'pages/autopilot-activity.html'),
 				support: resolve(__dirname, 'pages/support.html'),
 				report: resolve(__dirname, 'pages/report.html'),
+				withdraw: resolve(__dirname, 'pages/withdraw.html'),
 				// dashboard-next prototype — sub-pages auto-discovered so the parallel
 				// agents that land new pages/dashboard-next/*.html files don't have to
 				// touch this config to register them as Rollup inputs.
@@ -2496,6 +2497,8 @@ const appConfig = {
 					'/support/': resolve(root, 'pages/support.html'),
 					'/report': resolve(root, 'pages/report.html'),
 					'/report/': resolve(root, 'pages/report.html'),
+					'/withdraw': resolve(root, 'pages/withdraw.html'),
+					'/withdraw/': resolve(root, 'pages/withdraw.html'),
 					// Top-level galaxy/constellation are routed in vercel.json (prod) and
 					// linked from the global nav — mirror them here so local dev matches prod
 					// instead of 404ing.

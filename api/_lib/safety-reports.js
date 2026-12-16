@@ -36,6 +36,8 @@ export const REPORT_KINDS = Object.freeze({
 	likeness: { title: 'My face, voice or name used without permission', dueMs: 7 * DAY, severity: 'warn', urlRequired: true },
 	rules: { title: 'Breaks the Content Policy', dueMs: 14 * DAY, severity: 'warn', urlRequired: true },
 	privacy: { title: 'Privacy request', dueMs: 28 * DAY, severity: 'warn', urlRequired: false },
+	// Filed from /withdraw. The refund is due 14 days after we hear of it.
+	withdrawal: { title: 'Withdrawal from a purchase', dueMs: 12 * DAY, severity: 'warn', urlRequired: false },
 });
 
 /** Privacy requests. One month under GDPR is 28 days at its shortest. */
@@ -155,6 +157,19 @@ export function normalizeReport(body) {
 		}
 	}
 
+	if (b.kind === 'withdrawal') {
+		// The receipt has to repeat these two back to an address nobody has
+		// confirmed, so they may hold nothing that could pass for a link.
+		if (!signedName) return fail('signed_name', 'Type your name.');
+		if (!/^[\p{L}\p{M}\s'\u2019.-]{1,120}$/u.test(signedName) || /\.\S/.test(signedName)) {
+			return fail('signed_name', 'Use letters only in your name.');
+		}
+		if (!/^[\p{L}\p{N}\s#:,-]{3,200}$/u.test(details)) {
+			return fail('details', 'Say what you bought: the plan and date, or the transaction signature. Letters and numbers only.');
+		}
+		if (!contact) return fail('contact', 'Leave an email address, so we can send your confirmation.');
+	}
+
 	return {
 		ok: true,
 		report: {
@@ -196,11 +211,22 @@ function page(lines) {
 		.join('')}</div>`;
 }
 
-// Neither email repeats the reporter's words or links: a shared inbox or a
+// Except for a withdrawal, where the law wants its content confirmed, neither
+// email repeats the reporter's words or links: a shared inbox or a
 // preview on a lock screen must not give away what was reported. The receipt
 // also goes to an address nobody has confirmed, so it carries no text a sender
 // could use to write to a stranger.
-export function renderReceipt({ ref, kind, request, due }) {
+export function renderReceipt({ ref, kind, request, due, signedName, details, receivedAt = Date.now() }) {
+	if (kind === 'withdrawal') {
+		const lines = [
+			'We received your withdrawal from a purchase at three.ws.',
+			`Name: ${signedName}\nPurchase: ${details}\nReceived: ${when(receivedAt)}`,
+			`Your reference: ${ref}`,
+			'We will refund you within 14 days. If the service had already started at your request, we keep the share for the part you used.',
+			'If you did not send this, someone typed your address by mistake. You can ignore it.',
+		];
+		return { subject: `We received your withdrawal (${ref})`, text: lines.join('\n\n'), html: page(lines) };
+	}
 	const expect =
 		kind === 'intimate_image'
 			? `We will finish by ${when(due)}.`
@@ -220,7 +246,7 @@ export function renderReceipt({ ref, kind, request, due }) {
 export function renderDecision({ ref, status, decision }) {
 	const lines = [
 		`We finished reviewing your report ${ref}.`,
-		status === 'actioned' ? 'Result: we acted on it.' : 'Result: we did not take it down or act on it.',
+		status === 'actioned' ? 'Result: we acted on it.' : 'Result: we did not act on it.',
 		`Why: ${decision}`,
 		'If you disagree, reply to this email. You can also complain to the ' +
 			'authority for your country: for privacy, your data protection authority; in the EU, for content, your Digital Services Coordinator.',
@@ -242,13 +268,13 @@ export async function fileReport(report, { key, country = null, alert = sendOpsA
 			${report.signedName}, ${report.onBehalf}, ${report.goodFaith}, ${country}, ${key}, ${due})
 	`;
 	await alert(
-		`${report.kind === 'privacy' ? 'Privacy request' : 'Safety report'}: ${reportTitle(report)}`,
+		`${{ privacy: 'Privacy request', withdrawal: 'Purchase' }[report.kind] ?? 'Safety report'}: ${reportTitle(report)}`,
 		`Reference ${ref}\nFinish by ${when(due)}\nOpen it on the server: npm run reports -- show ${ref}`,
 		{ signature: `safety_report:${ref}`, severity: REPORT_KINDS[report.kind].severity },
 	);
 	if (report.contact) {
 		// A lost receipt must not lose the report: it is stored and alerted above.
-		await mail({ to: report.contact, ...renderReceipt({ ref, kind: report.kind, request: report.request, due }) }).catch(() => {});
+		await mail({ to: report.contact, ...renderReceipt({ ref, due, receivedAt: now, ...report }) }).catch(() => {});
 	}
 	return { ref, due_at: publicDueAt(report, due) };
 }

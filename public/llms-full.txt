@@ -4438,6 +4438,12 @@ URL: https://three.ws/report
 
 Ask for an intimate image to be removed within 48 hours, report illegal or harmful content, or ask for your data, with no account. You get a reference to check the result.
 
+### Withdraw from a purchase
+
+URL: https://three.ws/withdraw
+
+Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.
+
 ### Support
 
 URL: https://three.ws/support
@@ -5637,6 +5643,12 @@ Write synthetic computer-vision dataset recipes in YAML with line-numbered error
 URL: https://three.ws/docs/ai-safety
 
 How agents on three.ws always say they are an AI, and how a reply opens with a crisis line when someone may hurt themselves: what triggers it, the lines by country, what is not stored, and the API event.
+
+### Docs · Withdrawing from a purchase
+
+URL: https://three.ws/docs/withdrawals
+
+How buyers in the European Economic Area and the UK withdraw from a three.ws purchase within 14 days, what checkout asks them first, and how operators work out the refund.
 
 ### Docs · Reports and privacy requests
 

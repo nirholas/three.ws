@@ -4057,7 +4057,10 @@ async function handleSettleRoyalties(req, res) {
 // that a user agreed, and must survive for the life of the account and beyond.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const AUDIT_LOG_RETENTION_EXEMPT_ACTIONS = ['tos-accept', 'risk-ack-accept'];
+// Sanctions refusals are exempt because US rules want those records kept for 10
+// years (31 CFR 501.601). Early-start requests are the proof behind an EU or UK
+// buyer's refund.
+const AUDIT_LOG_RETENTION_EXEMPT_ACTIONS = ['tos-accept', 'risk-ack-accept', 'sanctions.address_blocked', 'early-start-request'];
 
 async function handleAuditLogCleanup(req, res) {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;

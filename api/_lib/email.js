@@ -566,6 +566,7 @@ function subscriptionHtml(plan, chain, txId) {
     <p>Your <strong>${capitalize(plan)}</strong> subscription is now active on ${capitalize(chain)}.</p>
     ${txId ? `<p class="muted">Transaction: <code>${esc(txId)}</code></p>` : ''}
     <a class="btn" href="${APP_URL}/dashboard/">Go to Dashboard</a>
+    <p class="muted">Consumers in the EEA and the UK can withdraw within 14 days: <a href="${APP_URL}/withdraw">withdraw from contract here</a>. If you asked us to start right away, you pay only for the part you used.</p>
   `);
 }
 
@@ -595,7 +596,7 @@ function householdInviteText({ label, role, who, note, inviteUrl, expiry }) {
 }
 
 function subscriptionText(plan, chain, txId) {
-	return `Your three.ws ${plan} plan is now active on ${chain}.\n${txId ? `Transaction: ${txId}\n` : ''}Open dashboard: ${APP_URL}/dashboard/`;
+	return `Your three.ws ${plan} plan is now active on ${chain}.\n${txId ? `Transaction: ${txId}\n` : ''}Open dashboard: ${APP_URL}/dashboard/\n\nConsumers in the EEA and the UK can withdraw within 14 days: ${APP_URL}/withdraw. If you asked us to start right away, you pay only for the part you used.`;
 }
 
 // Renders a label/value row used by the receipt + sale templates.

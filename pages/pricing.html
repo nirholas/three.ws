@@ -1325,6 +1325,7 @@
 		<!-- ── Pro checkout — USDC / SOL / $THREE on Solana ────────────────── -->
 		<script type="module">
 			import { track, ANALYTICS_EVENTS } from '/src/analytics.js';
+			import { confirmEarlyStart } from '/src/shared/early-start.js';
 
 			const $ = (id) => document.getElementById(id);
 			const overlay = $('pc-overlay');
@@ -1611,6 +1612,10 @@
 
 				async function createCheckout() {
 					$('pc-continue').disabled = true;
+					if (!(await confirmEarlyStart({ item: `plan:${PLAN}`, name: 'your 30-day plan' }))) {
+						$('pc-continue').disabled = false;
+						return;
+					}
 					$('pc-continue').textContent = 'Creating quote…';
 					setAssetStatus('');
 					try {

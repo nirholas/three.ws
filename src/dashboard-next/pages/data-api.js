@@ -17,6 +17,7 @@
 
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, esc } from '../api.js';
+import { confirmEarlyStart } from '../../shared/early-start.js';
 import {
 	skeletonHTML,
 	emptyStateHTML,
@@ -182,6 +183,7 @@ async function buy(planId, asset) {
 	state.buying = `${planId}:${asset}`;
 	renderPricing();
 	try {
+		if (!(await confirmEarlyStart({ item: `premium:${planId}`, name: 'your pass' }))) return;
 		setNote('buy', 'Connecting wallet…');
 		const { provider, wallet } = await connectWallet();
 		setNote('buy', 'Locking the price and building your payment…');

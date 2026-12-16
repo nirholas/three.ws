@@ -73,3 +73,10 @@
 @media (prefers-reduced-motion: reduce) {
 	.rp-kinds label, .rp-field :is(input, select, textarea) { transition: none; }
 }
+
+/* /withdraw */
+.rp-submit { margin-top: var(--space-md); }
+.rp-submit:disabled { opacity: 0.6; cursor: progress; }
+.wd-receipt { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 var(--space-sm); color: var(--ink); }
+.wd-receipt dt { color: var(--ink-dim); }
+.wd-receipt dd { margin: 0; overflow-wrap: anywhere; }

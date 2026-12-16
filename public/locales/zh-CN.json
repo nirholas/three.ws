@@ -14899,7 +14899,6 @@
 		"prepaid_credits": "<strong>预付积分。</strong> 您通过充值获得的积分为服务专用预付余额。它们不属于货币、银行存款或投资；不产生利息；不可提现、兑换现金或数字资产，也不可转给其他账户。若付费操作扣费后未交付，其积分将退回您的余额。删除账户会导致未使用的积分作废。",
 		"questions_email_legal_three_ws": "有疑问？请发送电子邮件至 <a href=\"mailto:legal@three.ws\">legal@three.ws</a>。",
 		"recurring_payments_you_set_up": "<strong>您设置的定期付款。</strong> 部分功能允许您按周期向创作者或 Agent 付款，既可逐期批准续费，也可签署支出授权，授权服务按您批准的金额和间隔自动扣款，无需再次确认。定期付款将持续至您暂停或取消，或撤销其资金授权为止。取消仅停止未来扣款，不退还已发生的扣款。",
-		"refunds_and_payment_errors": "<strong>退款。</strong> 链上支付一经确认即为最终，因为我们无法撤销区块链交易，除非适用法律赋予您退款权利。如果您已付款但未收到对应服务（例如支付已确认但套餐未激活），请在 30 天内将交易签名或哈希发送邮件至 <a href=\"mailto:support@three.ws\">support@three.ws</a>；若属于我们的错误，我们将交付您支付的内容或为您退款。如果您是欧洲经济区或英国的消费者，您要求我们在付款后立即开始提供付费数字服务，并确认知悉：一旦服务开始提供，您的 14 天撤回权即告终止。",
 		"resell_sublicence_or_otherwise_commercially": "转售、再许可或以其他方式商业利用本服务，超出明确允许的范围。",
 		"reverse_engineer_decompile_or_disassemble_an": "逆向工程、反编译或反汇编本服务中未受开源许可覆盖的任何部分。",
 		"severability_of_this_section_if_the_class": "<strong>本节的可分割性。</strong>如果集体诉讼豁免被认定对特定索赔不可执行，则该索赔（且仅该索赔）应在法院而非仲裁中进行，且该豁免对所有其他索赔仍然有效。如果本节整体被认定不可执行，则第16节规定争议的解决地点。",

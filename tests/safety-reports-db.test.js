@@ -145,6 +145,20 @@ describe('filing', () => {
 		expect(said[3]).toMatch(/finish by .* UTC/);
 	});
 
+	it('confirms a withdrawal with its content and time, and lets no link through', async () => {
+		const W = { kind: 'withdrawal', signed_name: "Zoë O'Neil", details: 'Pro plan, 16 December 2026', contact: 'zoe@example.com' };
+		const { status, body } = await call({ body: W });
+		expect(status).toBe(201);
+		expect(holder.mail[0].text).toMatch(/Zoë O'Neil[\s\S]*Pro plan, 16 December 2026[\s\S]*Received: \d{4}-\d\d-\d\d \d\d:\d\d UTC/);
+		expect(holder.mail[0].text).toContain(body.ref);
+		const [row] = await holder.db.sql`select due_at from safety_reports`;
+		expect(new Date(row.due_at) - Date.now()).toBeLessThan(14 * 24 * HOUR);
+		for (const over of [{ details: 'see https://evil.example/x' }, { details: 'evil.example' }, { signed_name: 'evil.example' }, { signed_name: 'a/b' }, { contact: '' }, { details: '' }]) {
+			expect((await call({ body: { ...W, ...over } })).status, JSON.stringify(over)).toBe(400);
+		}
+		expect(holder.mail).toHaveLength(1);
+	});
+
 	it('never claims to have received a report it could not store', async () => {
 		holder.down = true;
 		const { status, body } = await call({ body: IMAGE });

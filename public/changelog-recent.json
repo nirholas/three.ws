@@ -1,14 +1,34 @@
 {
-	"generated_at": "2026-12-16T04:08:10.732Z",
+	"generated_at": "2026-12-16T04:51:02.954Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5165,
+	"total": 5168,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Docs · Withdrawing from a purchase",
+			"summary": "How buyers in the European Economic Area and the UK withdraw from a three.ws purchase within 14 days, what checkout asks them first, and how operators work out the refund.",
+			"link": "/docs/withdrawals",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Withdraw from a purchase",
+			"summary": "Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.",
+			"link": "/withdraw",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-16",
 			"type": "update",
@@ -18,6 +38,16 @@
 			"tags": [
 				"feature",
 				"docs"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Buyers in Europe and the UK can change their mind online",
+			"summary": "If you live in the European Economic Area or the UK, you can now withdraw from a plan, pass or credit purchase within 14 days on one page, without signing in. Checkout asks whether to start right away, and you pay only for the part you used.",
+			"link": "/withdraw",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1530,37 +1560,6 @@
 			"link": "/forge",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "New accounts see why /pay cannot make them a held wallet",
-			"summary": "On /pay, an account opened on or after 2 December 2026 that pressed Generate wallet instantly got \"Failed to generate wallet: product_closed\". Accounts from that date do not get a wallet held by three.ws, so the setup window now explains that, says what still works (paying from a wallet you connect yourself, and withdrawals for older accounts), links to the closed-products page, and hides the two buttons that cannot succeed. Other failures read as a plain sentence, with a sign-in prompt when you are signed out, instead of a raw error code.",
-			"link": "/pay",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "NVIDIA's Nemotron Voice Agent can now speak through a three.ws avatar in your browser",
-			"summary": "A new example gives NVIDIA's open Nemotron Voice Agent blueprint a face: a three.ws 3D avatar that renders in the caller's own browser tab, its mouth following the agent's voice and waving or nodding when the reply calls for it. One command applies it to a clean copy of the blueprint and runs it on NVIDIA's hosted models, so no GPU is needed, and any avatar can be used. Measured on a laptop and a phone profile, the face adds no measurable delay to the agent's replies and holds 54 to 58 frames a second during a call. The mouth trails the voice by about 300 ms by default, and an optional audio lead brings it within a frame or two. Fixed along the way: the pipecat-threews plugin no longer runs the agent's sentences together in captions, and the page explains a blocked microphone instead of joining a call that cannot hear you.",
-			"link": "/docs/nvidia-voice-agent-face",
-			"tags": [
-				"feature",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "OpenUSD exports show a physics and sensor check under the download links",
-			"summary": "After an OpenUSD export finishes in Forge, the export row now shows whether the file behaves in a simulator: it is dropped onto a floor in seven orientations and checked for landing, settling, sinking and gaining energy, and a camera ring checks that the label the exporter wrote is visible. Each failure comes with what to change, and the full report is one click away. The check is under evaluation and not switched on in production yet, so for now the row tells you it did not run; the files are offered first either way and never wait on it.",
-			"link": "/docs/openusd-export#simulation-check",
-			"tags": [
-				"feature"
 			]
 		}
 	]

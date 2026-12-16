@@ -644,6 +644,10 @@
 			"dest": "/report.html"
 		},
 		{
+			"src": "/withdraw/?",
+			"dest": "/withdraw.html"
+		},
+		{
 			"src": "/500",
 			"dest": "/500.html"
 		},

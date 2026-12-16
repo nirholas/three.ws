@@ -5878,6 +5878,14 @@
 					"changefreq": "monthly"
 				},
 				{
+					"path": "/withdraw",
+					"title": "Withdraw from a purchase",
+					"description": "Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.",
+					"added": "2026-12-16",
+					"priority": 0.4,
+					"changefreq": "yearly"
+				},
+				{
 					"path": "/support",
 					"title": "Support",
 					"description": "Get help with three.ws: report bugs, ask integration questions, reach support and security via GitHub Issues, Discussions, and email, all in one place.",
@@ -7342,6 +7350,14 @@
 					"added": "2026-12-15",
 					"priority": 0.5,
 					"changefreq": "monthly"
+				},
+				{
+					"path": "/docs/withdrawals",
+					"title": "Docs · Withdrawing from a purchase",
+					"description": "How buyers in the European Economic Area and the UK withdraw from a three.ws purchase within 14 days, what checkout asks them first, and how operators work out the refund.",
+					"added": "2026-12-16",
+					"priority": 0.4,
+					"changefreq": "yearly"
 				},
 				{
 					"path": "/docs/reporting",

@@ -10,6 +10,7 @@
 // wallet is asked to sign. Credits are debited server side.
 
 import { get, post, esc, ApiError } from '../api.js';
+import { confirmEarlyStart } from '../../shared/early-start.js';
 import { errorStateHTML, skeletonHTML } from '../../shared/state-kit.js';
 import { getAdapter, isUserRejection } from '../../onchain/adapters/index.js';
 
@@ -268,6 +269,10 @@ function openCheckout(planId, tabEl, ctx) {
 		const asset = overlay.querySelector('input[name="asset"]:checked')?.value || 'credits';
 		errSlot.hidden = true;
 		go.disabled = true;
+		if (!(await confirmEarlyStart({ item: `dev-plan:${planId}`, name: target.name }))) {
+			go.disabled = false;
+			return;
+		}
 		try {
 			if (asset === 'credits') {
 				go.textContent = 'Paying…';

@@ -15,7 +15,7 @@
 import { sql } from './db.js';
 import { logAuditNow } from './audit.js';
 
-export const TOS_VERSION = 4;
+export const TOS_VERSION = 5;
 
 /**
  * Parse the optional ToS-acceptance fields from an auth request body.

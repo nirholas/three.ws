@@ -16,6 +16,7 @@ import { getAdapter } from './onchain/adapters/index.js';
 import { resolveTokenProgramId } from './shared/spl-token-program.js';
 import { solToUsd, getTokenPriceUsd } from './shared/usd-price.js';
 import { leaveAppForPayment } from './shared/native-handoff.js';
+import { confirmEarlyStart } from './shared/early-start.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtUsd = (n) => `$${(Number(n) || 0).toFixed(2)}`;
@@ -529,6 +530,7 @@ async function doDeposit() {
 
 	btn.disabled = true;
 	try {
+		if (!(await confirmEarlyStart({ item: 'credits', name: 'your credits' }))) return;
 		setStatus('Connecting wallet…');
 		const adapter = getAdapter('solana');
 		if (!adapter.isAvailable()) {
