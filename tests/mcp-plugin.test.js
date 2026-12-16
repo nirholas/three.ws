@@ -3,6 +3,7 @@
 // published, what comes back, and how a failure reads.
 
 import Ajv from 'ajv';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const WALLET = 'THREEsynthetic1111111111111111111111111111';
@@ -64,12 +65,19 @@ describe('what is published', () => {
 		const pack = await loadPackage();
 		const broken = structuredClone({ ...pack, files: pack.files });
 		broken.manifest.extensions['com.openai'].interface.longDescription += ' Free, no account. Better than ChatGPT.';
+		broken.manifest.extensions['com.openai'].interface.category = 'Crypto';
 		broken.tools[0].annotations.readOnlyHint = false;
 		delete broken.tools[1].outputSchema;
 		broken.tools[2].securitySchemes = [{ type: 'oauth2' }];
 		broken.tools = broken.tools.filter((t) => t.name !== 'view_wallet');
 		const found = problemsWith(broken).join('\n');
-		for (const m of ['"Free"', 'names another assistant', 'must be read-only', 'has no result schema', 'must need no sign-in', 'view_wallet was removed']) expect(found).toContain(m);
+		for (const m of ['category must be one of', '"Free"', 'names another assistant', 'must be read-only', 'has no result schema', 'must need no sign-in', 'view_wallet was removed']) expect(found).toContain(m);
+	});
+
+	it('explains every closed-world tool in the runbook, and no other', async () => {
+		const row = /\| Open world: false \| ([^|]+) \|/.exec(readFileSync(new URL('../docs/chatgpt-plugin.md', import.meta.url), 'utf8'))[1];
+		const closed = toolCatalog().filter((t) => !t.annotations.openWorldHint).map((t) => t.name);
+		expect([...row.matchAll(/`([a-z0-9_]+)`/g)].map((m) => m[1]).sort()).toEqual(closed.sort());
 	});
 
 	it('locks the inputs people with the published version still send', async () => {

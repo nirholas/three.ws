@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 
 process.env.APP_ORIGIN ||= 'https://three.ws';
 
@@ -22,6 +23,9 @@ const DIST = path.join(ROOT, 'chatgpt-plugin', 'dist');
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const listFiles = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listFiles(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+
+// The portal accepts these categories and no others (plugin_category_unknown).
+const CATEGORIES = ['Productivity', 'Creativity', 'Developer Tools', 'Business & Operations', 'Data & Analytics', 'Communication', 'Education & Research', 'Security', 'Finance', 'Healthcare', 'Travel', 'Entertainment', 'Other'];
 
 // A listing or tool text that names another assistant is returned by the portal.
 const OTHER_ASSISTANT = /\b(?:copilot|chatgpt|gpt(?:-?\d[\w.]*)?|openai|claude|anthropic|gemini|bard|grok|perplexity|deepseek|siri|alexa|cortana)\b/i;
@@ -81,7 +85,10 @@ export function problemsWith({ manifest, mcp, tools, instructions, widgets, file
 	text('shortDescription', ui.shortDescription, 30);
 	text('longDescription', ui.longDescription, 4000);
 	text('developerName', ui.developerName, 80);
-	text('category', ui.category, 80);
+	if (!CATEGORIES.includes(ui.category)) bad(`category must be one of: ${CATEGORIES.join(', ')}`);
+	for (const k of ['displayName', 'shortDescription', 'developerName', 'category']) if (/[\r\n]/.test(ui[k] || '')) bad(`${k} must fit on one line`);
+	text('author.name', manifest.author?.name, 120);
+	if (!/^https:\/\//.test(manifest.homepage || '') || !/^https:\/\//.test(manifest.author?.url || '')) bad('homepage and author.url must be https links');
 	if (/\b(?:mcp|plugin|server)\b/i.test(ui.displayName || '')) bad('displayName must not contain MCP, Plugin or Server');
 	for (const k of ['websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {
 		text(k, ui[k], 1024);
@@ -145,8 +152,15 @@ export function problemsWith({ manifest, mcp, tools, instructions, widgets, file
 		const body = readFileSync(f, 'utf8');
 		wording(rel, body);
 		if (!rel.endsWith('SKILL.md')) continue;
-		const front = /^---\n([\s\S]*?)\n---\n/.exec(body)?.[1] || '';
-		const field = (k) => new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(front)?.[1]?.trim();
+		const parts = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(body);
+		let front = null;
+		try {
+			front = parseYaml(parts?.[1] || '');
+		} catch {
+			bad(`${rel} header is not valid YAML`);
+		}
+		if (!parts?.[2].trim()) bad(`${rel} has no instructions`);
+		const field = (k) => front?.[k];
 		if (field('name') !== path.basename(path.dirname(f))) bad(`${rel} name must match its folder`);
 		text(`${rel} description`, field('description'), 1024);
 		if (`${manifest.name}:${field('name')}`.length > 64) bad(`${rel} name is too long`);

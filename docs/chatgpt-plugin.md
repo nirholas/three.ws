@@ -69,6 +69,17 @@ Two more problems appeared later and would have caused a fourth rejection: makin
 9. Record those eight prompts in one video and enter its link as the demo recording.
 10. Submit. Do not change or redeploy the plugin's tools while it is in review.
 
+### If the portal asks why each safety label is set
+
+Every tool is read-only, so two answers are the same everywhere. Each text fits the portal's 200-character limit.
+
+| Label | Tools | Text |
+|---|---|---|
+| Read only: true | All 31 | Only looks up or calculates a result and returns it. It does not create, change, send or delete anything, and it starts no job. |
+| Destructive: false | All 31 | Nothing is written, so there is nothing to overwrite, cancel or delete. Calling it again has no further effect. |
+| Open world: true | Every tool not listed in the next row | Reads live public data from outside our own systems, such as a blockchain network, a market data provider or a public link the user gives. |
+| Open world: false | `speak_as_guide`, `search_3d_models`, `view_3d_model`, `get_3d_model_code`, `show_sign_language`, `list_signs` | Works only with our own fixed library or with the text supplied. It does not reach any outside service. |
+
 ## Change it after approval
 
 OpenAI checks the live server every day. A new tool appears once it passes the automated checks, and a tool that is held does not affect the rest. So add features one group at a time:
