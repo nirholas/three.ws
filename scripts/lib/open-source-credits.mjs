@@ -555,6 +555,16 @@ export const ASSET_SOURCES = [
 		powers: "The gallery walk-in entrance of /club (public/club/venue/tour.glb), optimized and credited on screen while visible.",
 	},
 	{
+		id: 'vendor:mov2rig',
+		name: 'MOV2RIG',
+		org: 'DEXTUNE',
+		license: 'MIT',
+		repo: 'https://github.com/dextune/mov2rig',
+		area: 'motion',
+		powers:
+			'src/group-mocap: following up to four people through one video, the shared stage and the foot lock on /video-to-motion, ported to JavaScript.',
+	},
+	{
 		id: 'vendor:modly',
 		name: 'Modly',
 		license: 'MIT',

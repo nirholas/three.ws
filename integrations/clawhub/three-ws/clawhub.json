@@ -30,6 +30,11 @@
 			"categories": ["creative", "knowledge"],
 			"topics": ["3d", "explainers", "engineering", "education", "interactive"]
 		},
+		"dance-video-to-avatars": {
+			"displayName": "three.ws Dance Video to Avatars",
+			"categories": ["creative", "integrations"],
+			"topics": ["3d", "motion-capture", "animation", "video", "characters"]
+		},
 		"embed-three-ws-avatar": {
 			"displayName": "three.ws Avatar Embed",
 			"categories": ["development", "creative"],

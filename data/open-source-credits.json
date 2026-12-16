@@ -2947,6 +2947,17 @@
 			"org": "GuyTevet"
 		},
 		{
+			"id": "vendor:mov2rig",
+			"kind": "vendored",
+			"name": "MOV2RIG",
+			"area": "motion",
+			"license": "MIT",
+			"repo": "https://github.com/dextune/mov2rig",
+			"funding": null,
+			"version": null,
+			"powers": "src/group-mocap: following up to four people through one video, the shared stage and the foot lock on /video-to-motion, ported to JavaScript."
+		},
+		{
 			"id": "npm:nipplejs",
 			"kind": "npm",
 			"name": "nipplejs",

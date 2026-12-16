@@ -26,7 +26,7 @@ Categories:
 
 | Category | Skills | Notes |
 | --- | --- | --- |
-| **3d/creative** | `find-3d-assets`, `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `embed-three-ws-avatar`, `anatomy` | Text→GLB on the free lane, one-call rigged avatars, auto-rigging, the `<agent-3d>` embed, and interactive cutaway explainers. **Cross-platform-safe**: zero coin/wallet/payment content, so this subset is reusable on non-Claude tracks (OpenAI, etc.). |
+| **3d/creative** | `find-3d-assets`, `generate-3d-model`, `create-3d-avatar`, `rig-a-model`, `embed-three-ws-avatar`, `dance-video-to-avatars`, `anatomy` | Text→GLB on the free lane, one-call rigged avatars, auto-rigging, the `<agent-3d>` embed, motion capture from a video of up to four people, and interactive cutaway explainers. **Cross-platform-safe**: zero coin/wallet/payment content, so this subset is reusable on non-Claude tracks (OpenAI, etc.). |
 | **platform/agents** | `create-a-three-ws-agent`, `build-an-agent-skill`, `sell-an-agent-skill`, `hire-an-agent`, `connect-three-ws-mcp` | Building ON three.ws: create an agent with a body, wallet and persona; author an in-app skill bundle; publish and price it in $THREE; hire another agent; wire a client to the MCP servers. Written against the public REST + MCP surfaces, so they work from any Claude surface. |
 | **wallet/payments** | `authenticate-wallet`, `fund`, `send-usdc`, `trade`, `search-for-service`, `pay-for-service`, `monetize-service`, `query-onchain-data`, `x402`, `metamask-agent-*`, okx wallet/identity set | The x402 agent-economy set. Never bundle these on non-crypto tracks. |
 | **intel/trading** | okx dex/defi market-data and execution set | Vendored partner skills (byte-identical to the vendor drop; categorized only in the pack manifest). |

@@ -12,7 +12,7 @@
 		"ops/production": "Operating the three.ws production fleet. For maintainers, not for end users of the platform."
 	},
 	"counts": {
-		"3d/creative": 6,
+		"3d/creative": 7,
 		"intel/trading": 13,
 		"ops/production": 1,
 		"platform/agents": 5,
@@ -36,6 +36,15 @@
 			"origin": "three.ws",
 			"crossPlatformSafe": true,
 			"path": ".agents/skills/create-3d-avatar"
+		},
+		{
+			"name": "dance-video-to-avatars",
+			"description": "Turn a video of one to four people into 3D character animation, one avatar per person, with files to download (MP4, GLB, BVH, FBX). Use when the user has a dance, K-pop, fight, sport or acting clip and wants it performed by 3D characters or avatars, asks for motion capture or mocap from a video, wants several dancers tracked at once, or mentions MOV2RIG. Covers the three.ws page that does it in the browser and the open-source MOV2RIG pipeline for local, scriptable work.",
+			"whenToUse": "There is a video of people and the goal is 3D characters moving the same way, or their motion as a file. To make the characters first, use create-3d-avatar. For a motion that only exists as a description, use the three.ws Motion Studio at /motion instead.",
+			"category": "3d/creative",
+			"origin": "three.ws",
+			"crossPlatformSafe": true,
+			"path": ".agents/skills/dance-video-to-avatars"
 		},
 		{
 			"name": "embed-three-ws-avatar",

@@ -109,7 +109,7 @@ describe('three-ws-3d-skills', () => {
 
 	it('answers the common questions and says which skills need an account', () => {
 		const readme = readFileSync(join(buildSkillRepo({ spec, skills: selected(spec), outRoot: join(TMP, '3d') }), 'README.md'), 'utf8');
-		expect(readme).toMatch(/^\*\*three\.ws 3D Skills is a free set of six Agent Skills/m);
+		expect(readme).toMatch(/^\*\*three\.ws 3D Skills is a free set of seven Agent Skills/m);
 		expect(readme).toContain('## FAQ');
 		expect(spec.faq.length).toBeGreaterThanOrEqual(8);
 		for (const skill of selected(spec)) expect(spec.setup, skill.name).toContain(`\`${skill.name}\``);

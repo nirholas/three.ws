@@ -907,7 +907,7 @@ Upload a video of yourself and get it back with your 3D avatar performing your m
 
 URL: https://three.ws/video-to-motion
 
-Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.
+Turn a video of one to four people into animation files: GLB, BVH, FBX or a finished MP4. Everyone gets their own avatar, and the video stays on your device.
 
 ### Motion Studio: Type a Sentence, Get an Animation
 
@@ -5498,7 +5498,7 @@ Upload a video of yourself and get it back with your 3D avatar performing your e
 
 URL: https://three.ws/docs/video-to-motion
 
-Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.
+Turn a video of one to four people into GLB, BVH, FBX or MP4 files, one avatar per person. How tracking, the shared stage and foot lock work, how to fix a swapped identity, and the 360 and server options.
 
 ### Docs · Home configurator
 

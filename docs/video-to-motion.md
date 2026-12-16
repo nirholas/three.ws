@@ -1,62 +1,123 @@
-# Video to Motion: turn any video into an animation file
+# Video to Motion: turn a video into animated characters
 
-**Page:** [/video-to-motion](https://three.ws/video-to-motion) · **API:** reuses `POST /api/motion-swap` for capture, `POST /api/avatar/presign-glb` + `POST /api/forge-remesh` for FBX export · **Worker:** `workers/model-video2motion`
+**Page:** [/video-to-motion](https://three.ws/video-to-motion) · **Engine:** [src/group-mocap/](../src/group-mocap) · **Agent skill:** [`dance-video-to-avatars`](../.agents/skills/dance-video-to-avatars/SKILL.md) · **Server capture (360 clips, fingers):** `POST /api/motion-swap`, `workers/model-video2motion`
 
-Upload a video of someone moving and get the motion itself back, not a
-composited video: a GLB, a BVH, and an FBX if your browser can build one.
-Built for animators, VTubers, and anyone whose online markerless mocap
-service closed and who still has footage to turn into a usable clip. If you
-want a video with your avatar performing the motion instead, see
+Drop in a video of one to four people. Each person is followed on their own,
+even when they cross, and performed by their own avatar on one shared stage.
+Download a finished video, or the motion itself as GLB, BVH or FBX.
+
+Built for animators, VTubers, game makers, and anyone with a dance clip and a
+character. If you want your avatar placed back inside the original footage, see
 [/motion-swap](https://three.ws/motion-swap).
 
 ## How to use it
 
-1. Open [/video-to-motion](https://three.ws/video-to-motion) and drop in a
-   video (MP4, MOV, or WebM, up to 256 MB; the first 90 seconds are
-   processed). One person, full body in frame, tracks best.
-2. Wait for capture (about two minutes for a 30-second clip; the same
-   worker and timing as Motion Swap). The server tracks pose in every frame.
-3. Preview the motion on a stock avatar, or load your own rigged humanoid
-   GLB by URL or file upload. The clip retargets onto whatever rig is
-   loaded, right in your browser.
-4. Trim the in/out points with the two sliders under the preview.
-5. Download: **GLB** carries the clip baked onto the avatar you previewed
-   on. **BVH** carries it on the platform's own canonical-skeleton
-   proportions, the standard shape to re-retarget in a DCC tool (Blender,
-   MotionBuilder, Unreal's IK Retargeter). **FBX** is a server-side
-   conversion that preserves the rig; it can take up to a minute.
-6. Signed in? **Save clip** attaches it to one of your agents' animation
-   libraries, the same store [/animations](https://three.ws/animations)
-   reads from.
+1. Open [/video-to-motion](https://three.ws/video-to-motion) and drop in a video
+   (MP4, MOV or WebM). The first 90 seconds are captured. One continuous shot
+   from a steady camera, with everyone visible from head to feet, works best.
+   Set **People** if you know the number; otherwise it works it out.
+2. Wait while it reads the video in your browser. A computer with a graphics
+   card reads every frame. Without one it is slow, and long or crowded clips
+   are read at fewer frames a second with the rest filled in; the page says so
+   when that happens.
+3. Watch the result: your footage with a coloured skeleton on each person, and
+   the cast below it. Drag the stage to look around. Space plays and pauses.
+4. Check **Worth a look**. Each chip jumps to a moment where someone was hidden
+   or two people crossed. If a track follows the wrong person afterwards, pause
+   there, choose the two, and press **Swap from here**. Swapping again at the
+   same spot undoes it.
+5. Click a performer, then pick who plays them: a stock avatar, a GLB by URL, or
+   your own file. Any rigged humanoid works, whatever its bone names.
+6. Trim with the two sliders, and download.
+
+| Download | What is in it |
+| --- | --- |
+| **MP4** | The footage and skeletons above the animated cast, with the original sound. Turn **Footage** off for the cast alone. |
+| **GLB** | One performer's avatar with the clip baked on, or everyone in formation in one file. |
+| **BVH** | The bare canonical skeleton, one file per performer, for Blender, Maya, MotionBuilder or Unreal. |
+| **FBX** | The GLB converted on our server by Blender. Needs an account. |
+
+**Stay on the spot** removes the travel across the floor, for game loops.
+Signed in, **Save clip** adds the selected performer's motion to one of your
+agents' animation libraries, the store [/animations](https://three.ws/animations)
+reads from.
+
+## What leaves your device
+
+In the default mode the video is never uploaded, and neither is the motion. Your
+avatar is uploaded only if you ask for an FBX, and a clip only if you save it.
+The pose model is Google MediaPipe: its files download from Google, and the
+library sends Google usage statistics, which contain no pictures. Choosing
+**On the server** uploads the video to the capture worker.
 
 ## How it works
 
-1. **Capture (server, shared with Motion Swap).** MediaPipe
-   PoseLandmarker, HandLandmarker, and ImageSegmenter track the subject and
-   solve the landmarks onto the canonical Wolf3D skeleton
-   (`workers/model-video2motion/pose_solver.py`), emitting a standard
-   three.js `AnimationClip.toJSON()` document: the same clip format the
-   [animation library](https://three.ws/animations) and Motion Swap use.
-2. **Preview and trim (browser).** [src/animation-retarget.js](../src/animation-retarget.js)
-   binds the clip onto whichever avatar is loaded (`retargetClipToObject`),
-   renaming non-canonical bone names first via
-   [src/glb-canonicalize.js](../src/glb-canonicalize.js) so Mixamo, Avaturn,
-   VRM, Daz, and MakeHuman rigs all work. Trimming (`trimClip`) re-samples
-   track boundaries through each track's own interpolant, so a cut between
-   keyframes still starts and ends on the right pose.
-3. **Export (browser + one server hop for FBX).** GLB is written with
-   three.js's own `GLTFExporter` against the previewed avatar's scene
-   graph. BVH is written by [src/animation-bvh-export.js](../src/animation-bvh-export.js)
-   directly from the canonical-skeleton clip, independent of whichever
-   avatar is on screen, using the same rest offsets
-   [src/animation-retarget.js](../src/animation-retarget.js) binds clips
-   against. FBX has no browser-side writer available under a permissive
-   license, so the exported GLB is uploaded under the signed-in account through
-   `POST /api/avatar/presign-glb` (an anonymous visitor is asked to sign in first) (a public URL is required because the
-   converter fetches the source itself, SSRF-guarded) and converted
-   server-side by the Blender-based exporter behind
-   `POST /api/forge-remesh` (`operation: "convert"`,
-   `output_format: "fbx"`), the same converter the Forge export menu uses.
+1. **Find everyone** ([capture.js](../src/group-mocap/capture.js),
+   [tracks.js](../src/group-mocap/tracks.js)). Eight times a second the picture
+   is searched in overlapping square tiles, so people in a wide shot are still
+   large enough to detect. Performers are named A, B, C and D from left to right
+   in the clearest frame, then followed outward from it by position, speed, size
+   and the colours they wear. Clothing is scored against the whole cast: a white
+   shirt is never handed to either of two dancers in yellow, while two people in
+   the same costume are told apart by movement alone.
+2. **Read every frame.** 33 body points per performer, from a crop around their
+   own track. A body that fits someone else's track or clothes better is
+   refused, and a miss is retried at other crop sizes.
+3. **Place the cast** ([formation.js](../src/group-mocap/formation.js)). Sideways
+   position comes from the picture, depth from apparent size and from where the
+   feet meet the floor. Two people who cross are set apart in depth. Short jumps
+   are recognised when both feet and the hips rise together.
+4. **Solve the joints** ([solver.js](../src/group-mocap/solver.js)). The same
+   landmark-to-rotation solve as the capture worker, with smoothing that adds no
+   delay. Frames where left and right were reported the wrong way round are put
+   right. Readings that keel over beside a gap are dropped before the gap is
+   bridged. Planted feet are held on one spot, first by moving the body and then
+   by bending the leg.
+5. **Perform** ([stage.js](../src/group-mocap/stage.js)).
+   [src/animation-retarget.js](../src/animation-retarget.js) binds each clip to
+   its avatar, whatever the rig: Mixamo, Avaturn, VRM, Daz and MakeHuman names
+   are all mapped by [src/glb-canonicalize.js](../src/glb-canonicalize.js).
+   [video-export.js](../src/group-mocap/video-export.js) renders the MP4 frame by
+   frame, so it is the same on a slow machine and a fast one.
+
+Tracking, staging and the foot lock are ported from
+[MOV2RIG](https://github.com/dextune/mov2rig) by DEXTUNE (MIT, see
+[NOTICE](../NOTICE)).
+
+### Limits
+
+- One camera cannot see behind a body. A hidden arm or leg, and all depth, is an
+  estimate. The **seen** figure next to each performer is the share of frames
+  they were actually read in.
+- Split the video at cuts. A camera that pans or zooms moves the whole cast.
+- Long full skirts hide the knees, so leg detail there is a guess.
+- Faces and fingers are not captured in the browser. Server capture solves
+  fingers for one person; [/mocap-studio](https://three.ws/mocap-studio) records
+  faces.
+
+### Use the engine in code
+
+```js
+import { captureGroup, swapPerformers } from './src/group-mocap/capture.js';
+
+const capture = await captureGroup(file, {
+	count: 0, // 0 works it out, or 1 to 4
+	onProgress: ({ stage, done }) => console.log(stage, done),
+});
+for (const p of capture.performers) {
+	// p.clip is AnimationClip JSON on the canonical skeleton, with root motion.
+	console.log(p.id, p.seen, p.clip.duration);
+}
+// Performers A and B were mixed up from frame 120 on:
+const fixed = swapPerformers(capture, 'A', 'B', 120);
+```
+
+## Server capture
+
+Choose **On the server** for one person with finger detail. It needs an account,
+uploads the video (up to 256 MB) and runs `workers/model-video2motion`, which
+tracks hands as well as the body. 360 clips always use it. If the worker is down
+the page says so and offers to capture in the browser instead.
 
 ## 360 clips: click the person
 
@@ -127,7 +188,8 @@ other BVH-producing pipeline on three.ws already does.
 
 ## Related
 
-- [/motion-swap](https://three.ws/motion-swap): the same capture, composited back into the source video instead of exported as a file
+- [`dance-video-to-avatars`](../.agents/skills/dance-video-to-avatars/SKILL.md): the skill that teaches an AI agent this job, on the page or with MOV2RIG on your own machine
+- [/motion-swap](https://three.ws/motion-swap): server capture, composited back into the source video instead of exported as a file
 - [/animations](https://three.ws/animations): the clip library a saved capture lands in
 - [/mocap-studio](https://three.ws/mocap-studio): live face and body mocap, not from a video file
 - [docs/motion-swap.md](motion-swap.md) · [docs/animations.md](animations.md)

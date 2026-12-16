@@ -77,6 +77,7 @@ export const REPO_SPECS = [
 | \`find-3d-assets\` | None. The catalog is free and public. |
 | \`embed-three-ws-avatar\` | None to embed. \`brain="free"\` chat is paid for by the host. |
 | \`anatomy\` | None to publish or view a cutaway. |
+| \`dance-video-to-avatars\` | None. The video is captured on your own machine; only the FBX download needs an account. |
 | \`generate-3d-model\` | A free three.ws account. |
 | \`create-3d-avatar\` | A free three.ws account. |
 | \`rig-a-model\` | A free three.ws account. |

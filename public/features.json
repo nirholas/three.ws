@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-15T23:16:45.452Z",
+	"generated_at": "2026-12-16T04:08:10.659Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -1812,7 +1812,7 @@
 				{
 					"path": "/video-to-motion",
 					"title": "Video to Motion: Turn Any Video into an Animation File",
-					"description": "Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.",
+					"description": "Turn a video of one to four people into animation files: GLB, BVH, FBX or a finished MP4. Everyone gets their own avatar, and the video stays on your device.",
 					"added": "2026-10-13",
 					"auth": null,
 					"indexable": true,
@@ -10907,7 +10907,7 @@
 				{
 					"path": "/docs/video-to-motion",
 					"title": "Docs · Video to Motion",
-					"description": "Upload a video of a person and download the motion itself as a GLB, BVH, or FBX animation file, instead of a composited video. Preview on any rigged avatar, trim it, and save it to your animation library.",
+					"description": "Turn a video of one to four people into GLB, BVH, FBX or MP4 files, one avatar per person. How tracking, the shared stage and foot lock work, how to fix a swapped identity, and the 360 and server options.",
 					"added": null,
 					"auth": null,
 					"indexable": true,
