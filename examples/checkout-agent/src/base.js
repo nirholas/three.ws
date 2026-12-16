@@ -1,7 +1,8 @@
 // Reads Base: the latest block, a USDC balance, and USDC payments to one address.
 import { USDC } from './checkout.js';
 
-const PUBLIC_RPCS = ['https://base-rpc.publicnode.com', 'https://base.drpc.org', 'https://mainnet.base.org'];
+// Tenderly comes first: it answers Cloudflare and searches long block ranges. The others often refuse one or the other.
+const PUBLIC_RPCS = ['https://gateway.tenderly.co/public/base', 'https://base.drpc.org', 'https://base-rpc.publicnode.com'];
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const pad = (address) => address.slice(2).toLowerCase().padStart(64, '0');
 const hex = (n) => `0x${n.toString(16)}`;

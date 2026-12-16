@@ -20,7 +20,13 @@ export function makeService(env, ledger, fetcher = fetch, origin = '') {
   async function lookForPayment(job) {
     const to = Math.min(await base.block(), job.cursor + 8_999);
     if (to < job.cursor) return;
-    const hit = (await base.payments(maker(), job.cursor, to)).find((p) => p.amount === job.price);
+    const match = (found) => found.find((p) => p.amount === job.price);
+    const hit = await base.payments(maker(), job.cursor, to).then(match, async (e) => {
+      // Some nodes only search short ranges. A fresh payment is still found there; otherwise the full search is retried.
+      const recent = match(await base.payments(maker(), Math.max(job.cursor, to - 90), to));
+      if (!recent) throw e;
+      return recent;
+    });
     if (hit) await ledger.paid(job.id, hit.tx, hit.key);
     // Look at the newest blocks twice: a node can report a block before it has that block's logs.
     else await ledger.scanned(job.id, to - 10);
@@ -59,7 +65,7 @@ export function makeService(env, ledger, fetcher = fetch, origin = '') {
     async wallet() {
       const { address } = account();
       const spent = await ledger.spent();
-      const balance = await base.balance(address).then(usd, () => null);
+      const balance = await base.balance(address).then((n) => usd(n - (n % 10_000n)), () => null);
       return { address, balance, budgetLeft: usd(Math.max(0, total - spent)), perCheckout: usd(perCheckout) };
     },
     async hire(brief) {

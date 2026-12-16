@@ -22,7 +22,7 @@ function sql() {
   const bind = (v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v);
   return { exec: (q, ...args) => { const a = args.map(bind); const s = db.prepare(q); if (/^\s*SELECT|RETURNING/i.test(q)) { const rows = s.all(...a); return { toArray: () => rows }; } s.run(...a); return { toArray: () => [] }; } };
 }
-function setup({ seller = 'ok', terms = {}, logs = [] } = {}) {
+function setup({ seller = 'ok', terms = {}, logs = [], maxRange = Infinity } = {}) {
   const book = new Book(sql()); const chain = { block: 1000, logs }; const asked = []; const paid = [];
   const ai = { calls: [], run: async (model) => { ai.calls.push(model); if (/flux/.test(model)) return { image: ART }; return { response: ai.calls.filter((m) => /llama/.test(m)).length === 1 && !ai.trophy ? JSON.stringify(IDEA) : DESIGN }; } };
   const fetcher = async (url, init) => {
@@ -38,6 +38,7 @@ function setup({ seller = 'ok', terms = {}, logs = [] } = {}) {
     const { method, params } = JSON.parse(init.body); asked.push({ method, params });
     if (method === 'eth_blockNumber') return Response.json({ result: `0x${chain.block.toString(16)}` });
     const [{ fromBlock, toBlock }] = params;
+    if (Number(toBlock) - Number(fromBlock) > maxRange) return Response.json({ error: { message: 'range too long' } });
     return Response.json({ result: chain.logs.filter((l) => l.block >= Number(fromBlock) && l.block <= Number(toBlock)).map((l) => ({ data: `0x${l.amount.toString(16)}`, transactionHash: l.tx, logIndex: '0x1' })) });
   };
   const env = { MAX_PER_CHECKOUT: '1000000', MAX_TOTAL: '5000000', JOB_PRICE: '500000', BUYER_PRIVATE_KEY: KEY, AI: ai };
@@ -65,6 +66,10 @@ test('jobs get different prices, and one payout pays one job', async () => {
   assert.deepEqual([a.display, b.display], ['$0.51', '$0.52']);
   s.chain.logs.push({ block: 1000, amount: 520000, tx: tx(3) });
   assert.equal((await s.service.job(a.id)).status, 'waiting'); assert.equal((await s.service.job(b.id)).status, 'delivered');
+});
+test('finds a fresh payment when nodes refuse long searches', async () => {
+  const s = setup({ maxRange: 100 }); const j = await s.service.hire('short range'); s.chain.block = 3_000; s.chain.logs.push({ block: 2_980, amount: 510000, tx: tx(12) });
+  assert.equal((await s.service.job(j.id)).status, 'delivered');
 });
 test('a payment sent before the job does not count', async () => {
   const s = setup({ logs: [{ block: 999, amount: 510000, tx: tx(4) }] }); const j = await s.service.hire('late'); assert.equal((await s.service.job(j.id)).status, 'waiting');

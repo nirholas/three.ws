@@ -99,7 +99,9 @@ function stage(el, object, label, { tall, spin }) {
   el.replaceChildren(renderer.domElement); renderer.domElement.setAttribute('role', 'img'); renderer.domElement.setAttribute('aria-label', label);
   const size = () => { const { clientWidth: w, clientHeight: h } = el; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 40 : 32; camera.updateProjectionMatrix(); };
   new ResizeObserver(size).observe(el); size();
-  renderer.setAnimationLoop((t) => { if (!still) object.rotation.y = spin(t); controls.update(); renderer.render(scene, camera); });
+  // Time starts at the first frame, so every piece is first seen from the front.
+  let start;
+  renderer.setAnimationLoop((now) => { start ??= now; const t = now - start; if (!still) object.rotation.y = spin(t); controls.update(); renderer.render(scene, camera); });
 }
 
 // A slow sway rather than a full turn keeps the engraving readable.
@@ -112,7 +114,7 @@ export async function showModel(el, url, title) {
   const scale = 2.6 / Math.max(size.x, size.y, size.z, 1e-6);
   model.position.set(-middle.x * scale, -box.min.y * scale, -middle.z * scale); model.scale.multiplyScalar(scale);
   const turn = new THREE.Group(); turn.add(model);
-  stage(el, turn, `3D model: ${title}`, { tall: size.y * scale, spin: (t) => t / 3200 });
+  stage(el, turn, `3D model: ${title}`, { tall: size.y * scale, spin: (t) => Math.max(0, t - 1500) / 3200 });
 }
 
 export async function downloadTrophy(design) {
