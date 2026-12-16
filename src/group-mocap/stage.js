@@ -316,8 +316,8 @@ export function createStage(canvas, { onFrame } = {}) {
 			}
 			top = Math.max(top, m.hipWorld * 1.95);
 		}
-		const width = x1 - x0 + 1.7;
-		const height = top + 0.5;
+		const width = x1 - x0 + 1.3;
+		const height = top + 0.35;
 		const fit = Math.tan((camera.fov * Math.PI) / 360);
 		const distance = Math.max(height / (2 * fit), width / (2 * fit * camera.aspect)) * 1.04;
 		controls.target.set((x0 + x1) / 2, top * 0.5, (z0 + z1) / 2);

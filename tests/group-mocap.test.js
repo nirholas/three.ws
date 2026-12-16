@@ -17,7 +17,7 @@ import { CANONICAL_PARENT, CANONICAL_REST, CANONICAL_REST_POSITION } from '../sr
 import { bodyHeight, buildCapture, detectionTiles, swapPerformers } from '../src/group-mocap/capture.js';
 import { fillGaps, gaussian, rollingPercentile, spans, unwrap } from '../src/group-mocap/filters.js';
 import { airborne, plantedFeet, stagePaths } from '../src/group-mocap/formation.js';
-import { CLIP_BONES, findSideFlips, solveClip } from '../src/group-mocap/solver.js';
+import { CLIP_BONES, findBadEdges, findSideFlips, solveClip } from '../src/group-mocap/solver.js';
 import {
 	TrackError,
 	clothingCosts,
@@ -250,6 +250,14 @@ describe('solver', () => {
 		expect(findSideFlips(clip, FPS).some(Boolean)).toBe(false);
 	});
 
+	it('rejects a keeled-over reading at the edge of a gap, not a real fall', () => {
+		const fallen = standing().map(([x, y, z]) => [-y, x, z]);
+		const edge = Array.from({ length: 40 }, (_, t) => (t >= 15 && t < 24 ? null : t === 14 || t === 24 ? fallen : standing()));
+		expect(findBadEdges(edge, FPS).flatMap((b, t) => (b ? [t] : []))).toEqual([14, 24]);
+		const fall = Array.from({ length: 40 }, (_, t) => (t < 14 ? standing() : fallen));
+		expect(findBadEdges(fall, FPS).some(Boolean)).toBe(false);
+	});
+
 	it('stands a still performer on the floor at the canonical height', () => {
 		const n = 20;
 		const world = Array.from({ length: n }, standing);
@@ -397,6 +405,28 @@ describe('capture', () => {
 		expect(a.seen).toBeCloseTo(0.75, 6);
 		expect(a.clip.tracks.every((t) => t.values.every(Number.isFinite))).toBe(true);
 		expect(a.points[15][0].v).toBe(0);
+	});
+
+	it('fills the frames a slow machine skipped, and not from a bad reading', () => {
+		const input = { ...raw(), stride: 3 };
+		const fallen = standing().map(([x, y, z]) => [-y, x, z]);
+		for (let t = 0; t < n; t++) if (t % 3 && t !== n - 1) input.cast[0].world[t] = input.cast[0].points[t] = null;
+		const whole = buildCapture(input).performers[0];
+		expect(whole.seen).toBe(1);
+		for (let t = 15; t <= 21; t++) input.cast[0].world[t] = input.cast[0].points[t] = null;
+		input.cast[0].world[24] = fallen;
+		const a = buildCapture(input).performers[0];
+		expect(a.missing).toEqual([[13, 26]]);
+		expect(angle(quatAt(a.clip, 'Hips', 23), quatAt(whole.clip, 'Hips', 23))).toBeLessThan(1);
+	});
+
+	it('lists a crossing once, with the gaps it caused folded in', () => {
+		const input = raw();
+		for (const t of [16, 17, 18, 19, 20, 21, 22, 23, 24]) {
+			input.cast[1].points[t] = null;
+			input.cast[1].world[t] = null;
+		}
+		expect(buildCapture(input).checks).toEqual([{ ids: ['A', 'B'], from: 16, to: 24, reason: 'overlap' }]);
 	});
 
 	it('leaves out a performer who was never read, and fails when none were', () => {

@@ -365,6 +365,42 @@ export function findSideFlips(world, fps) {
 	return out;
 }
 
+/**
+ * Readings taken while someone was slipping out of sight, or back in, that
+ * cannot be right: the torso keels over, or the whole body jumps, only beside
+ * the gap. The gap is bridged from its edges, so one bad edge would bend every
+ * frame across it. A real fall or cartwheel lasts longer than the window this
+ * looks in, or has no gap next to it, and is left alone.
+ * @param {Array<number[][]|null>} world  Readings per frame, null where missing.
+ * @returns {boolean[]} true where a reading should be treated as missing
+ */
+export function findBadEdges(world, fps) {
+	const n = world.length;
+	const gap = new Array(n).fill(false);
+	for (const [a, b] of spans(n, (t) => !world[t])) if (b - a + 1 >= 0.1 * fps) gap.fill(true, a, b + 1);
+	const reach = Math.round(0.3 * fps);
+	const around = Math.round(0.8 * fps);
+	const keys = [...SHOULDER, ...HIP, ...ELBOW, ...KNEE, ...ANKLE];
+	const torso = (p) => unit(sub(mid(p[SHOULDER[0]], p[SHOULDER[1]]), mid(p[HIP[0]], p[HIP[1]])));
+	const middle = (values) => values.sort((a, b) => a - b)[values.length >> 1];
+	return world.map((p, t) => {
+		if (!p) return false;
+		let beside = false;
+		for (let i = Math.max(0, t - reach); i <= Math.min(n - 1, t + reach); i++) beside ||= gap[i];
+		if (!beside) return false;
+		const near = [];
+		for (let i = Math.max(0, t - around); i <= Math.min(n - 1, t + around); i++) {
+			if (world[i] && i !== t) near.push(world[i]);
+		}
+		if (near.length < 4) return false;
+		const up = unit([0, 1, 2].map((c) => middle(near.map((q) => torso(q)[c]))));
+		if (dot(up, torso(p)) < Math.cos((38 * Math.PI) / 180)) return true;
+		const far =
+			keys.reduce((s, k) => s + len(sub(p[k], [0, 1, 2].map((c) => middle(near.map((q) => q[k][c]))))), 0) / keys.length;
+		return far > 0.42;
+	});
+}
+
 function smoothPoints(frames, sigma) {
 	const out = frames.map((f) => f.map((p) => [...p]));
 	for (let k = 0; k < LANDMARKS; k++) {

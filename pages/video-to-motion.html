@@ -6,14 +6,14 @@
 		<meta http-equiv="X-UA-Compatible" content="IE=edge" />
 		<title data-i18n="video_to_motion.meta_title">Video to Motion: Turn Any Video into an Animation File · three.ws</title>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="description" content="Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library." data-i18n-attr="content:video_to_motion.meta_description" />
+		<meta name="description" content="Turn a video of one to four people into animation files: GLB, BVH, FBX or a finished MP4. Everyone gets their own avatar, and the video stays on your device." data-i18n-attr="content:video_to_motion.meta_description_group" />
 		<meta name="theme-color" content="#000000" />
 		<link rel="canonical" href="https://three.ws/video-to-motion" />
 
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="three.ws" />
 		<meta property="og:title" content="Video to Motion: Turn Any Video into an Animation File · three.ws" data-i18n-attr="content:video_to_motion.meta_og_title" />
-		<meta property="og:description" content="Turn any video into a downloadable animation file: GLB, BVH, or FBX. Preview on any rigged avatar, trim it, save it to your library." data-i18n-attr="content:video_to_motion.meta_og_description" />
+		<meta property="og:description" content="Turn a video of one to four people into animation files: GLB, BVH, FBX or MP4. One avatar per person, captured in your browser." data-i18n-attr="content:video_to_motion.meta_og_description_group" />
 		<meta property="og:url" content="https://three.ws/video-to-motion" />
 		<meta property="og:image" content="https://three.ws/api/page-og?s=build&amp;t=Video+to+Motion%3A+Turn+Any+Video+into+an+Animation+File&amp;d=Upload+a+video+of+a+person+and+download+the+motion+as+a+GLB%2C+BVH%2C+or+FBX+animation+file.+Preview+it+on+a+default+avatar+or+your+own+rig%2C+trim+it%2C+and+save+it&amp;p=%2Fvideo-to-motion" />
 		<meta property="og:image:width" content="1200" />
@@ -21,7 +21,7 @@
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:site" content="@trythreews" />
 		<meta name="twitter:title" content="Video to Motion: Turn Any Video into an Animation File · three.ws" data-i18n-attr="content:video_to_motion.meta_twitter_title" />
-		<meta name="twitter:description" content="Turn any video into a downloadable animation file: GLB, BVH, or FBX. Preview on any rigged avatar, trim it, save it to your library." data-i18n-attr="content:video_to_motion.meta_twitter_description" />
+		<meta name="twitter:description" content="Turn a video of one to four people into animation files: GLB, BVH, FBX or MP4. One avatar per person, captured in your browser." data-i18n-attr="content:video_to_motion.meta_twitter_description_group" />
 		<meta name="twitter:image" content="https://three.ws/api/page-og?s=build&amp;t=Video+to+Motion%3A+Turn+Any+Video+into+an+Animation+File&amp;d=Upload+a+video+of+a+person+and+download+the+motion+as+a+GLB%2C+BVH%2C+or+FBX+animation+file.+Preview+it+on+a+default+avatar+or+your+own+rig%2C+trim+it%2C+and+save+it&amp;p=%2Fvideo-to-motion" />
 
 		<link rel="icon" href="/favicon.ico" sizes="any" />
@@ -58,7 +58,13 @@
 				position: relative; border: 1px solid var(--hairline, #1f1f1f);
 				border-radius: 14px; background: var(--surface-0, #0b0b0b); overflow: hidden;
 			}
-			#vtm-canvas-wrap { width: 100%; min-height: 320px; display: flex; justify-content: center; }
+			#vtm-canvas-wrap { width: 100%; min-height: 440px; display: flex; justify-content: center; }
+			.vtm-stage.is-ready #vtm-canvas-wrap { min-height: 0; }
+			@media (max-width: 620px) {
+				#vtm-canvas-wrap { min-height: 640px; }
+				.vtm-overlay { padding: 16px; }
+				.vtm-dropzone { padding: 24px 16px; width: 100%; }
+			}
 			#vtm-canvas { max-width: 100%; height: auto; display: block; }
 
 			.vtm-overlay {
@@ -102,6 +108,7 @@
 				background: var(--surface-0, #0d0d0d); padding: 18px;
 			}
 			.vtm-card + .vtm-card { margin-top: 16px; }
+			.vtm-card[hidden] + .vtm-card { margin-top: 0; }
 			.vtm-card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-2, #b4b4b4); }
 			.vtm-note { color: var(--text-2, #b4b4b4); font-size: 13.5px; line-height: 1.6; margin: 0; }
 			.vtm-note + .vtm-note { margin-top: 8px; }
@@ -140,7 +147,7 @@
 			}
 			.vtm-url-row input:focus { outline: none; border-color: var(--text-3, #555); }
 
-			.vtm-export-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+			.vtm-export-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 			@media (max-width: 420px) { .vtm-export-grid { grid-template-columns: 1fr; } }
 			.vtm-export-grid .vtm-btn { width: 100%; }
 
@@ -152,6 +159,54 @@
 			#vtm-status[data-kind='success'] { color: #6ee7a2; }
 			#vtm-status[hidden] { display: none; }
 
+			.vtm-footage { position: relative; background: #000; display: flex; justify-content: center; border-bottom: 1px solid var(--hairline, #1f1f1f); }
+			.vtm-footage video { display: block; width: auto; max-width: 100%; max-height: 62vh; }
+			.vtm-footage canvas { position: absolute; top: 0; left: 50%; transform: translateX(-50%); pointer-events: none; }
+			#vtm-canvas { touch-action: pan-y; cursor: grab; }
+			#vtm-canvas:active { cursor: grabbing; }
+
+			.vtm-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; font-size: 13px; color: var(--text-2, #b4b4b4); }
+			.vtm-options label, .vtm-toggle { display: inline-flex; align-items: center; gap: 7px; }
+			.vtm-select {
+				background: var(--surface-1, #121212); color: var(--text, #f6f6f6);
+				border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; padding: 7px 9px; font-size: 12.5px;
+			}
+			.vtm-select:hover { border-color: var(--text-3, #555); }
+			.vtm-select:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 1px; }
+			.vtm-select[disabled] { opacity: 0.5; }
+			.vtm-toggle { font-size: 12.5px; color: var(--text-2, #b4b4b4); cursor: pointer; }
+			.vtm-toggle:hover { color: var(--text, #f6f6f6); }
+			.vtm-toggle input { accent-color: #6ee7a2; width: 15px; height: 15px; margin: 0; }
+			.vtm-toggle input:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 2px; }
+			#vtm-scrub { flex: 1 1 100%; accent-color: #6ee7a2; margin: 0; }
+			#vtm-time { font-size: 12.5px; color: var(--text-2, #b4b4b4); font-variant-numeric: tabular-nums; margin-left: auto; }
+
+			#vtm-cast { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+			#vtm-cast li { display: flex; gap: 7px; align-items: center; }
+			.vtm-person {
+				appearance: none; flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; text-align: left;
+				border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; background: var(--surface-1, #141414);
+				color: var(--text, #f6f6f6); padding: 8px 11px; font-size: 13px; cursor: pointer;
+				transition: border-color var(--duration-fast), background var(--duration-fast);
+			}
+			.vtm-person span:not(.vtm-dot) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2, #b4b4b4); }
+			.vtm-person small { margin-left: auto; white-space: nowrap; color: var(--text-2, #b4b4b4); font-size: 11.5px; }
+			.vtm-person:hover { border-color: var(--text-3, #555); }
+			.vtm-person:active { background: var(--surface-2, #1d1d1d); }
+			.vtm-person:focus-visible, .vtm-check:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 1px; }
+			.vtm-person[aria-pressed='true'] { border-color: var(--text, #f6f6f6); background: var(--surface-2, #1d1d1d); }
+			.vtm-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+			.vtm-btn--small { padding: 7px 10px; font-size: 12px; }
+			#vtm-check-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+			.vtm-check {
+				appearance: none; border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 14px; background: transparent;
+				color: var(--text-2, #b4b4b4); padding: 4px 10px; font-size: 12px; cursor: pointer; font-variant-numeric: tabular-nums;
+			}
+			.vtm-check:hover { color: var(--text, #f6f6f6); border-color: var(--text-3, #555); }
+			.vtm-check:active { background: var(--surface-1, #141414); }
+			#vtm-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12.5px; color: var(--text-2, #b4b4b4); }
+			.vtm-gap { margin-top: 14px; }
+
 			.vtm-related { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--text-2, #b4b4b4); }
 			.vtm-related a { color: var(--text, #f6f6f6); border: 1px solid var(--hairline, #1f1f1f); border-radius: 8px; padding: 6px 12px; text-decoration: none; }
 			.vtm-related a:hover { border-color: var(--text-3, #555); }
@@ -160,7 +215,7 @@
 		<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 		<meta property="og:locale" content="en_US">
 		<meta property="og:image:alt" content="Video to Motion: Turn Any Video into an Animation File, three.ws">
-		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Video to Motion: Turn Any Video into an Animation File","description":"Upload a video of a person and download the motion as a GLB, BVH, or FBX animation file. Preview it on a default avatar or your own rig, trim it, and save it to your animation library.","url":"https://three.ws/video-to-motion","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"},"primaryImageOfPage":"https://three.ws/api/page-og?s=build&t=Video+to+Motion%3A+Turn+Any+Video+into+an+Animation+File&d=Upload+a+video+of+a+person+and+download+the+motion+as+a+GLB%2C+BVH%2C+or+FBX+animation+file&p=%2Fvideo-to-motion"}]}</script>
+		<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Video to Motion: Turn Any Video into an Animation File","description":"Turn a video of one to four people into animation files: GLB, BVH, FBX or a finished MP4. Everyone gets their own avatar, and the video stays on your device.","url":"https://three.ws/video-to-motion","isPartOf":{"@type":"WebSite","@id":"https://three.ws/#website","name":"three.ws","url":"https://three.ws"},"primaryImageOfPage":"https://three.ws/api/page-og?s=build&t=Video+to+Motion%3A+Turn+Any+Video+into+an+Animation+File&d=Upload+a+video+of+a+person+and+download+the+motion+as+a+GLB%2C+BVH%2C+or+FBX+animation+file&p=%2Fvideo-to-motion"}]}</script>
 	</head>
 	<body>
 		<div class="vtm-page">
@@ -171,17 +226,18 @@
 				<div class="vtm-head">
 					<span class="vtm-chip" data-i18n-html="video_to_motion.video_motion_capture_export"><span class="vtm-chip-dot"></span> Video motion capture, animation export</span>
 					<h1 data-i18n="video_to_motion.turn_any_video_into_an_animation_file">Turn any video into an animation file.</h1>
-					<p data-i18n-html="video_to_motion.upload_a_video_of_someone_moving_get">
-						Upload a video of someone moving and get the motion itself back: a GLB, a BVH, and an
-						FBX if the shape of your clip supports it. Preview it on a default avatar or drop in
-						your own rig, trim the clip, and download the files. Signed-in users can also save a
-						clip straight to their <a href="/animations">animation library</a> and apply it to an agent.
+					<p data-i18n-html="video_to_motion.intro_group">
+						Drop in a video of one to four people, a dance, a fight, a walk, and get the motion itself back. Each person is followed on their own, even when they cross, and performed by their own avatar on one shared stage. Download GLB, BVH, FBX or a finished video, or save a move to your <a href="/animations">animation library</a>.
 					</p>
 				</div>
 
 				<div class="vtm-layout">
 					<div>
-						<div class="vtm-stage">
+						<div class="vtm-stage" id="vtm-stage">
+							<div class="vtm-footage" id="vtm-footage" hidden>
+								<video id="vtm-video" playsinline loop preload="auto" aria-label="Your video"></video>
+								<canvas id="vtm-overlay" aria-hidden="true"></canvas>
+							</div>
 							<div id="vtm-canvas-wrap"><canvas id="vtm-canvas" width="960" height="540" aria-label="Avatar motion preview"></canvas></div>
 
 							<div class="vtm-overlay" id="vtm-stage-empty">
@@ -189,24 +245,44 @@
 									<div class="vtm-glyph">
 										<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
 									</div>
-									<h3 data-i18n="video_to_motion.drop_a_video_of_one_person">Drop a video of one person</h3>
-									<p data-i18n="video_to_motion.mp4_mov_or_webm_up_to_256">MP4, MOV, or WebM up to 256 MB. The first 90 seconds are processed. Full body in frame tracks best.</p>
-									<p>Have a 360 clip from any 360 camera? Drop the stitched MP4 and click the person to follow.</p>
+									<h3 data-i18n="video_to_motion.drop_group">Drop a video of one to four people</h3>
+									<p data-i18n="video_to_motion.drop_limits">MP4, MOV or WebM. The first 90 seconds are captured. A steady shot with everyone in frame from head to feet works best.</p>
+									<p data-i18n="video_to_motion.drop_360">Have a 360 clip? Drop the stitched MP4 and click the person to follow.</p>
 								</div>
 								<input id="vtm-file" type="file" accept="video/mp4,video/quicktime,video/webm,.insv,.insp,.lrv" hidden />
+								<div class="vtm-options">
+									<label><span data-i18n="video_to_motion.people">People</span>
+										<select class="vtm-select" id="vtm-count">
+											<option value="0" data-i18n="video_to_motion.people_auto">Work it out</option>
+											<option>1</option>
+											<option>2</option>
+											<option>3</option>
+											<option>4</option>
+										</select>
+									</label>
+									<label><span data-i18n="video_to_motion.capture_on">Capture</span>
+										<select class="vtm-select" id="vtm-engine" aria-describedby="vtm-engine-note">
+											<option value="device" data-i18n="video_to_motion.capture_device">In this browser</option>
+											<option value="server" data-i18n="video_to_motion.capture_server">On the server</option>
+										</select>
+									</label>
+								</div>
+								<p class="vtm-note" id="vtm-engine-note"></p>
 							</div>
 
 							<div class="vtm-overlay" id="vtm-stage-processing" hidden>
 								<div class="vtm-spinner" role="status" aria-label="Processing"></div>
 								<h3 id="vtm-processing-title" data-i18n="video_to_motion.capturing_your_motion">Capturing the motion</h3>
-								<p id="vtm-processing-note" class="vtm-note" data-i18n="video_to_motion.tracking_pose_frame_by_frame">Tracking pose frame-by-frame. A 30-second clip takes about two minutes.</p>
+								<p id="vtm-processing-note" class="vtm-note" role="status">Getting ready…</p>
 								<div class="vtm-progress"><span id="vtm-progress-bar"></span></div>
+								<button class="vtm-btn" id="vtm-cancel" type="button" data-i18n="video_to_motion.cancel">Cancel</button>
 							</div>
 
 							<div class="vtm-overlay" id="vtm-stage-failed" hidden>
 								<h3 data-i18n="video_to_motion.that_capture_failed">That capture failed</h3>
-								<p id="vtm-fail-reason" class="vtm-note">Make sure one person is clearly visible and well lit.</p>
-								<button class="vtm-btn vtm-btn--primary" id="vtm-retry" type="button" data-i18n="video_to_motion.try_again">Try again</button>
+								<p id="vtm-fail-reason" class="vtm-note" role="alert">Make sure everyone is clearly visible and well lit.</p>
+								<button class="vtm-btn vtm-btn--primary" id="vtm-local" type="button" hidden data-i18n="video_to_motion.capture_here_instead">Capture in this browser</button>
+								<button class="vtm-btn" id="vtm-retry" type="button" data-i18n="video_to_motion.try_again">Try again</button>
 							</div>
 
 							<div class="vtm-overlay" id="vtm-stage-limit" hidden>
@@ -218,10 +294,16 @@
 
 							<div id="vtm-stage-ready" hidden></div>
 
-							<div class="vtm-controls">
-								<button class="vtm-btn" id="vtm-play" type="button" data-i18n="video_to_motion.play_pause">Play / Pause</button>
+							<div class="vtm-controls" id="vtm-controls" hidden>
+								<input id="vtm-scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position in the clip" />
+								<button class="vtm-btn" id="vtm-play" type="button" aria-pressed="true" data-i18n="video_to_motion.play_pause">Play / Pause</button>
 								<button class="vtm-btn" id="vtm-restart" type="button" data-i18n="video_to_motion.restart">Restart</button>
+								<button class="vtm-btn" id="vtm-reset-view" type="button" data-i18n="video_to_motion.reset_view">Reset view</button>
 								<button class="vtm-btn" id="vtm-new" type="button" data-i18n="video_to_motion.new_video">New video</button>
+								<label class="vtm-toggle"><input type="checkbox" id="vtm-show-footage" checked /><span data-i18n="video_to_motion.show_footage">Footage</span></label>
+								<label class="vtm-toggle"><input type="checkbox" id="vtm-show-bones" checked /><span data-i18n="video_to_motion.show_skeletons">Skeletons</span></label>
+								<label class="vtm-toggle"><input type="checkbox" id="vtm-sound" /><span data-i18n="video_to_motion.sound">Sound</span></label>
+								<output id="vtm-time">0:00.0</output>
 							</div>
 							<div class="vtm-trim" id="vtm-trim-row" hidden>
 								<span data-i18n="video_to_motion.trim">Trim</span>
@@ -233,12 +315,26 @@
 						</div>
 						<div id="vtm-reframe" hidden></div>
 						<p id="vtm-status" hidden></p>
-						<video id="vtm-video" playsinline hidden></video>
 					</div>
 
 					<aside>
+						<div class="vtm-card" id="vtm-cast-card" hidden>
+							<h2 data-i18n="video_to_motion.performers">Performers</h2>
+							<ul id="vtm-cast"></ul>
+							<div class="vtm-gap" id="vtm-checks" hidden>
+								<p class="vtm-note" data-i18n="video_to_motion.checks_note">Worth a look: moments where someone was hidden or two people crossed.</p>
+								<div id="vtm-check-list"></div>
+							</div>
+							<div id="vtm-swap" hidden>
+								<span data-i18n="video_to_motion.swap_note">Followed the wrong person after a crossing? Pause there and swap</span>
+								<select class="vtm-select" id="vtm-swap-a" aria-label="First performer to swap"></select>
+								<select class="vtm-select" id="vtm-swap-b" aria-label="Second performer to swap"></select>
+								<button class="vtm-btn vtm-btn--small" id="vtm-swap-go" type="button" data-i18n="video_to_motion.swap_from_here">Swap from here</button>
+							</div>
+						</div>
+
 						<div class="vtm-card">
-							<h2 data-i18n="video_to_motion.avatar">Avatar</h2>
+							<h2><span data-i18n="video_to_motion.avatar">Avatar</span> <span id="vtm-avatar-for" hidden></span></h2>
 							<div id="vtm-avatars"></div>
 							<div class="vtm-url-row">
 								<input id="vtm-avatar-url" type="url" placeholder="…or paste a rigged GLB URL" aria-label="Avatar GLB URL" />
@@ -255,17 +351,18 @@
 
 						<div class="vtm-card">
 							<h2 data-i18n="video_to_motion.download">Download</h2>
+							<label class="vtm-options" id="vtm-export-who" style="justify-content: flex-start; margin-bottom: 10px" hidden>
+								<span data-i18n="video_to_motion.export_who">Who</span>
+								<select class="vtm-select" id="vtm-export-target"></select>
+							</label>
 							<div class="vtm-export-grid">
+								<button class="vtm-btn vtm-btn--primary" id="vtm-export-video" type="button" disabled>MP4</button>
 								<button class="vtm-btn" id="vtm-export-glb" type="button" disabled>GLB</button>
 								<button class="vtm-btn" id="vtm-export-bvh" type="button" disabled>BVH</button>
 								<button class="vtm-btn" id="vtm-export-fbx" type="button" disabled>FBX</button>
 							</div>
-							<p class="vtm-note" style="margin-top: 10px" data-i18n="video_to_motion.glb_carries_the_clip_on_your_chosen">
-								GLB carries the clip on your chosen avatar. BVH carries the clip on the platform's
-								own skeleton proportions, the standard format for re-retargeting in a DCC tool.
-								FBX is a server-side conversion (Blender) that preserves the rig; it can take
-								up to a minute.
-							</p>
+							<label class="vtm-toggle vtm-gap"><input type="checkbox" id="vtm-in-place" /><span data-i18n="video_to_motion.in_place">Stay on the spot (for game loops)</span></label>
+							<p class="vtm-note" style="margin-top: 10px" data-i18n="video_to_motion.download_note_group">MP4 is the stage with your footage above it and the original sound. GLB is the animated avatar, or the whole cast in formation. BVH is the bare skeleton for Blender, Maya or Unreal, one file per person. FBX is converted on our server and needs an account.</p>
 						</div>
 
 						<div class="vtm-card">
@@ -286,16 +383,9 @@
 
 						<div class="vtm-card">
 							<h2 data-i18n="video_to_motion.how_it_works">How it works</h2>
-							<p class="vtm-note" data-i18n="video_to_motion.a_server_worker_tracks_pose_every">
-								A server worker tracks pose in every frame and solves it onto the platform's
-								canonical skeleton, the same retarget engine that drives every avatar animation
-								here, including hands.
-							</p>
-							<p class="vtm-note" data-i18n="video_to_motion.the_clip_retargets_onto_whichever_rig">
-								The clip retargets onto whichever rig you preview it on, right in your browser.
-								Trim it, then export; nothing is uploaded except the video itself and, for FBX
-								only, the chosen avatar's mesh for conversion.
-							</p>
+							<p class="vtm-note" data-i18n="video_to_motion.how_passes">The video is read twice, in your browser. The first pass finds everyone and works out who is who from where they move and what they wear. The second reads 33 body points per person in every frame.</p>
+							<p class="vtm-note" data-i18n="video_to_motion.how_solve">Those points become joint rotations, feet are held still while they carry weight, and everyone is placed on one stage. One camera cannot see behind a body, so a hidden arm or leg is an estimate.</p>
+							<p class="vtm-note" data-i18n-html="video_to_motion.how_private">Your video is never uploaded unless you choose server capture, and an avatar only when you ask for FBX. The pose model is Google MediaPipe, which sends Google usage statistics but no pictures. Motion tracking, staging and foot lock build on <a href="https://github.com/dextune/mov2rig" rel="noopener">MOV2RIG</a> by DEXTUNE.</p>
 						</div>
 					</aside>
 				</div>

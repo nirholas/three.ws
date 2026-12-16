@@ -31,7 +31,7 @@ export async function exportVideo({ file, start, end, fps, footage, drawStage, d
 	// Portrait footage would push the cast off a normal screen, so it is capped
 	// and centred.
 	const topHeight = Math.min(top, 960);
-	const stageHeight = even(WIDTH * (frames ? 0.5 : 9 / 16));
+	const stageHeight = even(WIDTH / (frames ? 2.2 : 16 / 9));
 	const height = even(topHeight + stageHeight);
 	const canvas = document.createElement('canvas');
 	canvas.width = WIDTH;

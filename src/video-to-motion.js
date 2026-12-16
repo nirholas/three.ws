@@ -1,13 +1,14 @@
-// /video-to-motion: turn any video into a downloadable animation file.
+// /video-to-motion: turn a video of one to four people into animation files.
 //
-// Reuses the production model-video2motion worker (the same one /motion-swap
-// drives) for pose capture, but this page is aimed at the clip itself rather
-// than a composited video: preview the motion on a default avatar or one the
-// user uploads, trim it, then download GLB (retargeted onto the previewed
-// avatar), BVH (on the platform's canonical skeleton), and FBX (server-side
-// conversion that preserves the rig, via /api/forge-remesh).
+// By default everything happens in this browser (src/group-mocap/): the video is
+// never uploaded, each performer gets their own track and their own avatar, and
+// the cast shares one stage. Two things still go to the server worker that
+// /motion-swap uses: 360 footage, and a capture with fingers.
+//
+// Downloads: GLB (one performer, or the whole cast in formation), BVH on the
+// platform's canonical skeleton, FBX through /api/forge-remesh, and a video of
+// the footage above the animated cast.
 
-import { applyStudioLook, createRenderLoop } from './render/index.js';
 import {
 	buildCaptureBody,
 	classifyCaptureError,
@@ -18,32 +19,38 @@ import {
 	isRawCameraFile,
 	reframeUrlOf,
 } from './motion-360.js';
-import { LENS, STAGE } from './render/standards.js';
+import { COLOURS, drawSkeletons } from './group-mocap/overlay.js';
 
 const STOCK_AVATARS = [
 	{ id: 'default', name: 'Standard', url: '/avatars/default.glb' },
 	{ id: 'michelle', name: 'Michelle', url: '/avatars/michelle.glb' },
-	{ id: 'mannequin', name: 'Mannequin', url: '/avatars/mannequin.glb' },
+	{ id: 'xbot', name: 'X Bot', url: '/avatars/xbot.glb' },
 	{ id: 'realistic-female', name: 'Realistic', url: '/avatars/realistic-female.glb' },
+	{ id: 'realistic-male', name: 'Realistic 2', url: '/avatars/realistic-male.glb' },
 ];
 
 const POLL_MS = 3000;
 const CONVERT_POLL_MS = 2_500;
 const CONVERT_TIMEOUT_MS = 180_000;
+const EVERYONE = 'all';
 
 const $ = (id) => document.getElementById(id);
 
 const state = {
-	three: null, // { THREE, GLTFLoader, renderer, scene, camera, mixer, action }
-	job: null,
-	artifacts: null, // { clip_url }
-	clipJSON: null,
-	sourceClip: null, // AnimationClip, canonical skeleton, untrimmed
+	stage: null, // createStage() once the first capture is ready
+	file: null, // the video on this device, for footage and the video export
+	footageUrl: null,
+	capture: null, // Capture from group-mocap; null for a server capture
+	cast: [], // { id, clip, avatarUrl, hidden, seen }
+	selected: 'A',
+	avatarUrl: '', // picked before a capture, for the first performer
+	playing: true,
+	time: 0,
+	duration: 0,
 	trimStart: 0,
 	trimEnd: 0,
-	avatar: null, // { root, group, retargetMod }
-	avatarUrl: STOCK_AVATARS[0].url,
-	boundClip: null, // AnimationClip retargeted + trimmed, bound to the current avatar
+	inPlace: false,
+	busy: null, // AbortController of the running capture or export
 	session: false,
 	agents: [],
 	pending: null, // { file, inspection } while the 360 stage is open
@@ -51,6 +58,8 @@ const state = {
 
 let stage360 = null;
 let reframe = null;
+
+const EXPORT_BUTTONS = ['vtm-export-glb', 'vtm-export-bvh', 'vtm-export-fbx', 'vtm-export-video'];
 
 function setStatus(text, kind = 'info') {
 	const el = $('vtm-status');
@@ -67,18 +76,24 @@ function showStage(stage) {
 		const el = $(`vtm-stage-${s}`);
 		if (el) el.hidden = s !== stage;
 	}
-	const ready = $('vtm-stage-ready');
-	if (ready) ready.hidden = stage !== 'ready';
-	const trimRow = $('vtm-trim-row');
-	if (trimRow) trimRow.hidden = stage !== 'ready';
-	for (const id of ['vtm-export-glb', 'vtm-export-bvh', 'vtm-export-fbx']) {
-		const btn = $(id);
-		if (btn) btn.disabled = stage !== 'ready';
+	const ready = stage === 'ready';
+	$('vtm-stage').classList.toggle('is-ready', ready);
+	$('vtm-stage-ready').hidden = !ready;
+	$('vtm-trim-row').hidden = !ready;
+	$('vtm-controls').hidden = !ready;
+	$('vtm-cast-card').hidden = !ready;
+	if (!ready) {
+		$('vtm-footage').hidden = true;
+		$('vtm-video').pause();
 	}
+	for (const id of EXPORT_BUTTONS) $(id).disabled = !ready;
+	if (ready) $('vtm-export-video').disabled = !state.file;
 }
 
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor((t % 1) * 10)}`;
+
 // ---------------------------------------------------------------------------
-// Upload + job lifecycle (same /api/motion-swap worker /motion-swap uses)
+// Server capture (the /api/motion-swap worker): 360 clips and fingers
 // ---------------------------------------------------------------------------
 
 async function uploadVideo(file) {
@@ -92,6 +107,11 @@ async function uploadVideo(file) {
 		body: JSON.stringify({ action: 'upload', content_type: type, size_bytes: file.size }),
 	});
 	const slot = await presign.json();
+	if (presign.status >= 500) {
+		const err = new Error('Server capture is offline right now.');
+		err.offline = true;
+		throw err;
+	}
 	if (!presign.ok) throw new Error(slot?.message || 'Upload is unavailable right now.');
 
 	setStatus('Uploading video…');
@@ -117,6 +137,11 @@ async function submitJob(videoUrl, capture) {
 	if (res.status === 429) {
 		const err = new Error(data?.message || 'Too many captures from this connection. Try again later.');
 		err.limited = true;
+		throw err;
+	}
+	if (res.status >= 500) {
+		const err = new Error('Server capture is offline right now.');
+		err.offline = true;
 		throw err;
 	}
 	if (!res.ok) throw new Error(data?.message || 'Capture could not start.');
@@ -193,27 +218,28 @@ function resetToEmpty() {
 }
 
 async function handleFile(file, capture) {
+	// The browser engine reads a flat picture, so a 360 clip always goes to the
+	// worker, which can follow a person around the sphere.
+	const onServer = Boolean(capture) || $('vtm-engine').value === 'server';
+	showStage('processing');
+	setProgress(0);
+	setStatus('');
+	const note = $('vtm-processing-note');
+	$('vtm-cancel').hidden = onServer;
 	try {
-		showStage('processing');
-		const bar = $('vtm-progress-bar');
-		if (bar) bar.style.width = '0%';
-		const note = $('vtm-processing-note');
-		if (note && capture) note.textContent = 'Following the person around the 360 view, then tracking pose.';
-		const videoUrl = await uploadVideo(file);
-		const job = await submitJob(videoUrl, capture);
-		state.job = job.job_id;
-		const done = await pollJob(job.job_id, job.eta_seconds);
-		state.artifacts = done;
-		setStatus('Loading motion…');
-		await loadClip(done);
-		showStage('ready');
-		const reframeUrl = reframeUrlOf(done);
-		if (reframeUrl) reframe.show(reframeUrl);
-		setStatus('');
+		if (onServer) {
+			note.textContent = capture
+				? 'Following the person around the 360 view, then tracking pose.'
+				: 'Sending the video to the capture worker.';
+			await captureOnServer(file, capture);
+		} else await captureHere(file);
 	} catch (err) {
-		if (err?.limited) {
-			showStage('limit');
-		} else if (capture && classifyCaptureError(err?.message, err?.code) === 'subject_lost') {
+		if (err?.name === 'AbortError') {
+			resetToEmpty();
+			return;
+		}
+		if (err?.limited) showStage('limit');
+		else if (capture && classifyCaptureError(err?.message, err?.code) === 'subject_lost') {
 			showStage('pick');
 			stage360.failure({
 				title: 'We lost track of the person',
@@ -226,185 +252,375 @@ async function handleFile(file, capture) {
 			});
 		} else {
 			showStage('failed');
-			const reason = $('vtm-fail-reason');
-			if (reason) reason.textContent = err?.message || 'Make sure one person is clearly visible and well lit.';
+			const local = err?.offline && !capture;
+			$('vtm-fail-reason').textContent = local
+				? `${err.message} This browser can do it instead, without uploading anything.`
+				: err?.message || 'Make sure everyone is clearly visible and well lit.';
+			$('vtm-local').hidden = !local;
 		}
 		setStatus('');
+	} finally {
+		state.busy = null;
 	}
 }
 
+async function captureOnServer(file, capture) {
+	const videoUrl = await uploadVideo(file);
+	const job = await submitJob(videoUrl, capture);
+	const done = await pollJob(job.job_id, job.eta_seconds);
+	setStatus('Loading motion…');
+	const clip = await fetch(done.clip_url).then((r) => {
+		if (!r.ok) throw new Error(`The captured motion could not be loaded (${r.status}). Try again.`);
+		return r.json();
+	});
+	// The worker may have re-timed a 360 clip, so only a flat video is shown as
+	// footage next to its own motion.
+	await present({ file: capture ? null : file, capture: null, cast: [{ id: 'A', clip, seen: null }] });
+	const reframeUrl = reframeUrlOf(done);
+	if (reframeUrl) reframe.show(reframeUrl);
+}
+
 // ---------------------------------------------------------------------------
-// three.js preview
+// Capture in this browser
 // ---------------------------------------------------------------------------
 
-async function bootThree() {
-	if (state.three) return state.three;
-	const [THREE, { GLTFLoader }] = await Promise.all([
-		import('three'),
-		import('three/addons/loaders/GLTFLoader.js'),
-	]);
-	const canvas = $('vtm-canvas');
-	const renderer = (await import('./webgl-support.js')).createRenderer({ canvas, antialias: true });
+function setProgress(done) {
+	$('vtm-progress-bar').style.width = `${Math.round(done * 100)}%`;
+}
 
-	const scene = new THREE.Scene();
-	scene.background = new THREE.Color(STAGE.base);
-	// The studio environment gives avatar metal and PBR materials something to
-	// reflect; the hemisphere fill is trimmed so it supplements instead of washing out.
-	applyStudioLook(renderer, scene, { environmentIntensity: 0.6 });
-	const camera = new THREE.PerspectiveCamera(LENS.portrait, 16 / 9, 0.1, 50);
-	camera.position.set(0, 1.2, 3.4);
-	camera.lookAt(0, 1, 0);
-
-	scene.add(new THREE.HemisphereLight(0xffffff, 0x303033, 1.2));
-	const key = new THREE.DirectionalLight(0xffffff, 1.8);
-	key.position.set(1.5, 3, 4);
-	scene.add(key);
-	const grid = new THREE.GridHelper(6, 24, 0x2a2a2a, 0x1a1a1a);
-	scene.add(grid);
-
-	state.three = {
-		THREE,
-		GLTFLoader,
-		renderer,
-		scene,
-		camera,
-		mixer: null,
-		action: null,
-		playing: true,
+async function captureHere(file) {
+	const { captureGroup } = await import('./group-mocap/capture.js');
+	state.busy = new AbortController();
+	const note = $('vtm-processing-note');
+	// Share of the bar each step takes, and when it began.
+	const steps = {
+		load: [0, 0.04, () => 'Loading the pose model…'],
+		find: [0.04, 0.3, (left) => `Finding everyone in the video${left}`],
+		read: [0.3, 0.98, (left) => `Reading every move${left}`],
+		solve: [0.98, 1, () => 'Building the animation…'],
 	};
-	return state.three;
-}
-
-function layout(t) {
-	const holder = $('vtm-canvas-wrap');
-	const w = holder.clientWidth || 960;
-	const h = Math.max(240, Math.round(w * 9 / 16));
-	t.renderer.setSize(w, h, false);
-	t.camera.aspect = w / h;
-	t.camera.updateProjectionMatrix();
-}
-
-async function loadAvatar(t, url) {
-	setStatus('Loading avatar…');
-	const [buf, canonMod, retargetMod, { getMeshoptDecoder }] = await Promise.all([
-		fetch(url).then((r) => {
-			if (!r.ok) throw new Error(`Avatar fetch failed (${r.status}).`);
-			return r.arrayBuffer();
-		}),
-		import('./glb-canonicalize.js'),
-		import('./animation-retarget.js'),
-		import('./viewer/internal.js'),
-	]);
-	let glb = buf;
-	try {
-		const canon = canonMod.canonicalizeGLBBones(buf);
-		if (canon?.buffer) glb = canon.buffer;
-		else if (canon instanceof ArrayBuffer) glb = canon;
-	} catch {
-		// Not canonicalizable (already canonical or unusual container): retarget
-		// still resolves bone names through the same mapping at clip-bind time.
-	}
-	const loader = new t.GLTFLoader();
-	loader.setMeshoptDecoder(await getMeshoptDecoder());
-	const gltf = await loader.parseAsync(glb, '');
-	const root = gltf.scene;
-
-	if (state.avatar?.group) t.scene.remove(state.avatar.group);
-	if (t.mixer) {
-		t.mixer.stopAllAction();
-		t.mixer = null;
-		t.action = null;
-	}
-
-	const group = new t.THREE.Group();
-	group.add(root);
-	t.scene.add(group);
-	root.updateMatrixWorld(true);
-
-	const bbox = new t.THREE.Box3().setFromObject(root);
-	// Floor the avatar at the scene origin regardless of its own rest pose.
-	group.position.y = -bbox.min.y;
-
-	state.avatar = { root, group, retargetMod, sourceUrl: url };
-	if (state.clipJSON) bindClip(t);
-	setStatus('');
-}
-
-function bindClip(t) {
-	const { retargetMod } = state.avatar;
-	const clip = retargetMod.parseClipJSON(state.clipJSON, 'video-to-motion');
-	const result = retargetMod.retargetClipToObject(clip, state.avatar.root, { minCoverage: 0.3 });
-	const bound = result?.clip;
-	if (!bound) {
-		throw new Error(
-			'That model has no compatible humanoid skeleton. Load a rigged avatar GLB (generate one at /create).',
-		);
-	}
-	state.sourceClip = clip;
-	if (!state.trimEnd) state.trimEnd = clip.duration;
-	const trimmed = retargetMod.trimClip(bound, state.trimStart, state.trimEnd);
-	state.boundClip = trimmed;
-
-	t.mixer = new t.THREE.AnimationMixer(state.avatar.root);
-	t.action = t.mixer.clipAction(trimmed);
-	t.action.play();
-	t.mixer.setTime(0);
-}
-
-async function loadClip(artifacts) {
-	const t = await bootThree();
-	const clipJSON = await fetch(artifacts.clip_url).then((r) => r.json());
-	state.clipJSON = clipJSON;
-	state.trimStart = 0;
-	state.trimEnd = clipJSON.duration ?? 0;
-
-	layout(t);
-	await loadAvatar(t, state.avatarUrl);
-	wireTrimRange(clipJSON.duration ?? 0);
-
-	state._loop?.dispose();
-	state._loop = createRenderLoop({
-		renderer: t.renderer,
-		frame: (dt) => {
-			if (t.mixer && t.playing) t.mixer.update(dt);
-			if (reframe?.visible) reframe.sync(state.trimStart + (t.action?.time ?? 0), t.playing);
-			t.renderer.render(t.scene, t.camera);
+	let current = '';
+	let began = 0;
+	const capture = await captureGroup(file, {
+		count: Number($('vtm-count').value) || 0,
+		signal: state.busy.signal,
+		onProgress: ({ stage, done }) => {
+			if (stage !== current) {
+				current = stage;
+				began = performance.now();
+			}
+			const [from, to, text] = steps[stage];
+			setProgress(from + (to - from) * done);
+			const spent = (performance.now() - began) / 1000;
+			const left = done > 0.05 ? Math.round((spent * (1 - done)) / done) : 0;
+			note.textContent = text(left > 1 ? `, about ${left > 90 ? `${Math.round(left / 60)} min` : `${left}s`} to go` : '…');
 		},
 	});
-	state._loop.start();
-}
-
-function wireTrimRange(duration) {
-	const startRange = $('vtm-trim-start');
-	const endRange = $('vtm-trim-end');
-	const startOut = $('vtm-trim-start-out');
-	const endOut = $('vtm-trim-end-out');
-	if (!startRange || !endRange) return;
-	startRange.min = '0';
-	startRange.max = String(duration);
-	startRange.step = '0.1';
-	startRange.value = '0';
-	endRange.min = '0';
-	endRange.max = String(duration);
-	endRange.step = '0.1';
-	endRange.value = String(duration);
-	if (startOut) startOut.textContent = '0.0s';
-	if (endOut) endOut.textContent = `${duration.toFixed(1)}s`;
-}
-
-function applyTrim() {
-	const t = state.three;
-	if (!t || !state.avatar) return;
-	try {
-		bindClip(t);
-	} catch (err) {
-		setStatus(err?.message || 'Could not retarget that trim range.', 'error');
+	await present({
+		file,
+		capture,
+		cast: capture.performers.map((p) => ({ id: p.id, clip: p.clip, seen: p.seen })),
+	});
+	if (capture.truncated) setStatus('Only the first 90 seconds were captured. Trim the video to reach a later part.');
+	else if (capture.stride > 1) {
+		setStatus(
+			`This device has no fast graphics, so ${Math.round(capture.fps / capture.stride)} frames a second were read and the rest filled in. A computer with a graphics card reads every frame.`,
+		);
 	}
 }
 
 // ---------------------------------------------------------------------------
-// Exports: a retargeted GLB, a canonical-skeleton BVH, and a rig-preserving
-// FBX converted server-side.
+// The result: avatars, footage and one shared clock
+// ---------------------------------------------------------------------------
+
+async function bootStage() {
+	if (state.stage) return state.stage;
+	const { createStage } = await import('./group-mocap/stage.js');
+	state.stage = createStage($('vtm-canvas'), { onFrame: tick });
+	$('vtm-canvas').addEventListener('dblclick', () => state.stage.frameCast());
+	return state.stage;
+}
+
+function layout() {
+	if (!state.stage) return;
+	const w = $('vtm-canvas-wrap').clientWidth || 960;
+	// Under the footage the stage is a wide strip, so both fit on one screen.
+	const aspect = $('vtm-footage').hidden ? 16 / 9 : 2.2;
+	state.stage.resize(w, Math.max(240, Math.round(w / aspect)));
+	const video = $('vtm-video');
+	const overlay = $('vtm-overlay');
+	const ratio = Math.min(2, window.devicePixelRatio || 1);
+	overlay.width = Math.round(video.clientWidth * ratio);
+	overlay.height = Math.round(video.clientHeight * ratio);
+}
+
+async function present({ file, capture, cast }) {
+	const stage = await bootStage();
+	stage.clear();
+	state.file = file;
+	state.capture = capture;
+	state.duration = Math.max(...cast.map((p) => p.clip.duration ?? 0));
+	state.trimStart = 0;
+	state.trimEnd = state.duration;
+	state.time = 0;
+	state.playing = true;
+	state.inPlace = false;
+	$('vtm-in-place').checked = false;
+	// Everyone starts as someone different, beginning with the avatar picked
+	// before the capture ran.
+	const first = Math.max(0, STOCK_AVATARS.findIndex((a) => a.url === state.avatarUrl));
+	state.cast = cast.map((p, i) => ({
+		...p,
+		hidden: false,
+		avatarUrl: i === 0 && state.avatarUrl ? state.avatarUrl : STOCK_AVATARS[(first + i) % STOCK_AVATARS.length].url,
+	}));
+	state.selected = state.cast[0].id;
+	setStatus('Loading avatars…');
+	let replaced = '';
+	await Promise.all(
+		state.cast.map(async (p) => {
+			try {
+				await stage.setPerformer({ ...p, colour: COLOURS[p.id] });
+			} catch (err) {
+				// A custom avatar that will not load should not cost the capture.
+				if (p.avatarUrl === STOCK_AVATARS[0].url) throw err;
+				replaced = `${err.message} Performer ${p.id} is played by ${STOCK_AVATARS[0].name} for now.`;
+				p.avatarUrl = STOCK_AVATARS[0].url;
+				await stage.setPerformer({ ...p, colour: COLOURS[p.id] });
+			}
+		}),
+	);
+	showFootage(file);
+	showStage('ready');
+	$('vtm-footage').hidden = !file || !$('vtm-show-footage').checked;
+	renderCast();
+	wireRanges();
+	layout();
+	stage.setInPlace(false);
+	stage.frameCast();
+	stage.loop.start();
+	setStatus(replaced, replaced ? 'error' : 'info');
+}
+
+function showFootage(file) {
+	const video = $('vtm-video');
+	if (state.footageUrl) URL.revokeObjectURL(state.footageUrl);
+	state.footageUrl = file ? URL.createObjectURL(file) : null;
+	if (!file) {
+		video.removeAttribute('src');
+		return;
+	}
+	video.src = state.footageUrl;
+	video.muted = !$('vtm-sound').checked;
+}
+
+// The footage is the master clock while it plays, so the avatars follow the
+// music. Without footage the frame timer takes over.
+function tick(dt) {
+	const video = $('vtm-video');
+	const onVideo = Boolean(state.file) && !$('vtm-footage').hidden && video.readyState >= 2;
+	if (onVideo) {
+		if (state.playing && video.paused) video.play().catch(() => {});
+		if (!state.playing && !video.paused) video.pause();
+		if (state.playing && !video.seeking) state.time = video.currentTime;
+	} else if (state.playing) state.time += dt;
+	if (state.time >= state.trimEnd - 1e-3 || state.time < state.trimStart - 0.05) seek(state.trimStart);
+	state.stage.seek(state.time);
+	if (reframe?.visible) reframe.sync(state.time, state.playing);
+	if (state.file && state.capture && !$('vtm-footage').hidden) {
+		const canvas = $('vtm-overlay');
+		const ctx = canvas.getContext('2d');
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		if ($('vtm-show-bones').checked) {
+			drawSkeletons(ctx, state.capture, state.time, canvas.width, canvas.height, { hidden: hiddenIds() });
+		}
+	}
+	const scrub = $('vtm-scrub');
+	if (document.activeElement !== scrub || state.playing) scrub.value = String(state.time);
+	$('vtm-time').textContent = `${clock(state.time)} / ${clock(state.duration)}`;
+}
+
+function seek(t) {
+	state.time = Math.max(0, Math.min(state.duration, t));
+	const video = $('vtm-video');
+	if (state.file && video.readyState >= 1) video.currentTime = state.time;
+}
+
+function setPlaying(on) {
+	state.playing = on;
+	$('vtm-play').setAttribute('aria-pressed', String(on));
+}
+
+const hiddenIds = () => new Set(state.cast.filter((p) => p.hidden).map((p) => p.id));
+const performer = (id) => state.cast.find((p) => p.id === id);
+
+function wireRanges() {
+	const { duration } = state;
+	for (const [id, value] of [['vtm-scrub', 0], ['vtm-trim-start', 0], ['vtm-trim-end', duration]]) {
+		const el = $(id);
+		el.min = '0';
+		el.max = String(duration);
+		el.step = '0.01';
+		el.value = String(value);
+	}
+	$('vtm-trim-start-out').textContent = clock(0);
+	$('vtm-trim-end-out').textContent = clock(duration);
+}
+
+// ---------------------------------------------------------------------------
+// The cast panel
+// ---------------------------------------------------------------------------
+
+function el(tag, props = {}, ...children) {
+	const node = document.createElement(tag);
+	for (const [k, v] of Object.entries(props)) {
+		if (k in node && k !== 'list') node[k] = v;
+		else node.setAttribute(k, v);
+	}
+	node.append(...children);
+	return node;
+}
+
+function avatarName(url) {
+	return STOCK_AVATARS.find((a) => a.url === url)?.name || 'Your own';
+}
+
+function renderCast() {
+	const list = $('vtm-cast');
+	list.replaceChildren(
+		...state.cast.map((p) => {
+			const dot = el('span', { className: 'vtm-dot' });
+			dot.style.background = COLOURS[p.id];
+			const pick = el(
+				'button',
+				{ type: 'button', className: 'vtm-person', ariaPressed: String(p.id === state.selected) },
+				dot,
+				el('strong', { textContent: p.id }),
+				el('span', { textContent: avatarName(p.avatarUrl) }),
+				el('small', { textContent: p.seen === null ? '' : `seen ${Math.round(p.seen * 100)}%` }),
+			);
+			pick.setAttribute('aria-label', `Performer ${p.id}, played by ${avatarName(p.avatarUrl)}. Select.`);
+			pick.addEventListener('click', () => {
+				state.selected = p.id;
+				renderCast();
+			});
+			const show = el('button', {
+				type: 'button',
+				className: 'vtm-btn vtm-btn--small',
+				textContent: p.hidden ? 'Show' : 'Hide',
+			});
+			show.setAttribute('aria-label', `${p.hidden ? 'Show' : 'Hide'} performer ${p.id}`);
+			show.addEventListener('click', () => {
+				p.hidden = !p.hidden;
+				state.stage.setVisible(p.id, !p.hidden);
+				renderCast();
+			});
+			return el('li', {}, pick, ...(state.cast.length > 1 ? [show] : []));
+		}),
+	);
+
+	const target = $('vtm-export-target');
+	const chosen = target.value;
+	target.replaceChildren(
+		...(state.cast.length > 1 ? [el('option', { value: EVERYONE, textContent: 'Everyone, in formation' })] : []),
+		...state.cast.map((p) => el('option', { value: p.id, textContent: `Performer ${p.id}` })),
+	);
+	if ([...target.options].some((o) => o.value === chosen)) target.value = chosen;
+	$('vtm-export-who').hidden = state.cast.length < 2;
+
+	const named = $('vtm-avatar-for');
+	named.hidden = state.cast.length < 2;
+	named.textContent = `for performer ${state.selected}`;
+	syncAvatarChips();
+	renderChecks();
+}
+
+function renderChecks() {
+	const { capture } = state;
+	const box = $('vtm-checks');
+	const items = capture?.checks ?? [];
+	box.hidden = !items.length;
+	$('vtm-check-list').replaceChildren(
+		...items.slice(0, 12).map((c) => {
+			const at = c.from / capture.fps;
+			const text =
+				c.reason === 'overlap' ? `${c.ids.join(' and ')} cross` : `${c.ids[0]} out of sight`;
+			const b = el('button', { type: 'button', className: 'vtm-check', textContent: `${clock(at)} ${text}` });
+			b.addEventListener('click', () => {
+				setPlaying(false);
+				seek(Math.max(0, at - 0.3));
+			});
+			return b;
+		}),
+	);
+	const swap = $('vtm-swap');
+	swap.hidden = !capture || state.cast.length < 2;
+	if (swap.hidden) return;
+	for (const [id, fallback] of [['vtm-swap-a', 0], ['vtm-swap-b', 1]]) {
+		const sel = $(id);
+		const keep = sel.value;
+		sel.replaceChildren(...state.cast.map((p) => el('option', { value: p.id, textContent: p.id })));
+		sel.value = state.cast.some((p) => p.id === keep) ? keep : state.cast[fallback].id;
+	}
+}
+
+async function swapHere() {
+	const a = $('vtm-swap-a').value;
+	const b = $('vtm-swap-b').value;
+	if (a === b) {
+		setStatus('Choose two different performers to swap.', 'error');
+		return;
+	}
+	const { swapPerformers } = await import('./group-mocap/capture.js');
+	try {
+		state.capture = swapPerformers(state.capture, a, b, state.time * state.capture.fps);
+		for (const p of state.capture.performers) {
+			const member = performer(p.id);
+			if (!member) continue;
+			member.clip = p.clip;
+			member.seen = p.seen;
+			await state.stage.setPerformer({ ...member, colour: COLOURS[p.id] });
+		}
+		renderCast();
+		setStatus(`${a} and ${b} are swapped from ${clock(state.time)} on. Swap again at the same spot to undo.`, 'success');
+	} catch (err) {
+		setStatus(err?.message || 'Those two could not be swapped.', 'error');
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Avatars
+// ---------------------------------------------------------------------------
+
+function syncAvatarChips() {
+	const url = state.cast.length ? performer(state.selected).avatarUrl : state.avatarUrl || STOCK_AVATARS[0].url;
+	for (const chip of $('vtm-avatars').children) chip.setAttribute('aria-pressed', String(chip.dataset.url === url));
+}
+
+async function chooseAvatar(url) {
+	// Before a capture this picks who plays the first performer.
+	if (!state.cast.length || $('vtm-stage-ready').hidden) {
+		state.avatarUrl = url;
+		syncAvatarChips();
+		return;
+	}
+	const p = performer(state.selected);
+	const before = p.avatarUrl;
+	p.avatarUrl = url;
+	renderCast();
+	setStatus('Loading avatar…');
+	try {
+		await state.stage.setPerformer({ ...p, colour: COLOURS[p.id] });
+		setStatus('');
+	} catch (err) {
+		if (p.avatarUrl === url) p.avatarUrl = before;
+		renderCast();
+		setStatus(err?.message || 'Avatar failed to load. Is it a rigged humanoid GLB?', 'error');
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Downloads
 // ---------------------------------------------------------------------------
 
 function downloadBlob(blob, filename) {
@@ -415,65 +631,59 @@ function downloadBlob(blob, filename) {
 	setTimeout(() => URL.revokeObjectURL(a.href), 30_000);
 }
 
-async function exportGlbBlob() {
-	const t = state.three;
-	if (!t || !state.avatar || !state.boundClip) throw new Error('Load a capture first.');
-	const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
-	const buffer = await new Promise((resolve, reject) => {
-		new GLTFExporter().parse(
-			state.avatar.root,
-			(glb) => resolve(glb),
-			(err) => reject(new Error(`GLTFExporter error: ${err?.message || err}`)),
-			{ binary: true, animations: [state.boundClip] },
-		);
-	});
-	return new Blob([buffer], { type: 'model/gltf-binary' });
+/** Performer ids the download applies to, and the word for the file name. */
+function exportTarget() {
+	const value = state.cast.length > 1 ? $('vtm-export-target').value : state.cast[0]?.id;
+	if (!value) throw new Error('Load a capture first.');
+	if (value !== EVERYONE) return { ids: [value], id: value, name: state.cast.length > 1 ? `motion-${value}` : 'motion' };
+	const ids = state.cast.filter((p) => !p.hidden).map((p) => p.id);
+	if (!ids.length) throw new Error('Everyone is hidden. Show at least one performer.');
+	return { ids, id: null, name: 'motion-group' };
 }
 
-async function exportGlb() {
-	const btn = $('vtm-export-glb');
+const glbOf = (id) => state.stage.exportGlb(id, state.trimStart, state.trimEnd);
+
+async function withButton(id, label, run) {
+	const btn = $(id);
+	const original = btn.textContent;
 	btn.disabled = true;
+	if (label) btn.textContent = label;
 	try {
-		const blob = await exportGlbBlob();
-		downloadBlob(blob, 'motion.glb');
+		await run(btn);
 	} catch (err) {
-		setStatus(err?.message || 'GLB export failed.', 'error');
+		if (err?.name !== 'AbortError') setStatus(err?.message || `${original} export failed.`, 'error');
 	} finally {
 		btn.disabled = false;
+		btn.textContent = original;
 	}
 }
 
-async function exportBvh() {
-	const btn = $('vtm-export-bvh');
-	btn.disabled = true;
-	try {
-		if (!state.clipJSON) throw new Error('Load a capture first.');
-		// Trim at the clip.json level too, on the untrimmed clip's own time base,
-		// so the BVH (canonical skeleton, not the previewed avatar) matches the
-		// same trim window the GLB preview uses.
-		const [{ AnimationClip }, { trimClip }, { clipToBVH }] = await Promise.all([
-			import('three'),
+const exportGlb = () =>
+	withButton('vtm-export-glb', '', async () => {
+		const { id, name } = exportTarget();
+		downloadBlob(await glbOf(id), `${name}.glb`);
+	});
+
+const exportBvh = () =>
+	withButton('vtm-export-bvh', '', async () => {
+		const { ids, name } = exportTarget();
+		const [{ readClip }, { trimClip }, { clipToBVH }] = await Promise.all([
+			import('./group-mocap/stage.js'),
 			import('./animation-retarget.js'),
 			import('./animation-bvh-export.js'),
 		]);
-		const full = AnimationClip.parse(state.clipJSON);
-		const trimmed = trimClip(full, state.trimStart, state.trimEnd);
-		const bvhText = clipToBVH(trimmed, { fps: 30 });
-		downloadBlob(new Blob([bvhText], { type: 'text/plain' }), 'motion.bvh');
-	} catch (err) {
-		setStatus(err?.message || 'BVH export failed.', 'error');
-	} finally {
-		btn.disabled = false;
-	}
-}
+		// A BVH holds one skeleton, so a group is one file per performer.
+		for (const id of ids) {
+			const clip = trimClip(readClip(performer(id).clip, { inPlace: state.inPlace }), state.trimStart, state.trimEnd);
+			const text = clipToBVH(clip, { fps: state.capture?.fps || 30 });
+			downloadBlob(new Blob([text], { type: 'text/plain' }), ids.length > 1 ? `motion-${id}.bvh` : `${name}.bvh`);
+		}
+	});
 
-async function exportFbx() {
-	const btn = $('vtm-export-fbx');
-	const original = btn.textContent;
-	btn.disabled = true;
-	btn.textContent = 'Converting…';
-	try {
-		const glbBlob = await exportGlbBlob();
+const exportFbx = () =>
+	withButton('vtm-export-fbx', 'Converting…', async () => {
+		const { id, name } = exportTarget();
+		const glbBlob = await glbOf(id);
 		setStatus('Hosting GLB for conversion…');
 		const presign = await fetch('/api/avatar/presign-glb', {
 			method: 'POST',
@@ -519,15 +729,58 @@ async function exportFbx() {
 		const fbxRes = await fetch(resultUrl);
 		if (!fbxRes.ok) throw new Error(`Could not fetch the converted FBX (${fbxRes.status}).`);
 		const fbxBlob = await fbxRes.blob();
-		downloadBlob(fbxBlob, 'motion.fbx');
+		downloadBlob(fbxBlob, `${name}.fbx`);
 		setStatus('');
-	} catch (err) {
-		setStatus(err?.message || 'FBX export failed.', 'error');
-	} finally {
-		btn.disabled = false;
-		btn.textContent = original;
-	}
-}
+	});
+
+const exportVideo = () =>
+	withButton('vtm-export-video', 'Rendering…', async (btn) => {
+		const { exportVideo: render } = await import('./group-mocap/video-export.js');
+		const { stage, capture } = state;
+		const wasPlaying = state.playing;
+		setPlaying(false);
+		$('vtm-video').pause();
+		stage.loop.stop();
+		const footage = $('vtm-show-footage').checked;
+		const bones = $('vtm-show-bones').checked && capture;
+		const ratio = stage.renderer.getPixelRatio();
+		state.busy = new AbortController();
+		try {
+			const { blob, ext } = await render({
+				file: state.file,
+				start: state.trimStart,
+				end: state.trimEnd,
+				fps: capture?.fps || 30,
+				footage,
+				signal: state.busy.signal,
+				drawStage: (size, t) => {
+					if (stage.canvas.width !== size.width || stage.canvas.height !== size.height) {
+						stage.renderer.setPixelRatio(1);
+						stage.resize(size.width, size.height);
+						stage.frameCast();
+					}
+					stage.seek(t);
+					stage.draw();
+					return stage.canvas;
+				},
+				drawOverlay: bones
+					? (ctx, t, w, h) => drawSkeletons(ctx, capture, t, w, h, { hidden: hiddenIds() })
+					: null,
+				onProgress: (done) => {
+					btn.textContent = `Rendering ${Math.round(done * 100)}%`;
+				},
+			});
+			downloadBlob(blob, `performance.${ext}`);
+			setStatus('');
+		} finally {
+			state.busy = null;
+			stage.renderer.setPixelRatio(ratio);
+			layout();
+			stage.frameCast();
+			stage.loop.start();
+			setPlaying(wasPlaying);
+		}
+	});
 
 // ---------------------------------------------------------------------------
 // Save to library (signed-in only)
@@ -575,16 +828,15 @@ async function loadAgents() {
 }
 
 async function saveToLibrary() {
-	const btn = $('vtm-save-go');
 	const agentId = $('vtm-save-agent')?.value;
 	if (!agentId) {
 		setStatus('No agent selected to save this clip to.', 'error');
 		return;
 	}
-	btn.disabled = true;
-	btn.textContent = 'Saving…';
-	try {
-		const glbBlob = await exportGlbBlob();
+	await withButton('vtm-save-go', 'Saving…', async () => {
+		// An agent has one body, so this saves the selected performer.
+		if (!state.cast.length) throw new Error('Load a capture first.');
+		const glbBlob = await glbOf(state.selected);
 		const presignRes = await fetch('/api/animations/presign', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
@@ -621,12 +873,7 @@ async function saveToLibrary() {
 		const putData = await putRes.json().catch(() => ({}));
 		if (!putRes.ok) throw new Error(putData?.message || 'Could not save the clip.');
 		setStatus('Saved to your animation library.', 'success');
-	} catch (err) {
-		setStatus(err?.message || 'Save failed.', 'error');
-	} finally {
-		btn.disabled = false;
-		btn.textContent = 'Save clip';
-	}
+	});
 }
 
 // ---------------------------------------------------------------------------
@@ -666,104 +913,103 @@ function wireUI() {
 		else if (file) setStatus('That is not a video file.', 'error');
 	});
 
+	const engine = $('vtm-engine');
+	const syncEngine = () => {
+		$('vtm-count').disabled = engine.value === 'server';
+		$('vtm-engine-note').textContent =
+			engine.value === 'server'
+				? 'Uploads the video. One person, with fingers. Needs an account.'
+				: 'The video stays on this device. One to four people.';
+	};
+	engine.addEventListener('change', syncEngine);
+	syncEngine();
+
+	$('vtm-cancel').addEventListener('click', () => state.busy?.abort());
 	$('vtm-retry').addEventListener('click', resetToEmpty);
+	$('vtm-local').addEventListener('click', () => {
+		engine.value = 'device';
+		syncEngine();
+		const file = state.pending?.file;
+		if (file) handleFile(file, null);
+		else resetToEmpty();
+	});
 	$('vtm-new').addEventListener('click', () => {
-		const t = state.three;
-		if (t) t.playing = false;
-		showStage('empty');
-		setStatus('');
+		state.stage?.loop.stop();
+		setPlaying(false);
+		resetToEmpty();
 		history.replaceState(null, '', '/video-to-motion');
 	});
-	$('vtm-play').addEventListener('click', () => {
-		if (state.three) state.three.playing = !state.three.playing;
+	$('vtm-play').addEventListener('click', () => setPlaying(!state.playing));
+	$('vtm-restart').addEventListener('click', () => seek(state.trimStart));
+	$('vtm-reset-view').addEventListener('click', () => state.stage?.frameCast());
+	$('vtm-scrub').addEventListener('input', (e) => {
+		setPlaying(false);
+		const t = Number(e.target.value);
+		seek(Math.max(state.trimStart, Math.min(state.trimEnd - 0.01, t)));
 	});
-	$('vtm-restart').addEventListener('click', () => {
-		if (state.three?.mixer) state.three.mixer.setTime(0);
+	$('vtm-show-footage').addEventListener('change', (e) => {
+		$('vtm-footage').hidden = !state.file || !e.target.checked;
+		if (!e.target.checked) $('vtm-video').pause();
+		seek(state.time);
+		layout();
+		state.stage?.frameCast();
 	});
+	$('vtm-sound').addEventListener('change', (e) => {
+		$('vtm-video').muted = !e.target.checked;
+	});
+	$('vtm-in-place').addEventListener('change', (e) => {
+		state.inPlace = e.target.checked;
+		state.stage?.setInPlace(state.inPlace);
+	});
+	$('vtm-swap-go').addEventListener('click', swapHere);
+	$('vtm-video').addEventListener('loadedmetadata', layout);
 
-	// Avatar picker: stock avatars + URL + file upload.
+	// Avatar picker: stock avatars, a URL, or a file.
 	const picker = $('vtm-avatars');
 	for (const av of STOCK_AVATARS) {
-		const b = document.createElement('button');
-		b.type = 'button';
-		b.className = 'vtm-avatar-chip';
-		b.textContent = av.name;
-		if (av.url === state.avatarUrl) b.setAttribute('aria-pressed', 'true');
-		b.addEventListener('click', async () => {
-			picker.querySelectorAll('[aria-pressed]').forEach((x) => x.removeAttribute('aria-pressed'));
-			b.setAttribute('aria-pressed', 'true');
-			state.avatarUrl = av.url;
-			if (state.three && state.clipJSON) {
-				try {
-					await loadAvatar(state.three, av.url);
-				} catch (err) {
-					setStatus(err?.message || 'Avatar failed to load.', 'error');
-				}
-			}
-		});
+		const b = el('button', { type: 'button', className: 'vtm-avatar-chip', textContent: av.name });
+		b.dataset.url = av.url;
+		b.addEventListener('click', () => chooseAvatar(av.url));
 		picker.appendChild(b);
 	}
-	$('vtm-avatar-url-go').addEventListener('click', async () => {
+	syncAvatarChips();
+	$('vtm-avatar-url-go').addEventListener('click', () => {
 		const url = $('vtm-avatar-url').value.trim();
-		if (!url) return;
-		picker.querySelectorAll('[aria-pressed]').forEach((x) => x.removeAttribute('aria-pressed'));
-		state.avatarUrl = url;
-		if (state.three && state.clipJSON) {
-			try {
-				await loadAvatar(state.three, url);
-			} catch (err) {
-				setStatus(err?.message || 'Avatar failed to load. Is it a rigged humanoid GLB?', 'error');
-			}
-		}
+		if (url) chooseAvatar(url);
 	});
-	$('vtm-avatar-file').addEventListener('change', async (e) => {
+	$('vtm-avatar-file').addEventListener('change', (e) => {
 		const file = e.target.files?.[0];
-		if (!file) return;
-		const url = URL.createObjectURL(file);
-		picker.querySelectorAll('[aria-pressed]').forEach((x) => x.removeAttribute('aria-pressed'));
-		state.avatarUrl = url;
-		if (state.three && state.clipJSON) {
-			try {
-				await loadAvatar(state.three, url);
-			} catch (err) {
-				setStatus(err?.message || 'Avatar failed to load. Is it a rigged humanoid GLB?', 'error');
-			}
-		}
+		if (file) chooseAvatar(URL.createObjectURL(file));
 	});
 
-	// Trim.
-	const startRange = $('vtm-trim-start');
-	const endRange = $('vtm-trim-end');
-	const applyIfSettled = (() => {
-		let timer = null;
-		return () => {
-			clearTimeout(timer);
-			timer = setTimeout(applyTrim, 200);
-		};
-	})();
-	startRange.addEventListener('input', () => {
-		const v = Number(startRange.value);
-		state.trimStart = Math.min(v, state.trimEnd - 0.1);
-		startRange.value = String(state.trimStart);
-		$('vtm-trim-start-out').textContent = `${state.trimStart.toFixed(1)}s`;
-		applyIfSettled();
+	// Trim only moves the play range; the cut itself is made on export.
+	const bindTrim = (id, out, apply) =>
+		$(id).addEventListener('input', (e) => {
+			apply(Number(e.target.value));
+			const value = id === 'vtm-trim-start' ? state.trimStart : state.trimEnd;
+			e.target.value = String(value);
+			$(out).textContent = clock(value);
+			seek(id === 'vtm-trim-start' ? value : Math.max(state.trimStart, value - 0.5));
+		});
+	bindTrim('vtm-trim-start', 'vtm-trim-start-out', (v) => {
+		state.trimStart = Math.max(0, Math.min(v, state.trimEnd - 0.1));
 	});
-	endRange.addEventListener('input', () => {
-		const v = Number(endRange.value);
-		state.trimEnd = Math.max(v, state.trimStart + 0.1);
-		endRange.value = String(state.trimEnd);
-		$('vtm-trim-end-out').textContent = `${state.trimEnd.toFixed(1)}s`;
-		applyIfSettled();
+	bindTrim('vtm-trim-end', 'vtm-trim-end-out', (v) => {
+		state.trimEnd = Math.min(state.duration, Math.max(v, state.trimStart + 0.1));
 	});
 
-	// Exports + save.
 	$('vtm-export-glb').addEventListener('click', exportGlb);
 	$('vtm-export-bvh').addEventListener('click', exportBvh);
 	$('vtm-export-fbx').addEventListener('click', exportFbx);
+	$('vtm-export-video').addEventListener('click', exportVideo);
 	$('vtm-save-go').addEventListener('click', saveToLibrary);
 
-	window.addEventListener('resize', () => {
-		if (state.three) layout(state.three);
+	window.addEventListener('resize', layout);
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== ' ' || $('vtm-stage-ready').hidden) return;
+		if (e.target.closest('input, select, textarea, button, a, [role="button"]')) return;
+		e.preventDefault();
+		setPlaying(!state.playing);
 	});
 }
 

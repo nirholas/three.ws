@@ -17,7 +17,7 @@ import { modelUrl, visionFileset, withVisionDeadline } from '../shared/mediapipe
 import { fillGaps, median, spans } from './filters.js';
 import { airborne, plantedFeet, stagePaths } from './formation.js';
 import { openFrames } from './frames.js';
-import { LANDMARKS, findSideFlips, solveClip } from './solver.js';
+import { LANDMARKS, findBadEdges, findSideFlips, solveClip } from './solver.js';
 import { TrackError, clothingCosts, colourDescriptor, trackPerformers } from './tracks.js';
 
 export { MAX_PERFORMERS, PERFORMER_IDS, TrackError } from './tracks.js';
@@ -215,25 +215,32 @@ function chooseTiles(tiles, sampled, short) {
 	return [...main, other[sampled.length % other.length]];
 }
 
-// Fill the frames a slow machine skipped, but only between two frames where
-// the performer was really seen.
-function bridge(lane, n, stride) {
-	for (let t = 0; t < n; t++) {
-		if (lane.points[t] !== undefined) continue;
-		const a = t - (t % stride);
-		const b = Math.min(n - 1, a + stride);
-		const u = b > a ? (t - a) / (b - a) : 0;
-		const ok = lane.points[a] && lane.points[b];
-		lane.points[t] = ok
-			? lane.points[a].map((p, k) => {
-					const q = lane.points[b][k];
-					return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, v: Math.min(p.v, q.v) };
-				})
-			: null;
-		lane.world[t] = ok
-			? lane.world[a].map((p, k) => p.map((v, c) => v + (lane.world[b][k][c] - v) * u))
-			: null;
+// Drop readings that cannot be right, then fill the frames a slow machine
+// skipped, but only between two frames where the performer was really seen. In
+// this order, so a bad reading never spreads into the frames around it.
+function cleanLane(lane, n, stride, fps) {
+	const read = everyNth(n, stride);
+	const bad = findBadEdges(read.map((t) => lane.world[t] ?? null), fps / stride);
+	const points = new Array(n).fill(null);
+	const world = new Array(n).fill(null);
+	read.forEach((t, i) => {
+		if (bad[i] || !lane.points[t]) return;
+		points[t] = lane.points[t];
+		world[t] = lane.world[t];
+	});
+	for (let i = 0; i + 1 < read.length; i++) {
+		const [a, b] = [read[i], read[i + 1]];
+		if (!points[a] || !points[b]) continue;
+		for (let t = a + 1; t < b; t++) {
+			const u = (t - a) / (b - a);
+			points[t] = points[a].map((p, k) => {
+				const q = points[b][k];
+				return { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, v: Math.min(p.v, q.v) };
+			});
+			world[t] = world[a].map((p, k) => p.map((v, c) => v + (world[b][k][c] - v) * u));
+		}
 	}
+	return { points, world };
 }
 
 /**
@@ -275,7 +282,10 @@ export async function captureGroup(file, { count = 0, fps: maxFps = 30, onProgre
 		}
 
 		const tracked = trackPerformers(sampled, { fps, frameCount, count });
-		const cast = tracked.ids.map(() => ({ points: [], world: [] }));
+		const cast = tracked.ids.map(() => ({
+			points: new Array(frameCount).fill(null),
+			world: new Array(frameCount).fill(null),
+		}));
 		// On a machine that would need many minutes, read fewer frames and bridge
 		// the ones between: 15 a second still holds the shape of a fast move.
 		const estimate = (frameCount * cast.length * (performance.now() - started)) / Math.max(1, looks);
@@ -291,7 +301,6 @@ export async function captureGroup(file, { count = 0, fps: maxFps = 30, onProgre
 			}
 			note('read', (index + 1) / frameCount);
 		}
-		for (const c of cast) bridge(c, frameCount, stride);
 		note('solve', 1);
 		await breathe();
 		return buildCapture({
@@ -358,7 +367,8 @@ function followPerformer(models, crop, frame, p, boxes, colours) {
  *   checks: Array<{ ids:string[], from:number, to:number, reason:string }> }} Capture
  */
 export function buildCapture(raw) {
-	const { fps, frameCount, ids, cast, boxes, overlaps } = raw;
+	const { fps, frameCount, ids, boxes, overlaps } = raw;
+	const cast = raw.cast.map((lane) => cleanLane(lane, frameCount, raw.stride, fps));
 	const solvable = cast.map((c) => c.points.some(Boolean));
 	if (!solvable.some(Boolean)) {
 		throw new TrackError('nobody', 'Nobody could be followed through this video. Use a clip where the whole body is visible.');
@@ -390,8 +400,26 @@ export function buildCapture(raw) {
 			missing,
 		};
 	});
-	checks.sort((a, b) => a.from - b.from);
-	return { ...raw, performers, checks };
+	return { ...raw, performers, checks: mergeChecks(checks, fps) };
+}
+
+// One moment, one entry. Someone who vanishes while crossing another performer
+// is part of that crossing, and a flicker of short gaps is a single gap.
+function mergeChecks(checks, fps) {
+	const near = 0.5 * fps;
+	const touches = (a, b) => a.from <= b.to + near && b.from <= a.to + near;
+	const out = [];
+	for (const reason of ['overlap', 'hidden']) {
+		for (const c of checks.filter((k) => k.reason === reason).sort((a, b) => a.from - b.from)) {
+			const host = out.find((k) => touches(k, c) && c.ids.every((id) => k.ids.includes(id)));
+			if (!host) out.push({ ...c });
+			else {
+				host.from = Math.min(host.from, c.from);
+				host.to = Math.max(host.to, c.to);
+			}
+		}
+	}
+	return out.sort((a, b) => a.from - b.from);
 }
 
 function fillPoints(frames, n) {
