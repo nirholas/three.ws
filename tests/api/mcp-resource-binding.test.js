@@ -184,6 +184,9 @@ describe('the resource list tracks the published server directory', () => {
 
 	it('names no path the directory does not publish', () => {
 		const published = new Set(manifest.servers.map((s) => new URL(s.endpoint).pathname));
+		// The ChatGPT door serves a subset of /api/mcp-studio, so the directory
+		// leaves it out, but people sign in to it and it must name itself.
+		published.add('/api/mcp-chatgpt');
 		for (const p of OAUTH_MCP_PATHS) expect(published.has(p), p).toBe(true);
 	});
 });

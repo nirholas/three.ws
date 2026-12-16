@@ -111,6 +111,16 @@ describe('OAuth discovery scope parity', () => {
 		expect(filterRegisterableScope(doc.scopes_supported.join(' ')).split(' ')).toEqual(doc.scopes_supported);
 	});
 
+	it('gives the ChatGPT studio door its own resource and never asks it for a wallet scope', async () => {
+		const res = makeRes();
+		const query = { name: 'oauth-protected-resource', path: '/api/mcp-chatgpt' };
+		await wkHandler({ method: 'GET', url: '/api/wk?name=oauth-protected-resource&path=/api/mcp-chatgpt', headers: {}, query }, res);
+		expect(res.statusCode).toBe(200);
+		const doc = JSON.parse(res.body);
+		expect(doc.resource).toMatch(/\/api\/mcp-chatgpt$/);
+		expect(doc.scopes_supported).toEqual(['avatars:read', 'avatars:write', 'profile', 'offline_access']);
+	});
+
 	it('names the narrow studio scope in the studio 401 challenge', async () => {
 		const { bearerChallenge } = await import('../../api/_mcp/auth.js');
 		expect(bearerChallenge('https://three.ws/api/mcp-studio')).toContain(
@@ -134,7 +144,7 @@ describe('OAuth discovery scope parity', () => {
 
 	it('names the advertised scope set in every hosted server 401 challenge', async () => {
 		const { bearerChallenge } = await import('../../api/_mcp/auth.js');
-		for (const path of ['/mcp', '/api/mcp', '/api/mcp-agent', '/api/mcp-3d', '/api/mcp-studio']) {
+		for (const path of ['/mcp', '/api/mcp', '/api/mcp-agent', '/api/mcp-3d', '/api/mcp-studio', '/api/mcp-chatgpt']) {
 			const resource = `https://three.ws${path}`;
 			const res = makeRes();
 			const req = {

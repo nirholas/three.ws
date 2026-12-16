@@ -88,6 +88,7 @@ const REGISTERABLE = new Set(REGISTERABLE_SCOPES);
 // subset of REGISTERABLE_SCOPES (tests/api/oauth-scope-discovery.test.js).
 const RESOURCE_SCOPES = Object.freeze({
 	'/api/mcp-studio': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
+	'/api/mcp-chatgpt': Object.freeze(['avatars:read', 'avatars:write', 'profile', 'offline_access']),
 });
 
 /**

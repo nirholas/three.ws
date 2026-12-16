@@ -3,6 +3,25 @@
 	"entries": [
 		{
 			"date": "2026-12-16",
+			"title": "A 3D robot guide for wallets, markets and 3D objects",
+			"summary": "We built a view-only plugin for AI assistants. A 3D robot shows you what a public wallet holds, how the market is moving, whether a payment went through, or a 3D object you can turn around. It needs no account and cannot move money. It still has to pass review before it appears in any plugin directory.",
+			"tags": [
+				"feature"
+			],
+			"link": "/plugin"
+		},
+		{
+			"date": "2026-12-16",
+			"title": "Signing in from ChatGPT no longer asks for wallet access",
+			"summary": "Connecting the 3D Studio to ChatGPT asked for permission to trade and launch tokens, which it never used. It now asks only to read and save your avatars and to see your profile.",
+			"tags": [
+				"fix",
+				"security"
+			],
+			"link": "/chatgpt"
+		},
+		{
+			"date": "2026-12-16",
 			"title": "Turn a group dance video into animated avatars",
 			"summary": "Video to Motion now follows up to four people in one video and gives each of them their own 3D avatar, dancing in formation under the original footage. It runs in your browser, so the video is not uploaded and you do not need an account. It keeps track of who is who when people cross, and you can swap two dancers yourself if it gets one wrong. Download a finished video with sound, or the animation as GLB, BVH or FBX.",
 			"tags": [
