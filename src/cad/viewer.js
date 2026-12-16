@@ -23,6 +23,9 @@ export const FINISHES = Object.freeze({
 	brass: { color: 0xd6b35c, metalness: 0.95, roughness: 0.3 },
 });
 
+// The finish that keeps each piece's own colour from the file.
+export const OWN_COLORS = 'own';
+
 const EDGE_THRESHOLD_DEG = 24;
 
 function niceStep(rawMm) {
@@ -94,6 +97,7 @@ export function createCadViewer(container) {
 			stage.remove(child);
 			child.traverse?.((o) => {
 				if (o.geometry) o.geometry.dispose();
+				o.userData.ownMaterial?.dispose();
 			});
 		}
 		overlay.replaceChildren();
@@ -152,6 +156,8 @@ export function createCadViewer(container) {
 	}
 
 	function applyFinish() {
+		const own = state.finish === OWN_COLORS;
+		for (const mesh of state.meshes) mesh.material = own ? mesh.userData.ownMaterial : partMaterial;
 		const finish = FINISHES[state.finish] || FINISHES.pla;
 		partMaterial.color.setHex(finish.color);
 		partMaterial.metalness = finish.metalness;
@@ -246,6 +252,11 @@ export function createCadViewer(container) {
 			const part = gltf.scene;
 			part.traverse((o) => {
 				if (!o.isMesh) return;
+				const own = o.material;
+				own.side = THREE.DoubleSide;
+				own.metalness = 0;
+				own.roughness = 0.55;
+				o.userData.ownMaterial = own;
 				o.material = partMaterial;
 				o.castShadow = true;
 				o.receiveShadow = true;
@@ -296,7 +307,7 @@ export function createCadViewer(container) {
 			state.dirty = true;
 		},
 		setFinish(id) {
-			state.finish = FINISHES[id] ? id : 'pla';
+			state.finish = FINISHES[id] || id === OWN_COLORS ? id : 'pla';
 			applyFinish();
 		},
 		dispose() {

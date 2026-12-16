@@ -1,5 +1,7 @@
 # CAD Forge
 
+Give it a sentence, or one to four photos of an object, and it writes an editable CAD program and builds it.
+
 Describe a mechanical part in a sentence and get real CAD: a parametric [build123d](https://github.com/gumyr/build123d) program that the OpenCascade geometry kernel has built, with exact dimensions you can change, STEP for engineering tools, STL for printers, a GLB at true scale for the web and AR, and a drawing sheet.
 
 - **Page:** [three.ws/cad](https://three.ws/cad), with each design at `/cad/<id>`
@@ -28,7 +30,7 @@ Describe a mechanical part in a sentence and get real CAD: a parametric [build12
 
 The page shows each of these stages live, including the kernel's actual error text during a repair. Nothing is shown to you until the kernel has accepted it.
 
-The writer is a model ladder in [`api/_lib/cad/writer.js`](../api/_lib/cad/writer.js): Kimi K3 on NVIDIA NIM first, then Nemotron 3.5 Lightning, then gpt-oss-120b on Groq, then the platform's general LLM chain. The order came from a bake-off against the real kernel.
+The writer is a model ladder in [`api/_lib/cad/writer.js`](../api/_lib/cad/writer.js): Qwen4 35B on NVIDIA NIM first, then MiniMax M3.1 Flash, then Nemotron 3.5 Super VL, then gpt-oss-120b on Groq, then a keyless free route, then the platform's general LLM chain. The order came from a bake-off against the real kernel on 2026-12-16; the numbers are in the file.
 
 ### Kernel adjustments
 
@@ -37,6 +39,36 @@ The worker shrinks a fillet or chamfer the kernel refuses, first to half and the
 ### Standard parts
 
 Programs can use [bd_warehouse](https://github.com/gumyr/bd_warehouse) for parts that should never be modeled by hand: involute spur gears, ISO threads, ISO 4032 nuts, ISO 4762 cap screws, washers and deep-groove ball bearings. Ask for "a 20-tooth module 1.5 gear with a 5 mm bore" and you get a correct involute profile.
+
+## Photos
+
+Add one to four photos of the same object, with or without words.
+
+1. **Read.** A vision model describes the object: its parts, their shapes, sizes, positions and colors ([`photos.js`](../api/_lib/cad/photos.js)). The page shows what it saw, so you can tell a wrong reading from a wrong build.
+2. **Write and build.** The description goes to the same writer and kernel as a sentence does.
+
+One whole object on a plain background works best. Give the real size in words if you know it; otherwise the model uses the usual size of such a thing. People and animals are refused, and so are photos with no single object. Photos are scaled to 1024 px and re-encoded without their EXIF data before a model sees them, and three.ws does not store them. The model that reads them runs at the platform's vision provider (NVIDIA first; the chain is in [`vision.js`](../api/_lib/vision.js)).
+
+## Parts and objects
+
+| | Part | Object |
+| --- | --- | --- |
+| For | Brackets, enclosures, gears, knobs | Lamps, chairs, teapots, toys |
+| Result | One solid | 2 to 24 named, colored pieces that touch |
+| Default for | Words | Photos |
+
+The form is written in the program as `# form: object`. Without that line a program is a part.
+
+The kernel only knows whether geometry is valid: it accepts a chair with its legs on top of the seat. So an object goes through two more checks.
+
+- **Nothing floats.** The worker measures the distance between pieces and names any that touch nothing.
+- **It looks right.** The object is drawn from four sides with the platform's CPU renderer, and a vision model compares it with your photo or request ([`review.js`](../api/_lib/cad/review.js)). What is wrong goes back to the writer with each piece's measured position. This happens up to three times, and the best version is kept. Callers that do not stream (plain JSON and MCP) get 90 seconds in all, so they see fewer rounds. When no vision model answers, the build stands as it is.
+
+Expect simple, clean shapes: the right pieces in the right places, not fine surface detail. Color is per piece; there are no image textures.
+
+## Editing the program
+
+**Edit** on the design page opens the program. **Build** runs your version exactly as written, with no model involved, and saves it as a new design linked to the original. If the kernel refuses it, the message and the failing line are shown and nothing is saved. Programs may import `build123d`, `bd_warehouse`, `math`, `itertools` and `functools`, and must assign the finished shape to `result`. Edited designs are left out of the "Recently forged" list; anyone with the link can open them.
 
 ## Parameters
 
@@ -86,7 +118,9 @@ That includes [text-to-cad](https://github.com/earthtojake/text-to-cad), which u
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `prompt` | string, 3-600 chars | The part, or the change when refining. Name key sizes in mm. |
+| `prompt` | string, 3-600 chars | The part, or the change when refining. Name key sizes in mm. Optional with `images`. |
+| `images` | array, optional | 1 to 4 photos of one object: base64 data URIs (JPEG, PNG, WebP) or public https URLs. The whole request may be up to 8 MB. |
+| `form` | `part` or `object`, optional | Default `part`, or `object` with `images`. A refinement keeps its parent's form. |
 | `parentId` | uuid, optional | Refine this design instead of starting fresh. |
 | `values` | object, optional | With `parentId`: start from these parameter values. |
 | `stream` | boolean | `true` answers `text/event-stream` with `stage` events, then `done` or `error`. |
@@ -111,9 +145,11 @@ Response `201`:
 }
 ```
 
-Streamed stages are `writing`, `building`, `repairing` (with `error: { kind, message, line }`), `built` and `saving`, each with its `attempt` number.
+Streamed stages are `reading` and `read` (photos only, with the `subject` and `parts` seen), `writing`, `building`, `reviewing` (objects only), `repairing` (with `error: { kind, message, line }`; `kind` is `review` when it built but looked wrong), `built` and `saving`.
 
-Errors: `400 prompt_required`, `404 parent_not_found`, `422 design_failed` (with `lastError`, the kernel's final complaint), `429` rate limited (12 designs per 10 minutes per IP), `503 cad_unavailable` or `writer_unavailable`.
+For a design of several pieces, `metrics` also has `pieces` (`name`, `size_mm`, `min_mm`, `color`) and `floating`, the names of pieces that touch nothing. With `images` the response carries `reading`, what was seen in the photos.
+
+Errors: `400 prompt_required`, `400 invalid_image`, `422 unsuitable_image` (no single object, or a person or animal), `503 vision_unavailable`, `404 parent_not_found`, `422 design_failed` (with `lastError`, the kernel's final complaint), `429` rate limited (12 designs per 10 minutes per IP), `503 cad_unavailable` or `writer_unavailable`.
 
 ```bash
 curl -s https://three.ws/api/cad -H 'content-type: application/json' \
@@ -130,6 +166,16 @@ curl -s https://three.ws/api/cad -H 'content-type: application/json' \
 
 Returns `{ "ok": true, "variant": { "key", "values", "metrics", "files", "adjustments", "url" }, "cached": false }`. Values are clamped to each parameter's range and snapped to its step. A value set that has been built before returns instantly with `cached: true`. When the kernel cannot build those values the answer is still `200`, as `{ "ok": false, "error": "rebuild_failed", "message", "buildError": { "kind", "message", "line" } }`.
 
+### Build an edited program
+
+`POST /api/cad`
+
+```json
+{ "action": "build", "code": "# title: My bracket\nfrom build123d import *\n...", "parentId": "<design id, optional>" }
+```
+
+Returns `201 { "ok": true, "design": { ... } }`. When the program does not build the answer is `200` with `{ "ok": false, "error": "build_failed", "message", "buildError": { "kind", "message", "line" } }`. Rate limit: shared with rebuilds, 90 per 10 minutes per IP.
+
 ### Read
 
 | Request | Returns |
@@ -141,7 +187,7 @@ Returns `{ "ok": true, "variant": { "key", "values", "metrics", "files", "adjust
 
 ## MCP
 
-`cad_generate(prompt, parent_id?, values?)` and `cad_rebuild(id, values)` on `https://three.ws/api/mcp-3d` run the same pipeline and return the files, measurements, parameters and the program. `cad_generate` is synchronous and usually takes 20 to 90 seconds; raise your client's per-call timeout if it is shorter. Pricing and access follow the rest of the [3D Studio server](./mcp-3d-studio.md#access--pricing): free with a three.ws sign-in, or $0.05 and $0.01 per call over x402.
+`cad_generate(prompt?, image_urls?, form?, parent_id?, values?)` and `cad_rebuild(id, values? | code?)` on `https://three.ws/api/mcp-3d` run the same pipeline and return the files, measurements, parameters and the program. `cad_generate` is synchronous and usually takes 20 to 90 seconds; raise your client's per-call timeout if it is shorter. Pricing and access follow the rest of the [3D Studio server](./mcp-3d-studio.md#access--pricing): free with a three.ws sign-in, or $0.05 and $0.01 per call over x402.
 
 ## Builders
 
@@ -149,7 +195,7 @@ The same worker image runs in two places, and the API can use either:
 
 | Builder | What runs the program | Configured by |
 | --- | --- | --- |
-| `cloudrun` | The cad-forge Cloud Run service, shared by every build | `GCP_CAD_FORGE_URL` and `CAD_FORGE_KEY` |
+| `cloudrun` | A cad-forge container shared by every build. The name is historical: it can run anywhere the API can reach. In production it belongs next to the site, started by [`deploy/oracle/cad-forge.sh`](../deploy/oracle/README.md) | `GCP_CAD_FORGE_URL` and `CAD_FORGE_KEY` |
 | `e2b` | A fresh [E2B](https://e2b.dev) Firecracker microVM for this one build, killed afterwards | `E2B_API_KEY` |
 
 [`buildProgram`](../api/_lib/cad/forge.js) tries the configured builders in `CAD_FORGE_BUILDERS` order (default `cloudrun,e2b`). It moves to the next one only when a builder could not run the build at all: unreachable, refused, busy or missing its template. A verdict is never retried elsewhere. A program the kernel rejected goes to the repair loop, wherever it was built.
@@ -169,13 +215,13 @@ The smoke test builds a 40 x 20 x 5 mm plate with a hole through the real builde
 
 ## Safety
 
-The program is written by a model from a request anyone can send, so the builder treats it as hostile. It runs in a one-use process with no network, no exec, no fork, an unprivileged user, hard resource limits and a static policy on what the code may touch. The worker holds no cloud credentials and runs as a service account with no IAM roles. On the `e2b` builder, a single-use microVM with no egress wraps all of that as a fifth layer. Details: [workers/cad-forge](../workers/cad-forge/README.md#isolation).
+The program is written by a model from a request anyone can send, so the builder treats it as hostile. It runs in a one-use process with no network, no exec, no fork, an unprivileged user, hard resource limits and a static policy on what the code may touch. The worker holds no cloud credentials. On the Oracle server its container also has no route to the internet and a read-only filesystem, and only the site's container can reach it. On the `e2b` builder, a single-use microVM with no egress wraps all of that as a fifth layer. Details: [workers/cad-forge](../workers/cad-forge/README.md#isolation).
 
 ## Configuration
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `GCP_CAD_FORGE_URL` | three-ws-api | Base URL of the cad-forge Cloud Run service |
+| `GCP_CAD_FORGE_URL` | three-ws-api | Base URL of the cad-forge container (`http://cad-forge:8080` on the Oracle server) |
 | `CAD_FORGE_KEY` | three-ws-api | Bearer secret for the worker (`cad-forge-key` in Secret Manager). Falls back to `GCP_RECONSTRUCTION_KEY` when unset, for a worker deployed with the shared key. |
 | `E2B_API_KEY` | three-ws-api | E2B team key. Its presence enables the `e2b` builder (it is shared with the [agent sandbox](./agent-sandbox.md)). |
 | `CAD_FORGE_BUILDERS` | three-ws-api, optional | Builder order, comma-separated (default `cloudrun,e2b`). Builders that are not configured are skipped. |

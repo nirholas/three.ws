@@ -4,8 +4,8 @@
 	<script>/* three.ws theme boot: no-flash */(function(){try{var m=localStorage.getItem('twx_theme');var l=m==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches):m==='light';document.documentElement.setAttribute('data-theme',l?'light':'dark');}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-	<title>CAD Forge · Describe a part, get real CAD · three.ws</title>
-	<meta name="description" content="Describe a mechanical part and get real parametric CAD: a build123d program checked by the OpenCascade kernel, with STEP, STL, GLB and drawing downloads, live dimension sliders, and true-scale AR." />
+	<title>CAD Forge · Words or photos in, real CAD out · three.ws</title>
+	<meta name="description" content="Describe a part or add photos of an object and get real parametric CAD: an editable build123d program checked by the OpenCascade kernel, with STEP, STL, GLB and drawing downloads, live dimension sliders, and true-scale AR." />
 	<link rel="canonical" href="https://three.ws/cad" />
 	<meta property="og:type" content="website" />
 	<meta property="og:title" content="CAD Forge · three.ws" />
@@ -42,20 +42,29 @@
 		<section id="cadHome" class="cad-home" aria-labelledby="cadHeroTitle">
 			<div class="cad-hero">
 				<p class="cad-eyebrow"><span class="cad-eyebrow__mark" aria-hidden="true"></span>CAD Forge</p>
-				<h1 id="cadHeroTitle">Describe a part. Get real CAD.</h1>
-				<p class="cad-lede">Not a mesh guess: a parametric <a href="https://github.com/gumyr/build123d" rel="noopener" target="_blank">build123d</a> program that the OpenCascade kernel has accepted, with exact dimensions you can change, STEP for engineers and STL for printers.</p>
+				<h1 id="cadHeroTitle">Describe it or show a photo. Get real CAD.</h1>
+				<p class="cad-lede">Not a mesh guess: a parametric <a href="https://github.com/gumyr/build123d" rel="noopener" target="_blank">build123d</a> program that the OpenCascade kernel has accepted, with exact dimensions you can change, code you can edit, STEP for engineers and STL for printers.</p>
 
 				<form id="cadForm" class="cad-form" autocomplete="off">
 					<label for="cadPrompt" class="cad-sr">Describe the part</label>
 					<textarea id="cadPrompt" rows="3" placeholder="A wall bracket for a 25 mm pipe with two M5 countersunk holes, 4 mm thick"></textarea>
+					<ul id="cadPhotos" class="cad-photos" aria-label="Photos of the object" hidden></ul>
 					<div class="cad-form__foot">
-						<span class="cad-hint">Name the part, the key sizes, and how it mounts. <kbd>Ctrl</kbd> <kbd>Enter</kbd> to forge.</span>
+						<div class="cad-form__tools">
+							<input id="cadPhotoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
+							<button id="cadPhotoAdd" type="button" class="cad-btn cad-btn--ghost">Add photos</button>
+							<div class="cad-choice" role="group" aria-label="What to make">
+								<button id="cadFormPart" type="button" aria-pressed="true" title="One solid piece to print or machine">Part</button>
+								<button id="cadFormObject" type="button" aria-pressed="false" title="Several colored pieces, such as a lamp or a chair">Object</button>
+							</div>
+						</div>
 						<button id="cadSubmit" type="submit" class="cad-btn cad-btn--primary">
-							<span class="cad-btn__label">Forge part</span>
+							<span class="cad-btn__label">Forge it</span>
 							<span class="cad-btn__spinner" aria-hidden="true"></span>
 						</button>
 					</div>
 				</form>
+				<p id="cadHint" class="cad-hint cad-hint--below"></p>
 				<p id="cadOffline" class="cad-notice" hidden>CAD Forge is not available on this deployment right now. Recent parts below still open, measure and download.</p>
 				<div id="cadExamples" class="cad-chips" aria-label="Example parts"></div>
 				<div id="cadProgress" class="cad-progress-host" hidden></div>
@@ -126,6 +135,11 @@
 						<div id="cadMass" class="cad-masses"></div>
 					</section>
 
+					<section id="cadPiecesSection" class="cad-section" hidden aria-labelledby="cadPiecesTitle">
+						<h2 id="cadPiecesTitle">Pieces</h2>
+						<ul id="cadPieces" class="cad-pieces"></ul>
+					</section>
+
 					<section id="cadAdjustmentsSection" class="cad-section" hidden aria-labelledby="cadAdjTitle">
 						<h2 id="cadAdjTitle">Kernel adjustments</h2>
 						<ul id="cadAdjustments" class="cad-adjustments"></ul>
@@ -155,10 +169,26 @@
 					<section class="cad-section" aria-labelledby="cadCodeTitle">
 						<div class="cad-section__head">
 							<h2 id="cadCodeTitle">Program</h2>
-							<button id="cadCopyCode" type="button" class="cad-link">Copy</button>
+							<span class="cad-section__actions">
+								<button id="cadEditCode" type="button" class="cad-link">Edit</button>
+								<button id="cadCopyCode" type="button" class="cad-link">Copy</button>
+							</span>
 						</div>
 						<p class="cad-note">Plain Python. Runs anywhere with <code>pip install build123d bd_warehouse</code>, including <a href="https://github.com/earthtojake/text-to-cad" rel="noopener" target="_blank">text-to-cad</a>, which uses the same kernel.</p>
-						<pre class="cad-code"><code id="cadCode"></code></pre>
+						<pre id="cadCodeView" class="cad-code"><code id="cadCode"></code></pre>
+						<form id="cadEditor" class="cad-editor" hidden>
+							<label for="cadCodeEdit" class="cad-sr">Edit the program</label>
+							<textarea id="cadCodeEdit" class="cad-code" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+							<p id="cadCodeError" class="cad-inline-error" role="alert" hidden></p>
+							<div class="cad-actions">
+								<button id="cadCodeBuild" type="submit" class="cad-btn cad-btn--primary">
+									<span class="cad-btn__label">Build</span>
+									<span class="cad-btn__spinner" aria-hidden="true"></span>
+								</button>
+								<button id="cadCodeCancel" type="button" class="cad-btn cad-btn--ghost">Cancel</button>
+							</div>
+							<p class="cad-note">Builds your code as it is and saves it as a new design. This one stays.</p>
+						</form>
 					</section>
 				</aside>
 			</div>

@@ -4,7 +4,7 @@ Builds a [build123d](https://github.com/gumyr/build123d) program into a real B-r
 
 It is the builder behind [CAD Forge](../../docs/cad-forge.md) (`/cad`, `POST /api/cad`, and the `cad_generate` / `cad_rebuild` MCP tools). The programs it runs are written by a language model from a stranger's prompt, so everything here is built around running hostile Python safely.
 
-CPU only. FastAPI on Cloud Run (gen2), and the same image as an E2B microVM template (see [On E2B](#on-e2b)).
+CPU only. A FastAPI container: on the production server through [`deploy/oracle/cad-forge.sh`](../../deploy/oracle/cad-forge.sh), on Cloud Run (gen2), and the same image as an E2B microVM template (see [On E2B](#on-e2b)).
 
 ## Isolation
 
@@ -26,6 +26,7 @@ The image's build runs `test_cad_policy.py` and `test_sandbox.py` (real builds, 
 * **Edge treatments.** `fillet` and `chamfer` are wrapped: a size the kernel rejects is retried at half and quarter size, then skipped, and every change is reported in `adjustments`. A cosmetic round is never worth failing a part over.
 * **Standard parts.** [bd_warehouse](https://github.com/gumyr/bd_warehouse) (Apache-2.0) is installed, so programs can use involute `SpurGear`, `IsoThread`, ISO fasteners and bearings instead of modeling them by hand.
 * **Crashes.** A segfault inside OpenCascade is reported as `kind: "crash"` with the program line that was running (read from `faulthandler`), so the caller's repair round knows what to rewrite.
+* **Pieces.** A design made of several shapes (`Compound(children=[...])`, each with a `label` and a `color`) gets `metrics.pieces` (name, size, lowest corner, color) and `metrics.floating`, the pieces that are not joined to the largest group. Contact is the kernel's own distance, within 0.3% of the design's size. Names and colors are kept in the GLB.
 * **Drawings last.** The part's files and measurements are written before the hidden-line drawings. A build that times out while projecting views still returns the part, flagged `drawings_skipped`.
 
 ## API

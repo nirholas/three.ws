@@ -19,6 +19,10 @@ import { databaseConfigured } from '../env.js';
 import { objectStorageConfigured, putObject, cdnUrl, normalizeStoredUrl } from '../r2.js';
 import { recordDailyActivity, maybeAwardFirstCreation } from '../streaks.js';
 
+// Stored as the model of a design whose program a person edited. The gallery
+// leaves these out: someone working on a program saves one per build.
+export const HAND_EDITED = 'hand-edited';
+
 export function cadStoreEnabled() {
 	return databaseConfigured() && objectStorageConfigured();
 }
@@ -222,7 +226,7 @@ export async function listDesigns({ limit = 24, q } = {}) {
 					order by created_at desc limit ${lim}`
 			: await sql`
 					select id, title, summary, prompt, files->>'thumb_svg' as thumb, metrics->'size_mm' as size_mm, views, created_at
-					from cad_designs
+					from cad_designs where model is distinct from ${HAND_EDITED}
 					order by created_at desc limit ${lim}`;
 		return rows.map((r) => ({
 			id: r.id,

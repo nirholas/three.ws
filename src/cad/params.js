@@ -17,6 +17,13 @@
 export const MAX_PARAMS = 12;
 export const MAX_TITLE_LEN = 80;
 export const MAX_PROMPT_LEN = 600;
+export const MAX_CODE_LEN = 40_000;
+
+// What a program makes. A `part` is one manufacturable solid. An `object` is
+// several named, coloured pieces that touch (a lamp, a chair, a teapot). The
+// form is written into the program as `# form: object`, so it travels with the
+// source; a program without the line is a part.
+export const FORMS = Object.freeze(['part', 'object']);
 
 const NUM = String.raw`-?\d+(?:\.\d+)?`;
 const PARAM_LINE = new RegExp(
@@ -24,6 +31,7 @@ const PARAM_LINE = new RegExp(
 );
 const TITLE_LINE = /^#\s*title\s*:\s*(.+?)\s*$/i;
 const SUMMARY_LINE = /^#\s*summary\s*:\s*(.+?)\s*$/i;
+const FORM_LINE = /^#\s*form\s*:\s*(part|object)\s*$/i;
 
 function decimals(text) {
 	const dot = text.indexOf('.');
@@ -40,12 +48,13 @@ function stepFor(valueText, minText, maxText) {
 /**
  * Read a design's title, one-line summary and parameters from its source.
  * @param {string} code
- * @returns {{ title: string|null, summary: string|null, params: Array<{name:string,label:string,value:number,min:number,max:number,step:number,unit:string,line:number}> }}
+ * @returns {{ title: string|null, summary: string|null, form: 'part'|'object', params: Array<{name:string,label:string,value:number,min:number,max:number,step:number,unit:string,line:number}> }}
  */
 export function parseDesign(code) {
-	const out = { title: null, summary: null, params: [] };
+	const out = { title: null, summary: null, form: 'part', params: [] };
 	const lines = String(code || '').split('\n');
 	const seen = new Set();
+	let formSeen = false;
 	lines.forEach((raw, index) => {
 		const line = raw.replace(/\r$/, '');
 		if (!out.title) {
@@ -55,6 +64,13 @@ export function parseDesign(code) {
 		if (!out.summary) {
 			const s = SUMMARY_LINE.exec(line);
 			if (s) out.summary = s[1].slice(0, 240);
+		}
+		if (!formSeen) {
+			const f = FORM_LINE.exec(line);
+			if (f) {
+				out.form = f[1].toLowerCase();
+				formSeen = true;
+			}
 		}
 		const m = PARAM_LINE.exec(line);
 		if (!m || seen.has(m[1]) || out.params.length >= MAX_PARAMS) return;
@@ -76,6 +92,21 @@ export function parseDesign(code) {
 		});
 	});
 	return out;
+}
+
+/** The program with its `# form:` line set, added under the header when missing. */
+export function withForm(code, form) {
+	const lines = String(code || '').split('\n');
+	const at = lines.findIndex((line) => FORM_LINE.test(line));
+	if (at !== -1) {
+		lines[at] = `# form: ${form}`;
+		return lines.join('\n');
+	}
+	if (form === 'part') return lines.join('\n');
+	let head = 0;
+	while (head < lines.length && (TITLE_LINE.test(lines[head]) || SUMMARY_LINE.test(lines[head]))) head++;
+	lines.splice(head, 0, `# form: ${form}`);
+	return lines.join('\n');
 }
 
 function formatValue(value, step) {

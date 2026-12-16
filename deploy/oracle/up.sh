@@ -99,6 +99,10 @@ start_app() {
     -e GEO_EDGE=cloudflare \
     -e NODE_ENV=production -e NODE_OPTIONS="--no-deprecation --max-old-space-size=8192" -e PORT=8080 \
     -v "$1":/app -w /app -p 127.0.0.1:18080:8080 node:24 node server/index.mjs >/dev/null
+  # The CAD Forge builder (cad-forge.sh) lives on its own network without internet.
+  # A new container starts without that connection, so it is made on every start.
+  if docker network inspect three-ws-cad >/dev/null 2>&1; then docker network connect three-ws-cad app; fi
+  return 0
 }
 healthy() {
   local code

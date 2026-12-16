@@ -11,7 +11,8 @@ is paid before a request arrives. When a job lands it:
   2. vets the program with cad_policy and runs it under trimmed builtins
   3. resolves the program's ``result`` into one solid shape
   4. writes part.step, part.stl, part.glb, thumb.svg and drawing.svg into its
-     working directory, plus result.json with the measurements
+     working directory, plus result.json with the measurements and, for a design
+     made of several pieces, each piece's name, size, colour and whether it floats
 
 then exits. A process never runs a second program, so nothing one design does
 can leak into the next.
@@ -44,6 +45,11 @@ MAX_LOG_CHARS = 4_000
 MAX_EXTENT_MM = 5_000.0
 MIN_VOLUME_MM3 = 1e-6
 DEFAULT_COLOR = (0.70, 0.74, 0.80)
+MAX_PIECES = 200
+# Two pieces closer than this are joined: 0.3% of the design, at least 0.05 mm.
+TOUCH_RATIO = 0.003
+TOUCH_MIN_MM = 0.05
+PIECES_BUDGET_S = 6.0
 CLONE_THREAD = 0x00010000
 
 SECCOMP_DENY = (
@@ -246,6 +252,79 @@ def measure(shape: Shape) -> dict:
     }
 
 
+def _leaves(shape: Shape) -> list[Shape]:
+    children = list(getattr(shape, "children", None) or [])
+    if not children:
+        return [shape]
+    return [leaf for child in children for leaf in _leaves(child)]
+
+
+def _hex(color) -> str | None:
+    if color is None:
+        return None
+    red, green, blue, *_ = tuple(color)
+    return "#" + "".join(f"{round(min(1.0, max(0.0, v)) * 255):02x}" for v in (red, green, blue))
+
+
+def _box_gap(a, b) -> float:
+    """Lower bound on the distance between two shapes, from their boxes."""
+    gaps = (
+        max(a.min.X - b.max.X, b.min.X - a.max.X, 0.0),
+        max(a.min.Y - b.max.Y, b.min.Y - a.max.Y, 0.0),
+        max(a.min.Z - b.max.Z, b.min.Z - a.max.Z, 0.0),
+    )
+    return math.sqrt(sum(g * g for g in gaps))
+
+
+def describe_pieces(shape: Shape, size_mm) -> dict:
+    """Name, size, place and colour of every piece, and the ones that touch nothing.
+
+    Returns {} for a one-piece design. ``floating`` lists the pieces (or groups
+    of pieces) that are not joined to the largest group, which is how a spout
+    modeled 4 mm away from its pot shows up. The exact distance is computed only
+    where the bounding boxes meet, and past the time budget the remaining pairs
+    count as touching: a slow check must never invent a fault.
+    """
+    pieces = [p for p in _leaves(shape) if p.solids()]
+    if len(pieces) < 2 or len(pieces) > MAX_PIECES:
+        return {}
+    boxes = [p.bounding_box() for p in pieces]
+    names = [str(p.label or "").strip()[:60] or f"piece {i + 1}" for i, p in enumerate(pieces)]
+    tolerance = max(TOUCH_MIN_MM, max(size_mm) * TOUCH_RATIO)
+    deadline = time.perf_counter() + PIECES_BUDGET_S
+    group = list(range(len(pieces)))
+
+    def root(i: int) -> int:
+        while group[i] != i:
+            group[i] = group[group[i]]
+            i = group[i]
+        return i
+
+    for i in range(len(pieces)):
+        for j in range(i + 1, len(pieces)):
+            if root(i) == root(j) or _box_gap(boxes[i], boxes[j]) > tolerance:
+                continue
+            if time.perf_counter() > deadline or pieces[i].distance_to(pieces[j]) <= tolerance:
+                group[root(j)] = root(i)
+
+    volume: dict[int, float] = {}
+    for i, piece in enumerate(pieces):
+        volume[root(i)] = volume.get(root(i), 0.0) + float(piece.volume)
+    main = max(volume, key=volume.get)
+    return {
+        "pieces": [
+            {
+                "name": name,
+                "size_mm": [round(v, 2) for v in (box.size.X, box.size.Y, box.size.Z)],
+                "min_mm": [round(v, 2) for v in (box.min.X, box.min.Y, box.min.Z)],
+                "color": _hex(piece.color),
+            }
+            for name, box, piece in zip(names, boxes, pieces)
+        ],
+        "floating": [names[i] for i in range(len(pieces)) if root(i) != main],
+    }
+
+
 def _project(shape: Shape, origin, up):
     visible, hidden = shape.project_to_viewport(origin, up, (0, 0, 0))
     return Compound(children=list(visible)), Compound(children=list(hidden))
@@ -403,6 +482,13 @@ def main() -> int:
     out["elapsed_s"] = round(time.perf_counter() - started, 3)
     write_result(out)
     if out["ok"]:
+        t = time.perf_counter()
+        try:
+            out["metrics"].update(describe_pieces(shape, out["metrics"]["size_mm"]))
+        except Exception:  # noqa: BLE001  (a kernel fault here costs the piece list, never the part)
+            pass
+        out["timings_s"]["pieces"] = round(time.perf_counter() - t, 3)
+        write_result(out)
         t = time.perf_counter()
         out["files"] += export_drawings(shape, out["metrics"])
         out["timings_s"]["drawing"] = round(time.perf_counter() - t, 3)

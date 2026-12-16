@@ -1,21 +1,31 @@
 /**
- * CAD Forge: a sentence becomes a real, dimensioned, manufacturable part.
+ * CAD Forge: a sentence, or photos of an object, become an editable CAD program
+ * and the real geometry it builds.
  *
- *   POST /api/cad { action:'generate', prompt, parentId?, values?, stream? }
+ *   POST /api/cad { action:'generate', prompt?, images?, form?, parentId?, values?, stream? }
  *       A model writes a parametric build123d program, workers/cad-forge builds
  *       it on the OpenCascade kernel, and kernel errors go back to the model for
  *       repair until the part builds. With parentId the parent's program (at
  *       `values`, if given) is refined instead of starting fresh. The design is
  *       saved with its STEP, STL, GLB and SVG drawing files.
- *       stream:true answers text/event-stream: `stage` events (writing,
- *       building, repairing, built, saving) then one `done` { design } or
- *       `error` { error, message }. Otherwise one JSON body { design }.
+ *       images: 1 to 4 photos of one object (data URIs or https URLs), read by a
+ *       vision model first; prompt is then optional. Photos are not stored.
+ *       form: 'part' (one solid, the default) or 'object' (several coloured
+ *       pieces, the default with images).
+ *       stream:true answers text/event-stream: `stage` events (reading,
+ *       read, writing, building, repairing, built, saving) then one `done`
+ *       { design, reading } or `error` { error, message }. Otherwise one JSON body { design }.
  *
  *   POST /api/cad { action:'rebuild', id, values }
  *       Rebuilds a saved design's own program with new parameter values (no
  *       model involved). Each distinct value set is cached, so a shared
  *       configuration link builds once. → { ok:true, variant, cached }, or
  *       { ok:false, message, buildError } when the kernel rejects the values.
+ *
+ *   POST /api/cad { action:'build', code, parentId? }
+ *       Builds a program edited by hand, with no model, and saves it as a new
+ *       design linked to parentId. → { ok:true, design }, or
+ *       { ok:false, message, buildError } with the failing line.
  *
  *   GET  /api/cad?id=<uuid>[&v=<key>]       → { design, lineage, variant? }
  *   GET  /api/cad?id=<uuid>&format=py[&v=]  → the program as a .py download
@@ -29,26 +39,35 @@
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { getSessionUser } from './_lib/auth.js';
-import { CadForgeError } from './_lib/cad/forge.js';
+import { CadForgeError, FORGE_BUDGET_MS, SYNC_BUDGET_MS } from './_lib/cad/forge.js';
 import { bumpViews, getDesign, getLineage, getVariant, listDesigns } from './_lib/cad/store.js';
-import { UUID_RE, cadAvailable, cleanPrompt, createDesign, loadParent, publicDesign, rebuildVariant } from './_lib/cad/service.js';
+import { UUID_RE, buildEdited, cadAvailable, cleanRequest, createDesign, loadParent, publicDesign, rebuildVariant } from './_lib/cad/service.js';
 import { applyParams } from '../src/cad/params.js';
 
 const VARIANT_RE = /^[0-9a-z]{1,16}$/;
 const KEEPALIVE_MS = 15_000;
+// Four photos as the page sends them (1024 px JPEG) are under 2 MB. The server
+// itself refuses a body over 8 MB (server/index.mjs).
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 export default wrap(async (req, res) => {
 	if (cors(req, res, { methods: 'GET,POST,OPTIONS' })) return;
 	if (!method(req, res, ['GET', 'POST'])) return;
 	if (req.method === 'GET') return handleGet(req, res);
 
-	const body = await readJson(req, 64_000).catch(() => null);
+	let body = null;
+	try {
+		body = await readJson(req, MAX_BODY_BYTES);
+	} catch (err) {
+		if (err?.status === 413) return json(res, 413, { error: 'payload_too_large', message: 'The request is over 8 MB. Send smaller photos.' });
+	}
 	if (!body || typeof body !== 'object') {
 		return json(res, 400, { error: 'invalid_body', message: 'Send a JSON body.' });
 	}
 	if (body.action === 'generate') return handleGenerate(req, res, body);
 	if (body.action === 'rebuild') return handleRebuild(req, res, body);
-	return json(res, 400, { error: 'unknown_action', message: 'action must be "generate" or "rebuild".' });
+	if (body.action === 'build') return handleBuild(req, res, body);
+	return json(res, 400, { error: 'unknown_action', message: 'action must be "generate", "rebuild" or "build".' });
 });
 
 async function handleGet(req, res) {
@@ -142,10 +161,10 @@ function sendError(res, err, stream) {
 }
 
 async function handleGenerate(req, res, body) {
-	let prompt;
+	let request;
 	let parent;
 	try {
-		prompt = cleanPrompt(body.prompt);
+		request = cleanRequest(body);
 		if (!cadAvailable()) throw new CadForgeError('cad_unavailable', 'CAD Forge is not configured on this deployment.', 503);
 		parent = await loadParent(body.parentId);
 	} catch (err) {
@@ -162,10 +181,11 @@ async function handleGenerate(req, res, body) {
 	const stream = body.stream === true ? openStream(res) : null;
 	try {
 		const payload = await createDesign({
-			prompt,
+			...request,
 			parent,
 			values: body.values,
 			user,
+			budgetMs: stream ? FORGE_BUDGET_MS : SYNC_BUDGET_MS,
 			onEvent: (event) => stream?.send('stage', event),
 		});
 		if (stream) {
@@ -195,6 +215,23 @@ async function handleRebuild(req, res, body) {
 		// The kernel refusing a value set is an answer, not a failed request:
 		// the page shows the reason beside the sliders.
 		if (err instanceof CadForgeError && err.code === 'rebuild_failed') {
+			return json(res, 200, { ok: false, error: err.code, message: err.message, buildError: err.detail || null });
+		}
+		return sendError(res, err, null);
+	}
+}
+
+async function handleBuild(req, res, body) {
+	try {
+		const parent = await loadParent(body.parentId);
+		const rl = await limits.cadRebuildIp(clientIp(req));
+		if (!rl.success) return rateLimited(res, rl, 'Building too fast. Give it a moment.');
+		const user = await getSessionUser(req).catch(() => null);
+		const { design } = await buildEdited({ code: body.code, parent, user });
+		return json(res, 201, { ok: true, design });
+	} catch (err) {
+		// Like a rebuild: the kernel's refusal is the answer, shown beside the code.
+		if (err instanceof CadForgeError && err.code === 'build_failed') {
 			return json(res, 200, { ok: false, error: err.code, message: err.message, buildError: err.detail || null });
 		}
 		return sendError(res, err, null);

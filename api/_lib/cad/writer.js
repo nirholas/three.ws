@@ -7,11 +7,16 @@
 // a timeout sized for code, a 429 retried once after a pause, and the general
 // chain as the last rung so a write is never refused while anything answers.
 //
-// Order was set by a bake-off on 2026-10-09 against the real worker (six
-// prompts that defeated the general chain): Kimi K3 built every design it was
-// not rate limited on, mostly first try; Nemotron Super needed repair rounds
-// but converges; GLM 5.3 returned no program within two minutes and is not
-// used. All NIM rungs are free on the platform NVIDIA key.
+// Order was set by a bake-off on 2026-12-16 against the real kernel: one write
+// per request, no repairs, six example parts and three objects (a chair, a
+// hydrant and a watering can). First-try builds: Qwen4 35B 4 of 5 parts and 2 of
+// 3 objects, in 4 to 48 s; MiniMax M3.1 Flash 4 of 5 and 2 of 3; Nemotron 3.5
+// Super VL 5 of 6 and 2 of 3 and the fastest, but it misplaces pieces (its chair
+// stood on its back). Qwen4's chair and can were the only ones right in shape.
+// (Qwen4 and MiniMax each lost one part to a 429.) Not used: Nemotron 3.5
+// Lightning (1 of 6), Kimi K3 (retired 2026-10-15, 410), and Kimi K3.1 Pro,
+// Step 5 and GLM 5.3 Flash, which were overloaded, timed out or answered nothing.
+// All NIM rungs are free on the platform NVIDIA key.
 
 import { llmComplete } from '../llm.js';
 import { recordEvent } from '../usage.js';
@@ -29,13 +34,15 @@ const KILO_WRITER_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 const MAX_TOKENS = 4_000;
 const RETRY_PAUSE_MS = 3_000;
 
-export const CAD_WRITER_MODEL_DEFAULT = 'moonshotai/kimi-k3';
+export const CAD_WRITER_MODEL_DEFAULT = 'qwen/qwen4-35b-a3b';
+const NIM_FALLBACKS = Object.freeze(['minimaxai/minimax-m3.1-flash', 'nvidia/nemotron-3.5-super-vl-120b-a12b']);
 
 export function writerRungs(env = process.env) {
 	const rungs = [];
 	if (env.NVIDIA_API_KEY) {
-		rungs.push({ name: 'nvidia', url: NIM_URL, key: env.NVIDIA_API_KEY, model: env.CAD_WRITER_MODEL || CAD_WRITER_MODEL_DEFAULT, timeoutMs: 150_000 });
-		rungs.push({ name: 'nvidia', url: NIM_URL, key: env.NVIDIA_API_KEY, model: 'nvidia/nemotron-3.5-lightning-30b-a3b', timeoutMs: 60_000 });
+		for (const model of new Set([env.CAD_WRITER_MODEL || CAD_WRITER_MODEL_DEFAULT, ...NIM_FALLBACKS])) {
+			rungs.push({ name: 'nvidia', url: NIM_URL, key: env.NVIDIA_API_KEY, model, timeoutMs: 90_000 });
+		}
 	}
 	if (env.GROQ_API_KEY) {
 		rungs.push({ name: 'groq', url: GROQ_URL, key: env.GROQ_API_KEY, model: 'openai/gpt-oss-120b', timeoutMs: 45_000 });

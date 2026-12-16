@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-16",
+			"title": "CAD Forge reads photos, and lets you edit the code",
+			"summary": "Add one to four photos of an object and CAD Forge writes a program that rebuilds it. It can now make whole objects out of named, colored pieces, such as a lamp or a chair, and it checks them from four sides before showing you the result. Every design's Python program can be edited and rebuilt on the page. Agents get the same through the cad_generate and cad_rebuild tools.",
+			"tags": [
+				"feature"
+			],
+			"link": "/cad"
+		},
+		{
+			"date": "2026-12-16",
 			"title": "Two new tutorials: an agent that takes payments, and an agent on a watch",
 			"summary": "Build a 3D shop assistant that creates a Coinbase payment link while you talk to it, then put an agent on a watch-sized screen: take a payment by voice, see your USDC payments around the dial, and top up with Apple Pay. Both run in test mode, so you can try them without spending anything.",
 			"tags": [

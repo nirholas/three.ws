@@ -15,6 +15,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [privacy-crons.sh](privacy-crons.sh) | the server, as root | Schedules the eight jobs that delete expired data, screen public models and warn about reports close to their deadline. None of them spends funds or posts. Prints what it would do unless given `--install`. |
 | [storage.sh](storage.sh) | your machine (OCI CLI) | Creates a private bucket and a key limited to it, gives the key to the server, checks the bucket with the app's own code, and restarts the app. Puts `app.env` back if the check fails. |
 | [okx-bot.sh](okx-bot.sh) | the server, as root | Runs the OKX.AI marketplace chat bot in its own container, signs its wallet in, and resubmits the listing. |
+| [cad-forge.sh](cad-forge.sh) | the server, as root | Runs the CAD Forge builder in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
 ## Quick start
@@ -33,6 +34,17 @@ ssh ubuntu@<server> "sudo THREE_WS_COMMIT=$(git rev-parse HEAD) bash /opt/three-
 ```
 
 The first build takes about 20 minutes on 2 to 4 cores. A release that is already built switches in seconds, which is also how you roll back: run `up.sh` again with the previous commit.
+
+## CAD Forge
+
+`/cad` and the `cad_*` MCP tools need a builder. Put the three scripts on the server and start it:
+
+```bash
+for f in up.sh set-env.sh cad-forge.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/cad-forge.sh up'
+```
+
+The first build takes a few minutes, because the image tests its own sandbox. It uses up to 4 GB of memory and 1.5 cores (`CAD_FORGE_MEMORY`, `CAD_FORGE_CPUS`) and runs one build at a time (`CAD_FORGE_CONCURRENT`).
 
 ## Operating
 

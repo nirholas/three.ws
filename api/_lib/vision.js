@@ -547,7 +547,7 @@ const MAX_INLINE_IMAGE_BYTES = 12 * 1024 * 1024;
 // with the URL instead of ten lanes each failing to download it: the host says
 // the file does not exist (404/410), the host does not resolve or resolves to a
 // private range, or the body is not an image (an HTML page, a JSON error).
-async function inlineImageFromUrl(imageUrl, { timeoutMs = 8_000 } = {}) {
+export async function inlineImageFromUrl(imageUrl, { timeoutMs = 8_000 } = {}) {
 	let res;
 	try {
 		res = await fetchSafePublicUrl(imageUrl, {

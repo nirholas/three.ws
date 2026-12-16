@@ -21,6 +21,20 @@ describe('CAD/scene writer ladder', () => {
 		expect(rungs.at(-1).key).toBeFalsy();
 	});
 
+	// NVIDIA ended kimi-k3 on 2026-10-15 (410 Gone) and the ladder kept asking it
+	// first, so every program came from the weakest model behind it.
+	it('does not ask a retired model, and has three NVIDIA models to fall back through', () => {
+		const models = writerRungs({ NVIDIA_API_KEY: 'k' }).filter((r) => r.name === 'nvidia').map((r) => r.model);
+		expect(models).not.toContain('moonshotai/kimi-k3');
+		expect(new Set(models).size).toBe(3);
+	});
+
+	it('does not ask the same model twice when CAD_WRITER_MODEL names one already in the ladder', () => {
+		const models = writerRungs({ NVIDIA_API_KEY: 'k', CAD_WRITER_MODEL: 'minimaxai/minimax-m3.1-flash' }).filter((r) => r.name === 'nvidia').map((r) => r.model);
+		expect(models[0]).toBe('minimaxai/minimax-m3.1-flash');
+		expect(new Set(models).size).toBe(models.length);
+	});
+
 	it('writes through the keyless rung without an authorization header', async () => {
 		const calls = [];
 		const fetchImpl = async (url, init) => {

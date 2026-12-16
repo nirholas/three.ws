@@ -1656,20 +1656,20 @@
 				"idempotentHint": false,
 				"openWorldHint": true
 			},
-			"schemaHash": "28187a99a2df"
+			"schemaHash": "ccae484722f0"
 		},
 		{
 			"name": "cad_rebuild",
-			"title": "Rebuild a CAD part with new dimensions",
+			"title": "Rebuild a CAD part with new dimensions or an edited program",
 			"descHead": "dynamic",
 			"descHash": "dynamic",
 			"annotations": {
 				"readOnlyHint": false,
 				"destructiveHint": false,
-				"idempotentHint": true,
+				"idempotentHint": false,
 				"openWorldHint": false
 			},
-			"schemaHash": "a13b01f481c6"
+			"schemaHash": "93791599c21e"
 		}
 	],
 	"api/_mcp3d/tools/openusd.js": [

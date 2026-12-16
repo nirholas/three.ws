@@ -155,6 +155,44 @@ class SandboxBuildTests(unittest.TestCase):
         self.assertTrue(out["ok"], out.get("error"))
         self.assertAlmostEqual(out["metrics"]["size_mm"][0], 44, places=0)
 
+    def test_object_reports_its_pieces_and_names_the_floating_one(self):
+        code = (
+            "from build123d import *\n"
+            "base = Cylinder(40, 10, align=(Align.CENTER, Align.CENTER, Align.MIN))\n"
+            "base.label = 'base'\n"
+            "base.color = Color(1, 0, 0)\n"
+            "stem = Pos(0, 0, 9) * Cylinder(4, 60, align=(Align.CENTER, Align.CENTER, Align.MIN))\n"
+            "stem.label = 'stem'\n"
+            "knob = Pos(0, 0, KNOB_Z) * Sphere(8)\n"
+            "knob.label = 'knob'\n"
+            "result = Compound(label='lamp', children=[base, stem, knob])\n"
+        )
+        joined = build(code.replace("KNOB_Z", "74"))
+        self.assertTrue(joined["ok"], joined.get("error"))
+        self.assertEqual([p["name"] for p in joined["metrics"]["pieces"]], ["base", "stem", "knob"])
+        self.assertEqual(joined["metrics"]["pieces"][0]["color"], "#ff0000")
+        self.assertAlmostEqual(joined["metrics"]["pieces"][1]["min_mm"][2], 9, places=1)
+        self.assertEqual(joined["metrics"]["floating"], [])
+        apart = build(code.replace("KNOB_Z", "90"))
+        self.assertTrue(apart["ok"], apart.get("error"))
+        self.assertEqual(apart["metrics"]["floating"], ["knob"])
+
+    def test_box_overlap_without_contact_still_counts_as_floating(self):
+        out = build(
+            "from build123d import *\n"
+            "ring = Cylinder(50, 10) - Cylinder(45, 10)\n"
+            "ring.label = 'ring'\n"
+            "hub = Cylinder(10, 10)\n"
+            "hub.label = 'hub'\n"
+            "result = Compound(children=[ring, hub])\n"
+        )
+        self.assertTrue(out["ok"], out.get("error"))
+        self.assertEqual(len(out["metrics"]["floating"]), 1)
+
+    def test_one_piece_design_has_no_piece_list(self):
+        out = build("from build123d import *\nresult = Box(5, 5, 5)\n")
+        self.assertNotIn("pieces", out["metrics"])
+
     def test_exporters_module_import_is_refused_by_policy(self):
         out = build("from build123d import exporters\n")
         self.assertFalse(out["ok"])

@@ -38,15 +38,28 @@ export async function rebuildDesign(id, values, { signal } = {}) {
 }
 
 /**
+ * Build an edited program as it is. Resolves { ok:true, design }, or
+ * { ok:false, message, buildError } when the kernel refuses it.
+ */
+export async function buildCode({ code, parentId }) {
+	const res = await fetch('/api/cad', {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ action: 'build', code, parentId }),
+	});
+	return readJsonResponse(res);
+}
+
+/**
  * Generate (or refine) a design, streaming real progress.
  * onStage receives { stage, attempt, error? } as the server reports it.
  * Resolves with { design, attempts }; rejects with CadApiError.
  */
-export async function generateDesign({ prompt, parentId = null, values = null, onStage = () => {}, signal } = {}) {
+export async function generateDesign({ prompt, images = [], form = null, parentId = null, values = null, onStage = () => {}, signal } = {}) {
 	const res = await fetch('/api/cad', {
 		method: 'POST',
 		headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
-		body: JSON.stringify({ action: 'generate', prompt, parentId, values, stream: true }),
+		body: JSON.stringify({ action: 'generate', prompt, ...(images.length ? { images } : {}), ...(form ? { form } : {}), parentId, values, stream: true }),
 		signal,
 	});
 	const type = res.headers.get('content-type') || '';

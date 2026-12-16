@@ -328,7 +328,7 @@
 				{
 					"path": "/cad",
 					"title": "CAD Forge",
-					"description": "Describe a mechanical part and get real parametric CAD checked by the OpenCascade kernel: STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
+					"description": "Describe a part or add photos of an object and get real parametric CAD checked by the OpenCascade kernel: a program you can edit, STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
 					"priority": 0.8,
 					"changefreq": "daily",
 					"added": "2026-10-09",
@@ -4653,7 +4653,7 @@
 				{
 					"path": "/docs/cad-forge",
 					"title": "Docs · CAD Forge (text to parametric CAD)",
-					"description": "How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
+					"description": "How a sentence or photos become a kernel-checked build123d design: the write, build, review and repair loop, parts and objects, editing the program, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
 					"priority": 0.7,
 					"changefreq": "monthly",
 					"added": "2026-10-09"
