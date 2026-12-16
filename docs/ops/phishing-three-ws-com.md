@@ -1,6 +1,6 @@
 # Incident record: phishing copy of three.ws at three-ws[.]com
 
-**Status:** open. Both addresses were reported to Cloudflare on 2026-12-16. No response yet.
+**Status:** open. Both addresses were reported to Cloudflare, and the domain to its registrar, on 2026-12-16. No decision from either yet.
 
 The domain is written as `three-ws[.]com` here so nobody clicks it. Never open it in a browser that has a wallet installed.
 
@@ -28,7 +28,7 @@ Between 2026-05-13 and 2026-06-20, 22 wallets appear to have been emptied into t
 |---|---|---|
 | Cloudflare, `three-ws[.]com` | 2026-12-16 | Received. No reference number shown. |
 | Cloudflare, `node-endpoint.pages[.]dev` | 2026-12-16 | Submitted. |
-| NiceNIC, the registrar (abuse@nicenic.net) | | Not sent |
+| NiceNIC, the registrar (abuse@nicenic.net) | 2026-12-16 | Emailed, asking for the domain to be suspended. |
 | Google Safe Browsing | | Not sent |
 | Microsoft | | Not sent |
 | Netcraft | | Not sent |
@@ -39,7 +39,7 @@ The owner holds the saved pages, script, file hashes, wallet addresses and trans
 
 ## Open items
 
-1. Send the remaining reports. NiceNIC comes first, because it can suspend the domain.
+1. Send the remaining reports. Google Safe Browsing comes first, because it can make browsers warn visitors.
 2. If NiceNIC does not act, file a DNS Abuse complaint with ICANN: https://www.icann.org/compliance/complaint
 3. Post a warning from the official three.ws accounts.
 4. Check whether both addresses still load, then update the status and table above.
