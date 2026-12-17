@@ -234,7 +234,7 @@ describe('agent reply run', () => {
 			connector, now: c.now, sleep: c.sleep,
 			loadAgent: async () => agentRow,
 			retrieve: async () => hits,
-			chainFor: async () => [{ name: 'groq', model: 'llama-3.3-70b-versatile' }],
+			brainFor: async () => ({ choice: { chain: [{ name: 'groq', model: 'llama-3.3-70b-versatile' }] }, charge: { close: async () => {} }, settleRound: () => {} }),
 			streamRound: streamingProvider(pieces, c),
 		});
 		const acts = connector.calls.map((x) => x.activity);
@@ -270,7 +270,7 @@ describe('agent reply run', () => {
 			connector, now: c.now, sleep: c.sleep,
 			loadAgent: async () => agentRow,
 			retrieve: async () => hits,
-			chainFor: async () => [{ name: 'groq', model: 'llama-3.3-70b-versatile' }],
+			brainFor: async () => ({ choice: { chain: [{ name: 'groq', model: 'llama-3.3-70b-versatile' }] }, charge: { close: async () => {} }, settleRound: () => {} }),
 			streamRound: streamingProvider(['Orders ship in ', '2 business days [2].'], c),
 		});
 		expect(connector.calls).toHaveLength(1);
@@ -289,7 +289,7 @@ describe('agent reply run', () => {
 			connector, now: c.now, sleep: c.sleep,
 			loadAgent: async () => agentRow,
 			retrieve: async () => [],
-			chainFor: async () => [{ name: 'groq', model: 'llama-3.3-70b-versatile' }],
+			brainFor: async () => ({ choice: { chain: [{ name: 'groq', model: 'llama-3.3-70b-versatile' }] }, charge: { close: async () => {} }, settleRound: () => {} }),
 			streamRound: async () => { throw Object.assign(new Error('upstream 503'), { status: 503 }); },
 			complete: async () => { throw new Error('all providers failed'); },
 		});

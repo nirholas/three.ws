@@ -39,6 +39,8 @@ vi.mock('../api/brain/chat.js', () => ({
 	streamBrain: vi.fn(async () => {}),
 	validateMessages: (m) => m,
 	meterFreeTurn: async () => true,
+	planLane: () => ({ provider: 'openrouter', model: 'google/gemma-4-31b-it:free' }),
+	settleBrainTurn: () => () => {},
 	ANON_BRAIN_PROVIDERS: new Set(['gpt-oss-120b']),
 }));
 vi.mock('../api/_lib/http.js', () => ({

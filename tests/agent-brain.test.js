@@ -5,7 +5,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const sqlMock = vi.fn(async () => []);
-vi.mock('../api/_lib/db.js', () => ({ sql: (...a) => sqlMock(...a) }));
+// A credit hold is the second statement of its transaction; here it always fits.
+vi.mock('../api/_lib/db.js', () => ({ sql: Object.assign((...a) => sqlMock(...a), { transaction: async () => [[], [{ id: 'hold' }], []] }) }));
 const loadKeysMock = vi.fn(async () => ({}));
 vi.mock('../api/_lib/provider-keys.js', () => ({ loadUserProviderKeys: (...a) => loadKeysMock(...a) }));
 
@@ -138,12 +139,18 @@ describe('profile copilot engine: fails over and reports the serving rung', () =
 });
 
 describe('chat gateway', () => {
-	it('runs the turn on the agent brain chain', async () => {
+	it('runs the turn on the agent brain chain, or the free chain when the owner has no credits', async () => {
 		process.env.GROK_API_KEY = 'xai-server';
+		const funded = (balance) => sqlMock.mockResolvedValue([{ balance_usd: balance }]);
+		funded(5);
 		const gw = { platform: 'telegram', canEdit: true, sendText: vi.fn(async () => 'm1'), editMessage: vi.fn(), typing: vi.fn() };
 		await converse({ gw, event: { chatId: 'c1', platform: 'telegram' }, link: { id: 'l1', user_id: 'u1' }, text: 'hello' });
 		const call = runCopilotTurnMock.mock.calls[0][0];
 		expect(lanes(call.chain).slice(0, 2)).toEqual(['grok:server', 'groq:platform']);
+
+		funded(0);
+		await converse({ gw, event: { chatId: 'c1', platform: 'telegram' }, link: { id: 'l1', user_id: 'u1' }, text: 'hello' });
+		expect(lanes(runCopilotTurnMock.mock.calls[1][0].chain)[0]).toBe('groq:platform');
 	});
 });
 

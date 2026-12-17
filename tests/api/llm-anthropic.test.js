@@ -51,6 +51,20 @@ vi.mock('../../api/_lib/auth.js', () => ({
 	getRequestUser: vi.fn(async () => authState.user),
 }));
 
+// Who pays for a paid model. `funded: false` is an owner who cannot.
+const billing = { funded: true, opened: [], settled: [] };
+vi.mock('../../api/_lib/db.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	sql: async () => [{ id: 'agent-row', user_id: 'owner-1', name: 'Scout', meta: {} }],
+}));
+vi.mock('../../api/_lib/ai-billing.js', () => ({
+	NO_CHARGE: { settle: async () => {}, close: async () => {} },
+	openAgentCharge: async (call) => {
+		billing.opened.push(call);
+		return billing.funded ? { settle: async (served) => billing.settled.push(served), close: async () => {} } : null;
+	},
+}));
+
 const usageEvents = [];
 vi.mock('../../api/_lib/usage.js', () => ({
 	recordEvent: (evt) => usageEvents.push(evt),
@@ -509,6 +523,27 @@ describe('/api/llm/anthropic — request body + model', () => {
 		await invoke({ body: { ...VALID_BODY, model: 'claude-opus-4-6' } });
 		const sentBody = JSON.parse(fetchState.calls[0].init.body);
 		expect(sentBody.model).toBe('claude-opus-4-6');
+	});
+
+	it('charges the owner for a paid model, with the tokens it really used', async () => {
+		Object.assign(billing, { opened: [], settled: [] });
+		policyState.policy.brain.model = 'claude-opus-4-6';
+		await invoke({ body: { ...VALID_BODY, model: 'claude-opus-4-6' } });
+		expect(billing.opened).toMatchObject([{ agent: { user_id: 'owner-1' }, callerId: null, provider: 'anthropic', model: 'claude-opus-4-6' }]);
+		expect(billing.settled).toMatchObject([{ model: 'claude-opus-4-6', input: expect.any(Number), output: expect.any(Number) }]);
+	});
+
+	it('answers with a free model when the owner cannot pay', async () => {
+		billing.funded = false;
+		process.env.OPENROUTER_API_KEY = 'sk-or-test';
+		try {
+			policyState.policy.brain.model = 'claude-opus-4-6';
+			await invoke({ body: { ...VALID_BODY, model: 'claude-opus-4-6' } });
+			expect(JSON.parse(fetchState.calls[0].init.body).model).toBe('google/gemma-4-31b-it:free');
+		} finally {
+			billing.funded = true;
+			delete process.env.OPENROUTER_API_KEY;
+		}
 	});
 });
 
