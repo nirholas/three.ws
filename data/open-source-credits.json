@@ -605,7 +605,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1181.0",
+			"version": "3.1189.0",
 			"powers": null
 		},
 		{
@@ -627,7 +627,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1175.0",
+			"version": "3.1189.0",
 			"powers": null
 		},
 		{
@@ -1584,7 +1584,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/x402-foundation/x402",
 			"funding": null,
-			"version": "2.33.0",
+			"version": "2.34.0",
 			"powers": null
 		},
 		{
@@ -2178,7 +2178,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/tradingview/lightweight-charts",
 			"funding": null,
-			"version": "5.3.0",
+			"version": "5.4.0",
 			"powers": null
 		},
 		{
@@ -2276,8 +2276,8 @@
 			"area": "infrastructure",
 			"license": "MIT",
 			"repo": "https://github.com/wevm/mppx",
-			"funding": null,
-			"version": "0.22.1",
+			"funding": "https://github.com/sponsors/wevm",
+			"version": "0.22.14",
 			"powers": null
 		},
 		{
@@ -2607,7 +2607,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/nodejs/undici",
 			"funding": null,
-			"version": "8.14.0",
+			"version": "8.14.1",
 			"powers": null
 		},
 		{
@@ -3264,7 +3264,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/elevenlabs/elevenlabs-js",
 			"funding": null,
-			"version": "2.81.0",
+			"version": "2.82.0",
 			"powers": "The agent's text-to-speech voice in chat, calls, and the home voice loop."
 		},
 		{
