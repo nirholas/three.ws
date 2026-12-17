@@ -1,12 +1,8 @@
 // Charge a person's credits for a model call, by the rules in
 // pricing/ai-charges.js. Guide: docs/ai-charges.md.
 //
-//   const charge = await openAiCharge({ userId, provider, model, inputTokens });
-//   ...run the model...
-//   await charge.settle({ provider, model, input, output });
-//   await charge.close();
-//
-// openAiCharge refuses before anything is spent: a model that is off, a
+// Call openAiCharge() before the model, settle() with the real usage after it, and
+// close() at the end. openAiCharge refuses before anything is spent: a model that is off, a
 // signed-out caller on a paid model, or too little credit. Otherwise it sets the
 // expected price aside, and settle() takes the real one.
 //
