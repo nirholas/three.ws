@@ -648,11 +648,12 @@ async function readMarketplace(ctx) {
 // three://models  (api/_lib/chat-models.js, api/_lib/llm-pricing.js,
 // api/brain/chat.js getAvailableProviders)
 async function readModels() {
-	const [{ getAvailableProviders, ANON_BRAIN_PROVIDERS }, { MODEL_CATALOG }, { modelPrice, isFreeLane }] =
+	const [{ getAvailableProviders, ANON_BRAIN_PROVIDERS }, { MODEL_CATALOG }, { isFreeLane }, { sellPrice }] =
 		await Promise.all([
 			import('../brain/chat.js'),
 			import('../_lib/chat-models.js'),
 			import('../_lib/llm-pricing.js'),
+			import('../_lib/ai-billing.js'),
 		]);
 	const agentModels = getAvailableProviders().map((p) => {
 		const free = ANON_BRAIN_PROVIDERS.has(p.key);
@@ -666,7 +667,7 @@ async function readModels() {
 			free,
 			// A key like ibm-granite names no priced model itself; the model it
 			// routes to does.
-			price_usd_per_mtok: free ? [0, 0] : modelPrice(p.key) || modelPrice(p.openrouterModel),
+			price_usd_per_mtok: free ? [0, 0] : sellPrice('openrouter', p.key) || sellPrice('openrouter', p.openrouterModel),
 			description: p.description || null,
 		};
 	});
@@ -677,7 +678,7 @@ async function readModels() {
 			provider: m.provider,
 			tools: Boolean(m.tools),
 			free,
-			price_usd_per_mtok: free ? [0, 0] : modelPrice(id),
+			price_usd_per_mtok: free ? [0, 0] : sellPrice(m.provider, id),
 		};
 	});
 	// The full picker catalog (context, tool calling, per-model health from the

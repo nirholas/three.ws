@@ -657,6 +657,7 @@
 		"trellis2:benchmark": "node scripts/trellis2-benchmark.mjs",
 		"partners:proof": "node scripts/partner-proof-brief.mjs",
 		"coinbase:check": "node --env-file-if-exists=.env scripts/check-coinbase-business.mjs",
+		"billing:check": "node --env-file-if-exists=.env scripts/check-billing.mjs",
 		"worker:oracle": "node --env-file-if-exists=.env workers/oracle/index.js",
 		"worker:sniper": "node workers/agent-sniper/index.js",
 		"worker:sniper:live": "SNIPER_MODE=live node workers/agent-sniper/index.js",

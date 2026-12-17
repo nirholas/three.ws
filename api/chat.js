@@ -33,6 +33,8 @@ import { recordXaiUsage } from './_lib/xai-usage.js';
 import { trackAgentOwnerVisit } from './_lib/retention.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './_lib/openrouter-attribution.js';
 import { costMicroUsd } from './_lib/llm-pricing.js';
+import { NO_CHARGE, openAgentCharge, openAiCharge } from './_lib/ai-billing.js';
+import { estimateTokens } from './_lib/inference-billing.js';
 import { llmRouteOverride } from './_lib/llm.js';
 import { captureException } from './_lib/sentry.js';
 import { sql } from './_lib/db.js';
@@ -567,6 +569,10 @@ export default wrap(async (req, res) => {
 		userProviderKeys = await loadUserProviderKeys(urow?.provider_keys);
 	}
 
+	// Only a model the caller named may be refused for want of credits. One we
+	// picked for them falls back to the free ladder instead.
+	const callerPicked = Boolean(body.provider || body.model);
+
 	// Agent lookup happens before provider selection so an unrequested provider
 	// can default to the agent's own chosen brain (api/_lib/agent-model.js),
 	// the same resolution profile chat, the gateway, and scheduled runs now
@@ -592,7 +598,7 @@ export default wrap(async (req, res) => {
 	// Echoed on `done` as `agent_brain` so the client can tell a straight answer
 	// from a failover: the badge compares what the agent's brain was supposed
 	// to be against `provider`/`model`, which is what actually answered.
-	const agentBrainDefault = agentBrainDefaultFor({
+	let agentBrainDefault = agentBrainDefaultFor({
 		anonymous,
 		requestedProvider: body.provider,
 		requestedModel: body.model,
@@ -649,6 +655,41 @@ export default wrap(async (req, res) => {
 			'The AI chat is at capacity right now. Please try again in a few seconds.',
 			{ providers_tried: [...ANON_PROVIDERS].filter((name) => cooldown.has(name)), retry_after: 20 },
 		);
+	}
+
+	// Who pays for this turn (api/_lib/pricing/ai-charges.js): the caller for a
+	// model they picked, the agent's owner for the agent's default.
+	let charge = NO_CHARGE;
+	if (auth && (callerPicked || agentBrainDefault)) {
+		const agent = agentRow && { id: body.agentId, user_id: agentRow.user_id, name: agentRow.name, meta: agentRow.meta };
+		const call = {
+			provider: route.name,
+			model: route.model,
+			ownKey: !route.usingHostKey,
+			inputTokens: estimateTokens([body.message, body.history, agentRow?.persona_prompt]),
+		};
+		let opened = null;
+		try {
+			opened = callerPicked
+				? await openAiCharge({ ...call, userId: auth.userId, agent: agent?.user_id === auth.userId ? agent : null })
+				: await openAgentCharge({ ...call, agent, callerId: auth.userId });
+		} catch (err) {
+			if (!err.expose) throw err;
+			// Someone in crisis is always answered (api/_lib/agent-safety.js).
+			if (!crisisSignal(body.message, body.history).now) {
+				return error(res, err.status, err.code, err.message, err.detail || {});
+			}
+		}
+		if (opened) {
+			charge = opened;
+		} else {
+			agentBrainDefault = null;
+			body.provider = undefined;
+			body.model = undefined;
+			route = pickProvider(undefined, undefined, userProviderKeys, cooldown);
+			if (!route) return error(res, 503, 'chat_unavailable', 'no chat provider is configured');
+		}
+		res.on?.('close', charge.close);
 	}
 
 	// When inference is billed to the host's key (the caller supplied none for the
@@ -1374,6 +1415,16 @@ export default wrap(async (req, res) => {
 	if (crisisText) reply = `${crisisText}\n\n${reply}`.trim();
 
 	const guard = guardSummary(guardSettings, { input: inputVerdict, output: outputVerdict });
+	// Settled before `done` so the client can show what the message cost.
+	const bill = await charge.settle({
+		provider: route.via || route.name,
+		model: route.model,
+		ownKey: !route.usingHostKey,
+		input: result.inputTokens,
+		output: result.outputTokens,
+		cacheWrite: result.cacheWriteTokens ?? 0,
+		cacheRead: result.cacheReadTokens ?? 0,
+	});
 	writeSSE({
 		type: 'done',
 		reply,
@@ -1384,6 +1435,8 @@ export default wrap(async (req, res) => {
 		// Owner guardrails on this turn: which checks ran and which one, if any,
 		// replaced the reply. Absent when the agent has none on.
 		...(guard ? { guard: { on: guard.on, blocked: guard.blocked } } : {}),
+		// Present only when this message was paid from credits.
+		...(bill.chargedUsd > 0 ? { billing: { charged_usd: bill.chargedUsd, balance_usd: bill.balanceUsd } } : {}),
 		// What the home tools did this turn, for a client that only reads `done`.
 		// Empty on every turn that did not touch a house.
 		home: homeResults.map((entry) => ({

@@ -46,7 +46,8 @@ import {
 import { recordEvent } from '../_lib/usage.js';
 import { costMicroUsd } from '../_lib/llm-pricing.js';
 import { meterFreeModel, FreeTierExhaustedError, freeTierErrorBody, retryAfterSeconds } from '../_lib/free-tier.js';
-import { assertInferenceAllowed, chargeInference } from '../_lib/inference-billing.js';
+import { assertInferenceAllowed, chargeInference, estimateTokens } from '../_lib/inference-billing.js';
+import { openAiCharge } from '../_lib/ai-billing.js';
 import { randomUUID } from 'node:crypto';
 import { openrouterUsageFetch } from '../_lib/openrouter-usage.js';
 import { PHI_MODEL, phiConfig } from '../_lib/phi-lane.js';
@@ -487,6 +488,21 @@ function meterForPrimary(spec, primary) {
 	const provider = meterProviderForNetwork(spec.network);
 	const model = primary?.model?.modelId || null;
 	return provider && model ? { provider, model } : null;
+}
+
+/** The lane a resolved plan will try first, as { provider, model } for pricing. */
+export function planLane({ spec, primary }, providerKey) {
+	if (primary.kind === 'watsonx') return { provider: 'watsonx', model: providerKey };
+	if (primary.kind === 'vertex') return { provider: 'vertex-anthropic', model: primary.model };
+	if (primary.kind === 'roster') return { provider: 'roster', model: spec.roster };
+	return meterForPrimary(spec, primary) || { provider: 'unknown', model: providerKey };
+}
+
+/** What streamBrain's `onMetered` reports, settled against an open credit charge. */
+export function settleBrainTurn(charge) {
+	return ({ provider, model, usage, reportedCostUsd }) => {
+		void charge.settle({ provider, model, input: usage?.inputTokens ?? 0, output: usage?.outputTokens ?? 0, reportedCostUsd });
+	};
 }
 
 // A distinct fallback exists only when the primary ran on a native provider key
@@ -1161,7 +1177,7 @@ export async function streamBrain(res, { plan, providerKey, messages, system, ma
 			// response has already ended, so it never adds latency to the turn.
 			const meterAttempt = (outcome) => {
 				if (!attempt.meter) return;
-				onMetered?.({ provider: attempt.meter.provider, model: attempt.meter.model, usage: outcome?.usage });
+				onMetered?.({ provider: attempt.meter.provider, model: attempt.meter.model, usage: outcome?.usage, reportedCostUsd: reportedCostFor(attempt.model) });
 				recordBrainSpend({
 					provider: attempt.meter.provider,
 					model: attempt.meter.model,
@@ -1344,6 +1360,19 @@ export default wrap(async function handler(req, res) {
 		});
 		if (freeTier === false) return;
 		if (freeTier) res.setHeader('x-free-tier-remaining', String(freeTier.remaining));
+		try {
+			const charge = await openAiCharge({
+				...planLane(plan, providerKey),
+				userId,
+				inputTokens: estimateTokens([system, messages]),
+				maxOutputTokens: maxTokens,
+			});
+			onMetered = settleBrainTurn(charge);
+			res.on?.('close', charge.close);
+		} catch (err) {
+			if (!err.expose) throw err;
+			return error(res, err.status, err.code, err.message, err.detail || {});
+		}
 	}
 
 	await streamBrain(res, { plan, providerKey, messages, system, maxTokens, userId, onMetered });

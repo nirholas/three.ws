@@ -96,6 +96,11 @@ export const TYPE_ICON = {
 	print_update:             '📦',
 	inference_topup:          '⚡',
 	inference_budget_exhausted: '⏸️',
+	credits_low:              '🪫',
+	agent_model_unfunded:     '🪫',
+	plan_ending:              '⏳',
+	plan_ended:               '⌛',
+	purchase_active:          '✅',
 	token_budget_paused:      '⏸️',
 	spend_cap_alert:          '📈',
 	approval_requested:       '🛂',
@@ -204,6 +209,18 @@ export function notifLabel(n) {
 			return p.message || p.title || 'An order on your agent changed state';
 		case 'inference_topup':
 			return `${p.source === 'intent' ? 'Auto top-up: ' : ''}${Number(p.amount_usdc) || 0} USDC from your agent's wallet added $${(Number(p.credits_usd) || 0).toFixed(2)} of credits`;
+		case 'credits_low':
+			return `Your credits are down to $${(Number(p.balance_usd) || 0).toFixed(2)}. Add more to keep paid models working`;
+		case 'agent_model_unfunded':
+			return p.reason === 'no_budget'
+				? `A free model is answering visitors for ${p.agent_name || 'your agent'}. Set a budget on it to let them use ${p.model || 'its own model'} on your credits`
+				: `${p.agent_name || 'Your agent'} is answering with a free model because your credits ran out. Add credits to bring back ${p.model || 'its own model'}`;
+		case 'plan_ending':
+			return `Your ${p.plan || 'paid'} plan ends on ${new Date(p.active_until).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}. It does not renew by itself`;
+		case 'plan_ended':
+			return `Your ${p.plan || 'paid'} plan has ended and your account is on Free. Buy another 30 days to get it back`;
+		case 'purchase_active':
+			return `${p.label || 'Your purchase'} is active until ${new Date(p.active_until).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}`;
 		case 'inference_budget_exhausted':
 			return `${p.agent_name || 'Your agent'} used its ${p.window === 'monthly' ? 'monthly' : 'daily'} inference budget${p.automations_stopped ? ' and was stopped' : ''}. Raise it to resume`;
 		case 'token_budget_paused':

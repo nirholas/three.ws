@@ -26,7 +26,9 @@ import { resolveAgentBrain } from '../agent-brain.js';
 import { createAgentLoop, initialLoopState, loopFinished, finalAnswer } from '../agent-loop.js';
 import { computeContext } from '../memory-store.js';
 import { insertNotification } from '../notify.js';
-import { assertInferenceAllowed, chargeInference } from '../inference-billing.js';
+import { assertInferenceAllowed, chargeInference, priceInference } from '../inference-billing.js';
+import { priceAiCall } from '../ai-billing.js';
+import { resolveAiCharge } from '../pricing/ai-charges.js';
 import { serializeLoop, presetFor, nextUtcMidnight } from './settings.js';
 import { loopSpendToday, creditCapVerdict } from './budget.js';
 import { buildTickTools } from './tools.js';
@@ -604,12 +606,24 @@ export async function runAgentTick({ agentId, workerId, cfg, log, signal = null,
 				if (event.kind === 'model_call' && event.keySource === 'owner') {
 					row.cost_usd = 0;
 				} else if (event.kind === 'model_call') {
+					const input = event.usage?.input || 0;
+					const output = event.usage?.output || 0;
+					// The flat agent rate would sell a frontier model at a loss.
+					const own = priceAiCall({
+						rule: resolveAiCharge({ provider: event.provider, model: event.model }),
+						provider: event.provider,
+						model: event.model,
+						input,
+						output,
+						reportedCostUsd: event.costMicroUsd == null ? null : event.costMicroUsd / 1e6,
+					});
 					const charge = await chargeInference({
 						userId: agent.user_id,
 						agentId,
 						callId: `loop:${tick.id}:${eventSeq + i + 1}`,
-						inputTokens: event.usage?.input || 0,
-						outputTokens: event.usage?.output || 0,
+						priceUsd: Math.max(own, priceInference({ inputTokens: input, outputTokens: output })),
+						inputTokens: input,
+						outputTokens: output,
 						estimated: Boolean(event.usage?.estimated),
 						provider: event.provider,
 						model: event.model,

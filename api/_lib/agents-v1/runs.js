@@ -23,6 +23,8 @@ import { sql } from '../db.js';
 import { apiError } from './http.js';
 import { resolveAgentBrain } from '../agent-brain.js';
 import { isFreeLane } from '../llm-pricing.js';
+import { priceAiCall } from '../ai-billing.js';
+import { resolveAiCharge } from '../pricing/ai-charges.js';
 import { agentToolSchemas, agentToolHandlers } from '../agent-tools.js';
 import { SANDBOX_TOOL_NAMES, sandboxToolset } from '../sandbox/toolset.js';
 import { mountExternalTools } from '../mcp-connections/runtime.js';
@@ -504,7 +506,16 @@ async function persistEvents(run, events) {
 	for (const e of events) {
 		if (e.kind === 'model_call') {
 			const paid = !e.free;
-			if (paid) costUsd += Number(e.costMicroUsd || 0) / 1e6;
+			if (paid) {
+				costUsd += priceAiCall({
+					rule: resolveAiCharge({ provider: e.provider, model: e.model }),
+					provider: e.provider,
+					model: e.model,
+					input: Number(e.usage?.input) || 0,
+					output: Number(e.usage?.output) || 0,
+					reportedCostUsd: e.costMicroUsd == null ? null : Number(e.costMicroUsd) / 1e6,
+				});
+			}
 			tokens += (Number(e.usage?.input) || 0) + (Number(e.usage?.output) || 0);
 			rows.push({
 				kind: 'model_call',

@@ -281,7 +281,7 @@ surfaces that can honor it: `/api/brain/chat`, `POST /api/agents/:id/copilot`
 and `POST /api/v1/agents/:id/messages`. The v1 lane wraps the same body under
 `error.details`.
 
-Paid calls bill at one flat published rate whichever lane answered: $0.50 per million input tokens and $3.00 per million output tokens (`INFERENCE_USD_PER_MTOK` in [api/_lib/pricing/catalog.js](../api/_lib/pricing/catalog.js)), never less than $0.0001 a call. The output rate sits above the cost of the paid Vertex lane the chain falls back to, and a test fails the suite if a lane change would put it under cost.
+A named paid model such as Claude or Grok is billed by the rules in [ai-charges.md](./ai-charges.md). `three-ws/agent` calls bill at one flat published rate whichever lane answered: $0.50 per million input tokens and $3.00 per million output tokens (`INFERENCE_USD_PER_MTOK` in [api/_lib/pricing/catalog.js](../api/_lib/pricing/catalog.js)), never less than $0.0001 a call. The output rate sits above the cost of the paid Vertex lane the chain falls back to, and a test fails the suite if a lane change would put it under cost.
 
 ### Bring your own key
 

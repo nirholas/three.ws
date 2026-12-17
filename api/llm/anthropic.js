@@ -20,6 +20,8 @@ import { limits, clientIp } from '../_lib/rate-limit.js';
 import { getRequestUser } from '../_lib/auth.js';
 import { recordEvent, logger } from '../_lib/usage.js';
 import { costMicroUsd } from '../_lib/llm-pricing.js';
+import { NO_CHARGE, openAgentCharge } from '../_lib/ai-billing.js';
+import { estimateTokens } from '../_lib/inference-billing.js';
 import {
 	readEmbedPolicy,
 	readEmbedPolicyByAvatarId,
@@ -579,12 +581,13 @@ export default wrap(async (req, res) => {
 	}
 
 	const originHeader = req.headers.origin || req.headers.referer || '';
+	let caller = null;
 	if (!originAllowed(originHeader, policy)) {
 		// A header-less (non-browser) caller is not rejected outright (server-side
 		// integrations and our own smoke checks are legitimate), but it must carry a
 		// platform identity (session cookie or bearer API key) instead of riding an
 		// agent id anyone can read out of the public sitemap.
-		const caller = originHeader ? null : await machineCaller(req);
+		caller = originHeader ? null : await machineCaller(req);
 		if (!caller) {
 			return error(
 				res,
@@ -632,7 +635,29 @@ export default wrap(async (req, res) => {
 
 	const rawBody = await readJson(req);
 	const body = parse(bodySchema, rawBody);
-	const requestedModel = resolveRequestedModel(body.model, policy.brain?.model);
+	let requestedModel = resolveRequestedModel(body.model, policy.brain?.model);
+
+	// A model on a paid key was the owner's pick, so the owner pays for it. When
+	// they cannot, or have set no budget for visitors, a free model answers.
+	let charge = NO_CHARGE;
+	if (PAID_HOST_KEY_MODELS.has(requestedModel)) {
+		const [owned] = await sql`
+			select id, user_id, name, meta from agent_identities
+			where (id = ${agentId} or avatar_id = ${agentId}) and deleted_at is null
+			order by (id = ${agentId}) desc limit 1
+		`;
+		const paid = await openAgentCharge({
+			agent: owned || null,
+			callerId: caller?.id ?? null,
+			provider: MODELS[requestedModel].provider || 'anthropic',
+			model: requestedModel,
+			inputTokens: estimateTokens([body.system, body.messages, body.tools]),
+			maxOutputTokens: body.max_tokens,
+		});
+		if (paid) charge = paid;
+		else requestedModel = FREE_DEFAULT_MODEL;
+		res.on?.('close', charge.close);
+	}
 
 	// Ordered fallback chain for 429 / 5xx from OpenRouter free tier:
 	//   1. Requested model (e.g. google/gemma-4-31b-it:free)
@@ -1047,6 +1072,7 @@ export default wrap(async (req, res) => {
 				log.warn('token_counter_write_failed', { agentId, msg: err?.message });
 			}
 		}
+		void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens });
 		recordEvent({
 			kind: 'llm',
 			tool: toolLabel,
@@ -1144,6 +1170,7 @@ export default wrap(async (req, res) => {
 		}
 	}
 
+	void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens });
 	recordEvent({
 		kind: 'llm',
 		tool: toolLabel,

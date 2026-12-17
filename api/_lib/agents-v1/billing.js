@@ -15,26 +15,30 @@
 //     billed from credits at the published three-ws/agent rate through
 //     chargeInference (api/_lib/inference-billing.js), which also enforces the
 //     per-agent inference budget.
-//   • A paid model named explicitly is billed at that model's list price
-//     (api/_lib/llm-pricing.js), because the flat agent rate would not cover it.
+//   • A paid model named explicitly is billed by the rules in
+//     api/_lib/pricing/ai-charges.js, because the flat agent rate would not cover it.
 // assertInferenceAllowed gates every billed call up front, so an empty balance
 // or an exhausted agent budget is refused before any tokens are spent.
 
 import { debitCredits } from '../credits.js';
 import { MODEL_CATALOG, resolveModelId, isFreeTierModel } from '../chat-models.js';
-import { isFreeLane } from '../llm-pricing.js';
-import { assertInferenceAllowed, chargeInference } from '../inference-billing.js';
+import { InferenceBillingError, assertInferenceAllowed, chargeInference } from '../inference-billing.js';
+import { priceAiCall } from '../ai-billing.js';
+import { resolveAiCharge } from '../pricing/ai-charges.js';
 import { settleTokenUsage } from '../token-budgets.js';
 import { consumeFreeMessage, getFreeTierStatus, FreeTierExhaustedError } from '../free-tier.js';
 import { freeRosterIds } from '../model-roster.js';
 
-/** Whether a catalog model id draws on credits at its own price. */
-export function isPaidModel(model) {
+/** The charging rule for a catalog model id, or null when no model was named. */
+function modelRule(model) {
 	const id = model ? resolveModelId(model) : null;
 	const meta = id ? MODEL_CATALOG[id] : null;
-	if (!meta || meta.free) return false;
-	if (meta.paid) return true;
-	return !isFreeLane(meta.provider, id);
+	return meta ? resolveAiCharge({ provider: meta.provider, model: id }) : null;
+}
+
+/** Whether a catalog model id draws on credits at its own price. */
+export function isPaidModel(model) {
+	return modelRule(model)?.mode === 'paid';
 }
 
 /**
@@ -66,7 +70,16 @@ export async function admitCall({ userId, agent, model, paidFallback = false }) 
 		await assertInferenceAllowed({ userId, agent });
 		return { free: false, allowance: null, paidFallback: true };
 	}
-	if (model && isFreeTierModel(model)) {
+	const rule = modelRule(model);
+	if (rule?.mode === 'off') {
+		throw new InferenceBillingError(403, 'model_off', `${model} is not offered here. Pick another model from GET /api/models.`);
+	}
+	// A model that costs us money but that a rule gives away still runs on its own lane.
+	if (rule && !rule.free && rule.mode !== 'paid') {
+		const allowance = rule.mode === 'allowance' ? await consumeFreeMessage({ userId, model }) : null;
+		return { free: false, allowance };
+	}
+	if (model && isFreeTierModel(model) && rule.mode !== 'paid') {
 		const allowance = await consumeFreeMessage({ userId, model });
 		return { free: true, allowance };
 	}
@@ -89,9 +102,18 @@ export async function admitCall({ userId, agent, model, paidFallback = false }) 
 export async function chargeCall({ userId, agentId, callId, event, model, free }) {
 	// A call on the owner's own provider key is billed by that provider, not in credits.
 	if (free || event.keySource === 'owner') return { chargedUsd: 0, shortfallUsd: 0 };
-	// The named paid model answered: bill its own metered cost.
-	if (isPaidModel(model) && !event.free && event.costMicroUsd > 0) {
-		const amountUsd = Math.ceil(event.costMicroUsd) / 1e6;
+	const rule = modelRule(model);
+	if (rule && !rule.free && rule.mode !== 'paid') return { chargedUsd: 0, shortfallUsd: 0 };
+	// The named paid model answered: bill its own price.
+	const amountUsd = rule ? priceAiCall({
+		rule,
+		provider: event.provider,
+		model: event.model,
+		input: event.usage.input,
+		output: event.usage.output,
+		reportedCostUsd: event.costMicroUsd == null ? null : event.costMicroUsd / 1e6,
+	}) : 0;
+	if (amountUsd > 0) {
 		try {
 			const r = await debitCredits({
 				userId,

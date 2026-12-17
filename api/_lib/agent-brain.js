@@ -20,6 +20,7 @@ import { sql } from './db.js';
 import { MODEL_CATALOG, XAI_CHAT_COMPLETIONS_URL, routableGrokModelId } from './chat-models.js';
 import { loadUserProviderKeys } from './provider-keys.js';
 import { resolveMessageModel, modelChain, ModelChoiceError } from './agent-model.js';
+import { NO_CHARGE, openAgentCharge, openAiCharge } from './ai-billing.js';
 
 /** Whether a catalog model id is served by xAI. */
 export function isGrokModel(model) {
@@ -99,6 +100,47 @@ export async function resolveAgentBrain({ agent, requested = null, purpose = 'ch
 	const ownerKey = signedIn && isGrokModel(choice.model) ? await ownerGrokKey(agent?.user_id) : null;
 	const { chain, tools } = brainChain(choice.model, { ownerKey });
 	return { model: choice.model, source: choice.source, tools: purpose === 'run' ? choice.tools : tools, chain };
+}
+
+/**
+ * Settle who pays for a resolved brain, before the turn runs (docs/ai-charges.md).
+ * A model named for this message is refused when it cannot be paid for; an
+ * agent's own default gives way to the platform's free-first chain instead.
+ *
+ * @param {{ choice: Awaited<ReturnType<typeof resolveAgentBrain>>, agent: object, callerId: string|null, inputTokens?: number }} o
+ * @returns {Promise<{ choice: object, charge: object, settleRound: (served: object) => void }>} pass
+ *   `settleRound` each rung that answers, and call `charge.close()` at the end
+ * @throws {import('./inference-billing.js').InferenceBillingError}
+ */
+export async function payForBrain({ choice, agent, callerId, inputTokens = 0 }) {
+	let charge = NO_CHARGE;
+	if (choice.model) {
+		const call = {
+			provider: MODEL_CATALOG[choice.model]?.provider,
+			model: choice.model,
+			ownKey: choice.chain[0]?.keySource === 'owner',
+			inputTokens,
+		};
+		charge = choice.source === 'message'
+			? await openAiCharge({ ...call, userId: callerId, agent: agent.user_id === callerId ? agent : null })
+			: await openAgentCharge({ ...call, agent, callerId });
+		if (!charge) {
+			charge = NO_CHARGE;
+			choice = { ...choice, model: null, source: 'platform', ...brainChain(null) };
+		}
+	}
+	const settleRound = (served) => {
+		if (!served?.usage) return;
+		void charge.settle({
+			provider: served.provider,
+			model: served.catalogModel || served.model,
+			ownKey: served.keySource === 'owner',
+			input: served.usage.input,
+			output: served.usage.output,
+			reportedCostUsd: served.usage.reportedCostUsd ?? null,
+		});
+	};
+	return { choice, charge, settleRound };
 }
 
 /**

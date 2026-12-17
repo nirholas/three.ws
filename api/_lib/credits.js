@@ -18,9 +18,13 @@
 //   • A debit decrements only `where balance_usd >= amount`, so a spend can never
 //     drive the balance negative even under concurrent requests.
 
+import { randomUUID } from 'node:crypto';
 import { sql } from './db.js';
 import { priceForAction } from './pricing/catalog.js';
 import { holderDiscountBps } from './three-tier.js';
+
+// Going below this tells the owner once per refill, while calls still work.
+export const LOW_BALANCE_USD = 1;
 
 const CREDIT_KINDS = new Set(['deposit', 'refund', 'grant', 'adjust']);
 
@@ -190,12 +194,72 @@ export async function debitCredits({
 			required_usd: amt,
 		});
 	}
-	return {
-		balanceUsd: Number(rows[0].balance_after),
-		ledgerId: rows[0].id,
-		replay: false,
-		chargedUsd: amt,
-	};
+	const balanceUsd = Number(rows[0].balance_after);
+	if (balanceUsd < LOW_BALANCE_USD && balanceUsd + amt >= LOW_BALANCE_USD) void notifyLowBalance(userId, balanceUsd);
+	return { balanceUsd, ledgerId: rows[0].id, replay: false, chargedUsd: amt };
+}
+
+// Loaded on demand: notify.js pulls in every delivery channel, and most callers
+// of this module never cross the line.
+async function notifyLowBalance(userId, balanceUsd) {
+	try {
+		const { insertNotification } = await import('./notify.js');
+		await insertNotification(userId, 'credits_low', { balance_usd: balanceUsd, link: '/credits' });
+	} catch (err) {
+		console.warn('[credits] low balance notice failed:', err?.message);
+	}
+}
+
+/**
+ * Set credits aside while a call whose final price is not known yet runs, so one
+ * small balance cannot pay for many calls started at once. Holds limit other
+ * holds; they never block an ordinary debit. Release it when the call is done;
+ * a hold that is never released stops counting after `ttlSeconds`.
+ * @returns {Promise<string|null>} the hold id, or null when this database has no
+ *   credit_holds table yet and only the balance could be checked
+ * @throws 402 insufficient_credits, with available_usd and required_usd
+ */
+export async function holdCredits({ userId, amountUsd, ttlSeconds = 300 }) {
+	if (!userId) throw badRequest('userId is required');
+	const usd = usd6(amountUsd);
+	const id = randomUUID();
+	let held;
+	try {
+		// Two statements on purpose: the insert has to see holds committed while
+		// this transaction waited for the account row.
+		[, held] = await sql.transaction([
+			sql`select 1 from credit_accounts where user_id = ${userId} for update`,
+			sql`
+				insert into credit_holds (id, user_id, amount_usd, expires_at)
+				select ${id}::uuid, a.user_id, ${usd}::numeric, now() + make_interval(secs => ${ttlSeconds}::int)
+				from credit_accounts a
+				where a.user_id = ${userId}
+				  and a.balance_usd - coalesce((
+					select sum(h.amount_usd) from credit_holds h
+					where h.user_id = a.user_id and h.expires_at > now()
+				  ), 0) >= ${usd}::numeric
+				returning id
+			`,
+			sql`delete from credit_holds where user_id = ${userId} and expires_at < now()`,
+		]);
+	} catch (err) {
+		if (err?.code !== '42P01') throw err;
+		const { balanceUsd } = await getCreditAccount(userId);
+		if (balanceUsd >= Number(usd)) return null;
+		held = [];
+	}
+	if (held.length) return id;
+	const { balanceUsd } = await getCreditAccount(userId);
+	throw Object.assign(new Error('not enough credits: top up to continue'), {
+		status: 402,
+		code: 'insufficient_credits',
+		available_usd: balanceUsd,
+		required_usd: Number(usd),
+	});
+}
+
+export async function releaseHold(id) {
+	if (id) await sql`delete from credit_holds where id = ${id}`;
 }
 
 /**

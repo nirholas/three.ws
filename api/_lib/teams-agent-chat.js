@@ -87,7 +87,7 @@ async function findAgents(query) {
 export async function loadPublishedAgent(agentId) {
 	if (!UUID.test(String(agentId || ''))) return null;
 	const [agent] = await sql`
-		select id, name, description, skills, meta, embed_policy from agent_identities
+		select id, user_id, name, description, skills, meta, embed_policy from agent_identities
 		where id = ${agentId} and is_published = true and deleted_at is null
 	`;
 	return agent || null;
@@ -166,7 +166,7 @@ function replyTarget(activity) {
 // returns what it said, marked interrupted. Holds the first characters back
 // long enough to catch a provider's "key out of budget" notice posing as an
 // answer, which is never shown.
-async function streamAnswer({ system, user, chain, onDelta, deps, anthropicModel, track }) {
+async function streamAnswer({ system, user, chain, settleRound, onDelta, deps, anthropicModel, track }) {
 	const { isProviderAccountNotice, recordEvent, costMicroUsd } = await runtime();
 	const trackSpend = spendTracker(recordEvent, costMicroUsd);
 	const messages = [{ role: 'system', content: system }, { role: 'user', content: user }];
@@ -189,6 +189,7 @@ async function streamAnswer({ system, user, chain, onDelta, deps, anthropicModel
 			if (!text.trim() || (!released && isProviderAccountNotice(text))) continue;
 			if (!released) onDelta(held);
 			trackSpend(provider, round.usage, messages, text, deps.now() - t0, track);
+			settleRound({ provider: provider.name, model: provider.model, catalogModel: provider.catalogModel, keySource: provider.keySource, usage: round.usage });
 			return { text, provider: provider.name, model: provider.catalogModel || provider.model, interrupted: false };
 		} catch (err) {
 			if (released) {
@@ -227,7 +228,8 @@ let runtimeOnce = null;
 function runtime() {
 	runtimeOnce ||= Promise.all([
 		import('./agent-turn.js'),
-		import('./agent-model.js'),
+		import('./agent-brain.js'),
+		import('./inference-billing.js'),
 		import('./agent-knowledge.js'),
 		import('./llm-tool-chain.js'),
 		import('./llm.js'),
@@ -241,9 +243,10 @@ const defaultDeps = {
 	connector: defaultConnector,
 	loadAgent: loadPublishedAgent,
 	retrieve: async (agentId, text) => (await runtime()).retrieveForChat(agentId, text),
-	chainFor: async (agent) => {
-		const { modelChain, agentDefaultModel } = await runtime();
-		return modelChain(agentDefaultModel(agent.meta)).chain;
+	// Whoever is in the Teams chat, the agent's owner pays for its model.
+	brainFor: async (agent, inputTokens) => {
+		const { resolveAgentBrain, payForBrain } = await runtime();
+		return payForBrain({ choice: await resolveAgentBrain({ agent }), agent, callerId: null, inputTokens });
 	},
 	streamRound: async (provider, opts) => (await runtime()).streamRound(provider, opts),
 	complete: async (opts) => (await runtime()).llmComplete(opts),
@@ -278,7 +281,7 @@ export async function runTeamsAgentReply(snapshot, overrides = {}) {
 	}
 	await stream.informative(hits.length ? `Found ${hits.length} relevant passage${hits.length === 1 ? '' : 's'}. Writing the answer` : 'Writing the answer');
 
-	const { buildAgentSystemPrompt, composeUserMessage, resolveTurnModel } = await runtime();
+	const { buildAgentSystemPrompt, composeUserMessage, estimateTokens, resolveTurnModel } = await runtime();
 	const persona = await buildAgentSystemPrompt(agent, {});
 	const system = [persona, numberedSources(hits), FORMAT_NOTE].filter(Boolean).join('\n\n');
 	const history = (await cacheGet(historyKey(activity.conversation.id)).catch(() => null)) || [];
@@ -286,9 +289,11 @@ export async function runTeamsAgentReply(snapshot, overrides = {}) {
 	const track = { agentId: agent.id, tool: 'teams.agent_chat' };
 
 	let answer;
+	let bill;
 	try {
+		bill = await deps.brainFor(agent, estimateTokens([system, user]));
 		answer = await streamAnswer({
-			system, user, chain: await deps.chainFor(agent), deps, track,
+			system, user, chain: bill.choice.chain, settleRound: bill.settleRound, deps, track,
 			anthropicModel: resolveTurnModel(agent),
 			onDelta: (d) => { stream.append(d); },
 		});
@@ -299,6 +304,8 @@ export async function runTeamsAgentReply(snapshot, overrides = {}) {
 			text: `${agent.name} cannot answer right now because every AI model provider is unavailable. Try again in a few minutes.`,
 		});
 		return { ...posted, labelled: false };
+	} finally {
+		await bill?.charge.close();
 	}
 
 	const said = answer.text ?? stream.text;

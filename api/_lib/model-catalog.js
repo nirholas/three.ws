@@ -22,7 +22,7 @@
 
 import { MODEL_CATALOG, isFreeTierModel, resolveModelId } from './chat-models.js';
 import { rosterModel } from './model-roster.js';
-import { modelPrice } from './llm-pricing.js';
+import { sellPrice } from './ai-billing.js';
 
 /**
  * Build catalog rows from the /brain provider list and a roster health report.
@@ -52,7 +52,8 @@ export function buildCatalogRows(providers, health = null) {
 			tools: meta.tools === true,
 			reasoning: Boolean(roster?.reasoning),
 			free,
-			price_usd_per_mtok: roster ? [...roster.price] : modelPrice(id) || (p.openrouterModel ? modelPrice(p.openrouterModel) : null),
+			// A free model keeps its list price: it is what `paid_fallback` replaces.
+			price_usd_per_mtok: free && roster ? [...roster.price] : sellPrice(meta.provider, id) || (p.openrouterModel ? sellPrice('openrouter', p.openrouterModel) : null),
 			available: Boolean(p.available),
 			requires_auth: Boolean(p.requiresAuth) && !free,
 			open_weights: Boolean(roster) && roster.family !== 'Google',

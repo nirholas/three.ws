@@ -13,7 +13,8 @@
 // (./voice.js).
 
 import { runCopilotTurn } from '../copilot-engine.js';
-import { resolveAgentBrain } from '../agent-brain.js';
+import { payForBrain, resolveAgentBrain } from '../agent-brain.js';
+import { estimateTokens } from '../inference-billing.js';
 import { appendThreadMessage, threadHistoryForModel } from '../agent-thread.js';
 import { resolveChatAgent, listAccountAgents } from './agents.js';
 import { createPreview, setPreviewMessageRef, PREVIEW_TTL_MINUTES } from './store.js';
@@ -139,12 +140,19 @@ export async function converse({ gw, event, link, text }) {
 	const stopTyping = keepTyping(gw, event.chatId);
 	const status = statusLine(gw, event.chatId);
 	let turn;
+	let bill;
 	try {
-		const brain = await resolveAgentBrain({ agent, purpose: 'run', lenient: true });
+		bill = await payForBrain({
+			choice: await resolveAgentBrain({ agent, purpose: 'run', lenient: true }),
+			agent,
+			callerId: link.user_id,
+			inputTokens: estimateTokens(history),
+		});
 		turn = await runCopilotTurn({
 			agent,
 			history,
-			chain: brain.chain,
+			chain: bill.choice.chain,
+			onRound: bill.settleRound,
 			network: 'mainnet',
 			surfaceNote: surfaceNote(event.platform, { buttons: hasButtons(gw) }),
 			emit: (name, data) => { if (name === 'tool_start') status.working(data.name); },
@@ -157,6 +165,8 @@ export async function converse({ gw, event, link, text }) {
 			: 'Your agent hit an error answering that. Try again in a moment.';
 		console.error('[gateway] turn failed', e?.message);
 		return gw.sendText(event.chatId, msg);
+	} finally {
+		await bill?.charge.close();
 	}
 	stopTyping();
 	await status.finish();

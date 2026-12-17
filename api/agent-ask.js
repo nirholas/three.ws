@@ -24,7 +24,9 @@ import { isUuid } from './_lib/validate.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { sql } from './_lib/db.js';
 import { getRedis } from './_lib/redis.js';
-import { resolveBrain, streamBrain, validateMessages, meterFreeTurn, ANON_BRAIN_PROVIDERS } from './brain/chat.js';
+import { resolveBrain, streamBrain, validateMessages, meterFreeTurn, planLane, settleBrainTurn, ANON_BRAIN_PROVIDERS } from './brain/chat.js';
+import { NO_CHARGE, openAgentCharge } from './_lib/ai-billing.js';
+import { estimateTokens } from './_lib/inference-billing.js';
 import { agentDefaultModel } from './_lib/agent-model.js';
 import { agentSkillsForPrompt } from './_lib/agent-custom-skills.js';
 import { AI_HONESTY_RULE, crisisGuidance, crisisSignal } from './_lib/agent-safety.js';
@@ -277,13 +279,20 @@ export default wrap(async function handleAgentAsk(req, res) {
 	const configuredProvider = requested ?? agent.meta?.brain?.provider ?? agentDefaultModel(agent.meta);
 	let providerKey = pickProvider(configuredProvider, { authed: isOwner });
 
-	const plan = resolveBrain(providerKey);
+	let plan = resolveBrain(providerKey);
+	let charge = NO_CHARGE;
+	if (plan.ok) {
+		const paid = await openAgentCharge({ ...planLane(plan, providerKey), agent, callerId: userId, inputTokens: estimateTokens(question), maxOutputTokens: MAX_OUTPUT });
+		if (paid) charge = paid;
+		else plan = { ok: false };
+	}
+	res.on?.('close', charge.close);
 	if (!plan.ok) {
-		// The configured provider has no key — fall back to the free default so the
+		// The configured model has no key, or the owner cannot pay for it: fall back to the free default so the
 		// concierge always answers rather than erroring on a misconfigured agent.
 		const fallback = resolveBrain(DEFAULT_PROVIDER);
 		if (!fallback.ok) return error(res, fallback.status, fallback.code, fallback.message);
-		Object.assign(plan, fallback);
+		plan = fallback;
 		providerKey = DEFAULT_PROVIDER; // report the route actually used in the meta event
 	}
 
@@ -312,7 +321,7 @@ export default wrap(async function handleAgentAsk(req, res) {
 	if (freeTier === false) return;
 
 	const { res: capRes, getText } = captureAnswer(res);
-	await streamBrain(capRes, { plan, providerKey, messages, system, maxTokens, userId });
+	await streamBrain(capRes, { plan, providerKey, messages, system, maxTokens, userId, onMetered: settleBrainTurn(charge) });
 
 	// Persist + echo only a real answer (a failed stream emits no text frames).
 	const answer = getText();

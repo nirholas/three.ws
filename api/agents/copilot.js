@@ -45,9 +45,9 @@ import { providerChain } from '../_lib/llm-tool-chain.js';
 import { runCopilotTurn, netOf, COPILOT_MAX_MESSAGES } from '../_lib/copilot-engine.js';
 import { appendThreadMessage, listThread } from '../_lib/agent-thread.js';
 import { ModelChoiceError } from '../_lib/agent-model.js';
-import { resolveAgentBrain, brainBadge } from '../_lib/agent-brain.js';
+import { resolveAgentBrain, brainBadge, payForBrain } from '../_lib/agent-brain.js';
 import { meterFreeModel, FreeTierExhaustedError, freeTierErrorBody, retryAfterSeconds } from '../_lib/free-tier.js';
-import { assertInferenceAllowed, chargeInference } from '../_lib/inference-billing.js';
+import { assertInferenceAllowed, chargeInference, estimateTokens } from '../_lib/inference-billing.js';
 import { randomUUID } from 'node:crypto';
 import { recordEvent } from '../_lib/usage.js';
 import { costMicroUsd } from '../_lib/llm-pricing.js';
@@ -98,10 +98,21 @@ export default async function handler(req, res, id) {
 		if (e instanceof ModelChoiceError) return error(res, e.status, e.code, e.message);
 		throw e;
 	}
+	let bill;
+	try {
+		bill = await payForBrain({ choice, agent: row, callerId: auth.userId, inputTokens: estimateTokens(history) });
+	} catch (e) {
+		if (!e.expose) throw e;
+		return error(res, e.status, e.code, e.message, e.detail || {});
+	}
+	choice = bill.choice;
+	res.on?.('close', bill.charge.close);
 	// `paid_fallback: true` is the owner's one-step approval of the paid route:
 	// skip the free tier, gate on credits, and bill each model round to them.
-	const paidFallback = body?.paid_fallback === true;
-	if (paidFallback) {
+	const paidFallback = !bill.charge.billed && body?.paid_fallback === true;
+	if (bill.charge.billed) {
+		// Paid from credits at the model's own price, so no free message is drawn.
+	} else if (paidFallback) {
 		try {
 			await assertInferenceAllowed({ userId: auth.userId, agent: row });
 		} catch (e) {
@@ -152,6 +163,7 @@ export default async function handler(req, res, id) {
 			onRound: (served) => {
 				send('model', { model: choice.model, source: choice.source, served: served.catalogModel || served.model, lane: served.provider, ...brainBadge(choice, served) });
 				meterRound({ userId: auth.userId, agentId: id, served });
+				bill.settleRound(served);
 				if (paidFallback && served.usage) {
 					void chargeInference({
 						userId: auth.userId,
