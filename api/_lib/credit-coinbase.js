@@ -9,6 +9,10 @@
 // A refund made in Coinbase (dashboard or API) takes the same amount of credits
 // back, down to a zero balance. Credits already spent cannot be taken back; the
 // shortfall is recorded on the ledger row.
+//
+// A checkout can also be for something: a plan, a developer plan, a data pass
+// (purchases.js). The payment still lands as credits first and then buys it, so
+// a purchase that cannot go through leaves the buyer with their money as credits.
 
 import { sql } from './db.js';
 import { env } from './env.js';
@@ -16,6 +20,7 @@ import { creditAccount, reverseCredits } from './credits.js';
 import { logAudit } from './audit.js';
 import { coinbaseBusinessConfig, createCheckout, getCheckout } from './coinbase-business.js';
 import { USDC_CREDIT_RATE } from './pricing/catalog.js';
+import { buyWithCredits, quotePurchase, undoPurchase } from './purchases.js';
 
 export const COINBASE_TOPUP_MIN_USD = 1;
 export const COINBASE_TOPUP_MAX_USD = 2_000;
@@ -43,6 +48,14 @@ export function publicTopup(row) {
 		// A finished checkout is single-use, so its link is only worth showing
 		// while it can still be paid.
 		url: row.status === 'pending' ? row.checkout_url : null,
+		// The same checkout for a program: an x402 client pays it in USDC on Base.
+		x402_url: row.status === 'pending' ? row.x402_url || null : null,
+		purchase: row.purchase && {
+			...row.purchase,
+			status: row.purchase_status,
+			active_until: row.purchase_result?.activeUntil ?? null,
+			error: row.purchase_result?.error ?? null,
+		},
 		created_at: row.created_at,
 		expires_at: row.expires_at,
 	};
@@ -59,21 +72,30 @@ export function parseTopupAmount(value) {
 	return usd;
 }
 
-export async function createTopup({ userId, amount, req = null }) {
+/**
+ * Open a checkout for an amount of credits, or for something those credits buy.
+ * @param {{ userId: string, amount?: unknown, buy?: { kind: string, id: string }|null, req?: object }} o
+ */
+export async function createTopup({ userId, amount, buy = null, req = null }) {
 	const config = coinbaseBusinessConfig();
 	if (!config) throw fail(503, 'coinbase_not_configured', 'Coinbase payments are not available right now.');
-	const amountUsd = parseTopupAmount(amount);
+	const purchase = buy ? await quotePurchase(userId, buy) : null;
+	// A prorated upgrade can cost cents. The rest of the minimum stays as credits.
+	const amountUsd = purchase ? Math.max(COINBASE_TOPUP_MIN_USD, purchase.amount_usd) : parseTopupAmount(amount);
 	const expiresAt = new Date(Date.now() + TOPUP_TTL_MS);
 	const [row] = await sql`
 		insert into coinbase_topups (user_id, amount_usd, sandbox, expires_at)
 		values (${userId}, ${amountUsd.toFixed(2)}, ${config.sandbox}, ${expiresAt.toISOString()})
 		returning *
 	`;
+	if (purchase) {
+		await sql`update coinbase_topups set purchase = ${JSON.stringify(purchase)}::jsonb, purchase_status = 'pending' where id = ${row.id}`;
+	}
 	let checkout;
 	try {
 		checkout = await createCheckout({
 			amountUsd,
-			description: `three.ws credits: $${amountUsd.toFixed(2)}`,
+			description: purchase ? purchase.label : `three.ws credits: $${amountUsd.toFixed(2)}`,
 			reference: row.id,
 			successUrl: `${env.APP_ORIGIN}/credits?topup=${row.id}`,
 			failUrl: `${env.APP_ORIGIN}/credits?topup=${row.id}`,
@@ -85,10 +107,10 @@ export async function createTopup({ userId, amount, req = null }) {
 		throw err;
 	}
 	const [saved] = await sql`
-		update coinbase_topups set checkout_id = ${checkout.id}, checkout_url = ${checkout.url}, updated_at = now()
+		update coinbase_topups set checkout_id = ${checkout.id}, checkout_url = ${checkout.url}, x402_url = ${checkout.x402_url ?? null}, updated_at = now()
 		where id = ${row.id} returning *
 	`;
-	logAudit({ userId, action: 'credits_coinbase_checkout', resourceId: row.id, meta: { amount_usd: amountUsd, checkout_id: checkout.id }, req });
+	logAudit({ userId, action: 'credits_coinbase_checkout', resourceId: row.id, meta: { amount_usd: amountUsd, checkout_id: checkout.id, ...(purchase ? { purchase: `${purchase.kind}:${purchase.id}` } : {}) }, req });
 	return publicTopup(saved);
 }
 
@@ -141,17 +163,68 @@ async function applyRefunds(row, checkout) {
 	}
 }
 
+async function setPurchase(row, status, result) {
+	const [next] = await sql`
+		update coinbase_topups set purchase_status = ${status}, purchase_result = ${JSON.stringify(result)}::jsonb, updated_at = now()
+		where id = ${row.id} returning *
+	`;
+	return next;
+}
+
+/** Buy what the checkout was for. The credits that pay for it have just landed. */
+async function fulfil(row) {
+	if (row.purchase_status !== 'pending') return row;
+	try {
+		// The key of a data pass is a secret: it is never stored here, and the
+		// buyer gets one from the pass page, where they can also rotate it.
+		const { apiKey: _secret, ...result } = await buyWithCredits({ userId: row.user_id, purchase: row.purchase, key: row.id });
+		return setPurchase(row, 'done', result);
+	} catch (err) {
+		// An outage leaves the purchase open, so the next check finishes it. A
+		// refusal is final: the buyer keeps the credits and is told why.
+		if (!(err.status >= 400 && err.status < 500)) throw err;
+		console.error('[credit-coinbase] purchase refused for top-up', row.id, err.message);
+		return setPurchase(row, 'failed', { error: err.message });
+	}
+}
+
+async function unwind(row) {
+	if (row.purchase_status === 'done') {
+		await undoPurchase({ userId: row.user_id, purchase: row.purchase, key: row.id, result: row.purchase_result });
+	}
+	return setPurchase(row, 'undone', row.purchase_result);
+}
+
+// The return page, the webhook and its retries can all ask at the same moment.
+// Sharing one run keeps receipts and emails to one each.
+const running = new Map();
+
 const UNPAID = { EXPIRED: 'expired', DEACTIVATED: 'expired', FAILED: 'failed' };
 
 /** Bring one top-up in line with what Coinbase says about it. Safe to repeat. */
-export async function syncTopup(row) {
+export function syncTopup(row) {
+	let run = running.get(row.id);
+	if (!run) {
+		run = sync(row).finally(() => running.delete(row.id));
+		running.set(row.id, run);
+	}
+	return run;
+}
+
+async function sync(row) {
 	if (!row.checkout_id) return row;
 	// A sandbox row can outlive a switch to a live key; live Coinbase does not know it.
 	if (coinbaseBusinessConfig()?.sandbox !== row.sandbox) return row;
 	const checkout = await getCheckout(row.checkout_id);
 	if (['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(checkout.status)) {
 		await applyPayment(row, checkout);
-		await applyRefunds(row, checkout);
+		const refunded = checkout.status === 'REFUNDED';
+		if (row.purchase && ['pending', 'done'].includes(row.purchase_status)) {
+			row = refunded ? await unwind(row) : await fulfil(row);
+		}
+		// A partial refund of a purchase returns part of its price, not credits:
+		// the credits were spent on it, and the purchase stands until a full refund.
+		if (row.purchase_status !== 'done') await applyRefunds(row, checkout);
 		return setStatus(row, checkout.status === 'REFUNDED' ? 'refunded' : 'credited', checkout.transactionHash || null);
 	}
 	if (UNPAID[checkout.status]) return setStatus(row, UNPAID[checkout.status]);

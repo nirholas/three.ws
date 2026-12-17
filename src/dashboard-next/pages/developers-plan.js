@@ -13,6 +13,7 @@ import { get, post, esc, ApiError } from '../api.js';
 import { confirmEarlyStart } from '../../shared/early-start.js';
 import { errorStateHTML, skeletonHTML } from '../../shared/state-kit.js';
 import { getAdapter, isUserRejection } from '../../onchain/adapters/index.js';
+import { buyWithCoinbase, waysToPay } from '../../shared/buy.js';
 
 /** "in 12 days", "in 8 min", or "now" for a moment already past. The shared formatter only reads the past. */
 function untilTime(iso) {
@@ -259,6 +260,17 @@ function openCheckout(planId, tabEl, ctx) {
 	overlay.querySelector('[data-cancel]').addEventListener('click', close);
 	overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
 
+	waysToPay({ kind: 'dev_plan', id: planId }).then((ways) => {
+		if (!ways?.pay.coinbase) return;
+		overlay.querySelector('.dev-plan-assets').insertAdjacentHTML('beforeend', `
+			<label class="dev-plan-asset">
+				<input type="radio" name="asset" value="coinbase">
+				<span class="dev-plan-asset-name">Coinbase</span>
+				<span class="dev-plan-asset-amt">${fmtUsd(Math.max(1, ways.purchase.amount_usd))}</span>
+				<span class="dev-plan-asset-sub">from a Coinbase account or any wallet${ways.purchase.amount_usd < 1 ? '; $1 minimum, the rest stays as credits' : ''}</span>
+			</label>`);
+	});
+
 	const go = overlay.querySelector('[data-go]');
 	const errSlot = overlay.querySelector('[data-error]');
 	const review = overlay.querySelector('[data-review]');
@@ -282,12 +294,17 @@ function openCheckout(planId, tabEl, ctx) {
 				await settled(tabEl, ctx, out.receipt, target);
 				return;
 			}
+			if (asset === 'coinbase') {
+				go.textContent = 'Opening Coinbase…';
+				await buyWithCoinbase({ kind: 'dev_plan', id: planId });
+				return;
+			}
 			await walletFlow({ asset, planId, target, overlay, go, review, showErr, close, tabEl, ctx });
 		} catch (err) {
 			go.disabled = false;
 			go.textContent = 'Continue';
 			if (err instanceof ApiError && err.code === 'insufficient_credits') {
-				showErr(`You have ${fmtUsd(err.body.available_usd)} in credits and this costs ${fmtUsd(err.body.required_usd)}. Top up at /dashboard/billing or pay from your wallet.`);
+				showErr(`You have ${fmtUsd(err.body.available_usd)} in credits and this costs ${fmtUsd(err.body.required_usd)}. Top up at /credits or pay another way.`);
 				return;
 			}
 			showErr(isUserRejection(err) ? 'Signature declined in the wallet. Nothing was sent.' : err?.message || 'Checkout failed.');

@@ -188,8 +188,8 @@
 						</svg>
 					</button>
 					<h3 id="pc-title" data-i18n="pricing.upgrade_to_pro">Upgrade to Pro</h3>
-					<p class="pc-sub" id="pc-sub" data-i18n="pricing.30_days_of_pro_settled_on_solana">
-						30 days of Pro, settled on Solana. Choose how you want to pay.
+					<p class="pc-sub" id="pc-sub" data-i18n="pricing.30_days_of_pro_choose_how_to_pay">
+						30 days of Pro. Choose how you want to pay.
 					</p>
 
 					<!-- Step 1 — pick the asset -->
@@ -228,6 +228,30 @@
 								<span class="pc-asset-name">$THREE</span>
 								<span class="pc-asset-price" data-asset-price="THREE">$39.20</span>
 								<span class="pc-asset-note">The platform coin, discounted</span>
+							</button>
+							<button
+								class="pc-asset"
+								type="button"
+								role="radio"
+								aria-checked="false"
+								data-asset="COINBASE"
+								hidden
+							 data-i18n-html="pricing.coinbase_49_from_any_wallet_or_a_coinbase_account">
+								<span class="pc-asset-name">Coinbase</span>
+								<span class="pc-asset-price" data-asset-price="COINBASE">$49</span>
+								<span class="pc-asset-note">From any wallet or a Coinbase account</span>
+							</button>
+							<button
+								class="pc-asset"
+								type="button"
+								role="radio"
+								aria-checked="false"
+								data-asset="CREDITS"
+								hidden
+							 data-i18n-html="pricing.credits_49_from_your_balance">
+								<span class="pc-asset-name">Credits</span>
+								<span class="pc-asset-price" data-asset-price="CREDITS">$49</span>
+								<span class="pc-asset-note">From your balance, instant</span>
 							</button>
 						</div>
 						<button class="pricing-cta primary pc-continue" id="pc-continue" type="button" data-i18n="pricing.continue">
@@ -1326,6 +1350,7 @@
 		<script type="module">
 			import { track, ANALYTICS_EVENTS } from '/src/analytics.js';
 			import { confirmEarlyStart } from '/src/shared/early-start.js';
+			import { buyWithCoinbase, buyWithCredits, waysToPay } from '/src/shared/buy.js';
 
 			const $ = (id) => document.getElementById(id);
 			const overlay = $('pc-overlay');
@@ -1339,7 +1364,14 @@
 				// answers, nothing is marked off, and checkout's own refusal still
 				// reaches the buyer as a typed message.
 				let ready = null;
-				const isReady = (a) => !ready || ready[a] === true;
+				// Credits and Coinbase are offered only once the server says this
+				// account can use them; null until then.
+				let ways = null;
+				const isReady = (a) => {
+					if (a === 'COINBASE') return Boolean(ways?.pay.coinbase);
+					if (a === 'CREDITS') return ways?.pay.credits.enough === true;
+					return !ready || ready[a] === true;
+				};
 				// Pro prices from /api/payments/solana/plans; null until it loads.
 				let pricing = null;
 				let intent = null;
@@ -1349,7 +1381,7 @@
 
 				const fmtUsd = (n) =>
 					'$' + Number(n).toFixed(Number.isInteger(Number(n)) ? 0 : 2);
-				const assetLabel = (a) => (a === 'THREE' ? '$THREE' : a);
+				const assetLabel = (a) => ({ THREE: '$THREE', COINBASE: 'Coinbase', CREDITS: 'credits' })[a] || a;
 
 				// Server truth for prices + the $THREE discount — never hardcoded.
 				async function loadPlans() {
@@ -1400,8 +1432,9 @@
 					const discounted = pricing.discountBps > 0 && isReady('THREE');
 					const pct = (pricing.discountBps / 100).toFixed(0);
 					const priceEl = (a) => overlay.querySelector(`[data-asset-price="${a}"]`);
-					if (priceEl('USDC')) priceEl('USDC').textContent = fmtUsd(pricing.usd);
-					if (priceEl('SOL')) priceEl('SOL').textContent = fmtUsd(pricing.usd);
+					for (const a of ['USDC', 'SOL', 'COINBASE', 'CREDITS']) {
+						if (priceEl(a)) priceEl(a).textContent = fmtUsd(pricing.usd);
+					}
 					if (priceEl('THREE')) priceEl('THREE').textContent = fmtUsd(discounted ? pricing.threeUsd : pricing.usd);
 					// The note's translated text says "discounted"; hide it rather
 					// than rewrite it in English when no discount applies.
@@ -1427,6 +1460,10 @@
 					for (const btn of buttons) {
 						const on = isReady(btn.dataset.asset);
 						btn.disabled = !on;
+						if (['COINBASE', 'CREDITS'].includes(btn.dataset.asset)) {
+							btn.hidden = !on;
+							continue;
+						}
 						btn.classList.toggle('is-off', !on);
 						let off = btn.querySelector('.pc-asset-off');
 						if (!on && !off) {
@@ -1445,7 +1482,7 @@
 					setAssetStatus(
 						firstReady
 							? ''
-							: 'Solana checkout is not switched on yet, so nothing can be charged. Check back soon, or contact us for Enterprise billing.',
+							: 'Checkout is not switched on yet, so nothing can be charged. Check back soon, or contact us for Enterprise billing.',
 						firstReady ? '' : 'err',
 					);
 				}
@@ -1521,6 +1558,10 @@
 					showStep('pc-step-asset');
 					setStatus('');
 					applyReadiness();
+					waysToPay({ kind: 'plan', id: PLAN }).then((w) => {
+						ways = w;
+						applyReadiness();
+					});
 					$('pc-dialog').focus();
 					track(ANALYTICS_EVENTS.SURFACE_OPENED, { surface: 'pricing:checkout' });
 				}
@@ -1610,6 +1651,11 @@
 					countdownTimer = setInterval(tick, 1000);
 				}
 
+				function showPaid(how, activeUntil) {
+					$('pc-done-detail').textContent = `${how} Pro is active until ${new Date(activeUntil).toLocaleDateString()}.`;
+					showStep('pc-step-done');
+				}
+
 				async function createCheckout() {
 					$('pc-continue').disabled = true;
 					if (!(await confirmEarlyStart({ item: `plan:${PLAN}`, name: 'your 30-day plan' }))) {
@@ -1619,6 +1665,11 @@
 					$('pc-continue').textContent = 'Creating quote…';
 					setAssetStatus('');
 					try {
+						if (selectedAsset === 'COINBASE') return await buyWithCoinbase({ kind: 'plan', id: PLAN });
+						if (selectedAsset === 'CREDITS') {
+							const paid = await buyWithCredits({ kind: 'plan', id: PLAN });
+							return showPaid(`Paid from your credits. ${fmtUsd(paid.balance_usd)} left.`, paid.active_until);
+						}
 						const r = await fetch('/api/payments/solana/checkout', {
 							method: 'POST',
 							credentials: 'include',
@@ -1669,6 +1720,10 @@
 							location: 'pricing',
 						});
 					} catch (err) {
+						if (selectedAsset === 'COINBASE' || selectedAsset === 'CREDITS') {
+							setAssetStatus(err.message, 'err', createCheckout);
+							return;
+						}
 						// Network failure or an unreadable reply: nothing was charged.
 						setAssetStatus(
 							`Checkout could not reach the server (${err?.message || 'network error'}). Nothing was charged.`,
@@ -1721,10 +1776,7 @@
 						const d = await r.json();
 						if (r.ok) {
 							clearInterval(countdownTimer);
-							$('pc-done-detail').textContent =
-								`Paid in ${assetLabel(d.asset)}. Pro is active until ` +
-								new Date(d.active_until).toLocaleDateString() + '.';
-							showStep('pc-step-done');
+							showPaid(`Paid in ${assetLabel(d.asset)}.`, d.active_until);
 							track(ANALYTICS_EVENTS.CTA_CLICKED, {
 								cta: `plan:${PLAN}:paid:${d.asset}`,
 								location: 'pricing',

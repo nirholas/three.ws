@@ -15,6 +15,7 @@
 // exact recipient, amount and asset the user is shown before they sign, and
 // confirmation reads the landed transaction back from the chain.
 
+import { randomUUID } from 'node:crypto';
 import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js';
 import {
 	TOKEN_PROGRAM_ID,
@@ -180,10 +181,14 @@ export function publicReceipt(row) {
 /**
  * Open a checkout. Credits settle immediately and the result carries the
  * receipt. A wallet asset returns the unsigned transfer for the user to sign,
- * together with the recipient, amount and asset it moves.
+ * together with the recipient, amount and asset it moves. `checkoutId` names the
+ * checkout, so a retried credits purchase is the same purchase.
  */
-export async function createDevPlanCheckout({ userId, planId, asset, wallet = null, req = null }) {
+export async function createDevPlanCheckout({ userId, planId, asset, wallet = null, checkoutId = null, req = null }) {
 	assertAsset(asset);
+	// A credits purchase that is run again continues the checkout it started.
+	const [open] = checkoutId ? await sql`select * from dev_plan_checkouts where id = ${checkoutId} and user_id = ${userId} limit 1` : [];
+	if (open) return settleFromCredits(open, { from: null, req });
 	const sub = await getDevSubscription(userId, { fresh: true });
 	const quote = quoteDevPlanChange(sub, planId, asset);
 	if (asset !== 'credits') assertWallet(wallet);
@@ -203,46 +208,52 @@ export async function createDevPlanCheckout({ userId, planId, asset, wallet = nu
 
 	const [row] = await sql`
 		insert into dev_plan_checkouts
-			(user_id, plan_id, kind, asset, wallet, pay_to, amount_usd, amount_atomics, asset_usd, price_source, period_start, period_end, expires_at)
+			(id, user_id, plan_id, kind, asset, wallet, pay_to, amount_usd, amount_atomics, asset_usd, price_source, period_start, period_end, expires_at)
 		values
-			(${userId}, ${quote.plan.id}, ${quote.kind}, ${asset}, ${wallet}, ${payTo}, ${quote.amountUsd},
+			(${checkoutId || randomUUID()}, ${userId}, ${quote.plan.id}, ${quote.kind}, ${asset}, ${wallet}, ${payTo}, ${quote.amountUsd},
 			 ${priced.atomics == null ? null : priced.atomics.toString()}, ${priced.assetUsd}, ${priced.priceSource},
 			 ${quote.periodStart.toISOString()}, ${quote.periodEnd.toISOString()}, ${expiresAt})
 		returning *
 	`;
 
-	if (asset === 'credits') {
-		let ledgerId = null;
-		if (quote.amountUsd > 0) {
-			try {
-				const debit = await debitCredits({
-					userId,
-					amountUsd: quote.amountUsd,
-					action: `dev_plan_${quote.kind}`,
-					refType: 'dev_plan_checkout',
-					refId: row.id,
-					idempotencyKey: `devplan:checkout:${row.id}`,
-					meta: { plan: quote.plan.id, kind: quote.kind, from: quote.from },
-				});
-				ledgerId = debit.ledgerId || null;
-			} catch (err) {
-				await sql`update dev_plan_checkouts set status = 'failed' where id = ${row.id}`;
-				if (err?.status === 402) {
-					throw fail(402, 'insufficient_credits', `this ${quote.kind} costs $${quote.amountUsd.toFixed(2)} in credits and the balance is $${Number(err.available_usd ?? 0).toFixed(2)}`, {
-						required_usd: quote.amountUsd,
-						available_usd: Number(err.available_usd ?? 0),
-						top_up_url: '/dashboard/billing',
-					});
-				}
-				throw err;
-			}
-		}
-		const receipt = await applyDevPlanCheckout(row, { ledgerId, req });
-		return { checkout: publicCheckout({ ...row, status: 'paid' }), receipt, tx_base64: null };
-	}
+	if (asset === 'credits') return settleFromCredits(row, { from: quote.from, req });
 
 	const txBase64 = await buildTransferTx({ wallet, asset, atomics: priced.atomics, payTo });
 	return { checkout: publicCheckout(row), receipt: null, tx_base64: txBase64 };
+}
+
+async function settleFromCredits(row, { from, req }) {
+	if (row.status === 'paid') {
+		const [receipt] = await sql`select * from dev_plan_receipts where checkout_id = ${row.id} limit 1`;
+		return { checkout: publicCheckout(row), receipt: publicReceipt(receipt), tx_base64: null };
+	}
+	if (row.status !== 'pending' || row.asset !== 'credits') throw fail(409, 'checkout_closed', 'this checkout is closed; open a new one');
+	const amountUsd = Number(row.amount_usd);
+	let ledgerId = null;
+	if (amountUsd > 0) {
+		try {
+			const debit = await debitCredits({
+				userId: row.user_id,
+				amountUsd,
+				action: `dev_plan_${row.kind}`,
+				refType: 'dev_plan_checkout',
+				refId: row.id,
+				idempotencyKey: `devplan:checkout:${row.id}`,
+				meta: { plan: row.plan_id, kind: row.kind, from },
+			});
+			ledgerId = debit.ledgerId || null;
+		} catch (err) {
+			if (err?.status !== 402) throw err;
+			await sql`update dev_plan_checkouts set status = 'failed' where id = ${row.id}`;
+			throw fail(402, 'insufficient_credits', `this ${row.kind} costs $${amountUsd.toFixed(2)} in credits and the balance is $${Number(err.available_usd ?? 0).toFixed(2)}`, {
+				required_usd: amountUsd,
+				available_usd: Number(err.available_usd ?? 0),
+				top_up_url: '/credits',
+			});
+		}
+	}
+	const receipt = await applyDevPlanCheckout(row, { ledgerId, req });
+	return { checkout: publicCheckout({ ...row, status: 'paid' }), receipt, tx_base64: null };
 }
 
 function receiptEmail({ plan, kind, asset, amountUsd, periodStart, periodEnd, txSignature }) {

@@ -1331,6 +1331,8 @@
 	transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 }
 
+.pc-asset[hidden] { display: none; }
+
 .pc-asset:hover { border-color: rgba(var(--pr-fg), 0.35); transform: translateY(-1px); }
 
 .pc-asset:focus-visible {

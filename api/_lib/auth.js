@@ -12,6 +12,7 @@ import { effectiveKeyScope, withImpliedScopes } from './key-scopes.js';
 import { getCachedKeyRow, rememberKeyRow, keyRevokedSinceCached, shouldTouchLastUsed, invalidateApiKey } from './api-key-cache.js';
 import { ipAllowed } from './ip-allowlist.js';
 import { currentRequest } from './request-context.js';
+import { livePlan } from './plan-lapse.js';
 import {
 	userHasMfa, isPendingToken as isPendingMfaToken, PENDING_PREFIX as MFA_PENDING_PREFIX, PENDING_TTL_SEC as MFA_PENDING_TTL_SEC,
 } from './account-mfa.js';
@@ -279,6 +280,7 @@ export async function getSessionUser(req, res) {
 
 	const { last_seen_at, expires_at, ...userFields } = rows[0];
 	// Inactivity before this request, for the admin idle timeout (admin-mfa.js).
+	userFields.plan = await livePlan(userFields);
 	userFields.idle_ms = last_seen_at ? Math.max(0, Date.now() - new Date(last_seen_at).getTime()) : 0;
 
 	// Touch last_seen best-effort; don't block the request on a write.

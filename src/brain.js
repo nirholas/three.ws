@@ -2,6 +2,7 @@
 
 import { renderMarkdown } from './shared/markdown.js';
 import { apiFetch, noteSession } from './api.js';
+import { refusalText } from './shared/buy.js';
 
 // ── Provider roster ──────────────────────────────────────────────────────────
 // The roster is NOT declared here. GET /api/brain/chat is the only place that
@@ -909,8 +910,7 @@ async function streamProvider(provKey, messages, system, { onChunk, onDone, onEr
 	}
 
 	if (!res.ok || !res.body) {
-		const txt = await res.text().catch(() => '');
-		onError?.(`HTTP ${res.status}: ${txt || res.statusText}`);
+		onError?.(await refusalText(res));
 		return;
 	}
 

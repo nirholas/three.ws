@@ -90,10 +90,21 @@ const LEDGER_LABEL = {
 	adjust: 'Adjustment',
 };
 
+const PURCHASE_LABEL = {
+	'plan.buy': 'Plan',
+	'plan.undo': 'Plan',
+	'pass.buy': 'Data pass',
+	'pass.undo': 'Data pass',
+	'dev_plan.undo': 'Developer plan',
+	'inference.agent': 'AI model call',
+	'agent.model': 'AI model call',
+};
+
 function ledgerActivity(row) {
 	if (row.kind === 'deposit' && row.ref_type === 'deposit_coinbase') return 'Deposit · Coinbase';
 	if (row.kind === 'deposit') return `Deposit · ${row.asset || ''}`.trim();
 	if (row.action === 'deposit.coinbase_refund') return 'Coinbase payment refunded';
+	if (PURCHASE_LABEL[row.action]) return `${PURCHASE_LABEL[row.action]}${row.kind === 'refund' ? ' · refunded' : ''}`;
 	if (row.kind === 'grant' && row.action === 'deposit.three_bonus') return 'Deposit bonus · $THREE';
 	if (row.kind === 'spend') return row.action ? `Spend · ${row.action}` : 'Spend';
 	if (row.kind === 'refund') return row.action ? `Refund · ${row.action}` : 'Refund';
@@ -683,6 +694,7 @@ async function followCoinbaseTopup(id) {
 		const { topup, balance_usd: balance } = await coinbaseApi(`?id=${encodeURIComponent(id)}`);
 		if (topup.status === 'credited') {
 			await refresh().catch(() => {});
+			if (topup.purchase) return setStatus(...purchaseOutcome(topup, balance));
 			return setStatus(`Added ${fmtUsd(topup.amount_usd)}. New balance ${fmtUsd(balance)}.`, 'ok');
 		}
 		if (topup.status === 'refunded') return setStatus('This Coinbase payment was refunded.', 'work');
@@ -697,6 +709,18 @@ async function followCoinbaseTopup(id) {
 	);
 }
 
+function purchaseOutcome({ amount_usd: paid, purchase }, balance) {
+	if (purchase.status === 'done') {
+		const until = new Date(purchase.active_until).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+		const key = purchase.kind === 'pass' ? ' Your API key is under Dashboard, Data API: rotate it there to see it.' : '';
+		return [`${purchase.label} is active until ${until}.${key}`, 'ok'];
+	}
+	return [
+		`Your ${fmtUsd(paid)} arrived as credits, but ${purchase.label} could not be started: ${purchase.error || 'please contact support'}. Your balance is ${fmtUsd(balance)}, so you can buy it again or spend it on anything else.`,
+		'err',
+	];
+}
+
 async function settleCoinbase() {
 	if (!state.deposit?.coinbase) return;
 	const url = new URL(window.location.href);
@@ -709,10 +733,12 @@ async function settleCoinbase() {
 			await followCoinbaseTopup(id);
 			return;
 		}
-		const { topups } = await coinbaseApi();
+		const { topups, balance_usd: balance } = await coinbaseApi();
 		const credited = topups.filter((t) => t.status === 'credited');
 		if (!credited.length) return;
 		await refresh();
+		const bought = credited.find((t) => t.purchase);
+		if (bought) return setStatus(...purchaseOutcome(bought, balance));
 		const total = credited.reduce((sum, t) => sum + t.amount_usd, 0);
 		setStatus(`Your Coinbase payment arrived: ${fmtUsd(total)} added.`, 'ok');
 	} catch (err) {
@@ -826,7 +852,16 @@ async function main() {
 	wire();
 	try {
 		if (!(await refresh())) return;
-		setAsset(state.asset);
+		// A link can carry the amount someone needs: /credits?amount=10. It is in
+		// dollars, so it picks a way to pay that is too.
+		const asked = Number(new URLSearchParams(window.location.search).get('amount'));
+		const dollars = state.assets.find((a) => a.asset === COINBASE) || state.assets.find((a) => a.rate?.kind === 'fixed');
+		const prefill = asked > 0 && dollars;
+		setAsset(prefill ? dollars.asset : state.asset);
+		if (prefill) {
+			$('amount').value = String(asked);
+			onAmountChange();
+		}
 		settleCoinbase();
 	} catch (err) {
 		showError(err?.message);

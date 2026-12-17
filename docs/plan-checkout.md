@@ -8,6 +8,10 @@ three.ws has a self-serve paid tier. Upgrading to **Pro** (or Team / Enterprise)
 | **SOL** | USD price converted at the live SOL price | Amount pinned when the quote is created |
 | **$THREE** | USD price **minus the platform-coin discount** (20% by default) | The platform's own coin, mint `FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump` |
 
+Plans can also be paid with account [credits](https://three.ws/credits) or on [Coinbase's payment page](./coinbase-business.md), through `/api/purchases`. The endpoints below cover the wallet payments.
+
+**Plans end by themselves.** A payment buys 30 days and nothing renews. When the time is up the account returns to Free, and the person is told; they also get a reminder three days before ([api/_lib/plan-lapse.js](../api/_lib/plan-lapse.js)). The check runs when they use the site, and hourly in the `expire-plans` cron for everyone else. A plan that came from a marketplace or an admin is left alone.
+
 Where to use it: the Pro card on [three.ws/pricing](https://three.ws/pricing) opens the checkout when you're signed in. Confirmed payments set `users.plan`, light up the Pro badge everywhere ([api/_lib/account-tier.js](../api/_lib/account-tier.js)), and grant 30 days per payment.
 
 This is separate from (and complementary to) [hold-to-access](./hold-to-access.md), which derives holder tiers from $THREE you *hold*; the plan checkout is $THREE you *spend*.

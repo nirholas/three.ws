@@ -113,6 +113,7 @@ const HANDLERS = {
 	'solana-attest-event-cleanup': handleSolanaAttestEventCleanup,
 	'solana-attestations-crawl': handleSolanaAttestationsCrawl,
 	'expire-pending-purchases': handleExpirePendingPurchases,
+	'expire-plans': handleExpirePlans,
 	'confirm-pending-purchases': handleConfirmPendingPurchases,
 	'cleanup-csrf-tokens': handleCleanupCsrfTokens,
 	'process-withdrawals': handleProcessWithdrawals,
@@ -4149,6 +4150,16 @@ async function handleExpirePendingPurchases(req, res) {
 		RETURNING id
 	`;
 	return json(res, 200, { expired: result.length });
+}
+
+// expire-plans: end paid plans whose 30 days are up, and remind people three days
+// before. Anyone who signs in is checked then (api/_lib/plan-lapse.js); this
+// covers the accounts that do not.
+async function handleExpirePlans(req, res) {
+	if (!method(req, res, ['GET'])) return;
+	if (!requireCron(req, res)) return;
+	const { sweepPlans } = await import('../_lib/plan-lapse.js');
+	return json(res, 200, await sweepPlans());
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

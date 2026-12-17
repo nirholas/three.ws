@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { splitStatements } from './_helpers/pglite-full-schema.js';
 
 const pg = vi.hoisted(() => ({ db: null, user: null }));
 vi.mock('../api/_lib/db.js', async (importOriginal) => ({
@@ -130,6 +131,9 @@ beforeAll(async () => {
 	for (const file of ['20260621200000_credits.sql', '20261216200000_coinbase_topups.sql']) {
 		await pg.db.exec(readFileSync(new URL(`../api/_lib/migrations/${file}`, import.meta.url), 'utf8'));
 	}
+	// The later migration also touches plan and pass tables, which are not built here.
+	const later = readFileSync(new URL('../api/_lib/migrations/20261217110000_coinbase_purchases.sql', import.meta.url), 'utf8');
+	for (const stmt of splitStatements(later)) if (stmt.includes('coinbase_topups')) await pg.db.exec(stmt);
 	await pg.db.query('insert into users values ($1)', [OTHER]);
 	topups = (await import('../api/credits/coinbase.js')).default;
 	webhook = (await import('../api/webhooks/coinbase.js')).default;

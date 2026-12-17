@@ -467,7 +467,7 @@ export async function activatePass({ quote, txSignature, userId = null }) {
 	}
 	if (!subscriptionId) {
 		const sub = await createSubscription({
-			name: `${plan.name} pass · ${quote.wallet.slice(0, 4)}…${quote.wallet.slice(-4)}`,
+			name: quote.asset === 'credits' ? `${plan.name} pass` : `${plan.name} pass · ${quote.wallet.slice(0, 4)}…${quote.wallet.slice(-4)}`,
 			rateLimitPerMinute: plan.rateLimitPerMinute,
 			expiresAt: expiresAt.toISOString(),
 			meta: { source: 'premium-pass', plan: plan.id, wallet: quote.wallet, user_id: userId },
@@ -498,6 +498,9 @@ export async function activatePass({ quote, txSignature, userId = null }) {
 		if (existing) return { pass: existing, apiKey: null, renewed: true };
 		throw e;
 	}
+
+	// Paid from an account's credits: there is no wallet to re-enter by signature.
+	if (quote.asset === 'credits') return { pass, apiKey, renewed: Boolean(prev) };
 
 	// Browser lane: SIWX grants until the pass expires. Failures here must not
 	// eat a settled payment — the key lane already works; grants self-heal on

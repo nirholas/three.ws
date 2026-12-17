@@ -18,6 +18,7 @@
 import { mountShell } from '../shell.js';
 import { requireUser, get, post, esc } from '../api.js';
 import { confirmEarlyStart } from '../../shared/early-start.js';
+import { buyWithCoinbase, buyWithCredits, waysToPay } from '../../shared/buy.js';
 import {
 	skeletonHTML,
 	emptyStateHTML,
@@ -48,6 +49,8 @@ const state = {
 	statusError: null, // message when /api/premium/status could not be read
 	proof: null,      // { wallet, signature, issuedAt, ts } ownership proof for keys/history
 	buying: null,     // asset symbol while a purchase is in flight
+	mine: null,       // /api/premium/mine: passes filed under the account, not a wallet
+	ways: null,       // how this account can pay without a wallet (api/purchases.js)
 	freshKey: null,   // plaintext shown exactly once after purchase/rotate
 	corpus: null,     // live /api/news/archive?stats=true figures
 	feedSources: null, // live publisher-feed registry size
@@ -212,6 +215,42 @@ async function buy(planId, asset) {
 	}
 }
 
+// Credits and Coinbase need no wallet: the pass is filed under the account.
+async function buyFromAccount(planId, pay) {
+	if (state.buying) return;
+	state.buying = `${planId}:${pay}`;
+	renderPricing();
+	try {
+		if (!(await confirmEarlyStart({ item: `premium:${planId}`, name: 'your pass' }))) return;
+		if (pay === 'coinbase') {
+			setNote('buy', 'Opening Coinbase…');
+			await buyWithCoinbase({ kind: 'pass', id: planId });
+			return;
+		}
+		const out = await buyWithCredits({ kind: 'pass', id: planId });
+		if (out.api_key) state.freshKey = out.api_key;
+		setNote('buy', '');
+		await loadAccount();
+	} catch (err) {
+		setNote('buy', err.message, true);
+	} finally {
+		state.buying = null;
+		renderAll();
+	}
+}
+
+async function loadAccount() {
+	[state.mine, state.ways] = await Promise.all([
+		get('/api/premium/mine').catch(() => null),
+		waysToPay({ kind: 'pass', id: 'developer' }),
+	]);
+}
+
+/** The account's own pass, when no wallet is connected to show another. */
+function accountPass() {
+	return !state.wallet && state.mine?.active ? state.mine.active : null;
+}
+
 // ── Key management ───────────────────────────────────────────────────────────
 
 async function keyAction(action, id) {
@@ -260,12 +299,16 @@ function renderStatusCard() {
 	const el = $('da-status');
 	if (!el) return;
 	if (!state.wallet) {
+		const pass = accountPass();
+		const left = pass && daysLeft(pass.expires_at);
 		el.innerHTML = `
-			<div class="da-hero">
+			<div class="da-hero ${pass ? 'da-hero-active' : ''}">
 				<div>
-					<div class="da-hero-kicker">Premium pass</div>
-					<div class="da-hero-title">Not connected</div>
-					<p class="da-hero-sub">Connect the Solana wallet you'll pay with to see your pass status, or buy below. The pass follows the wallet, the key follows your account.</p>
+					<div class="da-hero-kicker">Premium pass${pass ? ' · this account' : ''}</div>
+					<div class="da-hero-title">${pass ? `<span class="da-dot"></span> Active, ${left} day${left === 1 ? '' : 's'} left` : 'Not connected'}</div>
+					<p class="da-hero-sub">${pass
+						? `Runs until ${esc(fmtDate(pass.expires_at))}. Your API key is below. Renewing now appends 30 days to the end.`
+						: 'Connect the Solana wallet you\'ll pay with to see its pass, or buy below. The key follows your account.'}</p>
 					${noteHTML('status')}
 				</div>
 				<button class="dn-btn primary" id="da-connect" type="button">Connect wallet</button>
@@ -363,7 +406,7 @@ function renderPricing() {
 		});
 		return;
 	}
-	const active = Boolean(state.status?.active);
+	const active = Boolean(state.status?.active || accountPass());
 	const fromUsd = Math.min(...plans.map((p) => Number(p.usd)));
 
 	const assetBtn = (plan, a) => {
@@ -381,6 +424,15 @@ function renderPricing() {
 			</button>`;
 	};
 
+	const accountBtn = (plan, pay, label) => `
+		<button class="da-paybtn" type="button" data-account-plan="${esc(plan.id)}" data-account-pay="${pay}" ${state.buying ? 'disabled' : ''}>
+			${state.buying === `${plan.id}:${pay}` ? 'Processing…' : label}
+		</button>`;
+	const accountBtns = (plan) => [
+		state.ways?.pay.coinbase ? accountBtn(plan, 'coinbase', 'Coinbase') : '',
+		state.ways?.balance_usd >= Number(plan.usd) ? accountBtn(plan, 'credits', 'Credits') : '',
+	].join('');
+
 	const cards = plans.map((plan) => {
 		const hot = plan.id === 'pro';
 		return `
@@ -396,7 +448,7 @@ function renderPricing() {
 				</ul>
 				<p class="da-card-usd">${esc(plan.blurb || '')}</p>
 				<div class="da-paygroup" role="group" aria-label="Pay for ${esc(plan.tier)}">
-					${(plan.assets || []).map((a) => assetBtn(plan, a)).join('')}
+					${(plan.assets || []).map((a) => assetBtn(plan, a)).join('')}${accountBtns(plan)}
 				</div>
 			</div>`;
 	}).join('');
@@ -405,7 +457,7 @@ function renderPricing() {
 		<div class="dn-panel">
 			<div class="da-panel-head">
 				<h2>${active ? 'Renew or upgrade' : 'Go Premium'}, from $${fromUsd % 1 ? fromUsd.toFixed(2) : fromUsd}/30 days</h2>
-				<span class="da-tagline">Solana only · one transaction · pay in $THREE (20% off), SOL, or USDC</span>
+				<span class="da-tagline">One payment, no renewal · ${state.ways?.pay.coinbase ? '$THREE (20% off), SOL, USDC or Coinbase' : 'pay in $THREE (20% off), SOL, or USDC'}</span>
 			</div>
 			<div class="da-cards da-cards-tiers">${cards}</div>
 			${noteHTML('buy')}
@@ -413,6 +465,9 @@ function renderPricing() {
 		</div>`;
 	el.querySelectorAll('[data-buy-plan]').forEach((b) =>
 		b.addEventListener('click', () => buy(b.dataset.buyPlan, b.dataset.buyAsset)),
+	);
+	el.querySelectorAll('[data-account-plan]').forEach((b) =>
+		b.addEventListener('click', () => buyFromAccount(b.dataset.accountPlan, b.dataset.accountPay)),
 	);
 	paintNote('buy');
 }
@@ -461,8 +516,8 @@ export function keysTableRows(keys) {
 function renderKeys() {
 	const el = $('da-keys');
 	if (!el) return;
-	const keys = state.status?.keys || [];
-	if (!state.wallet || !keys.length) {
+	const keys = (state.wallet ? state.status?.keys : state.mine?.keys) || [];
+	if (!keys.length) {
 		// An active pass with no visible key means we haven't proved wallet
 		// ownership yet: the key exists server-side but is gated behind a signature.
 		const locked = state.status?.active && !freshProof();
@@ -771,7 +826,7 @@ function injectStyles() {
 		}
 		// Runs whatever happened above, so a pricing outage never blanks the
 		// pass card, the key table, the quickstarts, or the endpoint catalog.
-		await loadStatus();
+		await Promise.all([loadStatus(), loadAccount().then(renderAll)]);
 	}
 	await boot2();
 	loadCorpus();

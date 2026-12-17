@@ -1,7 +1,9 @@
 // Credit top-ups through a Coinbase checkout page (docs/coinbase-business.md).
 //
-// POST /api/credits/coinbase   { amount_usd: 25 } -> { topup: { id, url, ... } }
-//   Creates a single-use checkout. Send the buyer to `url`.
+// POST /api/credits/coinbase   { amount_usd: 25 } -> { topup: { id, url, x402_url, ... } }
+//   Creates a single-use checkout. Send the buyer to `url`, or have an agent pay
+//   `x402_url`. With { buy: { kind: 'plan', id: 'pro' } } in place of an amount,
+//   the payment also buys that (api/purchases.js lists the kinds).
 // GET  /api/credits/coinbase?id=<topup id>        -> { topup, balance_usd }
 //   Asks Coinbase where that payment stands and credits it once it is paid.
 // GET  /api/credits/coinbase                      -> { topups, balance_usd }
@@ -40,7 +42,7 @@ export default wrap(async (req, res) => {
 			const rl = await limits.coinbaseTopup(userId);
 			if (!rl.success) return rateLimited(res, rl);
 			const body = await readJson(req);
-			return json(res, 201, { topup: await createTopup({ userId, amount: body?.amount_usd, req }) }, noStore);
+			return json(res, 201, { topup: await createTopup({ userId, amount: body?.amount_usd, buy: body?.buy ?? null, req }) }, noStore);
 		}
 
 		const id = new URL(req.url, 'http://x').searchParams.get('id');

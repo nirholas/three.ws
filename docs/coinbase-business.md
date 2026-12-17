@@ -1,8 +1,10 @@
-# Buy credits with Coinbase
+# Pay with Coinbase
 
 People can top up their [credits](https://three.ws/credits) on a Coinbase payment page instead of connecting a wallet. They pay USDC from a Coinbase account or from their own wallet, Solana wallets included. One dollar paid is one dollar of credits, and credits pay for everything metered on three.ws, developer plans included.
 
-The option is **off until a Coinbase Business key is set**. Without one, the credits page shows only SOL, USDC and $THREE.
+They can also pay for a plan, a developer plan or a data pass directly, from the [pricing page](https://three.ws/pricing), the developer dashboard and the Data API page. The payment adds credits and then buys the plan with them. If the purchase cannot go through, the buyer keeps the credits and is told why.
+
+The option is **off until a Coinbase Business key is set**. Without one, those pages show only their other ways to pay.
 
 ## How a payment works
 
@@ -18,7 +20,11 @@ We send Coinbase the amount, the words "three.ws credits", and a random referenc
 
 ## Refunds
 
-Refund in Coinbase, in full or in part. Once the refund completes, the webhook removes the same amount of credits. If some were already spent, the balance stops at zero and the history row records the difference as `shortfall_usd`.
+Refund in Coinbase, in full or in part. Once the refund completes, the webhook acts on it:
+
+- **Credits:** the same amount is removed. If some were already spent, the balance stops at zero and the history row records the difference as `shortfall_usd`.
+- **A plan or pass, refunded in full:** it ends, and its API key stops working. Other credits are not touched. Time paid for separately stays.
+- **A plan or pass, refunded in part:** it keeps running. The buyer gets that part of the price back.
 
 Coinbase charges its fee on each payment, and we absorb it. A $25 payment gives $25 of credits while slightly less arrives in our account.
 
@@ -32,6 +38,8 @@ All calls need a signed-in session or an API key.
 | `POST /api/credits/coinbase` with `{ "amount_usd": 25 }` | Creates a checkout. Send the buyer to `topup.url` within an hour |
 | `GET /api/credits/coinbase?id=<topup id>` | Checks that payment with Coinbase and credits it if it is paid |
 | `GET /api/credits/coinbase` | The same for every top-up the caller still has open |
+| `GET /api/purchases?kind=plan&id=pro` | What a purchase costs this account and how it can pay. Signed-in browser only |
+| `POST /api/purchases` with `{ "kind": "plan", "id": "pro", "pay": "coinbase" }` | Opens a checkout that buys it. `"pay": "credits"` buys it from the balance at once |
 
 ```bash
 curl -s https://three.ws/api/credits/coinbase \
@@ -40,6 +48,10 @@ curl -s https://three.ws/api/credits/coinbase \
   -d '{ "amount_usd": 25 }'
 ```
 
+`kind` is `plan` (`pro`, `team`, `enterprise`), `dev_plan` (`builder`, `scale`, `enterprise`) or `pass` (`developer`, `pro`, `enterprise`).
+
+**Agents can pay too.** While a checkout is open, `topup.x402_url` is the same checkout for a program: any [x402](https://docs.cdp.coinbase.com/coinbase-business/checkout-apis/accept-x402-payments) client can pay it in USDC on Base, with no page to open. An agent with an API key can top up its owner's account this way. It is `null` in the sandbox. Agents that hold funds on Solana use `POST /api/credits/deposit` instead.
+
 A top-up's `status` is `pending`, `credited`, `expired`, `failed` or `refunded`. Errors: `bad_amount` (400), `coinbase_not_configured` (503), `coinbase_unavailable` (502, try again), and `amount_mismatch` (409, the payment needs a manual check). An account can create 20 checkouts an hour.
 
 ## Switching it on
@@ -47,8 +59,13 @@ A top-up's `status` is `pending`, `credited`, `expired`, `failed` or `refunded`.
 1. **Open a [Coinbase Business account](https://www.coinbase.com/business).** Payments arrive there in USDC.
 2. **Create a [secret API key](https://portal.cdp.coinbase.com/api-keys/secret) with only the View scope.** That scope can create and refund checkouts. It cannot send money out, so do not add Transfer or Trade. Add the server's IP address to the allowlist.
 3. **Check the key** with `npm run coinbase:check`. Add `-- --create` to make a $1 sandbox checkout you can pay with test money.
-4. **Apply the migration** `20261216200000_coinbase_topups.sql`:
-   `node scripts/apply-migrations.mjs --apply --file 20261216200000_coinbase_topups.sql`
+4. **Apply the migrations** in this order:
+
+   ```bash
+   node scripts/apply-migrations.mjs --apply --file 20261216200000_coinbase_topups.sql
+   node scripts/apply-migrations.mjs --apply --file 20261217100000_credit_holds.sql
+   node scripts/apply-migrations.mjs --apply --file 20261217110000_coinbase_purchases.sql
+   ```
 5. **Subscribe the webhook** with the [CDP CLI](https://docs.cdp.coinbase.com/coinbase-business/checkout-apis/webhooks):
 
    ```bash
@@ -62,7 +79,7 @@ A top-up's `status` is `pending`, `credited`, `expired`, `failed` or `refunded`.
 
    The reply contains a `secret`. It is the webhook secret in the next step.
 6. **Set these on the server** and restart: `COINBASE_BUSINESS_API_KEY_ID`, `COINBASE_BUSINESS_API_KEY_SECRET`, `COINBASE_BUSINESS_WEBHOOK_SECRET`.
-7. **Buy $1 of credits, then refund it in Coinbase.** The balance should go up by $1, then back down.
+7. **Buy $1 of credits, then refund it in Coinbase.** The balance should go up by $1, then back down. Do the same with Pro: the plan should start, then end.
 8. **Announce it.** Add a `data/changelog.json` entry, and add Coinbase's checkout page to the payment services listed in section 4 of the [privacy policy](https://three.ws/legal/privacy). Both were left out until now because the option is off. Say "pay with Coinbase", not "partner": see [the contact record](partners/coinbase-2026-12.md).
 
 To switch it off, remove the key and restart. A payment made just before then is credited once the key is back.
@@ -78,6 +95,17 @@ To switch it off, remove the key and restart. A payment made just before then is
 | Coinbase client and webhook signature check | [api/_lib/coinbase-business.js](../api/_lib/coinbase-business.js) |
 | Crediting and refunds | [api/_lib/credit-coinbase.js](../api/_lib/credit-coinbase.js) |
 | API route | [api/credits/coinbase.js](../api/credits/coinbase.js) |
+| Buying plans and passes | [api/_lib/purchases.js](../api/_lib/purchases.js), [api/purchases.js](../api/purchases.js), [src/shared/buy.js](../src/shared/buy.js) |
 | Webhook | [api/webhooks/coinbase.js](../api/webhooks/coinbase.js) |
 | Page | [src/credits.js](../src/credits.js) |
-| Tests | [tests/credit-coinbase.test.js](../tests/credit-coinbase.test.js) |
+| Tests | [tests/credit-coinbase.test.js](../tests/credit-coinbase.test.js), [tests/purchases.test.js](../tests/purchases.test.js) |
+
+## What Coinbase offers that this does not use
+
+Read from Coinbase's docs on 2026-12-17.
+
+| Product | Why not yet |
+|---|---|
+| Recurring charges and automatic top-ups ([mandates](https://docs.cdp.coinbase.com/payments/payment-acceptance/recurring-payments)) | Part of Payment Acceptance, not Coinbase Business. It is aimed at payment companies and large platforms, and needs an onboarding review of about a month. Ask `coinbase.payments@coinbase.com`. Wallets on Solana can approve one |
+| Invoices | The API can only read them. Send Enterprise invoices from the Coinbase dashboard |
+| Selling other people's work through this account | The money would be ours to hold and pass on, which can need a money transmitter license. Creator sales keep paying the seller's wallet directly |

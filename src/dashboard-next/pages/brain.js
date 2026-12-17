@@ -9,6 +9,7 @@ import { mountShell } from '../shell.js';
 import { requireUser, get, put, esc, ApiError } from '../api.js';
 import { renderMarkdown } from '../../shared/markdown.js';
 import { errorStateHTML, ensureStateKitStyles } from '../../shared/state-kit.js';
+import { refusalText } from '../../shared/buy.js';
 
 // ── Provider registry ────────────────────────────────────────────────────
 
@@ -935,8 +936,7 @@ async function streamProvider(provKey, messages, system, { onChunk, onDone, onEr
 		return;
 	}
 	if (!res.ok || !res.body) {
-		const txt = await res.text().catch(() => '');
-		onError?.(`HTTP ${res.status}: ${txt || res.statusText}`);
+		onError?.(await refusalText(res));
 		return;
 	}
 	const reader = res.body.getReader();
