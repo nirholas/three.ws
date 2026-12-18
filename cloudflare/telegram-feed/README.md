@@ -1,7 +1,7 @@
 # three.ws Telegram feed (Cloudflare Worker)
 
 Posts to the community Telegram channel ([t.me/three_ws](https://t.me/three_ws)) on
-Cloudflare's free Workers plan, so the feed costs nothing on Google Cloud:
+Cloudflare's free Workers plan, so the feed costs nothing to run:
 
 - **Commits:** every commit that lands on `main`, one message each, oldest first,
   with the branded `three.ws/api/commit-og` preview. Merges, lockfile bumps and
@@ -11,9 +11,9 @@ Cloudflare's free Workers plan, so the feed costs nothing on Google Cloud:
   `https://three.ws/changelog-recent.json`, so an entry is announced only after
   the deploy that ships it is live.
 
-These are the same two Telegram lanes the Cloud Run crons `commit-feed-push` and
-`changelog-push` ran until the essentials cron profile held them off on
-2026-12-03. Selection, formatting and the run loop are shared code, so messages
+These are the same two Telegram lanes the crons `commit-feed-push` and
+`changelog-push` ran on the old Google Cloud host until the essentials cron
+profile held them off on 2026-12-03 (Google Cloud closed on 2026-12-10). Selection, formatting and the run loop are shared code, so messages
 are byte-identical:
 
 - `api/_lib/commit-feed-core.js`: the commit lane
@@ -46,10 +46,11 @@ every changelog title already announced. The Worker reads the seed only while
 its Durable Object is empty, which is the first tick after the first deploy.
 After that its own state wins and the seed is ignored.
 
-Run only one host at a time. The Worker and the Cloud Run crons keep separate
-state, so if both run, every message goes out twice. Keep `commit-feed-push` and
-`changelog-push` out of `CRON_EXTRA` on the Cloud Run service while this Worker
-is deployed.
+Run only one host at a time. The Worker and the main server's crons keep separate
+state, so if both run, every message goes out twice. No cron runs on the Oracle
+server today (see [oracle-production.md](../../docs/ops/oracle-production.md)). If
+the cron tick is scheduled again, keep `commit-feed-push` and `changelog-push` out
+of `CRON_EXTRA` in `/opt/three-ws/app.env` while this Worker is deployed.
 
 ## Deploy
 
@@ -58,19 +59,14 @@ cd cloudflare/telegram-feed
 npm install
 npx wrangler login                    # or export CLOUDFLARE_API_TOKEN
 
-# The bot token the Cloud Run crons used. It lives on the three-ws-api service.
-gcloud run services describe three-ws-api --region us-central1 --project three-ws \
-  --format=json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).spec.template.spec.containers[0].env||[];const v=e.find(x=>x.name==="TELEGRAM_BOT_TOKEN");if(!v)process.exit(1);if(v.value)process.stdout.write(v.value);else console.error("secret ref:",JSON.stringify(v.valueFrom))})' \
-  | npx wrangler secret put TELEGRAM_BOT_TOKEN
+# The main server's bot token (TELEGRAM_BOT_TOKEN in /opt/three-ws/app.env on the
+# Oracle server, or from @BotFather). Paste it at the prompt.
+npx wrangler secret put TELEGRAM_BOT_TOKEN
 
 npm run seed                          # refresh seed.json from the channel
 npm run deploy
 curl -s https://three-ws-telegram-feed.three-ws.workers.dev/health
 ```
-
-If the token is a Secret Manager reference (the command prints `secret ref:`),
-read it with `gcloud secrets versions access latest --secret <name> --project three-ws`
-and pipe that into `wrangler secret put TELEGRAM_BOT_TOKEN`.
 
 Optional: `npx wrangler secret put GITHUB_TOKEN` with a fine-grained token that has
 no permissions (public repositories only). Cloudflare's egress addresses are
@@ -78,7 +74,7 @@ shared, and unauthenticated GitHub allows 60 requests an hour per address. A
 tick that hits the limit is skipped and retried 5 minutes later, so the token
 only makes the feed more punctual.
 
-The bot must be an admin of `@three_ws` (it already is, since the Cloud Run crons
+The bot must be an admin of `@three_ws` (it already is: the old Google Cloud crons
 posted with it). To post somewhere else, change `TELEGRAM_CHAT_ID` in
 `wrangler.jsonc`.
 
