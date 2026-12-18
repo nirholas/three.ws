@@ -798,7 +798,7 @@
 		"@aws-sdk/client-marketplace-metering": "^3.1189.0",
 		"@aws-sdk/client-s3": "^3.1189.0",
 		"@aws-sdk/s3-request-presigner": "^3.1189.0",
-		"@azure/msal-browser": "^5.30.0",
+		"@azure/msal-browser": "^5.31.2",
 		"@bnb-chain/b402": "^0.2.1",
 		"@bnb-chain/greenfield-js-sdk": "^2.2.2",
 		"@bnb-chain/reed-solomon": "^1.1.4",
