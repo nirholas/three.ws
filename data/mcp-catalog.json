@@ -1,6 +1,6 @@
 {
 	"version": 1,
-	"updated": "2026-12-10",
+	"updated": "2026-12-18",
 	"categories": [
 		{
 			"id": "docs",
@@ -1418,6 +1418,27 @@
 			},
 			"toolCount": 5,
 			"docs": "https://docs.manifold.markets/api",
+			"tiers": {
+				"read": [
+					"*"
+				]
+			},
+			"official": true
+		},
+		{
+			"id": "health-vietnam",
+			"name": "Health Vietnam",
+			"vendor": "Health Vietnam",
+			"category": "data",
+			"description": "Search 15-language clinical guides, WHO Asia-Pacific health metrics, and Vietnam medical career data (educational, non-diagnostic; avoid sending PII).",
+			"transport": "streamable-http",
+			"url": "https://healthvietnam.com/mcp",
+			"package": null,
+			"auth": {
+				"type": "none"
+			},
+			"toolCount": 11,
+			"docs": "https://github.com/healthvietnam/healthvietnam.com",
 			"tiers": {
 				"read": [
 					"*"
