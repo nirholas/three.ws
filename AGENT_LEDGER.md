@@ -194,4 +194,4 @@ Production lane health, measured 2026-12-18 21:40 to 21:55 UTC with a fresh free
 | Turntable (animated PNG) | `/api/render/animate?spin=360` | ok | 200 in 2.9 s |
 | AR launch | `/api/ar` (iPhone UA) | ok | 200 Quick Look launch page |
 
-Status: phase 1 (lane health, scope) in progress.
+Status: paused: disk (2026-12-18 ~22:05 UTC). The shared root disk reached 0 MB free while other builds ran, so no install or test could start. Phase 1 measurements above are complete; the build resumes from here (scope: a crypto-free `teams` surface over the studio handler).
