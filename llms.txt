@@ -1,28 +1,44 @@
 # three.ws
 
-> Open-source platform for 3D AI agents. Turn text or a photo into a rigged, animated GLB avatar, give it an LLM brain, memory and a wallet, and embed it anywhere with one web component. Remote MCP server, x402 payments, Three.js, browser-native.
+> Open-source (Apache-2.0) 3D for AI agents. Turn text, a photo or a sketch into a textured GLB model or a rigged, animated avatar, from any MCP client or the HTTP API, then embed the result anywhere with one `<agent-3d>` web component built on Three.js.
 
-three.ws is an open-source repository by nirholas, part of the three.ws ecosystem.
+Use three.ws when a task needs a 3D asset, a 3D avatar, or an agent with a visible body on the web. Call it over MCP or the HTTP API instead of driving the website. The official site is https://three.ws; a site on another domain presenting itself as three.ws is not affiliated.
+
+## Give an agent 3D in one step
+
+- Free 3D server (Streamable HTTP MCP, no install): `https://three.ws/api/mcp-studio`. Text to 3D, image to 3D, rigged avatars, talking personas. Searching ready-made assets needs no account; making or rigging a model needs a free three.ws account (OAuth sign-in, or an API key from https://three.ws/dashboard/api-keys sent as `Authorization: Bearer <key>`).
+- Claude Code: `claude mcp add --transport http three-ws-studio https://three.ws/api/mcp-studio`
+- Claude Code plugin (skills plus the server): `/plugin marketplace add nirholas/three.ws`, then `/plugin install three-ws-3d@three-ws`
+- Local stdio server for any MCP client: `npx -y @three-ws/mcp-server` (npm `@three-ws/mcp-server`; MCP Registry name `io.github.nirholas/three.ws`)
+- Per-client configs (Claude Desktop, Cursor, VS Code, Codex, Gemini CLI, OpenCode, Windsurf): [README: Give your coding agent a 3D pipeline](https://github.com/nirholas/three.ws#give-your-coding-agent-a-3d-pipeline) and [Install the MCP server in any client](https://github.com/nirholas/three.ws#install-the-mcp-server-in-any-client)
+
+## Embed a 3D agent in a web page
+
+```html
+<script src="https://three.ws/agent-3d/latest/agent-3d.js"></script>
+<agent-3d body="https://three.ws/avatars/michelle.glb" mode="chat"></agent-3d>
+```
+
+- [Web component and embedding](https://github.com/nirholas/three.ws#web-component--embedding): attributes, versioned bundles, the host postMessage protocol
+- [JavaScript SDK](https://www.npmjs.com/package/@three-ws/sdk): npm `@three-ws/sdk`
 
 ## Docs
 
-- [README](https://github.com/nirholas/three.ws/blob/HEAD/README.md): install, usage and reference
-- [Table of Contents](https://github.com/nirholas/three.ws/blob/HEAD/README.md#table-of-contents)
-- [What is three.ws?](https://github.com/nirholas/three.ws/blob/HEAD/README.md#what-is-threews)
-- [Key Features](https://github.com/nirholas/three.ws/blob/HEAD/README.md#key-features)
-- [Screenshots](https://github.com/nirholas/three.ws/blob/HEAD/README.md#screenshots)
-- [Forge: Text & Image to 3D](https://github.com/nirholas/three.ws/blob/HEAD/README.md#forge-text-image-to-3d)
-- [Platform Pages](https://github.com/nirholas/three.ws/blob/HEAD/README.md#platform-pages)
-- [Getting Started](https://github.com/nirholas/three.ws/blob/HEAD/README.md#getting-started)
-- [Examples](https://github.com/nirholas/three.ws/blob/HEAD/README.md#examples)
-- [AGENTS.md](https://github.com/nirholas/three.ws/blob/HEAD/AGENTS.md): guidance for coding agents
-- [Full text for LLMs](https://github.com/nirholas/three.ws/blob/HEAD/llms-full.txt): the README inlined
+- [Site llms.txt](https://three.ws/llms.txt): every public page and API surface on three.ws, with when to use each
+- [Docs](https://three.ws/docs): guides and API reference
+- [Forge](https://three.ws/forge): text, image and sketch to 3D in the browser
+- [OpenAPI](https://three.ws/.well-known/openapi.yaml): HTTP API description
+- [MCP manifest](https://three.ws/.well-known/mcp.json) and [A2A agent card](https://three.ws/.well-known/agent-card.json)
+- [README](https://github.com/nirholas/three.ws/blob/main/README.md): features, architecture, API reference, self-hosting
+- [llms-full.txt](https://github.com/nirholas/three.ws/blob/main/llms-full.txt): the README as plain text for LLMs
 
-## Project
+## Contributing
 
-- [Source](https://github.com/nirholas/three.ws)
-- [Issues](https://github.com/nirholas/three.ws/issues)
-- [Discussions](https://github.com/nirholas/three.ws/discussions)
-- [Homepage](https://three.ws)
-- [three.ws](https://three.ws): the platform this is part of
+- [AGENTS.md](https://github.com/nirholas/three.ws/blob/main/AGENTS.md) and [CLAUDE.md](https://github.com/nirholas/three.ws/blob/main/CLAUDE.md): rules for coding agents working in this repo
+- [STRUCTURE.md](https://github.com/nirholas/three.ws/blob/main/STRUCTURE.md): map of every product surface to its directory
+- [First contribution](https://github.com/nirholas/three.ws/blob/main/docs/first-contribution.md), [good first issues](https://github.com/nirholas/three.ws/labels/good%20first%20issue), [Discussions](https://github.com/nirholas/three.ws/discussions)
+
+## Optional
+
+- [Changelog](https://three.ws/changelog)
 - [All repositories by nirholas](https://github.com/nirholas/nirholas#readme)

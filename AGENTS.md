@@ -11,3 +11,5 @@ The rules agents break most often:
 - Never write the em-dash or en-dash characters anywhere. Use a period, comma, colon, or hyphen.
 - Before each commit run `npm run check:rules -- --paths <every file you changed>` and fix what it reports.
 - Commit subjects follow `type(scope): what changed and why it matters`. Generic subjects are rejected.
+
+Using three.ws rather than changing it (adding 3D models or avatars to your own agent)? Read [llms.txt](llms.txt) instead: MCP endpoints, install commands and the embed snippet.
