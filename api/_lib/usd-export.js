@@ -15,8 +15,9 @@
 // (api/_lib/sim-validate.js), which starts after the files are ready and never
 // holds the export back.
 //
-// Environment: GCP_USD_EXPORT_URL (worker base URL), GCP_RECONSTRUCTION_KEY
-// (the shared worker bearer secret).
+// Environment: GCP_USD_EXPORT_URL (worker base URL; the GCP_ name is historical)
+// and USD_EXPORT_KEY (this worker's own bearer secret), else GCP_RECONSTRUCTION_KEY
+// (the bearer secret the Google Cloud workers shared).
 
 import { isUuid } from './validate.js';
 import { getPublicCreation } from './forge-store.js';
@@ -50,7 +51,7 @@ export class UsdExportError extends Error {
 export function usdWorkerConfig() {
 	return {
 		base: (process.env.GCP_USD_EXPORT_URL || '').replace(/\/$/, ''),
-		key: process.env.GCP_RECONSTRUCTION_KEY || '',
+		key: process.env.USD_EXPORT_KEY || process.env.GCP_RECONSTRUCTION_KEY || '',
 	};
 }
 
@@ -162,7 +163,7 @@ function requireConfig(cfg) {
 		throw new UsdExportError(
 			503,
 			'not_configured',
-			'OpenUSD export is not configured. Set GCP_USD_EXPORT_URL and GCP_RECONSTRUCTION_KEY on the API service.',
+			'OpenUSD export is not configured. Set GCP_USD_EXPORT_URL and USD_EXPORT_KEY on the API service.',
 		);
 	}
 	return cfg;

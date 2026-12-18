@@ -23,14 +23,23 @@ API contract:
 
   GET /health -> { ok, service, exporter, openusd }
 
+  GET /files/{task_id}/{path} -> a finished package file (local storage only; no auth)
+
 Jobs are content-addressed: task_id = sha256(glb_url, options, exporter
-version), and the task record lives in GCS at usd/<task_id>/status.json, so a
-repeat request is a cache hit and any instance can answer a poll.
+version), and the task record lives at usd/<task_id>/status.json, so a repeat
+request is a cache hit and any instance can answer a poll.
+
+Storage is one of two places, chosen by which variable is set:
+  GCS_BUCKET     a Google Cloud Storage bucket; files are its public object URLs
+  FILES_DIR      a local directory (a Docker volume); this service serves the
+                 files itself at PUBLIC_FILES_BASE/<task_id>/<path>
 
 Environment variables:
-  API_KEY        bearer secret (required)
-  GCS_BUCKET     output bucket (required)
-  MAX_CONCURRENT parallel exports per instance (default 2; CoACD is CPU bound)
+  API_KEY           bearer secret (required)
+  GCS_BUCKET        output bucket, or
+  FILES_DIR         output directory, with
+  PUBLIC_FILES_BASE public URL of GET /files (e.g. https://usd.three.ws/files)
+  MAX_CONCURRENT    parallel exports per instance (default 2; CoACD is CPU bound)
 """
 
 from __future__ import annotations
@@ -48,8 +57,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException
-from fastapi.responses import JSONResponse
-from google.cloud import storage
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from export import EXPORTER_VERSION, STAGES, ExportOptions, export_glb
@@ -61,7 +69,13 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("usd-export")
 
 API_KEY = os.environ["API_KEY"]
-GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
+FILES_DIR = Path(os.environ["FILES_DIR"]) if os.environ.get("FILES_DIR") else None
+PUBLIC_FILES_BASE = os.environ.get("PUBLIC_FILES_BASE", "").rstrip("/")
+if not GCS_BUCKET and FILES_DIR is None:
+    raise RuntimeError("set GCS_BUCKET or FILES_DIR")
+if FILES_DIR is not None and not GCS_BUCKET and not PUBLIC_FILES_BASE.startswith("https://"):
+    raise RuntimeError("FILES_DIR needs PUBLIC_FILES_BASE, the https URL of GET /files")
 MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
 MAX_GLB_BYTES = 96 * 1024 * 1024
 PREFIX = "usd"
@@ -79,14 +93,19 @@ CONTENT_TYPES = {
     ".jpg": "image/jpeg",
 }
 
-_bucket: Optional[storage.Bucket] = None
+_bucket = None  # google.cloud.storage.Bucket when GCS_BUCKET is set
 _sem: Optional[asyncio.Semaphore] = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _bucket, _sem
-    _bucket = storage.Client().bucket(GCS_BUCKET)
+    if GCS_BUCKET:
+        from google.cloud import storage
+
+        _bucket = storage.Client().bucket(GCS_BUCKET)
+    else:
+        FILES_DIR.mkdir(parents=True, exist_ok=True)
     _sem = asyncio.Semaphore(MAX_CONCURRENT)
     from pxr import Usd
 
@@ -135,11 +154,23 @@ def _auth(authorization: Optional[str]) -> None:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
 
 
-def _status_blob(key: str) -> storage.Blob:
+def _status_blob(key: str):
     return _bucket.blob(f"{PREFIX}/{key}/status.json")
 
 
+def _local_dir(key: str) -> Path:
+    return FILES_DIR / PREFIX / key
+
+
 def _read_status(key: str) -> Optional[dict]:
+    if _bucket is None:
+        try:
+            return json.loads((_local_dir(key) / "status.json").read_bytes())
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError) as exc:
+            log.warning("status read failed for %s: %s", key, type(exc).__name__)
+            return None
     blob = _status_blob(key)
     try:
         return json.loads(blob.download_as_bytes())
@@ -151,12 +182,21 @@ def _read_status(key: str) -> Optional[dict]:
 
 def _write_status(key: str, record: dict) -> None:
     record = {**record, "updated_at": int(time.time())}
+    if _bucket is None:
+        folder = _local_dir(key)
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = folder / f".status.{os.getpid()}.{time.monotonic_ns()}.tmp"
+        tmp.write_text(json.dumps(record))
+        os.replace(tmp, folder / "status.json")
+        return
     blob = _status_blob(key)
     blob.cache_control = "no-store"
     blob.upload_from_string(json.dumps(record), content_type="application/json")
 
 
 def _public_url(key: str, rel: str) -> str:
+    if _bucket is None:
+        return f"{PUBLIC_FILES_BASE}/{key}/{rel}"
     return f"https://storage.googleapis.com/{GCS_BUCKET}/{PREFIX}/{key}/{rel}"
 
 
@@ -192,6 +232,16 @@ def _summary(report: dict) -> dict:
 
 
 def _upload_dir(key: str, out_dir: Path) -> dict:
+    if _bucket is None:
+        folder = _local_dir(key)
+        for path in sorted(out_dir.rglob("*")):
+            if path.is_file():
+                dest = folder / path.relative_to(out_dir)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, dest)
+        return {name: _public_url(key, f"asset.{ext}") for name, ext in
+                (("usd", "usd"), ("usda", "usda"), ("usdz", "usdz"), ("zip", "zip"))} | {
+            "report": _public_url(key, "report.json")}
     for path in sorted(out_dir.rglob("*")):
         if not path.is_file():
             continue
@@ -285,6 +335,29 @@ async def get_task(task_id: str, authorization: Optional[str] = Header(None)) ->
     if record is None:
         raise HTTPException(status_code=404, detail="task not found")
     return record
+
+
+@app.get("/files/{task_id}/{rel:path}")
+async def get_file(task_id: str, rel: str):
+    """A finished package file, public like the bucket objects it replaces.
+
+    Only with FILES_DIR. The task id is a content hash, the status record is
+    never served, and the path must stay inside the task's folder.
+    """
+    if _bucket is not None:
+        raise HTTPException(status_code=404, detail="not found")
+    if len(task_id) != 40 or any(c not in "0123456789abcdef" for c in task_id):
+        raise HTTPException(status_code=404, detail="not found")
+    root = _local_dir(task_id).resolve()
+    path = (root / rel).resolve()
+    if root not in path.parents or path.name == "status.json" or path.name.startswith(".") or not path.is_file():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(
+        path,
+        media_type=CONTENT_TYPES.get(path.suffix, "application/octet-stream"),
+        headers={"cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*",
+                 "x-content-type-options": "nosniff"},
+    )
 
 
 @app.get("/health")

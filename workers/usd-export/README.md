@@ -42,12 +42,16 @@ NVIDIA Omniverse and Isaac Sim with physics already set up:
   ovphysx, Newton and NVIDIA ovrtx; the API attaches the verdict to the export
   job as `simulation`. This worker is unchanged by it and never waits on it.
 
-CPU only. A FastAPI service on Cloud Run: jobs answer `202` immediately and run
-in a background task.
+CPU only. A FastAPI service: jobs answer `202` immediately and run in a
+background task. In production it runs on the three.ws Oracle server
+([deploy/oracle/usd-export.sh](../../deploy/oracle/usd-export.sh)) with
+`FILES_DIR`: packages are kept on local disk and served by this service at
+`https://usd.three.ws/files/<task_id>/<file>`. With `GCS_BUCKET` instead (the
+Cloud Run setup used until 2026-12-10) they go to a Google Cloud Storage bucket.
 
 ## API
 
-All routes except `/health` need `Authorization: Bearer $API_KEY`.
+All routes except `/health` and `/files` need `Authorization: Bearer $API_KEY`.
 
 ```
 POST /export

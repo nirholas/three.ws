@@ -17,6 +17,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [okx-bot.sh](okx-bot.sh) | the server, as root | Runs the OKX.AI marketplace chat bot in its own container, signs its wallet in, and resubmits the listing. |
 | [cad-forge.sh](cad-forge.sh) | the server, as root | Runs the CAD Forge builder in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
 | [multiplayer.sh](multiplayer.sh) | the server, as root | Runs the multiplayer game server (Colyseus) in its own container on the site's network, checks its health, and points the site at it. Rolls back to the previous image if the new one does not start. |
+| [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
 | [tunnel-route.sh](tunnel-route.sh) | your machine (Cloudflare API token) | Gives a container its own public hostname on the site's tunnel: adds the ingress rule and a proxied CNAME. Safe to re-run; `--remove` undoes it. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
@@ -59,6 +60,18 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/multiplayer.sh up'
 ```
 
 It copies only the variables the game server reads from `app.env` on every `up`, so both sides sign with the same secret. It uses up to 4 GB of memory and 2 cores (`MULTIPLAYER_MEMORY`, `MULTIPLAYER_CPUS`). Rooms are kept in memory, so `up` drops players for the few seconds the container restarts; clients reconnect on their own. Builds and player data persist in Upstash when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set.
+
+## OpenUSD export
+
+`POST /api/forge/export-usd` and the `export_openusd` MCP tool need the export worker. It keeps finished packages in `/opt/three-ws/usd-export/files` and serves them itself, so route its hostname once, then start it:
+
+```bash
+CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh usd.three.ws http://usd-export:8080
+for f in set-env.sh usd-export.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/usd-export.sh up'
+```
+
+The image runs the exporter's tests while it builds (a few minutes). It uses up to 4 GB of memory and 1.5 cores (`USD_EXPORT_MEMORY`, `USD_EXPORT_CPUS`) and runs one export at a time (`USD_EXPORT_CONCURRENT`). The worker has its own key (`USD_EXPORT_KEY` in `app.env`), not the key the Google Cloud workers shared, so setting it switches on nothing else.
 
 ## Operating
 
