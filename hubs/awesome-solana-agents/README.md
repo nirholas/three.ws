@@ -4,7 +4,7 @@ A curated, community-fed directory of the tools that AI agents use on Solana: ag
 
 Every entry is a small JSON record in [`data/entries.json`](data/entries.json), so people can browse it here and software can consume it directly. Each listing was checked against its official page or repository.
 
-**Add your project:** see [CONTRIBUTING.md](CONTRIBUTING.md) or open an [Add a project issue](../../issues/new?template=add-project.md).
+**Add your project:** see [CONTRIBUTING.md](CONTRIBUTING.md) or open an [Add a project issue](https://github.com/nirholas/three.ws/issues/new).
 
 ## Categories
 

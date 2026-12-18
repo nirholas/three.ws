@@ -20,7 +20,7 @@ The space is young and moves quickly. This list collects the real, public projec
 
 ## How to add your project
 
-Open a pull request that adds one object to [`data/entries.json`](data/entries.json). The exact format and the two commands to run are in [CONTRIBUTING.md](CONTRIBUTING.md). Prefer to suggest one without editing JSON? [Open an issue](../../issues/new?template=add-project.md).
+Open a pull request that adds one object to [`data/entries.json`](data/entries.json). The exact format and the two commands to run are in [CONTRIBUTING.md](CONTRIBUTING.md). Prefer to suggest one without editing JSON? [Open an issue](https://github.com/nirholas/three.ws/issues/new).
 
 Every entry is machine-readable (see [`data/schema.json`](data/schema.json)), so the same data can feed explorers, agents and other directories.
 

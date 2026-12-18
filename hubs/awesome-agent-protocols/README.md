@@ -8,7 +8,7 @@ Every entry lives in [`data/entries.json`](data/entries.json), so the list is bo
 
 ## Add your project
 
-Open a pull request that adds one object to [`data/entries.json`](data/entries.json) and run `npm run check`. The full steps are in [CONTRIBUTING.md](CONTRIBUTING.md), or [open an add-project issue](../../issues/new?template=add-project.md) and a maintainer will add it for you.
+Open a pull request that adds one object to [`data/entries.json`](data/entries.json) and run `npm run check`. The full steps are in [CONTRIBUTING.md](CONTRIBUTING.md), or [open an add-project issue](https://github.com/nirholas/three.ws/issues/new) and a maintainer will add it for you.
 
 ## Categories
 
