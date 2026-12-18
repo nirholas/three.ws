@@ -58,8 +58,12 @@ export function releasedVersions(ledger) {
 	});
 }
 
+// `archive` is either a base URL (files at <archive>/<version>/<file>) or a
+// template containing {version} (files at <archive with version>/<file>), the
+// shape a GitHub Release download URL needs: .../releases/download/<tag>/<file>.
 export function archiveUrl(ledger, version, file) {
-	return `${ledger.archive.replace(/\/+$/, '')}/${version}/${file}`;
+	const base = ledger.archive.replace(/\/+$/, '');
+	return base.includes('{version}') ? `${base.replaceAll('{version}', version)}/${file}` : `${base}/${version}/${file}`;
 }
 
 /**
