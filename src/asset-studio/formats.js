@@ -85,7 +85,8 @@ export function textureToCanvas(texture) {
 	return img;
 }
 
-function uprightTexture(texture, cache) {
+/** A canvas-backed copy of `texture` (cached per texture), or null when it has no readable pixels. */
+export function uprightTexture(texture, cache) {
 	if (!texture) return null;
 	if (cache.has(texture)) return cache.get(texture);
 	const canvas = textureToCanvas(texture);

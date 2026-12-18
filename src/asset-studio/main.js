@@ -26,6 +26,7 @@ import { materials } from './ws-materials.js';
 import { characters } from './ws-characters.js';
 import { sprites } from './ws-sprites.js';
 import { world } from './ws-world.js';
+import { shareUrl, decodeShare, SHARE_PARAM } from './share.js';
 
 const WORKSPACES = [plants, models, buildings, materials, characters, sprites, world];
 
@@ -208,6 +209,27 @@ const ctx = {
 	},
 	renderTab: () => renderTab(),
 	renderLeft: () => renderLeft(),
+
+	// ── Tools on the asset action row ──
+	tools: {
+		canVary: () => false,
+		async share(wsId) {
+			let link;
+			try {
+				link = shareUrl(wsId, ctx.state.current[wsId]?.entry);
+			} catch (err) {
+				toast(err.message || String(err), 'error');
+				return;
+			}
+			const note = link.dropped.length ? ` It leaves out the ${link.dropped.join(' and ')}, which stays in your browser.` : '';
+			try {
+				await navigator.clipboard.writeText(link.url);
+				toast(`Link copied. Anyone who opens it gets this design.${note}`, 'ok');
+			} catch {
+				window.prompt(`Copy this link.${note}`, link.url);
+			}
+		},
+	},
 	status: () => updateStatus(),
 	setStatus(text) {
 		$('#fs-statusbar').textContent = text;
@@ -536,6 +558,26 @@ function initialWorkspace() {
 	return 'plants';
 }
 
+/** Opens the design a share link carries (?asset=), unsaved, then drops the code from the address. */
+function openSharedLink() {
+	const url = new URL(location.href);
+	const code = url.searchParams.get(SHARE_PARAM);
+	if (!code) return;
+	url.searchParams.delete(SHARE_PARAM);
+	window.history.replaceState(null, '', `${location.pathname}?${url.searchParams}`);
+	try {
+		const { ws: wsId, entry } = decodeShare(code);
+		const ws = WORKSPACES.find((w) => w.id === wsId);
+		openWorkspace(ws.id);
+		ws.edit(entry, ctx);
+		ctx.state.current[ws.id].saved = false;
+		ctx.refresh();
+		toast(`Opened ${entry.name} from a shared link. Add to library to keep it.`, 'ok');
+	} catch (err) {
+		toast(err.message || String(err), 'error');
+	}
+}
+
 async function boot() {
 	renderRail();
 	let saved = null;
@@ -548,6 +590,7 @@ async function boot() {
 	await world.boot(saved, ctx);
 	updateRailCounts();
 	openWorkspace(initialWorkspace());
+	openSharedLink();
 	vp.start();
 	$('#fs-boot').remove();
 	app.dataset.state = 'ready';

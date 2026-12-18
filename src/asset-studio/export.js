@@ -16,6 +16,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { zipSync, strToU8 } from 'fflate';
 import { partsToGroup } from './plant.js';
 import { crossedQuadsGroup } from './impostor.js';
+import { uprightTexture } from './formats.js';
 
 export function safeName(name) {
 	return (
@@ -27,10 +28,40 @@ export function safeName(name) {
 	);
 }
 
+// GLTFExporter redraws normal, roughness and metalness maps through a 2D
+// canvas (drawImage), which rejects the studio's DataTextures. For the length
+// of one export, every map whose image is raw pixels is swapped for an
+// upright canvas copy, then the original goes back.
+function withDrawableMaps(object) {
+	const cache = new Map();
+	const swaps = [];
+	object.traverse((o) => {
+		if (!o.material) return;
+		for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+			for (const [key, tex] of Object.entries(material)) {
+				if (!tex?.isTexture || !tex.image?.data) continue;
+				const copy = uprightTexture(tex, cache);
+				if (!copy) continue;
+				swaps.push([material, key, tex]);
+				material[key] = copy;
+			}
+		}
+	});
+	return () => {
+		for (const [material, key, tex] of swaps.reverse()) material[key] = tex;
+		for (const copy of cache.values()) copy?.dispose();
+	};
+}
+
 async function toGlb(object, { animations = [] } = {}) {
 	const exporter = new GLTFExporter();
-	const result = await exporter.parseAsync(object, { binary: true, onlyVisible: true, animations, maxTextureSize: 4096 });
-	return new Uint8Array(result);
+	const restore = withDrawableMaps(object);
+	try {
+		const result = await exporter.parseAsync(object, { binary: true, onlyVisible: true, animations, maxTextureSize: 4096 });
+		return new Uint8Array(result);
+	} finally {
+		restore();
+	}
 }
 
 /** Strips the onBeforeCompile hooks so exported materials are plain PBR. */
