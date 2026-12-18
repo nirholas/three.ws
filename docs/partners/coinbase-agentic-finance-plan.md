@@ -2,7 +2,7 @@
 
 On 2026-12-17 Brian Armstrong wrote that Coinbase is now "an agentic finance company": nearly everything in the Coinbase app should be doable by an agent, including an agent opening its own account. Our upcoming meeting with Coinbase is about agents, payments and stablecoins. a16z Frontier's list for 2027 (2026-12-16) points the same way. Its relevant ideas are: a labor market for agents, verifiable delegation across companies, agent-to-agent mechanism design, proactive commerce, and cryptography built to change.
 
-More than 5,000 projects already use Coinbase checkout links. Adding another checkout won't set three.ws apart. What will is building on the audited contracts and APIs that sit underneath checkout, which few builders use. On 2026-12-18 we read the code of about 30 public Coinbase and Base repos to find them. This file records what we found and what to build. The contact record and do/don't list are in [coinbase-2026-12.md](coinbase-2026-12.md). Never call Coinbase a "partner".
+More than 5,000 projects already use Coinbase checkout links. Adding another checkout won't set three.ws apart. What will is building on the audited contracts and APIs that sit underneath checkout, which few builders use. On 2026-12-18 we read the code of about 30 public Coinbase and Base repos to find them. This file records what we found and what to build. The full findings, with links, file paths and addresses, are in [coinbase-open-source-reference.md](coinbase-open-source-reference.md). Every task, with who has to act, is in [coinbase-todo.md](coinbase-todo.md). The contact record and do/don't list are in [coinbase-2026-12.md](coinbase-2026-12.md). Never call Coinbase a "partner".
 
 ## Priority 1 to-do: list three.ws as a Coinbase Wallet MCP plugin
 
