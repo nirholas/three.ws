@@ -846,7 +846,7 @@
 		"@neynar/nodejs-sdk": "^3.177.0",
 		"@nirholas/pump-sdk": "^3.1.0",
 		"@noble/curves": "^2.5.0",
-		"@noble/hashes": "^1.8.0",
+		"@noble/hashes": "^1.8.2",
 		"@noble/post-quantum": "0.8.0",
 		"@node-saml/node-saml": "^5.2.0",
 		"@octokit/rest": "^22.0.1",
