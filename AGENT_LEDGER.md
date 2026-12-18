@@ -165,3 +165,33 @@ Two runs share this ledger on 2026-12-14. Run A (above, Wonder) took the build b
 - `tests/wonder.test.js` "page keeps its promise" pattern: parse the page's HTML for every `src`/`href` the browser loads and assert all are same-site, plus import scanning for `fetch`/`sendBeacon`. Reusable for any privacy-promising page.
 - `tests/vite-inputs-exist.test.js`: check that every Vite `rollupOptions.input` file exists. A missing input passes on the author's machine and fails on every clean clone.
 - Run B: `tests/dispatch-prototype-keys.test.js` pattern: call each request-keyed dispatcher with constructor/toString/valueOf/hasOwnProperty/__proto__ and assert a written 404, plus a source scan that fails on any unguarded `TABLE[action]`. Any Express or serverless codebase with action tables can reuse it.
+
+## Lane: Grok Bot 3D Studio (started 2026-12-18 21:40 UTC)
+
+Brief: `~/contribution-prompts/09-grok-bot-3d-studio.md` (a crypto-free 3D production app for Grok Bot teams, three bot templates, plugin package, listings). Companion private repo: `nirholas/grok-bot-3d-studio`. Other lanes: keep out of the files named below; this lane keeps out of everything else (the Forge in X Chat lane runs at the same time).
+
+Files this lane owns: `api/mcp-studio/teams.js`, `api/_mcp-studio/teams/**`, `tests/mcp-studio-teams*.test.js`, `docs/grok-bot-3d-studio.md`, `scripts/studio-lane-health.mjs`. Shared files it touches with small, additive edits: `api/_mcp-studio/dispatch.js` (one new surface), `api/_mcp-studio/handler.js`, `api/_lib/mcp-resources.js`, `data/changelog.json`, `data/pages.json`, the privacy entry.
+
+Decisions (defaults taken without asking):
+- `/api/mcp-studio` already exists (the free studio, listed in several directories, also backs `/api/mcp-chatgpt` and `/api/mcp-grok`). Its tool names cannot change without breaking those listings, and `/api/mcp-grok` adds market-data tools when signed in. The new app is a fourth surface of the same handler, served at `/api/mcp-studio/teams`: same transport, auth, OAuth and job store, a curated workflow tool set, and no crypto, token, wallet or x402 tool, text or quota rule anywhere on it.
+- Workspace = the three.ws account a Grok Bot connector signs in as (OAuth 2.1 with dynamic client registration, which Grok Bot supports per docs.grok.com/grok-bot/mcp.md; or a connector key pasted once). Daily limits key on that account.
+- Paid or $THREE-gated Forge endpoints are never called from this surface. `/api/forge-gameready` answers 402 `three_hold_required`, so game-ready runs in-process on the free CPU path (`api/_lib/glb-optimize.js` style decimation, LODs, pivot, scale).
+
+Production lane health, measured 2026-12-18 21:40 to 21:55 UTC with a fresh free QA account (credentials in `~/.config/grok-bot-3d-studio/qa.env`, mode 600):
+
+| Pipeline | Endpoint | Result | Evidence |
+|---|---|---|---|
+| Text to 3D | `/api/mcp-studio` forge_free (image step then NVIDIA TRELLIS) | degraded | job queued "number 1 in line for the image step, which is saturated"; every image rung open or 402 in `/api/forge?health=1` |
+| Photo to 3D | `/api/mcp-studio` mesh_forge with an uploaded PNG | down at time of test | mesh stage missed after 28.9 s, receipt rr_TQMtoiNBQ8qC2wZBn7M7vT; direct `/api/forge` POST answered Cloudflare 502 after 31 s and 73 s |
+| Sketch to 3D | `/api/forge` path sketch (TripoSG self-host) | unconfigured | health: triposg unconfigured |
+| Stylize (voxel, brick, voronoi, lowpoly) | `/api/forge-stylize` | unconfigured | 503 `unconfigured` |
+| Game-ready (worker) | `/api/forge-gameready` | gated | 402 `three_hold_required` ($THREE), remesh worker unconfigured |
+| Optimize (in-process) | `/api/forge-remesh` triangle simplify | ok | 5,626 to 3,000 triangles, textures kept |
+| Auto-rig | `/api/forge?action=rig` | unconfigured | 501 `rig_unconfigured` |
+| Text to motion | `/api/forge-motion` | unconfigured | 503 `unconfigured` |
+| Upload | `/api/forge-upload` presign plus PUT | ok | 200, PUT 200, public URL 200 |
+| Poster render | `/api/render/glb` | ok | 1024 px PNG in 1.8 s |
+| Turntable (animated PNG) | `/api/render/animate?spin=360` | ok | 200 in 2.9 s |
+| AR launch | `/api/ar` (iPhone UA) | ok | 200 Quick Look launch page |
+
+Status: phase 1 (lane health, scope) in progress.
