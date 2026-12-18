@@ -913,7 +913,7 @@
 		"borsher": "^4.0.0",
 		"bs58": "^6.0.0",
 		"canvas-confetti": "^1.9.4",
-		"cborg": "^7.0.0",
+		"cborg": "^7.0.1",
 		"cockatiel": "^4.0.0",
 		"colyseus.js": "0.16.22",
 		"compression": "^1.8.2",
