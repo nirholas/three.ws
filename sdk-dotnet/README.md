@@ -14,9 +14,17 @@ Full guide: [three.ws/docs/dotnet-sdk](https://three.ws/docs/dotnet-sdk). Unity 
 
 ## Install
 
+The package is not on NuGet yet, so build it from source and reference the local package:
+
 ```bash
-dotnet add package ThreeWs.Sdk
+git clone --depth 1 --filter=blob:none --sparse https://github.com/nirholas/three.ws
+cd three.ws && git sparse-checkout set sdk-dotnet
+dotnet pack sdk-dotnet/src/ThreeWs.Sdk -c Release -o ~/threews-nuget
+# in your project:
+dotnet add package ThreeWs.Sdk --source ~/threews-nuget
 ```
+
+Once it is published, `dotnet add package ThreeWs.Sdk` will be all you need.
 
 ## Quickstart
 
