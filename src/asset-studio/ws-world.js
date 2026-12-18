@@ -125,15 +125,17 @@ async function quickStart(ctx) {
 	let oaks = 0;
 	ctx.withHistory('Start a meadow', 'paint', () => {
 		const half = ctx.field.half;
-		const step = 8;
-		for (let z = -half + step / 2; z < half; z += step) {
-			for (let x = -half + step / 2; x < half; x += step) meadow += ctx.scatter.paint(x, z, { ...W.brush, radius: step * 0.72, flow: 1, plantIds: [ids['meadow-grass'], ids.poppy] });
-		}
+		// Trees go first: painting keeps every asset clear of its neighbours'
+		// footprints, so a meadow painted first leaves no room for an oak.
 		// Groves keep clear of the edges so the trees frame the view instead of walling it.
 		for (let g = 0; g < 6; g++) {
 			const a = (g / 6) * Math.PI * 2 + Math.random() * 0.8;
 			const r = half * (0.25 + Math.random() * 0.4);
-			oaks += ctx.scatter.paint(Math.cos(a) * r, Math.sin(a) * r, { ...W.brush, radius: 14, density: 0.4, flow: 1, plantIds: [ids.oak] });
+			oaks += ctx.scatter.paint(Math.cos(a) * r, Math.sin(a) * r, { ...W.brush, radius: 20, density: 1, flow: 1, plantIds: [ids.oak] });
+		}
+		const step = 8;
+		for (let z = -half + step / 2; z < half; z += step) {
+			for (let x = -half + step / 2; x < half; x += step) meadow += ctx.scatter.paint(x, z, { ...W.brush, radius: step * 0.72, flow: 1, plantIds: [ids['meadow-grass'], ids.poppy] });
 		}
 	});
 	ctx.refresh();
