@@ -8,7 +8,7 @@ A rail on the left switches between seven workspaces. They share one 3D viewport
 
 | Workspace | What you make | Export |
 | --- | --- | --- |
-| **Plants** | Trees, conifers, palms, shrubs, grass and grain, flowers, ferns, mushrooms, cacti, succulents and rocks. There are 55 presets, every parameter is live, and a photo leaf or petal can replace the painted one. | GLB with `_LOD0`, `_LOD1` and an impostor `_LOD2` |
+| **Plants** | Trees, conifers, palms, shrubs, grass and grain, flowers, ferns, mushrooms, cacti, succulents and rocks. There are 61 presets, every parameter is live, and a photo leaf or petal can replace the painted one. | GLB with `_LOD0`, `_LOD1` and an impostor `_LOD2` |
 | **Models** | Any object, generated from words or a photo on the [Forge](https://three.ws/forge), or imported as a GLB file or link. Size it to real-world height and check the automatic LOD. | GLB with LODs and a convex collider |
 | **Buildings** | Houses, shops, offices, barns, towers and warehouses from footprint, floors, window grid, door, shop front, ledges and a flat, gable, hip or shed roof. Wall and roof materials sit at real scale. | GLB with LODs and a collider |
 | **Materials** | Tileable PBR sets from eleven families: bricks, tiles, wood planks, cobblestone, rock, ground, sand, metal plates, roof shingles, concrete and fabric. A photo can also be made seamless. | Five PNGs (base colour, normal, roughness, AO, height) plus JSON |

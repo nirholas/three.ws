@@ -12,7 +12,7 @@ The browser game-asset editor at `/asset-studio` and `/foliage` (page: [pages/as
 | `geometry.js` | `MeshBuilder` plus tubes, strips, cards and lathes that write the `aWind` attribute |
 | `grow-tree.js` | Recursive trees, bushes and palms; one skeleton shared by every LOD |
 | `grow-herb.js` | Grass and grain, flowers, ferns, mushrooms, cacti, succulents, rocks |
-| `species.js` | The 55-preset catalog and the control schema per kind |
+| `species.js` | The 61-preset catalog and the control schema per kind |
 | `materials.js` | Wind, snow and leaf translucency patched onto `MeshStandardMaterial`, with matching shadow materials |
 | `plant.js` | Params + seed + season → render parts per LOD; LRU material cache that never frees what is drawn |
 | `impostor.js` | Eight-view atlas baking, the billboard shader, crossed-quad export LOD, thumbnails |

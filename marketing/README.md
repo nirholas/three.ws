@@ -8,6 +8,7 @@ rules into one execution order.
 
 | Campaign | Description |
 | --- | --- |
+| [asset-studio-launch](asset-studio-launch/README.md) | The Asset Studio X launch: the post and thread, the claims each one rests on, what must be deployed first, and a 20-second styled demo film rendered by the studio itself. |
 | [forge-clips](forge-clips/README.md) | `npm run clip:forge`: any GLB, finished Forge job, prompt or photo URL into a looping turntable MP4 (square, portrait, landscape) with an optional caption, rendered frame by frame in headless Chromium. |
 | [growth](growth/README.md) | The 90-day marketing command center: channel and content audit, partner and listing pipeline, $THREE utility series, community-event system, campaign calendar, outreach templates, and measurement rules. |
 | [huggingface-article](huggingface-article/post.md) | The X thread announcing the second Hugging Face community article and thanking every program and partner named in it, with the tagging rules each one requires. |
