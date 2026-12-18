@@ -290,8 +290,16 @@ ${homepage ? `- [Homepage](${homepage})\n` : ''}- [three.ws](${SITE}): the platf
 `;
 }
 
+// An inline STL block renders as a 3D viewer on GitHub but reaches an agent as
+// thousands of lines of vertex coordinates, burying the prose it came for.
+const STL_FENCE = /^(`{3,}|~{3,})stl[^\n]*\n[\s\S]*?^\1[ \t]*$/gim;
+
+export function stripModelBlocks(markdown = '') {
+	return String(markdown).replace(STL_FENCE, '_(Interactive 3D model omitted: open the README on GitHub to view it.)_');
+}
+
 export function llmsFullTxt({ name, description, readme }) {
-	return `# ${name}\n\n> ${oneLine(description) || name}\n\n${plain(stripGrowthBlock(readme)).trim()}\n`;
+	return `# ${name}\n\n> ${oneLine(description) || name}\n\n${plain(stripModelBlocks(stripGrowthBlock(readme))).trim()}\n`;
 }
 
 export function contributingMd({ name, toolchain, license }) {

@@ -4,6 +4,7 @@ import {
 	applyGrowthBlock,
 	badgeRow,
 	growthBlock,
+	llmsFullTxt,
 	mergeTopics,
 	missingFiles,
 	pitchOf,
@@ -111,6 +112,23 @@ describe('missingFiles', () => {
 	it('uses the repo toolchain for develop commands', () => {
 		const out = missingFiles(ctx({ files: new Set(['README.md', 'Cargo.toml']) }));
 		expect(out['AGENTS.md']).toContain('cargo test');
+	});
+});
+
+describe('llmsFullTxt', () => {
+	const stl = ['```stl', 'solid avatar', ' facet normal 0 0 1', '  outer loop', '   vertex 0 0 0', '   vertex 1 0 0', '   vertex 0 1 0', '  endloop', ' endfacet', 'endsolid avatar', '```'].join('\n');
+	const readme = `# demo-repo\n\nIntro.\n\n${stl}\n\n## Usage\n\nRun it.\n\n\`\`\`bash\nnpm start\n\`\`\`\n`;
+	it('drops inline STL models so agents never read vertex data', () => {
+		const out = llmsFullTxt({ name: 'demo-repo', description: 'Does a thing.', readme });
+		expect(out).not.toContain('vertex');
+		expect(out).not.toContain('```stl');
+		expect(out).toContain('Interactive 3D model omitted');
+	});
+	it('keeps every other code block and the prose around the model', () => {
+		const out = llmsFullTxt({ name: 'demo-repo', description: 'Does a thing.', readme });
+		expect(out).toContain('Intro.');
+		expect(out).toContain('## Usage');
+		expect(out).toContain('```bash\nnpm start\n```');
 	});
 });
 
