@@ -5,9 +5,9 @@
 	"repo": "https://github.com/nirholas/three.ws/tree/main/awesome",
 	"markdown": "https://github.com/nirholas/three.ws/blob/main/awesome/README.md",
 	"counts": {
-		"items": 155,
+		"items": 156,
 		"sections": 15,
-		"tags": 97
+		"tags": 98
 	},
 	"tags": [
 		{
@@ -36,7 +36,7 @@
 		},
 		{
 			"id": "service",
-			"count": 14
+			"count": 15
 		},
 		{
 			"id": "spec",
@@ -390,6 +390,15 @@
 					"description": "Generation aimed at production assets: clean topology options, PBR materials, and part-level control.",
 					"tags": [
 						"service"
+					]
+				},
+				{
+					"name": "Intangible",
+					"url": "https://www.intangible.ai/mcp",
+					"description": "Agentic AI studio in the browser, with a hosted MCP server (OAuth, no install), where agents turn a text brief into a shot list and an animated 3D set, then render finished images and video.",
+					"tags": [
+						"service",
+						"mcp"
 					]
 				}
 			]

@@ -4,11 +4,11 @@
 
 A curated list of the models, engines, formats, and research that turn a language model into something you can see, animate, talk to, and put on a web page. Generation, rigging, motion, faces, voice, renderers, and the agent frameworks that drive them.
 
-155 entries across 15 sections. Browsable, searchable, and filterable at [three.ws/awesome](https://three.ws/awesome). Every link is fetched and verified before it ships.
+156 entries across 15 sections. Browsable, searchable, and filterable at [three.ws/awesome](https://three.ws/awesome). Every link is fetched and verified before it ships.
 
 ## Contents
 
-- [Text and image to 3D](#text-and-image-to-3d) (17)
+- [Text and image to 3D](#text-and-image-to-3d) (18)
 - [Photos and video to 3D](#photos-and-video-to-3d) (14)
 - [Avatars and characters](#avatars-and-characters) (13)
 - [Rigging and retargeting](#rigging-and-retargeting) (8)
@@ -45,6 +45,7 @@ Generate a mesh from a prompt or a single photo. This is the front door of the p
 - [Meshy](https://www.meshy.ai) - Commercial text and image to 3D with quad remeshing and PBR texturing. Good API, generous enough free tier to evaluate properly.
 - [Tripo](https://www.tripo3d.ai) - The hosted product from the TripoSR authors. Fast previews, refined high-poly output, and a documented API.
 - [Rodin](https://hyper3d.ai) - Generation aimed at production assets: clean topology options, PBR materials, and part-level control.
+- [Intangible](https://www.intangible.ai/mcp) - Agentic AI studio in the browser, with a hosted MCP server (OAuth, no install), where agents turn a text brief into a shot list and an animated 3D set, then render finished images and video.
 
 ## Photos and video to 3D
 
