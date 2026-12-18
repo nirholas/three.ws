@@ -10,7 +10,7 @@
       "name": "three-ws-3d",
       "source": "./marketplace/plugins/three-ws-3d",
       "displayName": "three.ws 3D Forge",
-      "description": "Give your coding agent free text-to-3D and rigged, animation-ready avatars. Works out of the box through the keyless three.ws Studio MCP server, with the paid mesh, avatar and auto-rig lanes, scene composition and live avatar embeds when you need them.",
+      "description": "Give your coding agent text-to-3D and rigged, animation-ready avatars. Search the free CC0 3D catalog with no account; generate models with a free three.ws account, with the paid mesh, avatar and auto-rig lanes, scene composition and live avatar embeds when you need them.",
       "version": "1.0.0",
       "author": {
         "name": "nirholas"
