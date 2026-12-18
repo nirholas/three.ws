@@ -583,7 +583,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "4.0.118",
+			"version": "4.0.134",
 			"powers": null
 		},
 		{
@@ -638,7 +638,7 @@
 			"license": "MPL-2.0",
 			"repo": "https://github.com/dequelabs/axe-core-npm",
 			"funding": null,
-			"version": "4.14.0",
+			"version": "4.14.1",
 			"powers": null
 		},
 		{
@@ -649,7 +649,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/AzureAD/microsoft-authentication-library-for-js",
 			"funding": null,
-			"version": "5.31.0",
+			"version": "5.31.2",
 			"powers": null
 		},
 		{
@@ -1815,7 +1815,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/rvagg/cborg",
 			"funding": null,
-			"version": "7.0.0",
+			"version": "7.0.1",
 			"powers": null
 		},
 		{
@@ -2519,7 +2519,7 @@
 			"license": "MPL-2.0",
 			"repo": "https://github.com/vercel/satori",
 			"funding": null,
-			"version": "0.64.3",
+			"version": "0.65.0",
 			"powers": null
 		},
 		{
@@ -3264,7 +3264,7 @@
 			"license": "MIT",
 			"repo": "https://github.com/elevenlabs/elevenlabs-js",
 			"funding": null,
-			"version": "2.82.0",
+			"version": "2.83.0",
 			"powers": "The agent's text-to-speech voice in chat, calls, and the home voice loop."
 		},
 		{
