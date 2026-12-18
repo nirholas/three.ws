@@ -13,17 +13,17 @@
     "deploy:dry-run": "wrangler deploy --dry-run --outdir dist"
   },
   "dependencies": {
-    "@x402/core": "2.33.0",
-    "@x402/evm": "2.33.0",
-    "@x402/extensions": "2.33.0",
-    "@x402/hono": "2.33.0",
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "@x402/extensions": "2.34.0",
+    "@x402/hono": "2.34.0",
     "hono": "4.13.23",
     "viem": "2.58.8",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.3",
-    "@x402/fetch": "2.33.0",
+    "@x402/fetch": "2.34.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
     "wrangler": "4.171.0"
