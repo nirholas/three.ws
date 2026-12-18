@@ -135,7 +135,6 @@ The container restarts itself after a reboot (`--restart unless-stopped`).
 
 ```bash
 distributions/nvidia-brev/build.sh local   # docker build here (needs about 40 GB free)
-distributions/nvidia-brev/build.sh cloud   # Cloud Build, pushes to Artifact Registry
 ```
 
 The build compiles torchmcubes' CUDA kernel for compute capability 7.5 through
@@ -149,7 +148,7 @@ shipping). The repository-level checks are in
 | Path | Purpose |
 |---|---|
 | `setup.sh` | Host installer, and the Brev VM Mode setup script |
-| `Dockerfile`, `build.sh`, `cloudbuild.yaml` | Image build |
+| `Dockerfile`, `build.sh`, `VERSION` | Image build |
 | `image/studio/` | FastAPI server, TripoSR engine, studio page |
 | `image/three_ws_brev.py` | Notebook helpers (talk to the studio server, render the viewer) |
 | `image/notebooks/` | The quickstart notebook |

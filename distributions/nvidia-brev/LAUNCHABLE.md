@@ -12,20 +12,15 @@ on a clean GCE VM is what Brev runs.
 
 ## Prerequisite: publish the image
 
-Brev machines pull anonymously, so the Artifact Registry repository must be
-public before the Launchable works (otherwise setup.sh falls back to a 20 to
-40 minute source build, which still works but is not one-click):
+**Status, 2026-12-18: no published image.** The image lived in Artifact Registry in
+the Google Cloud project that closed on 2026-12-10, so the pull in setup.sh fails and
+it falls back to a 20 to 40 minute source build. That still works, but it is not
+one-click. To make it one-click again, build with `distributions/nvidia-brev/build.sh local`,
+push the result to a public registry (for example `ghcr.io/nirholas/gpu-quickstart`),
+and change the default `THREE_WS_IMAGE` in setup.sh and the image rows on this page.
 
-```bash
-gcloud artifacts repositories add-iam-policy-binding three-ws-public \
-  --location=us --project=aerial-vehicle-466722-p5 \
-  --member=allUsers --role=roles/artifactregistry.reader
-```
-
-Image: `us-docker.pkg.dev/aerial-vehicle-466722-p5/three-ws-public/gpu-quickstart:0.1.0`
-(also tagged `latest`). Rebuild with `distributions/nvidia-brev/build.sh cloud`;
-bump `_VERSION` in [cloudbuild.yaml](cloudbuild.yaml) and the default in
-setup.sh together (a test enforces that they match).
+The image version is in [VERSION](VERSION). Bump it and the tag in setup.sh's default
+together (a test enforces that they match).
 
 ## Builder values
 

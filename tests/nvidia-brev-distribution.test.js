@@ -73,7 +73,7 @@ describe('nvidia brev distribution', () => {
 		const ref = setup.match(/THREE_WS_IMAGE:-([^}]+)\}/)[1];
 		expect(ref).toMatch(/^us-docker\.pkg\.dev\/.+\/gpu-quickstart:\d+\.\d+\.\d+$/);
 		expect(launchable).toContain(ref);
-		const version = read('cloudbuild.yaml').match(/_VERSION: "([^"]+)"/)[1];
+		const version = read('VERSION').trim();
 		expect(ref.endsWith(`:${version}`)).toBe(true);
 	});
 

@@ -101,7 +101,7 @@
 			"homepage": "https://geminicli.com",
 			"channel": "Gemini CLI extensions gallery (GitHub topic gemini-cli-extension)",
 			"kind": "extension",
-			"artifact": "distributions/gemini-cli",
+			"artifact": "integrations/gemini/three-ws",
 			"install": [
 				{
 					"label": "Install the extension",
