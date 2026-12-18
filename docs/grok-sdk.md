@@ -28,7 +28,7 @@ Where three.ws uses it: [examples/grok-sentence-to-3d](../examples/grok-sentence
 | Code execution (Python sandbox) | `codeExecution()` | Not used |
 | Collections search (managed RAG) | `collectionsSearch()` | Not used (roadmap item 2) |
 | Tool search for large tool sets | `toolSearch()` plus `defer_loading: true` | Not used. Useful once the full three.ws MCP surface is attached |
-| Image generation and editing (up to 5 source images) | `client.images.generate()`, `.edit()` | `api/_lib/xai-image.js` |
+| Image generation and editing (up to 5 source images) | `client.images.generate()`, `.edit()` | `api/_lib/xai-image.js` (`generateXaiImage`, `editXaiImage`); editing paints the Forge turnaround views in `api/_mcp3d/text-to-image.js` |
 | Video generation, edit, extend, image-to-video, voice references | `client.videos.generate()`, `.edit()`, `.extend()`, `.wait()` | `api/_lib/xai-video.js` |
 | Files with public URLs | `client.files.upload()`, `.createPublicUrl()` | Not used |
 | Batch API (cheaper, outside rate limits) | `client.batches.*` | Not used (roadmap item 3) |

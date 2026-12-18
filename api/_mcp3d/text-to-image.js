@@ -36,6 +36,7 @@ import {
 import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
 import { persistImageBase64, persistImageBytes, looksLikeImageBytes } from '../_lib/image-persist.js';
+import { editXaiImage, xaiImageConfigured } from '../_lib/xai-image.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from '../_lib/nim-flux.js';
 import {
 	IMAGE_ENGINE_RUNG,
@@ -1111,27 +1112,48 @@ const TURNAROUND_VIEW_INSTRUCTIONS = [
 // worker fuses up to 6 views of one asset; geometry the primary view can't
 // see (backs, sides) stops being hallucinated when real views cover it.
 //
-// Runs only on the Vertex Gemini edit lane (image+instruction), the same GCP
-// credit pool as the primary reference image; there is no NIM/Replicate
-// fallback for edits. Strictly best-effort: any per-view failure (lane
-// unconfigured, safety block, throttle) just yields fewer views; the primary
-// view alone is always a complete input, so this can only ever add quality.
+// Two painters, both image+instruction edits: the Vertex Gemini edit lane and
+// Grok Imagine editing (api/_lib/xai-image.js). Vertex leads when it is
+// configured, as before; Grok paints when Vertex is not (the state since the
+// Google Cloud project closed, when this step silently returned nothing) and
+// leads when FORGE_REF_IMAGE_PROVIDER=xai. Strictly best-effort: any per-view
+// failure (lane unconfigured, safety block, throttle) just yields fewer views;
+// the primary view alone is always a complete input, and forge-views.js vets
+// every painted view before it joins the fusion.
+async function vertexTurnaroundPainter() {
+	try {
+		const vertex = await import('./vertex-imagen.js');
+		if (!vertex.isConfigured() || !vertexImagenEnabled()) return null;
+		return (url, instruction) => vertex.editImage(url, instruction).then(persistDataUriImage);
+	} catch {
+		return null;
+	}
+}
+
+// Grok can answer WebP; the persist step and every reconstructor expect JPEG
+// or PNG, so anything else is transcoded to PNG first.
+async function grokTurnaroundView(url, instruction) {
+	const out = await editXaiImage(instruction, [url], { track: { tool: 'forge_turnaround_view' } });
+	let bytes = out.bytes;
+	if (!looksLikeImageBytes(bytes)) {
+		const { default: sharp } = await import('sharp');
+		bytes = await sharp(bytes).png().toBuffer();
+	}
+	return { imageUrl: await persistImageBytes(bytes, { generated: true }), model: out.model };
+}
+
+async function turnaroundPainter() {
+	const grok = xaiImageConfigured() ? grokTurnaroundView : null;
+	if (grok && String(process.env.FORGE_REF_IMAGE_PROVIDER || '').trim().toLowerCase() === 'xai') return grok;
+	return (await vertexTurnaroundPainter()) || grok;
+}
+
 export async function synthesizeTurnaroundViews(primaryImageUrl, { count = 2 } = {}) {
 	const wanted = TURNAROUND_VIEW_INSTRUCTIONS.slice(0, Math.max(0, count));
 	if (!wanted.length) return [];
-	let editImage;
-	try {
-		const vertex = await import('./vertex-imagen.js');
-		if (!vertex.isConfigured() || !vertexImagenEnabled()) return [];
-		editImage = vertex.editImage;
-	} catch {
-		return [];
-	}
-	const results = await Promise.allSettled(
-		wanted.map((instruction) =>
-			editImage(primaryImageUrl, instruction).then(persistDataUriImage),
-		),
-	);
+	const paint = await turnaroundPainter();
+	if (!paint) return [];
+	const results = await Promise.allSettled(wanted.map((instruction) => paint(primaryImageUrl, instruction)));
 	const views = [];
 	for (const r of results) {
 		if (r.status === 'fulfilled' && r.value?.imageUrl) {
