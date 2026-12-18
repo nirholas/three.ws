@@ -7,7 +7,7 @@
 ## Operating clause (binding)
 
 - Read `CLAUDE.md` at the repo root first. It overrides this file where they disagree, except the push rule below, which is the owner's direct instruction.
-- **Approval scope.** This file approves: building `main` on `three-ws-amd`, applying the migrations that are pending in `api/_lib/migrations/` with the release's own `scripts/apply-migrations.mjs`, switching the app to that release, rolling back if it fails, and the one Forge job in task 8. It does not approve anything else: no worker deploys, no `app.env` edits, no cron installs, no tunnel changes, no x402 payments, no `--settle` smoke runs. Batch anything else into the one owner list in the report.
+- **Approval scope.** This file approves: building `main` on `three-ws-amd`, applying the migrations that are pending in `api/_lib/migrations/` with the release's own `scripts/apply-migrations.mjs`, switching the app to that release, rolling back if it fails, and at most one Forge job in task 8, sent only if the self-host lane measures as serving. It does not approve anything else: no worker deploys, no `app.env` edits, no cron installs, no tunnel changes, no x402 payments, no `--settle` smoke runs. Batch anything else into the one owner list in the report.
 - Finish 100% in this session. Never end with a question, an option list, a plan you did not execute, or "next steps" an agent could have done. Make the judgment call and note it in one line in the report.
 - One task. Bugs outside scope go in the report under "Found, not fixed".
 - **Commit and push to `main` after every verified piece** (owner instruction 2026-12-18; the workspace can be wiped at any moment). `git pull --rebase` first, then `git push threews main` (in a fresh clone the remote is `origin`, same URL `https://github.com/nirholas/three.ws`; no other remote). Never force-push, never open a PR or a branch. Work that does not build yet goes to a hidden ref `git push threews HEAD:refs/wip/986-owner-deploy`, deleted once on main.
@@ -88,15 +88,20 @@ Measured 2026-12-18 about 18:25 UTC:
    $SSH "sudo docker run --rm --env-file /opt/three-ws/app.env -v /opt/three-ws/releases/$FULL:/app -w /app node:24 node scripts/x402-facilitator-smoke-test.mjs" | tail -25
    ```
    Record pass/fail per route. A failure is "Found, not fixed" unless it is a regression this deploy caused, in which case roll back (see Rollback) and report.
-8. **One one-image Forge job on the self-host lane** (approved spend: exactly one job). Pick one public-domain photo of a single object (a Wikimedia Commons file URL; record it).
+8. **Grok turnaround views: confirm they are still live, then measure the self-host lane before spending a job.** This deploy does not ship `c593d3b` or `6de32f7`: Step 0 measured them as ancestors of the commit that was already live. After the switch, confirm they are still in what serves (`git -C /tmp/tws-986 merge-base --is-ancestor c593d3b26912a23d0f6473c81ffcfaca73585853 "$FULL"` and the same for `6de32f7`, plus `grep -c synthesizeTurnaroundViews /opt/three-ws/releases/$FULL/api/_mcp3d/text-to-image.js` on the server). Then measure whether the only lane that paints views can serve at all:
+   ```bash
+   curl -s https://three.ws/api/nvidia/stats | python3 -c 'import json,sys; d=json.load(sys.stdin); [print(l["id"], l.get("jobs",{}).get("7d"), l.get("last_probe")) for l in d.get("lanes",[])+d.get("other_lanes",[]) if l["id"]=="trellis_selfhost"]'
+   $SSH "sudo grep -c -E '^(MODEL_TRELLIS_URL|GCP_RECONSTRUCTION_KEY)=.' /opt/three-ws/app.env"   # trellis_selfhost requiresEnv (api/_lib/forge-tiers.js); 2 = both set. Counts only, never print values
+   ```
+   On 2026-12-18 `trellis_selfhost` had 0 jobs in 7 days: its GPU worker lived on Google Cloud and has had no host since that account closed. If the measurement shows no serving host (no recent jobs and no configured worker URL, or a probe that fails), **record that as the result and do not submit a Forge job**: the turnaround check cannot run until the lane has a GPU host, which is an owner step, and that is not a failure of this deploy. Only if the lane shows recent finished jobs or a working probe, run exactly one one-image job (approved spend: one job) on a public-domain photo of a single object (a Wikimedia Commons file URL; record it):
    ```bash
    curl -s -X POST https://three.ws/api/forge -H 'content-type: application/json' \
      -d '{"image_url":"<photo URL>","backend":"trellis_selfhost","tier":"standard"}' | tee /tmp/forge-986.json | python3 -m json.tool | grep -E '"(backend|views_requested|views_used|multiview|views_note|error|message)"'
    $SSH "sudo docker logs --since 10m app 2>&1 | grep -E 'turnaround|forge\]' | tail -20"
    ```
-   Pass: `backend` is `trellis_selfhost`, `views_used` is greater than 1 and `multiview` is true. If the lane is not serving (an error naming it, or another `backend` answered), record the exact response and log lines: the turnaround step cannot be confirmed until that lane serves, and changing the lane is not this order's job. If the lane served but `views_used` is 1, record the outcome the log names (`none`, `failed`, `timed_out`, `rejected`) and file it under "Found, not fixed". Do not submit a second job.
-9. **Record it.** Append one dated entry each to `prompts/finish/_context/x402-sdk-PROGRESS.md`, `prompts/finish/_context/coinbase-PROGRESS.md` and `prompts/finish/_context/studio-PROGRESS.md` (deployed commit, migrations applied, check results), and update the live-release line and the "Pending migrations" row in `docs/ops/oracle-production.md`. Commit by path and push. Leave the owner-gated checkboxes in the source docs to their owners' orders; tick only "Deploy `main` to three.ws" in `docs/ops/x402-sdk-upgrade-2026-12.md`, "Deploy credits and plans" in `docs/partners/coinbase-todo.md` and the "Deploy c593d3b and 6de32f7" line in `docs/3d-studio-roadmap.md` (the last only if task 8 passed), each with the date and `$FULL`.
-10. When every definition-of-done line holds, `git mv` this file to `prompts/archive/` in its own commit and push. If task 8 could not pass because the lane is not serving, leave the file here with a `**Status (2026-MM-DD):**` line under the title naming that.
+   Pass: `backend` is `trellis_selfhost`, `views_used` is greater than 1 and `multiview` is true. If another `backend` answered or the lane errored, record the response and log lines; changing the lane is not this order's job. If the lane served but `views_used` is 1, record the outcome the log names (`none`, `failed`, `timed_out`, `rejected`) under "Found, not fixed". Never submit a second job.
+9. **Record it.** Append one dated entry each to `prompts/finish/_context/x402-sdk-PROGRESS.md`, `prompts/finish/_context/coinbase-PROGRESS.md` and `prompts/finish/_context/studio-PROGRESS.md` (deployed commit, migrations applied, check results), and update the live-release line and the "Pending migrations" row in `docs/ops/oracle-production.md`. Commit by path and push. Leave the owner-gated checkboxes in the source docs to their owners' orders; tick only "Deploy `main` to three.ws" in `docs/ops/x402-sdk-upgrade-2026-12.md`, "Deploy credits and plans" in `docs/partners/coinbase-todo.md` and the "Deploy c593d3b and 6de32f7" line in `docs/3d-studio-roadmap.md` as deployed (they went live with 6c04cf10 on 2026-12-18), each with the date. Leave that line's "run one real one-image Forge job" half open unless task 8 ran a job that passed, and note the lane measurement next to it.
+10. When every definition-of-done line holds, `git mv` this file to `prompts/archive/` in its own commit and push. A task 8 that measured the lane as unavailable and recorded it counts as done for this order: the remaining Forge job belongs with the GPU host, an owner step, and goes in the report's owner list.
 
 ## Rollback
 
@@ -112,7 +117,7 @@ Measured 2026-12-18 about 18:25 UTC:
 - [ ] `check-pages.mjs --base https://three.ws` result recorded; `/withdraw` and `/report` answer 200.
 - [ ] `docker ps` on the server shows `app`, `cloudflared`, `multiplayer`, `usd-export` Up; patched pages in the new release contain `mp.three.ws`.
 - [ ] `probe-x402-live.mjs` and `x402-facilitator-smoke-test.mjs` outputs recorded.
-- [ ] One Forge job submitted; its `backend`, `views_requested`, `views_used`, `multiview` recorded, pass or the measured reason it could not pass.
+- [ ] `c593d3b` and `6de32f7` confirmed still live; the `trellis_selfhost` measurement recorded; and either one Forge job's `backend`, `views_requested`, `views_used`, `multiview` recorded, or the measured reason no job was sent (lane has no GPU host).
 - [ ] Progress entries and `docs/ops/oracle-production.md` committed and pushed: `git log origin/main --oneline -5` shows them.
 
 ## Never blocked
@@ -127,7 +132,7 @@ Measured 2026-12-18 about 18:25 UTC:
 | `apply-migrations.mjs` exits 2 (no `DATABASE_URL`) | The `--env-file /opt/three-ws/app.env` flag is missing from the command. Never copy the env file anywhere. |
 | A migration fails (exit 5) | Do not switch. Record the error and the still-pending list, roll nothing back by hand, stop. |
 | up.sh rolls back by itself | That is the safety net working. Record the 40 app log lines it printed and stop. |
-| Forge lane answers 503 / unconfigured | Record it. The GPU workers lived on Google Cloud; re-homing them is not this order. Do not retry with another backend. |
+| `trellis_selfhost` has no host (0 jobs, no worker URL) | Expected since the Google Cloud closure. Record the measurement, send no job, list "a GPU host for the self-host lane" as an owner step. Never retry with another backend. |
 | Push rejected | `git pull --rebase` and push again; never force. |
 
 ## Report
