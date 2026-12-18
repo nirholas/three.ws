@@ -80,7 +80,7 @@ console.log(manifest.name, manifest.body.uri);
 
 ```json
 {
-  "$schema": "https://3d-agent.io/schemas/manifest/0.2.json",
+  "$schema": "https://three.ws/schemas/agent-manifest/0.2.json",
   "spec": "agent-manifest/0.2",
 
   "id": {
@@ -128,7 +128,7 @@ console.log(manifest.name, manifest.body.uri);
   "skills": [
     { "uri": "skills/wave/", "version": "0.1.0" },
     { "uri": "ipfs://bafy.../football-drills/", "version": "1.0.0" },
-    { "uri": "https://skills.3d-agent.io/explain-gltf@0.3.0" }
+    { "uri": "https://three.ws/skills/pump-fun/" }
   ],
 
   "memory": {
@@ -182,7 +182,7 @@ console.log(manifest.name, manifest.body.uri);
 ### `$schema` (string, optional)
 
 URL of the JSON Schema to validate against. Current value:
-`https://3d-agent.io/schemas/manifest/0.2.json`
+`https://three.ws/schemas/agent-manifest/0.2.json`
 
 Validated on load; unknown fields are passed through unchanged (forward-compatible).
 
@@ -313,7 +313,7 @@ Each element must be an object with a `uri` field:
 "skills": [
   { "uri": "skills/wave/", "version": "0.1.0" },
   { "uri": "ipfs://bafy.../football-drills/", "version": "1.0.0" },
-  { "uri": "https://skills.3d-agent.io/explain-gltf@0.3.0" }
+  { "uri": "https://three.ws/skills/pump-fun/" }
 ]
 ```
 
@@ -321,7 +321,7 @@ Three URI forms:
 
 - **Relative** (`skills/wave/`) — bundled in the manifest directory.
 - **IPFS** (`ipfs://bafy.../`), resolved via the IPFS gateway cascade (ipfs.filebase.io, then 4everland.io, then gateway.pinata.cloud).
-- **HTTPS** (`https://skills.3d-agent.io/...`) — centrally hosted.
+- **HTTPS** (`https://three.ws/skills/<id>/`) — centrally hosted.
 
 The `version` field is metadata; the runtime uses it for display and conflict detection but does not enforce semver constraints at load time.
 

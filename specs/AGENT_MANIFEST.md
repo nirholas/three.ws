@@ -33,7 +33,7 @@ Everything is optional except `manifest.json` and a `body` reference.
 
 ```jsonc
 {
-	"$schema": "https://3d-agent.io/schemas/manifest/0.2.json",
+	"$schema": "https://three.ws/schemas/agent-manifest/0.2.json",
 	"spec": "agent-manifest/0.2",
 
 	// Identity — filled in after on-chain registration
@@ -107,7 +107,7 @@ Everything is optional except `manifest.json` and a `body` reference.
 	"skills": [
 		{ "uri": "skills/wave/", "version": "0.1.0" },
 		{ "uri": "ipfs://Qm.../dance/", "version": "1.2.0" },
-		{ "uri": "https://skills.3d-agent.io/explain-gltf@0.3.0" },
+		{ "uri": "https://three.ws/skills/pump-fun/" },
 	],
 
 	// Memory — persistent state
@@ -170,7 +170,7 @@ Three URI forms:
 
 - **Relative** (`skills/wave/`) — bundled in the manifest.
 - **IPFS** (`ipfs://Qm.../`) — resolved via gateway fallback.
-- **HTTPS** (`https://skills.3d-agent.io/...`) — centrally hosted skill registry (optional, for discoverability).
+- **HTTPS** (`https://three.ws/skills/<id>/`) — centrally hosted skill registry (optional, for discoverability).
 
 Skills load lazily. The `<agent-3d>` element emits `skill:loaded` events as each comes online.
 
