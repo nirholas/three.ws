@@ -46,8 +46,8 @@ function renderLeft(host, ctx) {
 			host,
 			empty(
 				'Nothing to place yet',
-				'Make something in Plants, Models or Buildings and press Add to library, or start with three classics.',
-				button('Add grass, poppies and oaks', () => quickStart(ctx), { variant: 'fs-btn-block' }),
+				'Make something in Plants, Models or Buildings and press Add to library, or start from a ready meadow with oak groves.',
+				button('Start a meadow', () => quickStart(ctx), { variant: 'fs-btn-block' }),
 			),
 		);
 		return;
@@ -102,22 +102,43 @@ function renderLeft(host, ctx) {
 				)
 			: null,
 		hasPlants ? null : el('p', { class: 'fs-left-label', text: 'Need vegetation?' }),
-		hasPlants ? null : button('Add grass, poppies and oaks', () => quickStart(ctx), { variant: 'fs-btn-ghost fs-btn-block' }),
+		hasPlants ? null : button('Start a meadow', () => quickStart(ctx), { variant: 'fs-btn-ghost fs-btn-block' }),
 	);
 }
 
 const PLANT_KINDS = new Set(['tree', 'bush', 'palm', 'grass', 'flower', 'fern', 'mushroom', 'cactus', 'succulent']);
 
+// The starter is a finished scene, not an empty palette: a meadow over the
+// whole terrain and a few oak groves, in one undoable step. Grass and poppies
+// stay ticked afterwards, so the next drag paints more meadow, not trees.
 async function quickStart(ctx) {
+	const ids = {};
 	for (const id of ['meadow-grass', 'poppy', 'oak']) {
 		const sp = speciesById(id);
 		const stored = await ctx.saveEntry({ id: newId(), name: sp.name, speciesId: sp.id, params: cloneParams(sp.params), seed: Math.floor(Math.random() * 1e6) });
 		ctx.scatter.ensurePlant(stored, await ctx.loadAssets(stored));
-		if (id !== 'oak') W.brushSel.add(stored.id);
+		ids[id] = stored.id;
 	}
+	W.brushSel.add(ids['meadow-grass']);
+	W.brushSel.add(ids.poppy);
+	let meadow = 0;
+	let oaks = 0;
+	ctx.withHistory('Start a meadow', 'paint', () => {
+		const half = ctx.field.half;
+		const step = 8;
+		for (let z = -half + step / 2; z < half; z += step) {
+			for (let x = -half + step / 2; x < half; x += step) meadow += ctx.scatter.paint(x, z, { ...W.brush, radius: step * 0.72, flow: 1, plantIds: [ids['meadow-grass'], ids.poppy] });
+		}
+		// Groves keep clear of the edges so the trees frame the view instead of walling it.
+		for (let g = 0; g < 6; g++) {
+			const a = (g / 6) * Math.PI * 2 + Math.random() * 0.8;
+			const r = half * (0.25 + Math.random() * 0.4);
+			oaks += ctx.scatter.paint(Math.cos(a) * r, Math.sin(a) * r, { ...W.brush, radius: 14, density: 0.4, flow: 1, plantIds: [ids.oak] });
+		}
+	});
 	ctx.refresh();
 	scheduleSave(ctx);
-	toast('Grass and poppies are selected. Drag on the terrain to paint; tick English oak to add trees.', 'ok');
+	toast(`Started a meadow: ${meadow.toLocaleString()} grasses and poppies and ${oaks} oaks. Drag to paint more meadow; Ctrl+Z takes it back.`, 'ok');
 }
 
 function removeFromWorld(id, ctx) {

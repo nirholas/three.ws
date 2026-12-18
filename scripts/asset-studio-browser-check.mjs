@@ -138,11 +138,24 @@ await step('materials: make cobblestone and export the PNG set', async () => {
 
 await step('world: starter plants, paint, erase, sculpt, undo', async () => {
 	await rail('world');
-	await page.click('text=Add grass, poppies and oaks').catch(async () => {
-		// The cottage is already in the world, so the palette shows the library instead.
-		for (const add of await page.locator('#fs-left-body button:text-is("Add")').all()) await add.click();
-	});
+	const started = await page
+		.click('text=Start a meadow', { timeout: 5000 })
+		.then(() => true)
+		.catch(async () => {
+			// The cottage is already in the world, so the palette shows the library instead.
+			for (const add of await page.locator('#fs-left-body button:text-is("Add")').all()) await add.click();
+			return false;
+		});
 	await settle(1500);
+	if (started) {
+		// The starter is a whole meadow with oak groves; check it, then undo it so the brush has room.
+		const meadow = await placed();
+		if (!(meadow > 1000)) throw new Error(`the starter meadow placed only ${meadow}`);
+		console.log(`    starter meadow: ${meadow.toLocaleString()} placed`);
+		await shot('09-world-starter');
+		await page.click('#fs-undo');
+		await settle(800);
+	}
 	const box = await canvasBox();
 	const before = await placed();
 	await page.keyboard.press('0');
