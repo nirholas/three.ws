@@ -79,6 +79,7 @@ export const XAI_CHAT_COMPLETIONS_URL = `${XAI_API_BASE}/chat/completions`;
 // slug (docs.x.ai/developers/migration/imagine-image-quality-nov-2). Read by
 // api/_lib/xai-image.js, the forge reference-image lane's xAI provider.
 export const XAI_IMAGE_GENERATIONS_URL = `${XAI_API_BASE}/images/generations`;
+export const XAI_IMAGE_EDITS_URL = `${XAI_API_BASE}/images/edits`;
 export const XAI_IMAGINE_IMAGE_MODEL = 'grok-imagine-image-2.0';
 
 const EFFORTS_FLAGSHIP = Object.freeze(['low', 'medium', 'high', 'xhigh']);

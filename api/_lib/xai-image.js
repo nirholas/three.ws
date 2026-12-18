@@ -3,6 +3,10 @@
 // tracking) and resolves to the image bytes, their base64 and mime type, the
 // revised prompt when xAI returns one, the model, the cost and the latency.
 //
+// editXaiImage does the same for POST /v1/images/edits: a prompt plus one to
+// five source images (public URLs or data URLs), for example to redraw an object
+// from another side. Both share one request, parse and usage path.
+//
 // One request to POST https://api.x.ai/v1/images/generations with
 // response_format "b64_json", so the bytes come back inline and the caller
 // persists them to our own storage (a returned xAI URL is short-lived). Request
@@ -29,7 +33,7 @@
 
 import { env } from './env.js';
 import { recordEvent } from './usage.js';
-import { XAI_IMAGE_GENERATIONS_URL, XAI_IMAGINE_IMAGE_MODEL } from './chat-models.js';
+import { XAI_IMAGE_GENERATIONS_URL, XAI_IMAGE_EDITS_URL, XAI_IMAGINE_IMAGE_MODEL } from './chat-models.js';
 
 export const XAI_IMAGINE_CLIENT_ID = 'xai-imagine';
 export const XAI_IMAGE_DEFAULT_TIMEOUT_MS = 60_000;
@@ -173,33 +177,24 @@ function recordLedger(model, usage) {
 		.catch(() => {});
 }
 
-/**
- * Generate one image with Grok Imagine.
- * @param {string} prompt
- * @param {{ aspectRatio?: string, resolution?: string, quality?: string, timeoutMs?: number, model?: string,
- *   track?: { userId?: string, apiKeyId?: string, tool?: string } }} [opts]
- */
-export async function generateXaiImage(prompt, opts = {}) {
-	const model = opts.model || XAI_IMAGINE_IMAGE_MODEL;
-	const apiKey = env.GROK_API_KEY;
-	if (!apiKey) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
-	const text = String(prompt || '').trim();
-	if (!text) throw new XaiImageError('provider_error', 'xai image prompt is empty');
+// The most source images one edit request takes (docs: "up to 5").
+export const XAI_IMAGE_EDIT_MAX_SOURCES = 5;
 
-	const body = {
-		model,
-		prompt: text,
-		n: 1,
-		response_format: 'b64_json',
-		aspect_ratio: xaiAspect(opts.aspectRatio),
-	};
+function imageOptions(body, opts) {
 	const resolution = String(opts.resolution || process.env.XAI_IMAGE_RESOLUTION || '').toLowerCase();
 	if (RESOLUTIONS.has(resolution)) body.resolution = resolution;
 	const quality = String(opts.quality || process.env.XAI_IMAGE_QUALITY || '').toLowerCase();
 	if (QUALITIES.has(quality)) body.quality = quality;
+	return body;
+}
 
+// One POST to an images endpoint: typed errors, the url-shape download, the
+// usage row and the credit ledger. Shared by generation and editing.
+async function requestXaiImage(endpoint, body, opts, extraMeta) {
+	const apiKey = env.GROK_API_KEY;
 	const timeoutMs = Math.max(1_000, Number(opts.timeoutMs) || XAI_IMAGE_DEFAULT_TIMEOUT_MS);
-	const meta = { aspect: body.aspect_ratio, resolution: body.resolution ?? '1k', quality: body.quality ?? 'auto' };
+	const meta = { aspect: body.aspect_ratio, resolution: body.resolution ?? '1k', quality: body.quality ?? 'auto', ...extraMeta };
+	const model = body.model;
 	const startedAt = Date.now();
 	const fail = (err) => {
 		recordCall({ status: err.kind, model, latencyMs: Date.now() - startedAt, costMicroUsd: null, track: opts.track, meta });
@@ -208,7 +203,7 @@ export async function generateXaiImage(prompt, opts = {}) {
 
 	let res;
 	try {
-		res = await fetch(XAI_IMAGE_GENERATIONS_URL, {
+		res = await fetch(endpoint, {
 			method: 'POST',
 			headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
 			body: JSON.stringify(body),
@@ -260,4 +255,52 @@ export async function generateXaiImage(prompt, opts = {}) {
 		costMicroUsd: parsed.costMicroUsd,
 		latencyMs,
 	};
+}
+
+/**
+ * Generate one image with Grok Imagine.
+ * @param {string} prompt
+ * @param {{ aspectRatio?: string, resolution?: string, quality?: string, timeoutMs?: number, model?: string,
+ *   track?: { userId?: string, apiKeyId?: string, tool?: string } }} [opts]
+ */
+export async function generateXaiImage(prompt, opts = {}) {
+	const model = opts.model || XAI_IMAGINE_IMAGE_MODEL;
+	if (!env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
+	const text = String(prompt || '').trim();
+	if (!text) throw new XaiImageError('provider_error', 'xai image prompt is empty');
+	const body = imageOptions(
+		{ model, prompt: text, n: 1, response_format: 'b64_json', aspect_ratio: xaiAspect(opts.aspectRatio) },
+		opts,
+	);
+	return requestXaiImage(XAI_IMAGE_GENERATIONS_URL, body, opts, {});
+}
+
+/**
+ * Edit images with Grok Imagine: one output drawn from a prompt and one to five
+ * source images. With several sources the prompt names them <IMAGE_0>, <IMAGE_1>.
+ * Sources past the fifth are dropped. Same result shape and errors as
+ * generateXaiImage, plus `bad_request` for an empty source list or prompt.
+ * @param {string} prompt
+ * @param {string[]} sources public https URLs or data URLs (JPEG, PNG, WebP)
+ * @param {{ aspectRatio?: string, resolution?: string, quality?: string, timeoutMs?: number, model?: string,
+ *   track?: { userId?: string, apiKeyId?: string, tool?: string } }} [opts]
+ */
+export async function editXaiImage(prompt, sources, opts = {}) {
+	const model = opts.model || XAI_IMAGINE_IMAGE_MODEL;
+	if (!env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
+	const text = String(prompt || '').trim();
+	const refs = (Array.isArray(sources) ? sources : [])
+		.map((u) => String(u || '').trim())
+		.filter(Boolean)
+		.slice(0, XAI_IMAGE_EDIT_MAX_SOURCES)
+		.map((url) => ({ url, type: 'image_url' }));
+	if (!text) throw new XaiImageError('bad_request', 'xai image edit prompt is empty');
+	if (!refs.length) throw new XaiImageError('bad_request', 'xai image edit needs at least one source image');
+	const body = imageOptions(
+		{ model, prompt: text, n: 1, response_format: 'b64_json', aspect_ratio: xaiAspect(opts.aspectRatio) },
+		opts,
+	);
+	if (refs.length === 1) body.image = refs[0];
+	else body.images = refs;
+	return requestXaiImage(XAI_IMAGE_EDITS_URL, body, opts, { op: 'edit', sources: refs.length });
 }

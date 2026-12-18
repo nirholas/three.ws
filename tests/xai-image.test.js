@@ -11,13 +11,14 @@ vi.mock('../api/_lib/xai-usage.js', () => ({ recordXaiUsage: (row) => ledger.pus
 
 import {
 	generateXaiImage,
+	editXaiImage,
 	classifyXaiImageFailure,
 	parseXaiImageResponse,
 	xaiAspect,
 	XaiImageError,
 	XAI_IMAGINE_CLIENT_ID,
 } from '../api/_lib/xai-image.js';
-import { XAI_IMAGE_GENERATIONS_URL, XAI_IMAGINE_IMAGE_MODEL } from '../api/_lib/chat-models.js';
+import { XAI_IMAGE_GENERATIONS_URL, XAI_IMAGE_EDITS_URL, XAI_IMAGINE_IMAGE_MODEL } from '../api/_lib/chat-models.js';
 import {
 	REST_RESPONSE_EXAMPLE,
 	DEFERRED_DONE_EXAMPLE_PREFIX,
@@ -221,5 +222,56 @@ describe('generateXaiImage', () => {
 	it('throws unreachable on a network failure', async () => {
 		fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
 		await expect(generateXaiImage('a chair')).rejects.toMatchObject({ kind: 'unreachable' });
+	});
+});
+
+describe('editXaiImage', () => {
+	const SRC = 'https://three.ws/cdn/forge/refs/front.png';
+
+	it('throws no_key without a request, and rejects an empty source list', async () => {
+		delete process.env.GROK_API_KEY;
+		await expect(editXaiImage('show the back', [SRC])).rejects.toMatchObject({ kind: 'no_key' });
+		process.env.GROK_API_KEY = 'xai-test-key';
+		await expect(editXaiImage('show the back', [])).rejects.toMatchObject({ kind: 'bad_request' });
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('posts one source as the documented `image` object and returns the bytes', async () => {
+		fetchMock.mockResolvedValueOnce(
+			json(200, { data: [{ b64_json: PNG_1PX.toString('base64'), mime_type: 'image/png' }], usage: { cost_in_usd_ticks: FOUR_CENTS_TICKS } }),
+		);
+		const out = await editXaiImage('Show the back of this object', [SRC], { aspectRatio: '1:1', track: { tool: 'turnaround_view' } });
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(url).toBe(XAI_IMAGE_EDITS_URL);
+		const body = JSON.parse(init.body);
+		expect(body).toMatchObject({
+			model: XAI_IMAGINE_IMAGE_MODEL,
+			prompt: 'Show the back of this object',
+			n: 1,
+			response_format: 'b64_json',
+			aspect_ratio: '1:1',
+			image: { url: SRC, type: 'image_url' },
+		});
+		expect(body.images).toBeUndefined();
+		expect(out.bytes.equals(PNG_1PX)).toBe(true);
+		expect(out.costMicroUsd).toBe(40_000);
+		expect(recorded[0]).toMatchObject({ clientId: XAI_IMAGINE_CLIENT_ID, status: 'ok', tool: 'turnaround_view' });
+		expect(recorded[0].meta).toMatchObject({ op: 'edit', sources: 1 });
+	});
+
+	it('sends several sources as the multi-reference `images` list, capped at five', async () => {
+		fetchMock.mockResolvedValueOnce(json(200, { data: [{ b64_json: PNG_1PX.toString('base64') }] }));
+		const many = Array.from({ length: 7 }, (_, i) => `https://three.ws/cdn/v${i}.png`);
+		await editXaiImage('<IMAGE_0> seen from the left', many);
+		const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+		expect(body.image).toBeUndefined();
+		expect(body.images).toHaveLength(5);
+		expect(body.images[0]).toEqual({ url: many[0], type: 'image_url' });
+	});
+
+	it('types a moderation refusal like the generation call does', async () => {
+		fetchMock.mockResolvedValueOnce(json(400, '{"code":"invalid-argument","error":"Prompt violates the content policy."}'));
+		await expect(editXaiImage('show the back', [SRC])).rejects.toMatchObject({ kind: 'refused', providerStatus: 400 });
+		expect(recorded[0]).toMatchObject({ status: 'refused' });
 	});
 });
