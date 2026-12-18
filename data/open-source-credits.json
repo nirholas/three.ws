@@ -605,7 +605,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/aws/aws-sdk-js-v3",
 			"funding": null,
-			"version": "3.1189.0",
+			"version": "3.1190.0",
 			"powers": null
 		},
 		{
@@ -1694,7 +1694,7 @@
 			"license": "Apache-2.0",
 			"repo": "https://github.com/vercel/ai",
 			"funding": null,
-			"version": "7.1.1",
+			"version": "7.1.5",
 			"powers": "The Vercel AI SDK powering agent chat streaming and tool calls."
 		},
 		{
