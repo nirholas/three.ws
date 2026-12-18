@@ -705,6 +705,140 @@ and writes an STL, a 3MF and the repaired GLB. Both are free. The quote needs no
 key; preparing writes new files, so it needs an account (`Authorization: Bearer
 <key>`). Ordering is paid. See [Materialize](/docs/materialize).
 
+## Acting for X users (service credentials)
+
+A bot that makes models for many people with one three.ws API key (the
+"Forge in X Chat" DM bot is the first) can name the X user each request is
+for. Every model is then attributed to that person, counted against their own
+daily allowance, listable and deletable per person, and handed over to them
+when they sign in with X.
+
+### Setup (operator)
+
+| Env var | Meaning |
+| --- | --- |
+| `FORGE_SERVICE_ACCOUNT_IDS` | Comma-separated three.ws user ids (uuids) allowed to act for X users. Anything that is not a uuid is ignored. Empty means nobody may. |
+| `FORGE_X_SUBJECT_DAILY` | Generations per X user per UTC day, on top of the account's own limits. Default `10`. |
+
+Make a dedicated account for the bot, create an API key for it at
+`/dashboard/api-keys`, put the account's id in `FORGE_SERVICE_ACCOUNT_IDS`, and
+apply the migration `api/_lib/migrations/20261218120000_forge_creations_acting_for.sql`
+before setting the env var.
+
+### The header
+
+```
+Authorization: Bearer sk_live_...           (the service account's key)
+x-three-acting-for: x:44196397              (x: and the numeric X user id, 1 to 20 digits)
+```
+
+- Accepted only with an API key or OAuth bearer of an account in
+  `FORGE_SERVICE_ACCOUNT_IDS`. From anyone else, a cookie session included:
+  `403 acting_for_not_allowed`. The platform secret path (`x-forge-seed`) does
+  not use it.
+- A malformed value from an allowed caller: `400 invalid_acting_for`.
+- Honoured on `POST /api/forge` (generate and `?action=rig`) and
+  `POST /api/forge-iterate` (forwarded to the inner generation). Every other
+  creation surface that requires an account validates it the same way.
+- The creation is owned by the service account, records `acting_for` (for
+  example `x:44196397`), and is born `unlisted` whatever `visibility` the body
+  asked: viewable at its `/m/<id>` link, never in public lists.
+- Cached results, in-flight coalescing, the waiting line and
+  `Idempotency-Key` are scoped per X user, so two people behind one key never
+  receive each other's model or job.
+
+### Per-X-user daily allowance
+
+Each generation, rig and shape-changing iteration counts one against the X
+user's bucket for the current UTC day (`FORGE_X_SUBJECT_DAILY`). Over it:
+
+```
+HTTP/1.1 429
+Retry-After: 5400
+{ "error": "subject_quota_exceeded", "subject": "x:44196397", "limit": 10,
+  "retry_after": 5400, "resets_at": "2026-12-19T00:00:00.000Z", "message": "..." }
+```
+
+A request that delivers nothing (any 4xx or 5xx), and a job that fails on a
+later poll, hands the charge back, exactly like the account's own allowance.
+The account's hourly and daily limits still apply to the whole service.
+
+### List one X user's models
+
+`GET /api/forge/acting-for?subject=x:<id>&limit=<1..50>` (service credential
+only, default limit 20):
+
+```json
+{ "creations": [ { "id": "uuid", "prompt": "a red fox", "status": "done",
+  "glb_url": "https://...", "preview_image_url": "https://...",
+  "share_url": "https://three.ws/m/uuid", "created_at": "2026-12-18T12:00:00.000Z",
+  "backend": "trellis", "tier": "standard" } ] }
+```
+
+Newest first; only rows the calling account owns with that exact subject.
+Superseded failover attempts are left out. A claimed model leaves this list.
+Errors: `401 sign_in_required`, `403 acting_for_not_allowed`,
+`400 invalid_acting_for`, `400 invalid_limit`.
+
+### Delete one X user's model
+
+`DELETE /api/forge-creation?id=<uuid>` with the service key and
+`x-three-acting-for` deletes the model (files and CDN copies included) only when
+the caller owns it and its `acting_for` equals the header. Anything else answers
+the same `404 { "deleted": false, "error": "not_found" }` as an id that does
+not exist.
+
+### Hand the models over: claim
+
+`GET /api/forge/claim-x` answers `{ "pending": n, "x_linked": bool }`.
+`POST /api/forge/claim-x` moves every model a service account made for the X
+id linked to the signed-in account into that account, clears `acting_for`, and
+answers `{ "claimed": n }`. Repeating it answers `{ "claimed": 0 }`.
+
+- Signed-in browser sessions only, with the CSRF token
+  (`GET /api/csrf-token`, sent as `x-csrf-token`). A bearer gets `401`.
+- The X id is read only from the account's own X link: Sign in with X
+  (`user_identities`) or a live X connection (`social_connections`). A body or
+  query naming an X id is ignored.
+- No X link: `409 x_not_linked` with `sign_in_url` (Sign in with X, back to the
+  claim page) and `connect_url` (link X to the account you are signed in to).
+
+**Claim link for the bot to send:**
+
+```
+https://three.ws/api/auth/x/login?next=%2Fx%2Fclaim%3Ffrom%3Dxchat
+```
+
+Sign in with X signs the person in to the account that holds their X id (a new
+one on first use), then lands on `/x/claim?from=xchat`, which calls
+`POST /api/forge/claim-x` on arrival and shows how many models moved. `next` is
+kept in the HMAC-signed state cookie and must be a same-origin path, or the
+person lands on `/dashboard`.
+
+### Threat model
+
+- The subject is a claim the bot makes, not a proof. Only allowlisted service
+  accounts can make it, and only through a bearer credential, so a browser
+  cannot be tricked into speaking for anyone (cookie sessions are refused).
+- Listing and deleting are scoped to rows the calling service owns with that
+  exact subject. A wrong subject, another service's row and a human's row all
+  answer like a missing id, so ids and subjects cannot be probed.
+- A model leaves the service account only through the claim, which takes the
+  X id from the claimer's own OAuth-verified X link. Claiming another person's
+  models means completing X OAuth as them.
+- The claim moves only rows a service account still owns, in one UPDATE that
+  Postgres re-checks per row, so concurrent claims move each model once and a
+  human's model is never moved.
+- A leaked service key can make models for, list and delete the models of any
+  X user that are still unclaimed (never claimed ones), within the per-subject
+  and account limits. Rotate it at `/dashboard/api-keys`; removing the account
+  from `FORGE_SERVICE_ACCOUNT_IDS` stops all acting-for at once.
+- The bot should send a random `x-forge-client` per job (used to poll it) and
+  drop it and the returned `manage_token` once the job is done: both stay
+  valid owner credentials for that one model after a claim.
+- Nothing here logs a token or a header value; the claim writes one audit row
+  (`forge:claim_x`) with the count and the subjects.
+
 ---
 
 ## Related
