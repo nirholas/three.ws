@@ -1,0 +1,140 @@
+{
+ "_source": "docs.x.ai realtime schema https://docs.x.ai/voice-realtime.ws.json (linked from https://docs.x.ai/developers/rest-api-reference/inference/voice.md, section Realtime) and the speech-to-speech guide https://docs.x.ai/developers/model-capabilities/audio/speech-to-speech.md (sections 'Custom function tools', 'Handling function call responses', 'Parallel tool calling', 'Force message'). Fetched 2026-12-18. Examples copied verbatim; nothing invented.",
+ "server": {
+  "response.function_call_arguments.done": {
+   "event_id": "event_fc01",
+   "type": "response.function_call_arguments.done",
+   "response_id": "resp_001",
+   "item_id": "msg_009",
+   "output_index": 0,
+   "call_id": "call_001",
+   "name": "get_weather",
+   "arguments": "{\"location\": \"San Francisco\"}"
+  },
+  "response.output_item.added": {
+   "event_id": "event_3334",
+   "type": "response.output_item.added",
+   "response_id": "resp_001",
+   "output_index": 0,
+   "item": {
+    "id": "msg_007",
+    "object": "realtime.item",
+    "type": "message",
+    "status": "in_progress",
+    "role": "assistant",
+    "content": []
+   }
+  },
+  "response.done": {
+   "event_id": "event_3132",
+   "type": "response.done",
+   "response": {
+    "id": "resp_001",
+    "object": "realtime.response",
+    "status": "completed",
+    "metadata": {
+     "my_trigger_id": "btn-checkout-42"
+    }
+   }
+  },
+  "response.created": {
+   "event_id": "event_2930",
+   "type": "response.created",
+   "response": {
+    "id": "resp_001",
+    "object": "realtime.response",
+    "status": "in_progress",
+    "output": [],
+    "metadata": {
+     "my_trigger_id": "btn-checkout-42"
+    }
+   }
+  }
+ },
+ "client": {
+  "conversation.item.create": {
+   "type": "conversation.item.create",
+   "item": {
+    "type": "message",
+    "role": "user",
+    "content": [
+     {
+      "type": "input_text",
+      "text": "Hello, how are you?"
+     }
+    ]
+   }
+  },
+  "response.create": {
+   "type": "response.create",
+   "response": {
+    "metadata": {
+     "my_trigger_id": "btn-checkout-42"
+    }
+   }
+  }
+ },
+ "guide": {
+  "_source": "speech-to-speech.md 'Custom function tools' (session.update tool shape) and 'Handling function call responses' (function_call_output then response.create), 'Force message'",
+  "session_update_tool": {
+   "type": "function",
+   "name": "generate_random_number",
+   "description": "Generate a random number between min and max values",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "min": {
+      "type": "number",
+      "description": "Minimum value (inclusive)"
+     },
+     "max": {
+      "type": "number",
+      "description": "Maximum value (inclusive)"
+     }
+    },
+    "required": [
+     "min",
+     "max"
+    ]
+   }
+  },
+  "function_call_output": {
+   "type": "conversation.item.create",
+   "item": {
+    "type": "function_call_output",
+    "call_id": "<call_id>",
+    "output": "<JSON string>"
+   }
+  },
+  "continue": {
+   "type": "response.create"
+  },
+  "force_message": {
+   "type": "conversation.item.create",
+   "item": {
+    "type": "force_message",
+    "role": "assistant",
+    "interruptible": false,
+    "content": [
+     {
+      "type": "output_text",
+      "text": "This call is being recorded."
+     }
+    ]
+   }
+  },
+  "user_text": {
+   "type": "conversation.item.create",
+   "item": {
+    "type": "message",
+    "role": "user",
+    "content": [
+     {
+      "type": "input_text",
+      "text": "Hello!"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -24,6 +24,17 @@
 // Reconnect: an unexpected close reopens the socket, reusing the secret while
 // it is still valid and minting a new one after, and resumes the conversation
 // with ?conversation_id= (session resumption is opted into on every connect).
+//
+// Function tools (opt-in): pass `tools` (realtime function tool schemas) and
+// `onToolCall(name, args, callId)`. Each documented
+// response.function_call_arguments.done runs the handler once per call_id,
+// off the audio path; its result goes back as a function_call_output item,
+// and one response.create follows once every call of that turn has answered
+// and no reply is active (docs.x.ai speech to speech, "Parallel tool
+// calling"). A call that finishes after the visitor started talking again
+// still sends its output but asks for no reply of its own. A `tool` event
+// ({ name, args, status: running | done | error, ms, callId, result })
+// reports each call. Without `tools` and `onToolCall` nothing here changes.
 
 import { MicCapture, PcmDownsampler } from './mic-capture.js';
 import { StreamSpeechPlayer } from './stream-speech-player.js';
@@ -83,6 +94,10 @@ export class GrokRealtime extends EventTarget {
 		WebSocketImpl = null,
 		MicImpl = MicCapture,
 		now = () => performance.now(),
+		sessionMode = null,
+		tools = null,
+		onToolCall = null,
+		microphone = true,
 	} = {}) {
 		super();
 		this.sessionUrl = sessionUrl;
@@ -115,11 +130,43 @@ export class GrokRealtime extends EventTarget {
 		this._item = null; // assistant item being played: { id, samples, firstStart }
 		this._dropItems = new Set();
 		this._mouthRaf = 0;
+		// Function tools (see the header). sessionMode is sent to the broker as
+		// `mode` so it can add its own tools and instructions (world mode).
+		this.sessionMode = typeof sessionMode === 'string' && sessionMode ? sessionMode : null;
+		// microphone: false opens a session without capture, for typed turns only
+		// (a visitor without a microphone, or one who would rather type).
+		this.microphone = microphone !== false;
+		this.tools = Array.isArray(tools) && tools.length ? tools : null;
+		this.onToolCall = typeof onToolCall === 'function' ? onToolCall : null;
+		this._seenCalls = new Set();
+		this._pendingCalls = new Map(); // call_id -> turn epoch it was asked in
+		this._turnEpoch = 0; // bumps whenever the visitor starts a new turn
+		this._responseActive = false;
+		this._awaitingCreated = false;
+		this._needsResponse = false;
+		this._idleQueue = [];
+		this._outbox = []; // tool outputs waiting for a reconnected socket
+		this._typedSeq = 0;
 	}
 
 	/** The analyser the reply audio flows through, delayed to what the listener hears. */
 	get analyser() {
 		return this.player?.analyser || null;
+	}
+
+	/** The playback AudioContext (for a recorder that mixes the reply in). */
+	get audioContext() {
+		return this._ctx || null;
+	}
+
+	/** The node the reply audio leaves through before the speakers. */
+	get outputNode() {
+		return this.player?.out || null;
+	}
+
+	/** The live microphone MediaStream, once capture has started. */
+	get micStream() {
+		return this._mic?.stream || null;
 	}
 
 	/** Mint a session, open the socket, start the microphone. Rejects with GrokVoiceClientError. */
@@ -130,7 +177,7 @@ export class GrokRealtime extends EventTarget {
 			this.session = await this._mint();
 			this._ensurePlayer();
 			await this._openSocket();
-			await this._startMic();
+			if (this.microphone) await this._startMic();
 		} catch (err) {
 			const e = err instanceof GrokVoiceClientError ? err : new GrokVoiceClientError(err?.code || 'connect_failed', err?.message || String(err));
 			this._fail(e);
@@ -199,12 +246,67 @@ export class GrokRealtime extends EventTarget {
 		this._setState('closed');
 	}
 
+	/**
+	 * Send a typed line as a user turn on the live session (the "type instead"
+	 * path). Interrupts a reply that is playing. Returns false when there is no
+	 * open session.
+	 */
+	sendText(text) {
+		const t = String(text || '').trim();
+		if (!t || this._closed || !this._ws || this._ws.readyState !== 1) return false;
+		if (this._responseActive) this._send({ type: 'response.cancel' });
+		if (this._item && this.player?.speaking) this._bargeIn();
+		this._turnEpoch++;
+		this._resetTurnMarks();
+		this._turnMarks.speechEnd = this._clock();
+		const itemId = `typed-${++this._typedSeq}`;
+		this._send({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: t }] } });
+		this._emit('transcript', { role: 'user', text: t, final: true, itemId, typed: true });
+		this._needsResponse = true;
+		this._setState('thinking');
+		this._whenIdle(() => this._continue());
+		return true;
+	}
+
+	/**
+	 * Tell the model something that happened outside the conversation (a model
+	 * finished in the background) as a system item, then let it speak about it
+	 * once nothing else is being said. If the visitor starts a turn first, the
+	 * item stays in context and their turn's reply covers it.
+	 */
+	injectContext(text, { respond = true } = {}) {
+		const t = String(text || '').trim();
+		if (!t || this._closed) return false;
+		this._sendOrQueue({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: t }] } });
+		if (respond) {
+			this._needsResponse = true;
+			this._whenIdle(() => this._continue());
+		}
+		return true;
+	}
+
+	/**
+	 * Speak one fixed line verbatim (xAI force_message: synthesized, not
+	 * generated; it is the whole turn, so no response.create follows). Waits
+	 * for any reply in progress to finish first.
+	 */
+	sayVerbatim(text, { interruptible = false } = {}) {
+		const t = String(text || '').trim();
+		if (!t || this._closed) return false;
+		this._needsResponse = false;
+		this._whenIdle(() => {
+			this._request({ type: 'conversation.item.create', item: { type: 'force_message', role: 'assistant', interruptible, content: [{ type: 'output_text', text: t }] } });
+		});
+		return true;
+	}
+
 	// ── session ───────────────────────────────────────────────────────────
 
 	async _mint() {
 		const body = {};
 		if (this.agentId) body.agent_id = this.agentId;
 		if (this.voice) body.voice = this.voice;
+		if (this.sessionMode) body.mode = this.sessionMode;
 		let res;
 		try {
 			res = await this._fetch(this.sessionUrl, {
@@ -241,11 +343,15 @@ export class GrokRealtime extends EventTarget {
 
 	_sessionPayload() {
 		const base = this.session?.session || {};
-		return {
+		const payload = {
 			...base,
 			turn_detection: this.mode === 'ptt' ? { type: null } : base.turn_detection || { type: 'server_vad' },
 			resumption: { enabled: true },
 		};
+		// Only the documented session field: xAI's realtime session.update has
+		// `tools` and no `tool_choice`, and the model chooses on its own.
+		if (this.tools) payload.tools = this.tools;
+		return payload;
 	}
 
 	_socketUrl() {
@@ -261,6 +367,7 @@ export class GrokRealtime extends EventTarget {
 			this._ws = ws;
 			ws.onopen = () => {
 				this._send({ type: 'session.update', session: this._sessionPayload() });
+				this._flushOutbox();
 				settled = true;
 				this._openedAt = Date.now();
 				resolve();
@@ -298,6 +405,9 @@ export class GrokRealtime extends EventTarget {
 		this._setState('reconnecting');
 		this.player?.reset();
 		this._item = null;
+		// A reply cut by the drop will never send its response.done.
+		this._responseActive = false;
+		this._awaitingCreated = false;
 		const delay = 400 * 2 ** (this._reconnects - 1);
 		this._reconnectTimer = setTimeout(() => this._reconnect(), delay);
 	}
@@ -471,6 +581,10 @@ export class GrokRealtime extends EventTarget {
 				break;
 			case 'input_audio_buffer.speech_started':
 				if (this._item && this.player?.speaking) this._bargeIn();
+				// A new turn: tool calls still running belong to the old one, and a
+				// queued continuation would talk over what the visitor is saying.
+				this._turnEpoch++;
+				this._needsResponse = false;
 				this._resetTurnMarks();
 				if (this.mode === 'open') this._setState('listening');
 				break;
@@ -505,19 +619,129 @@ export class GrokRealtime extends EventTarget {
 			case 'response.audio_transcript.done':
 				this._emit('transcript', { role: 'assistant', text: msg.transcript || '', final: true, itemId: msg.item_id || null });
 				break;
+			case 'response.created':
+				this._responseActive = true;
+				this._awaitingCreated = false;
+				break;
 			case 'response.done':
+				this._responseActive = false;
 				if (this.player && !this.player.speaking && this.state !== 'listening') {
 					this._setState(this.mode === 'ptt' && !this._talking ? 'idle' : 'listening');
 				}
+				this._drainIdle();
+				break;
+			case 'response.function_call_arguments.done':
+				this._onFunctionCall(msg);
 				break;
 			case 'error': {
 				const err = msg.error || {};
+				// A response.create the server rejected never starts a response.
+				if (this._awaitingCreated) {
+					this._awaitingCreated = false;
+					this._responseActive = false;
+				}
 				this._emit('error', { code: err.code || err.type || 'server_error', message: err.message || 'Grok voice reported an error.', fatal: false });
+				this._drainIdle();
 				break;
 			}
 			default:
 				break;
 		}
+	}
+
+	// ── function tools ────────────────────────────────────────────────────
+
+	_onFunctionCall(msg) {
+		const callId = typeof msg.call_id === 'string' && msg.call_id ? msg.call_id : null;
+		if (!callId || this._seenCalls.has(callId)) return;
+		this._seenCalls.add(callId);
+		const name = String(msg.name || '');
+		const epoch = this._turnEpoch;
+		const started = this._clock();
+		this._pendingCalls.set(callId, epoch);
+		let args = {};
+		let badArgs = null;
+		try {
+			const parsed = JSON.parse(typeof msg.arguments === 'string' && msg.arguments.trim() ? msg.arguments : '{}');
+			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed;
+			else badArgs = 'The tool arguments must be a JSON object.';
+		} catch {
+			badArgs = 'The tool arguments were not valid JSON.';
+		}
+		this._emit('tool', { name, args, status: 'running', callId, ms: 0 });
+		const finish = (result, failed) => {
+			if (this._closed) return;
+			const ms = Math.round(this._clock() - started);
+			const output = result === undefined ? { ok: true } : result;
+			let text;
+			try {
+				text = JSON.stringify(output);
+			} catch {
+				text = JSON.stringify({ error: 'The tool result could not be serialized.' });
+			}
+			this._pendingCalls.delete(callId);
+			this._sendOrQueue({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: text } });
+			const status = failed || (output && typeof output === 'object' && output.error) ? 'error' : 'done';
+			this._emit('tool', { name, args, status, callId, ms, result: output });
+			// Only the turn the call belongs to gets a spoken follow-up.
+			if (epoch === this._turnEpoch) {
+				this._needsResponse = true;
+				this._whenIdle(() => this._continue());
+			}
+		};
+		if (badArgs) return finish({ error: badArgs }, true);
+		if (!this.onToolCall) return finish({ error: `No handler is registered for the tool ${name}.` }, true);
+		// Off the audio path: the handler runs on a later microtask and never
+		// blocks this message loop.
+		Promise.resolve()
+			.then(() => this.onToolCall(name, args, callId))
+			.then(
+				(result) => finish(result, false),
+				(err) => finish({ error: String(err?.message || err || 'The tool failed.').slice(0, 400) }, true),
+			);
+	}
+
+	// One response.create once every call of the current turn has answered and
+	// no reply is being generated (parallel calls answer together).
+	_continue() {
+		if (!this._needsResponse || this._closed) return;
+		for (const epoch of this._pendingCalls.values()) if (epoch === this._turnEpoch) return;
+		if (this._responseActive) return this._whenIdle(() => this._continue());
+		this._needsResponse = false;
+		this._request({ type: 'response.create' });
+	}
+
+	// Send something that starts a response, and treat a response as active
+	// from now on so nothing else asks for one before response.created lands.
+	_request(msg) {
+		if (!this._send(msg)) return false;
+		this._responseActive = true;
+		this._awaitingCreated = true;
+		return true;
+	}
+
+	_whenIdle(fn) {
+		if (!this._responseActive) fn();
+		else this._idleQueue.push(fn);
+	}
+
+	_drainIdle() {
+		const q = this._idleQueue;
+		this._idleQueue = [];
+		for (const fn of q) {
+			if (this._responseActive) this._idleQueue.push(fn);
+			else fn();
+		}
+	}
+
+	_sendOrQueue(msg) {
+		if (!this._send(msg)) this._outbox.push(msg);
+	}
+
+	_flushOutbox() {
+		const q = this._outbox;
+		this._outbox = [];
+		for (const m of q) this._sendOrQueue(m);
 	}
 
 	// ── plumbing ──────────────────────────────────────────────────────────

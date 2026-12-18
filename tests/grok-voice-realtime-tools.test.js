@@ -1,0 +1,340 @@
+/**
+ * Grok Voice realtime function tools (src/voice/grok-realtime.js), pinned to
+ * the documented protocol: the server events are the examples in
+ * tests/fixtures/grok-world/xai-realtime-function-events.json, copied from
+ * docs.x.ai (realtime schema and the speech-to-speech guide's "Custom function
+ * tools", "Handling function call responses" and "Parallel tool calling").
+ *
+ * Contract: tools ride session.update only when given (no tool_choice, which
+ * the realtime schema does not define); each call_id runs its handler once;
+ * bad JSON becomes an error output, never a throw; the output goes back as a
+ * function_call_output item and one response.create follows once every call of
+ * the turn has answered and no reply is active; a visitor who talks over a
+ * running tool still gets its output sent but no extra reply; the typed path,
+ * context injection and force_message use the documented item shapes.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+globalThis.requestAnimationFrame = () => 0;
+globalThis.cancelAnimationFrame = () => {};
+
+const DOC = JSON.parse(readFileSync(new URL('./fixtures/grok-world/xai-realtime-function-events.json', import.meta.url), 'utf8'));
+const { GrokRealtime } = await import('../src/voice/grok-realtime.js');
+const { WORLD_TOOL_SCHEMAS } = await import('../src/voice/world-tools.js');
+
+class FakeWS {
+	static all = [];
+	constructor(url, protocols) {
+		this.url = url;
+		this.protocols = protocols;
+		this.readyState = 0;
+		this.sent = [];
+		FakeWS.all.push(this);
+		queueMicrotask(() => {
+			this.readyState = 1;
+			this.onopen?.();
+		});
+	}
+	send(s) {
+		this.sent.push(JSON.parse(s));
+	}
+	close() {
+		this.readyState = 3;
+	}
+	server(msg) {
+		this.onmessage?.({ data: JSON.stringify(msg) });
+	}
+	types() {
+		return this.sent.map((m) => m.type);
+	}
+	of(type) {
+		return this.sent.filter((m) => m.type === type);
+	}
+}
+
+class FakeMic {
+	static started = 0;
+	constructor() {
+		this.sampleRate = 48000;
+		this.stream = { id: 'mic-stream' };
+	}
+	async start() {
+		FakeMic.started++;
+	}
+	getLevel() {
+		return 0;
+	}
+	dispose() {}
+}
+
+function fakeCtx() {
+	const node = (extra = {}) => ({ connect: (to) => to, disconnect() {}, ...extra });
+	return {
+		currentTime: 0,
+		outputLatency: 0.04,
+		baseLatency: 0.01,
+		state: 'running',
+		destination: node(),
+		createGain: () => node({ gain: { value: 1 } }),
+		createDelay: () => node({ delayTime: { value: 0 } }),
+		createAnalyser: () => node({ frequencyBinCount: 128, getByteFrequencyData: (b) => b.fill(0) }),
+		createBuffer: (ch, len, rate) => ({ duration: len / rate, copyToChannel() {} }),
+		createBufferSource: () => node({ start() {}, stop() {} }),
+		resume: async () => {},
+		close: async () => {},
+	};
+}
+
+function brokerSession(extra = {}) {
+	return {
+		client_secret: 'xai-eph-secret',
+		expires_at: Math.floor(Date.now() / 1000) + 300,
+		ws_url: 'wss://api.x.ai/v1/realtime?model=grok-voice-latest',
+		model: 'grok-voice-latest',
+		session: { instructions: 'You are Nova.', voice: 'eve', turn_detection: { type: 'server_vad' } },
+		...extra,
+	};
+}
+
+function makeFetch(body = brokerSession()) {
+	const calls = [];
+	const impl = vi.fn(async (url, init) => {
+		calls.push({ url, body: JSON.parse(init.body) });
+		return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+	});
+	impl.calls = calls;
+	return impl;
+}
+
+async function make(opts = {}) {
+	const fetchImpl = opts.fetchImpl || makeFetch();
+	const voice = new GrokRealtime({
+		sessionUrl: '/api/voice/grok/session',
+		agentId: 'agent-1',
+		ctx: fakeCtx(),
+		fetchImpl,
+		WebSocketImpl: FakeWS,
+		MicImpl: FakeMic,
+		mouth: { setMouthShape() {} },
+		now: () => 0,
+		...opts.ctor,
+	});
+	const tools = [];
+	voice.addEventListener('tool', (e) => tools.push(e.detail));
+	const transcripts = [];
+	voice.addEventListener('transcript', (e) => transcripts.push(e.detail));
+	await voice.connect();
+	return { voice, ws: FakeWS.all.at(-1), fetchImpl, tools, transcripts };
+}
+
+const flush = () => new Promise((r) => setTimeout(r, 0));
+const call = (over = {}) => ({ ...DOC.server['response.function_call_arguments.done'], ...over });
+
+beforeEach(() => {
+	FakeWS.all = [];
+	FakeMic.started = 0;
+});
+
+describe('session setup', () => {
+	it('sends no tools key at all when none were given (existing callers unchanged)', async () => {
+		const { ws, fetchImpl } = await make();
+		const update = ws.of('session.update')[0].session;
+		expect('tools' in update).toBe(false);
+		expect('tool_choice' in update).toBe(false);
+		expect(fetchImpl.calls[0].body).toEqual({ agent_id: 'agent-1' });
+	});
+
+	it('puts the tools on session.update in the documented flat function shape, without tool_choice', async () => {
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
+		const update = ws.of('session.update')[0].session;
+		expect(update.tools.map((t) => t.name)).toEqual(WORLD_TOOL_SCHEMAS.map((t) => t.name));
+		const documented = Object.keys(DOC.guide.session_update_tool).sort();
+		for (const t of update.tools) expect(Object.keys(t).sort()).toEqual(documented);
+		expect('tool_choice' in update).toBe(false);
+	});
+
+	it('asks the broker for world mode when sessionMode is set', async () => {
+		const { fetchImpl } = await make({ ctor: { sessionMode: 'world' } });
+		expect(fetchImpl.calls[0].body).toEqual({ agent_id: 'agent-1', mode: 'world' });
+	});
+
+	it('opens a typed-only session without touching the microphone', async () => {
+		const { voice } = await make({ ctor: { microphone: false } });
+		expect(FakeMic.started).toBe(0);
+		expect(voice.micStream).toBe(null);
+		expect(voice.state).toBe('listening');
+	});
+});
+
+describe('function calls', () => {
+	it('runs the handler with parsed arguments and answers with function_call_output then response.create after the reply ends', async () => {
+		const handler = vi.fn(async () => ({ temperature: 22 }));
+		const { ws, tools } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: handler } });
+		ws.server(DOC.server['response.created']);
+		ws.server(call());
+		await flush();
+		expect(handler).toHaveBeenCalledWith('get_weather', { location: 'San Francisco' }, 'call_001');
+		const out = ws.of('conversation.item.create').at(-1);
+		expect(out).toEqual({ type: 'conversation.item.create', item: { type: 'function_call_output', call_id: 'call_001', output: JSON.stringify({ temperature: 22 }) } });
+		// The response that carried the call is still open: no second response yet.
+		expect(ws.of('response.create')).toHaveLength(0);
+		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(1);
+		expect(tools.map((t) => t.status)).toEqual(['running', 'done']);
+		expect(tools[1]).toMatchObject({ name: 'get_weather', callId: 'call_001', result: { temperature: 22 } });
+	});
+
+	it('continues at once when the response already ended before the tool answered', async () => {
+		let resolve;
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: () => new Promise((r) => (resolve = r)) } });
+		ws.server(DOC.server['response.created']);
+		ws.server(call());
+		ws.server(DOC.server['response.done']);
+		await flush();
+		expect(ws.of('response.create')).toHaveLength(0);
+		resolve({ ok: true });
+		await flush();
+		expect(ws.types().slice(-2)).toEqual(['conversation.item.create', 'response.create']);
+	});
+
+	it('runs a duplicated call_id once', async () => {
+		const handler = vi.fn(async () => ({ ok: true }));
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: handler } });
+		ws.server(call());
+		ws.server(call());
+		await flush();
+		expect(handler).toHaveBeenCalledTimes(1);
+		expect(ws.of('conversation.item.create').filter((m) => m.item.type === 'function_call_output')).toHaveLength(1);
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('turns arguments that are not JSON into an error output instead of throwing', async () => {
+		const handler = vi.fn();
+		const { ws, tools } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: handler } });
+		expect(() => ws.server(call({ call_id: 'call_bad', arguments: '{"location": "San Fran' }))).not.toThrow();
+		await flush();
+		expect(handler).not.toHaveBeenCalled();
+		const out = ws.of('conversation.item.create').at(-1);
+		expect(out.item.call_id).toBe('call_bad');
+		expect(JSON.parse(out.item.output)).toEqual({ error: 'The tool arguments were not valid JSON.' });
+		expect(tools.at(-1).status).toBe('error');
+	});
+
+	it('reports a handler that throws as an error output', async () => {
+		const { ws, tools } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => Promise.reject(new Error('studio unreachable')) } });
+		ws.server(call());
+		await flush();
+		expect(JSON.parse(ws.of('conversation.item.create').at(-1).item.output)).toEqual({ error: 'studio unreachable' });
+		expect(tools.at(-1)).toMatchObject({ status: 'error' });
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('answers parallel calls together: one response.create after every output', async () => {
+		const resolvers = {};
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: (n, a, id) => new Promise((r) => (resolvers[id] = r)) } });
+		ws.server(DOC.server['response.created']);
+		ws.server(call({ call_id: 'call_a' }));
+		ws.server(call({ call_id: 'call_b', name: 'book_appointment', arguments: '{}' }));
+		ws.server(DOC.server['response.done']);
+		await flush();
+		resolvers.call_a({ a: 1 });
+		await flush();
+		expect(ws.of('response.create')).toHaveLength(0);
+		resolvers.call_b({ b: 2 });
+		await flush();
+		const outputs = ws.of('conversation.item.create').map((m) => m.item.call_id);
+		expect(outputs).toEqual(['call_a', 'call_b']);
+		expect(ws.of('response.create')).toHaveLength(1);
+		expect(ws.types().at(-1)).toBe('response.create');
+	});
+
+	it('still sends the output when the visitor barges in during a tool, but asks for no second reply', async () => {
+		let resolve;
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: () => new Promise((r) => (resolve = r)) } });
+		ws.server(DOC.server['response.created']);
+		ws.server(call());
+		ws.server(DOC.server['response.done']);
+		// The visitor talks over it; server VAD starts its own reply to them.
+		ws.server({ type: 'input_audio_buffer.speech_started' });
+		ws.server({ type: 'input_audio_buffer.speech_stopped' });
+		ws.server(DOC.server['response.created']);
+		await flush();
+		resolve({ status: 'placed' });
+		await flush();
+		expect(ws.of('conversation.item.create').at(-1).item).toMatchObject({ type: 'function_call_output', call_id: 'call_001' });
+		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(0);
+	});
+
+	it('answers with an error when no handler is registered', async () => {
+		const { ws } = await make({ ctor: { tools: WORLD_TOOL_SCHEMAS } });
+		ws.server(call());
+		await flush();
+		expect(JSON.parse(ws.of('conversation.item.create').at(-1).item.output).error).toMatch(/No handler/);
+	});
+});
+
+describe('typed turns, context and fixed lines', () => {
+	it('sends a typed line as the documented user text item and asks for a reply', async () => {
+		const { voice, ws, transcripts } = await make();
+		expect(voice.sendText('Put a wooden table here')).toBe(true);
+		const [item, create] = ws.sent.slice(-2);
+		expect(item).toEqual({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'Put a wooden table here' }] } });
+		expect(create).toEqual({ type: 'response.create' });
+		expect(transcripts.at(-1)).toMatchObject({ role: 'user', text: 'Put a wooden table here', final: true, typed: true });
+		expect(voice.state).toBe('thinking');
+	});
+
+	it('cancels a reply in progress before sending a typed line, then waits for it to end', async () => {
+		const { voice, ws } = await make();
+		ws.server(DOC.server['response.created']);
+		voice.sendText('Make it night');
+		expect(ws.types().slice(-2)).toEqual(['response.cancel', 'conversation.item.create']);
+		expect(ws.of('response.create')).toHaveLength(0);
+		ws.server({ ...DOC.server['response.done'], response: { ...DOC.server['response.done'].response, status: 'cancelled' } });
+		expect(ws.types().at(-1)).toBe('response.create');
+	});
+
+	it('refuses a typed line with no open session', async () => {
+		const voice = new GrokRealtime({ WebSocketImpl: FakeWS, MicImpl: FakeMic, ctx: fakeCtx() });
+		expect(voice.sendText('hello')).toBe(false);
+	});
+
+	it('injects a system item and speaks about it only once the current reply has ended', async () => {
+		const { voice, ws } = await make();
+		ws.server(DOC.server['response.created']);
+		voice.injectContext('The dragon is ready.');
+		expect(ws.of('conversation.item.create').at(-1)).toEqual({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: 'The dragon is ready.' }] } });
+		expect(ws.of('response.create')).toHaveLength(0);
+		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('drops the spoken follow-up when the visitor starts talking first; the item stays in context', async () => {
+		const { voice, ws } = await make();
+		ws.server(DOC.server['response.created']);
+		voice.injectContext('The dragon is ready.');
+		ws.server({ type: 'input_audio_buffer.speech_started' });
+		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(0);
+	});
+
+	it('speaks a fixed line as the documented force_message with no response.create', async () => {
+		const { voice, ws } = await make();
+		voice.sayVerbatim('That is our ten minutes.');
+		expect(ws.sent.at(-1)).toEqual({
+			type: 'conversation.item.create',
+			item: { type: 'force_message', role: 'assistant', interruptible: false, content: [{ type: 'output_text', text: 'That is our ten minutes.' }] },
+		});
+		expect(Object.keys(ws.sent.at(-1).item).sort()).toEqual(Object.keys(DOC.guide.force_message.item).sort());
+		expect(ws.of('response.create')).toHaveLength(0);
+	});
+
+	it('exposes the playback context, output node and mic stream for a recorder', async () => {
+		const { voice } = await make();
+		expect(voice.audioContext).toBeTruthy();
+		expect(voice.outputNode).toBe(voice.player.out);
+		expect(voice.micStream).toEqual({ id: 'mic-stream' });
+	});
+});

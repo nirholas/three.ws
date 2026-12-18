@@ -1,10 +1,10 @@
 /**
- * MicCapture — cross-browser microphone capture for the NVIDIA Riva ASR lane.
+ * MicCapture: cross-browser microphone capture for the NVIDIA Riva ASR lane.
  *
  * The browser's MediaRecorder produces WebM/Opus, which Riva ASR rejects, so we
  * capture raw PCM via the Web Audio graph instead and resample it to the 16 kHz
- * mono LINEAR_PCM that /api/asr expects. This works in every browser — including
- * Firefox, where window.SpeechRecognition does not exist — which is the whole
+ * mono LINEAR_PCM that /api/asr expects. This works in every browser, including
+ * Firefox, where window.SpeechRecognition does not exist, which is the whole
  * reason the Riva lane exists.
  *
  * Capture path:
@@ -21,8 +21,8 @@
  *   const mic = new MicCapture();
  *   await mic.start();                 // throws 'permission-denied' | 'no-mic' | 'unsupported'
  *   mic.getLevel();                    // 0..1 RMS, drive a live indicator
- *   const interim = mic.snapshotWav(); // Blob | null — audio so far, for a partial pass
- *   const final = await mic.stop();    // Blob | null — the full utterance as a 16 kHz WAV
+ *   const interim = mic.snapshotWav(); // Blob | null: audio so far, for a partial pass
+ *   const final = await mic.stop();    // Blob | null: the full utterance as a 16 kHz WAV
  *   mic.dispose();                     // idempotent teardown
  *
  * Streaming, for callers that push audio somewhere live instead of recording it
@@ -90,6 +90,11 @@ export class MicCapture {
 	 * context. A streaming caller needs it to size its resampler, and guessing
 	 * it wrong produces a transcript at the wrong pitch rather than an error.
 	 */
+	/** The captured MediaStream while capture runs (null before start and after dispose). */
+	get stream() {
+		return this._stream;
+	}
+
 	get sampleRate() {
 		return this._sourceRate;
 	}
@@ -144,7 +149,7 @@ export class MicCapture {
 
 		const onFrame = (frame) => {
 			if (!this._started) return;
-			// Copy — the worklet transfers a view backed by a reused buffer.
+			// Copy: the worklet transfers a view backed by a reused buffer.
 			const copy = frame instanceof Float32Array ? frame : new Float32Array(frame);
 			const owned = copy.slice ? copy.slice(0) : new Float32Array(copy);
 			if (this._retain) {
@@ -211,7 +216,7 @@ export class MicCapture {
 	}
 
 	/**
-	 * A WAV of everything captured so far WITHOUT stopping — used to fire an
+	 * A WAV of everything captured so far WITHOUT stopping, used to fire an
 	 * interim recognition pass mid-hold so partial words can surface. Returns null
 	 * until there is enough audio (≈0.4 s) to be worth a round-trip.
 	 */
