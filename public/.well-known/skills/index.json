@@ -135,7 +135,7 @@
 			"type": "skill-md",
 			"description": "Build and deploy a paid API that other agents can pay to use via x402. Use when you or the user want to monetize an API, make money, earn money, offer a service, sell a service to other agents, charge for endpoints, create a paid endpoint, or set up a paid service. Covers \"make money by offering an endpoint\", \"sell a service\", \"monetize your data\", \"create a paid API\".",
 			"url": "https://three.ws/.well-known/agent-skills/monetize-service/SKILL.md",
-			"digest": "sha256:c409700be27b4773667e6d4c96e757d0abc615850b9d3c8a18f2bed6165769f6",
+			"digest": "sha256:629345e10dce85a53ee8839af750cb55210344aa88c8adbc80ff51dc2d695bb2",
 			"category": "wallet/payments"
 		},
 		{

@@ -57,10 +57,14 @@ app.use(express.json());
 
 const PAY_TO = "<address from step 1>";
 
-// Create facilitator client and x402 resource server
+// Create facilitator client and x402 resource server.
+// The public x402.org facilitator settles testnets only, so this starts on
+// Base Sepolia (test USDC). To take real USDC on Base mainnet, switch to the
+// CDP facilitator and "eip155:8453" (see "Using the CDP facilitator" below).
+const NETWORK = "eip155:84532";
 const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" });
 const server = new x402ResourceServer(facilitator);
-server.register("eip155:8453", new ExactEvmScheme());
+server.register(NETWORK, new ExactEvmScheme());
 
 // x402 payment middleware: protects routes below
 app.use(
@@ -70,7 +74,7 @@ app.use(
         accepts: {
           scheme: "exact",
           price: "$0.01",
-          network: "eip155:8453",
+          network: NETWORK,
           payTo: PAY_TO,
         },
         description: "Description of what this endpoint returns",
@@ -120,9 +124,9 @@ Created with a facilitator client. Register payment schemes and extensions befor
 const { x402ResourceServer, HTTPFacilitatorClient } = require("@x402/core/server");
 const { ExactEvmScheme } = require("@x402/evm/exact/server");
 
-const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org" });
+const facilitator = new HTTPFacilitatorClient({ url: "https://x402.org/facilitator" }); // testnets only
 const server = new x402ResourceServer(facilitator);
-server.register("eip155:8453", new ExactEvmScheme());
+server.register("eip155:84532", new ExactEvmScheme());
 ```
 
 | Method                      | Description                                               |
