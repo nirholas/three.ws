@@ -195,3 +195,30 @@ Production lane health, measured 2026-12-18 21:40 to 21:55 UTC with a fresh free
 | AR launch | `/api/ar` (iPhone UA) | ok | 200 Quick Look launch page |
 
 Status: paused: disk (2026-12-18 ~22:05 UTC). The shared root disk reached 0 MB free while other builds ran, so no install or test could start. Phase 1 measurements above are complete; the build resumes from here (scope: a crypto-free `teams` surface over the studio handler).
+
+## Lane: X Chat bot service lane, 2026-12-18
+
+Brief: the three.ws side of "Forge in X Chat" (private bot repo `nirholas/forge-xchat`, built in parallel). The bot holds one API key of a service account and makes models for many X users. Status: done on main (7804214 code and tests, be89b90 docs); not deployed, migration not applied.
+
+Files this lane owns: `api/_lib/acting-for.js`, `api/_lib/acting-for-subject.js`, `api/_lib/forge-acting-for-store.js`, `api/forge/acting-for.js`, `api/forge/claim-x.js`, `api/_lib/migrations/20261218120000_forge_creations_acting_for.sql`, `tests/acting-for.test.js`, `tests/forge-acting-for-db.test.js`, `tests/forge-acting-for-quota.test.js`, `tests/x-login-claim-link.test.js`. Small additive edits in `api/_lib/creator-account.js` (requireCreator gate, forwardCreatorAuth), `api/forge.js`, `api/forge-iterate.js`, `api/forge-creation.js` (DELETE), `api/_lib/forge-store.js` (context, insert, findByJob, deleteCreation), `api/_lib/forge-charge-ledger.js`, `api/_lib/forge-idempotency.js`, `api/_lib/forge-request-identity.js`, `api/_lib/rate-limit.js` (forgeSubjectDaily), `src/x-claim.js`, `pages/x-claim.html`, `docs/3d-api.md` ("Acting for X users (service credentials)").
+
+Contract: header `x-three-acting-for: x:<1-20 digits>`, honoured only from an API key or OAuth bearer of an account in `FORGE_SERVICE_ACCOUNT_IDS` (403 `acting_for_not_allowed` otherwise, cookie sessions included; 400 `invalid_acting_for` for a bad value). `FORGE_X_SUBJECT_DAILY` (default 10 per UTC day; generate, rig and shape-changing iterate each count one; 429 `subject_quota_exceeded` with Retry-After). `GET /api/forge/acting-for?subject=&limit=`, `DELETE /api/forge-creation?id=` with the header, `GET/POST /api/forge/claim-x`, claim link `https://three.ws/api/auth/x/login?next=%2Fx%2Fclaim%3Ffrom%3Dxchat`.
+
+Decisions (defaults taken without asking):
+- The gate lives in `requireCreator`, so every creation surface refuses misuse at once; only `/api/forge` (generate, rig) and `/api/forge-iterate` attribute and count. `/api/print/prepare` validates the header but writes no creation row and draws nothing from the subject bucket.
+- A request under the header is forced to `unlisted` (a `public` ask is ignored) and its cache, coalescing, waiting-line and Idempotency-Key scopes include the subject, so two X users behind one key never share a result or a job.
+- The claim accepts an X id proven by Sign in with X (`user_identities`) or by a live X posting connection (`social_connections`); both come from the same X OAuth client. The landing is the existing `/x/claim` page, which claims on arrival when `?from=xchat` or anything is pending.
+- Pre-migration safety: only acting-for inserts name the new column, and `findByJob` reads it through `to_jsonb(row)`, so a deploy before the migration does not break any existing poll or insert; the new endpoints answer "nothing" until it is applied.
+- Per-subject bucket uses `degradeToMemory` (Redis, then Postgres, then per-instance memory) like the free lane.
+
+Verified (2026-12-18, vitest 5.1.2, Node 26.15.0, node_modules borrowed read-only from another checkout, PGlite full schema): the 4 new files, 49 tests, pass. Mutation check: removing the requireCreator gate or the claim's subject and owner scoping fails 5 of them. Existing suites that touch the changed modules: forge-charge-ledger, forge-idempotency, api/forge-idempotency-race, forge-store-delete, forge-creation (cors, manage, ownership, ownership-db, tags, endpoints), forge-mine, forge-rig-breakers, forge-rig-failed-refund, forge-rig-status, api/forge-duplicate-submit, api/forge-line-handler, forge-line-wait, forge-cache-correctness, forge-iterate (4 files), rate-limit-refund, api/rate-limit-buckets, rate-limit-durable-fallback, mcp-studio-creator-gate, x-creation-claim, redirect-sanitizers, safe-next: all pass. `tests/mcp-unified-creator-gate.test.js` could not load in the sparse checkout (missing `packages/` modules), not run. `node scripts/check-rules.mjs` clean on every changed file. Not run: full `npm test`, `npm run build:pages` (sparse checkout, shared disk full).
+
+Awaiting owner:
+- Apply the migration on three-ws-amd: `sudo docker run --rm --env-file /opt/three-ws/app.env -v /opt/three-ws/releases/<release>:/app -w /app node:24 node scripts/apply-migrations.mjs --apply --file 20261218120000_forge_creations_acting_for.sql`.
+- Create the bot's account and API key, then set `FORGE_SERVICE_ACCOUNT_IDS=<its user id>` (and optionally `FORGE_X_SUBJECT_DAILY`) in `/opt/three-ws/app.env`, and deploy with `sudo bash /opt/three-ws/up.sh`.
+- `npm run build:pages` on a full checkout (changelog entry of 2026-12-18 "Models made for you in X Chat move into your library").
+
+Notes for the bot builder:
+- The service account's own limits still apply to all its users together: 30 generations per hour on the paid bucket (`mcp3d:generate`), the free-lane hourly bucket, and the per-account daily paid cap. A busy bot will hit these before any one X user's 10.
+- Send a random `x-forge-client` per job (submit and its polls use the same one) and drop it and the returned `manage_token` when the job ends: both stay owner credentials for that one model after a claim. Without `x-forge-client`, polls fall in the shared anon bucket.
+- The grok-bot lane above measured `/api/forge?action=rig` as 501 `rig_unconfigured` and photo-to-3D as down on production on 2026-12-18.
