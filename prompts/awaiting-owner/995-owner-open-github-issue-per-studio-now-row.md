@@ -43,7 +43,7 @@ Measured 2026-12-18:
 
 - The table rows with Phase `Now` were: G4, G5, G6, G8, P2, P3, M4, M5, S2, S3, R3, R6, W2, W3, E2, A2, A3, A5. The `### Now` list names sixteen of them: G5 Instant draft preview lane; G6 Texture any uploaded mesh; G4 Report and show PBR maps per lane; G8 "More like this" variants; P2 Run saved workflows by API and MCP (covers A5); P3 Embed the workflow in its outputs; M4 UV unwrap step; M5 Texture baking step; S2 Phone video or photo set to splat; S3 Splat editor; R3 Post-processing presets; R6 Performance inspector overlay; W2 Physics in Scene Studio and Scene Forge; W3 Navmesh and `walk_to` for agents; E2 Drag from the catalog into Scene Studio; A2 MCP control of a live Scene Studio session.
 - A5's row says "Ships with P2" and the list says P2 "covers A5": A5 gets no issue of its own; P2's issue says it covers A5. A3 is Now in the table but absent from the list: it gets an issue titled from its capability cell up to the first colon ("A3 Agent drives the user's open desktop 3D suite").
-- Work orders on `main` (other agents are still adding more): `prompts/incomplete/002-studio-g5-instant-draft-preview.md` through `018-studio-a3-live-desktop-3d-suite-addon.md` cover G5, G6, G4, G8, P2, P3, M4, M5, S2, S3, R3, R6, W2, W3, E2, A2, A3 (one each; the file names use the lowercase ID after `studio-`). A finished order moves to `prompts/archive/` with the same name.
+- Work orders on `main`: the studio campaign's orders `002` to `065` are all in `prompts/incomplete/` (named `NNN-studio-<lowercase id>-<slug>.md`, for example `002-studio-g5-instant-draft-preview.md`, `018-studio-a3-live-desktop-3d-suite-addon.md`), so every Now ID except A5 (folded into P2) has one: `006-studio-p2-run-workflows-api-mcp.md` for P2. A finished order moves to `prompts/archive/` with the same name, so look there too. If an ID still matches no file at run time, say "none yet" in its issue.
 - No issue titled with a roadmap ID existed. The repo has the `enhancement` label.
 - Rule 1 of "How to work an item" in the roadmap: the issue title is the ID and name, for example `W3 Navmesh and walk_to for agents`, and it links the roadmap page.
 
@@ -82,7 +82,7 @@ Measured 2026-12-18:
 | Blocker | Answer |
 | --- | --- |
 | The roadmap changed (rows added or moved out of Now) | The table on `main` at run time is the source. Issues for rows that left Now stay; note them in the report. |
-| A work order appears while you run | Re-run the `ls` for that ID before writing its body. |
+| An ID matches two order files | Link both (one may be a follow-up); never guess one. |
 | `gh` rate limit (secondary limit on issue creation) | Sleep 60 seconds between creations, then continue. |
 | Another session edited the roadmap | `git pull --rebase`, re-read, re-apply your one-line additions. |
 | Push rejected | `git pull --rebase`, push again; never force. |
