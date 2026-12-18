@@ -11,7 +11,7 @@ Authoritative [Colyseus](https://colyseus.io/) server for the realtime worlds on
 | `stage_world` | [`src/rooms/StageRoom.js`](src/rooms/StageRoom.js) | Living Stages live performances |
 | `studio_world` | [`src/rooms/StudioRoom.js`](src/rooms/StudioRoom.js) | `/ar/studio` shared build-together rooms |
 
-This process runs as its own service, apart from the main web container: the request/response API and a long-lived WebSocket fleet have different scaling shapes, so the worlds get a dedicated deploy. Production is the `three-ws-multiplayer` Cloud Run service (see "Deploy" below). Clients resolve the host with [`src/shared/game-server-url.js`](../src/shared/game-server-url.js) in the web app: localhost first in dev, then the `walk-server` / `game-server` meta tag baked into the page.
+This process runs as its own service, apart from the main web container: the request/response API and a long-lived WebSocket fleet have different scaling shapes, so the worlds get a dedicated deploy. Production is the `multiplayer` container on the three.ws Oracle server (see "Deploy" below). Clients resolve the host with [`src/shared/game-server-url.js`](../src/shared/game-server-url.js) in the web app: localhost first in dev, then the `walk-server` / `game-server` meta tag baked into the page.
 
 ## Run locally
 
@@ -140,23 +140,23 @@ Two software-rendered 3D worlds at once is the heaviest thing you can ask a head
 
 There is also a fishing-lane smoke check in this directory: with a server on `:2567`, `node scripts/fish-smoke.mjs` joins `walk_world`, walks to the east pond, casts, and asserts the profile, catch notice, XP gain, and inventory land.
 
-## Deploy (Cloud Run, production)
+## Deploy (Oracle, production)
 
-Production runs as the `three-ws-multiplayer` Cloud Run service in `us-central1`, separate from the main `three-ws-api` container. [`deploy-cloudrun.sh`](deploy-cloudrun.sh) is the whole deploy: Cloud Build builds the local [`Dockerfile`](Dockerfile), Cloud Run terminates TLS and hands back a stable https URL.
+Production runs as the `multiplayer` container on the three.ws Oracle server, next to the site, and is public at `wss://mp.three.ws` through the site's Cloudflare Tunnel. [`deploy/oracle/multiplayer.sh`](../deploy/oracle/multiplayer.sh) is the whole deploy: it builds the local [`Dockerfile`](Dockerfile), passes through the variables this server reads from the site's `app.env`, checks `/health`, and rolls back to the previous image if the new one does not start. See [deploy/oracle/README.md](../deploy/oracle/README.md#multiplayer).
 
 ```bash
-cd multiplayer
-./deploy-cloudrun.sh          # override SERVICE/REGION/CPU/MEMORY/... via env
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/multiplayer.sh up'
 ```
 
-Read the script's header before touching capacity: it re-applies its CPU/memory/concurrency defaults on every deploy, so a hand-raised limit on the live service survives exactly until the next deploy. Without `REDIS_URI` it pins max-instances to 1 on purpose; players in the same coin world must land on the same instance until the room registry is shared.
+It is one process with no `REDIS_URI`, so players in the same coin world always land on the same instance.
 
-Clients find the server through meta tags baked into the pages (use the `wss://` form of the service URL):
+Clients find the server through meta tags baked into the pages:
 
 - `<meta name="walk-server">` in [`pages/temporary.html`](../pages/temporary.html), [`pages/agora.html`](../pages/agora.html), and [`pages/marketplace-walk.html`](../pages/marketplace-walk.html)
-- `<meta name="game-server">` in [`pages/play.html`](../pages/play.html)
+- `<meta name="game-server">` in [`pages/play.html`](../pages/play.html), [`pages/play/war.html`](../pages/play/war.html), [`pages/play/lite.html`](../pages/play/lite.html) and [`pages/stage.html`](../pages/stage.html)
+- `<meta name="irl-server">` in [`pages/irl.html`](../pages/irl.html) and `<meta name="studio-server">` in [`pages/ar-studio.html`](../pages/ar-studio.html)
 
-[`fly.toml`](fly.toml) is kept as an alternative host config (`fly launch --no-deploy`, set `ALLOWED_ORIGINS` and the Upstash secrets, `fly deploy`), but production is Cloud Run.
+[`deploy-cloudrun.sh`](deploy-cloudrun.sh) (the Google Cloud Run deploy used until 2026-12-10) and [`fly.toml`](fly.toml) are kept as alternative host configs.
 
 ## Scaling notes
 

@@ -13,7 +13,7 @@
 // /api/friends/presence-ticket and joins with it, so the run is a signed-in
 // session the server verified, exactly what /play sends.
 //
-//   WS=wss://three-ws-multiplayer-93741856042.us-central1.run.app \
+//   WS=wss://mp.three.ws \
 //     node scripts/play-economy-audit.mjs --qa
 //
 //   npm run dev:multi                        # in another shell

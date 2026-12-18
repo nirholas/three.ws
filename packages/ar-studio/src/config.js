@@ -42,7 +42,7 @@ export const THREE_WS = {
 	/** Device-aware "View in your space" launcher (iOS Quick Look / Android Scene Viewer). */
 	arLaunch: 'https://three.ws/api/ar',
 	/** Colyseus host behind shared rooms. */
-	roomServer: 'wss://three-ws-multiplayer-93741856042.us-central1.run.app',
+	roomServer: 'wss://mp.three.ws',
 };
 
 export const DEFAULTS = {
