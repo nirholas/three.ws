@@ -4,9 +4,9 @@ A 45-second video that introduces three.ws. One AI agent steps out of a chat box
 
 **Status, 2026-12-15:** first full cut done, with sound. It is a draft for feedback, not the final video.
 
-[![Watch the first cut](stills/poster.jpg)](give-your-ai-a-body-cut1.mp4)
+[![Watch the first cut](stills/poster.jpg)](https://github.com/nirholas/three.ws/raw/04eb8bfb8aa03cf91b209e66b9e7d5d05f637bed/high-priority/announcement/give-your-ai-a-body-cut1.mp4)
 
-**[Watch the first cut](give-your-ai-a-body-cut1.mp4)** (45 seconds, 1920x1080)
+**[Watch the first cut](https://github.com/nirholas/three.ws/raw/04eb8bfb8aa03cf91b209e66b9e7d5d05f637bed/high-priority/announcement/give-your-ai-a-body-cut1.mp4)** (45 seconds, 1920x1080)
 
 **The message:** your AI is stuck in a chat box. Give it a body.
 **For:** people building AI agents.
