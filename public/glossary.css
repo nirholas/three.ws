@@ -1,0 +1,117 @@
+/* Glossary tooltip (public/glossary.js): the inline term mark and the shared
+ * #tws-tt-pop popover that feature-discovery's plain tips also use.
+ *
+ * Not every page loads style.css (Asset Studio, home, create and ~190 others
+ * carry their own design systems), so glossary.js loads this file itself.
+ * Without it the popover had no position or opacity: on /asset-studio the
+ * Walk button's tip ("Walk Companion — Drop a 3D avatar onto the page…")
+ * landed as raw text across the top of the toolbar and never went away.
+ * The <link> is PREPENDED to <head>, so style.css (which carries the same
+ * rules) and page stylesheets win the cascade. The var() fallbacks render
+ * correctly on pages that define none of the tokens.
+ */
+
+.tws-tt {
+	cursor: help;
+	text-decoration-line: underline;
+	text-decoration-style: dotted;
+	text-decoration-color: rgba(255, 255, 255, 0.36);
+	text-underline-offset: 3px;
+}
+
+.tws-tt::after {
+	content: '?';
+	display: inline-block;
+	width: 13px;
+	height: 13px;
+	line-height: 13px;
+	font-size: 8px;
+	font-style: normal;
+	text-align: center;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.10);
+	color: rgba(255, 255, 255, 0.44);
+	margin-left: 2px;
+	vertical-align: super;
+	transition: background 0.15s ease, color 0.15s ease;
+}
+
+.tws-tt:hover::after,
+.tws-tt:focus-visible::after {
+	background: rgba(255, 255, 255, 0.20);
+	color: rgba(255, 255, 255, 0.85);
+}
+
+#tws-tt-pop {
+	position: fixed;
+	z-index: 10000;
+	pointer-events: none;
+	box-sizing: border-box;
+	background: rgba(18, 19, 26, 0.97);
+	border: 1px solid rgba(255, 255, 255, 0.13);
+	border-radius: 12px;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.70), 0 2px 8px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+	padding: 11px 14px 12px;
+	max-width: 280px;
+	min-width: 160px;
+	font-size: var(--text-xs, 12px);
+	font-weight: 400;
+	line-height: var(--leading-normal, 1.5);
+	text-align: left;
+	color: var(--ink, #e8e8ee);
+	opacity: 0;
+	transform: translateY(6px) scale(0.98);
+	transition: opacity 0.15s ease, transform 0.15s ease;
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+#tws-tt-pop.is-on {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+#tws-tt-pop.is-on.is-interactive {
+	pointer-events: auto;
+}
+
+#tws-tt-pop strong {
+	display: block;
+	font-size: 0.6rem;
+	font-weight: 700;
+	color: rgba(255, 255, 255, 0.38);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	margin-bottom: 5px;
+}
+
+#tws-tt-pop .tws-tt-def {
+	display: block;
+	font-size: var(--text-xs, 12px);
+	line-height: 1.45;
+	color: rgba(255, 255, 255, 0.82);
+}
+
+#tws-tt-pop .tws-tt-more {
+	display: block;
+	margin-top: 9px;
+	padding-top: 8px;
+	border-top: 1px solid rgba(255, 255, 255, 0.07);
+	font-size: 0.62rem;
+	font-weight: 600;
+	letter-spacing: 0.03em;
+	color: var(--accent, #7aa2ff);
+	text-decoration: none;
+	opacity: 0.75;
+}
+
+#tws-tt-pop .tws-tt-more:hover,
+#tws-tt-pop .tws-tt-more:focus-visible {
+	opacity: 1;
+	text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tws-tt::after { transition: none; }
+	#tws-tt-pop    { transition: none; }
+}

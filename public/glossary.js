@@ -3,8 +3,10 @@
 // of any [data-term] element (or auto-wrapped jargon), a one-line plain-English
 // popover appears. A "Glossary" nav link opens the full modal.
 //
-// CSS lives in public/style.css (.tws-tt, #tws-tt-pop, .tws-glos-*).
-// The full modal reuses B06's .tws-modal-* CSS classes from public/style.css.
+// CSS lives in public/style.css (.tws-tt, #tws-tt-pop, .tws-glos-*). Pages that
+// skip style.css get the tooltip rules from public/glossary.css, which this
+// file loads itself (ensureStyles). The full modal reuses B06's .tws-modal-*
+// CSS classes from public/style.css.
 //
 // Opt out per page with <html data-glossary="off">.
 
@@ -115,8 +117,22 @@
 	var _curTrigger = null;      // element the popover currently describes
 	var _popPid = 'tws-tt-pop'; // stable ID for aria-describedby
 
+	// Not every page loads style.css, and without its rules the popover is an
+	// unpositioned, always-visible block of text. Load the standalone copy,
+	// PREPENDED to <head> so style.css and page styles still win the cascade.
+	function ensureStyles() {
+		if (document.getElementById('tws-tt-css')) return;
+		var l = document.createElement('link');
+		l.id = 'tws-tt-css';
+		l.rel = 'stylesheet';
+		l.href = '/glossary.css';
+		var head = document.head || document.documentElement;
+		head.insertBefore(l, head.firstChild);
+	}
+
 	function getPop() {
 		if (_popEl) return _popEl;
+		ensureStyles();
 		_popEl = document.createElement('div');
 		_popEl.id = _popPid;
 		_popEl.setAttribute('role', 'tooltip');
@@ -202,6 +218,7 @@
 		if (el._twsTTDone) return;
 		el._twsTTDone = true;
 
+		ensureStyles();
 		el.classList.add('tws-tt');
 		// Make focusable unless already interactive
 		var tag = el.tagName;

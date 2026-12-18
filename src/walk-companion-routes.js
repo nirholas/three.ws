@@ -25,7 +25,11 @@
 // /audio2face (served from /demos/audio2face.html) is a full-screen digital
 // human the visitor talks to, run unattended as a booth kiosk; the mascot was
 // a second avatar and a second WebGL context beside it.
+// /asset-studio (and its /foliage alias) is a full-bleed WebGL editor with a
+// live viewport and side panels edge to edge; the mascot stood over the right
+// inspector, dropped its footprint trail across it, and ran a second WebGL
+// context beside the studio's own renderer.
 
 import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
 
-export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html'];
+export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html', '/asset-studio', '/foliage'];

@@ -37,6 +37,11 @@ describe('walk companion excluded routes', () => {
 		expect(excluded('/demos/audio2face.html')).toBe(true);
 	});
 
+	it('sits out Asset Studio and its /foliage alias, a full-bleed WebGL editor', () => {
+		expect(excluded('/asset-studio')).toBe(true);
+		expect(excluded('/foliage')).toBe(true);
+	});
+
 	it('still runs on ordinary pages', () => {
 		for (const p of ['/', '/create', '/scene-forger', '/launches']) expect(excluded(p)).toBe(false);
 	});
