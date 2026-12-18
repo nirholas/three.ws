@@ -26,7 +26,7 @@
 		{
 			"repo": "agent-payments-sdk",
 			"path": "agent-payments-sdk",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/agent-payments"
 		},
@@ -54,14 +54,14 @@
 		{
 			"repo": "x402-bridge",
 			"path": "mcp-bridge",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/mcp-bridge"
 		},
 		{
 			"repo": "3d-agent-mcp",
 			"path": "mcp-server",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/mcp-server"
 		},
@@ -124,7 +124,7 @@
 		{
 			"repo": "solana-sniper-mcp",
 			"path": "packages/agent-sniper",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/agent-sniper"
 		},
@@ -467,7 +467,7 @@
 		{
 			"repo": "onchain-agent-wallets",
 			"path": "packages/onchain-agent-wallets",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/onchain-agent-wallets"
 		},
@@ -677,7 +677,7 @@
 		{
 			"repo": "solana-vanity-mcp",
 			"path": "packages/vanity-mcp",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/vanity-mcp"
 		},
@@ -712,7 +712,7 @@
 		{
 			"repo": "vscode-x402",
 			"path": "packages/vscode-x402",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/vscode-x402"
 		},
@@ -726,14 +726,14 @@
 		{
 			"repo": "x402-fetch",
 			"path": "packages/x402-fetch",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/x402-fetch"
 		},
 		{
 			"repo": "x402-payments-mcp",
 			"path": "packages/x402-mcp",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/x402-mcp"
 		},
@@ -747,7 +747,7 @@
 		{
 			"repo": "x402-server",
 			"path": "packages/x402-server",
-			"direction": "out",
+			"direction": "in",
 			"exporter": "sync",
 			"npm": "@three-ws/x402-server"
 		},
