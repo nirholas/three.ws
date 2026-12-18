@@ -215,3 +215,26 @@ This page maps that goal against what three.ws ships today and turns every gap i
 1. Claim it: open an issue titled with the ID and name (for example `W3 Navmesh and walk_to for agents`) and link this page.
 2. Build it to the definition of done in [CLAUDE.md](../CLAUDE.md), including the MCP tool where the row names one, so agents get every feature people get.
 3. Tick the box here and change the row's status in the same commit.
+
+---
+
+## Grok build queue (2026-12-18)
+
+Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js` (6de32f7) and Grok-painted turnaround views in `api/_mcp3d/text-to-image.js` (c593d3b), both undeployed and proven by tests only.
+
+- [x] P7 Turnaround views: Grok image edit paints side and back views before multi-view reconstruction (c593d3b)
+- [ ] Deploy c593d3b and 6de32f7 (owner OK), then run one real one-image Forge job on the self-host lane and confirm the response reports the added views
+- [ ] Run `tests/forge-multi-view-fail-open.test.js` and the `tests/api/forge-*` suites on a host with a full `npm ci` (not run here: disk)
+- [ ] G8 "More like this": Grok image edit makes N variant reference images from a result, each forged as a batch, compared in a grid (Small)
+- [ ] P6 2D image nodes in `/forge/workflows`: Grok generate and edit as nodes feeding image to 3D (Small)
+- [ ] P9 Turntable video node: Grok image-to-video from a model render (`api/_lib/xai-video.js`) (Small)
+- [ ] Exact lip sync: Grok text to speech with per-character timestamps drives avatar visemes (Small)
+- [ ] A2 Agent edits a live Scene Studio session: Grok 4.7 tool calling plus remote MCP tools `scene_get`, `scene_add`, `scene_set`, `scene_screenshot` over the collab channel (Medium)
+- [ ] P2 Run saved workflows by API and MCP (`run_workflow`), so Grok can run whole pipelines over remote MCP (Medium)
+- [ ] G6 Texture an uploaded model: render views, Grok edit restyles each, project back onto the mesh (Medium)
+- [ ] R4 Materials by prompt: Grok structured output builds the TSL material graph (Medium)
+- [ ] W3 Voice "walk to" for agents: navmesh is ours, Grok realtime voice function tools issue the command (Medium)
+- [ ] Quality critique loop: Grok vision reviews the six-angle render from `/api/3d/look` and proposes targeted fixes (Medium)
+- [ ] Open a GitHub issue per Now item in this page (owner asked to consider)
+- [ ] Open PRs to awesome-mcp-servers, awesome-claude-code, awesome-ai-agents, awesome-threejs (needs owner OK)
+- [ ] Free a few MB on /home so the session memory note can be written
