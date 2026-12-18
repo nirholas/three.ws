@@ -1,4 +1,4 @@
-// ROADMAP.md is the root-level public statement of the phase plan, and README.md `## Roadmap`
+// WHATS-NEXT.md is the root-level public statement of the phase plan, and README.md `## Roadmap`
 // carries the same table. A past edit truncated the status glyphs to lone UTF-8 continuation
 // bytes, which made the file invalid UTF-8 (grep treated it as binary) and let the two tables
 // drift apart. These checks keep the file decodable and the two tables identical.
@@ -30,14 +30,14 @@ function readmeRoadmapSection(readme) {
 	return readme.slice(start, end);
 }
 
-describe('ROADMAP.md', () => {
+describe('WHATS-NEXT.md', () => {
 	it('is valid UTF-8', () => {
-		const bytes = read('ROADMAP.md');
+		const bytes = read('WHATS-NEXT.md');
 		expect(() => new TextDecoder('utf-8', { fatal: true }).decode(bytes)).not.toThrow();
 	});
 
 	it('has the same phase table as the README roadmap', () => {
-		const roadmap = new TextDecoder('utf-8').decode(read('ROADMAP.md'));
+		const roadmap = new TextDecoder('utf-8').decode(read('WHATS-NEXT.md'));
 		const readme = new TextDecoder('utf-8').decode(read('README.md'));
 		const fromRoadmap = phaseRows(roadmap);
 		const fromReadme = phaseRows(readmeRoadmapSection(readme));
@@ -46,7 +46,7 @@ describe('ROADMAP.md', () => {
 	});
 
 	it('uses no em-dash or en-dash in the phase table', () => {
-		const roadmap = new TextDecoder('utf-8').decode(read('ROADMAP.md'));
+		const roadmap = new TextDecoder('utf-8').decode(read('WHATS-NEXT.md'));
 		for (const row of phaseRows(roadmap)) expect(row).not.toMatch(/[\u2013\u2014]/);
 	});
 });
