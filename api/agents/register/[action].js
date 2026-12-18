@@ -117,7 +117,7 @@ async function handlePrep(req, res) {
 		if (!agent) return error(res, 404, 'not_found', 'agent not found');
 	}
 	const registrationJson = {
-		$schema: 'https://3d-agent.io/schemas/manifest/0.1.json', spec: 'agent-manifest/0.1',
+		$schema: 'https://three.ws/schemas/agent-manifest/0.1.json', spec: 'agent-manifest/0.1',
 		name: body.name, description: body.description, image: '', tags: [],
 		body: { uri: '', format: 'gltf-binary' }, _baseURI: `ipfs://`,
 		// ERC-8004 registration-file fields the registry subgraph indexes — without

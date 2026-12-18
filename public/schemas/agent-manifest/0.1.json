@@ -1,0 +1,273 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://three.ws/schemas/agent-manifest/0.1.json",
+	"title": "three.ws agent manifest 0.1",
+	"description": "manifest.json of a three.ws agent bundle (agent-manifest/0.1). Unknown fields are allowed and must be preserved by readers. Spec: https://github.com/nirholas/three.ws/blob/main/specs/AGENT_MANIFEST.md",
+	"type": "object",
+	"required": [
+		"spec",
+		"body"
+	],
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"description": "URL of the JSON Schema this manifest follows."
+		},
+		"id": {
+			"type": "object",
+			"description": "On-chain identity. Absent when the agent is unregistered.",
+			"properties": {
+				"chain": {
+					"type": "string",
+					"description": "e.g. base, base-sepolia, ethereum, local"
+				},
+				"registry": {
+					"type": "string",
+					"description": "ERC-8004 Identity Registry address"
+				},
+				"agentId": {
+					"type": [
+						"string",
+						"integer"
+					]
+				},
+				"owner": {
+					"type": "string"
+				}
+			}
+		},
+		"name": {
+			"type": "string"
+		},
+		"description": {
+			"type": "string"
+		},
+		"image": {
+			"type": "string"
+		},
+		"tags": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"body": {
+			"type": "object",
+			"description": "The 3D embodiment.",
+			"required": [
+				"uri"
+			],
+			"properties": {
+				"uri": {
+					"type": "string",
+					"minLength": 1
+				},
+				"format": {
+					"enum": [
+						"gltf-binary",
+						"gltf",
+						"vrm"
+					]
+				},
+				"validator": {
+					"type": "string"
+				},
+				"rig": {
+					"type": "string",
+					"description": "mixamo | vrm | custom"
+				},
+				"boundingBoxHeight": {
+					"type": "number",
+					"exclusiveMinimum": 0,
+					"description": "Meters"
+				}
+			}
+		},
+		"brain": {
+			"type": "object",
+			"properties": {
+				"provider": {
+					"type": "string",
+					"description": "anthropic | openai | local | none"
+				},
+				"model": {
+					"type": "string"
+				},
+				"instructions": {
+					"type": "string",
+					"description": "Relative path to a markdown file in the bundle"
+				},
+				"temperature": {
+					"type": "number",
+					"minimum": 0
+				},
+				"maxTokens": {
+					"type": "integer",
+					"minimum": 1
+				},
+				"thinking": {
+					"enum": [
+						"auto",
+						"always",
+						"never"
+					]
+				}
+			}
+		},
+		"voice": {
+			"type": "object",
+			"properties": {
+				"tts": {
+					"type": "object",
+					"properties": {
+						"provider": {
+							"type": "string"
+						},
+						"voiceId": {
+							"type": "string"
+						},
+						"rate": {
+							"type": "number"
+						},
+						"pitch": {
+							"type": "number"
+						},
+						"proxyURL": {
+							"type": "string"
+						},
+						"agentId": {
+							"type": "string"
+						}
+					}
+				},
+				"stt": {
+					"type": "object",
+					"properties": {
+						"provider": {
+							"type": "string"
+						},
+						"language": {
+							"type": "string"
+						},
+						"continuous": {
+							"type": "boolean"
+						}
+					}
+				}
+			}
+		},
+		"persona": {
+			"type": "object",
+			"properties": {
+				"has_persona": {
+					"type": "boolean"
+				},
+				"tone_tags": {
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"extracted_at": {
+					"type": [
+						"string",
+						"null"
+					]
+				},
+				"interview": {
+					"type": "object",
+					"properties": {
+						"source": {
+							"type": "string"
+						},
+						"questions_answered": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"questions_total": {
+							"type": "integer",
+							"minimum": 0
+						}
+					}
+				}
+			}
+		},
+		"skills": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"uri"
+				],
+				"properties": {
+					"uri": {
+						"type": "string",
+						"minLength": 1
+					},
+					"version": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"memory": {
+			"type": "object",
+			"properties": {
+				"mode": {
+					"type": "string",
+					"description": "local | remote | ipfs | encrypted-ipfs | none | a registered custom backend"
+				},
+				"index": {
+					"type": "string"
+				},
+				"maxTokens": {
+					"type": "integer",
+					"minimum": 0
+				}
+			}
+		},
+		"tools": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"attestations": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"type"
+				],
+				"properties": {
+					"type": {
+						"type": "string"
+					},
+					"uri": {
+						"type": "string"
+					},
+					"issuer": {
+						"type": "string"
+					},
+					"signature": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"created": {
+			"type": "string"
+		},
+		"updated": {
+			"type": "string"
+		},
+		"version": {
+			"type": "string"
+		},
+		"spec": {
+			"type": "string",
+			"pattern": "^agent-manifest/",
+			"description": "Manifest format version, e.g. agent-manifest/0.1."
+		}
+	}
+}

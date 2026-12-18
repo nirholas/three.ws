@@ -1,5 +1,5 @@
 {
-	"$schema": "https://3d-agent.io/schemas/manifest/0.1.json",
+	"$schema": "https://three.ws/schemas/agent-manifest/0.1.json",
 	"spec": "agent-manifest/0.1",
 	"name": "Pump Agent",
 	"description": "3D agent with full pump.fun capabilities: swap, create coins, collect fees, and accept token payments.",

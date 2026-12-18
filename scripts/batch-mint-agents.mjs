@@ -173,7 +173,7 @@ function buildManifest(agent, avatarGlbUrl, avatarThumbUrl) {
 		},
 		platform: { name: PLATFORM, url: WEBSITE, x: X, github: GITHUB },
 		token:    { symbol: '$THREE', mint: THREE_MINT },
-		$schema:  'https://3d-agent.io/schemas/manifest/0.1.json',
+		$schema:  'https://three.ws/schemas/agent-manifest/0.1.json',
 		spec:     'agent-manifest/0.1',
 		tags:     ['three.ws', 'ai-agent'],
 		body:     { uri: avatarGlbUrl || '', format: 'gltf-binary' },

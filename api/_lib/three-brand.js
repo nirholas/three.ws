@@ -201,7 +201,7 @@ export function buildAgentManifest(a) {
 		},
 		token: { symbol: tok.symbol, mint: tok.mint, url: tok.pumpfun },
 		// agent-manifest/0.1 (our resolvers)
-		$schema: 'https://3d-agent.io/schemas/manifest/0.1.json',
+		$schema: 'https://three.ws/schemas/agent-manifest/0.1.json',
 		spec: 'agent-manifest/0.1',
 		tags: ['three.ws', 'ai-agent', ...(a.skills || [])],
 		body: { uri: a.animationUrl || '', format: 'gltf-binary' },

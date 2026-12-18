@@ -146,7 +146,7 @@ export async function buildAgentManifest(agent, { glbUrl, imageUrl, onchain, pin
 	const nowIso = new Date().toISOString();
 
 	const manifest = {
-		$schema: 'https://3d-agent.io/schemas/manifest/0.2.json',
+		$schema: 'https://three.ws/schemas/agent-manifest/0.2.json',
 		spec: 'agent-manifest/0.2',
 		...(onchain
 			? {

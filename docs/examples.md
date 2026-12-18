@@ -630,7 +630,7 @@ Coach Leo is a fully-configured agent with a personality, skills, and persistent
 
 ```json
 {
-  "$schema": "https://3d-agent.io/schemas/manifest/0.1.json",
+  "$schema": "https://three.ws/schemas/agent-manifest/0.1.json",
   "spec": "agent-manifest/0.1",
   "name": "Coach Leo",
   "description": "Football coach. Reviews your form, cheers you on.",

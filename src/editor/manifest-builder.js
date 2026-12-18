@@ -1349,7 +1349,7 @@ export function mountManifestBuilder(rootEl, options = {}) {
 			: glbBlobUrl || state.glbUri || 'body.glb';
 
 		const m = {
-			$schema: 'https://3d-agent.io/schemas/manifest/0.1.json',
+			$schema: 'https://three.ws/schemas/agent-manifest/0.1.json',
 			spec: 'agent-manifest/0.1',
 			name: state.name || 'Unnamed Agent',
 		};

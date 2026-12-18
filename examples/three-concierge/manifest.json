@@ -1,5 +1,5 @@
 {
-	"$schema": "https://3d-agent.io/schemas/manifest/0.2.json",
+	"$schema": "https://three.ws/schemas/agent-manifest/0.2.json",
 	"spec": "agent-manifest/0.2",
 	"name": "Trinity",
 	"description": "The three.ws concierge. Guides you through the platform, launches and trades $three on pump.fun, and lives as a 3D avatar you can talk to.",
