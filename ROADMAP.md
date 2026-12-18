@@ -13,4 +13,6 @@ The destination: anyone can mint a 3D agent of themselves, own it onchain, and e
 | **5** | Native widgets (agent on your home screen and desktop)                                  | 🟡 In progress: Glance shipped the card endpoint (JSON, SVG, PNG, Adaptive Card), the Windows 11 widget (installs from the PWA manifest, no store), the `<agent-glance>` element, and the Android home screen widget (app 1.1.0, linked from `/glance` with its own revocable token); the macOS and iOS widget (one WidgetKit extension in `apple/`) is built and waits on an Apple Developer account to sign and ship |
 
 
+**Full 3D studio track:** every capability a complete 3D toolchain offers (generation, splats, rendering, worlds, editors, agents driving 3D tools), mapped against what ships today with a Now / Next / Later to-do list, is in [docs/3d-studio-roadmap.md](docs/3d-studio-roadmap.md).
+
 Want to help? Pick a [good first issue](https://github.com/nirholas/three.ws/labels/good%20first%20issue) or start a [discussion](https://github.com/nirholas/three.ws/discussions).
