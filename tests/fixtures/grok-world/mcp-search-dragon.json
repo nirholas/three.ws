@@ -1,0 +1,35 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (search_catalog q='dragon': no match)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "No catalog items match \"dragon\".\nThe catalog holds 1306 items. Try a broader term, or drop the kind/category filter."
+    }
+   ],
+   "structuredContent": {
+    "ok": true,
+    "items": [],
+    "matched": 0,
+    "relaxed": false,
+    "total": 1306,
+    "offset": 0,
+    "next_offset": null,
+    "facets": {
+     "kinds": {},
+     "categories": [],
+     "tags": []
+    },
+    "generated_at": {
+     "object": "2026-07-21T13:16:14.305Z",
+     "character": "2026-07-21T13:39:15.447Z",
+     "animation": "2026-11-04T06:20:27.250Z"
+    },
+    "degraded": false
+   }
+  }
+ }
+}

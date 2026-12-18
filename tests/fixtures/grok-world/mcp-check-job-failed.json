@@ -1,0 +1,51 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (check_job on that job: the generation failed (production Forge could not start it, twice); 75183 ms after the call)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 13,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "Generation failed: The generator could not start this job. Try again, and if it fails twice contact support with the reference. Start a new generation. Start a new generation (with a new idempotency_key if you used one); a retry is routed to a healthy engine.\nRun receipt (what each stage was expected to do and what it did): https://three.ws/runs/rr_HPtKizbB1tU8bGazABxaxU\nRetry: calling again unchanged will not help. Help: https://three.ws/docs/mcp-studio#errors"
+    }
+   ],
+   "structuredContent": {
+    "error": true,
+    "message": "Generation failed: The generator could not start this job. Try again, and if it fails twice contact support with the reference. Start a new generation. Start a new generation (with a new idempotency_key if you used one); a retry is routed to a healthy engine.",
+    "status": "failed",
+    "job_id": "t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "reason": "generation_failed",
+    "remedy": "Start a new generation (with a new idempotency_key if you used one); a retry is routed to a healthy engine.",
+    "receipt": {
+     "id": "rr_HPtKizbB1tU8bGazABxaxU",
+     "outcome": "failed",
+     "summary": "Not delivered. 1 stage missed (Mesh). 1 carried by a fallback (Brief).",
+     "issues": [
+      {
+       "stage": "brief",
+       "label": "Brief",
+       "verdict": "recovered",
+       "expected": "A director-written brief that turns the idea into a single-subject 3D specification.",
+       "observed": "The prompt was used as written.",
+       "cause": "Every director model refused or failed on this request, so the original wording was kept."
+      },
+      {
+       "stage": "mesh",
+       "label": "Mesh",
+       "verdict": "missed",
+       "expected": "A textured 3D mesh from the draft tier.",
+       "observed": "No mesh was produced.",
+       "cause": "Generation failed: The generator could not start this job. Try again, and if it fails twice contact support with the reference. Start a new generation."
+      }
+     ],
+     "url": "https://three.ws/runs/rr_HPtKizbB1tU8bGazABxaxU"
+    },
+    "code": "generation_failed",
+    "retryable": false,
+    "help_url": "https://three.ws/docs/mcp-studio#errors"
+   },
+   "isError": true
+  }
+ }
+}

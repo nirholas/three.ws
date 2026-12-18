@@ -1,0 +1,115 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (search_catalog q='crystal dragon': relaxed, one partial match)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "Nothing matches every word of \"crystal dragon\". Showing the 1 items that match part of it, best first (1 from offset 0):\n\n- `object:crystalline_iceplant` | Crystalline Iceplant | CC0 | leaf, small, succulent, foliage\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fcrystalline_iceplant.glb&title=Crystalline%20Iceplant\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/crystalline_iceplant.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fcrystalline_iceplant.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/crystalline_iceplant.glb\" alt=\"Crystalline Iceplant\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n\nKinds: object 1\nCategories: ground cover (1), nature (1), plants (1)\n\nNext: get_item_source with an id above returns code you can paste."
+    }
+   ],
+   "structuredContent": {
+    "ok": true,
+    "items": [
+     {
+      "id": "object:crystalline_iceplant",
+      "kind": "object",
+      "name": "crystalline_iceplant",
+      "title": "Crystalline Iceplant",
+      "categories": [
+       "nature",
+       "plants",
+       "ground cover"
+      ],
+      "tags": [
+       "leaf",
+       "small",
+       "succulent",
+       "foliage",
+       "leaves",
+       "karoo",
+       "botanical",
+       "south africa"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/crystalline_iceplant.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/crystalline_iceplant.png",
+      "bytes": 2606648,
+      "collection": "namaqualand",
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fcrystalline_iceplant.glb&title=Crystalline%20Iceplant",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/crystalline_iceplant.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fcrystalline_iceplant.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/crystalline_iceplant.glb\"\n  alt=\"Crystalline Iceplant\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     }
+    ],
+    "matched": 1,
+    "relaxed": true,
+    "total": 1306,
+    "offset": 0,
+    "next_offset": null,
+    "facets": {
+     "kinds": {
+      "object": 1
+     },
+     "categories": [
+      {
+       "value": "ground cover",
+       "count": 1
+      },
+      {
+       "value": "nature",
+       "count": 1
+      },
+      {
+       "value": "plants",
+       "count": 1
+      }
+     ],
+     "tags": [
+      {
+       "value": "botanical",
+       "count": 1
+      },
+      {
+       "value": "foliage",
+       "count": 1
+      },
+      {
+       "value": "karoo",
+       "count": 1
+      },
+      {
+       "value": "leaf",
+       "count": 1
+      },
+      {
+       "value": "leaves",
+       "count": 1
+      },
+      {
+       "value": "small",
+       "count": 1
+      },
+      {
+       "value": "south africa",
+       "count": 1
+      },
+      {
+       "value": "succulent",
+       "count": 1
+      }
+     ]
+    },
+    "generated_at": {
+     "object": "2026-07-21T13:16:14.305Z",
+     "character": "2026-07-21T13:39:15.447Z",
+     "animation": "2026-11-04T06:20:27.250Z"
+    },
+    "degraded": false
+   }
+  }
+ }
+}

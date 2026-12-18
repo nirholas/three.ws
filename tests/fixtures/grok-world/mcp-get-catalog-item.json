@@ -1,0 +1,214 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (get_catalog_item id=object:round_wooden_table_01)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 7,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "# Round Wooden Table 01\n\nViewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001\nGLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\nPoster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&width=1024&height=1024\nEmbed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\" alt=\"Round Wooden Table 01\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n\n`object:round_wooden_table_01`: a prop, CC0.\nCategories: furniture, table\nTags: vintage, wooden, wood, polish, circle, dark, old\nAsset: GLB, 0.5 MB.\n\nLinks:\n- browse: https://three.ws/objects\n- preview: https://three.ws/app#model=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&kind=object&title=Round%20Wooden%20Table%2001\n- ar: https://three.ws/ar/studio?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001\n- download: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\n\nRelated:\n- `object:wooden_bookshelf_worn` Wooden Bookshelf Worn\n- `object:wooden_stool_02` Wooden Stool 02\n- `object:chinese_tea_table` Chinese Tea Table\n- `object:CoffeeTable_01` Coffee Table 01\n- `object:gallinera_table` Gallinera Table\n- `object:gothic_coffee_table` Gothic Coffee Table\n\nFrameworks for get_item_source: model-viewer, three, agent-3d, react."
+    }
+   ],
+   "structuredContent": {
+    "ok": true,
+    "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001",
+    "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb",
+    "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&width=1024&height=1024",
+    "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\"\n  alt=\"Round Wooden Table 01\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>",
+    "item": {
+     "id": "object:round_wooden_table_01",
+     "kind": "object",
+     "name": "round_wooden_table_01",
+     "title": "Round Wooden Table 01",
+     "categories": [
+      "furniture",
+      "table"
+     ],
+     "tags": [
+      "vintage",
+      "wooden",
+      "wood",
+      "polish",
+      "circle",
+      "dark",
+      "old"
+     ],
+     "license": "CC0",
+     "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb",
+     "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/round_wooden_table_01.png",
+     "bytes": 548796,
+     "format": "glb"
+    },
+    "links": {
+     "browse": "https://three.ws/objects",
+     "preview": "https://three.ws/app#model=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&kind=object&title=Round%20Wooden%20Table%2001",
+     "ar": "https://three.ws/ar/studio?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001",
+     "download": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb"
+    },
+    "related": [
+     {
+      "id": "object:wooden_bookshelf_worn",
+      "kind": "object",
+      "name": "wooden_bookshelf_worn",
+      "title": "Wooden Bookshelf Worn",
+      "categories": [
+       "furniture",
+       "shelves"
+      ],
+      "tags": [
+       "old",
+       "wooden",
+       "wood",
+       "worn",
+       "garage",
+       "shed",
+       "rustic",
+       "antique",
+       "distressed",
+       "aged",
+       "weathered",
+       "bookcase",
+       "shelves",
+       "carpentry",
+       "vintage",
+       "storage"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_bookshelf_worn.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/wooden_bookshelf_worn.png",
+      "bytes": 2776140,
+      "collection": "the_shed",
+      "format": "glb"
+     },
+     {
+      "id": "object:wooden_stool_02",
+      "kind": "object",
+      "name": "wooden_stool_02",
+      "title": "Wooden Stool 02",
+      "categories": [
+       "seating",
+       "furniture"
+      ],
+      "tags": [
+       "old",
+       "wooden",
+       "vintage",
+       "antique",
+       "wood",
+       "farmhouse",
+       "carpentry",
+       "handcrafted",
+       "footstool"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_stool_02.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/wooden_stool_02.png",
+      "bytes": 2654348,
+      "format": "glb"
+     },
+     {
+      "id": "object:chinese_tea_table",
+      "kind": "object",
+      "name": "chinese_tea_table",
+      "title": "Chinese Tea Table",
+      "categories": [
+       "table",
+       "furniture"
+      ],
+      "tags": [
+       "vintage",
+       "antique",
+       "old",
+       "wooden",
+       "ornate",
+       "traditional"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/chinese_tea_table.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/chinese_tea_table.png",
+      "bytes": 1580248,
+      "format": "glb"
+     },
+     {
+      "id": "object:CoffeeTable_01",
+      "kind": "object",
+      "name": "CoffeeTable_01",
+      "title": "Coffee Table 01",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "wood",
+       "vintage",
+       "table",
+       "painted",
+       "old",
+       "worn",
+       "decorative"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/CoffeeTable_01.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/CoffeeTable_01.png",
+      "bytes": 956608,
+      "format": "glb"
+     },
+     {
+      "id": "object:gallinera_table",
+      "kind": "object",
+      "name": "gallinera_table",
+      "title": "Gallinera Table",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "vintage",
+       "antique",
+       "philippines",
+       "traditional",
+       "old",
+       "wooden"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/gallinera_table.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/gallinera_table.png",
+      "bytes": 1836272,
+      "format": "glb"
+     },
+     {
+      "id": "object:gothic_coffee_table",
+      "kind": "object",
+      "name": "gothic_coffee_table",
+      "title": "Gothic Coffee Table",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "vintage",
+       "antique",
+       "old",
+       "wooden",
+       "gothic",
+       "medieval",
+       "dark decor"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/gothic_coffee_table.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/gothic_coffee_table.png",
+      "bytes": 3265656,
+      "format": "glb"
+     }
+    ],
+    "frameworks": [
+     "model-viewer",
+     "three",
+     "agent-3d",
+     "react"
+    ]
+   }
+  }
+ }
+}

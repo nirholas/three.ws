@@ -1,0 +1,253 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (search_catalog q='wooden table' kind=object limit=5)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "19 matches for \"wooden table\" (showing 5 from offset 0):\n\n- `object:painted_wooden_table` | Painted Wooden Table | CC0 | old, wooden, vintage, farmhouse\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fpainted_wooden_table.glb&title=Painted%20Wooden%20Table\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/painted_wooden_table.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fpainted_wooden_table.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/painted_wooden_table.glb\" alt=\"Painted Wooden Table\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n- `object:round_wooden_table_01` | Round Wooden Table 01 | CC0 | vintage, wooden, wood, polish\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\" alt=\"Round Wooden Table 01\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n- `object:round_wooden_table_02` | Round Wooden Table 02 | CC0 | antique, vintage, wooden, traditional\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_02.glb&title=Round%20Wooden%20Table%2002\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_02.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_02.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_02.glb\" alt=\"Round Wooden Table 02\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n- `object:small_wooden_table_01` | Small Wooden Table 01 | CC0 | vintage, wood, small, table\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fsmall_wooden_table_01.glb&title=Small%20Wooden%20Table%2001\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/small_wooden_table_01.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fsmall_wooden_table_01.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/small_wooden_table_01.glb\" alt=\"Small Wooden Table 01\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n- `object:wooden_picnic_table` | Wooden Picnic Table | CC0 | vintage, old, worn, park\n  Viewer: https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fwooden_picnic_table.glb&title=Wooden%20Picnic%20Table\n  GLB: https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_picnic_table.glb\n  Poster PNG: https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fwooden_picnic_table.glb&width=1024&height=1024\n  Embed HTML: <script type=\"module\" src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\" integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\" crossorigin=\"anonymous\" ></script> <model-viewer src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_picnic_table.glb\" alt=\"Wooden Picnic Table\" camera-controls auto-rotate ar shadow-intensity=\"1\" style=\"width:100%;height:420px\" ></model-viewer>\n\nKinds: object 19\nCategories: furniture (18), table (15), seating (2), decorative (1), props (1), shelves (1)\nMore: call again with offset 5.\n\nNext: get_item_source with an id above returns code you can paste."
+    }
+   ],
+   "structuredContent": {
+    "ok": true,
+    "items": [
+     {
+      "id": "object:painted_wooden_table",
+      "kind": "object",
+      "name": "painted_wooden_table",
+      "title": "Painted Wooden Table",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "old",
+       "wooden",
+       "vintage",
+       "farmhouse",
+       "aged",
+       "worn",
+       "carpentry"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/painted_wooden_table.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/painted_wooden_table.png",
+      "bytes": 1778436,
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fpainted_wooden_table.glb&title=Painted%20Wooden%20Table",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/painted_wooden_table.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fpainted_wooden_table.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/painted_wooden_table.glb\"\n  alt=\"Painted Wooden Table\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     },
+     {
+      "id": "object:round_wooden_table_01",
+      "kind": "object",
+      "name": "round_wooden_table_01",
+      "title": "Round Wooden Table 01",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "vintage",
+       "wooden",
+       "wood",
+       "polish",
+       "circle",
+       "dark",
+       "old"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/round_wooden_table_01.png",
+      "bytes": 548796,
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&title=Round%20Wooden%20Table%2001",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_01.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_01.glb\"\n  alt=\"Round Wooden Table 01\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     },
+     {
+      "id": "object:round_wooden_table_02",
+      "kind": "object",
+      "name": "round_wooden_table_02",
+      "title": "Round Wooden Table 02",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "antique",
+       "vintage",
+       "wooden",
+       "traditional",
+       "circle",
+       "lounge",
+       "dining"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_02.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/round_wooden_table_02.png",
+      "bytes": 1920244,
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_02.glb&title=Round%20Wooden%20Table%2002",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_02.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fround_wooden_table_02.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/round_wooden_table_02.glb\"\n  alt=\"Round Wooden Table 02\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     },
+     {
+      "id": "object:small_wooden_table_01",
+      "kind": "object",
+      "name": "small_wooden_table_01",
+      "title": "Small Wooden Table 01",
+      "categories": [
+       "furniture",
+       "table"
+      ],
+      "tags": [
+       "vintage",
+       "wood",
+       "small",
+       "table",
+       "wooden"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/small_wooden_table_01.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/small_wooden_table_01.png",
+      "bytes": 413800,
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fsmall_wooden_table_01.glb&title=Small%20Wooden%20Table%2001",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/small_wooden_table_01.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fsmall_wooden_table_01.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/small_wooden_table_01.glb\"\n  alt=\"Small Wooden Table 01\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     },
+     {
+      "id": "object:wooden_picnic_table",
+      "kind": "object",
+      "name": "wooden_picnic_table",
+      "title": "Wooden Picnic Table",
+      "categories": [
+       "furniture",
+       "seating",
+       "table"
+      ],
+      "tags": [
+       "vintage",
+       "old",
+       "worn",
+       "park",
+       "bench",
+       "outdoor",
+       "weathered",
+       "countryside",
+       "outdoor seating"
+      ],
+      "license": "CC0",
+      "url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_picnic_table.glb",
+      "thumb": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/thumbs/wooden_picnic_table.png",
+      "bytes": 4306336,
+      "format": "glb",
+      "viewer_url": "https://three.ws/viewer?src=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fwooden_picnic_table.glb&title=Wooden%20Picnic%20Table",
+      "glb_url": "https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_picnic_table.glb",
+      "poster_png_url": "https://three.ws/api/render/glb?glbUrl=https%3A%2F%2Fpub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev%2Fobjects%2Fpolyhaven%2Fglb%2Fwooden_picnic_table.glb&width=1024&height=1024",
+      "embed_html": "<script\n  type=\"module\"\n  src=\"https://cdn.jsdelivr.net/npm/@google/model-viewer@4.4.0/dist/model-viewer.min.js\"\n  integrity=\"sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p\"\n  crossorigin=\"anonymous\"\n></script>\n\n<model-viewer\n  src=\"https://pub-2534e921bf9c4314addcd4d8a6e98b7b.r2.dev/objects/polyhaven/glb/wooden_picnic_table.glb\"\n  alt=\"Wooden Picnic Table\"\n  camera-controls\n  auto-rotate\n  ar\n  shadow-intensity=\"1\"\n  style=\"width:100%;height:420px\"\n></model-viewer>"
+     }
+    ],
+    "matched": 19,
+    "relaxed": false,
+    "total": 1306,
+    "offset": 0,
+    "next_offset": 5,
+    "facets": {
+     "kinds": {
+      "object": 19
+     },
+     "categories": [
+      {
+       "value": "furniture",
+       "count": 18
+      },
+      {
+       "value": "table",
+       "count": 15
+      },
+      {
+       "value": "seating",
+       "count": 2
+      },
+      {
+       "value": "decorative",
+       "count": 1
+      },
+      {
+       "value": "props",
+       "count": 1
+      },
+      {
+       "value": "shelves",
+       "count": 1
+      }
+     ],
+     "tags": [
+      {
+       "value": "vintage",
+       "count": 14
+      },
+      {
+       "value": "wooden",
+       "count": 13
+      },
+      {
+       "value": "old",
+       "count": 10
+      },
+      {
+       "value": "wood",
+       "count": 7
+      },
+      {
+       "value": "worn",
+       "count": 7
+      },
+      {
+       "value": "antique",
+       "count": 6
+      },
+      {
+       "value": "table",
+       "count": 6
+      },
+      {
+       "value": "traditional",
+       "count": 5
+      },
+      {
+       "value": "prop",
+       "count": 3
+      },
+      {
+       "value": "aged",
+       "count": 2
+      },
+      {
+       "value": "bedroom",
+       "count": 2
+      },
+      {
+       "value": "cabinet",
+       "count": 2
+      }
+     ]
+    },
+    "generated_at": {
+     "object": "2026-07-21T13:16:14.305Z",
+     "character": "2026-07-21T13:39:15.447Z",
+     "animation": "2026-11-04T06:20:27.250Z"
+    },
+    "degraded": false
+   }
+  }
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (check_job on that job, still pending after the call)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 11,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "The model is still rendering (heavier scenes take a few minutes). It keeps running: call the get_job tool with this job_id shortly to collect it, or poll https://three.ws/api/gpt-forge?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02 until status is \"done\", then use its glb_url (view at https://three.ws/viewer?src=<glb_url>).\nViewer (opens the model by itself the moment it is ready): https://three.ws/viewer?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02"
+    }
+   ],
+   "structuredContent": {
+    "status": "pending",
+    "jobId": "t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "job_id": "t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "phase": "submitting",
+    "progress": null,
+    "eta_seconds": null,
+    "elapsed_seconds": 40,
+    "pollUrl": "https://three.ws/api/gpt-forge?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "viewer_url": "https://three.ws/viewer?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "stage": "mesh"
+   }
+  }
+ }
+}

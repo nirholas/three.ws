@@ -1,0 +1,32 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (forge_free with no Authorization header)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 5,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "Sign in to make a 3D model. A three.ws account is free. Connect this connector to your three.ws account (OAuth sign-in at https://three.ws/api/mcp-studio?auth=oauth), or create an API key at https://three.ws/dashboard/api-keys and send it as \"Authorization: Bearer <key>\".\nRetry: calling again unchanged will not help."
+    }
+   ],
+   "structuredContent": {
+    "error": true,
+    "status": "sign_in_required",
+    "reason": "sign_in_required",
+    "message": "Sign in to make a 3D model. A three.ws account is free. Connect this connector to your three.ws account (OAuth sign-in at https://three.ws/api/mcp-studio?auth=oauth), or create an API key at https://three.ws/dashboard/api-keys and send it as \"Authorization: Bearer <key>\".",
+    "api_keys_url": "https://three.ws/dashboard/api-keys",
+    "sign_in_url": "https://three.ws/api/mcp-studio?auth=oauth",
+    "code": "sign_in_required",
+    "retryable": false,
+    "help_url": "https://three.ws/dashboard/api-keys"
+   },
+   "isError": true,
+   "_meta": {
+    "mcp/www_authenticate": [
+     "Bearer resource_metadata=\"https://three.ws/.well-known/oauth-protected-resource/api/mcp-studio\", resource=\"https://three.ws/api/mcp-studio\", error=\"insufficient_scope\", error_description=\"Sign in to three.ws to make a 3D model\""
+    ]
+   }
+  }
+ }
+}

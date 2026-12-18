@@ -1,0 +1,46 @@
+{
+ "_source": "POST https://three.ws/api/mcp-studio tools/call, recorded 2026-12-18 (forge_free tier=draft on the QA account: pending after the inline wait; 40212 ms after the call)",
+ "body": {
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+   "content": [
+    {
+     "type": "text",
+     "text": "The model is still rendering (heavier scenes take a few minutes). It keeps running: call the get_job tool with this job_id shortly to collect it, or poll https://three.ws/api/gpt-forge?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02 until status is \"done\", then use its glb_url (view at https://three.ws/viewer?src=<glb_url>).\nViewer (opens the model by itself the moment it is ready): https://three.ws/viewer?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02\nRun receipt (what each stage was expected to do and what it did): https://three.ws/runs/rr_HPtKizbB1tU8bGazABxaxU"
+    }
+   ],
+   "structuredContent": {
+    "status": "pending",
+    "jobId": "t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "job_id": "t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "phase": "submitting",
+    "progress": null,
+    "eta_seconds": null,
+    "elapsed_seconds": null,
+    "pollUrl": "https://three.ws/api/gpt-forge?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "viewer_url": "https://three.ws/viewer?job=t1.mxtc3rh7-7b841976-685a-40fd-8ccb-e358d3337d02",
+    "stage": "mesh",
+    "prompt": "a glowing crystal dragon",
+    "receipt": {
+     "id": "rr_HPtKizbB1tU8bGazABxaxU",
+     "outcome": "pending",
+     "summary": "Still running. 1 carried by a fallback (Brief).",
+     "issues": [
+      {
+       "stage": "brief",
+       "label": "Brief",
+       "verdict": "recovered",
+       "expected": "A director-written brief that turns the idea into a single-subject 3D specification.",
+       "observed": "The prompt was used as written.",
+       "cause": "Every director model refused or failed on this request, so the original wording was kept."
+      }
+     ],
+     "url": "https://three.ws/runs/rr_HPtKizbB1tU8bGazABxaxU"
+    },
+    "idempotency_key": "grok-world-fixture-1797619277169",
+    "idempotent_replay": false
+   }
+  }
+ }
+}
