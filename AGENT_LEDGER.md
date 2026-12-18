@@ -222,3 +222,9 @@ Notes for the bot builder:
 - The service account's own limits still apply to all its users together: 30 generations per hour on the paid bucket (`mcp3d:generate`), the free-lane hourly bucket, and the per-account daily paid cap. A busy bot will hit these before any one X user's 10.
 - Send a random `x-forge-client` per job (submit and its polls use the same one) and drop it and the returned `manage_token` when the job ends: both stay owner credentials for that one model after a claim. Without `x-forge-client`, polls fall in the shared anon bucket.
 - The grok-bot lane above measured `/api/forge?action=rig` as 501 `rig_unconfigured` and photo-to-3D as down on production on 2026-12-18.
+
+## Lane: repo hygiene audit, 2026-12-18 (started ~21:15 UTC)
+
+Brief: the owner asked for every folder to be checked, oldest first, file by file, for anything that needs fixing, changing, cleaning up or removing, like the stray .mp4 the owner deleted on 12-17. Nine read-only review agents cover the 140 top-level entries in first-commit order. This lane edits only for hygiene: stray or duplicate files, tracked build output, broken links, stale hosting wording. Handler logic is out of scope, and so are the acting-for and Grok bot lanes' files. Anything that touches the live site (public/, routes, build inputs) or deletes something that might be wanted goes to Awaiting owner, not straight to main.
+
+Whole-repo scan so far: 861 duplicate-content groups (about 124 MB, one icon copied 80 times), 27 tracked build/output folders (including marketing/*/out with 34 MB of renders), vendored minimatch in 10 places and bigint-buffer in 12, 7 empty files, and 1,175 tracked files that .gitignore would ignore (mostly contracts/lib).
