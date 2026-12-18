@@ -54,6 +54,25 @@ export const PRIVATE_DOC_FILES = Object.freeze([
 	'oracle-trading-mcp-plan.md',
 	'open-source-friday-plan.md',
 	'openusd-export/bench-results.json',
+	// Owner and outreach material that was being copied to dist/docs and served
+	// live (found by the 2026-12-18 hygiene audit): an account appeal with the
+	// owner's personal X account, replies naming a vendor's staff, drafts to a
+	// city official, credit applications, and program and event maps.
+	'x-account-appeal.md',
+	'nvidia-reply-2026-11-jiyeon.md',
+	'education-pilot-bucharest.md',
+	'startup-credit-applications.md',
+	'big-tech-recognition-week.md',
+	'nvidia-apps-catalog-listing.md',
+	'nvidia-apps-catalog-request.md',
+	'nvidia-inception-benefits.md',
+	'nvidia-visibility-map.md',
+	'ibm-visibility-map.md',
+	'ibm-event-offer-map.md',
+	'microsoft-channel-drafts.md',
+	'publishing-program-2026-09.md',
+	'grok-ecosystem-opportunities.md',
+	'z-axis-awards-submission.md',
 ]);
 
 const FILES = new Set(PRIVATE_DOC_FILES);
