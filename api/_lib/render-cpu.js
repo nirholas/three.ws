@@ -334,6 +334,18 @@ function clipOptions(options) {
 }
 
 /**
+ * Render a clip or a turntable to raw RGBA frames ({ data, width, height }),
+ * for an encoder outside this module (the teams studio's MP4 turntables,
+ * api/_mcp-studio/teams/turntable.js). Same options and defaults as the APNG
+ * and GIF encoders below.
+ *
+ * @returns {Promise<{ data: Uint8Array|Uint8ClampedArray, width: number, height: number }[]>}
+ */
+export async function renderGlbFramesCpu(options = {}) {
+	return renderClipFrames(clipOptions(options));
+}
+
+/**
  * Render an animated clip to an APNG buffer. Chromium never offered this: a
  * frame loop through a headless browser costs a paint round-trip per frame,
  * while the CPU lane reuses one decoded model across the whole sequence.

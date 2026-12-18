@@ -1141,6 +1141,15 @@ export const limits = {
 	// ping, resources). Bounds discovery floods without touching the generation
 	// budget. Non-critical: a missing-Redis misconfig degrades gracefully.
 	studioIp: (ip) => getLimiter('studio:ip', { limit: 300, window: '1 m' }).limit(ip),
+	// 3D Studio for teams (/api/mcp-studio/teams, api/_mcp-studio/teams/quota.js):
+	// a daily allowance per workspace (the signed-in account a Grok Bot connector
+	// uses) for each kind of work, plus one platform-wide daily ceiling on new
+	// models. A Redis outage degrades onto the durable Postgres counter rather than
+	// lifting the cap or denying a free tool. `bucket` names the kind of work and
+	// `limit` comes from the one table in quota.js, so the refusal text always
+	// matches what is enforced.
+	studioTeamsDaily: (bucket, key, limit) =>
+		getLimiter(`studio:teams:${bucket}`, { limit, window: '1 d', critical: true, degradeToMemory: true }).limit(key),
 	// The read-only plugin server (/api/mcp-plugin). `pluginCaller` is one person:
 	// the host's anonymous subject, else the address. `pluginAddress` bounds one
 	// address across every subject it sends, sized for an assistant's shared egress.

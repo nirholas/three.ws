@@ -68,7 +68,7 @@ function catalogueFetch(url) {
 		label: 'animation-catalogue',
 	});
 }
-async function loadManifest(origin) {
+export async function loadManifest(origin) {
 	const res = await catalogueFetch(`${origin}/animations/manifest.json`);
 	if (!res.ok) throw new Error(`manifest fetch failed (HTTP ${res.status})`);
 	const manifest = await res.json();
@@ -94,7 +94,7 @@ function signatureFor(index, clip) {
 	return Object.hasOwn(index.clips, clip) ? index.clips[clip] : null;
 }
 
-async function loadClipJSON(origin, def) {
+export async function loadClipJSON(origin, def) {
 	// def.url is a site-relative path like /animations/clips/idle.json
 	const res = await catalogueFetch(`${origin}${def.url}`);
 	if (!res.ok) throw new Error(`clip fetch failed (HTTP ${res.status})`);

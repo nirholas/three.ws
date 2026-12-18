@@ -42,7 +42,7 @@ export const OPEN_SECURITY_SCHEMES = Object.freeze([Object.freeze({ type: 'noaut
 
 // The studio surfaces start OAuth off `?auth=oauth` on the connector URL
 // (api/_mcp-studio/handler.js). The other hosted servers challenge on their own.
-const SIGN_IN_PARAM_PATHS = new Set(['/api/mcp-studio', '/api/mcp-chatgpt', '/api/mcp-grok']);
+const SIGN_IN_PARAM_PATHS = new Set(['/api/mcp-studio', '/api/mcp-chatgpt', '/api/mcp-grok', '/api/mcp-studio/teams']);
 
 function quote(s) {
 	return `"${String(s).replace(/[\\"]/g, '\\$&')}"`;

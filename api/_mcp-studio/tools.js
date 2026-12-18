@@ -778,6 +778,51 @@ async function handleMeshForge(args, _auth, req, ctx = {}) {
 	});
 }
 
+/**
+ * Photos or a sketch to a model, for the teams studio (./teams/tools.js): the
+ * same receipt, safety gate, image guard and submit/collect path as mesh_forge,
+ * with one to six reference views (multi-view reconstruction on /api/forge) or
+ * a sketch on the forge's `sketch` path. The caller has already run its own
+ * content policy and URL guard; both checks here still run, so this path is
+ * never weaker than mesh_forge.
+ * @param {{ imageUrls: string[], prompt?: string, path?: 'image'|'sketch', tool?: string }} input
+ */
+export async function generateFromImages({ imageUrls, prompt = '', path, tool = 'create_model' }, req, ctx = {}) {
+	const base = originFromReq(req);
+	const urls = Array.isArray(imageUrls) ? imageUrls.map((u) => String(u || '').trim()).filter(Boolean) : [];
+	const text = String(prompt || '').trim();
+	if (urls.length === 0) return invalidInput('Provide at least one image URL.');
+	const run = openRun(tool, { prompt: text, hasImage: true, tier: 'standard' });
+	const safety = text ? checkPromptSafety(text) : { allowed: true };
+	run.add(inputStage({ allowed: safety.allowed, message: safety.message, hasPrompt: Boolean(text), hasImage: true }));
+	if (!safety.allowed) return closeRun(run, safetyRefusal(safety.message), { base, outcome: 'refused', redactPrompt: true });
+	try {
+		for (const url of urls) await guardImage(url);
+	} catch (err) {
+		const message = err.userMessage ? err.message : 'That image URL could not be used.';
+		run.add(inputRejected({ expected: 'Public image URLs the generator can fetch.', message }));
+		return closeRun(run, invalidInput(message), { base, outcome: 'refused' });
+	}
+	run.add(briefStage({ kind: 'mesh', hasImage: true }));
+	return finishMesh(run, {
+		base,
+		ctx,
+		submit: {
+			...(text ? { prompt: text } : {}),
+			imageUrls: urls,
+			aspect: '1:1',
+			tier: 'standard',
+			internal: true,
+			director: false,
+			...(path ? { path } : {}),
+		},
+		jobOptsArgs: jobOpts(ctx, { kind: 'mesh', what: 'model', prompt: text || undefined }),
+		what: 'model',
+		prompt: text || undefined,
+		kind: 'mesh',
+	});
+}
+
 async function handleRigMesh(args, _auth, req, ctx = {}) {
 	const base = originFromReq(req);
 	const glbUrl = String(args.glb_url || '').trim();

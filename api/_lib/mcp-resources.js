@@ -32,6 +32,7 @@ export const OAUTH_MCP_PATHS = Object.freeze([
 	'/api/mcp-grok',
 	'/api/mcp-studio',
 	'/api/mcp-chatgpt',
+	'/api/mcp-studio/teams',
 ]);
 
 const PLATFORM_PATH = '/api/mcp';

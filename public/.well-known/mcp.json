@@ -232,6 +232,15 @@
 			]
 		},
 		{
+			"name": "3D Studio for teams",
+			"endpoint": "https://three.ws/api/mcp-studio/teams",
+			"transport": "streamable-http",
+			"auth": "a free three.ws account: OAuth 2.1 (sign in once; the account is the workspace) or a connector API key. Connecting without one lists the tools, and each tool answers with how to sign in",
+			"signIn": "https://three.ws/api/mcp-studio/teams?auth=oauth",
+			"description": "3D production for business teams in Grok Bot, Slack and Teams: text, photos or a sketch to a GLB, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. No payments and no crypto.",
+			"documentation": "https://three.ws/docs/grok-bot-3d-studio"
+		},
+		{
 			"name": "Agent wallet",
 			"endpoint": "https://three.ws/api/mcp-agent",
 			"transport": "streamable-http",

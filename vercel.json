@@ -130,7 +130,7 @@
 			"includeFiles": "{src/solana/vanity/wasm/**,examples/skills/**,data/pages.json,data/archives/**,data/rss/**,data/_generated/**,sdk/src/sas-config.json}",
 			"maxDuration": 60
 		},
-		"{api/mcp-studio,api/mcp-chatgpt,api/mcp-grok,api/forge-nim,api/nim-forge,api/launch/mm,api/cron/avaturn-seed-cron,api/irl/interactions-stream}.js": {
+		"{api/mcp-studio,api/mcp-studio/teams,api/mcp-chatgpt,api/mcp-grok,api/forge-nim,api/nim-forge,api/launch/mm,api/cron/avaturn-seed-cron,api/irl/interactions-stream}.js": {
 			"maxDuration": 300
 		},
 		"api/x402/remix-asset.js": {
@@ -848,6 +848,10 @@
 		{
 			"src": "/api/mcp/\\.well-known/oauth-protected-resource",
 			"dest": "/api/wk?name=oauth-protected-resource"
+		},
+		{
+			"src": "/\\.well-known/oauth-protected-resource(/api/mcp-studio/teams)",
+			"dest": "/api/wk?name=oauth-protected-resource&path=$1"
 		},
 		{
 			"src": "/\\.well-known/oauth-protected-resource(/api/[a-z0-9-]+)",
