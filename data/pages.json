@@ -5497,6 +5497,14 @@
 					"added": "2026-10-09"
 				},
 				{
+					"path": "/docs/grok-bot-3d-studio",
+					"title": "Docs · three.ws 3D Studio for teams (Grok Bot)",
+					"description": "A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-18"
+				},
+				{
 					"path": "/docs/grok-toolkit",
 					"title": "Docs · The open Grok toolkit, with 3D",
 					"description": "What three.ws gives each of 14 open-source repositories built around Grok: a Grok Build plugin, examples on both xAI SDKs, a cookbook recipe, an Orca plugin, an mcp.toml for Happy, a LiteLLM gateway config and a three-role MetaGPT team. One free 3D MCP server behind all of it, what was run against production, and the command that repeats each check.",

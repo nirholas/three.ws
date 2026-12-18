@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-18",
+			"title": "3D Studio for teams: ask your Grok Bot for 3D in Slack or Teams",
+			"summary": "A new connector for team assistants such as Grok Bot. Ask in a Slack or Teams thread for a product in 3D, from words, photos or a sketch, then for edits in plain words, an AR link that opens on any phone, turntable videos and posters sized for each channel, a game-ready version with levels of detail, an animated character or a printable STL. Each team gets a daily allowance, uploaded photos are deleted once the model is made, and models stay unlisted. No payments and no crypto.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/grok-bot-3d-studio"
+		},
+		{
+			"date": "2026-12-18",
 			"title": "Models made for you in X Chat move into your library",
 			"summary": "A bot that makes 3D models for people on X can now name who each model is for. Each person gets their own daily allowance, and when they sign in with the same X account, everything made for them moves into their library in one step. Developers: see Acting for X users in the 3D API docs.",
 			"tags": [
