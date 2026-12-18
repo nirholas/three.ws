@@ -1,5 +1,11 @@
 # Vendored design libraries
 
+> **Removed from the repository on 2026-12-18.** The three trees below no longer live in
+> `third_party/`: nothing built, tested or shipped used them, and they were 217 MB of the repo.
+> Clone each upstream at the pinned commit listed in [third_party/README.md](../third_party/README.md),
+> or read them as they were at commit [`3bfca68ed`](https://github.com/nirholas/three.ws/tree/3bfca68ed4e21460c3cf5b6b7c11d20acbae9986/third_party).
+> Paths below that start with `third_party/` refer to that snapshot.
+
 Three complete MIT source trees live in
 [third_party/](../third_party): the **ThreeUI Community** component catalog and the
 **Design+Code agent skills** collection (both from [Meng To](https://github.com/MengTo)), and

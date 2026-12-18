@@ -598,7 +598,7 @@ export const ASSET_SOURCES = [
 		repo: 'https://github.com/MengTo/threeui',
 		funding: null,
 		area: 'rendering',
-		powers: 'A read, pattern-matched third-party source tree under third_party/threeui, not shipped to production.',
+		powers: 'Reference source read for patterns (formerly vendored under third_party/threeui); not shipped to production.',
 	},
 	{
 		id: 'vendor:openzeppelin',

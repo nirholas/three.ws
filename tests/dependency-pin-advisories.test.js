@@ -121,26 +121,6 @@ describe('dependency-pin advisories (2026-11-25 sweep)', () => {
 		expect(below(packages, 'minimatch', '11.0.1')).toEqual([]);
 	});
 
-	it('image-blaster resolves the patched vite, vitest, esbuild and postcss chain', () => {
-		const packages = lockPackages('third_party/image-blaster/app/package-lock.json');
-		const floors = {
-			vite: '7.3.7',
-			vitest: '4.1.11',
-			esbuild: '0.25.0',
-			postcss: '8.5.23',
-			nanoid: '3.3.18',
-			'@babel/core': '7.29.6',
-			browserslist: '4.28.7',
-			colord: '2.9.4',
-			'postcss-selector-parser': '6.1.5',
-			'source-map-js': '1.2.2',
-		};
-		const stale = Object.entries(floors).flatMap(([name, min]) => below(packages, name, min));
-		expect(stale).toEqual([]);
-		expect(below(packages, 'fflate', '0.8.3', '0.8.0')).toEqual([]);
-		expect(below(packages, 'fflate', '0.6.11', '0.6.0')).toEqual([]);
-	});
-
 	const CARGO_LOCKS = [
 		'contracts/agent-invocation/Cargo.lock',
 		'contracts/event-markets-stake/Cargo.lock',

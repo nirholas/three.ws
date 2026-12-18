@@ -62,7 +62,11 @@ fetch "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/luigi/luigi.
 fetch "https://huggingface.co/datasets/dylanebert/3dgs/resolve/main/bonsai/point_cloud/iteration_7000/point_cloud.ply" \
   "$FIX/3dgs/bonsai-7000.ply" d910c613ffc2410a2e6331757940f5b2f20342ebf7e5203e803e484f75dce4b3
 GLB="$REPO/public/objects/kenney-graveyard/glb/pumpkin-tall-carved.glb"   # Kenney, CC0
-PANO_JPG="$REPO/third_party/image-blaster/app/public/hdri.jpg"           # 2048x1024 equirect, MIT
+# 2048x1024 equirect from neilsonnn/image-blaster (MIT, (c) 2026 Neilson Koerner-Safrata),
+# pinned to the commit the repo used to vendor under third_party/.
+fetch "https://raw.githubusercontent.com/neilsonnn/image-blaster/4acb43ba126a12358f71838d1b1a05e856b10eaf/app/public/hdri.jpg" \
+  "$FIX/hdri.jpg" 0080cc480cab29ec4a750376809853cc1817e35f5525d74c3c9545da904cfcca
+PANO_JPG="$FIX/hdri.jpg"
 MOVIE="$FIX/equirect-2to1.mp4"
 if [[ ! -s "$MOVIE" ]]; then
   # A real H.264 2:1 equirect clip: the panorama panned a full turn over three seconds.

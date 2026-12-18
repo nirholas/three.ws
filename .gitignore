@@ -645,13 +645,6 @@ public/announce/img/activity-*
 data/announcements.json
 
 
-# The unanchored `demo/` rule above (NVIDIA TRELLIS local outputs) matches at any
-# depth, so it also swallowed 578 files of runnable demos inside the vendored MIT
-# trees under third_party/. Those demos are the substance of the Design+Code
-# agent skills (each SKILL.md points at its demo/ as the worked example), so
-# re-include the vendored copies explicitly. Scoped to third_party/ so the
-# TRELLIS rule keeps working everywhere else.
-!third_party/**/demo/
 generated-assets-onchain-claude-code-prompt.md
 
 # Staging area for scripts/glb-mobile-payload.mjs. The script removes it on a
