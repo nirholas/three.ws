@@ -14,7 +14,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@grok/sdk": "0.2.15"
+    "@grok/sdk": "0.2.16"
   },
   "devDependencies": {
     "@types/node": "^24.5.0",
