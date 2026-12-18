@@ -220,6 +220,52 @@ describe('huggingface provider — failover chain', () => {
 		expect(decoded.space).toBe('legacy/only');
 	});
 
+	// 2026-12-18: Hunyuan3D-2 /generation_all crashes in its texture step on the
+	// Space ("texgen_worker is not defined"), so the default chain leads with the
+	// same Space's working /shape_generation endpoint (same 13 arguments).
+	it('default chain calls Hunyuan3D-2 /shape_generation with the 13-arg payload', async () => {
+		const bodies = [];
+		const fetchMock = vi.fn(async (url, init) => {
+			if (url === `${spaceUrl('tencent/Hunyuan3D-2')}/call/shape_generation`) {
+				bodies.push(JSON.parse(init.body));
+				return jsonResp({ event_id: 'evt-S' });
+			}
+			if (url.endsWith('/call/shape_generation/evt-S')) {
+				return sseStream([{ value: { path: '/tmp/gradio/abc/white_mesh.glb', url: 'https://stale/call/shape/file=/tmp/gradio/abc/white_mesh.glb', meta: { _type: 'gradio.FileData' } }, __type__: 'update' }, '<div></div>', {}, 1234]);
+			}
+			throw new Error(`unexpected ${url}`);
+		});
+		globalThis.fetch = fetchMock;
+
+		const { createRegenProvider } = await import('../../api/_providers/huggingface.js');
+		const out = await createRegenProvider().submit({ mode: 'reconstruct', params: { images: ['https://img.test/chair.png'] } });
+		const decoded = JSON.parse(Buffer.from(out.extJobId, 'base64url').toString('utf8'));
+		expect(decoded.space).toBe('tencent/Hunyuan3D-2');
+		expect(decoded.resultGlbUrl).toBe(`${spaceUrl('tencent/Hunyuan3D-2')}/file=/tmp/gradio/abc/white_mesh.glb`);
+		expect(bodies[0].data).toHaveLength(13);
+		expect(bodies[0].data[1].url).toBe('https://img.test/chair.png');
+	});
+
+	it('Hunyuan3D-2.1 gets its 12-arg payload (no caption)', async () => {
+		process.env.HF_RECONSTRUCT_SPACES = 'tencent/Hunyuan3D-2.1:generation_all';
+		const bodies = [];
+		const fetchMock = vi.fn(async (url, init) => {
+			if (url === 'https://tencent-hunyuan3d-2-1.hf.space/call/generation_all') {
+				bodies.push(JSON.parse(init.body));
+				return jsonResp({ event_id: 'evt-21' });
+			}
+			if (url.endsWith('/evt-21')) return sseStream(['https://x/m.glb']);
+			throw new Error(`unexpected ${url}`);
+		});
+		globalThis.fetch = fetchMock;
+
+		const { createRegenProvider } = await import('../../api/_providers/huggingface.js');
+		await createRegenProvider().submit({ mode: 'reconstruct', params: { images: ['https://img.test/chair.png'] } });
+		expect(bodies[0].data).toHaveLength(12);
+		expect(bodies[0].data[0].url).toBe('https://img.test/chair.png');
+		expect(typeof bodies[0].data[11]).toBe('boolean');
+	});
+
 	it('rejects non-reconstruct mode immediately (no fetch)', async () => {
 		const fetchMock = vi.fn();
 		globalThis.fetch = fetchMock;

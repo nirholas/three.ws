@@ -113,7 +113,14 @@ function submitError(res, data) {
 		}
 		return new ForgeError(message, { rateLimited: true, retryAfter, scope });
 	}
+	// The forge answers failures with its own plain-language `message` (never the
+	// provider's raw words, see api/_lib/forge-public-error.js) and a `ref` that
+	// finds the log line. Show those instead of the bare error code.
+	const message = typeof data?.message === 'string' && data.message.length < 300 && !/[<>]/.test(data.message) ? data.message : '';
+	const ref = typeof data?.ref === 'string' && /^[a-f0-9]{6,32}$/.test(data.ref) ? data.ref : '';
+	if (message) return new ForgeError(ref ? `${message} (ref ${ref})` : message, { retryAfter: Number(data?.retry_after) > 0 ? Math.ceil(Number(data.retry_after)) : null });
 	const detail = typeof data?.error === 'string' && data.error.length < 200 ? data.error : '';
+	if (res.status >= 500) return new ForgeError('The 3D generators are not answering right now. Try again in a minute.');
 	return new ForgeError(detail ? `The forge refused that: ${detail}` : 'The forge could not take that request.');
 }
 

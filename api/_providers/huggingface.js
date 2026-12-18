@@ -76,10 +76,23 @@ const REHOST_RETRY_BASE_MS = 350;
 // JeffreyXiang/TRELLIS was removed: the Space host now 404s (taken down), so
 // listing it only burned a failover hop. Re-add a working TRELLIS Space here (or
 // via HF_RECONSTRUCT_SPACES) if one comes back online.
+//
+// Re-probed live 2026-12-18 after 48 h of zero successful forges in production:
+//   tencent/Hunyuan3D-2 /generation_all  — BROKEN on the Space: the texture step
+//       raises "name 'texgen_worker' is not defined" after ~25 s of GPU, which
+//       Gradio reports as `data: null` (it looked like a quota error).
+//   tencent/Hunyuan3D-2 /shape_generation — WORKS: same 13 args, returns an
+//       untextured mesh in ~13 s. It leads the chain until /generation_all is fixed.
+//   tencent/Hunyuan3D-2.1 — asks ZeroGPU for 270 s, which only HF PRO accounts
+//       may request; a free token fails instantly. Its /generation_all also takes
+//       12 args (no caption), see buildersFor. Dropped from the default chain.
+//   stabilityai/TripoSR — RUNTIME_ERROR. Kept last: it fails fast (enqueue 503)
+//       and serves again the moment the Space is rebuilt.
+//   trellis-community/TRELLIS — runs, but on Gradio 5 (/gradio_api/call) with
+//       per-session state; not wired yet.
 const HF_FAILOVER_CHAIN = [
-	{ space: 'tencent/Hunyuan3D-2',             api: 'generation_all',  builder: 'hunyuan' },
-	{ space: 'tencent/Hunyuan3D-2.1',           api: 'generation_all',  builder: 'hunyuan' },
-	{ space: 'stabilityai/TripoSR',             api: 'generate',        builder: 'triposr' },
+	{ space: 'tencent/Hunyuan3D-2',             api: 'shape_generation', builder: 'hunyuan' },
+	{ space: 'stabilityai/TripoSR',             api: 'generate',         builder: 'triposr' },
 ];
 
 function readEnv(name) {
@@ -321,32 +334,41 @@ function resolveChain() {
 				return {
 					space,
 					api: api || 'generation_all',
-					builder: builderForApi(api),
+					builder: builderForSpace(space, api),
 				};
 			});
 	}
 	const legacySpace = readEnv('HF_RECONSTRUCT_SPACE');
 	if (legacySpace) {
 		const api = readEnv('HF_RECONSTRUCT_API_NAME') || 'generation_all';
-		return [{ space: legacySpace, api, builder: builderForApi(api) }];
+		return [{ space: legacySpace, api, builder: builderForSpace(legacySpace, api) }];
 	}
 	return HF_FAILOVER_CHAIN;
 }
 
 // Pick the payload builder for an env-supplied "owner/name[:api]" entry from its
-// Gradio api_name. /generation_all is Hunyuan3D's 13-arg shape; /generate is
-// TripoSR's [image, mc_resolution]; anything else (single-image endpoints) gets
-// the bare one-file payload.
+// Gradio api_name. /generation_all and /shape_generation are Hunyuan3D's 13-arg
+// shape; /generate is TripoSR's [image, mc_resolution]; anything else
+// (single-image endpoints) gets the bare one-file payload.
 function builderForApi(api) {
-	if (!api || api === 'generation_all') return 'hunyuan';
+	if (!api || api === 'generation_all' || api === 'shape_generation') return 'hunyuan';
 	if (api === 'generate') return 'triposr';
 	return 'single';
+}
+
+// Hunyuan3D-2.1 dropped the leading caption argument (12 args, verified against
+// its /info 2026-12-18); sending the 2.0 shape shifts every argument by one.
+function builderForSpace(space, api) {
+	const builder = builderForApi(api);
+	if (builder === 'hunyuan' && /hunyuan3d-2\.1$/i.test(space || '')) return 'hunyuan21';
+	return builder;
 }
 
 // Per-Space payload builders. Map our normalized {photos, params} into the
 // argument list that Space's Gradio endpoint expects.
 const BUILDERS = {
 	hunyuan: ({ photos, params }) => buildHunyuanPayload({ photos, params }),
+	hunyuan21: ({ photos, params }) => buildHunyuanPayload({ photos, params }).slice(1),
 	single: ({ photos }) => [toFileData(photos[0])],
 	// stabilityai/TripoSR /generate: (image filepath, marching-cubes resolution
 	// float) → [OBJ, GLB]. We pass the reference view straight through — the forge
