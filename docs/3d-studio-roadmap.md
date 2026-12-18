@@ -2,7 +2,7 @@
 
 The goal: anything a person or an AI agent can do in a mature 3D toolchain (generate, edit, render, animate, simulate, build interactive worlds, publish) they can do on three.ws, in the browser or over MCP, without installing anything.
 
-This page maps that goal against what three.ws ships today and turns every gap into a to-do. It covers capability only; the platform phases live in [ROADMAP.md](../ROADMAP.md).
+This page maps that goal against what three.ws ships today and turns every gap into a to-do. It covers capability only; the platform phases live in [WHATS-NEXT.md](../WHATS-NEXT.md).
 
 **Status:** **Have** = live or in-repo and usable. **Partial** = the core exists, a named piece is missing. **Gap** = not built.
 **Size:** **S** = days, **M** = one to three weeks, **L** = a month or more.
