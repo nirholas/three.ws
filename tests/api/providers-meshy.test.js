@@ -43,7 +43,9 @@ describe('meshy provider: text→geometry submit', () => {
 
 		expect(captured.url).toBe('https://api.meshy.ai/openapi/v2/text-to-3d');
 		expect(captured.headers.authorization).toBe('Bearer msy_test');
+		expect(captured.headers['user-agent']).toBe('three.ws');
 		expect(captured.body.mode).toBe('preview');
+		expect(captured.body.ai_model).toBe('latest');
 		expect(captured.body.prompt).toBe('a brass telescope');
 		expect(captured.body.target_polycount).toBe(30_000);
 		expect(captured.body.target_formats).toEqual(['glb']);
@@ -111,6 +113,7 @@ describe('meshy provider: image→3D submit', () => {
 		});
 
 		expect(captured.url).toBe('https://api.meshy.ai/openapi/v1/image-to-3d');
+		expect(captured.body.ai_model).toBe('latest');
 		expect(captured.body.image_url).toBe('https://cdn.example.com/reference.png');
 		expect(captured.body.enable_pbr).toBe(true);
 		expect(captured.body.hd_texture).toBe(true);
@@ -181,8 +184,8 @@ describe('meshy provider: normalized submit errors', () => {
 describe('meshy provider: status polling', () => {
 	it('polls the endpoint matching the task kind and resolves the GLB when SUCCEEDED', async () => {
 		let polled;
-		globalThis.fetch = vi.fn(async (url) => {
-			polled = String(url);
+		globalThis.fetch = vi.fn(async (url, opts) => {
+			polled = { url: String(url), headers: opts.headers };
 			return {
 				ok: true,
 				status: 200,
@@ -198,7 +201,8 @@ describe('meshy provider: status polling', () => {
 		const provider = createMeshyProvider('msy_test');
 		const res = await provider.status({ kind: 'text-to-3d', taskId: 'task-abc' });
 
-		expect(polled).toBe('https://api.meshy.ai/openapi/v2/text-to-3d/task-abc');
+		expect(polled.url).toBe('https://api.meshy.ai/openapi/v2/text-to-3d/task-abc');
+		expect(polled.headers['user-agent']).toBe('three.ws');
 		expect(res.status).toBe('done');
 		expect(res.progress).toBe(100);
 		expect(res.credits).toBe(5);

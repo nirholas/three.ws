@@ -174,7 +174,7 @@ export const BACKENDS = Object.freeze({
 	}),
 	meshy: Object.freeze({
 		id: 'meshy',
-		label: 'Meshy 6',
+		label: 'Meshy',
 		vendor: 'Meshy AI',
 		paths: Object.freeze(['geometry', 'image']),
 		byok: 'meshy',

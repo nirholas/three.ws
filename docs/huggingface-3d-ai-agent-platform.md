@@ -47,7 +47,7 @@ The engines in the live registry:
 | Photo to 3D with PBR materials | Tencent **Hunyuan3D 2.1** (`hy3dshape` shape DiT plus `hy3dpaint` for baseColor, metallicRoughness, normal) | Cloud Run GPU, L4 and an RTX PRO 6000 Blackwell |
 | Sketch to 3D | **TripoSG-scribble** (VAST-AI, 1.5B rectified-flow transformer, 16 CFG-distilled steps) | Cloud Run GPU |
 | Fast fallback | **TripoSR** (VAST-AI and Stability AI, MIT), a mesh in roughly 5 to 15 seconds | Cloud Run GPU |
-| Bring your own key | Meshy 6, Tripo v3.1, Rodin (Hyper3D), Stable Fast 3D, Replicate | Your account, key never leaves the browser |
+| Bring your own key | Meshy (latest standard model), Tripo v3.1, Rodin (Hyper3D), Stable Fast 3D, Replicate | Your account, key never leaves the browser |
 
 Three quality tiers set the budget: Draft (12,000 polygons, no textures), Standard (30,000 polygons, 2K textures, the default), and High (200,000 polygons, PBR and HD textures, where Hunyuan3D 2.1 is the named engine).
 

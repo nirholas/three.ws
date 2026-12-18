@@ -27,6 +27,7 @@ function guarded(factory) {
 }
 
 export const BYOK_PROVIDER_FACTORIES = Object.freeze({
+	// Use the adapter's model alias for both Forge and Studio.
 	meshy: guarded(createMeshyProvider),
 	tripo: guarded(createTripoProvider),
 	rodin: guarded(createRodinProvider),

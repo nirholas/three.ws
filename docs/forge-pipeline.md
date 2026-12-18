@@ -112,7 +112,7 @@ Self-hosted TRELLIS additionally maps tiers to sampler and texture budgets via `
 | `partcrafter` | PartCrafter (MIT) | Our Cloud Run worker (`workers/model-partcrafter/`) | image (2 to 16 named part meshes) | free (our GPU) | `MODEL_PARTCRAFTER_URL` + `GCP_RECONSTRUCTION_KEY` |
 | `triposg` | VAST AI TripoSG-scribble | Our Cloud Run L4 worker (`workers/model-triposg/`) | sketch only | free (our GPU) | `GCP_TRIPOSG_URL` + key |
 | `trellis` | Microsoft TRELLIS | Replicate | image | paid platform, last resort | `REPLICATE_API_TOKEN` |
-| `meshy` | Meshy 6 | vendor API | geometry, image | BYOK, credits | user key |
+| `meshy` | Meshy (`latest`) | vendor API | geometry, image | BYOK, credits | user key |
 | `tripo` | Tripo v3.1 | vendor API | geometry, image | BYOK, or house lane when `TRIPO_API_KEY` is set | user key, or `TRIPO_API_KEY` |
 | `rodin` | Rodin (Hyper3D) | vendor API | geometry, image | BYOK | user key |
 | `stability` | Stable Fast 3D | vendor API | image, synchronous | BYOK | user key |
