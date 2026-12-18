@@ -64,7 +64,7 @@
 	<script src="/nav.js"></script>
 <main id="main-content" class="wrap" tabindex="-1">
 	<h1 data-i18n="legal_privacy.privacy_policy">Privacy Policy</h1>
-	<p class="meta">Effective: December 16, 2026 &nbsp;·&nbsp; Version 10 &nbsp;·&nbsp; <a href="/legal/tos">Terms of Service</a></p>
+	<p class="meta">Effective: December 18, 2026 &nbsp;·&nbsp; Version 11 &nbsp;·&nbsp; <a href="/legal/tos">Terms of Service</a></p>
 
 	<p data-i18n="legal_privacy.this_privacy_policy_explains_how_three_ws">This Privacy Policy explains how three.ws ("we", "us", "our") collects, uses, and shares information about you when you use three.ws (the "Service"). We take your privacy seriously and collect only what we need to operate.</p>
 
@@ -258,6 +258,17 @@
 		<li><strong>Deleting your account</strong> stops the sync at once, and the connection records are erased with the account when it is purged (Section 5).</li>
 	</ul>
 	<p>Questions or deletion requests: <a href="mailto:privacy@three.ws">privacy@three.ws</a>.</p>
+
+	<h2 id="studio-teams">10f. three.ws 3D Studio for Teams (Grok Bot and other MCP apps)</h2>
+	<p>A team can connect three.ws 3D Studio to an AI assistant such as Grok Bot in Slack or Microsoft Teams, at <code>https://three.ws/api/mcp-studio/teams</code>. The connector signs in to one three.ws account, and that account is the workspace: everything the assistant makes through it belongs to that account.</p>
+	<ul>
+		<li><strong>What it receives:</strong> what the assistant sends in a tool call: descriptions, edit instructions, links to photos or sketches, links to models, and photos uploaded through the upload link the connector hands out. It does not receive your chat history, your Slack or Teams workspace, or the names of the people in the thread.</li>
+		<li><strong>Photos are deleted after use:</strong> once a model made from photos is finished, or the attempt fails, we delete every photo that was uploaded through the connector's upload link, and we replace the copy of the photo that would otherwise appear on the model's card with a picture of the 3D model. Photos passed as a link to another site are fetched for the generation and are not kept by the studio.</li>
+		<li><strong>Models are unlisted:</strong> models made through the connector are not shown in public galleries. Anyone with a link to a model can open it, so share links only with the people who should see them. You can make a model private or delete it in your three.ws library.</li>
+		<li><strong>What we store:</strong> the models and the files made from them (posters, turntable videos, printable files, game-ready versions), and for each tool call the time, the tool name, whether it worked and how long it took, which we use to run the service and enforce the daily limits. Usage events are kept as Section 5 describes.</li>
+		<li><strong>What the studio refuses:</strong> 3D models of real people, real weapons and weapon parts, and other companies' logos. A refused request is not kept beyond its usage event.</li>
+		<li><strong>Disconnecting:</strong> revoke the app in <a href="/dashboard/settings#connected-apps">Connected apps</a> or delete the connector key at <a href="/dashboard/api">API keys</a>; the next call is refused. Deleting your account removes the workspace's models and files as Section 5 describes.</li>
+	</ul>
 
 	<h2 data-i18n="legal_privacy.11_changes_to_this_policy">11. Changes to This Policy</h2>
 	<p data-i18n="legal_privacy.we_may_update_this_privacy_policy_we">We may update this Privacy Policy. We will notify you of material changes by email or a prominent notice on the Service. The "Effective" date and version at the top reflect the most recent revision.</p>
