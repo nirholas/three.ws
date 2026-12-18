@@ -21,6 +21,21 @@ import {
 	GROK_VOICE_VOICES_URL,
 } from './chat-models.js';
 import { crisisGuidance, safetyPrompt } from './agent-safety.js';
+import { WORLD_INSTRUCTIONS, WORLD_TOOL_SCHEMAS } from '../../src/voice/world-tools.js';
+
+/**
+ * Session modes a caller may ask for. Without a mode the session is plain
+ * conversation. `world` (/voice/grok/world) adds the world-builder function
+ * tools from src/voice/world-tools.js and their speaking rules.
+ */
+export const GROK_VOICE_MODES = Object.freeze(['world']);
+
+/** The requested mode, or { error } for a value that is not one. Absent means plain. */
+export function parseVoiceMode(value) {
+	if (value === undefined || value === null || value === '') return { mode: null };
+	if (typeof value === 'string' && GROK_VOICE_MODES.includes(value)) return { mode: value };
+	return { error: `mode must be one of: ${GROK_VOICE_MODES.join(', ')} (or left out)` };
+}
 
 /** Client secret lifetime. Long enough to reconnect a dropped socket, short enough to be worthless if leaked. */
 export const GROK_VOICE_SECRET_TTL_S = 300;
@@ -79,10 +94,12 @@ export function buildVoiceInstructions(agent, { owner }) {
 
 /**
  * The `session` object the browser sends in its first `session.update`.
- * PCM16 both ways; 16 kHz in matches MicCapture's PcmDownsampler.
+ * PCM16 both ways; 16 kHz in matches MicCapture's PcmDownsampler. In world
+ * mode the world-builder rules follow the persona and its safety and crisis
+ * instructions, and the world tools ride along as realtime function tools.
  */
-export function buildSessionConfig({ instructions, voice }) {
-	return {
+export function buildSessionConfig({ instructions, voice, mode = null }) {
+	const base = {
 		instructions,
 		voice: voice || GROK_VOICE_DEFAULT_VOICE,
 		turn_detection: { type: 'server_vad' },
@@ -93,6 +110,12 @@ export function buildSessionConfig({ instructions, voice }) {
 			},
 			output: { format: { type: 'audio/pcm', rate: GROK_VOICE_OUTPUT_RATE } },
 		},
+	};
+	if (mode !== 'world') return base;
+	return {
+		...base,
+		instructions: `${instructions}\n\n${WORLD_INSTRUCTIONS}`,
+		tools: WORLD_TOOL_SCHEMAS.map((t) => structuredClone(t)),
 	};
 }
 

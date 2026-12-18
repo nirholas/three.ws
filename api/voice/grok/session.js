@@ -4,11 +4,15 @@
 //       live voice roster and the audio rates. Holds nothing secret, so the
 //       /voice/grok demo can decide between Grok and the existing voice chain
 //       before it ever asks for the microphone.
-// POST  signed-in users only, rate limited. Body: { agent_id?, voice? }.
+// POST  signed-in users only, rate limited. Body: { agent_id?, voice?, mode? }.
 //       Mints a short-lived xAI client secret with the server key and returns
 //       { client_secret, expires_at, ws_url, model, session }. The server key
 //       never leaves this process; the browser opens the realtime socket with
 //       the secret as its `xai-client-secret.<secret>` subprotocol.
+//       mode: "world" (/voice/grok/world) adds the world-builder tools to the
+//       session and, for a request from this site's own origin, a short-lived
+//       `studio_token` the page uses to make models on /api/mcp-studio
+//       (api/_lib/grok-world-token.js). Without mode the answer is unchanged.
 //
 // Without GROK_API_KEY (or XAI_API_KEY) POST answers 503
 // grok_voice_not_configured and GET says configured: false. Never a fake
@@ -38,8 +42,10 @@ import {
 	isValidVoiceId,
 	listVoices,
 	mintClientSecret,
+	parseVoiceMode,
 	realtimeUrl,
 } from '../../_lib/grok-voice.js';
+import { isFirstPartyRequest, mintGrokWorldToken } from '../../_lib/grok-world-token.js';
 
 export const GROK_VOICE_CLIENT_ID = 'xai-voice';
 
@@ -98,6 +104,9 @@ async function handleMint(req, res) {
 		return error(res, e.status || 400, 'bad_request', e.message);
 	}
 
+	const { mode, error: modeError } = parseVoiceMode(body?.mode);
+	if (modeError) return error(res, 400, 'bad_request', modeError);
+
 	let agent = null;
 	if (body?.agent_id != null && body.agent_id !== '') {
 		if (!isUuid(String(body.agent_id))) return error(res, 400, 'bad_request', 'agent_id must be a uuid');
@@ -108,7 +117,7 @@ async function handleMint(req, res) {
 	const voice = pickVoice(body?.voice, agent);
 	const instructions = buildVoiceInstructions(agent, { owner: Boolean(agent && agent.user_id === user.id) });
 	const started = Date.now();
-	const meta = { client_id: GROK_VOICE_CLIENT_ID, voice, agent_id: agent?.id ?? null, ttl_seconds: GROK_VOICE_SECRET_TTL_S };
+	const meta = { client_id: GROK_VOICE_CLIENT_ID, voice, agent_id: agent?.id ?? null, ttl_seconds: GROK_VOICE_SECRET_TTL_S, ...(mode ? { mode } : {}) };
 
 	let secret;
 	try {
@@ -142,18 +151,18 @@ async function handleMint(req, res) {
 		meta: { ...meta, expires_at: secret.expiresAt },
 	});
 
-	return json(
-		res,
-		200,
-		{
-			client_secret: secret.value,
-			expires_at: secret.expiresAt,
-			ws_url: realtimeUrl(),
-			model: GROK_VOICE_MODEL,
-			session: buildSessionConfig({ instructions, voice }),
-		},
-		{ 'cache-control': 'no-store' },
-	);
+	const reply = {
+		client_secret: secret.value,
+		expires_at: secret.expiresAt,
+		ws_url: realtimeUrl(),
+		model: GROK_VOICE_MODEL,
+		session: buildSessionConfig({ instructions, voice, mode }),
+	};
+	// The studio token never goes to another site's embed: only this origin's
+	// page talks to its own /api/mcp-studio with it.
+	if (mode === 'world' && isFirstPartyRequest(req)) reply.studio_token = await mintGrokWorldToken({ userId: user.id });
+
+	return json(res, 200, reply, { 'cache-control': 'no-store' });
 }
 
 export default wrap(async function handler(req, res) {
