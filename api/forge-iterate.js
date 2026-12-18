@@ -27,6 +27,10 @@
  * Iterating makes a new model, so it needs a signed-in account (401
  * sign_in_required otherwise), and the caller's cookie or bearer is forwarded
  * to /api/forge so the inner call is gated and attributed to the same person.
+ * A service account's x-three-acting-for subject (_lib/acting-for.js) travels
+ * with it, so a shape change or variation made for an X user is recorded for
+ * them and counts as one of their daily generations (a 'look' change makes no
+ * new mesh and counts nothing).
  */
 
 import { createHash } from 'node:crypto';
@@ -231,6 +235,11 @@ async function submitForge(base, payload, clientId, auth, idempotencyKey = null)
 	if (res.status === 503) {
 		return { error: 'not_configured', status: 503, message: data?.message || '3D generation is not configured on this deployment.' };
 	}
+	// An X user a service account acts for (_lib/acting-for.js) is out of
+	// today's generations: say so, with the wait, rather than "busy".
+	if (res.status === 429 && data?.error === 'subject_quota_exceeded') {
+		return { error: 'subject_quota_exceeded', status: 429, message: data.message, retryAfter: Number(data.retry_after) || null };
+	}
 	if (res.status === 429) {
 		return { error: 'busy', status: 429, message: data?.message || 'The 3D generator is busy; try again shortly.', retryAfter: data?.retry_after };
 	}
@@ -368,12 +377,17 @@ async function iterate(req, res, who) {
 
 	const submitted = await submitForge(base, { prompt: composed, seed }, clientId, auth, innerKeyFor(idempotencyKey));
 	if (submitted.error) {
-		return json(res, submitted.status, {
-			error: submitted.error,
-			message: submitted.message,
-			kind: plan.kind,
-			...(submitted.retryAfter ? { retry_after: submitted.retryAfter } : {}),
-		});
+		return json(
+			res,
+			submitted.status,
+			{
+				error: submitted.error,
+				message: submitted.message,
+				kind: plan.kind,
+				...(submitted.retryAfter ? { retry_after: submitted.retryAfter } : {}),
+			},
+			submitted.status === 429 && submitted.retryAfter ? { 'retry-after': String(submitted.retryAfter) } : {},
+		);
 	}
 	const job = submitted.data;
 

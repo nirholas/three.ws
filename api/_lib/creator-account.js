@@ -17,6 +17,7 @@
 // Anything else gets 401 `sign_in_required` with where to sign in and where to
 // make an API key, so a browser can show a link and a script can say what to set.
 
+import { actingForOf, actingForVerdict, sendActingForError, ACTING_FOR_HEADER } from './acting-for.js';
 import { getRequestUser } from './auth.js';
 import { constantTimeEquals } from './crypto.js';
 import { env } from './env.js';
@@ -62,10 +63,19 @@ export function signInRequired(res, { action = 'make a 3D model' } = {}) {
  */
 export async function requireCreator(req, res, { action, allowPlatform = true } = {}) {
 	const who = await resolveCreator(req, res);
-	if (who.user) return who;
-	if (allowPlatform && who.platform) return who;
-	signInRequired(res, { action });
-	return null;
+	if (!who.user && !(allowPlatform && who.platform)) {
+		signInRequired(res, { action });
+		return null;
+	}
+	// A service account acting for an X user names them in x-three-acting-for
+	// (acting-for.js). Anyone else who sends it is refused here, on every
+	// creation surface at once, before any allowance or provider is touched.
+	const acting = actingForVerdict(req, who);
+	if (acting.error) {
+		sendActingForError(res, acting);
+		return null;
+	}
+	return who;
 }
 
 // A platform job that already authenticated its person some other way (an MCP
@@ -108,6 +118,11 @@ export function forwardCreatorAuth(req) {
 	const authorization = req?.headers?.authorization;
 	if (cookie) out.cookie = Array.isArray(cookie) ? cookie.join('; ') : cookie;
 	if (authorization) out.authorization = Array.isArray(authorization) ? authorization[0] : authorization;
+	// The person a service account acts for travels with its credential, so the
+	// inner call is attributed to and counted against the same X user. Only a
+	// subject the outer requireCreator already accepted is forwarded.
+	const subject = actingForOf(req);
+	if (subject) out[ACTING_FOR_HEADER] = subject;
 	// The self-call comes back in through the load balancer, which geolocates it
 	// as our own server. Carry the visitor's territory so the engine licence gate
 	// decides on where the person is, not where Cloud Run is (forge-territory.js).

@@ -51,6 +51,7 @@ import { normalizeCreationTitle } from './creation-title.js';
 import { gatePublish } from './content-safety-store.js';
 import { VOTES_PER_NETWORK_PER_ENTRY } from './forge-off-standings.js';
 import { currentPaidGeneration, bindPaidGeneration } from './forge-paid-generation.js';
+import { isValidSubject } from './acting-for-subject.js';
 
 // Stable, non-secret salt so a leaked DB row can't be trivially reversed to the
 // raw browser-local id. The id is anonymous to begin with; this is hygiene, not
@@ -222,12 +223,14 @@ const creationContext = new AsyncLocalStorage();
  * 'private'); absent, createCreation applies the default described there.
  * `smoke` is the trusted flag for the daily smoke run: the row is tagged
  * source = 'smoke', internal and unlisted whatever the body asked for.
+ * `actingFor` is the X user a service account made the row for (acting-for.js),
+ * already authorised by the request gate; anything but a valid subject is dropped.
  * @template T
- * @param {{ destination?: unknown, internal?: boolean, source?: unknown, visibility?: unknown, smoke?: boolean }} facts
+ * @param {{ destination?: unknown, internal?: boolean, source?: unknown, visibility?: unknown, smoke?: boolean, actingFor?: string|null }} facts
  * @param {() => T} fn
  * @returns {T}
  */
-export function runWithCreationContext({ destination, internal = false, source, visibility, smoke = false } = {}, fn) {
+export function runWithCreationContext({ destination, internal = false, source, visibility, smoke = false, actingFor = null } = {}, fn) {
 	const isSmoke = smoke === true;
 	return creationContext.run(
 		{
@@ -235,6 +238,7 @@ export function runWithCreationContext({ destination, internal = false, source, 
 			internal: isSmoke || internal === true,
 			source: isSmoke ? SMOKE_SOURCE : validCreationSource(source),
 			visibility: isSmoke ? 'unlisted' : validCreationVisibility(visibility),
+			actingFor: isValidSubject(actingFor) ? actingFor : null,
 		},
 		fn,
 	);
@@ -278,10 +282,14 @@ export async function createCreation({
 	// False for the second attempt of a quality retry: the request is one
 	// generation, already counted by the first attempt's start event.
 	recordStart = true,
+	// The X user a service account made this for (acting-for.js). Failover
+	// successors and the rig pass it; a fresh submit takes it from the context.
+	actingFor,
 }) {
 	if (!forgeStoreEnabled()) return null;
 	const id = randomUUID();
 	const ctx = creationContext.getStore();
+	const rowActingFor = isValidSubject(actingFor) ? actingFor : ctx?.actingFor ?? null;
 	const nextDestination = validForgeDestination(destination) ?? ctx?.destination ?? null;
 	const rowSource = storedCreationSource(source) ?? ctx?.source ?? null;
 	const isSmoke = rowSource === SMOKE_SOURCE;
@@ -314,23 +322,48 @@ export async function createCreation({
 	const publishOnClear = requestedVisibility === 'public' && !isInternal;
 	const birthVisibility = publishOnClear ? 'unlisted' : requestedVisibility;
 	try {
-		await sql`
-			insert into forge_creations
-				(id, client_key, ip_hash, prompt, aspect, preview_image_url,
-				 replicate_job_id, text_to_image_model, views_requested, views_used,
-				 multiview, backend, tier, path, status, outcome, model_category, user_id,
-				 source_image_keys, destination, internal, source_image_urls, source, visibility,
-				 publish_requested_at, safety_status)
-			values
-				(${id}, ${clientKey}, ${ipHash ?? null}, ${prompt}, ${aspect ?? null},
-				 ${previewImageUrl ?? null}, ${replicateJobId ?? null},
-				 ${textToImageModel ?? null}, ${viewsRequested ?? null}, ${viewsUsed ?? null},
-				 ${typeof multiview === 'boolean' ? multiview : null}, ${backend ?? null},
-				 ${tier ?? null}, ${path ?? null}, 'generating', 'generated', ${category}, ${userId ?? null},
-				 ${sourceKeys ? JSON.stringify(sourceKeys) : null}, ${nextDestination}, ${isInternal},
-				 ${sourceUrls ? JSON.stringify(sourceUrls) : null}, ${rowSource}, ${birthVisibility},
-				 ${publishOnClear ? new Date().toISOString() : null}, ${publishOnClear ? 'pending' : null})
-		`;
+		if (rowActingFor) {
+			// Same row plus the X user it was made for. A separate statement, not a
+			// spliced column, so every other insert never names acting_for and keeps
+			// working on a database that has not applied its migration yet
+			// (20261218120000_forge_creations_acting_for.sql); only a service
+			// account's request, which needs that migration, writes it.
+			await sql`
+				insert into forge_creations
+					(id, client_key, ip_hash, prompt, aspect, preview_image_url,
+					 replicate_job_id, text_to_image_model, views_requested, views_used,
+					 multiview, backend, tier, path, status, outcome, model_category, user_id,
+					 source_image_keys, destination, internal, source_image_urls, source, visibility,
+					 publish_requested_at, safety_status, acting_for)
+				values
+					(${id}, ${clientKey}, ${ipHash ?? null}, ${prompt}, ${aspect ?? null},
+					 ${previewImageUrl ?? null}, ${replicateJobId ?? null},
+					 ${textToImageModel ?? null}, ${viewsRequested ?? null}, ${viewsUsed ?? null},
+					 ${typeof multiview === 'boolean' ? multiview : null}, ${backend ?? null},
+					 ${tier ?? null}, ${path ?? null}, 'generating', 'generated', ${category}, ${userId ?? null},
+					 ${sourceKeys ? JSON.stringify(sourceKeys) : null}, ${nextDestination}, ${isInternal},
+					 ${sourceUrls ? JSON.stringify(sourceUrls) : null}, ${rowSource}, ${birthVisibility},
+					 ${publishOnClear ? new Date().toISOString() : null}, ${publishOnClear ? 'pending' : null}, ${rowActingFor})
+			`;
+		} else {
+			await sql`
+				insert into forge_creations
+					(id, client_key, ip_hash, prompt, aspect, preview_image_url,
+					 replicate_job_id, text_to_image_model, views_requested, views_used,
+					 multiview, backend, tier, path, status, outcome, model_category, user_id,
+					 source_image_keys, destination, internal, source_image_urls, source, visibility,
+					 publish_requested_at, safety_status)
+				values
+					(${id}, ${clientKey}, ${ipHash ?? null}, ${prompt}, ${aspect ?? null},
+					 ${previewImageUrl ?? null}, ${replicateJobId ?? null},
+					 ${textToImageModel ?? null}, ${viewsRequested ?? null}, ${viewsUsed ?? null},
+					 ${typeof multiview === 'boolean' ? multiview : null}, ${backend ?? null},
+					 ${tier ?? null}, ${path ?? null}, 'generating', 'generated', ${category}, ${userId ?? null},
+					 ${sourceKeys ? JSON.stringify(sourceKeys) : null}, ${nextDestination}, ${isInternal},
+					 ${sourceUrls ? JSON.stringify(sourceUrls) : null}, ${rowSource}, ${birthVisibility},
+					 ${publishOnClear ? new Date().toISOString() : null}, ${publishOnClear ? 'pending' : null})
+			`;
+		}
 		// Funnel start — counts attempts so the health rollup can show how many
 		// generations began vs. completed. Best-effort; never blocks the insert.
 		// A smoke row counts nowhere, so its start is not counted either (its done
@@ -416,11 +449,15 @@ export async function registerReconstructionCreation({
 export async function findByJob({ replicateJobId, clientKey }) {
 	if (!forgeStoreEnabled() || !replicateJobId) return null;
 	try {
+		// acting_for is read through the row's JSON form, which answers null
+		// rather than failing on a database that has not applied its migration
+		// yet: every poll runs this, so it must not depend on that column.
 		const rows = await sql`
 			select id, status, glb_url, glb_key, prompt, preview_image_url,
 				views_requested, views_used, multiview, backend, tier, path, model_category,
 				user_id, created_at, destination, internal, visibility, outcome,
-				error, superseded_by, source
+				error, superseded_by, source,
+				(to_jsonb(forge_creations) ->> 'acting_for') as acting_for
 			from forge_creations
 			where replicate_job_id = ${replicateJobId} and client_key = ${clientKey}
 			limit 1
@@ -1304,23 +1341,41 @@ const RASTER_KEY_RE = /\.(png|jpe?g|webp)$/i;
 // delete also reports `{ id, keys, pending }` through `onDeleted` (keys: every
 // object it covered; pending: the targets left queued) so a moderator takedown
 // can purge the CDN for exactly those paths.
-export async function deleteCreation({ id, clientKey = null, userId = null, manageToken = null, moderator = false, onDeleted = null }) {
+//
+// `actingFor` narrows the delete to one X user's rows for a service account
+// acting for them (acting-for.js): only the account itself (userId) counts as a
+// credential then, never a browser id or a manage token, and the row must carry
+// that exact subject. Anything else answers 'not_found', like any stranger.
+export async function deleteCreation({ id, clientKey = null, userId = null, manageToken = null, moderator = false, actingFor = null, onDeleted = null }) {
 	if (!id) return 'not_found';
-	const cred = managementCredentials({ id, clientKey, userId, manageToken, moderator });
+	const scoped = actingFor !== null && actingFor !== undefined;
+	if (scoped && (!isValidSubject(actingFor) || typeof userId !== 'string' || !userId)) return 'not_found';
+	const cred = scoped
+		? { ck: null, uid: userId, grant: false }
+		: managementCredentials({ id, clientKey, userId, manageToken, moderator });
 	if (!cred) return 'not_found';
 	if (!forgeStoreEnabled()) return 'unavailable';
 	try {
-		const rows = await sql`
-			select id, client_key, glb_key, glb_url, preview_key, preview_image_url,
-				web_glb_key, web_glb_url, lod_glb_key, lod_glb_url, source_image_keys,
-				status, visibility, outcome
-			from forge_creations
-			where id = ${id}
-				and (${cred.grant}
-					or (${cred.ck}::text is not null and client_key = ${cred.ck})
-					or (${cred.uid}::uuid is not null and user_id = ${cred.uid}::uuid))
-			limit 1
-		`;
+		const rows = scoped
+			? await sql`
+				select id, client_key, glb_key, glb_url, preview_key, preview_image_url,
+					web_glb_key, web_glb_url, lod_glb_key, lod_glb_url, source_image_keys,
+					status, visibility, outcome
+				from forge_creations
+				where id = ${id} and user_id = ${cred.uid}::uuid and acting_for = ${actingFor}
+				limit 1
+			`
+			: await sql`
+				select id, client_key, glb_key, glb_url, preview_key, preview_image_url,
+					web_glb_key, web_glb_url, lod_glb_key, lod_glb_url, source_image_keys,
+					status, visibility, outcome
+				from forge_creations
+				where id = ${id}
+					and (${cred.grant}
+						or (${cred.ck}::text is not null and client_key = ${cred.ck})
+						or (${cred.uid}::uuid is not null and user_id = ${cred.uid}::uuid))
+				limit 1
+			`;
 		const row = rows[0];
 		if (!row) return 'not_found';
 

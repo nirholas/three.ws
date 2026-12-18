@@ -1,7 +1,16 @@
 // /x/claim: list what the X mention bot made for the signed-in user's linked
 // X account (GET /api/x/claim) and move it into their library (POST).
+//
+// It is also where the "Forge in X Chat" bot's one-tap link lands
+// (/api/auth/x/login?next=/x/claim?from=xchat): models made for this person in
+// X Chat (GET /api/forge/claim-x) move into the library on arrival, with no
+// second tap, and the page says how many did. The X id is never sent from
+// here; the server reads it from the account's own X sign-in.
 
 const root = document.getElementById('xc-root');
+const fromXChat = new URLSearchParams(location.search).get('from') === 'xchat';
+const XCHAT_SIGN_IN = `/api/auth/x/login?next=${encodeURIComponent('/x/claim?from=xchat')}`;
+const XCHAT_CONNECT = `/api/auth/x/connect?return_to=${encodeURIComponent('/x/claim')}`;
 
 function h(tag, attrs = {}, ...kids) {
 	const el = document.createElement(tag);
@@ -36,6 +45,52 @@ async function load() {
 		return { state: body.creations.length ? 'list' : 'empty', ...body };
 	} catch {
 		return { state: 'error', message: 'Network error while loading your creations.' };
+	}
+}
+
+// Models the X Chat bot made for this person. Claims at once when any wait:
+// arriving here signed in with the matching X account is the request.
+async function claimXChat() {
+	try {
+		const res = await fetch('/api/forge/claim-x', { credentials: 'include' });
+		if (res.status === 401) return { state: 'signed_out' };
+		if (!res.ok) return { state: 'error', message: 'Your X Chat models could not be checked.' };
+		const data = await res.json();
+		const body = data?.data ?? data;
+		if (!body.x_linked) return { state: 'unlinked' };
+		if (!body.pending) return { state: 'empty' };
+		const token = await csrfToken();
+		const post = await fetch('/api/forge/claim-x', {
+			method: 'POST',
+			credentials: 'include',
+			headers: { 'content-type': 'application/json', ...(token ? { 'x-csrf-token': token } : {}) },
+			body: '{}',
+		});
+		const result = await post.json().catch(() => null);
+		if (post.status === 409) return { state: 'unlinked' };
+		if (!post.ok) return { state: 'error', message: result?.message || result?.error_description || 'Moving your X Chat models failed.' };
+		return { state: 'claimed', count: Number((result?.data ?? result)?.claimed) || 0 };
+	} catch {
+		return { state: 'error', message: 'Network error while collecting your X Chat models.' };
+	}
+}
+
+function plural(n, one, many) {
+	return n === 1 ? `1 ${one}` : `${n} ${many}`;
+}
+
+function xchatPanel(view) {
+	switch (view.state) {
+		case 'signed_out':
+			return panel('Your models from X Chat', 'Sign in with the X account you chatted from. Every model made for you there moves into your library.', link('Sign in with X', XCHAT_SIGN_IN, true));
+		case 'unlinked':
+			return panel('Link your X account', 'This account has no X account linked yet. Sign in with the X account you chatted from, or link X to this account, and your models move over.', link('Sign in with X', XCHAT_SIGN_IN, true), link('Link X to this account', XCHAT_CONNECT));
+		case 'empty':
+			return panel('Nothing waiting from X Chat', 'Every model made for you in X Chat is already in your library. Ask for something new in X Chat and claim it here.', link('Open your library', '/my-creations', true), link('Open the studio', '/forge'));
+		case 'claimed':
+			return panel(`${plural(view.count, 'model', 'models')} from X Chat saved to your library`, 'They are yours now: edit, rig, animate, publish or share them.', link('Open your library', '/my-creations', true));
+		default:
+			return panel('Your X Chat models are still waiting', `${view.message || 'Something went wrong.'} Nothing was lost; try again.`, retryButton());
 	}
 }
 
@@ -98,9 +153,11 @@ function retryButton() {
 	return b;
 }
 
+const mentionSlot = h('div', {});
+
 function render(view) {
 	root.setAttribute('aria-busy', 'false');
-	root.replaceChildren(
+	mentionSlot.replaceChildren(
 		(() => {
 			switch (view.state) {
 				case 'signed_out':
@@ -126,4 +183,14 @@ function render(view) {
 	);
 }
 
-render(await load());
+const [mentionView, xchatView] = await Promise.all([load(), claimXChat()]);
+const showXChat = fromXChat || xchatView.state === 'claimed';
+// Arriving from X Chat, the mention bot's section only shows when it has
+// something of its own to offer, so the page answers the question asked.
+const showMention = !showXChat || !fromXChat || mentionView.state === 'list';
+const sections = [];
+if (showXChat) sections.push(xchatPanel(xchatView));
+if (showMention) sections.push(mentionSlot);
+root.replaceChildren(...sections);
+if (showMention) render(mentionView);
+else root.setAttribute('aria-busy', 'false');

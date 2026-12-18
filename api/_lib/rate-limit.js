@@ -1235,6 +1235,18 @@ export const limits = {
 			window: '1 h',
 			critical: true,
 		}).refund('global'),
+	// One X user's generations through a service account (api/_lib/acting-for.js),
+	// on top of the account's own buckets. `bucketId` carries the UTC day
+	// (`x:<id>:YYYY-MM-DD`), so the allowance resets at UTC midnight and a late
+	// refund never lands in the next day. On a store outage it degrades onto the
+	// durable Postgres counter, then per-instance memory, like the free lane: an
+	// outage must not lift the per-person cap, and must not deny everyone either.
+	// `limit` is FORGE_X_SUBJECT_DAILY; the refund passes the same value so it
+	// reaches the same bucket.
+	forgeSubjectDaily: (bucketId, limit) =>
+		getLimiter('forge:subject:daily', { limit: Math.max(1, Number(limit) || 10), window: '1 d', degradeToMemory: true }).limit(bucketId),
+	forgeSubjectDailyRefund: (bucketId, limit) =>
+		getLimiter('forge:subject:daily', { limit: Math.max(1, Number(limit) || 10), window: '1 d', degradeToMemory: true }).refund(bucketId),
 	// Forge-in-world (api/_lib/forge-world-limits.js). Per-player cooldown: one
 	// generation per FORGE_WORLD_PLAYER_COOLDOWN_S, keyed by the signed-in user or
 	// the forge client id. A single-use window on purpose, so a refusal further

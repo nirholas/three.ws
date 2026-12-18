@@ -27,6 +27,7 @@
 // instance while the first runs.
 
 import { json, readBody } from './http.js';
+import { actingForOf } from './acting-for.js';
 import { resolveCreator } from './creator-account.js';
 import { clientIp } from './rate-limit.js';
 import {
@@ -211,7 +212,18 @@ export async function withForgeIdempotency(req, res, { scope, caller, run, bodyL
  */
 export async function forgeCaller(req) {
 	const who = await resolveCreator(req);
-	return who.user?.id ? `user:${who.user.id}` : `ip:${clientIp(req)}`;
+	return forgeCallerKey(who.user?.id ? `user:${who.user.id}` : `ip:${clientIp(req)}`, req);
+}
+
+/**
+ * A service account acting for an X user (acting-for.js) is many people behind
+ * one account, so its keys are scoped to the subject as well: two X users whose
+ * requests happen to reuse a key never get each other's job. PURE given req.
+ * @param {string} base the caller as `user:<id>` or `ip:<addr>`
+ */
+export function forgeCallerKey(base, req) {
+	const subject = actingForOf(req);
+	return subject ? `${base}|for:${subject}` : base;
 }
 
 /**

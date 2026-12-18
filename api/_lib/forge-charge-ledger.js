@@ -27,6 +27,7 @@
 import { getRedis } from './redis.js';
 import { limits } from './rate-limit.js';
 import { dailyPaidRefund } from './forge-scale.js';
+import { subjectDailyLimit } from './acting-for.js';
 import { isUnusableInputError } from './forge-sketch-fallback.js';
 
 const PREFIX = 'fc:charge:';
@@ -45,7 +46,7 @@ const WRITES = Symbol.for('three.ws.forge.chargeWrites');
  * Remember on the response what this request charged, so the job id it answers
  * with can be bound to the charge (see bindChargeToJob).
  * @param {object} res
- * @param {{ hourly?: { key: string, free: boolean, multiplier?: number }, dailyKey?: string|null }} charge
+ * @param {{ hourly?: { key: string, free: boolean, multiplier?: number }, dailyKey?: string|null, subject?: string }} charge
  */
 export function noteGenerationCharge(res, charge) {
 	if (!res || !charge) return;
@@ -148,6 +149,11 @@ async function refundOne(charge) {
 		tasks.push(h.free ? limits.mcp3dGenerateFreeRefund(h.key, h.multiplier || 1) : limits.mcp3dGenerateRefund(h.key));
 	}
 	if (charge?.dailyKey) tasks.push(dailyPaidRefund(charge.dailyKey));
+	// The X user a service account acted for (acting-for.js): their dated daily
+	// bucket id, so the refund lands in the day the charge was taken from.
+	if (typeof charge?.subject === 'string' && charge.subject) {
+		tasks.push(limits.forgeSubjectDailyRefund(charge.subject, subjectDailyLimit()));
+	}
 	await Promise.all(tasks.map((t) => Promise.resolve(t).catch(() => {})));
 }
 

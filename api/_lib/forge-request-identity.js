@@ -87,11 +87,15 @@ const VISIBILITIES = new Set(['public', 'unlisted', 'private']);
  * names no visibility is born public (forge-store.js createCreation), so it keys
  * as public too: that is how the showcase seeder warms the cache for everyone.
  *
- * @param {{ visibility?: unknown, userId?: string|null, clientKey?: string|null, internal?: boolean }} who
+ * @param {{ visibility?: unknown, userId?: string|null, clientKey?: string|null, actingFor?: string|null, internal?: boolean }} who
  * @returns {string}
  */
-export function requestScope({ visibility, userId, clientKey, internal = false } = {}) {
+export function requestScope({ visibility, userId, clientKey, actingFor = null, internal = false } = {}) {
 	const v = VISIBILITIES.has(visibility) ? visibility : null;
+	// A service account acting for X users (acting-for.js) is many people behind
+	// one account: each of them is their own requester, so one X user's model is
+	// never what another X user's identical prompt resolves to.
+	if (userId && typeof actingFor === 'string' && actingFor) return `u:${userId}|${actingFor}`;
 	if (v === 'public' || (internal === true && v === null)) return 'public';
 	if (userId) return `u:${userId}`;
 	if (typeof clientKey === 'string' && clientKey && clientKey !== 'anon') return `c:${clientKey}`;

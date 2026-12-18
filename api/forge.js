@@ -71,7 +71,8 @@ import {
 } from './_lib/forge-charge-ledger.js';
 import { preflightRig, refundFailedRigJob } from './_lib/rig-preflight.js';
 import { admitWorldForge, parseWorldId } from './_lib/forge-world-limits.js';
-import { withForgeIdempotency } from './_lib/forge-idempotency.js';
+import { forgeCallerKey, withForgeIdempotency } from './_lib/forge-idempotency.js';
+import { actingForOf, chargeSubjectGeneration, refundSubjectGeneration, subjectQuotaExceeded } from './_lib/acting-for.js';
 import { textToImage, synthesizeTurnaroundViews } from './_mcp3d/text-to-image.js';
 import { createRegenProvider } from './_providers/replicate.js';
 import { createRegenProvider as createGcpProvider } from './_providers/gcp.js';
@@ -433,6 +434,33 @@ function clientKeyFrom(req) {
 async function sessionUserIdFromReq(req) {
 	const who = await resolveCreator(req);
 	return who.user?.id ?? null;
+}
+
+// The account a request waits in the line as. A service account acting for X
+// users (_lib/acting-for.js) is many people, so each of them gets a place of
+// their own instead of all sharing (and colliding on) the account's one place.
+async function lineAccountFor(req) {
+	const accountId = await sessionUserIdFromReq(req);
+	const subject = actingForOf(req);
+	return accountId && subject ? `${accountId}|${subject}` : accountId;
+}
+
+// Charge one generation to the X user a service account acts for, if any.
+// Returns false after answering 429 subject_quota_exceeded. Registered after a
+// successful charge only, like every refund in rate-limit.js: a request that
+// delivers nothing (any 4xx or 5xx) hands it back, and a job that fails on a
+// later poll is refunded through the charge ledger (forge-charge-ledger.js).
+async function chargeActingFor(req, res) {
+	const subject = actingForOf(req);
+	if (!subject) return true;
+	const charged = await chargeSubjectGeneration(subject);
+	if (!charged.ok) {
+		subjectQuotaExceeded(res, { subject, limit: charged.limit, retryAfter: charged.retryAfter }, json);
+		return false;
+	}
+	refundUnlessServed(res, () => refundSubjectGeneration(charged.bucketId));
+	noteGenerationCharge(res, { subject: charged.bucketId });
+	return true;
 }
 
 // Resolve the requested generation path + quality tier from the body, falling
@@ -1100,11 +1128,17 @@ async function runHfImageLane({
 // having to remember to pass it.
 async function startJob(req, res) {
 	const body = await readJson(req, 8_000).catch(() => null);
+	// A service account acting for an X user (_lib/acting-for.js) makes that
+	// person's model, not a showcase piece: it is born unlisted whatever the body
+	// asked, so it is shareable by link and never listed or shared with another
+	// requester's identical prompt (the cache and coalescing scope read this).
+	const actingFor = actingForOf(req);
+	if (actingFor && body && typeof body === 'object') body.visibility = 'unlisted';
 	// This request's place in the waiting line, if it takes one (_lib/forge-line.js).
 	const line = { identity: null, inLine: false, served: false, arrivedAt: Date.now() };
 	try {
 		return await runWithCreationContext(
-			{ destination: body?.destination, internal: isShowcaseSeedRequest(req), source: body?.source, visibility: body?.visibility, smoke: isSmokeRequest(req) },
+			{ destination: body?.destination, internal: isShowcaseSeedRequest(req), source: body?.source, visibility: body?.visibility, smoke: isSmokeRequest(req), actingFor },
 			() => startJobWithBody(req, res, body, line),
 		);
 	} finally {
@@ -1307,7 +1341,7 @@ async function startJobWithBody(req, res, body, line) {
 	const requestIdentity = {
 		aspectRatio: VALID_ASPECT.has(body?.aspect_ratio) ? body.aspect_ratio : DEFAULT_ASPECT_RATIO,
 		director: body?.director,
-		scope: requestScope({ visibility: body?.visibility, ...requestViewer, internal: isShowcaseSeedRequest(req) }),
+		scope: requestScope({ visibility: body?.visibility, ...requestViewer, actingFor: actingForOf(req), internal: isShowcaseSeedRequest(req) }),
 	};
 	const cacheKey = cacheEligible
 		? forgeResultCacheKey({ path, tier, backend: backendId, prompt, options: opts, ...requestIdentity })
@@ -1427,7 +1461,7 @@ async function startJobWithBody(req, res, body, line) {
 	// and a background job yields. An attempt the rung refuses after the charge is
 	// a 429, which hands the charge back, so the turn is charged once.
 	line.identity = lineIdentityFor({
-		accountId: isInternalSeedRequest(req) ? null : await sessionUserIdFromReq(req),
+		accountId: isInternalSeedRequest(req) ? null : await lineAccountFor(req),
 		onBehalf: isInternalSeedRequest(req) ? req.headers['x-forge-on-behalf'] : null,
 		clientKey: clientKeyFrom(req),
 		ipHash: hashIp(ip),
@@ -1463,6 +1497,9 @@ async function startJobWithBody(req, res, body, line) {
 			isFreeLane ? limits.mcp3dGenerateFreeRefund(rlKey, freeMultiplier) : limits.mcp3dGenerateRefund(rlKey),
 		);
 		noteGenerationCharge(res, { hourly: { key: rlKey, free: isFreeLane, multiplier: freeMultiplier } });
+		// A service account acting for an X user also draws from that person's
+		// own daily bucket, refunded on exactly the paths the hourly charge is.
+		if (!(await chargeActingFor(req, res))) return;
 		// Forge-in-world: a submit tied to a /play world is also held to the
 		// per-player cooldown and the per-world concurrency cap (see the lib).
 		const worldId = parseWorldId(body);
@@ -3251,6 +3288,10 @@ async function startRigJob(req, res) {
 	}
 	const rigKey = accountId ? `user:${accountId}` : ip;
 	refundUnlessServed(res, () => limits.mcp3dGenerateRefund(rigKey));
+	// Rigging is GPU work like a generation, so an X user's rig counts against
+	// their daily bucket too (refunded by refundUnlessServed, and through the
+	// charge ledger when the rig job fails on a later poll).
+	if (!(await chargeActingFor(req, res))) return;
 
 	const body = await readJson(req, 8_000).catch(() => null);
 	const glbUrl = typeof body?.glb_url === 'string' ? body.glb_url.trim() : '';
@@ -3368,6 +3409,7 @@ async function startRigJob(req, res) {
 			previewImageUrl: null,
 			replicateJobId: job.extJobId,
 			textToImageModel: null,
+			actingFor: actingForOf(req),
 		});
 		return json(res, 200, {
 			job_id: jobToken,
@@ -3900,6 +3942,8 @@ async function pollJob(req, res, jobId) {
 						internal: meta.internal === true,
 						visibility: meta.visibility ?? null,
 						source: meta.source ?? null,
+						// The X user the original was made for (acting-for.js) follows it.
+						actingFor: meta.acting_for ?? null,
 					});
 					// Report "running" ONLY once the successor is durably chaseable -
 					// otherwise the client would poll a dead handle forever.
@@ -4038,7 +4082,7 @@ export default wrap(async (req, res) => {
 		// mesh from a prompt (text→3D) or a reference image (image→3D).
 		const caller = async () => {
 			const userId = await sessionUserIdFromReq(req);
-			return userId ? `user:${userId}` : `ip:${clientIp(req)}`;
+			return forgeCallerKey(userId ? `user:${userId}` : `ip:${clientIp(req)}`, req);
 		};
 		if (isRig) {
 			return withForgeIdempotency(req, res, { scope: 'rig', caller, run: () => startRigJob(req, res) });

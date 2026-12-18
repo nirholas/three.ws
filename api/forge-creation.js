@@ -77,7 +77,8 @@ import { screenText } from './_lib/content-safety.js';
 import { setOwnerTags } from './_lib/creation-descriptions.js';
 import { MAX_TAGS } from './_lib/creation-tags.js';
 import { ownerCredentials } from './_lib/forge-owner-credentials.js';
-import { signInRequired } from './_lib/creator-account.js';
+import { resolveCreator, signInRequired } from './_lib/creator-account.js';
+import { actingForVerdict, hasActingForHeader, sendActingForError } from './_lib/acting-for.js';
 import { isUuid } from './_lib/validate.js';
 import { invalidateCdnPaths, ownerDeleteCdnPaths } from './_lib/cdn-invalidate.js';
 
@@ -175,7 +176,19 @@ export default wrap(async (req, res) => {
 	}
 
 	if (req.method === 'DELETE') {
-		const creds = await ownerCredentials(req, res);
+		// A service account deleting for one X user (x-three-acting-for, see
+		// _lib/acting-for.js) may remove only a row it owns that was made for that
+		// same subject. Its browser id and manage tokens do not count here, and
+		// every other row answers the not-found below, exactly like a stranger.
+		let creds;
+		if (hasActingForHeader(req)) {
+			const who = await resolveCreator(req, res);
+			const acting = actingForVerdict(req, who);
+			if (acting.error) return sendActingForError(res, acting);
+			creds = { userId: who.user.id, actingFor: acting.subject };
+		} else {
+			creds = await ownerCredentials(req, res);
+		}
 		if (!creds.clientKey && !creds.userId && !creds.manageToken) {
 			return json(res, 401, {
 				error: 'missing_credentials',

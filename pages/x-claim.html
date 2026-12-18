@@ -32,6 +32,7 @@
 		.xc-eyebrow { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 650; margin: 0 0 10px; }
 		.xc-wrap h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.08; margin: 0 0 12px; letter-spacing: -0.03em; color: var(--ink-bright, var(--ink)); }
 		.xc-lede { margin: 0 0 24px; max-width: 58ch; color: var(--ink-dim); line-height: 1.6; }
+		#xc-root { display: grid; gap: 16px; }
 		.xc-panel { border: 1px solid var(--stroke-strong); border-radius: var(--radius-lg, 14px); background: var(--surface-2, rgba(255,255,255,0.05)); padding: 20px; }
 		.xc-panel h2 { margin: 0 0 6px; font-size: 1.1rem; color: var(--ink-bright, var(--ink)); }
 		.xc-panel p { margin: 0 0 14px; color: var(--ink-dim); line-height: 1.55; }
@@ -78,7 +79,7 @@
 	<main class="xc-wrap" id="main">
 		<p class="xc-eyebrow">From X</p>
 		<h1>Claim what the bot made for you.</h1>
-		<p class="xc-lede">When you ask @trythreews for a 3D model, an avatar, or a model from your photo, the result is saved here. Link the same X account and every one of them moves into your library.</p>
+		<p class="xc-lede">When you ask @trythreews for a 3D model, an avatar, or a model from your photo, in a reply or in X Chat, the result is saved here. Sign in with the same X account and every one of them moves into your library.</p>
 		<div id="xc-root" aria-live="polite" aria-busy="true">
 			<div class="xc-skel" role="status" aria-label="Loading"></div>
 		</div>
