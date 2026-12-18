@@ -2774,6 +2774,16 @@
 			"dest": "/studio/index.html"
 		},
 		{
+			"src": "/specs/3d-agent-card-v1/?",
+			"status": 302,
+			"headers": { "Location": "https://github.com/nirholas/three.ws/blob/main/specs/3D_AGENT_CARD.md" }
+		},
+		{
+			"src": "/specs/validators-v1/?",
+			"status": 302,
+			"headers": { "Location": "https://github.com/nirholas/three.ws/blob/main/specs/VALIDATORS.md" }
+		},
+		{
 			"src": "/embed/?",
 			"status": 301,
 			"headers": { "Location": "/studio" }
