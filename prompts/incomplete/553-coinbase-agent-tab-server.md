@@ -98,7 +98,7 @@ Whatever already exists that matches the contract in `_context/coinbase-00-CONTE
 | The diff would name a crypto project outside the Coinbase docs' scope | CLAUDE.md commit gate: keep those lines in the working tree, commit the rest, list them in the owner message. |
 | The workspace may be wiped | Push to main after each piece; unfinished work goes to `refs/wip/553-coinbase-agent-tab-server`. |
 | No local Postgres | Start one under `/tmp` (`initdb -D /tmp/pg553 && pg_ctl -D /tmp/pg553 -o "-p 55553" start`) and point `DATABASE_URL` at it. Never the production URL. |
-| `anvil` not installed | `curl -L https://foundry.paradigm.xyz | bash` into `/tmp` (set `FOUNDRY_DIR=/tmp/foundry`), or run the Base Sepolia part with a fresh key if CDP faucet funds are available. |
+| `anvil` not installed | `curl -L https://foundry.paradigm.xyz \| bash` into `/tmp` (set `FOUNDRY_DIR=/tmp/foundry`), or run the Base Sepolia part with a fresh key if CDP faucet funds are available. |
 | The billing-hook or button order already built part of the service | Keep their code if it matches the contract; extend it; never rename exports. |
 | Operator key or treasury missing in production | Expected: the routes answer 503 until the owner sets `AGENT_TAB_OPERATOR_KEY` and `AGENT_TAB_TREASURY`. Owner list. |
 

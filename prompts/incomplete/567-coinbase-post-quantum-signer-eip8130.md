@@ -91,7 +91,7 @@ which forge || echo "foundry not installed"
 | Unrelated tests already fail on main | Record the baseline on a clean `main` first; report them under "Found, not fixed"; your own tests must pass. |
 | The diff would name a crypto project outside the Coinbase docs' scope | CLAUDE.md commit gate: keep those lines in the working tree, commit the rest, list them in the owner message. |
 | The workspace may be wiped | Push to main after each piece; unfinished work goes to `refs/wip/567-coinbase-post-quantum-signer-eip8130`. |
-| Foundry missing | `FOUNDRY_DIR=/tmp/foundry curl -L https://foundry.paradigm.xyz | bash` then `/tmp/foundry/bin/foundryup`; keep it in `/tmp`. |
+| Foundry missing | `FOUNDRY_DIR=/tmp/foundry curl -L https://foundry.paradigm.xyz \| bash` then `/tmp/foundry/bin/foundryup`; keep it in `/tmp`. |
 | No Base Sepolia ETH for the deploy | CDP faucet via `@coinbase/cdp-sdk` with the existing CDP key; else commit everything and put "fund <address> with Base Sepolia ETH, then run `node scripts/pq-eip8130-sepolia.mjs`" in the owner list. |
 | Solidity version mismatch with the vendored verifier | Set a per-file pragma the repo's foundry config can compile (or a profile), never edit the verifier's math. |
 | PR #114 merged before you finish | Pin to the post-merge commit, update the registration script, note both commits. |
