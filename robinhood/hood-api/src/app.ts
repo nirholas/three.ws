@@ -10,7 +10,12 @@ import pkg from '../package.json' with { type: 'json' }
 export function createApp() {
   const app = new OpenAPIHono()
 
-  app.use('*', cors({ origin: '*', allowMethods: ['GET', 'OPTIONS'] }))
+  // x402 v2 carries the challenge and the receipt in headers, so browsers
+  // need them exposed to read them cross-origin.
+  app.use(
+    '*',
+    cors({ origin: '*', allowMethods: ['GET', 'OPTIONS'], exposeHeaders: ['PAYMENT-REQUIRED', 'PAYMENT-RESPONSE'] }),
+  )
 
   // x402 payment gate mounts BEFORE the paid routes so unpaid requests never
   // reach a handler. Only registered when X402_PAY_TO is configured — without

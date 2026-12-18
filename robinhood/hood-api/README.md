@@ -73,23 +73,26 @@ curl https://your-hood-api.example.com/v1/stocks/TSLA
 
 ### Paying with x402
 
-Paid endpoints return HTTP 402 with a signed payment challenge when called without payment:
+Paid endpoints speak x402 protocol v2. Called without payment they return HTTP 402 with the
+payment challenge as base64 JSON in the `PAYMENT-REQUIRED` header:
 
 ```bash
-curl https://your-hood-api.example.com/v1/portfolio/0xYourAddress
-# HTTP 402
-# { "accepts": [ { "scheme": "exact", "network": "base-sepolia", "payTo": "0x...",
-#     "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e", "maxAmountRequired": "2000", ... } ] }
+curl -si https://your-hood-api.example.com/v1/portfolio/0xYourAddress | grep -i payment-required \
+  | cut -d' ' -f2 | base64 -d
+# { "x402Version": 2, "accepts": [ { "scheme": "exact", "network": "eip155:84532", "payTo": "0x...",
+#     "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e", "amount": "2000", ... } ] }
 ```
 
-Pay it with [`x402-fetch`](https://www.npmjs.com/package/x402-fetch):
+Pay it with [`@x402/fetch`](https://www.npmjs.com/package/@x402/fetch):
 
 ```ts
-import { createSigner } from 'x402/types'
-import { wrapFetchWithPayment } from 'x402-fetch'
+import { wrapFetchWithPaymentFromConfig } from '@x402/fetch'
+import { ExactEvmScheme } from '@x402/evm'
+import { privateKeyToAccount } from 'viem/accounts'
 
-const signer = await createSigner('base-sepolia', process.env.PRIVATE_KEY)
-const fetchWithPay = wrapFetchWithPayment(fetch, signer)
+const fetchWithPay = wrapFetchWithPaymentFromConfig(fetch, {
+  schemes: [{ network: 'eip155:84532', client: new ExactEvmScheme(privateKeyToAccount(process.env.PRIVATE_KEY)) }],
+})
 
 const res = await fetchWithPay('https://your-hood-api.example.com/v1/portfolio/0xYourAddress')
 console.log((await res.json()).totalUsd)
@@ -103,7 +106,7 @@ paywall on the cheap HTTP call while the long-lived connection needs no per-mess
 
 ```bash
 # 1. Pay once for a session token (x402, $0.01)
-curl -H "X-PAYMENT: <payment-header>" https://your-hood-api.example.com/v1/firehose
+curl -H "PAYMENT-SIGNATURE: <payment-header>" https://your-hood-api.example.com/v1/firehose
 # { "sessionToken": "…", "expiresAt": "…", "wsUrl": "wss://{host}/v1/ws?token=…",
 #   "channels": ["firehose", "launches", "trades", "ticks"] }
 ```
@@ -138,8 +141,8 @@ background calls (upstreams start on the first subscriber, stop when the last di
 - **Off-chain data:** Blockscout (holders, gas, chain stats), DefiLlama (TVL), CoinGecko
   (xStocks + Ondo Global Markets prices for `/v1/equities` — GeckoTerminal has not indexed
   chain 4663 yet, so DEX stats are read directly on-chain instead).
-- **Payments:** [`x402-hono`](https://www.npmjs.com/package/x402-hono) middleware gates paid
-  routes against the real x402 facilitator (`x402.org/facilitator` for Base Sepolia testnet,
+- **Payments:** [`@x402/hono`](https://www.npmjs.com/package/@x402/hono) middleware (x402
+  protocol v2) gates paid routes against the real x402 facilitator (`x402.org/facilitator` for Base Sepolia testnet,
   or the CDP facilitator for Base mainnet USDC). Route handlers themselves return a clean
   503 `payments_not_configured` when no `X402_PAY_TO` is set, so the free tier always works
   even with payments disabled.

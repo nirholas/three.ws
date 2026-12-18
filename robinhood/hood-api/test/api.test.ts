@@ -14,7 +14,15 @@ describe('paid endpoints (x402 gate)', () => {
       return
     }
     expect(res.status).toBe(402)
-    const body = (await res.json()) as { accepts: Array<Record<string, unknown>> }
+    // x402 v2: the challenge is base64 JSON in the PAYMENT-REQUIRED header.
+    expect(res.headers.get('access-control-expose-headers')).toContain('PAYMENT-REQUIRED')
+    const header = res.headers.get('payment-required')
+    expect(header).toBeTruthy()
+    const body = JSON.parse(Buffer.from(header!, 'base64').toString('utf8')) as {
+      x402Version: number
+      accepts: Array<Record<string, unknown>>
+    }
+    expect(body.x402Version).toBe(2)
     expect(Array.isArray(body.accepts)).toBe(true)
     expect(body.accepts[0]?.scheme).toBe('exact')
     expect(body.accepts[0]?.payTo).toMatch(/^0x[a-fA-F0-9]{40}$/)

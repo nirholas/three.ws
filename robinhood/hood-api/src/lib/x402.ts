@@ -1,10 +1,13 @@
-import { paymentMiddleware } from 'x402-hono'
-import type { RoutesConfig } from 'x402-hono'
-import type { FacilitatorConfig } from 'x402/types'
+import { paymentMiddleware, x402ResourceServer } from '@x402/hono'
+import type { RoutesConfig } from '@x402/core/server'
+import { HTTPFacilitatorClient } from '@x402/core/server'
+import type { FacilitatorConfig } from '@x402/core/http'
+import { ExactEvmScheme } from '@x402/evm/exact/server'
+import { createFacilitatorConfig } from '@coinbase/x402'
 import { env, paymentsEnabled } from './env.js'
 
 /**
- * Per-route USD prices for paid endpoints (x402-hono accepts `"$0.001"` style
+ * Per-route USD prices for paid endpoints (@x402/hono accepts `"$0.001"` style
  * strings). Kept in one place so pricing docs/OpenAPI/README can import it.
  */
 export const PRICES = {
@@ -14,19 +17,19 @@ export const PRICES = {
   firehoseToken: '$0.01', // one-time metered session grant; the session then streams free over the WS
 } as const
 
-function facilitatorConfig(): FacilitatorConfig | undefined {
+/** CAIP-2 ids for the two supported `X402_NETWORK` values (x402 protocol v2). */
+export const CAIP2_NETWORK = {
+  base: 'eip155:8453',
+  'base-sepolia': 'eip155:84532',
+} as const
+
+function facilitatorConfig(): FacilitatorConfig {
   if (env.x402Network === 'base' && env.cdpApiKeyId && env.cdpApiKeySecret) {
-    // Base mainnet USDC settlement via the CDP facilitator.
-    return {
-      url: 'https://api.cdp.coinbase.com/platform/v2/x402' as FacilitatorConfig['url'],
-      createAuthHeaders: async () => {
-        const auth = { Authorization: `Bearer ${env.cdpApiKeyId}:${env.cdpApiKeySecret}` }
-        return { verify: auth, settle: auth, supported: auth }
-      },
-    }
+    // Base mainnet USDC settlement via the CDP facilitator (signed JWT auth per request).
+    return createFacilitatorConfig(env.cdpApiKeyId, env.cdpApiKeySecret)
   }
   // base-sepolia default: the public x402.org facilitator (or an operator override).
-  return { url: env.x402FacilitatorUrl as FacilitatorConfig['url'] }
+  return { url: env.x402FacilitatorUrl }
 }
 
 /**
@@ -38,28 +41,32 @@ function facilitatorConfig(): FacilitatorConfig | undefined {
 export function buildX402Middleware() {
   if (!paymentsEnabled()) return null
 
+  const network = CAIP2_NETWORK[env.x402Network]
+  const payTo = env.x402PayTo as `0x${string}`
+  const accept = (price: string) => [{ scheme: 'exact', price, network, payTo }]
+
   const routes: RoutesConfig = {
     '/v1/portfolio/*': {
-      price: PRICES.portfolio,
-      network: env.x402Network,
-      config: { description: 'Multiplier-correct Robinhood Chain portfolio valuation' },
+      accepts: accept(PRICES.portfolio),
+      description: 'Multiplier-correct Robinhood Chain portfolio valuation',
     },
     '/v1/stocks/*/history': {
-      price: PRICES.stockHistory,
-      network: env.x402Network,
-      config: { description: 'Deep OHLCV history for one Stock Token' },
+      accepts: accept(PRICES.stockHistory),
+      description: 'Deep OHLCV history for one Stock Token',
     },
     '/v1/equities*': {
-      price: PRICES.equities,
-      network: env.x402Network,
-      config: { description: 'Cross-venue tokenized-equity price comparison' },
+      accepts: accept(PRICES.equities),
+      description: 'Cross-venue tokenized-equity price comparison',
     },
     '/v1/firehose': {
-      price: PRICES.firehoseToken,
-      network: env.x402Network,
-      config: { description: 'Metered session token for the /v1/ws real-time firehose' },
+      accepts: accept(PRICES.firehoseToken),
+      description: 'Metered session token for the /v1/ws real-time firehose',
     },
   }
 
-  return paymentMiddleware(env.x402PayTo as `0x${string}`, routes, facilitatorConfig())
+  const server = new x402ResourceServer(new HTTPFacilitatorClient(facilitatorConfig())).register(
+    network,
+    new ExactEvmScheme(),
+  )
+  return paymentMiddleware(routes, server)
 }

@@ -1,9 +1,11 @@
 import 'dotenv/config'
 import { serve } from '@hono/node-server'
-import { createSigner } from 'x402/types'
-import { wrapFetchWithPayment, decodeXPaymentResponse } from 'x402-fetch'
+import { privateKeyToAccount } from 'viem/accounts'
+import { wrapFetchWithPaymentFromConfig, decodePaymentResponseHeader } from '@x402/fetch'
+import { ExactEvmScheme } from '@x402/evm'
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { createApp } from '../src/app.js'
+import { CAIP2_NETWORK } from '../src/lib/x402.js'
 
 /**
  * Proves the full x402 402 -> pay -> 200 flow against a REAL running instance
@@ -47,10 +49,17 @@ describe('x402 payment flow (real facilitator)', () => {
       return
     }
     expect(res.status).toBe(402)
-    const body = (await res.json()) as { accepts: Array<Record<string, unknown>>; x402Version: number }
-    expect(body.x402Version).toBe(1)
+    // Protocol v2: the challenge travels base64-encoded in the PAYMENT-REQUIRED header.
+    const header = res.headers.get('payment-required')
+    expect(header).toBeTruthy()
+    const body = JSON.parse(Buffer.from(header!, 'base64').toString('utf8')) as {
+      accepts: Array<Record<string, unknown>>
+      x402Version: number
+    }
+    expect(body.x402Version).toBe(2)
     expect(body.accepts[0]?.scheme).toBe('exact')
-    expect(body.accepts[0]?.network).toBe(process.env.X402_NETWORK || 'base-sepolia')
+    const network = (process.env.X402_NETWORK as keyof typeof CAIP2_NETWORK) || 'base-sepolia'
+    expect(body.accepts[0]?.network).toBe(CAIP2_NETWORK[network])
     expect(body.accepts[0]?.asset).toMatch(/^0x[a-fA-F0-9]{40}$/)
   })
 
@@ -70,18 +79,19 @@ describe('x402 payment flow (real facilitator)', () => {
       return
     }
 
-    const network = (process.env.X402_NETWORK as 'base' | 'base-sepolia') || 'base-sepolia'
-    const signer = await createSigner(network, pk as `0x${string}`)
-    const fetchWithPay = wrapFetchWithPayment(fetch, signer)
+    const network = (process.env.X402_NETWORK as keyof typeof CAIP2_NETWORK) || 'base-sepolia'
+    const fetchWithPay = wrapFetchWithPaymentFromConfig(fetch, {
+      schemes: [{ network: CAIP2_NETWORK[network], client: new ExactEvmScheme(privateKeyToAccount(pk as `0x${string}`)) }],
+    })
 
     const res = await fetchWithPay(`${baseUrl}/v1/portfolio/0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9`)
     expect(res.status).toBe(200)
     const body = (await res.json()) as { owner: string }
     expect(body.owner).toBe('0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9')
 
-    const paymentHeader = res.headers.get('x-payment-response')
+    const paymentHeader = res.headers.get('payment-response')
     if (paymentHeader) {
-      const decoded = decodeXPaymentResponse(paymentHeader)
+      const decoded = decodePaymentResponseHeader(paymentHeader)
       console.log('[x402.test] settlement:', decoded)
       expect(decoded.success).toBe(true)
     }

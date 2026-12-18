@@ -308,7 +308,7 @@
       </div>
       <div>
         <div class="install">
-          <button class="copy">COPY</button><span class="c"># 1. pay once for a session token (x402, $0.01)</span><span class="p">curl -H "X-PAYMENT: &lt;header&gt;" \</span><span class="pc">  {BASE}/v1/firehose</span><span class="c"># 2. connect and subscribe to any channels</span><span class="pc">wss://{host}/v1/ws?token=…&amp;channels=launches,ticks</span>
+          <button class="copy">COPY</button><span class="c"># 1. pay once for a session token (x402, $0.01)</span><span class="p">curl -H "PAYMENT-SIGNATURE: &lt;header&gt;" \</span><span class="pc">  {BASE}/v1/firehose</span><span class="c"># 2. connect and subscribe to any channels</span><span class="pc">wss://{host}/v1/ws?token=…&amp;channels=launches,ticks</span>
         </div>
         <div class="chan">
           <div class="r"><div class="k">firehose</div><div class="v">Raw sequencer transactions, ~100 to 300ms pre-confirmation.</div></div>
@@ -327,7 +327,7 @@
     <p class="lede" style="margin-top:22px">Hono with <span class="mono">@hono/zod-openapi</span> for typed routes and a generated OpenAPI 3.1 doc, <span class="mono">@hono/node-ws</span> for the firehose. Every test hits a real in-process instance against real RPC, Blockscout, DefiLlama, and CoinGecko: no recorded fixtures.</p>
     <div class="fuse">
       <div class="f"><div class="h">chain reads</div><div class="b"><span class="mono">hoodchain</span>: Chainlink quotes, Uniswap v3 DEX quotes and pools, the Stock Token registry, launchpad log scans, the sequencer firehose. RPC fails over public → Alchemy when <span class="mono">ALCHEMY_KEY</span> is set.</div></div>
-      <div class="f"><div class="h">payments</div><div class="b"><span class="mono">x402-hono</span> gates paid routes against the real facilitator (x402.org for Base Sepolia, CDP for Base mainnet USDC). No <span class="mono">X402_PAY_TO</span>? Paid routes return a clean 503 and the free tier still works.</div></div>
+      <div class="f"><div class="h">payments</div><div class="b"><span class="mono">@x402/hono</span> (x402 v2) gates paid routes against the real facilitator (x402.org for Base Sepolia, CDP for Base mainnet USDC). No <span class="mono">X402_PAY_TO</span>? Paid routes return a clean 503 and the free tier still works.</div></div>
       <div class="f"><div class="h">cache</div><div class="b">In-process TTL cache with single-flight de-duplication, tuned per resource to each upstream's real cadence: Chainlink feeds vs DefiLlama's daily TVL vs Blockscout holder counts.</div></div>
     </div>
   </section>
@@ -529,7 +529,7 @@ function select(id){
   // request example
   let req;
   if(e.method==='WSS'){ req = 'const ws = new WebSocket(\n  "wss://{host}/v1/ws?token=…&channels=launches,ticks"\n)'; }
-  else if(e.tier==='paid'){ req = 'curl -H "X-PAYMENT: <header>" \\\n  '+BASE+e.path; }
+  else if(e.tier==='paid'){ req = 'curl -H "PAYMENT-SIGNATURE: <header>" \\\n  '+BASE+e.path; }
   else { req = 'curl '+BASE+e.path; }
   const params = e.params && e.params.length
     ? '<div class="params"><div class="lab">query · path</div>'+e.params.map(p=>`<div class="row"><div class="pk">${esc(p[0])}</div><div class="pv">${esc(p[1])}</div></div>`).join('')+'</div>'
