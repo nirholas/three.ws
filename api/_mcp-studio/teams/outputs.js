@@ -214,6 +214,59 @@ async function encodeMp4({ bin, width, height, fps, writeFrames }) {
 }
 
 /**
+ * Where a turntable will live, before it is rendered: the content-addressed id
+ * and the two file URLs. A request is the same file whenever the model, aspect,
+ * length and background are the same.
+ */
+export function turntablePlan({ ws, glbUrl, aspect = 'square', seconds = TURNTABLE_SECONDS.default, background }) {
+	const shapeName = TURNTABLE_ASPECTS[aspect] ? aspect : 'square';
+	const shape = TURNTABLE_ASPECTS[shapeName];
+	const secs = Math.min(TURNTABLE_SECONDS.max, Math.max(TURNTABLE_SECONDS.min, Math.round(Number(seconds) || TURNTABLE_SECONDS.default)));
+	const bg = backgroundOf(background, '#f2f2f4');
+	const id = digest(glbUrl, shapeName, String(secs), bg, 'v1');
+	const mp4Key = outputKey(ws, 'turntables', id, 'mp4');
+	const gifKey = outputKey(ws, 'turntables', id, 'gif');
+	return { id, aspect: shapeName, width: shape.width, height: shape.height, seconds: secs, fps: TURNTABLE_FPS, frames: secs * TURNTABLE_FPS, background: bg, mp4Key, gifKey, mp4Url: publicUrl(mp4Key), gifUrl: publicUrl(gifKey) };
+}
+
+/** The turntable files already stored for a plan, or null for each that is not. */
+export async function storedTurntable(plan) {
+	const [mp4, gif] = await Promise.all([existing(plan.mp4Key), existing(plan.gifKey)]);
+	return { mp4, gif };
+}
+
+// Turntables render in the background: a five-second 720p loop is about 120
+// CPU frames, longer than one tool call may take. The registry lets get_job
+// report a render still running in this process; a render that was interrupted
+// (a restart) shows up as neither running nor stored, and is started again.
+const running = new Map();
+
+/**
+ * Start (or join) the background render for a plan. Returns at once.
+ * @returns {{ state: 'running'|'failed', error?: string }}
+ */
+export function startTurntable(args, plan = turntablePlan(args)) {
+	const current = running.get(plan.id);
+	if (current && current.state === 'running') return current;
+	const entry = { state: 'running', startedAt: Date.now() };
+	running.set(plan.id, entry);
+	makeTurntable(args)
+		.then(() => {
+			running.delete(plan.id);
+		})
+		.catch((err) => {
+			entry.state = 'failed';
+			entry.error = String(err?.message || err).slice(0, 300);
+		});
+	return entry;
+}
+
+/** What is known about a plan's render in this process. */
+export function turntableState(plan) {
+	return running.get(plan.id) || null;
+}
+
+/**
  * Render and store a turntable: a seamless 360 degree loop. MP4 when ffmpeg is
  * available, and an animated GIF beside it either way (Slack, Teams and email
  * play a GIF inline with no player).
@@ -221,14 +274,13 @@ async function encodeMp4({ bin, width, height, fps, writeFrames }) {
  */
 export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = TURNTABLE_SECONDS.default, background, frameRenderer = renderGlbFramesCpu, gifRenderer = renderGlbToGifCpu, bin = ffmpegBinary() }) {
 	requireStorage();
-	const shape = TURNTABLE_ASPECTS[aspect] || TURNTABLE_ASPECTS.square;
-	const secs = Math.min(TURNTABLE_SECONDS.max, Math.max(TURNTABLE_SECONDS.min, Math.round(Number(seconds) || TURNTABLE_SECONDS.default)));
-	const bg = backgroundOf(background, '#f2f2f4');
+	const plan = turntablePlan({ ws, glbUrl, aspect, seconds, background });
+	const shape = { width: plan.width, height: plan.height };
+	const secs = plan.seconds;
+	const bg = plan.background;
 	const fps = TURNTABLE_FPS;
 	const frames = secs * fps;
-	const id = digest(glbUrl, aspect, String(secs), bg, 'v1');
-	const mp4Key = outputKey(ws, 'turntables', id, 'mp4');
-	const gifKey = outputKey(ws, 'turntables', id, 'gif');
+	const { mp4Key, gifKey } = plan;
 	const mp4Bg = bg === 'transparent' ? '#f2f2f4' : bg;
 
 	let mp4 = bin ? await existing(mp4Key) : null;
@@ -273,7 +325,7 @@ export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = T
 	if (!gif) {
 		// The GIF is the light companion: smaller and shorter-framed, for a chat
 		// preview, an email or a README.
-		const gifSize = aspect === 'square' ? { width: 480, height: 480 } : aspect === 'landscape' ? { width: 640, height: 360 } : { width: 360, height: 640 };
+		const gifSize = plan.aspect === 'square' ? { width: 480, height: 480 } : plan.aspect === 'landscape' ? { width: 640, height: 360 } : { width: 360, height: 640 };
 		const bytes = await withCpuSlot(() =>
 			gifRenderer({ glbUrl, ...gifSize, background: mp4Bg, maxBytes: MAX_GLB_BYTES, supersample: 1, frames: 36, fps: 12, spin: 360 }),
 		);
@@ -287,7 +339,7 @@ export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = T
 		seconds: secs,
 		fps,
 		frames,
-		aspect: TURNTABLE_ASPECTS[aspect] ? aspect : 'square',
+		aspect: plan.aspect,
 		...(reason ? { mp4_unavailable_reason: reason } : {}),
 	};
 }

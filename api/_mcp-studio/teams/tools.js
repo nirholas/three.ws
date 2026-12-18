@@ -37,11 +37,15 @@ import { sealJob, openJob } from './workspace.js';
 import { forgetPhotos, ownUploadKeys } from './privacy.js';
 import {
 	DEFAULT_POSTERS,
+	ffmpegBinary,
 	POSTER_FORMATS,
 	TURNTABLE_ASPECTS,
 	TURNTABLE_SECONDS,
 	makePosters,
-	makeTurntable,
+	startTurntable,
+	storedTurntable,
+	turntablePlan,
+	turntableState,
 	outputKey,
 	previewPng,
 } from './outputs.js';
@@ -190,7 +194,6 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 	const pack = modelPack(base, glbUrl, title);
 	const notes = [];
 	const extraContent = [];
-	const timeLeft = () => (deadline ? deadline - Date.now() : Infinity);
 
 	const stats = await (deps.stats || fetchGeometryStats)(base, glbUrl);
 	let preview = null;
@@ -201,15 +204,15 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		notes.push(`preview image not rendered (${err?.message || err})`);
 	}
 
+	// The turntable renders in the background (about 120 CPU frames); its URLs
+	// are known up front, so they go out now with a job_id to check on.
 	let spin = null;
-	if (turntable && timeLeft() > 20_000) {
+	if (turntable) {
 		try {
-			spin = await (deps.turntable || makeTurntable)({ ws, glbUrl, aspect: 'square' });
+			spin = await (deps.turntable || turntableFor)({ ws, glbUrl, aspect: 'square' });
 		} catch (err) {
-			notes.push(`turntable not rendered yet (${err?.message || err}); call make_turntable to make it`);
+			notes.push(`turntable not started (${err?.message || err}); call make_turntable to make it`);
 		}
-	} else if (turntable) {
-		notes.push('turntable skipped to answer in time; call make_turntable to make it');
 	}
 
 	let privacy = null;
@@ -227,8 +230,12 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 	}
 
 	const lines = ['The 3D model is ready.', ...packLines(pack)];
-	if (spin?.mp4) lines.push(`Turntable video (MP4): ${spin.mp4.url}`);
-	if (spin?.gif) lines.push(`Turntable (GIF): ${spin.gif.url}`);
+	if (spin?.status === 'done') {
+		if (spin.mp4_url) lines.push(`Turntable video (MP4): ${spin.mp4_url}`);
+		lines.push(`Turntable (GIF): ${spin.gif_url}`);
+	} else if (spin) {
+		lines.push(`Turntable: rendering now (about a minute). It will be at ${spin.mp4_url || spin.gif_url}; call get_job with job_id "${spin.job_id}" to know when it is ready.`);
+	}
 	if (stats?.triangles) lines.push(`Size: ${Number(stats.triangles).toLocaleString('en-US')} triangles.`);
 	if (privacy) lines.push(`Privacy: ${privacy.uploads_deleted} uploaded photo(s) deleted${privacy.preview_replaced ? ', and the photo copy on the model card was replaced with a render' : ''}.`);
 	if (notes.length) lines.push(`Notes: ${notes.join('; ')}.`);
@@ -239,9 +246,11 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		{
 			status: 'done',
 			...pack,
-			turntable_mp4_url: spin?.mp4?.url || null,
-			turntable_gif_url: spin?.gif?.url || null,
-			...(spin?.mp4_unavailable_reason ? { turntable_note: spin.mp4_unavailable_reason } : {}),
+			turntable_mp4_url: spin?.mp4_url || null,
+			turntable_gif_url: spin?.gif_url || null,
+			turntable_status: spin?.status || null,
+			...(spin?.job_id ? { turntable_job_id: spin.job_id } : {}),
+			...(spin?.note ? { turntable_note: spin.note } : {}),
 			stats: stats || null,
 			...(privacy ? { privacy } : {}),
 			...(notes.length ? { notes } : {}),
@@ -368,6 +377,7 @@ async function getJob(args, auth, req, ctx) {
 	if (!opened.ok) return failResult(opened.reason === 'other_workspace' ? 'forbidden' : 'unknown_job', HANDLE_REFUSALS[opened.reason]);
 	const { inner, kind, extra } = opened;
 	if (kind === 'stylize') return collectStylize(base, inner, extra, ctx);
+	if (kind === 'turntable') return collectTurntable(extra, ctx);
 
 	const result = await JOB_TOOLS.get_job.handler({ job_id: inner, ...(extra.r ? { refine: extra.r } : {}) }, auth, req, ctx);
 	const read = readStudio(result);
@@ -696,6 +706,43 @@ async function makePoster(args, auth, req, ctx) {
 	);
 }
 
+/**
+ * The turntable for a model: done when its files are stored, otherwise started
+ * in the background and handed back as a job with the URLs it will have.
+ */
+export async function turntableFor({ ws, glbUrl, aspect = 'square', seconds, background }) {
+	const plan = turntablePlan({ ws, glbUrl, aspect, seconds, background });
+	const bin = ffmpegBinary();
+	const stored = await storedTurntable(plan);
+	const shape = { aspect: plan.aspect, width: plan.width, height: plan.height, seconds: plan.seconds, fps: plan.fps };
+	const note = bin ? null : 'ffmpeg is not installed on this deployment, so the turntable is delivered as an animated GIF only';
+	if (stored.gif && (stored.mp4 || !bin)) {
+		return { status: 'done', ...shape, mp4_url: stored.mp4?.url || null, gif_url: stored.gif.url, ...(note ? { note } : {}) };
+	}
+	const state = turntableState(plan);
+	if (state?.state === 'failed') throw new Error(state.error || 'the turntable render failed');
+	startTurntable({ ws, glbUrl, aspect: plan.aspect, seconds: plan.seconds, background: plan.background }, plan);
+	const job_id = sealJob({ ws, inner: plan.id, kind: 'turntable', extra: { g: glbUrl, a: plan.aspect, s: plan.seconds, b: plan.background } });
+	return { status: 'rendering', ...shape, mp4_url: bin ? plan.mp4Url : null, gif_url: plan.gifUrl, job_id, eta_seconds: Math.max(30, plan.frames), ...(note ? { note } : {}) };
+}
+
+async function collectTurntable(extra, ctx) {
+	const args = { ws: ctx.ws, glbUrl: extra.g, aspect: extra.a, seconds: extra.s, background: extra.b };
+	const plan = turntablePlan(args);
+	const stored = await storedTurntable(plan);
+	const bin = ffmpegBinary();
+	if (stored.gif && (stored.mp4 || !bin)) {
+		return okResult(
+			[`Turntable ready: ${plan.seconds} s at ${plan.fps} fps, ${plan.width}x${plan.height}.`, stored.mp4 ? `MP4: ${stored.mp4.url}` : null, `GIF: ${stored.gif.url}`, 'Download the MP4 and attach it so it plays in the thread.'].filter(Boolean).join('\n'),
+			{ status: 'done', mp4_url: stored.mp4?.url || null, gif_url: stored.gif.url, width: plan.width, height: plan.height, seconds: plan.seconds, fps: plan.fps, aspect: plan.aspect },
+		);
+	}
+	const state = turntableState(plan);
+	if (state?.state === 'failed') return failResult('render_failed', `The turntable render failed: ${state.error}`, { retryable: true, retryAfter: 30, next: 'Call make_turntable again; if it fails twice, send the poster images instead.' });
+	if (!state) startTurntable(args, plan);
+	return okResult('The turntable is still rendering. Call get_job again with the same job_id in about 30 seconds.', { status: 'pending', eta_seconds: 30 });
+}
+
 async function makeTurntableTool(args, auth, req, ctx) {
 	let glbUrl;
 	try {
@@ -704,12 +751,18 @@ async function makeTurntableTool(args, auth, req, ctx) {
 		if (err instanceof UrlRejected) return urlRefusal(err);
 		throw err;
 	}
-	const out = await makeTurntable({ ws: ctx.ws, glbUrl, aspect: args.aspect, seconds: args.seconds, background: args.background });
-	const lines = [`Turntable ready: a ${out.seconds} s, ${out.fps} fps loop, ${out.width}x${out.height}.`];
-	if (out.mp4) lines.push(`MP4 (plays inline in Slack, Teams, X and Instagram): ${out.mp4.url}`);
-	lines.push(`GIF (for chat previews and email): ${out.gif.url}`);
-	if (out.mp4_unavailable_reason) lines.push(`Note: ${out.mp4_unavailable_reason}.`);
-	return okResult(lines.join('\n'), { status: 'done', mp4_url: out.mp4?.url || null, gif_url: out.gif.url, width: out.width, height: out.height, seconds: out.seconds, fps: out.fps, aspect: out.aspect, ...(out.mp4_unavailable_reason ? { note: out.mp4_unavailable_reason } : {}) });
+	const spin = await turntableFor({ ws: ctx.ws, glbUrl, aspect: args.aspect, seconds: args.seconds, background: args.background });
+	if (spin.status === 'done') {
+		const lines = [`Turntable ready: a ${spin.seconds} s, ${spin.fps} fps loop, ${spin.width}x${spin.height}.`];
+		if (spin.mp4_url) lines.push(`MP4 (plays inline in Slack, Teams, X and Instagram): ${spin.mp4_url}`);
+		lines.push(`GIF (for chat previews and email): ${spin.gif_url}`);
+		if (spin.note) lines.push(`Note: ${spin.note}.`);
+		return okResult(lines.join('\n'), { ...spin });
+	}
+	return okResult(
+		`The ${spin.seconds} s ${spin.aspect} turntable (${spin.width}x${spin.height}) is rendering, usually under two minutes. Call get_job with job_id "${spin.job_id}" in about 30 seconds. It will be at ${spin.mp4_url || spin.gif_url}.`,
+		{ ...spin, status: 'pending' },
+	);
 }
 
 // ── ar_link, list_my_models, get_photo_upload_url ──────────────────────────
@@ -946,7 +999,7 @@ const DEFS = [
 		name: 'make_turntable',
 		title: 'Make a turntable video',
 		description:
-			`Render a seamless 360 degree turntable of a model as an MP4 video plus a GIF. Aspects: ${Object.entries(TURNTABLE_ASPECTS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
+			`Render a seamless 360 degree turntable of a model as an MP4 video plus a GIF. It renders in the background: the result gives the file URLs and a job_id for get_job. Aspects: ${Object.entries(TURNTABLE_ASPECTS).map(([k, v]) => `${k} (${v.width}x${v.height})`).join(', ')}. ` +
 			`Length ${TURNTABLE_SECONDS.min} to ${TURNTABLE_SECONDS.max} seconds.`,
 		inputSchema: {
 			type: 'object',

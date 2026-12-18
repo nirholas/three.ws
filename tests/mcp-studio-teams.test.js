@@ -453,18 +453,35 @@ describe('get_job', () => {
 		expect(sc.ar_url).toContain('/api/ar?src=');
 		expect(sc.viewer_url).toContain('/viewer?src=');
 		expect(sc.turntable_gif_url).toMatch(/\/turntables\/[0-9a-f]{24}\.gif$/);
-		expect(sc.turntable_mp4_url).toMatch(/\/turntables\/[0-9a-f]{24}\.mp4$/);
+		expect(sc.turntable_status).toBe('rendering');
+		if (existsSync('/usr/bin/ffmpeg')) expect(sc.turntable_mp4_url).toMatch(/\/turntables\/[0-9a-f]{24}\.mp4$/);
+		expect(openJob(sc.turntable_job_id, workspaceId(ALICE))).toMatchObject({ ok: true, kind: 'turntable' });
 		expect(sc.stats.triangles).toBe(5626);
 		expect(r.content.find((c) => c.type === 'image')).toMatchObject({ mimeType: 'image/png', data: Buffer.from('PNGDATA').toString('base64') });
 	});
-	it('skips the turntable rather than run past the call budget, and says how to get it', async () => {
-		h.getJob.mockResolvedValue(done());
-		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.x', kind: 'model' });
-		const r = await call('get_job', { job_id: handle }, ALICE, { budgetMs: 5_000 });
-		expect(r.structuredContent.turntable_mp4_url).toBeNull();
-		expect(r.structuredContent.notes.join(' ')).toMatch(/make_turntable/);
-		expect(h.frames).not.toHaveBeenCalled();
-	});
+	it('the turntable renders in the background and get_job reports it pending, then done at the URLs given up front', async () => {
+		const stored = new Map();
+		h.head.mockImplementation(async (key) => (stored.has(key) ? { ContentLength: stored.get(key) } : null));
+		h.put.mockImplementation(async ({ key, body }) => {
+			stored.set(key, body.length);
+		});
+		let release;
+		const gate = new Promise((r) => (release = r));
+		h.gif.mockImplementation(async () => {
+			await gate;
+			return Buffer.from('GIF89a');
+		});
+		const r = await call('make_turntable', { glb_url: GLB, aspect: 'portrait', seconds: 3 }, ALICE, { budgetMs: 600_000 });
+		expect(r.structuredContent).toMatchObject({ status: 'pending', aspect: 'portrait', width: 720, height: 1280, seconds: 3 });
+		const handle = r.structuredContent.job_id;
+		expect((await call('get_job', { job_id: handle })).structuredContent.status).toBe('pending');
+		release();
+		for (let i = 0; i < 200 && !stored.has(r.structuredContent.gif_url.split('/cdn/')[1]); i += 1) await new Promise((res) => setTimeout(res, 50));
+		const done2 = await call('get_job', { job_id: handle });
+		expect(done2.structuredContent).toMatchObject({ status: 'done', gif_url: r.structuredContent.gif_url });
+		if (existsSync('/usr/bin/ffmpeg')) expect(done2.structuredContent.mp4_url).toBe(r.structuredContent.mp4_url);
+		expect(await call('get_job', { job_id: handle }, BOB)).toMatchObject({ structuredContent: { reason: 'forbidden' } });
+	}, 180_000);
 	it('workspace isolation: one workspace cannot read another\'s job', async () => {
 		h.forgeFree.mockResolvedValue(pending('t1.alice-secret'));
 		const created = await call('create_model', { prompt: 'a prototype housing' }, ALICE);
@@ -678,21 +695,24 @@ describe('marketing outputs', () => {
 	});
 	it.runIf(existsSync('/usr/bin/ffmpeg'))('encodes a real H.264 MP4 from chunked frames that continue one seamless turn', async () => {
 		const calls = [];
+		// Other tests leave background turntables rendering; only this model's
+		// frames count here.
+		const ENCODE_GLB = 'https://assets.example.com/models/encode-test.glb';
 		h.frames.mockImplementation(async (o) => {
-			calls.push({ yaw: o.yaw, spin: o.spin, frames: o.frames, startTime: o.startTime });
+			if (o.glbUrl === ENCODE_GLB) calls.push({ yaw: o.yaw, spin: o.spin, frames: o.frames, startTime: o.startTime });
 			return Array.from({ length: o.frames }, (_, i) => {
 				const data = new Uint8Array(o.width * o.height * 4).fill(40 + ((calls.length * 12 + i) % 200));
 				return { width: o.width, height: o.height, data };
 			});
 		});
-		const out = await outputs.makeTurntable({ ws: 'w', glbUrl: GLB, aspect: 'square', seconds: 3, bin: '/usr/bin/ffmpeg' });
+		const out = await outputs.makeTurntable({ ws: 'w', glbUrl: ENCODE_GLB, aspect: 'square', seconds: 3, bin: '/usr/bin/ffmpeg' });
 		expect(calls.reduce((n, c) => n + c.frames, 0)).toBe(72);
 		for (let i = 1; i < calls.length; i += 1) {
 			expect(calls[i].yaw).toBeCloseTo(calls[i - 1].yaw + calls[i - 1].spin, 6);
 			expect(calls[i].startTime).toBeCloseTo(calls[i - 1].startTime + calls[i - 1].frames / 24, 6);
 		}
 		expect(calls.at(-1).yaw + calls.at(-1).spin).toBeCloseTo(26 + 360, 6);
-		const mp4 = h.put.mock.calls.find(([o]) => o.contentType === 'video/mp4')[0];
+		const mp4 = h.put.mock.calls.find(([o]) => o.contentType === 'video/mp4' && o.key.includes(out.mp4.url.split('/').pop().replace('.mp4', '')))[0];
 		expect(mp4.body.subarray(4, 8).toString('latin1')).toBe('ftyp');
 		expect(out).toMatchObject({ seconds: 3, fps: 24, frames: 72, width: 720, height: 720 });
 		expect(out.mp4.url).toMatch(/\.mp4$/);

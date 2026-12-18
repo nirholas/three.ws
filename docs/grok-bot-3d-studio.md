@@ -33,14 +33,14 @@ curl -s https://three.ws/api/mcp-studio/teams \
 | Tool | What it does | Built on |
 |---|---|---|
 | `create_model` | Text, 1 to 6 photos (`photo_subject` required), or a sketch plus a description. Returns the model or a pending `job_id`. | the free studio's `forge_free` and `generateFromImages` (multi-view and the `sketch` path of `/api/forge`) |
-| `get_job` | Status. When done: GLB, viewer and AR links, a turntable MP4 and GIF, a preview image (MCP image content), stats. | the studio's `get_job`, then the delivery pack |
+| `get_job` | Status. When done: GLB, viewer and AR links, the turntable MP4 and GIF URLs (rendering in the background, with `turntable_job_id`), a preview image (MCP image content), stats. | the studio's `get_job`, then the delivery pack |
 | `edit_model` | Change a model in plain words; a new version anchored to the old one. | `refine_model` |
 | `restyle_model` | `low_poly` (in-process decimation), `voxel`, `brick`, `voronoi` (stylize worker), `clay`, `toon`, `plush`, `metallic`, `wood`, `marble`, `glass`, `gold`, `custom`. | `/api/forge-remesh`, `/api/forge-stylize`, `refine_model` |
 | `make_game_ready` | Polygon budget, LOD0 to LOD2 at 100, 50 and 25 percent, texture size, before and after stats, import steps for Unity, Unreal, Godot, three.js. | `/api/forge-remesh` triangle simplify (in-process, keeps textures and skins) |
 | `rig_and_animate` | Auto-rig, then bake a motion from the 113-clip library. A model with a skeleton is animated directly. | `rig_mesh`, `applyPresetsToModel` |
 | `make_printable` | Watertight STL at a height in mm, a colour 3MF, the repaired GLB and a printability report. | `/api/print/prepare` |
 | `make_poster` | PNGs: `slack` 1200x675, `x` 1600x900, `instagram_square` 1080x1080, `instagram_portrait` 1080x1350, `story` 1080x1920, `product_page` 2000x2000 on white, `link_preview` 1200x630. | the CPU renderer (`api/_lib/render-cpu.js`) |
-| `make_turntable` | A seamless 360 degree loop, H.264 MP4 at 24 fps, 3 to 8 s: square 720x720, landscape 1280x720, portrait 720x1280, plus a GIF. | the CPU renderer streamed into ffmpeg |
+| `make_turntable` | A seamless 360 degree loop, H.264 MP4 at 24 fps, 3 to 8 s: square 720x720, landscape 1280x720, portrait 720x1280, plus a GIF. A loop is about 120 CPU frames, more than one call may take, so it renders in the background: the result gives the final file URLs at once and a `job_id` for `get_job`. | the CPU renderer streamed into ffmpeg |
 | `ar_link` | One link: Quick Look on iOS, Scene Viewer on Android, the viewer on a computer; plus a `<model-viewer>` product-page snippet. | `/api/ar` |
 | `list_my_models` | The workspace's own finished models. | `listOwnCreations` |
 | `get_photo_upload_url` | A presigned PUT for one photo and the public URL to pass to `create_model`. | `/api/forge-upload` |
