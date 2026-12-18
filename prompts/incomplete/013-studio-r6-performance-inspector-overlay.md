@@ -78,7 +78,7 @@ npx vitest run tests/render-kit.test.js tests/render-standards.test.js 2>&1 | ta
 4. **Wire into the shared stage.** `src/viewer.js`: mount lazily on first toggle (dynamic import, so embeds pay nothing until used), for both backends, and survive the WebGPU device-loss canvas swap (`viewer-canvas-replaced`). In an `<agent-3d>` embed on another origin the shortcut is off unless the embedder sets the boolean attribute `inspector` on the element (if `src/element.js` already observes `inspector`, reuse it); on three.ws's own pages it is on. Scene Studio: one line in `src/scene-studio/main.js` mounting it against the editor's renderer, scene and camera, with `getSelected` tied to the editor selection.
 5. **Render kit hook.** `createRenderLoop` in `src/render/render-loop.js` gains an optional `inspector: true` that mounts the same overlay for standalone pages; document it.
 6. **Tests and proof.** Playwright `tests/e2e/render-inspector.spec.js` in SwiftShader: open a viewer page, press Alt+Shift+I, read the HUD, load a second model and see draw calls change, close it, and check that an embed without the attribute ignores the shortcut. Screenshot at desktop and 400 px.
-7. **Docs:** `src/render/README.md` "Inspector" (contract above), `docs/viewer.md` (shortcut and attribute), `docs/scene-studio.md`, `specs/EMBED_SPEC.md` (attribute), changelog entry, tick R6.
+7. **Docs:** `src/render/README.md` "Inspector" (contract above), `docs/viewer.md` and `docs/web-component.md` (shortcut and attribute), `docs/scene-studio.md`, `specs/EMBED_SPEC.md` (attribute), changelog entry, tick R6.
 
 ## Definition of done
 
