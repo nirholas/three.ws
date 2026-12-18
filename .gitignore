@@ -778,3 +778,6 @@ chatgpt-plugin/dist/
 # other, and it records open security findings, unset secrets and the owner's
 # to-do list, so it stays local and out of this public repository (2026-12-18).
 /AGENT_LEDGER.md
+
+# Playwright output from tests/e2e/microsoft-teams-store.spec.js; nothing reads it.
+integrations/microsoft/copilot-teams/validation/screenshots/
