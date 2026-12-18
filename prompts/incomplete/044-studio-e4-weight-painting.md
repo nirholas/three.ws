@@ -47,7 +47,7 @@ git log --oneline -10 -- src/scene-studio/ src/rig-report.js src/rig-doctor-page
 ls src/scene-studio/modes.js src/scene-studio/brush.js src/scene-studio/weight-paint* 2>&1   # shared mode and brush helpers, or an earlier run
 grep -n "unweightedVertices\|maxInfluences" src/rig-report.js src/rig-doctor-page.js | head
 grep -n "Open in\|/scene" src/rig-doctor-page.js | head
-npx vitest run $(ls tests/*rig* 2>/dev/null | tr '\n' ' ') tests/scene-studio-actions.test.js
+npx vitest run tests/rig-report.test.js tests/glb-canonicalize.test.js tests/scene-studio-actions.test.js
 ```
 
 ## What is known (re-verify)
