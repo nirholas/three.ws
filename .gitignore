@@ -780,3 +780,8 @@ marketing/forge-clips/out/
 
 # Built plugin package (scripts/build-chatgpt-plugin.mjs)
 chatgpt-plugin/dist/
+
+# The agent coordination ledger. Parallel agent runs use it to hand work to each
+# other, and it records open security findings, unset secrets and the owner's
+# to-do list, so it stays local and out of this public repository (2026-12-18).
+/AGENT_LEDGER.md
