@@ -66,7 +66,7 @@ Success: Checks complete. No errors found.
 [plugin-check] publishing a block page and a shortcode page...
 [plugin-check] block renders: <agent-3d body="https://three.ws/avatars/default.glb" background="dark" framing="full" style="display:block;width:100%;height:480px">
 [plugin-check] shortcode renders: <agent-3d body="https://three.ws/avatars/default.glb" background="transparent" framing="portrait" style="display:block;width:100%;height:480px">
-[plugin-check] pinned loader on both pages: https://three.ws/agent-3d/1.5.2/agent-3d.js (sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q)
+[plugin-check] pinned loader on both pages: https://three.ws/agent-3d/1.5.3/agent-3d.js (sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6)
 ```
 
 After Plugin Check, the script publishes one page with the block and one with the

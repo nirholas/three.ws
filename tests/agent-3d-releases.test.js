@@ -16,6 +16,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
+	archiveUrl,
 	RELEASE_FILES,
 	checkPins,
 	fetchReleaseFile,
@@ -148,7 +149,17 @@ describe('this repo', () => {
 		for (const v of versions) {
 			for (const f of RELEASE_FILES) expect(ledger.releases[v].integrity[f]).toMatch(/^sha384-[A-Za-z0-9+/]{64}$/);
 		}
-		expect(ledger.archive).toMatch(/^https:\/\/storage\.googleapis\.com\//);
+		// A GitHub Release download template (release-lib.mjs uploads with gh) or a GCS bucket.
+		expect(ledger.archive).toMatch(
+			/^https:\/\/(github\.com\/[^/]+\/[^/]+\/releases\/download\/[^/]*\{version\}|storage\.googleapis\.com\/)/,
+		);
+	});
+
+	it('builds per-version archive URLs from a {version} template', () => {
+		const gh = { archive: 'https://github.com/o/r/releases/download/agent-3d-v{version}', releases: {} };
+		expect(archiveUrl(gh, '1.5.3', 'agent-3d.js')).toBe('https://github.com/o/r/releases/download/agent-3d-v1.5.3/agent-3d.js');
+		const gcs = { archive: 'https://storage.googleapis.com/b/agent-3d/', releases: {} };
+		expect(archiveUrl(gcs, '1.5.3', 'agent-3d.js')).toBe('https://storage.googleapis.com/b/agent-3d/1.5.3/agent-3d.js');
 	});
 
 	it('has released the version package.json declares', () => {

@@ -150,7 +150,7 @@ If it reads nothing at all, you probably stopped too early: there is a minimum n
 One attribute. That is the whole integration:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 
 <agent-3d agent-id="your-agent" chat sign-language style="width:400px;height:520px"></agent-3d>
 ```

@@ -194,7 +194,7 @@ type `add a glowing visor`, and get `astronaut-v2.glb`. Press **Optimize** for
 ```html
 <script
   type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
   integrity="sha384-…"
   crossorigin="anonymous"
 ></script>

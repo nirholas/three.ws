@@ -11,9 +11,9 @@
  * so the web part can tell the site owner exactly what to ask for.
  */
 
-export const RUNTIME_VERSION = '1.5.2';
+export const RUNTIME_VERSION = '1.5.3';
 export const RUNTIME_URL = `https://three.ws/agent-3d/${RUNTIME_VERSION}/agent-3d.js`;
-export const RUNTIME_INTEGRITY = 'sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q';
+export const RUNTIME_INTEGRITY = 'sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6';
 /** The exact value a tenant admin enters under Trusted script sources. */
 export const RUNTIME_TRUSTED_SOURCE = `https://three.ws/agent-3d/${RUNTIME_VERSION}/`;
 

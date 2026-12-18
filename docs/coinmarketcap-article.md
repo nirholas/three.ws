@@ -318,7 +318,7 @@ The result is [three.ws/discover](https://three.ws/discover), an onchain agent d
 The `<agent-3d>` web component is how an agent reaches the open web. Load the library from a pinned, integrity-checked URL and place the element:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js" integrity="sha384-..." crossorigin="anonymous"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js" integrity="sha384-..." crossorigin="anonymous"></script>
 <agent-3d agent-id="onchain:8453:42" style="width: 400px; height: 500px; display: block;"></agent-3d>
 ```
 

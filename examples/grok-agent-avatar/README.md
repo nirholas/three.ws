@@ -69,8 +69,8 @@ browser                      server.mjs                      api.x.ai
   subresource-integrity hash:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
-  integrity="sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q"
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
   crossorigin="anonymous"></script>
 <agent-3d id="avatar" body="https://three.ws/avatars/default.glb" brain="none" mode="section"></agent-3d>
 ```

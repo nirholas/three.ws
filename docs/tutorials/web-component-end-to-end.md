@@ -33,7 +33,7 @@ Three things make custom elements powerful:
 `<agent-3d>` uses all three. It's registered to the global `customElements` registry the moment the runtime script loads:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 ```
 
 From that point on, `<agent-3d>` is a real tag in the document. No further setup needed.
@@ -68,7 +68,7 @@ This is the right embed when:
 **Custom element form**: explicit, structured, framework-friendly:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 
 <agent-3d
   agent-id="YOUR_AGENT_ID"
@@ -158,7 +158,7 @@ function ensureRuntime() {
     if (existing) { resolve(); return; }
     const s = document.createElement('script');
     s.type = 'module';
-    s.src = 'https://three.ws/agent-3d/1.5.2/agent-3d.js';
+    s.src = 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
     s.dataset.agent3dRuntime = '';
     s.onload = resolve;
     s.onerror = reject;
@@ -332,7 +332,7 @@ const eventMap = [
 const handlers = [];
 
 onMounted(async () => {
-  await import('https://three.ws/agent-3d/1.5.2/agent-3d.js');
+  await import('https://three.ws/agent-3d/1.5.3/agent-3d.js');
   const el = root.value;
   if (!el) return;
   for (const [domEvent, vueEvent] of eventMap) {

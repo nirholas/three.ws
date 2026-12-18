@@ -18,12 +18,12 @@ One time, per tenant.
 2. **Deploy.** Choose **Make this solution available to all sites in the organization** to deploy tenant-wide, or add the app to individual sites. The package asks for no API permissions and needs no custom script permission.
 3. **Allow the runtime.** In the SharePoint admin center open **Advanced**, **Script sources** (Trusted script sources) and add:
 
-       https://three.ws/agent-3d/1.5.2/
+       https://three.ws/agent-3d/1.5.3/
 
    This is the only entry needed. The page's Content Security Policy then lets the pinned, integrity-checked runtime load. If the entry is missing, the web part tells the site owner the exact value to ask the administrator for.
 4. **Viva Connections.** Open the dashboard editor, **Add card**, **three.ws Agent card**.
 
-What the solution does on your network: it loads `https://three.ws/agent-3d/1.5.2/agent-3d.js` (with a Subresource Integrity hash) and makes credential-less reads of the public `https://three.ws/api` (agent directory and model gallery). It stores nothing in the tenant and reads no tenant data.
+What the solution does on your network: it loads `https://three.ws/agent-3d/1.5.3/agent-3d.js` (with a Subresource Integrity hash) and makes credential-less reads of the public `https://three.ws/api` (agent directory and model gallery). It stores nothing in the tenant and reads no tenant data.
 
 ## For a site owner
 
@@ -57,7 +57,7 @@ From the repository root, `npm run package:sharepoint` runs the same thing.
 
 | You see | Cause and fix |
 | --- | --- |
-| The web part asks for a Trusted script sources entry | Add `https://three.ws/agent-3d/1.5.2/` (step 3). |
+| The web part asks for a Trusted script sources entry | Add `https://three.ws/agent-3d/1.5.3/` (step 3). |
 | "Could not load this agent" | The agent was unpublished or the id is wrong. Choose the agent again. |
 | The stage stays on its poster | Click it. Posters load the 3D scene on demand to keep pages light. |
 | Nothing renders in a Teams tab | The tenant blocks `three.ws`. Allow `https://three.ws` in the network policy. |

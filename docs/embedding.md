@@ -32,8 +32,8 @@ Load the hosted module (there is no npm install for this: the `three.ws` package
 <!-- 1. Load the library (pinned version + SRI) -->
 <script
   type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
-  integrity="sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
   crossorigin="anonymous"
 ></script>
 
@@ -250,7 +250,7 @@ The RAF loop pauses when the element is fully off-screen and resumes on re-entry
 
 | URL | Cache | Use when |
 |-----|-------|---------|
-| `/agent-3d/1.5.2/agent-3d.js` | immutable | **Production** — pin exact bytes |
+| `/agent-3d/1.5.3/agent-3d.js` | immutable | **Production** — pin exact bytes |
 | `/agent-3d/1.5/agent-3d.js` | 5 min | Follow patch releases automatically |
 | `/agent-3d/1/agent-3d.js` | 5 min | Follow minor + patch releases |
 | `/agent-3d/latest/agent-3d.js` | 5 min | Demos and prototypes only |
@@ -620,7 +620,7 @@ Load the library script once in your app's `index.html` or root layout:
 
 ```html
 <script type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
   crossorigin="anonymous">
 </script>
 ```
@@ -655,7 +655,7 @@ Also add the script tag to `pages/_document.js` or your root layout:
 
 ```jsx
 <Script
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
   type="module"
   strategy="beforeInteractive"
 />
@@ -687,7 +687,7 @@ For a quick embed with no library install, use an **Embed** block instead: load 
 
 ```html
 <script type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js">
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js">
 </script>
 ```
 

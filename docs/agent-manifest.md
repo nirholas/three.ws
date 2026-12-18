@@ -53,7 +53,7 @@ The `<agent-3d>` element accepts several source forms. Priority when multiple at
 Programmatically, the same loader the element uses is a named export of the published bundle:
 
 ```js
-import { loadManifest, normalize } from 'https://three.ws/agent-3d/1.5.2/agent-3d.js';
+import { loadManifest, normalize } from 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
 
 // One call for every source form the element accepts: agent:// (resolved
 // through the ERC-8004 registry on the named chain), ipfs://, ar://, and

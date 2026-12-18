@@ -179,7 +179,7 @@ The site denies the camera on every page by default (`Permissions-Policy` in `ve
 The [web component](./web-component.md) exposes signing as an attribute. Present at boot, or toggled at runtime, it does the same thing:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d agent-id="your-agent" chat sign-language></agent-3d>
 ```
 

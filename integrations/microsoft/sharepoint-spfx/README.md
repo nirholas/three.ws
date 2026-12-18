@@ -31,7 +31,7 @@ The package lands in `sharepoint/solution/three-ws-3d.sppkg` (`includeClientSide
 
 ## How the runtime loads
 
-The bundles load one script, `https://three.ws/agent-3d/1.5.2/agent-3d.js`, with a pinned Subresource Integrity hash (`src/lib/runtime.ts`, mirrored in `scripts/validate-package.mjs` and checked for agreement). SharePoint's script CSP needs one Trusted script sources entry, `https://three.ws/agent-3d/1.5.2/`. When it is missing, the web part names that exact entry in its message. Nothing else leaves three.ws: the agent and Forge lookups are public, credential-less reads of `https://three.ws/api`.
+The bundles load one script, `https://three.ws/agent-3d/1.5.3/agent-3d.js`, with a pinned Subresource Integrity hash (`src/lib/runtime.ts`, mirrored in `scripts/validate-package.mjs` and checked for agreement). SharePoint's script CSP needs one Trusted script sources entry, `https://three.ws/agent-3d/1.5.3/`. When it is missing, the web part names that exact entry in its message. Nothing else leaves three.ws: the agent and Forge lookups are public, credential-less reads of `https://three.ws/api`.
 
 ## Layout
 

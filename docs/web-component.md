@@ -3,7 +3,7 @@
 `<agent-3d>` is a custom HTML element that ships the entire three.ws stack in a single script tag. Drop the loader, use the element — no build step, no framework required.
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
         integrity="sha384-…" crossorigin="anonymous"></script>
 
 <agent-3d src="agent://base/42" style="width:400px;height:500px"></agent-3d>
@@ -1072,7 +1072,7 @@ Svelte handles custom elements natively. No configuration needed.
 ### Vanilla JS (ESM)
 
 ```js
-import 'https://three.ws/agent-3d/1.5.2/agent-3d.js';
+import 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
 
 const el = document.querySelector('agent-3d');
 el.addEventListener('agent:ready', async () => {
@@ -1084,7 +1084,7 @@ el.addEventListener('agent:ready', async () => {
 ### UMD (no ES modules)
 
 ```html
-<script src="https://three.ws/agent-3d/1.5.2/agent-3d.umd.cjs"></script>
+<script src="https://three.ws/agent-3d/1.5.3/agent-3d.umd.cjs"></script>
 ```
 
 ---
@@ -1173,7 +1173,7 @@ an `integrity` hash taken from it never goes stale. Each version is cut exactly 
 Before 2026-10-01 the version directory was rebuilt on every deploy while the version
 string stayed at 1.5.2, so its bytes, and therefore its hash, changed under every pinned
 embed. 1.5.2 is now frozen at the bytes production served on that date
-(`sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q`); a pin taken
+(`sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6`); a pin taken
 from an earlier deploy has to be updated to that value once.
 
 Current SRI hashes are at `/agent-3d/<version>/integrity.json`. The full release manifest is at `/agent-3d/versions.json`, or from the origin API at `/api/agent-3d/versions`, which serves the identical JSON with an `ETag`:
@@ -1195,8 +1195,8 @@ Both are CORS-open (`access-control-allow-origin: *`) and cached for 60 seconds.
 ```html
 <script
   type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
-  integrity="sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
   crossorigin="anonymous"
 ></script>
 ```
@@ -1208,7 +1208,7 @@ Both are CORS-open (`access-control-allow-origin: *`) and cached for 60 seconds.
 If you need to ship the element under your own brand name, call `defineElement` with a custom tag:
 
 ```js
-import { defineElement } from 'https://three.ws/agent-3d/1.5.2/agent-3d.js';
+import { defineElement } from 'https://three.ws/agent-3d/1.5.3/agent-3d.js';
 
 defineElement('my-agent');
 // <my-agent src="agent://base/42"></my-agent>

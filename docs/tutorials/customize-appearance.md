@@ -26,7 +26,7 @@ The embed is two tags: a `<script>` that loads the runtime once, and an `<agent-
 The general shape is always the same:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 
 <agent-3d
   agent-id="YOUR_AGENT_ID"
@@ -329,7 +329,7 @@ To bring this from theory to a real example, here is a complete, branded embed f
     <a class="cta" href="/signup">Try Lumen free</a>
   </main>
 
-  <script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+  <script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
   <agent-3d
     agent-id="YOUR_AGENT_ID"
     mode="floating"

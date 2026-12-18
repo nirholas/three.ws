@@ -12,9 +12,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PACKAGE_ROOT as ROOT, defaultPackagePath, readJsonc, readZip } from './lib/sppkg.mjs';
 
-const RUNTIME_VERSION = '1.5.2';
+const RUNTIME_VERSION = '1.5.3';
 const RUNTIME_SOURCE = `https://three.ws/agent-3d/${RUNTIME_VERSION}/`;
-const RUNTIME_INTEGRITY = 'sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q';
+const RUNTIME_INTEGRITY = 'sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6';
 const MICROSOFT_NAMES = /\b(microsoft|sharepoint|teams|viva|office|outlook|onedrive|copilot|azure)\b/i;
 
 function attr(xml, name) {

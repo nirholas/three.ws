@@ -190,7 +190,7 @@ and peaks of 8 to 10.5.
 ## Embedding
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d src="https://three.ws/avatars/default.glb" speak-languages="es, fr, ja, hi"></agent-3d>
 <script type="module">
 	const el = document.querySelector('agent-3d');

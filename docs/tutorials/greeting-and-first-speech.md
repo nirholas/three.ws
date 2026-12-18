@@ -26,7 +26,7 @@ This tutorial covers the greeting flow end to end: waiting for the `agent:ready`
 There is no magic greeting attribute — the greeting is three lines of JavaScript next to your embed. Wait for the element's `agent:ready` event, then hand the agent an opening cue with `say()`:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d id="agent" agent-id="YOUR_AGENT_ID" mode="floating" voice eager></agent-3d>
 
 <script>
@@ -95,7 +95,7 @@ The agent's TTS voice is also part of its saved configuration (the **Voice** pan
 If you embed a bare GLB instead of a published agent, the element builds the personality from its own attributes. `instructions` is the system prompt, `brain` picks the model (`"free"` resolves to the platform's host-paid free model), and `chat` opts the avatar into the conversational chrome:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d
   id="agent"
   body="https://three.ws/avatars/default.glb"
@@ -124,7 +124,7 @@ This is a complete, self-contained page — no saved agent required. The `instru
 Because the cue is ordinary JavaScript, it can carry whatever context you know at page-load time — and the brain will weave it into the greeting:
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d id="agent" agent-id="YOUR_AGENT_ID" mode="floating" voice eager></agent-3d>
 
 <script>

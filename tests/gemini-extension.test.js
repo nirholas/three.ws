@@ -79,8 +79,8 @@ describe('extension content', () => {
 
 	it('keeps the pinned, integrity-checked embed scripts', () => {
 		const { prompt } = parseToml(readFileSync(join(EXT, 'commands/embed.toml'), 'utf8'));
-		expect(prompt).toContain('https://three.ws/agent-3d/1.5.2/agent-3d.js');
-		expect(prompt).toContain('integrity="sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q"');
+		expect(prompt).toContain('https://three.ws/agent-3d/1.5.3/agent-3d.js');
+		expect(prompt).toContain('integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"');
 		expect(prompt).toContain('@google/model-viewer@4.4.0/dist/model-viewer.min.js');
 		expect(prompt).toContain('integrity="sha384-wjsPzEO+lXOf7d9csIDfAQpPt2OKuUU3m0K9qsdKIuzX4N8czSF6hdh23eAbZa3p"');
 	});

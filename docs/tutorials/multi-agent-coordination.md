@@ -17,7 +17,7 @@ This tutorial assumes you've built at least one agent ([first-agent](/tutorials/
 
 - Two saved agents in your dashboard at `https://three.ws/dashboard`. They can be variants of the same avatar or two completely different characters.
 - A live web page where you can add a `<script>` tag and two `<agent-3d>` elements, and own the surrounding HTML/JS. A static `.html` file served by `npx serve .` is enough to get started.
-- Familiarity with the embed JS API (`say`, `ask`, `play`, events like `brain:message`, `voice:speech-end`, `agent:ready`). The reference is in [js-api-events](/tutorials/js-api-events) and the source of truth is the published bundle at `https://three.ws/agent-3d/1.5.2/agent-3d.js`.
+- Familiarity with the embed JS API (`say`, `ask`, `play`, events like `brain:message`, `voice:speech-end`, `agent:ready`). The reference is in [js-api-events](/tutorials/js-api-events) and the source of truth is the published bundle at `https://three.ws/agent-3d/1.5.3/agent-3d.js`.
 - Each agent has a personality configured. See [agent-personality](/tutorials/agent-personality) if either of yours doesn't yet — they need distinct voices for the handoff to feel coherent.
 
 ---
@@ -65,7 +65,7 @@ A two-agent layout where both characters are always visible. Riley on the left, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Pricing — talk to Riley and Devon</title>
-    <script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+    <script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
     <style>
       body { margin: 0; font-family: system-ui, sans-serif; background: #0b0b10; color: #fff; }
       .stage { display: grid; grid-template-columns: 1fr 1fr; height: 60vh; gap: 1rem; padding: 1rem; }

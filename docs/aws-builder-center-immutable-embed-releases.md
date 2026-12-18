@@ -171,13 +171,13 @@ Subresource Integrity is a hash in the tag:
 ```html
 <script
   type="module"
-  src="https://three.ws/agent-3d/1.5.2/agent-3d.js"
-  integrity="sha384-KdAiFRsdcCbQMu4O5rkoL8hOEYLkmrdpf9ELd7jro+9NTNipWis3oqqFLll7v20Q"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
   crossorigin="anonymous"
 ></script>
 ```
 
-The browser downloads the file, computes its SHA-384, base64-encodes it, and compares it with the attribute. On a match the script runs. On a mismatch the browser refuses to execute it and logs an error in the host page's console. Here is the exact message Chromium printed when we loaded the URL above with the hash our own tutorial carried before 2026-10-01:
+The browser downloads the file, computes its SHA-384, base64-encodes it, and compares it with the attribute. On a match the script runs. On a mismatch the browser refuses to execute it and logs an error in the host page's console. Here is the exact message Chromium printed when we loaded the 1.5.2 URL with the hash our own tutorial carried before 2026-10-01:
 
 ```
 Failed to find a valid digest in the 'integrity' attribute for resource

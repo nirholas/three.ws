@@ -232,7 +232,7 @@ export function analyze(obs) {
 				failed.failure
 					? `The request for the runtime failed: ${failed.failure}`
 					: `The runtime URL answered HTTP ${failed.status}, so no code ran.`,
-				'Check the src for a typo. The current URL is https://three.ws/agent-3d/latest/agent-3d.js — a pinned version must exist (for example /agent-3d/1.5.2/agent-3d.js).',
+				'Check the src for a typo. The current URL is https://three.ws/agent-3d/latest/agent-3d.js — a pinned version must exist (for example /agent-3d/1.5.3/agent-3d.js).',
 				{ url: failed.url, status: failed.status ?? null, failure: failed.failure ?? null },
 			),
 		);

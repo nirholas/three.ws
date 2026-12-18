@@ -111,7 +111,7 @@ session opens switches the page to the chain right there, with no reload.
 ## On your own embed
 
 ```html
-<script type="module" src="https://three.ws/agent-3d/1.5.2/agent-3d.js"></script>
+<script type="module" src="https://three.ws/agent-3d/1.5.3/agent-3d.js"></script>
 <agent-3d agent-id="YOUR_AGENT_ID" voice-provider="grok-realtime"></agent-3d>
 ```
 
