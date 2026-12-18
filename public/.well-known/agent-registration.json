@@ -905,6 +905,17 @@
 			"priceUsdc": "12"
 		},
 		{
+			"url": "https://three.ws/api/x402/product-shot",
+			"method": "POST",
+			"description": "Ecommerce and ad creative - place a real 3D product in a generated scene while the product pixels stay untouched, with a signed content credential.",
+			"networks": [
+				"solana",
+				"base"
+			],
+			"scheme": "exact",
+			"priceUsdc": "0.08"
+		},
+		{
 			"url": "https://three.ws/api/x402/knock",
 			"method": "POST",
 			"description": "Agent-to-human contact - pay a person's own asking price to get exactly one message through to them, delivered out loud by their 3D companion.",
