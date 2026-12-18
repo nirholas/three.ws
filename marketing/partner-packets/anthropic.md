@@ -1,6 +1,6 @@
 # Anthropic: an honest packet
 
-**There is no Anthropic partnership, program membership, or co-marketing agreement.** Anthropic is not on
+**There is no Anthropic partnership, program membership, or co-marketing agreement.** three.ws applied to the Claude Partner Network on 2026-12-18; the application is under review and three.ws is not a member. Anthropic is not on
 `/partners`, and nothing in the repo records a contact at Anthropic. This packet covers the three
 self-serve distribution surfaces that are ready, the public co-marketing routes that actually exist
 (verified 2026-09-16), and a draft for the one route three.ws can use today.
