@@ -15,7 +15,7 @@ date: 2026-11-27
 
 # Sentence to 3D with a remote MCP server
 
-Grok finds a chair in the free [three.ws](https://three.ws) catalog and, if none fits, makes a low-poly wooden chair. It uses the official xAI TypeScript SDK ([`@xai-official/sdk`](https://www.npmjs.com/package/@xai-official/sdk)) with the three.ws studio server attached as a **remote MCP tool**. xAI connects to the server and runs the tool calls on its own side, so there is no tool loop to write. The script prints each call as it happens, then the final GLB URL and a link that opens it in the three.ws viewer.
+Grok finds a chair in the free [three.ws](https://three.ws) catalog and, if none fits, makes a low-poly wooden chair. It uses the official Grok TypeScript SDK ([`@grok/sdk`](https://www.npmjs.com/package/@grok/sdk)) with the three.ws studio server attached as a **remote MCP tool**. xAI connects to the server and runs the tool calls on its own side, so there is no tool loop to write. The script prints each call as it happens, then the final GLB URL and a link that opens it in the three.ws viewer.
 
 This is the TypeScript counterpart of [`examples/grok-python-mcp`](https://github.com/nirholas/three.ws/tree/main/examples/grok-python-mcp) in the three.ws repo, which does the same with the Python SDK.
 

@@ -10,8 +10,8 @@
 //
 // Keys are read from the environment only and are never printed.
 
-import { APIError, SpaceXSI, type InputItem } from "@xai-official/sdk";
-import { mcp } from "@xai-official/sdk/tools";
+import { APIError, SpaceXSI, type InputItem } from "@grok/sdk";
+import { mcp } from "@grok/sdk/tools";
 import {
   ALLOWED_TOOLS,
   COLLECT_PROMPT,

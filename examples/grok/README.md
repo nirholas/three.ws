@@ -23,7 +23,7 @@ Three more reach Grok through other open-source tools:
 
 | Example | What it shows | Stack | Run it |
 |---|---|---|---|
-| [grok-sentence-to-3d](../grok-sentence-to-3d/) | The remote MCP flow through xAI's official TypeScript SDK, printing each tool call as xAI runs it. Written in the xAI cookbook's layout. | TypeScript, `@xai-official/sdk` | `cd typescript && npm start` |
+| [grok-sentence-to-3d](../grok-sentence-to-3d/) | The remote MCP flow through xAI's official TypeScript SDK, printing each tool call as xAI runs it. Written in the xAI cookbook's layout. | TypeScript, `@grok/sdk` | `cd typescript && npm start` |
 | [litellm-grok-gateway](../litellm-grok-gateway/) | Grok and the three.ws 3D tools behind one OpenAI-compatible LiteLLM proxy, with the studio server in LiteLLM's MCP gateway. | Python, LiteLLM | `litellm --config config.yaml`, then `python main.py` |
 | [metagpt-3d-studio](../metagpt-3d-studio/) | A MetaGPT team (Art Director, Modeler, Reviewer) with Grok as every role's model. It finds or makes a model, looks at the render and stops after two iterations. | Python 3.11, MetaGPT | `python main.py` |
 
