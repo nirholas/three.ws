@@ -972,7 +972,7 @@
 		"qrcode": "^1.5.4",
 		"resend": "^6.39.0",
 		"sas-lib": "^1.0.10",
-		"satori": "0.64.3",
+		"satori": "0.65.0",
 		"sharp": "^0.35.6",
 		"simple-dropzone": "^0.8.3",
 		"swiper": "^14.4.0",
