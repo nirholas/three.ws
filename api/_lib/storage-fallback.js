@@ -36,6 +36,7 @@ import { createHash, createSign } from 'node:crypto';
 import { Transform } from 'node:stream';
 import { forgetGcpAccessToken, getGcpAccessToken, parseServiceAccount } from './gcp-auth.js';
 import { pipeline } from 'node:stream/promises';
+import { fetchUpstream } from './upstream-fetch.js';
 import { parseS3List, presignS3Put, s3FallbackConfig, signS3Request, strictEncode } from './storage-fallback-s3.js';
 
 const GCS_XML = 'https://storage.googleapis.com';
@@ -174,10 +175,46 @@ export async function fallbackFetch(key, { range, method = 'GET' } = {}) {
 	const res = await call(method, key, { headers: range ? { range } : {} });
 	if (res.status === 404) {
 		await res.body?.cancel?.();
-		return null;
+		return legacyFetch(key, { range, method });
 	}
 	if (!res.ok && res.status !== 206) throw await failure(res, method.toLowerCase(), key);
 	return res;
+}
+
+// The public domain of a RETIRED primary bucket, read as the last rung.
+//
+// On 2026-12-18 the platform moved to a new R2 bucket on another Cloudflare
+// account because the old account's credential stopped working. The old bucket
+// still serves every object it holds, unauthenticated, on its public r2.dev
+// domain, but nothing can list or copy it. Setting STORAGE_LEGACY_PUBLIC_DOMAIN
+// to that domain makes a key that neither the new bucket nor the fallback bucket
+// holds resolve from there, so every avatar, GLB and thumbnail written before
+// the move keeps loading. Read-only: writes, deletes and listings never touch it.
+export function legacyPublicDomain() {
+	const domain = String(process.env.STORAGE_LEGACY_PUBLIC_DOMAIN ?? '').trim().replace(/\/+$/, '');
+	return /^https:\/\//i.test(domain) ? domain : null;
+}
+
+async function legacyFetch(key, { range, method = 'GET' } = {}) {
+	const domain = legacyPublicDomain();
+	if (!domain || !key) return null;
+	const url = `${domain}/${key.split('/').map(encodeURIComponent).join('/')}`;
+	let res;
+	try {
+		res = await fetchUpstream(
+			url,
+			{ method, headers: range ? { range } : {} },
+			// 20 s to the headers, then cut only a body that stops moving, the same
+			// budget /cdn gives the public-domain rung (api/cdn-object.js).
+			{ name: 'storage:legacy-public', timeoutMs: 20_000, bodyIdleMs: 20_000, attempts: 2, okWhen: () => true },
+		);
+	} catch (err) {
+		console.warn(`[storage-fallback] legacy read of ${key} failed: ${String(err?.message || err).slice(0, 200)}`);
+		return null;
+	}
+	if (res.ok || res.status === 206) return res;
+	await res.body?.cancel?.();
+	return null;
 }
 
 /** Whole object (or range) as a Buffer plus its stored type and metadata, or null. */
