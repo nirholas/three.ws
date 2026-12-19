@@ -42,6 +42,7 @@ import { createAgentPanel } from './agent-tab.js';
 import { mountCollab } from './collab/collab.js';
 import { createTslEditorPanel } from './tsl-editor.js';
 import { createAssetsPanel } from './assets-tab.js';
+import { createNavigationPanel } from './navigation-tab.js';
 import { enhanceAnimationA11y, enhanceToolbarA11y } from './toolbar-a11y.js';
 import { toast, toastError } from '../shared/toast.js';
 import { sanitizeRemoteScene } from './remote-scene.js';
@@ -82,6 +83,7 @@ sidebar.addTab('nodes', 'Nodes', createTslEditorPanel(editor));
 const collab = mountCollab(editor, container);
 sidebar.addTab('collab', 'Collab', collab.panel);
 sidebar.addTab('assets', 'Assets', createAssetsPanel(editor).panel);
+sidebar.addTab('navigation', 'Navigation', createNavigationPanel(editor));
 sidebar.select('scene'); // addTab() auto-selects the tab it just added; keep Scene the default
 
 const menubar = new Menubar(editor);

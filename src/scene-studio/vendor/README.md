@@ -36,6 +36,14 @@ in the root `package.json`; re-vendor from the matching tag when upgrading three
   `tws-scene-renderer-failed` window event fires (`../empty-state.js` shows the
   recovery notice). The shadow, tone-mapping and `editorCleared` handlers no
   longer assume a renderer exists.
+- `js/libs/app.js` (and its copy `public/scene-studio/app/app.js`, kept
+  identical) - `APP.Player` takes an optional `{ runtimeFactory }`: called
+  after `load()` with `{ scene, camera, renderer, domElement, player }`, its
+  `start()` runs on `play()`, `update(dt)` every frame, `stop()` on `stop()`
+  and `dispose()` on `dispose()`. Without the option the player behaves as
+  upstream, so the publish zip keeps working. `Player.js` passes
+  `createStudioPlayRuntime` from `../play-runtime.js` (scene components and
+  click-to-walk, see docs/navmesh.md).
 - `index.html` upstream boot lives in `../main.js` (container mount under the
   site nav instead of `document.body`; no service worker).
 - three.ws chrome overrides live in `../studio.css` — vendor `css/main.css` is

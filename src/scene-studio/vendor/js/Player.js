@@ -1,5 +1,6 @@
 import { UIPanel } from './libs/ui.js';
 import { APP } from './libs/app.js';
+import { createStudioPlayRuntime } from '../../play-runtime.js';
 
 function Player( editor ) {
 
@@ -12,7 +13,7 @@ function Player( editor ) {
 
 	//
 
-	const player = new APP.Player();
+	const player = new APP.Player( { runtimeFactory: createStudioPlayRuntime } );
 	container.dom.appendChild( player.dom );
 
 	window.addEventListener( 'resize', function () {

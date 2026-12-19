@@ -43,6 +43,7 @@ import { addGltfBufferToScene } from './loader.js';
 import { composeWorld, forgeObject } from '../diorama/compose.js';
 import { toastError } from '../shared/toast.js';
 import { applyGraphToObject, GRAPH_EVENT, requestMaterialGraph } from './tsl-editor.js';
+import { approachPoint, bakeStudioNavmesh, editorWalkTo, findAvatar, findSceneObject } from './navigation.js';
 
 const STYLE_ID = 'tws-studio-agent-styles';
 const ENDPOINT = '/api/scene/agent';
@@ -176,6 +177,38 @@ const TOOLS = [
 			parameters: { type: 'object', properties: { uuid: { type: 'string' } }, required: ['uuid'] },
 		},
 	},
+	{
+		type: 'function',
+		function: {
+			name: 'bake_navmesh',
+			description: 'Bake a navmesh from the scene so avatars can walk around walls and props. Saved with the scene. All parameters are optional, in metres (slope in degrees).',
+			parameters: {
+				type: 'object',
+				properties: {
+					agent_radius: { type: 'number', description: 'How far the walker keeps from walls (default 0.3).' },
+					agent_height: { type: 'number', description: 'Walker height (default 1.7).' },
+					max_climb: { type: 'number', description: 'Tallest step it can climb (default 0.35).' },
+					max_slope: { type: 'number', description: 'Steepest walkable slope in degrees (default 45).' },
+					cell_size: { type: 'number', description: 'Bake resolution (default 0.1; smaller is finer and slower).' },
+				},
+			},
+		},
+	},
+	{
+		type: 'function',
+		function: {
+			name: 'walk_to',
+			description: 'Walk an object (usually the avatar) along the navmesh to another object or to a point, going around obstacles. Bakes a navmesh first if the scene has none.',
+			parameters: {
+				type: 'object',
+				properties: {
+					object: { type: 'string', description: 'Name or uuid of the object that walks. Omit for the scene avatar.' },
+					target: { type: 'string', description: 'Name or uuid of the object to walk up to.' },
+					x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' },
+				},
+			},
+		},
+	},
 ];
 
 const SYSTEM_PROMPT = [
@@ -184,6 +217,7 @@ const SYSTEM_PROMPT = [
 	'Use add_object for one new item, build_world for a whole small scene from a sentence. Both take real time to generate; say so briefly rather than going quiet.',
 	'Use set_material_color for a plain color and build_material for any richer surface (metal, stone, glow, patterns); build_material shows its node graph in the Nodes tab so the visitor can tweak it.',
 	'After acting, reply with a short, concrete sentence about what changed. Never claim to have done something you did not call a tool for.',
+	'To make something walk, call walk_to; it bakes a navmesh when the scene has none, and bake_navmesh rebakes after the layout changed.',
 	'If a request is ambiguous (which object, what color), make the most reasonable choice yourself rather than asking a clarifying question. Only ask when truly nothing reasonable can be inferred.',
 ].join(' ');
 
@@ -360,6 +394,48 @@ export class SceneAgent {
 				const label = object.name || object.uuid;
 				this.editor.execute(new RemoveObjectCommand(this.editor, object));
 				return `Deleted ${label}.`;
+			}
+
+			case 'bake_navmesh': {
+				onStatus?.('Baking the navmesh…');
+				const params = {};
+				for (const [arg, key] of [['agent_radius', 'agentRadius'], ['agent_height', 'agentHeight'], ['max_climb', 'maxClimb'], ['max_slope', 'maxSlope'], ['cell_size', 'cellSize']]) {
+					if (Number.isFinite(Number(args[arg])) && args[arg] !== null && args[arg] !== undefined) params[key] = Number(args[arg]);
+				}
+				try {
+					const stats = await bakeStudioNavmesh(this.editor, params);
+					return `Baked a navmesh: ${stats.navTriangles} walkable triangles from ${stats.walkableMeshes} static mesh(es) and ${stats.obstacles} obstacle(s), ${Math.round(stats.totalMs)} ms. It is saved with the scene.`;
+				} catch (err) {
+					return `Error: ${err.message}`;
+				}
+			}
+
+			case 'walk_to': {
+				const walker = args.object ? findSceneObject(this.editor, args.object) : findAvatar(this.editor.scene);
+				if (!walker) return args.object ? `Error: no object called "${args.object}".` : 'Error: the scene has no avatar. Name the object that should walk.';
+				let target;
+				let maxSnap;
+				let label;
+				if (args.target) {
+					const goal = findSceneObject(this.editor, args.target);
+					if (!goal) return `Error: no object called "${args.target}".`;
+					if (goal === walker) return 'Error: an object cannot walk to itself.';
+					({ point: target, maxSnap } = approachPoint(goal));
+					label = goal.name || goal.uuid;
+				} else if (Number.isFinite(Number(args.x)) && Number.isFinite(Number(args.z))) {
+					target = { x: Number(args.x), z: Number(args.z), ...(Number.isFinite(Number(args.y)) && args.y !== undefined ? { y: Number(args.y) } : {}) };
+					label = `(${round(target.x)}, ${round(target.z)})`;
+				} else {
+					return 'Error: give a target object or x and z.';
+				}
+				onStatus?.(`Walking ${walker.name || 'the avatar'} to ${label}…`);
+				try {
+					const res = await editorWalkTo(this.editor, walker, target, maxSnap ? { maxSnap } : {});
+					return `${walker.name || 'The object'} walked ${res.distance_m} m to ${label} and arrived.`;
+				} catch (err) {
+					if (err.code === 'unreachable') return `Error: there is no way for ${walker.name || 'it'} to walk to ${label} (${err.reason || 'no path'}).`;
+					return `Error: ${err.message}`;
+				}
 			}
 
 			default:

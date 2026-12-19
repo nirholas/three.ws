@@ -1,8 +1,13 @@
 const APP = {
 
-	Player: function () {
+	Player: function ( options = {} ) {
 
 		let renderer;
+
+		// three.ws: optional scene runtime (see vendor/README.md). Built after
+		// load, ticked every frame, disposed on dispose.
+		const runtimeFactory = options.runtimeFactory || null;
+		let runtime = null;
 
 		const loader = new THREE.ObjectLoader();
 		let camera, scene;
@@ -120,6 +125,10 @@ const APP = {
 
 			dispatch( events.init, arguments );
 
+			if ( runtime ) runtime.dispose();
+			runtime = runtimeFactory ? runtimeFactory( { scene, camera, renderer, domElement: renderer.domElement, player: this } ) : null;
+			this.runtime = runtime;
+
 		};
 
 		this.setCamera = function ( value ) {
@@ -187,6 +196,7 @@ const APP = {
 			try {
 
 				dispatch( events.update, { time: time - startTime, delta: time - prevTime } );
+				if ( runtime ) runtime.update( Math.min( ( time - prevTime ) / 1000, 0.1 ) );
 
 			} catch ( e ) {
 
@@ -212,6 +222,8 @@ const APP = {
 
 			dispatch( events.start, arguments );
 
+			if ( runtime ) runtime.start().catch( ( e ) => console.error( e ) );
+
 			renderer.setAnimationLoop( animate );
 
 		};
@@ -226,6 +238,8 @@ const APP = {
 
 			dispatch( events.stop, arguments );
 
+			if ( runtime ) runtime.stop();
+
 			renderer.setAnimationLoop( null );
 
 		};
@@ -239,6 +253,14 @@ const APP = {
 		};
 
 		this.dispose = function () {
+
+			if ( runtime ) {
+
+				runtime.dispose();
+				runtime = null;
+				this.runtime = null;
+
+			}
 
 			if ( renderer ) {
 

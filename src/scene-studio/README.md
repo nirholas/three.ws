@@ -37,6 +37,12 @@ src/scene-studio/
 ├── agent-tab.js     Agent sidebar tab: chat panel that drives the open scene
 │                    through real editor.execute(Command) tool calls, with a
 │                    screenshot + undoable version per mutating prompt
+├── navigation-tab.js Navigation sidebar tab: bake, overlay, stats, per-object
+│                    navigable mode (../../docs/navmesh.md)
+├── navigation.js    Bake/save/overlay/find-avatar/undoable walks, shared by the
+│                    Navigation tab, the Agent tools and Play
+├── play-runtime.js  APP.Player runtimeFactory: scene-component runtime plus
+│                    click-to-walk in Play
 ├── tsl-editor.js    Nodes sidebar tab: TSL graph compiler, live preview, apply
 │                    (SetMaterialCommand), describe box, graph undo
 ├── tsl-graph-schema.js  The material graph document: node kinds, typed ports,
@@ -136,6 +142,9 @@ The wrappers export nine functions; `main.js` is entry-only and exports nothing.
 | `toolbar-a11y.js` | `enhanceToolbarA11y(editor, toolbarDom)` | Labels the vendored translate/rotate/scale buttons and mirrors their `selected` class into `aria-pressed`. Returns the labelled buttons. |
 | `toolbar-a11y.js` | `enhanceAnimationA11y(editor, animationDom)` | Labels the vendored animation timeline's play/pause/stop transport, which ships as three identical unnamed icon buttons. Matches each one on the SVG shape the vendor draws, not on child order, so a control added to that panel can never inherit the wrong label. Returns the labelled buttons. |
 | `agent-tab.js` | `createAgentPanel(editor)` | Builds the Agent sidebar tab: a chat panel that posts each turn to [api/scene/agent.js](../../api/scene/agent.js), executes the model's tool calls as real `editor.execute(Command)`s, and pushes a scene+screenshot version per mutating prompt. Returns a `UIElement` ready for `sidebar.addTab('agent', 'Agent', panel)`. |
+| `navigation-tab.js` | `createNavigationPanel(editor)` | Builds the Navigation sidebar tab: Bake navmesh with its five parameters, Show navmesh overlay, bake stats with a stale note, and the selected object's `navigable` mode, all through undoable commands. Guide: [docs/navmesh.md](../../docs/navmesh.md). |
+| `navigation.js` | `bakeStudioNavmesh`, `ensureNavmesh`, `setOverlay`, `findAvatar`, `editorWalkTo`, `approachPoint` | The editor side of navigation: bakes the open scene and saves it in `scene.userData.navmesh`, draws the overlay as an editor helper, finds the scene avatar, and walks an object as one undoable edit. |
+| `play-runtime.js` | `createStudioPlayRuntime`, `clipStateMachine` | The `runtimeFactory` the vendored `APP.Player` calls on Play: the shared scene-component runtime plus click-to-walk for the scene avatar, with idle/walk clip crossfades. |
 | `tsl-editor.js` | `createTslEditorPanel(editor)` | Builds the Nodes sidebar tab: node canvas and List view, presets, live preview, describe box and material library for the selected object's material. Returns a `UIElement` ready for `sidebar.addTab('nodes', 'Nodes', panel)`. |
 | `tsl-editor.js` | `compileGraphMaterial(graph)`, `applyGraphToObject(editor, object, graph, name?)` | Compiles a graph into a `MeshStandardNodeMaterial` (the graph rides along in `material.userData.tslGraph`), and applies it as one undoable `SetMaterialCommand`. Shared with the Agent tab's `build_material` tool. |
 | `tsl-editor.js` | `requestMaterialGraph(prompt, baseGraph?)` | `POST /api/material-graph`; resolves to `{ graph, provider, model, repaired }` or throws an `Error` carrying `status` and the validator's `errors`. |
