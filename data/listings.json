@@ -2011,10 +2011,10 @@
 			"id": "grokipedia",
 			"name": "Grokipedia",
 			"category": "ai-directory",
-			"status": "prerequisites",
+			"status": "pending",
 			"url": null,
-			"evidence": "No article and no mention: search, typeahead, full-text search and /page/Three.ws all empty on 2026-12-19. Suggestions need a signed-in xAI account; topic and sourced brief in docs/grokipedia.md",
-			"next": "Owner signs in at the suggest page and submits the brief in docs/grokipedia.md as written (facts only: no token or team lines); when live, set url to the article page (not search, which echoes the query)",
+			"evidence": "Suggestion submitted by the owner on 2026-12-19 (topic three.ws, brief in docs/grokipedia.md as of d14bfb5); no article yet",
+			"next": "Check grokipedia.com/activity; when live set url to the article page (not search, which echoes the query) and status live; if rejected or merged into another article, record the reason here",
 			"checked": "2026-12-19",
 			"submit_url": "https://grokipedia.com/suggest?q=three.ws"
 		}

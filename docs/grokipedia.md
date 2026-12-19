@@ -1,14 +1,14 @@
 # Grokipedia
 
-How Grokipedia takes new articles, what it accepts and rejects, where three.ws stands there, and the paste-ready suggestion for a three.ws article.
+How Grokipedia takes new articles, what it accepts and rejects, where three.ws stands there, and the suggestion submitted for a three.ws article.
 
 First researched 2026-12-19, then a second, deeper pass the same day. The status and next step are tracked in the [listings registry](./listings-registry.md) (entry `grokipedia`).
 
 ## Where three.ws stands
 
-**No article yet, and no mention anywhere on Grokipedia. The suggestion is ready to submit.**
+**Suggestion submitted on 2026-12-19, now waiting for Grok's review.** The owner submitted the topic `three.ws` with the brief below (the version from commit d14bfb5). Follow it on `https://grokipedia.com/activity` while signed in. It moves from "in review" to "approved" or "rejected", then to "implemented" once the article is published.
 
-Checked on 2026-12-19:
+Before submitting, on 2026-12-19:
 
 - Search (`/search?q=three.ws`): "0 results".
 - Typeahead (`/api/typeahead?v=2&query=`): nothing for `three.ws`, `three ws`, `threews`, `Three Ws`.
@@ -174,6 +174,8 @@ Before submitting, refresh the Forge and agent counters from `https://three.ws/a
 
 ## Owner checklist
 
+Steps 1 to 4 were done on 2026-12-19.
+
 1. Open `https://grokipedia.com/suggest?q=three.ws` and check the topic box says `three.ws`.
 2. Paste the brief, unchanged, into "Anything Grok should know?".
 3. Choose **Sign in to suggest** and sign in with the three.ws xAI account. The draft survives the sign-in.
@@ -191,6 +193,6 @@ What search engines show for three.ws (which is what Grok finds when it research
 
 ## Tracking
 
-The registry entry is `grokipedia` in [data/listings.json](../data/listings.json): category `ai-directory`, status `prerequisites` (Ready to submit), with `submit_url` set to the suggest page.
+The registry entry is `grokipedia` in [data/listings.json](../data/listings.json): category `ai-directory`, status `pending` (Submitted, pending) since the submission on 2026-12-19, with `submit_url` set to the suggest page.
 
 When the article goes live, set `url` to the article page itself, not the search page. The search page repeats the query, so it always "contains" three.ws, and `npm run listings:verify` would pass even with no article. Then run `npm run listings:build`.
