@@ -67,6 +67,7 @@ const BRIDGED_MODULES = [
 	'src/forge-showcase.js',
 	'src/forge-region-edit.js',
 	'src/shared/iterate-versions.js',
+	'src/forge-reel.js',
 ];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).

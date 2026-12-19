@@ -37,6 +37,7 @@
  * Video node). The mount is DOM guarded so importing this file in Node is safe.
  */
 
+import { t as ft } from './forge-i18n.js';
 import { createModelStage, sampleTrack, fitRadius } from './shared/model-stage.js';
 import { renderSpecFrame, fitTrack } from './shared/spec-sheet.js';
 
@@ -137,8 +138,12 @@ export const REEL_PRESETS = [
 	},
 	{
 		id: 'orbit_rise',
-		label: 'Orbit and rise',
-		blurb: 'One full orbit that climbs from eye level to a high three-quarter view.',
+		get label() {
+			return ft('forge.reel.orbit_rise_label', 'Orbit and rise');
+		},
+		get blurb() {
+			return ft('forge.reel.orbit_rise_blurb', 'One full orbit that climbs from eye level to a high three-quarter view.');
+		},
 		// Constant speed like the turntable: an eased full turn in 4 s peaks at
 		// three times that rate mid-shot, which reads as a whip, not an orbit.
 		heroT: 1,
@@ -149,8 +154,12 @@ export const REEL_PRESETS = [
 	},
 	{
 		id: 'push_in',
-		label: 'Push in',
-		blurb: 'A straight dolly from a wide establishing frame to a close three-quarter view.',
+		get label() {
+			return ft('forge.reel.push_in_label', 'Push in');
+		},
+		get blurb() {
+			return ft('forge.reel.push_in_blurb', 'A straight dolly from a wide establishing frame to a close three-quarter view.');
+		},
 		heroT: 1,
 		track: [
 			{ t: 0, theta: 28, phi: 80, radius: 1.7, fov: 1.08, ease: 'linear' },
@@ -468,7 +477,7 @@ export class ReelRenderError extends Error {
  */
 export async function renderReelVideo({ modelUrl, presetId = 'turntable', seconds = REEL_DURATIONS[0], aspectId = 'wide', signal, onProgress } = {}) {
 	const preset = REEL_PRESETS.find((p) => p.id === presetId && !p.overlay);
-	if (!preset) throw new ReelRenderError('preset', `There is no "${presetId}" camera move.`);
+	if (!preset) throw new ReelRenderError('preset', ft('forge.reel.error_preset', 'There is no "{{preset}}" camera move.', { preset: presetId }));
 	const aspect = REEL_ASPECTS.find((a) => a.id === aspectId) || REEL_ASPECTS[0];
 	const cancelled = () => Boolean(signal?.aborted);
 	const abortError = () => new DOMException('Cancelled', 'AbortError');
@@ -479,13 +488,16 @@ export async function renderReelVideo({ modelUrl, presetId = 'turntable', second
 	try {
 		stage = await createModelStage(modelUrl, aspect);
 	} catch (err) {
-		throw new ReelRenderError('load', `The model could not be loaded for rendering: ${err?.message || 'unreadable GLB'}.`, { cause: err });
+		throw new ReelRenderError('load', ft('forge.reel.error_load', 'The model could not be loaded for rendering: {{reason}}.', { reason: err?.message || 'unreadable GLB' }), { cause: err });
 	}
 	try {
 		const plan = await planned;
 		if (cancelled()) throw abortError();
 		if (plan.path === 'stills') {
-			throw new ReelRenderError('no_encoder', 'This browser cannot encode video. Open the workflow in a current Chrome, Edge, Safari or Firefox to render the clip.');
+			throw new ReelRenderError('no_encoder', ft(
+					'forge.reel.error_no_encoder',
+					'This browser cannot encode video. Open the workflow in a current Chrome, Edge, Safari or Firefox to render the clip.',
+				));
 		}
 		const length = durationFor(preset, seconds);
 		const frames = reelFrameCount(length);
@@ -508,7 +520,7 @@ export async function renderReelVideo({ modelUrl, presetId = 'turntable', second
 				if (cancelled()) throw abortError();
 				const fallback = chooseReelEncoder({ recorderSupports: recorderSupport() });
 				if (fallback.path !== 'recorder') {
-					throw new ReelRenderError('encode', `The video encoder failed on this machine: ${err?.message || 'unknown error'}.`, { cause: err });
+					throw new ReelRenderError('encode', ft('forge.reel.error_encode', 'The video encoder failed on this machine: {{reason}}.', { reason: err?.message || 'unknown error' }), { cause: err });
 				}
 				used = fallback;
 				fellBack = true;
@@ -519,7 +531,10 @@ export async function renderReelVideo({ modelUrl, presetId = 'turntable', second
 		}
 		if (cancelled()) throw abortError();
 		if (!blob || blob.size === 0) {
-			throw new ReelRenderError('encode', 'The video encoder produced no frames on this machine. A current Chrome, Edge, Safari or Firefox records the video reliably.');
+			throw new ReelRenderError('encode', ft(
+					'forge.reel.error_no_frames',
+					'The video encoder produced no frames on this machine. A current Chrome, Edge, Safari or Firefox records the video reliably.',
+				));
 		}
 		return { blob, mime: blob.type, ext: used.ext, label: used.label, path: used.path, fellBack, frames, seconds: length, width: aspect.width, height: aspect.height };
 	} finally {

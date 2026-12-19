@@ -10892,6 +10892,18 @@
 				"busy": "Making another take",
 				"done": "New take ready"
 			}
+		},
+		"asset_studio_for_game_assets": "Asset Studio for game assets",
+		"reel": {
+			"orbit_rise_label": "Orbit and rise",
+			"orbit_rise_blurb": "One full orbit that climbs from eye level to a high three-quarter view.",
+			"push_in_label": "Push in",
+			"push_in_blurb": "A straight dolly from a wide establishing frame to a close three-quarter view.",
+			"error_preset": "There is no \"{{preset}}\" camera move.",
+			"error_load": "The model could not be loaded for rendering: {{reason}}.",
+			"error_no_encoder": "This browser cannot encode video. Open the workflow in a current Chrome, Edge, Safari or Firefox to render the clip.",
+			"error_encode": "The video encoder failed on this machine: {{reason}}.",
+			"error_no_frames": "The video encoder produced no frames on this machine. A current Chrome, Edge, Safari or Firefox records the video reliably."
 		}
 	},
 	"forge_embed": {
