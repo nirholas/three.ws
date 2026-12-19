@@ -1,5 +1,7 @@
 # Studio R4: A visual material node canvas in Scene Studio, a material library, and materials built by prompt (Grok structured output builds the TSL graph)
 
+**Status (2026-12-19):** built and on main (commits listed in `prompts/finish/_context/studio-PROGRESS.md`). Owner steps left: apply migration `api/_lib/migrations/20261219152245_material_graphs.sql`, then deploy with `deploy/oracle/up.sh`. Until the deploy, the describe box and the library say they are not available on this server yet; after the deploy and before the migration, the library alone says so (503).
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of the three.ws repository (or say "run prompts/incomplete/038-studio-r4-material-node-canvas.md"). It is self-contained and depends on no other order: it is safe to run alone, in any order, and in parallel with every other order. Its path in the repo is `prompts/incomplete/038-studio-r4-material-node-canvas.md`.
 
 **Priority:** P2. **Area:** real-time rendering and editors. **Dev port:** 5038. **Written:** 2026-12-18. **Source:** `docs/3d-studio-roadmap.md` row R4 ("Visual shader and material node canvas. Today: Scene Studio Nodes tab, dropdown-wired, no canvas. To do: node canvas editor; save materials to the library; agent can build a material graph by prompt", size M, phase Next) and the same page's "Grok build queue (2026-12-18)" item "R4 Materials by prompt: Grok structured output builds the TSL material graph (Medium)".
