@@ -375,3 +375,41 @@ describe('advancing a run', () => {
 		expect(net.calls).toHaveLength(0);
 	});
 });
+
+describe('the Video node on the server', () => {
+	const videoGraph = (engine) =>
+		wf(
+			[
+				{ id: 'load', type: 'loadMesh', x: 0, y: 0, params: { url: GLB } },
+				{ id: 'vid', type: 'video', x: 200, y: 0, params: { engine, move: 'turntable', grokSeconds: 6, filename: 'chair-spin' } },
+			],
+			[edge('e1', 'load', 'vid')],
+		);
+
+	it('refuses the on-device engine at preflight, since it needs a browser', async () => {
+		const res = await startRun(await save(videoGraph('own')));
+		expect(res.status).toBe(422);
+		expect(res.json.issues).toEqual([{ node: 'vid', level: 'error', message: `Video: ${executors.VIDEO_DEVICE_MESSAGE}` }]);
+	});
+
+	it('renders a Grok cinematic clip through hero-clip, collected on a later poll', async () => {
+		on('POST /api/v1/models/hero-clip', [202, { data: { status: 'generating', job: 'hc_1', poll_url: '/api/v1/models/hero-clip?job=hc_1', seconds: 6 } }]);
+		on('GET /api/v1/models/hero-clip?job=hc_1', [200, { data: { status: 'done', clip_url: 'https://three.ws/cdn/clips/hc_1.mp4', page_url: '/clip/hc_1', duration: 6 } }]);
+		const first = await startRun(await save(videoGraph('grok')));
+		expect(first.json.status).toBe('running');
+		expect(callsTo('POST /api/v1/models/hero-clip')[0].body).toMatchObject({ glb_url: GLB, duration: 6, tier: 'lite' });
+		const done = await poll(first.json.run_id);
+		expect(done.json.status).toBe('done');
+		expect(done.json.outputs).toEqual([
+			{ node: 'vid', label: 'Video', iter: null, kind: 'file', url: 'https://three.ws/cdn/clips/hc_1.mp4', filename: expect.stringMatching(/^chair-spin.*\.mp4$/), format: 'mp4' },
+			{ node: 'vid', label: 'Video', iter: null, kind: 'link', url: 'http://localhost/clip/hc_1', title: 'Open clip page' },
+		]);
+	});
+
+	it('says plainly when Grok video is not available instead of failing vaguely', async () => {
+		on('POST /api/v1/models/hero-clip', [503, { error: 'clips_unavailable', message: 'Hero clips are not configured.' }]);
+		const res = await startRun(await save(videoGraph('grok')));
+		expect(res.json.status).toBe('failed');
+		expect(res.json.steps[1]).toMatchObject({ state: 'failed', message: executors.VIDEO_GROK_UNAVAILABLE_MESSAGE });
+	});
+});

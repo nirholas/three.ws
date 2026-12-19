@@ -22,12 +22,14 @@
 //     sleep inside a request.
 //   - Preview passes its model to the run's outputs. Export returns the GLB
 //     link, the FBX the Game-ready step made, or a server conversion through
-//     the remesh worker for STL, OBJ and PLY. "Your GPU (Modly)" runs only in
-//     a browser and is refused.
+//     the remesh worker for STL, OBJ and PLY. Video renders through Grok
+//     cinematic only; the on-device engine and "Your GPU (Modly)" run only in
+//     a browser and are refused.
 
 import { randomUUID } from 'node:crypto';
 import { StepError } from '../../../src/forge-workflows/runner.js';
 import { classifySubmit } from '../../forge-batch.js';
+import { videoPlan, heroClipRequest, grokUnavailable, videoFilename, HERO_CLIP_ENDPOINT } from '../../../src/forge-workflows/video.js';
 
 const SUBMIT_TIMEOUT_MS = 90_000;
 const POLL_TIMEOUT_MS = 15_000;
@@ -52,6 +54,11 @@ export class PendingStep extends StepError {
 		this.progressInfo = progress;
 	}
 }
+
+export const VIDEO_DEVICE_MESSAGE =
+	'Rendering a video on your device runs only in a browser, on /forge/workflows. Set this step\'s Engine to Grok cinematic to render it by API or MCP.';
+export const VIDEO_GROK_UNAVAILABLE_MESSAGE =
+	'Grok video is not available on three.ws right now, and the on-device fallback needs a browser. Run this workflow on /forge/workflows to render the clip on your device.';
 
 export const MODLY_SERVER_MESSAGE =
 	'Your GPU (Modly) runs only in a browser, on /forge/workflows. Pick a cloud engine for this step to run the workflow by API or MCP.';
@@ -169,9 +176,11 @@ function requireMesh(mesh, api) {
  * @param {(id:string)=>string} job.pollPath
  * @param {(d:object)=>string|null} job.pick   the finished model URL in an answer
  * @param {boolean} [job.generation]  /api/forge semantics (lines, allowance)
+ * @param {(d:object)=>object} [job.unwrap]  read an envelope ({ data: {...} }) as the job answer
+ * @param {(res:Response, d:object)=>Error|null} [job.refused]  a step-specific reading of a refusal
  * @returns {Promise<object>} the finished job answer
  */
-export async function runJob(ctx, { what, submitPath, body, pollPath, pick, generation = false }) {
+export async function runJob(ctx, { what, submitPath, body, pollPath, pick, generation = false, unwrap = (d) => d, refused = () => null }) {
 	const { api, signal, scratch, saveScratch } = ctx;
 	const now = ctx.now();
 
@@ -183,13 +192,14 @@ export async function runJob(ctx, { what, submitPath, body, pollPath, pick, gene
 			scratch.submit_key = `workflow-step.${randomUUID()}`;
 			await saveScratch(scratch);
 		}
-		const { res, data } = await api.request(submitPath, {
+		const { res, data: raw } = await api.request(submitPath, {
 			method: 'POST',
 			body,
 			signal,
 			timeoutMs: SUBMIT_TIMEOUT_MS,
 			extraHeaders: { 'idempotency-key': scratch.submit_key },
 		});
+		const data = res.ok ? unwrap(raw) || {} : raw;
 		const kind = generation ? classifySubmit(res.status, data) : res.ok ? 'accepted' : res.status === 409 && data?.error === 'idempotency_in_progress' ? 'collect' : 'failed';
 		if (kind === 'accepted') {
 			const url = pick(data);
@@ -207,6 +217,8 @@ export async function runJob(ctx, { what, submitPath, body, pollPath, pick, gene
 			await saveScratch(scratch);
 			throw new PendingStep(scratch.wait_label, { retryAt: scratch.retry_at });
 		}
+		const own = refused(res, data);
+		if (own) throw own;
 		if (kind === 'allowance') throw new StepError(allowanceMessage(data), { code: 'allowance_reached' });
 		if (kind === 'line' || kind === 'refused') {
 			scratch.refusals = (scratch.refusals || 0) + (kind === 'refused' ? 1 : 0);
@@ -231,6 +243,7 @@ export async function runJob(ctx, { what, submitPath, body, pollPath, pick, gene
 	let res, data;
 	try {
 		({ res, data } = await api.request(pollPath(scratch.job_id), { signal }));
+		if (res.ok) data = unwrap(data) || {};
 	} catch (err) {
 		if (err?.transport) throw new PendingStep('Connection unstable, still waiting', { retryAt: now + POLL_EVERY_S * 1000 });
 		throw err;
@@ -390,6 +403,34 @@ export const SERVER_EXECUTORS = {
 			href = done.result_url;
 		}
 		return { result: { download: { href, filename, format } } };
+	},
+
+	async video(ctx) {
+		const { params, inputs, iter } = ctx;
+		const mesh = inputs.mesh;
+		if (!mesh) throw new StepError('No model arrived to film.', { code: 'no_input' });
+		const plan = videoPlan(params);
+		if (plan.engine !== 'grok') throw new StepError(VIDEO_DEVICE_MESSAGE, { code: 'video_browser_only' });
+		const body = heroClipRequest({ glbUrl: requireMesh(mesh, ctx.api), plan, title: mesh.prompt || params.filename });
+		const done = await runJob(ctx, {
+			what: 'Grok video',
+			submitPath: HERO_CLIP_ENDPOINT,
+			body,
+			pollPath: (id) => `${HERO_CLIP_ENDPOINT}?job=${encodeURIComponent(id)}`,
+			pick: (d) => d.clip_url || null,
+			unwrap: (d) => (d?.data ? { ...d.data, job_id: d.data.job || null } : d),
+			refused: (res, data) => (grokUnavailable(res, data) ? new StepError(VIDEO_GROK_UNAVAILABLE_MESSAGE, { code: 'grok_video_unavailable' }) : null),
+		});
+		const filename = videoFilename(params.filename, plan.move, 'mp4', iter ?? null);
+		return {
+			result: {
+				video: { url: done.clip_url, poster: done.poster || null, engine: 'grok' },
+				download: { href: done.clip_url, filename, format: 'mp4' },
+				stats: `Grok Imagine Video · ${done.duration ?? plan.seconds} s`,
+				note: plan.grokNote,
+				links: done.page_url ? [{ label: 'Open clip page', href: done.page_url }] : [],
+			},
+		};
 	},
 
 	async save(ctx) {

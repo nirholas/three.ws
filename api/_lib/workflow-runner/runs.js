@@ -10,7 +10,7 @@ import { sql } from '../db.js';
 import { preflight, blockingIssues, sanitizeParams, upstreamOf, outgoingEdges } from '../../../src/forge-workflows/graph.js';
 import { NODE_TYPES } from '../../../src/forge-workflows/node-types.js';
 import { toolUnavailable } from '../../../src/forge-tool-availability.js';
-import { MODLY_SERVER_MESSAGE } from './server-executors.js';
+import { MODLY_SERVER_MESSAGE, VIDEO_DEVICE_MESSAGE } from './server-executors.js';
 
 export const RUN_STATUSES = Object.freeze(['queued', 'running', 'done', 'failed', 'cancelled']);
 export const TERMINAL_RUN = new Set(['done', 'failed', 'cancelled']);
@@ -135,8 +135,9 @@ export function applyInputs(graph, inputs) {
 
 /**
  * The page's preflight, plus what only a headless run has to refuse: the
- * browser-only Modly engine, and an Export format the page converts in the
- * browser but the server can only convert through the remesh worker.
+ * browser-only Modly engine, a Video step set to render on the device, and an
+ * Export format the page converts in the browser but the server can only
+ * convert through the remesh worker.
  */
 export function serverPreflight(workflow, { catalog = null } = {}) {
 	const modlyNodes = new Set(workflow.nodes.filter((n) => n.type === 'generate' && n.params?.engine === 'modly').map((n) => n.id));
@@ -144,6 +145,10 @@ export function serverPreflight(workflow, { catalog = null } = {}) {
 	for (const id of modlyNodes) {
 		const node = workflow.nodes.find((n) => n.id === id);
 		issues.push({ key: `${id}:server:modly`, nodeId: id, level: 'error', message: `${nodeLabel(node)}: ${MODLY_SERVER_MESSAGE}` });
+	}
+	for (const n of workflow.nodes) {
+		if (n.type !== 'video' || n.params?.engine === 'grok') continue;
+		issues.push({ key: `${n.id}:server:video`, nodeId: n.id, level: 'error', message: `${nodeLabel(n)}: ${VIDEO_DEVICE_MESSAGE}` });
 	}
 	const remeshDown = toolUnavailable(catalog?.tools, 'remesh');
 	for (const n of workflow.nodes) {
