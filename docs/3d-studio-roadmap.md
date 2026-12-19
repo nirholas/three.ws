@@ -83,7 +83,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 | --- | --- | --- | --- | --- | --- | --- |
 | W1 | Text or photo to an interactive, playable scene | Have | Scene Forge, Diorama | | | |
 | W2 | Physics in any scene (rigid bodies, colliders, joints, character controller) | Partial | Physics world in `/play` | Physics in Scene Studio and Scene Forge scenes; auto-colliders from the simulation readiness grade | M | Now |
-| W3 | Navigation mesh and pathfinding so agents walk around obstacles to a goal | Gap | | Bake a navmesh from any scene; `walk_to` for agent avatars; MCP tool to move an agent through a world | M | Now |
+| W3 | Navigation mesh and pathfinding so agents walk around obstacles to a goal | Have | Recast bake from any scene (`src/shared/navmesh/`), Scene Studio Navigation tab with click-to-walk in Play and Agent tab `bake_navmesh` / `walk_to`, planned walks on `/walk`, MCP `walk_session_open` / `walk_to` / `walk_state`, voice walks with Grok ([docs](./navmesh.md)) | `nav_state` needs migration `20261219120000_walk_control_nav_state.sql` applied in production | M | Now |
 | W4 | Animation state machines and blend trees (idle, walk, run, blend by speed) | Partial | Clips plus runtime IK layers | Graph of states and transitions per avatar; editor and runtime | M | Next |
 | W5 | Behaviors attached to objects (scripts per object, events, triggers) | Partial | Scene Forge writes whole-scene code | Per-object behavior components, editable in Scene Studio and writable by the agent | M | Next |
 | W6 | Spatial audio (sounds placed in the scene, falloff, ambience) | Gap | | Audio components in the shared stage and Scene Studio | S | Next |
@@ -155,7 +155,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 - [ ] R3 Post-processing presets
 - [ ] R6 Performance inspector overlay
 - [ ] W2 Physics in Scene Studio and Scene Forge
-- [ ] W3 Navmesh and `walk_to` for agents
+- [x] W3 Navmesh and `walk_to` for agents (bbb2a5c648, 3bf30a9d94, 24dff36a0b, c3d3ddedd4, 7d25d4840b, f206630059, 8beac37156, 8b0eb9d627)
 - [ ] E2 Drag from the catalog into Scene Studio
 - [ ] A2 MCP control of a live Scene Studio session
 - [ ] A3 Live desktop 3D suite add-on
@@ -233,7 +233,7 @@ Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js`
 - [ ] P2 Run saved workflows by API and MCP (`run_workflow`), so Grok can run whole pipelines over remote MCP (Medium)
 - [ ] G6 Texture an uploaded model: render views, Grok edit restyles each, project back onto the mesh (Medium)
 - [x] R4 Materials by prompt: Grok structured output builds the TSL material graph (8a9b96ad6c, f7e297e6ba, 4b37697996)
-- [ ] W3 Voice "walk to" for agents: navmesh is ours, Grok realtime voice function tools issue the command (Medium)
+- [x] W3 Voice "walk to" for agents: navmesh is ours, Grok realtime voice function tools issue the command (Medium) (7d25d4840b, 0df6ae471a)
 - [x] Quality critique loop: Grok vision reviews the six-angle render from `/api/3d/look` and proposes targeted fixes (Medium). Shipped 2026-12-19 as `POST /api/3d/critique`, MCP `critique_model` and the model page's Review panel ([3d-critique.md](./3d-critique.md))
 - [ ] Open a GitHub issue per Now item in this page (owner asked to consider)
 - [ ] Open PRs to awesome-mcp-servers, awesome-claude-code, awesome-ai-agents, awesome-threejs (needs owner OK)

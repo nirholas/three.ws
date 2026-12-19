@@ -143,3 +143,21 @@ Not proven live: a platform-vision review. The only keyless lane (Kilo, Nvidia f
 Found, not fixed: production `/api/vision` POST 502 after about 18 s (GET is fine); the Magic Brush texture worker is down in production, so `retexture_region` answers unavailable there.
 
 Left: the owner's production deploy (and resubmitting the ChatGPT listing if `critique_model` should join it).
+
+## 2026-12-19: order 015, W3 navmesh and walk_to (built; owner migration and deploy left)
+
+Shipped on main (none of it is live until the owner deploys):
+
+- `bbb2a5c648` shared scene-component registry and runtime (`src/shared/scene-components/`), the contract later orders build on.
+- `3bf30a9d94` `src/shared/navmesh/`: Recast bake (`@recast-navigation/core` + `/generators` 0.44, MIT, about 2 MB WASM, lazy-imported), worker above 50 ms, `findPath` / `closestPoint`, `walkTo`, bytes round trip, the `navigable` component and NavGraph upgrade.
+- `24dff36a0b` `/walk` control: `place` moves, `nav_state` reporting, `api/_lib/walk-control.js`, MCP `walk_session_open` / `walk_to` / `walk_state` on `/api/mcp`, migration `20261219120000_walk_control_nav_state.sql` (not applied; polls tolerate its absence). Fixed test-first: `controlUrl` pointed at the `/walk` landing page instead of `/temporary`.
+- `c3d3ddedd4` fix (test-first): static parts of a skinned model baked as floor.
+- `7d25d4840b` `/walk` bakes each world in a worker and plans every tap, control move and voice walk; Talk with GrokRealtime function tools `walk_to`, `list_places`, `stop_walking`; Type instead.
+- `f206630059` Scene Studio Navigation tab, Play click-to-walk through an `APP.Player` `runtimeFactory` (both copies, vendor README), Agent tab `bake_navmesh` / `walk_to`.
+- `48c67cf2f9` docs (`docs/navmesh.md`, links from scene-studio, voice-grok, grok-sdk, mcp), `f09cec5fca` changelog and `/docs/navmesh` + `/docs/grok-sdk` in pages.json.
+- `8beac37156` fix (test-first): Play only offered click-to-walk for scenes already baked. `8b0eb9d627` `nav_state` written only when it changes.
+- `0df6ae471a` fix from the browser proof: on screens up to 640 px the touch action cluster covered Talk; Talk now sits first, and its no-key message offers the visitor's own xAI key (the broker on main is BYOK). `9ef77a3e59` docs and changelog say the same.
+
+Measured: bakes (Node 24, warm WASM) wall scene about 120 ms, flat 23 m disc 230 ms, `/walk` gallery 300 to 630 ms in the page's worker, rolling terrain 1.6 to 3.6 s; cost follows cells and relief. No-key live proof 2026-12-19: `mintClientSecret` with a dummy key got xAI's 400 "Incorrect API key provided"; no header got 401 "No credentials presented". Unit suites: 11 files, 132 tests, plus MCP golden, catalog, counts, safety and tools gates. Browser on 5015 (this devbox at load 40 to 110, 0.15 to 0.8 fps in software GL): `/temporary?control=` move behind the gallery pedestal planned (0,0) (-0.7,3.16) (-0.8,3.96) (-0.4,4.36) (0,4.7), kept 0.75 m from its centre, polls reported walking then arrived; Type instead with the broker and xAI socket stubbed at the network boundary from the documented fixtures produced `function_call_output` {status walking, eta_s 6} then `response.create`, and the avatar walked toward the old shade tree; `/scene` bake, overlay, Play, click behind a wall: "Arrived: 6.1 m" (straight across is 4 m). Screenshots in `studio-shots/w3/`. MCP `tools/list` through the dev server (API from this tree) lists the three walk tools with their annotations.
+
+Left: owner applies migration `20261219120000_walk_control_nav_state.sql`, then deploys (`deploy/oracle/up.sh`). Grok voice on `/walk` stays internal or BYOK per the owner's rule; no platform key anywhere user-reachable.
