@@ -18,12 +18,8 @@ animator. A clip costs about as much as a few seconds of AI video: **$0.86 to $1
 ▶ [Watch the demo](media/demo.mp4) (47 s): a live run of "a zombie walk" on 2026-12-19, sped up where it waits. Grok
 plans the shot and films 8 s of video, the page finds the pose in every frame and puts it on the mannequin, and Grok's
 check scores the match 68/100 and names what's off (arms too straight, the far knee lifts too high). The run cost
-$1.17 and took 7.4 minutes.
-
-The screenshot is a fixture recording, like [this demo](media/demo-fixture.mp4): the page, the pose estimation, the
-retargeting and the export are real, but the plan, the video and the verdict come from the mock API in
-`test/mock-grok.ts`, with a Wikimedia Commons clip in place of Grok Imagine's video. The numbers in [Cost and speed](#cost-and-speed)
-and [What works and what doesn't](#what-works-and-what-doesnt) are from live runs.
+$1.17 and took 7.4 minutes. The screenshots are from the same run (the saved-files folder is blurred). The numbers
+in [Cost and speed](#cost-and-speed) and [What works and what doesn't](#what-works-and-what-doesnt) are from live runs.
 
 ## Contents
 
@@ -154,7 +150,7 @@ examples/prompt-to-3d-animation/   The app, laid out to drop into the xAI Grok A
   typescript/public/               Browser app: capture, motion solving, retargeting, export
   typescript/test/                 Unit, integration and end-to-end tests with a mock Grok API
 feasibility/                       Capture tests on openly licensed real-world clips
-media/                             Demo videos (live and fixture) and screenshots (fixture recording)
+media/                             Demo video and screenshots (a live run), and the scripts that record them
 drafts/                            Draft cookbook pull requests
 ```
 

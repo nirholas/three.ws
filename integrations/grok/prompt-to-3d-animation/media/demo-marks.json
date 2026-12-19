@@ -1,18 +1,18 @@
 {
-  "fixture": true,
-  "move": "jumping jacks",
+  "fixture": false,
+  "move": "a zombie walk",
   "marks": {
-    "recording": 5.086,
-    "open": 6.023,
-    "start": 10.789,
-    "planned": 11.083,
-    "filmed": 14.616,
-    "capturing": 43.993,
-    "captured": 145.853,
-    "checked": 162.881,
-    "saved": 163.123,
-    "play": 166.13,
-    "scrubbed": 197.886,
-    "end": 229.643
+    "recording": 1.552,
+    "open": 1.926,
+    "start": 6.187,
+    "planned": 73.605,
+    "filmed": 124.648,
+    "capturing": 137.644,
+    "captured": 360.29,
+    "checked": 419.36,
+    "saved": 419.613,
+    "play": 421.154,
+    "scrubbed": 432.991,
+    "end": 444.09
   }
 }
