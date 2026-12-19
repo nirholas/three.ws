@@ -1,10 +1,12 @@
 # Asset Studio launch
 
-The X launch for [Asset Studio](https://three.ws/asset-studio): a 20-second styled demo film (`out/`, once rendered) and the post and thread that go with it.
+The X launch for [Asset Studio](https://three.ws/asset-studio): a 22.7-second styled demo film ([out/asset-studio.mp4](out/asset-studio.mp4), 1080x1350, 30 fps) and the post and thread that go with it.
+
+> **On hold (2026-12-19).** The film is rendered and nothing has been posted. The owner wants Asset Studio to become a tool that generates assets and builds worlds for you (studio actions, world recipes, Grok voice and chat with the user's own key, MCP tools) before it launches. Re-cut the film around that once it ships.
 
 ## Before posting
 
-1. Deploy a build that includes `578ed31b` (GLB export and Share work), `07c7afd1` and `906e5be5` (Start a meadow builds a scene with oak groves), and `67457597` (Forge free lane). Until then, Download GLB fails in production and the Share button does nothing, which is exactly what people will try first.
+1. Done 2026-12-19: production runs `db7777d1`, which includes `578ed31b` (GLB export and Share), `07c7afd1` and `906e5be5` (Start a meadow builds a scene with oak groves) and `67457597` (Forge free lane).
 2. Open three.ws/asset-studio on a phone and on a laptop, press Start a meadow in World, and download one GLB.
 3. Attach the film natively to the first post (not as a link) so it autoplays muted in the feed.
 
