@@ -394,7 +394,7 @@ async function recordNavState(sessionId, nav) {
 		await sql`
 			update walk_control_sessions
 			set nav_state = ${JSON.stringify(nav)}::jsonb
-			where id = ${sessionId}
+			where id = ${sessionId} and nav_state is distinct from ${JSON.stringify(nav)}::jsonb
 		`;
 	} catch (e) {
 		if (e?.code !== '42703') throw e;
