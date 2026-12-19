@@ -65,6 +65,8 @@ const BRIDGED_MODULES = [
 	'src/forge-viewer/viewer-controls.js',
 	'src/forge-errors.js',
 	'src/forge-showcase.js',
+	'src/forge-region-edit.js',
+	'src/shared/iterate-versions.js',
 ];
 
 // t('forge.x', 'English', ...) and plural('forge.x', n, 'one', 'other', ...).
@@ -366,7 +368,7 @@ function bareEnglish(source) {
 
 // Modules with no bare English left. A module joins this list when its
 // ceiling below reaches 0.
-const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js'];
+const FULLY_BRIDGED = ['src/forge.js', 'src/forge-errors.js', 'src/forge-showcase.js', 'src/forge-a11y.js', 'src/forge-region-edit.js'];
 
 describe('Forge scripts write no copy around the bridge', () => {
 	it.each(FULLY_BRIDGED)('%s sends every user-visible string through ft() or fplural()', (rel) => {
@@ -596,7 +598,9 @@ const BARE_ENGLISH_CEILING = {
 	'src/forge-optimize.js': 27,
 	'src/shared/grok-ask.js': 26,
 	'src/craftcloud-print.js': 26,
-	'src/shared/iterate-versions.js': 24,
+	'src/shared/iterate-versions.js': 15,
+	'src/render/studio-look.js': 1,
+	'src/render/context-loss.js': 3,
 	'src/forge-modly.js': 21,
 	'src/forge-segment.js': 21,
 	'src/forge-rig.js': 20,

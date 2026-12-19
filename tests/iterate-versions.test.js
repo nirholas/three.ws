@@ -54,6 +54,22 @@ describe('iterate-versions', () => {
 		expect(versionKind(lineage[2])).toBe('variation');
 	});
 
+	it('names a part edit as its own kind, records what it replaced, and offers no Try again', () => {
+		const part = {
+			index: 3,
+			glbUrl: 'https://three.ws/cdn/d.glb',
+			parentIndex: 1,
+			instruction: 'make the shade glass',
+			refKind: 'region',
+			inputs: { mode: 'region', replacedFaces: 412, backend: 'trellis_nvcf' },
+		};
+		expect(versionKind(part)).toBe('region');
+		expect(versionKind({ ...part, inputs: undefined })).toBe('region');
+		expect(KIND_COPY.region.badge).toBe('Part');
+		expect(tryAgainRequest(part)).toBeNull();
+		expect(inputsSummary(part)).toBe('Made with trellis_nvcf, 412 faces replaced');
+	});
+
 	it('the shape hint promises only what a shape change does: a new model from the prompt, not an edit of this mesh', () => {
 		// api/forge-iterate.js sends a shape change to /api/forge as { prompt, seed }
 		// alone, so the parent's geometry is never an input. A live run on

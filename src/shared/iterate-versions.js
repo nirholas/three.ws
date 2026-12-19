@@ -8,7 +8,11 @@
 // an immutable array of versions, each with { index, parentIndex, glbUrl,
 // prompt, instruction, refKind, inputs }. Nothing here mutates it.
 //
-// DOM-free, so it runs in the browser and under vitest unchanged.
+// DOM-free, so it runs in the browser and under vitest unchanged. The kind copy
+// reads through the Forge bridge (src/forge-i18n.js) each time it is shown, so
+// it follows the reader's language; keys live under forge.iterate_kind.
+
+import { t as ft } from '../forge-i18n.js';
 
 export const HISTORY_KEY = 'forge:iterate-history';
 export const HISTORY_MAX = 20;
@@ -18,22 +22,60 @@ export const HISTORY_MAX = 20;
 // (src/shared/iterate-plan.js decides the kind on both sides).
 export const KIND_COPY = {
 	look: {
-		badge: 'Surface',
-		hint: 'Surface change: restyles the materials and keeps this exact shape. Usually under 30 s.',
-		busy: 'Restyling the surface',
-		done: 'Restyled the surface, shape kept',
+		get badge() {
+			return ft('forge.iterate_kind.look.badge', 'Surface');
+		},
+		get hint() {
+			return ft('forge.iterate_kind.look.hint', 'Surface change: restyles the materials and keeps this exact shape. Usually under 30 s.');
+		},
+		get busy() {
+			return ft('forge.iterate_kind.look.busy', 'Restyling the surface');
+		},
+		get done() {
+			return ft('forge.iterate_kind.look.done', 'Restyled the surface, shape kept');
+		},
 	},
 	shape: {
-		badge: 'Shape',
-		hint: "Shape change: rebuilds the model from this version's prompt plus your change, so details beyond your change can differ. Usually 2 to 3 min.",
-		busy: 'Rebuilding the shape',
-		done: 'Shape rebuilt',
+		get badge() {
+			return ft('forge.iterate_kind.shape.badge', 'Shape');
+		},
+		get hint() {
+			return ft('forge.iterate_kind.shape.hint', "Shape change: rebuilds the model from this version's prompt plus your change, so details beyond your change can differ. Usually 2 to 3 min.");
+		},
+		get busy() {
+			return ft('forge.iterate_kind.shape.busy', 'Rebuilding the shape');
+		},
+		get done() {
+			return ft('forge.iterate_kind.shape.done', 'Shape rebuilt');
+		},
+	},
+	region: {
+		get badge() {
+			return ft('forge.iterate_kind.region.badge', 'Part');
+		},
+		get hint() {
+			return ft('forge.iterate_kind.region.hint', 'Part edit: rebuilds only the part you selected and keeps the rest of the model exactly as it was.');
+		},
+		get busy() {
+			return ft('forge.iterate_kind.region.busy', 'Rebuilding the part');
+		},
+		get done() {
+			return ft('forge.iterate_kind.region.done', 'Part rebuilt, the rest kept');
+		},
 	},
 	variation: {
-		badge: 'Take',
-		hint: 'Another take on the same subject with a new seed. Usually 2 to 3 min.',
-		busy: 'Making another take',
-		done: 'New take ready',
+		get badge() {
+			return ft('forge.iterate_kind.variation.badge', 'Take');
+		},
+		get hint() {
+			return ft('forge.iterate_kind.variation.hint', 'Another take on the same subject with a new seed. Usually 2 to 3 min.');
+		},
+		get busy() {
+			return ft('forge.iterate_kind.variation.busy', 'Making another take');
+		},
+		get done() {
+			return ft('forge.iterate_kind.variation.done', 'New take ready');
+		},
 	},
 };
 
@@ -55,6 +97,7 @@ export function versionKind(v) {
 	if (!v || v.index === 0) return null;
 	if (v.inputs?.mode && KIND_COPY[v.inputs.mode]) return v.inputs.mode;
 	if (v.refKind === 'restyle') return 'look';
+	if (v.refKind === 'region') return 'region';
 	if (v.refKind === 'variation') return 'variation';
 	return 'shape';
 }
@@ -77,6 +120,7 @@ export function inputsSummary(v) {
 	const parts = [];
 	if (v?.inputs?.seed) parts.push(`seed ${v.inputs.seed}`);
 	if (v?.inputs?.backend) parts.push(v.inputs.backend === 'material-restyle' ? 'material restyle' : v.inputs.backend);
+	if (v?.inputs?.replacedFaces) parts.push(`${v.inputs.replacedFaces} faces replaced`);
 	if (v?.prompt) parts.push(`prompt "${v.prompt}"`);
 	return parts.length ? `Made with ${parts.join(', ')}` : '';
 }
@@ -87,7 +131,8 @@ export function inputsSummary(v) {
  * @returns {{ instruction: string, mode: string, parentIndex: number, allowNewSubject: true } | null}
  */
 export function tryAgainRequest(v) {
-	if (!v || !v.index) return null;
+	// A part edit is made from a selection on the model, which Iterate cannot resend.
+	if (!v || !v.index || versionKind(v) === 'region') return null;
 	const isVariation = v.refKind === 'variation';
 	return {
 		instruction: isVariation ? '' : v.instruction || '',

@@ -204,6 +204,18 @@ if (actions && resultBar && viewer) {
 
 	function saveHistory() {
 		storeHistory(originalGlbUrl, lineage, activeIndex);
+		publishLineage();
+	}
+
+	// Other result tools that make versions (Edit a part, src/forge-region-edit.js)
+	// read the history from here and hand their result back through
+	// `forge:version-adopt`, so every version lives in this one strip.
+	function publishLineage() {
+		document.dispatchEvent(
+			new CustomEvent('forge:lineage-changed', {
+				detail: { originalGlbUrl, originalPrompt, lineage, activeIndex, glbUrl: activeVersion()?.glbUrl || currentGlbUrl },
+			}),
+		);
 	}
 
 	// ── versions ────────────────────────────────────────────────────────────
@@ -238,7 +250,7 @@ if (actions && resultBar && viewer) {
 			.map((c) => `<span class="iterate-chain-step">${escapeHtml(versionName(c.index))}${c.index ? `: ${escapeHtml(versionLabel(c))}` : ''}</span>`)
 			.join('<span class="iterate-chain-sep" aria-hidden="true">›</span>');
 		inputsLine.textContent = inputsSummary(v);
-		againBtn.hidden = !(v && v.index > 0);
+		againBtn.hidden = !tryAgainRequest(v);
 		againBtn.title = v?.index
 			? `Run "${versionLabel(v)}" again from ${versionName(v.parentIndex)} with a new seed, as a sibling of ${versionName(v.index)}`
 			: '';
@@ -450,6 +462,30 @@ if (actions && resultBar && viewer) {
 		send(buildRequest({ instruction: typeof e.detail.instruction === 'string' ? e.detail.instruction : '', mode, allowNewSubject: true }));
 	});
 
+	document.addEventListener('forge:lineage-request', () => {
+		if (panel.isConnected) publishLineage();
+	});
+
+	// A version another tool made from the version on screen: show it and keep
+	// it in this history. Its lineage starts from this model's original.
+	document.addEventListener('forge:version-adopt', (e) => {
+		if (!panel.isConnected) return;
+		const next = e.detail?.lineage;
+		const index = e.detail?.activeIndex;
+		if (!Array.isArray(next) || !next[index]?.glbUrl) return;
+		if (next[0]?.glbUrl !== originalGlbUrl) onNewSource(next[0].glbUrl, originalLabel);
+		lineage = next;
+		activeIndex = index;
+		currentGlbUrl = next[index].glbUrl;
+		viewer.setAttribute('src', currentGlbUrl);
+		viewer.setAttribute('alt', `${originalLabel}: ${versionLabel(next[index])}`);
+		renderLineage();
+		saveHistory();
+		clearRecover();
+		setStatus(successMessage(versionKind(next[index]) || 'shape', index), 'done');
+		openPanel();
+	});
+
 	// ── compare ─────────────────────────────────────────────────────────────
 
 	let syncing = false;
@@ -534,6 +570,7 @@ if (actions && resultBar && viewer) {
 		panel.classList.add('is-hidden');
 		btn.setAttribute('aria-expanded', 'false');
 		setBusy(false);
+		publishLineage();
 	}
 
 	document.addEventListener('forge:model-ready', (e) => {

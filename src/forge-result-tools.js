@@ -14,6 +14,7 @@ import './forge-refine.js';
 import './forge-rig.js';
 import './forge-materials.js';
 import './forge-conversational-refine.js';
+import './forge-region-edit.js';
 import './forge-stylize.js';
 import './forge-optimize.js';
 import './forge-segment.js';
