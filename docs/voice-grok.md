@@ -276,11 +276,28 @@ Both bodies were recorded on 2026-12-19 in
 endpoint stays on `XAI_API_BASE` in `api/_lib/chat-models.js` with the rest of
 the platform.
 
+### Prove it live with a key (internal runs only)
+
+With a real key in the environment of a process on your own machine (never in
+production, never on a server others can reach):
+
+```bash
+node -e "import('./api/_lib/xai-tts.js').then(async (m) => { const r = await m.synthesizeXaiSpeech({ text: 'Hello from three.ws. [pause] My mouth follows every letter.', language: 'en' }); console.log(r.mime, r.duration, r.chars.length, r.times.length, r.costUsd) })"
+```
+
+Run on 2026-12-19: `audio/mpeg`, 4.79 s, 59 characters with 59 `[start, end]`
+pairs, $0.000885, 1.1 s. The `[pause]` tag comes back as characters with
+timings (1.56 s to 2.22 s) and the timeline keeps the mouth closed through it.
+The same day `POST /api/tts/grok` on a local server answered 200 with exact
+timing, `/api/tts/catalog?provider=grok` listed the 28 live voices with their
+gender, and `/lipsync` on Grok showed "Speaking on Grok" with the mouth moving,
+closing through the pause, and closing at the end.
+
 ## Configuration
 
 | Variable | Where | Effect |
 |----------|-------|--------|
-| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | Enables the broker for everyone and `POST /api/tts/grok`. Unset: the broker serves only users who saved their own xAI key; everyone else gets `503 grok_voice_not_configured`, `503 grok_tts_unavailable`, and the fallbacks above. |
+| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | Enables the broker for everyone and `POST /api/tts/grok`. Unset: the broker serves only users who saved their own xAI key; everyone else gets `503 grok_voice_not_configured`, `503 grok_tts_unavailable`, and the fallbacks above. Owner decision (2026-12-19): the platform key stays out of production and off any server others can reach until the team has tested every Grok feature internally; users run Grok on their own key (BYOK) only. |
 | `XAI_API_KEY` | your LiveKit or Pipecat worker | Required by both examples; they exit with a message naming it when missing. |
 | `GROK_VOICE` | your LiveKit or Pipecat worker | Optional voice for the examples. |
 
