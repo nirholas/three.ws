@@ -1417,6 +1417,12 @@ export const limits = {
 	// is one paid xAI image request, so the ceiling is a working session's worth
 	// of edits, not a script's. Non-critical: a Redis blip must never block one.
 	forgeImageEdit: (key) => getLimiter('forge:image-edit', { limit: 40, window: '1 h' }).limit(key),
+	// Forge Workflows' Image nodes (api/forge-image.js), per signed-in account:
+	// text to image, edit, inpaint, guided and resize share one bucket. A batch of
+	// a dozen items through two image steps fits; a script looping it does not.
+	// The keyless image rung paces the whole service on top of this.
+	// Non-critical: a Redis blip must never block a step.
+	forgeImageStep: (key) => getLimiter('forge:image-step', { limit: 60, window: '1 h' }).limit(key),
 	// Forge-Off upvotes (api/forge-vote) — one cheap DB write per tap from an
 	// anonymous browser. Generous so a visitor can toggle and browse a full
 	// board without hitting a wall, tight enough to blunt a single IP carpeting

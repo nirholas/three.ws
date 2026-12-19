@@ -25,14 +25,10 @@ import { limits } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl } from './_lib/ssrf.js';
 import { XAI_IMAGE_EDIT_MAX_SOURCES, editXaiImage, xaiImageConfigured } from './_lib/xai-image.js';
-import { looksLikeImageBytes, persistImageBytes } from './_lib/image-persist.js';
+import { XAI_PACING_RETRY_S, grokFailureAnswer, persistGrokBytes } from './_lib/forge-image-steps.js';
 
 export const EDIT_INSTRUCTION_MAX = 1000;
 const ASPECTS = new Set(['1:1', '3:4', '4:3', '9:16', '16:9', '2:3', '3:2']);
-
-// xAI documents a per-second rate for Image 2.0 but no Retry-After header, so a
-// pacing refusal is answered with a short fixed wait the page can count down.
-export const XAI_PACING_RETRY_S = 10;
 
 class EditInputError extends Error {
 	constructor(message) {
@@ -65,41 +61,6 @@ export async function parseEditBody(body) {
 		if (!ASPECTS.has(aspectRatio)) throw new EditInputError(`"aspect_ratio" must be one of ${[...ASPECTS].join(', ')}.`);
 	}
 	return { instruction, imageUrls, aspectRatio };
-}
-
-/**
- * Bytes Grok answered with, as a durable three.ws URL carrying the AI mark.
- * Grok can answer WebP; every reader downstream (the 3D lanes, the mark)
- * expects JPEG or PNG, so anything else is transcoded to PNG first.
- */
-export async function persistGrokBytes(bytes) {
-	let out = bytes;
-	if (!looksLikeImageBytes(out)) {
-		const { default: sharp } = await import('sharp');
-		out = await sharp(out).png().toBuffer();
-	}
-	return { url: await persistImageBytes(out, { generated: true }), bytes: out };
-}
-
-/**
- * The HTTP answer for a failed Grok call (an XaiImageError). Grok without a
- * usable key reads as "not available here", never as the caller's fault.
- * @returns {{ status: number, body: object }}
- */
-export function grokFailureAnswer(err, { unavailableCode, what }) {
-	switch (err?.kind) {
-		case 'no_key':
-		case 'auth':
-			return { status: 503, body: { error: unavailableCode, retry: false, message: `${what} needs Grok, which is not available on three.ws right now.` } };
-		case 'rate_limited':
-			return { status: 429, body: { error: 'rate_limited', queued: false, retry_after: XAI_PACING_RETRY_S, message: 'Grok is pacing requests. Try again in a few seconds.' } };
-		case 'refused':
-			return { status: 422, body: { error: 'content_refused', message: 'Grok declined this request under its content rules. Change the wording and try again.' } };
-		case 'bad_request':
-			return { status: 400, body: { error: 'invalid_input', message: 'Grok needs an instruction and at least one image.' } };
-		default:
-			return { status: 502, body: { error: 'image_failed', message: `${what} did not finish. Try again.` } };
-	}
 }
 
 export default wrap(async (req, res) => {
