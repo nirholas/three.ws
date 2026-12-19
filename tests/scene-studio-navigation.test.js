@@ -208,6 +208,21 @@ describe('Play runtime', () => {
 		expect(listeners.pointerup).toBeUndefined();
 	}, 60_000);
 
+	it('bakes on Play when a scene with an avatar was never baked', async () => {
+		const editor = makeEditor();
+		// toJSON writes object.matrix, which the viewport's render keeps current.
+		editor.scene.updateMatrixWorld(true);
+		const scene = new THREE.ObjectLoader().parse(editor.scene.toJSON());
+		expect(scene.userData.navmesh).toBeUndefined();
+		const runtime = createStudioPlayRuntime({ scene, camera: null, renderer: null, domElement: null });
+		expect(runtime.services.has('studio-play')).toBe(true);
+		await runtime.start();
+		await runtime.services.get('navigation').ready();
+		expect(runtime.services.get('navigation').error?.message ?? null).toBeNull();
+		expect(runtime.services.get('navigation').navmesh).not.toBeNull();
+		runtime.dispose();
+	}, 60_000);
+
 	it('has no click-to-walk when the scene has no avatar', () => {
 		const scene = new THREE.Scene();
 		scene.add(floor());

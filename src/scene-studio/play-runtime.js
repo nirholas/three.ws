@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { createSceneRuntime } from '../shared/scene-components/runtime.js';
-import { navigationService, savedNavmesh } from '../shared/navmesh/component.js';
+import { navigationService } from '../shared/navmesh/component.js';
 import { findAvatar } from './navigation.js';
 
 const CLICK_SLOP_PX = 6;
@@ -57,14 +57,6 @@ export function clipStateMachine(avatar) {
 			mixer.uncacheRoot(avatar);
 		},
 	};
-}
-
-function hasNavigable(scene) {
-	let found = false;
-	scene.traverse((o) => {
-		if (!found && o.userData?.components?.navigable) found = true;
-	});
-	return found;
 }
 
 function createHint(domElement) {
@@ -187,7 +179,9 @@ export class PlayWalk {
 export function createStudioPlayRuntime({ scene, camera, renderer, domElement }) {
 	const runtime = createSceneRuntime({ scene, camera, renderer, domElement });
 	const avatar = findAvatar(scene);
-	if (avatar && (savedNavmesh(scene) || hasNavigable(scene) || scene.userData?.navmeshParams)) {
+	// Any scene with an avatar gets click-to-walk: the navmesh saved with the
+	// scene when there is one, else a bake made now (in a worker when large).
+	if (avatar) {
 		runtime.services.set('studio-play', new PlayWalk(runtime.ctx, avatar));
 	}
 	return runtime;
