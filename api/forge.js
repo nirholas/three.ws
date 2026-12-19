@@ -2417,7 +2417,7 @@ async function startJobWithBody(req, res, body, line) {
 			referenceImageUrl,
 			backendId,
 			tierId: tier.id,
-			synthesize: (...args) => synthesizeTurnaroundViews(...args),
+			synthesize: (url) => synthesizeTurnaroundViews(url, { userId: requestViewer.userId }),
 		});
 		views = turnaround.views;
 		const viewsNote = [

@@ -37,6 +37,7 @@ import { fetchUpstream } from '../_lib/upstream-fetch.js';
 import { reserveProviderRateSlot, SCALE_LIMITS } from '../_lib/forge-scale.js';
 import { persistImageBase64, persistImageBytes, looksLikeImageBytes } from '../_lib/image-persist.js';
 import { editXaiImage, xaiImageConfigured } from '../_lib/xai-image.js';
+import { xaiKeyFor, xaiCallKey } from '../_lib/xai-access.js';
 import { NIM_FLUX_MODEL, NIM_FLUX_URL, NIM_FLUX_TIMEOUT_MS, nimFluxBody } from '../_lib/nim-flux.js';
 import {
 	IMAGE_ENGINE_RUNG,
@@ -1116,7 +1117,9 @@ const TURNAROUND_VIEW_INSTRUCTIONS = [
 // Grok Imagine editing (api/_lib/xai-image.js). Vertex leads when it is
 // configured, as before; Grok paints when Vertex is not (the state since the
 // Google Cloud project closed, when this step silently returned nothing) and
-// leads when FORGE_REF_IMAGE_PROVIDER=xai. Strictly best-effort: any per-view
+// leads when FORGE_REF_IMAGE_PROVIDER=xai. Grok paints only for a caller with an
+// xAI key (xaiKeyFor in api/_lib/xai-access.js): their own saved key, or the
+// platform key for internal accounts. Strictly best-effort: any per-view
 // failure (lane unconfigured, safety block, throttle) just yields fewer views;
 // the primary view alone is always a complete input, and forge-views.js vets
 // every painted view before it joins the fusion.
@@ -1132,8 +1135,8 @@ async function vertexTurnaroundPainter() {
 
 // Grok can answer WebP; the persist step and every reconstructor expect JPEG
 // or PNG, so anything else is transcoded to PNG first.
-async function grokTurnaroundView(url, instruction) {
-	const out = await editXaiImage(instruction, [url], { track: { tool: 'forge_turnaround_view' } });
+async function grokTurnaroundView(url, instruction, key, userId) {
+	const out = await editXaiImage(instruction, [url], { ...key, track: { tool: 'forge_turnaround_view', userId } });
 	let bytes = out.bytes;
 	if (!looksLikeImageBytes(bytes)) {
 		const { default: sharp } = await import('sharp');
@@ -1142,16 +1145,26 @@ async function grokTurnaroundView(url, instruction) {
 	return { imageUrl: await persistImageBytes(bytes, { generated: true }), model: out.model };
 }
 
-async function turnaroundPainter() {
-	const grok = xaiImageConfigured() ? grokTurnaroundView : null;
-	if (grok && String(process.env.FORGE_REF_IMAGE_PROVIDER || '').trim().toLowerCase() === 'xai') return grok;
-	return (await vertexTurnaroundPainter()) || grok;
+async function grokTurnaroundPainter(userId) {
+	const grant = await xaiKeyFor(userId, { platformConfigured: xaiImageConfigured() });
+	if (!grant) return null;
+	const key = xaiCallKey(grant);
+	return (url, instruction) => grokTurnaroundView(url, instruction, key, userId);
 }
 
-export async function synthesizeTurnaroundViews(primaryImageUrl, { count = 2 } = {}) {
+async function turnaroundPainter(userId) {
+	if (String(process.env.FORGE_REF_IMAGE_PROVIDER || '').trim().toLowerCase() === 'xai') {
+		const grok = await grokTurnaroundPainter(userId);
+		if (grok) return grok;
+	}
+	return (await vertexTurnaroundPainter()) || grokTurnaroundPainter(userId);
+}
+
+// userId is the account the job belongs to; without one only Vertex paints.
+export async function synthesizeTurnaroundViews(primaryImageUrl, { count = 2, userId = null } = {}) {
 	const wanted = TURNAROUND_VIEW_INSTRUCTIONS.slice(0, Math.max(0, count));
 	if (!wanted.length) return [];
-	const paint = await turnaroundPainter();
+	const paint = await turnaroundPainter(userId);
 	if (!paint) return [];
 	const results = await Promise.allSettled(wanted.map((instruction) => paint(primaryImageUrl, instruction)));
 	const views = [];

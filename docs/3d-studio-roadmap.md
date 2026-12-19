@@ -222,7 +222,7 @@ This page maps that goal against what three.ws ships today and turns every gap i
 
 Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js` (6de32f7) and Grok-painted turnaround views in `api/_mcp3d/text-to-image.js` (c593d3b), both live in production since the 2026-12-18 build and verified on a full install on 2026-12-19.
 
-- [x] P7 Turnaround views: Grok image edit paints side and back views before multi-view reconstruction (c593d3b)
+- [x] P7 Turnaround views: Grok image edit paints side and back views before multi-view reconstruction (c593d3b). Since 2026-12-19 Grok paints them only for an account with an xAI key: its own key saved under Provider keys at `/dashboard/account`, or the three.ws key for internal accounts (`xaiKeyFor`). Other jobs use Vertex when it is configured, or keep the single view.
 - [ ] Deploy c593d3b and 6de32f7 (owner OK), then run one real one-image Forge job on the self-host lane and confirm the response reports the added views
 - [x] Run `tests/forge-multi-view-fail-open.test.js` and the `tests/api/forge-*` suites on a host with a full `npm ci` (2026-12-19, Node 24.24.0, commit 62f7595fd: multi-view 57/57, `tests/api/forge-*` 107 files 3,235/3,235, nothing failed)
 - [ ] G8 "More like this": Grok image edit makes N variant reference images from a result, each forged as a batch, compared in a grid (Small)

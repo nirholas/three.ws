@@ -177,7 +177,7 @@ describe('single-photo image→3D gains synthesized turnaround views on the fusi
 		expect(res.statusCode).toBe(200);
 		expect(res.body.backend).toBe('trellis_selfhost');
 		expect(res.body.status).toBe('queued');
-		expect(synthesizeTurnaroundViews).toHaveBeenCalledWith(PHOTO);
+		expect(synthesizeTurnaroundViews).toHaveBeenCalledWith(PHOTO, { userId: 'forge-test-user' });
 		expect(gcpSubmit).toHaveBeenCalledTimes(1);
 		expect(gcpSubmit.mock.calls[0][0].params.images).toEqual([
 			PHOTO,
