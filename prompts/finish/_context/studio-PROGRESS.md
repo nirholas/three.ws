@@ -21,3 +21,17 @@ Shipped on main (none of it is live until the owner deploys):
 Measured: Step 0 both `api.x.ai` and `api.grok.com` answer 401 without a key; a dummy bearer gets 400 "Incorrect API key provided" (the client reports `auth`). Local `node server/index.mjs` with no key: `POST /api/tts/grok` 503 with the documented shape, validation 400 with `issues`, Grok row unavailable in `/api/tts/catalog`. Browser on Vite 5019: the option is listed, the Grok request gets 503 and the page names the next lane. On 2026-12-19 production `/api/tts/speak` answered Cloudflare 502 after about 30 s, and headless Chromium has no speech voice, so no lane could make sound in that run. Order tests: 8 files and 77 tests pass, plus 2 in `tests/lipsync-tts-demo-meshopt.test.js`.
 
 Left: owner deploy. Outside this order: the production `/api/tts/speak` 502, and the red files in the full suite listed in the run report.
+
+## 2026-12-19: order 028, P6 image nodes in Forge Workflows (built; production deploy left)
+
+Shipped on main (none of it is live until the owner deploys):
+
+- `741373548f` `POST /api/forge-image-edit`: the shared Grok image-edit endpoint (sign-in, SSRF-checked image URLs, own limiter `forge:image-edit` 40/h, 503 `image_edit_unavailable` without Grok).
+- `10852ec9fc` `POST /api/forge-image` and `api/_lib/forge-image-steps.js`: `generate` (the same text-to-image ladder Forge uses, or Grok), `edit`, `guided`, `inpaint` (Grok answer blended back only inside the mask, unmasked pixels byte-identical), `upscale` (Lanczos resize labelled "Resize (not AI)", 4096 px cap). Limiter `forge:image-step` 60/h; provider pacing answers 429 `queued: true`.
+- `188ca4c7ac` the Image palette group (Text to image, Edit image, Inpaint, Upscale, Guided image), page executors, the Inpaint mask painter, image previews with Download on cards, the `grok_image` catalog tool, the `text-image-model` template, and the same nodes in headless runs (`api/_lib/workflow-runner/image-steps.js`).
+- `1b35fdeb11` docs (`docs/forge-workflows.md#image-steps`, node and template rows, code map) and changelog. `7bee1290cb` roadmap P6 ticked.
+- `d52a219c29` fix found in the browser proof: a painted mask left Re-run from here disabled until something redrew the inspector (test-first).
+
+Measured: upscale models on this devbox under load, onnxruntime-node CPU: Real-ESRGAN General x4v3 (BSD-3-Clause, 4.8 MB) 0.74 CPU-s per 128 px tile, Swin2SR lightweight x2 (Apache-2.0, 8 MB) 1.9 CPU-s per tile, so about 75 CPU-s for a 1024 px image; shipped as a resize. Live calls: one keyless text-to-image (Pollinations 200 in 4.5 s), one local resize (1.9 s); keyless `POST api.x.ai/v1/images/edits` and `/generations` both 401 `unauthenticated:no-credentials`. Zero 3D generations. Browser proof on 5028 (template run 19 s, inpaint 13.6% of pixels changed for a 14% mask, edit, Grok-offline palette, phone list): no console errors. Scoped suites 13 files, 251 tests green.
+
+Left: owner production deploy (`deploy/oracle/up.sh`), after the staging check of main `837fc1d03c` on the Oracle host.
