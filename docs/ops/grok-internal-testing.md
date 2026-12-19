@@ -40,6 +40,7 @@ xAI key before any user gets Grok on the platform key.
 | 11 | Usage ledger (`api/_lib/xai-usage.js`, `npm run grok:usage`) | Not run | Run against an isolated database (`scripts/lib/isolated-db.mjs`), never production. |
 | 12 | BYOK precedence | Pass | A caller's own key leads the chain and the platform key is not used for them. |
 | 13 | Grok chat surface, model by model (`npm run grok:chat-live-check`) | Pass after fix | All 7 catalogued models answer on the API each is catalogued for (grok-4.20-multi-agent-0309 on Responses only, as `chatCompletions: false` says; chat completions refuses it with 400). Streaming on grok-4.7 returns 17 chunks plus a usage chunk; tool calls on grok-4.7 and grok-4.3 return well formed `get_weather({city})`. Our price table (`api/_lib/xai-pricing.js`) matched xAI's `cost_in_usd_ticks` to the micro-dollar on all 10 priced calls. Found: a single-rung chain was cut at the 12 s per-provider cap even with a 60 s budget; fixed in 3342c93627. grok-4.6 refuses "reply with exactly X" prompts (normal questions are fine), so the check uses ordinary questions. Run cost about $0.03. |
+| 14 | 3D Toolkit in Grok Build (`@three-ws/3d-toolkit` plugin and `3d-toolkit.three.ws/mcp`) | Pass after fix | Grok CLI 1.0.116 with the plugin from GitHub starting the npm release: the three demo prompts (why-blank, optimize, see) all passed in 98 s, 100 s and 53 s; the hosted server answered a fourth prompt in 17 s (inspect, render with turntable, budget, embed). About $0.53 with the smoke call. Found: on an empty npm cache Grok's 30 s MCP start limit runs out (a plugin cannot raise it; the README now says to run `install-browser` first); `screenshot_scene` took PMREM's cube camera for the page camera, and reported a meshopt model loaded without its decoder only as `empty_scene`. Both fixed with tests in the toolkit repo (efe7df1, 214 of 214 pass). Still open: a 0.1.1 npm release and a redeploy of the hosted server, which runs older code than 0.1.0 on npm. Details: [BUILD-NOTES](../../integrations/grok/three-ws-3d-toolkit/docs/BUILD-NOTES.md#rerun-against-the-npm-release-2026-12-19). |
 
 ## Fixes from these runs
 
@@ -51,6 +52,7 @@ xAI key before any user gets Grok on the platform key.
 | bd5048583d | BYOK Grok on the LLM chain runs on the fast budget lane when no model is named. |
 | 5ee0d6ca30 | Python Grok examples send a named user agent so Cloudflare stops refusing them. |
 | 3342c93627 | The last rung of an LLM chain gets the whole remaining budget instead of the 12 s per-provider cap, as the code's own comment promised; a Grok-only chain no longer throws away a slow reasoning answer. |
+| three-ws-3d-toolkit efe7df1 | `screenshot_scene` ignores renders into render targets (PMREM) and adds a `missing_decoder` finding; `optimize_model` names the decoder line a page needs. |
 
 ## Which code paths may spend the platform key
 

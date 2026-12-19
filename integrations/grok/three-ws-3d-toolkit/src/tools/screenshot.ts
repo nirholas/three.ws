@@ -6,6 +6,29 @@ import { PACKAGE_ROOT, dataUrlToBuffer } from '../render/engine.js';
 import { guardedFetch, hostMatches, isLoopbackHost } from '../security/ssrf.js';
 import type { ToolEnv, ToolOutput } from './types.js';
 
+
+/** GLTFLoader's errors for a compressed glTF loaded without its decoder (three r150+), and the fix. */
+const MISSING_DECODERS = [
+  {
+    re: /setMeshoptDecoder must be called/,
+    ext: 'EXT_meshopt_compression',
+    name: 'meshopt decoder',
+    fix: "import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; then loader.setMeshoptDecoder(MeshoptDecoder) before loader.load(). React Three Fiber: useGLTF(url, true, true). generate_embed writes this for you.",
+  },
+  {
+    re: /No DRACOLoader instance provided/,
+    ext: 'KHR_draco_mesh_compression',
+    name: 'DRACOLoader',
+    fix: "import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'; then loader.setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@<your version>/examples/jsm/libs/draco/gltf/')). React Three Fiber: useGLTF(url, true). generate_embed writes this for you.",
+  },
+  {
+    re: /setKTX2Loader must be called/,
+    ext: 'KHR_texture_basisu (KTX2 textures)',
+    name: 'KTX2Loader',
+    fix: "import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'; then loader.setKTX2Loader(new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@<your version>/examples/jsm/libs/basis/').detectSupport(renderer)). generate_embed writes this for you.",
+  },
+] as const;
+
 export interface ScreenshotArgs {
   url: string;
   probe?: boolean;
@@ -101,6 +124,7 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   const failed: Array<{ url: string; error: string }> = [];
   const badResponses: Array<{ url: string; status: number; contentType: string }> = [];
   const netFindings: Finding[] = [];
+  const decoderFindings: Finding[] = [];
   const seen = new Set<string>();
   const pushConsole = (type: string, text: string) => {
     const key = `${type}:${text}`;
@@ -300,12 +324,18 @@ export async function screenshotSceneTool(env: ToolEnv, args: ScreenshotArgs): P
   if (s.glErrors.length) netFindings.push({ id: 'webgl_errors', severity: 'warning', message: `WebGL reported errors: ${[...new Set(s.glErrors.map((e) => e.error))].join(', ')} (first at frame ${s.glErrors[0].frame}).`, fix: 'Look for shader compile errors in the console (THREE.WebGLProgram) and invalid texture/buffer sizes.' });
   if (s.webglContexts === 0 && s.canvases.length > 0) netFindings.push({ id: 'no_webgl_context', severity: s.three ? 'error' : 'info', message: 'No WebGL context was created on this page.', fix: 'If the page uses WebGPU only, its canvas is captured but WebGL probes do not apply. Otherwise the renderer failed to start; check page errors.' });
   if (s.canvases.length === 0) netFindings.push({ id: 'no_canvas', severity: 'error', message: 'The page has no <canvas> element.', fix: 'The 3D component did not mount: check page errors below, and that the route renders it.' });
+  // GLTFLoader rejects a compressed model whose decoder was never set up: the scene stays empty and
+  // the only trace is a console error. Name the decoder and give the line that fixes it.
+  const logText = [...consoleMsgs.map((m) => m.text), ...pageErrors].join('\n');
+  for (const d of MISSING_DECODERS) {
+    if (d.re.test(logText)) decoderFindings.push({ id: 'missing_decoder', severity: 'error', message: `The model uses ${d.ext}, but the GLTFLoader has no ${d.name}, so it rejected the file and nothing was added to the scene.`, fix: d.fix });
+  }
   if (pageErrors.length) netFindings.push({ id: 'page_errors', severity: 'error', message: `${pageErrors.length} uncaught error(s); the first: ${pageErrors[0]}`, fix: 'Fix the exception; code after it (often the render loop) never ran.' });
   if (s.pixels && !s.pixels.error && probe && s.pixels.distinctColors <= 1 && (s.pixels.dominantFraction > 0.98 || s.pixels.transparentFraction > 0.98)) {
     netFindings.push({ id: 'uniform_output', severity: 'info', message: s.pixels.transparentFraction > 0.98 ? 'The canvas is fully transparent: nothing was drawn.' : `The canvas is a single color (${s.pixels.dominant}).`, fix: 'See the other findings for the cause.' });
   }
 
-  const findings = [...s.probes, ...(probe ? dedupe(netFindings) : [])];
+  const findings = probe ? [...decoderFindings, ...s.probes, ...dedupe(netFindings)] : [...s.probes];
   const rank = { error: 0, warning: 1, info: 2 } as const;
   findings.sort((a, b) => rank[a.severity] - rank[b.severity]);
   const errors = findings.filter((f) => f.severity === 'error');

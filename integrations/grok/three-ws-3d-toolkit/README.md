@@ -66,7 +66,7 @@ The plugin bundles the MCP server, four skills and five slash commands. Renderin
 npx -y @three-ws/3d-toolkit@0.1.0 install-browser     # downloads Playwright's headless Chromium (about 290 MB on disk), once
 ```
 
-This also installs the package into npx's cache, so the plugin's first start is quick. Without it, the first start downloads the dependencies (17 s on a test VM, longer on a slow link); Grok Build gives an MCP server 30 s to start, so on a slow first install it may need one restart.
+This also installs the package into npx's cache, so the plugin's first start is quick (5 s). Without it, the first start downloads about 170 MB of dependencies (17 s to 43 s on a test VM, depending on load), and Grok Build gives an MCP server 30 s to start. If `grok mcp doctor` says the server timed out, run the line above once, or start Grok with `GROK_MCP_STARTUP_TIMEOUT_SECS=120`. A plugin's `.mcp.json` cannot raise that limit itself (tested on Grok 1.0.116).
 
 (Or point `THREE_WS_3D_CHROMIUM` at an installed Chrome/Chromium.) `inspect_model`, `validate_model`, `check_budget`, `convert_model`, `audit_models` and `generate_embed` work without a browser.
 
@@ -126,7 +126,7 @@ Design decisions and their reasons are in [docs/BUILD-NOTES.md](docs/BUILD-NOTES
 
 `screenshot_scene` finds the page's three.js renderer, scene and camera through three.js's own `__THREE_DEVTOOLS__` hook, then checks:
 
-`zero_size_canvas` · `default_canvas_size` · `context_lost` · `no_render_calls` · `empty_scene` · `no_lights` · `metal_without_env` · `ambient_only` · `camera_inside_object` · `beyond_far_plane` · `nearer_than_near_plane` · `outside_view` · `too_small` · `depth_precision` · `texture_not_loaded` · `linear_output` · `color_texture_not_srgb` · `data_texture_srgb` · `html_instead_of_asset` (the dev server's SPA fallback answering a missing `.glb` with `index.html`) · `asset_http_error` · `cors` · `wasm_mime` · `webgl_errors` · `page_errors` · `no_canvas` · `uniform_output` · `still_loading` (the capture waits for models, textures and three.js loaders to finish, up to `max_load_ms`; if they are still loading it says so instead of blaming the scene)
+`zero_size_canvas` · `default_canvas_size` · `context_lost` · `no_render_calls` · `empty_scene` · `no_lights` · `metal_without_env` · `ambient_only` · `camera_inside_object` · `beyond_far_plane` · `nearer_than_near_plane` · `outside_view` · `too_small` · `depth_precision` · `texture_not_loaded` · `linear_output` · `color_texture_not_srgb` · `data_texture_srgb` · `html_instead_of_asset` (the dev server's SPA fallback answering a missing `.glb` with `index.html`) · `asset_http_error` · `cors` · `missing_decoder` (a meshopt, Draco or KTX2 model loaded without its decoder) · `wasm_mime` · `webgl_errors` · `page_errors` · `no_canvas` · `uniform_output` · `still_loading` (the capture waits for models, textures and three.js loaders to finish, up to `max_load_ms`; if they are still loading it says so instead of blaming the scene)
 
 Each finding says what is wrong and how to fix it. The test suite has a deliberately broken page for each one (`test/pages/`).
 
@@ -183,6 +183,21 @@ Grok Build 1.0.116 (model `grok-4.20-0309-non-reasoning`, headless `grok -p`), 2
 The live runs found two bugs that the test suite had not, both fixed with regression tests:
 - `screenshot_scene` captured the page before a large GLB had loaded and reported `empty_scene` instead of the real cause, so the agent chased the wrong problem. It now waits for requests in flight, three.js loader items and a stable frame (up to `max_load_ms`, default 20 s), and reports `still_loading` if the page is still loading.
 - `optimize_model` let glTF-Transform log progress lines to stdout, which is the MCP channel in stdio mode (Grok logged `mcp_transport_decode_error` and carried on). In stdio mode all console output now goes to stderr, and glTF-Transform logs at WARN.
+
+### Rerun against the npm release
+
+The same three prompts, 2026-12-19, Grok Build 1.0.116 with the plugin from GitHub starting the published `@three-ws/3d-toolkit@0.1.0` from npm, then one prompt against the hosted server:
+
+| Prompt | What the agent did | Wall time |
+|---|---|---|
+| `/3d-why-blank http://localhost:5173/ …` | `screenshot_scene` → `no_lights`; rewrote the page from `generate_embed`'s three.js code; its rewrite swapped `THREE.Timer` for `THREE.Clock` and broke the loop, the re-check caught it (`page_errors`); fixed; re-check clean | 98 s |
+| `/3d-optimize public/models/camera.glb …` | `check_budget`, `optimize_model` (`web`: 16.7 MB → 3.7 MB, worst view SSIM 0.985), switched the page to `camera.web.glb`; the re-check showed an empty canvas and a console error, so it added `MeshoptDecoder`; re-check clean | 100 s |
+| `/3d-see public/models/camera.web.glb` | `inspect_model`, `render_model` (six views), described the model correctly | 53 s |
+| Hosted `https://3d-toolkit.three.ws/mcp`: what is this public GLB, show it, does it fit `mobile-web`, give me a `<model-viewer>` embed | `inspect_model`, `render_model` with a turntable, `check_budget` (over on file size and texture memory), `generate_embed` | 17 s |
+
+About $0.52 for all four, from xAI's listed per-token prices. Two gaps found, both fixed with regression tests:
+- When a page threw after building its environment map, `screenshot_scene` reported PMREMGenerator's internal cube camera (fov -90) as the page camera, and counted its off-screen renders as frames. Renders into render targets are now left out, and `no_render_calls` says when the renderer drew only off-screen.
+- A meshopt-compressed model loaded without `setMeshoptDecoder` was reported as `empty_scene`; the cause was only in the console log. A new `missing_decoder` finding names the extension and gives the exact line, ranked first, for meshopt, Draco and KTX2. `optimize_model` now names the same line when its output needs a decoder.
 
 ## Remote mode
 

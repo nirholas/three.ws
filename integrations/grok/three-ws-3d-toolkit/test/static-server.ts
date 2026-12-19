@@ -10,8 +10,9 @@ import { REPO } from './helpers.js';
  * to index.html with 200 OK (the "SPA fallback" that serves HTML for a missing .glb).
  * /slow/<ms>/<path> answers <path> after a delay.
  */
-export async function startStatic(): Promise<{ url: string; close: () => Promise<void> }> {
+export async function startStatic(extraRoots: Array<[string, string]> = []): Promise<{ url: string; close: () => Promise<void> }> {
   const roots: Array<[string, string]> = [
+    ...extraRoots,
     ['/three/', THREE_ROOT],
     ['/fixtures/', path.join(REPO, 'test', 'fixtures')],
     ['/', path.join(REPO, 'test', 'pages')],

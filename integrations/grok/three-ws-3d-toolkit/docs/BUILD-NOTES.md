@@ -88,6 +88,16 @@ The live runs found two bugs that the test suite had missed. Both are fixed, eac
 1. **`screenshot_scene` probed before a large model had loaded.** On the 16.7 MB GLB it reported `empty_scene` (also with `wait_ms: 3000`), and the agent chased the wrong cause. Now the probe counts three.js LoadingManager items and tracks when `renderer.info` last changed. GLTFLoader ends its item only after parsing, texture decoding and the page's `onLoad`. The tool waits until no requests are in flight, no loader items are pending and the frame is stable, up to `max_load_ms` (default 20 s). At the limit it reports `still_loading` and downgrades `empty_scene`. Test page: `test/pages/slow-model.html`.
 2. **glTF-Transform logged to stdout during `optimize_model`.** In stdio mode stdout is the MCP channel; Grok logged `mcp_transport_decode_error` and carried on, but stricter clients may not. The SDK client skips lines that are not JSON, so the conformance test could not see it. Now all console output goes to stderr in stdio mode (`src/stdio-guard.ts`), and glTF-Transform logs at WARN. The new test reads raw stdout.
 
+### Rerun against the npm release (2026-12-19)
+
+The same three prompts with the plugin starting the published `@three-ws/3d-toolkit@0.1.0` from npm, plus one prompt against `https://3d-toolkit.three.ws/mcp`. All four passed (98 s, 100 s, 53 s, 17 s; about $0.52 in all). Notes:
+
+- **Cold start.** With an empty npm cache, `npx` took 43 s to start the server on a loaded VM, and Grok gave up at 30 s (`grok mcp doctor`: server timed out). Grok ignores `startup_timeout_sec` and `startupTimeoutSec` in a plugin's `.mcp.json`; only `~/.grok/config.toml` or `GROK_MCP_STARTUP_TIMEOUT_SECS` raise it. `install-browser` (22 s) fills the cache, and the next start passed in 5 s. The README says so. The largest dependencies are three (24 MB), sharp's libvips (19 MB) and playwright-core (14 MB).
+- **PMREM camera.** When the agent's rewrite broke the render loop after PMREMGenerator had run, `screenshot_scene` reported `camera PerspectiveCamera fov -90 ... at (0, 0, 0)`: PMREM's internal cube camera, from renders into its render target. The probe now ignores renders into render targets (they are not frames on the canvas), and `no_render_calls` says when the renderer drew only off-screen. Test page: `test/pages/pmrem-then-error.html`.
+- **Missing decoder.** After `optimize_model` the page loaded a meshopt file without `setMeshoptDecoder`; the probe said `empty_scene`, and the agent found the cause only in the console log. The new `missing_decoder` finding matches GLTFLoader's errors for meshopt, Draco and KTX2, ranks first and gives the exact line. `optimize_model`'s note now names the line too. Test page: `test/pages/missing-decoder.html`, with a meshopt file made by the toolkit's own pipeline at test time.
+- **Model habits.** Grok replaced `THREE.Timer` from `generate_embed` with `THREE.Clock`, which broke the loop; the re-check caught it. Against the hosted server it wrote made-up image links (`cdn.grok.x.ai/attachments/...`) into its answer for the rendered images. Neither is a toolkit bug.
+- **Hosted server.** It answers as 0.1.0 but runs code from before 721ed10: its `<model-viewer>` embed has no `camera-orbit` or `field-of-view`. A redeploy brings it level.
+
 ## Docker image
 
 ```

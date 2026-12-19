@@ -1,9 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeConfig } from '../../src/config.js';
+import { getIO } from '../../src/io/gltf.js';
+import { loadModel } from '../../src/io/model.js';
+import { openSource } from '../../src/io/source.js';
 import { RenderEngine } from '../../src/render/engine.js';
+import { runPipeline } from '../../src/tools/optimize.js';
 import { checkScreenshotUrl, screenshotSceneTool } from '../../src/tools/screenshot.js';
 import type { ToolEnv } from '../../src/tools/types.js';
-import { FIXTURES } from '../helpers.js';
+import { FIXTURES, tmpWorkspace } from '../helpers.js';
 import { startStatic } from '../static-server.js';
 
 const config = makeConfig({ root: FIXTURES });
@@ -11,14 +17,21 @@ const engine = new RenderEngine(config);
 const env: ToolEnv = { config, workspace: null, engine };
 let base = '';
 let close: () => Promise<void>;
+// Compressed models, made with the toolkit's own pipeline and served at /generated/.
+const gen = tmpWorkspace('shot-');
 beforeAll(async () => {
-  const s = await startStatic();
+  fs.copyFileSync(path.join(FIXTURES, 'made', 'crate.glb'), path.join(gen.dir, 'crate.glb'));
+  const m = await loadModel(await openSource('crate.glb', gen.ctx), gen.ctx.config.limits);
+  await runPipeline(m.doc, 'custom', { compression: 'meshopt', texture_format: 'keep' });
+  fs.writeFileSync(path.join(gen.dir, 'crate-meshopt.glb'), await (await getIO()).writeBinary(m.doc));
+  const s = await startStatic([['/generated/', gen.dir]]);
   base = s.url;
   close = s.close;
-});
+}, 60_000);
 afterAll(async () => {
   await engine.close();
   await close();
+  gen.cleanup();
 });
 
 type Finding = { id: string; severity: string };
@@ -105,6 +118,27 @@ describe('screenshot_scene probes (one broken page per check)', () => {
       expect(ids, r.text).toContain(id);
     });
   }
+  it('renders into render targets (PMREM) are not taken for the scene camera or for frames', async () => {
+    // Found in a live Grok run: a page that built its environment with PMREMGenerator and then threw
+    // before its render loop was reported as "camera PerspectiveCamera fov -90 ... at (0, 0, 0)" with
+    // frames rendered, which is PMREM's internal cube camera, not the page's.
+    const { ids, r } = await shot('pmrem-then-error');
+    expect(ids).toContain('page_errors');
+    expect(ids).toContain('no_render_calls');
+    expect(r.text).toMatch(/only into render targets/);
+    expect(r.text).not.toMatch(/fov -90/);
+    const three = (r.data as { three: { frames: number; camera: unknown } }).three;
+    expect(three.frames).toBe(0);
+    expect(three.camera).toBeNull();
+  });
+  it('a compressed model loaded without its decoder → missing_decoder, ranked first, with the exact fix', async () => {
+    // Found in a live Grok run: after optimize_model the page showed nothing, and the probe said only
+    // empty_scene; the cause (no setMeshoptDecoder) was in the console log.
+    const { ids, r } = await shot('missing-decoder', { wait_ms: 1500 });
+    expect(ids[0]).toBe('missing_decoder');
+    expect(r.text).toMatch(/EXT_meshopt_compression/);
+    expect(r.text).toMatch(/loader\.setMeshoptDecoder\(MeshoptDecoder\)/);
+  });
   it('texture-404 also reports the HTTP error', async () => {
     const { ids, r } = await shot('texture-404');
     expect(ids).toContain('asset_http_error');

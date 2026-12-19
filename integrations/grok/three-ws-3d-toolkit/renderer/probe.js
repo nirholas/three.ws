@@ -40,12 +40,19 @@
     const o = e.detail;
     if (!o) return;
     if (o.isWebGLRenderer || o.isWebGPURenderer) {
-      const rec = { renderer: o, frames: 0, lastScene: null, lastCamera: null };
+      const rec = { renderer: o, frames: 0, offscreen: 0, lastScene: null, lastCamera: null };
       state.renderers.push(rec);
       const origRender = o.render;
       rec.sig = null;
       rec.sigAt = 0;
       o.render = function (scene, camera) {
+        // A render into a render target (PMREMGenerator's cube camera, shadow or reflection passes,
+        // an EffectComposer's inner passes) is not a frame on the canvas, and its scene and camera
+        // are not the page's: counting it would report PMREM's fov -90 cube camera as the camera.
+        if (typeof o.getRenderTarget === 'function' && o.getRenderTarget()) {
+          rec.offscreen++;
+          return origRender.apply(this, arguments);
+        }
         rec.frames++;
         rec.lastScene = scene;
         rec.lastCamera = camera;
@@ -175,7 +182,9 @@
     if (!r) return findings;
 
     if (rec.frames === 0) {
-      add('no_render_calls', 'error', 'A three.js renderer exists but renderer.render() was never called.', 'Start a render loop (renderer.setAnimationLoop(() => renderer.render(scene, camera))) or call render after the model finishes loading.');
+      add('no_render_calls', 'error', rec.offscreen
+        ? `A three.js renderer exists but renderer.render() drew only into render targets (${rec.offscreen} off-screen render(s), e.g. PMREMGenerator building an environment map), never onto the canvas.`
+        : 'A three.js renderer exists but renderer.render() was never called.', 'Start a render loop (renderer.setAnimationLoop(() => renderer.render(scene, camera))) or call render after the model finishes loading. If the page threw an error, fix that first: the code after it never ran.');
       return findings;
     }
     const scene = rec.lastScene;
@@ -297,7 +306,8 @@
       outputColorSpace: r.outputColorSpace,
       toneMapping: r.toneMapping,
       shadowMap: r.shadowMap ? !!r.shadowMap.enabled : null,
-      render: info.render ? { calls: info.render.calls, triangles: info.render.triangles, points: info.render.points, lines: info.render.lines } : null,
+      // renderer.info describes the last render call; with no frame on the canvas that was an off-screen pass.
+      render: rec.frames && info.render ? { calls: info.render.calls, triangles: info.render.triangles, points: info.render.points, lines: info.render.lines } : null,
       memory: info.memory ? { geometries: info.memory.geometries, textures: info.memory.textures } : null,
       programs: info.programs ? info.programs.length : null,
       camera: rec.lastCamera ? { type: rec.lastCamera.type, fov: rec.lastCamera.fov, near: rec.lastCamera.near, far: rec.lastCamera.far, position: rec.lastCamera.position && rec.lastCamera.position.toArray().map((v) => +v.toPrecision(4)) } : null,

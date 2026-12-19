@@ -14,6 +14,28 @@ import { analyze, primitiveTriangles } from './analyze.js';
 import { statsDiff, statsTable } from './compare.js';
 import type { ToolEnv, ToolOutput } from './types.js';
 
+
+/** What a page must add to load a file with these required extensions (no setup: webp, quantization). */
+export function decoderNote(required: string[]): string {
+  const three: string[] = [];
+  if (required.includes('EXT_meshopt_compression') || required.includes('KHR_meshopt_compression')) {
+    three.push("loader.setMeshoptDecoder(MeshoptDecoder) (import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js')");
+  }
+  if (required.includes('KHR_draco_mesh_compression')) {
+    three.push("loader.setDRACOLoader(new DRACOLoader().setDecoderPath(<three>/examples/jsm/libs/draco/gltf/))");
+  }
+  if (required.includes('KHR_texture_basisu')) {
+    three.push('loader.setKTX2Loader(new KTX2Loader().setTranscoderPath(<three>/examples/jsm/libs/basis/).detectSupport(renderer))');
+  }
+  const head = `The output requires: ${required.join(', ')}.`;
+  if (!three.length) return `${head} three.js, model-viewer and Babylon.js load it with no extra setup.`;
+  const meshopt = required.includes('EXT_meshopt_compression') || required.includes('KHR_meshopt_compression');
+  const mv = meshopt
+    ? ' model-viewer has no meshopt decoder of its own: set self.ModelViewerElement = { meshoptDecoderLocation: ... } before it loads.'
+    : ' model-viewer fetches the Draco and KTX2 decoders itself.';
+  return `${head} A three.js GLTFLoader needs ${three.join(' and ')} before load(), or it rejects the file and the page shows nothing. drei useGLTF wires meshopt and Draco itself.${mv} generate_embed writes the setup for any target.`;
+}
+
 export type Preset = 'web' | 'mobile' | 'ar' | 'custom';
 
 export interface CustomSteps {
@@ -283,7 +305,7 @@ export async function optimizeModelTool(env: ToolEnv, args: OptimizeArgs): Promi
     '',
     table,
     proof.errors.length ? `\nRenderer messages: ${proof.errors.join(' | ')}` : '',
-    statsAfter.extensions.required.length ? `\nThe output requires: ${statsAfter.extensions.required.join(', ')}. Loaders must enable the matching decoders (generate_embed adds them).` : '',
+    statsAfter.extensions.required.length ? `\n${decoderNote(statsAfter.extensions.required)}` : '',
   );
   return {
     text: lines.filter((x) => x !== '').join('\n'),

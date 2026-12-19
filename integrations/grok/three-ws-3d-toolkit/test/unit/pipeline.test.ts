@@ -7,7 +7,7 @@ import { bytesSource, openSource } from '../../src/io/source.js';
 import { RenderEngine } from '../../src/render/engine.js';
 import { analyze } from '../../src/tools/analyze.js';
 import { convertModelTool } from '../../src/tools/convert.js';
-import { runPipeline } from '../../src/tools/optimize.js';
+import { decoderNote, runPipeline } from '../../src/tools/optimize.js';
 import { FIXTURES, fixtureContext, tmpWorkspace } from '../helpers.js';
 
 const ctx = fixtureContext();
@@ -188,5 +188,21 @@ describe('instancing and refractive materials', () => {
     const steps = await runPipeline(glass, 'custom', { instance: true, weld: false, prune: false, dedup: false });
     expect(glass.getRoot().listNodes().some((n) => n.getExtension('EXT_mesh_gpu_instancing'))).toBe(false);
     expect(steps.join('\n')).toMatch(/instance skipped: the model has transmission/);
+  });
+});
+
+describe('decoderNote', () => {
+  it('names the exact three.js line for each decoder the output needs', () => {
+    const n = decoderNote(['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization']);
+    expect(n).toMatch(/^The output requires: EXT_meshopt_compression, EXT_texture_webp, KHR_mesh_quantization\./);
+    expect(n).toContain("loader.setMeshoptDecoder(MeshoptDecoder) (import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js')");
+    expect(n).not.toContain('DRACOLoader');
+    expect(n).toContain('meshoptDecoderLocation');
+    expect(decoderNote(['KHR_draco_mesh_compression'])).toMatch(/model-viewer fetches the Draco and KTX2 decoders itself/);
+    expect(decoderNote(['KHR_draco_mesh_compression'])).toContain('loader.setDRACOLoader(');
+    expect(decoderNote(['KHR_texture_basisu'])).toContain('loader.setKTX2Loader(');
+  });
+  it('says when no decoder is needed', () => {
+    expect(decoderNote(['EXT_texture_webp', 'KHR_mesh_quantization'])).toMatch(/no extra setup/);
   });
 });

@@ -18,6 +18,7 @@ Look before you guess. The browser state, the model file, and the code are three
    - `camera_inside_object`, `outside_view`, `beyond_far_plane`, `nearer_than_near_plane`, `too_small`: the camera cannot see the model. Frame it from the bounds (step 2), and check the model's scale with `inspect_model`.
    - `no_lights`, `metal_without_env`: lit materials with nothing to light them render black. Add lights or `scene.environment`.
    - `texture_not_loaded`, `cors`: fix the URL or serve the asset from the same origin.
+   - `missing_decoder`: the model is meshopt-, Draco- or KTX2-compressed (often after `optimize_model`) and the loader has no decoder, so it rejected the file. Add the line the finding gives, or take the loader code from `generate_embed`.
    - `still_loading`: the model had not finished loading when the capture was taken. Call again with a larger `max_load_ms` before changing code; if it really takes that long, the file is too heavy (`inspect_model`, then `optimize_model`).
 3. Fix the code, then run `screenshot_scene` again to confirm. Do not declare it fixed without a new screenshot.
 
