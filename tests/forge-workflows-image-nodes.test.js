@@ -15,7 +15,7 @@ vi.mock('../src/three-access.js', () => ({
 }));
 
 const { imageStepBody, imageStepOutput, imageStepRefusal, maskBytes, IMAGE_NODE_IDS, catalogForCaller } = await import('../src/forge-workflows/image-nodes.js');
-const { NODE_TYPES, PALETTE, nodeUnavailable } = await import('../src/forge-workflows/node-types.js');
+const { NODE_TYPES, PALETTE, nodeUnavailable, unavailableNote } = await import('../src/forge-workflows/node-types.js');
 const { EXECUTORS } = await import('../src/forge-workflows/executors.js');
 const { createResults } = await import('../src/forge-workflows/results.js');
 const { maskCanvasSize, paintToMask, maskToPaint } = await import('../src/forge-workflows/mask-painter.js');
@@ -53,6 +53,9 @@ describe('the registry', () => {
 		const notServed = catalogForCaller({ tools: { grok_image: { label: 'Grok image editing', available: true } } }, false);
 		expect(nodeUnavailable(NODE_TYPES.inpaint, { catalog: notServed })).toBe(true);
 		expect(NODE_TYPES.inpaint.unavailableReason).toMatch(/your own xAI key.*Provider keys at \/dashboard\/account/);
+		expect(unavailableNote(NODE_TYPES.inpaint)).toBe(
+			'This step runs on Grok with your own xAI key. Save one under Provider keys at /dashboard/account, or remove this step and link the next step to the image before it.',
+		);
 		// Unknown access or no catalog leaves things as they were.
 		expect(catalogForCaller(publicCatalog, undefined)).toBe(publicCatalog);
 		expect(catalogForCaller(null, true)).toBeNull();

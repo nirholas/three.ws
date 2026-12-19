@@ -569,8 +569,11 @@ function defaultParams(def) {
 export const UNAVAILABLE_NOTE = 'Not available on three.ws right now: the server has no worker for this step.';
 
 /** The palette's note for a node the server cannot run right now. */
+// A node's own reason (the Grok steps: they depend on the caller's xAI key,
+// not on a worker) is shown as its own sentence.
 export function unavailableNote(def) {
-	return def?.unavailableReason ? `Not available on three.ws right now: ${def.unavailableReason}` : UNAVAILABLE_NOTE;
+	const reason = def?.unavailableReason;
+	return reason ? reason.charAt(0).toUpperCase() + reason.slice(1) : UNAVAILABLE_NOTE;
 }
 
 /** Resolve a param's options (static list or a function of the live context). */
