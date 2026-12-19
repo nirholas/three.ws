@@ -977,7 +977,7 @@
 			"id": "assets",
 			"label": "Assets",
 			"summary": "3D generation, avatars, animation, rigging, rendering, and the asset catalog.",
-			"tools": 168
+			"tools": 169
 		},
 		{
 			"id": "gateway",
@@ -989,7 +989,7 @@
 			"id": "utility",
 			"label": "Utility",
 			"summary": "Getting-started guides, name resolution, vision, speech, free lookups against public sources (code, security, science, economy), and other stateless helpers.",
-			"tools": 166
+			"tools": 165
 		}
 	],
 	"servers": [
@@ -31071,7 +31071,7 @@
 				"transport": "remote",
 				"auth": "oauth-or-x402"
 			},
-			"category": "utility",
+			"category": "assets",
 			"tier": "read",
 			"safety": "read",
 			"annotations": {

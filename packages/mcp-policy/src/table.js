@@ -545,6 +545,7 @@ export const POLICY = {
 		retexture_model: w('assets'),
 		retexture_region: w('assets'),
 		regenerate_region: w('assets'),
+		build_material_graph: r('assets'),
 		generate_tileable_texture: w('assets'),
 		auto_rig_model: w('assets'),
 		pose_model: r('assets'),
