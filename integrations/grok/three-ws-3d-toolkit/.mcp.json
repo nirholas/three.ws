@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "threews": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@three-ws/3d-toolkit@0.1.0"
+      ]
+    }
+  }
+}

@@ -27,7 +27,7 @@ character-studio/build
 character-studio/public/loot-assets
 .mcp.json
 # Plugin manifests that ship an MCP server entry are product files, not local config.
-!integrations/grok/three-ws/.mcp.json
+!integrations/grok/*/.mcp.json
 !packages/*/.mcp.json
 .claude/worktrees/
 # Auto-created symlinks → .agents/skills/* by scripts/setup-claude-skills.mjs
@@ -368,6 +368,8 @@ api/_lib/migrations/20260623170000_agent_bodies.sql
 # NVIDIA TRELLIS demo outputs (local only); the tracked demo source dirs stay included.
 demo/
 !api/demo/
+# Copies of the Grok builds (integrations/grok/<repo>) keep every file of their source repo.
+!integrations/grok/*/demo/
 !public/demo/
 !src/demo/
 three-ws-prod-log-export-2026-06-24T04-15-25.json
