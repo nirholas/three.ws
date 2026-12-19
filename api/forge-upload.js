@@ -17,7 +17,8 @@
  * proxying multi-MB uploads through a serverless handler.
  *
  * Requires an account (a session cookie, or an API key / OAuth bearer for
- * machine callers), like every creation surface (api/_lib/creator-account.js).
+ * machine callers, or a platform job naming the account it acts for), like
+ * every creation surface (api/_lib/creator-account.js).
  * The bytes are the caller's own and the result is a public URL on our CDN.
  * Anonymously, that made this endpoint a free image host on the three.ws domain
  * with no one answerable for what landed on it. Uploads are rate-limited
@@ -40,8 +41,7 @@ import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js'
 import { limits } from './_lib/rate-limit.js';
 import { presignUpload, publicUrl, objectStorageUsable } from './_lib/r2.js';
 import { hashClient } from './_lib/forge-store.js';
-import { getRequestUser } from './_lib/auth.js';
-import { signInRequired } from './_lib/creator-account.js';
+import { resolveCreator, signInRequired } from './_lib/creator-account.js';
 import { importImageFromUrl, ImageImportError } from './_lib/forge-image-import.js';
 
 // Accepted reference-image types → file extension for the storage key.
@@ -58,8 +58,16 @@ export default wrap(async (req, res) => {
 	if (!method(req, res, ['POST'])) return;
 
 	// Account first, before any storage probe or rate-limit spend, so an
-	// anonymous caller learns the one thing they can act on.
-	const user = await getRequestUser(req, res);
+	// anonymous caller learns the one thing they can act on. resolveCreator, not
+	// getRequestUser alone: a platform job that already authenticated its person
+	// (the studio MCP lane's get_photo_upload_url, api/_mcp/creator-gate.js
+	// creatorForgeAuth) names that account in x-forge-on-behalf-user beside the
+	// deployment secret, and carries no cookie or bearer of its own. Reading only
+	// the session answered every such call 401. The secret is still required for
+	// that header to count, and a platform call that names no account is refused
+	// like an anonymous one, because the upload prefix and the rate limit are both
+	// per account.
+	const { user } = await resolveCreator(req, res);
 	if (!user?.id) return signInRequired(res, { action: 'upload a photo' });
 
 	const body = await readJson(req, 6_000).catch(() => null);
