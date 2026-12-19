@@ -43,7 +43,7 @@ Ports are typed: **text**, **image** and **mesh**. A link can only join an outpu
 | Load 3D | | mesh | `POST /api/scene-glb-upload` when you upload | A public https `.glb` link, or a GLB file you upload (up to 200 MB). |
 | For Each | | text or image | Nothing (local) | Repeats everything downstream once per item: up to 12 photos or 50 prompts (one per line). |
 | Generate 3D | text, or image plus an optional text hint | mesh | `POST /api/forge`, then `GET /api/forge?job=` and `?progress=` | Text or photo to a textured GLB. The **Engine** list comes from the live catalog (`/api/forge?catalog=1`) with health from `/api/forge?health=1`; **Auto** picks the best free engine. **Quality** is Draft, Standard, or High for $THREE holders. In photo mode the list also offers **Your GPU (Modly)**. |
-| Remesh | mesh | mesh | `POST /api/forge-remesh` | Repair, simplify or convert to triangles, quads or low-poly at a target face count. Triangle mode on a GLB keeps the UVs, materials, textures and rig, and keeps a model that is already light as it is (see [Forge](./forge.md#optimize-on-the-server-smaller-never-worse)). |
+| Remesh | mesh | mesh | `POST /api/forge-remesh` | Repair, simplify or convert to triangles, quads or low-poly at a target face count. Triangle mode on a GLB keeps the UVs, materials, textures and rig, and keeps a model that is already light as it is (see [Forge](./forge.md#optimize-on-the-server-smaller-never-worse)). Triangles with Repair and simplify or Simplify only run on the API server itself, so they work even when the remesh worker is down; quads, low-poly, Repair only and Convert only need the worker. |
 | Auto-rig | mesh | mesh | `POST /api/forge?action=rig` | Adds a humanoid skeleton and skin weights. |
 | Segment | mesh | mesh | `POST /api/forge-segment` | Splits the model into parts (auto, connected pieces or sharp creases). |
 | Stylize | mesh | mesh | `POST /api/forge-stylize` | Voxel, brick, Voronoi or low-poly restyle. |
@@ -98,7 +98,7 @@ Before anything runs, the graph is checked and every problem is listed on the no
 - a link between ports of different types;
 - a loop of links (repeat steps with For Each instead);
 - a node with a missing setting, such as an empty prompt or no photo;
-- a processing step (Remesh, Auto-rig, Segment, Stylize or Game-ready) whose worker this site does not have right now, read from the live catalog's tools map (`GET /api/forge?catalog=1`, the same map the main Forge page uses to hide those tools). Remove the step, or link the next step to the one before it, and the rest runs. This is checked before the run, so a graph never spends a generation only to stop at a step that could not work. When the catalog cannot be read, every step stays runnable and the endpoint's own answer is shown;
+- a processing step (Remesh, Auto-rig, Segment, Stylize or Game-ready) whose worker this site does not have right now (a Remesh set to Triangles with Repair and simplify or Simplify only runs without one, and the message on any other Remesh setting says to pick those), read from the live catalog's tools map (`GET /api/forge?catalog=1`, the same map the main Forge page uses to hide those tools). Remove the step, or link the next step to the one before it, and the rest runs. This is checked before the run, so a graph never spends a generation only to stop at a step that could not work. When the catalog cannot be read, every step stays runnable and the endpoint's own answer is shown;
 - a For Each nested inside another, or a node fed by two For Each nodes;
 - warnings that do not block a run, such as a For Each with nothing after it.
 
@@ -234,7 +234,7 @@ How a headless run behaves:
 - **A failed step is not retried on its own.** Its message says why and what to change; run the workflow again after the fix and only what is left runs.
 - **Not on the server:** "Your GPU (Modly)" runs only in a browser next to Modly, and the Video node's own engine renders on your device (its Grok engine runs headless). Preflight names either one instead of starting.
 
-Live check (no generation, no edit call): `node scripts/workflow-run-live-check.mjs` saves Load 3D (the live sample fox), Preview and Export, runs it through the real handler on a throwaway database with every step call going to three.ws, checks the output link, and shows the live catalog's refusal of a Remesh step. With a deployed endpoint and a key: `THREE_WS_API_KEY=sk_live_... node scripts/workflow-run-live-check.mjs --base https://three.ws --workflow <id>`.
+Live check (no generation, no edit call): `node scripts/workflow-run-live-check.mjs` saves Load 3D (the live sample fox), Preview and Export, runs it through the real handler on a throwaway database with every step call going to three.ws, checks the output link, and shows the live catalog's refusal of a quad Remesh step. With a deployed endpoint and a key: `THREE_WS_API_KEY=sk_live_... node scripts/workflow-run-live-check.mjs --base https://three.ws --workflow <id>`.
 
 ## Run from MCP
 

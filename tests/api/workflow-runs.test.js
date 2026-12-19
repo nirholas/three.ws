@@ -148,7 +148,7 @@ describe('starting a run', () => {
 		expect(res.json.error).toBe('preflight_failed');
 		const messages = res.json.issues.map((i) => i.message);
 		expect(messages).toContain('Load 3D: add a GLB link or upload a file.');
-		expect(messages).toContain('Remesh: this step cannot run on three.ws right now, because the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.');
+		expect(messages).toContain('Remesh: Quads needs the remesh worker, which three.ws does not have right now. Pick Triangles with Repair and simplify or Simplify only, which run without it.');
 		const [{ count }] = await holder.db.sql`select count(*)::int as count from forge_workflow_runs`;
 		expect(count).toBe(0);
 		expect(callsTo('POST /api/forge-remesh')).toHaveLength(0);
@@ -212,6 +212,17 @@ describe('starting a run', () => {
 });
 
 describe('advancing a run', () => {
+	it('runs a triangle Simplify-only Remesh while the remesh worker is down, and sends the operation the node is set to', async () => {
+		net.catalog = { backends: [], tools: { remesh: { available: false } } };
+		on('POST /api/forge-remesh', [200, { job_id: 'opt_1', status: 'done', result_url: 'https://three.ws/cdn/simplified.glb', face_count: 4000, eta_seconds: 0 }]);
+		const id = await save(wf([LOAD_REMESH_EXPORT.nodes[0], { ...LOAD_REMESH_EXPORT.nodes[1], params: { mode: 'triangle', operation: 'simplify', targetFaces: 4000 } }, LOAD_REMESH_EXPORT.nodes[2]], LOAD_REMESH_EXPORT.edges));
+		const res = await startRun(id);
+		expect(res.status).toBe(202);
+		expect(res.json.status).toBe('done');
+		expect(callsTo('POST /api/forge-remesh')[0].body).toEqual({ mesh_url: GLB, remesh_mode: 'triangle', operation: 'simplify', target_faces: 4000, texture_size: 1024, output_format: 'glb' });
+		expect(res.json.outputs[0]).toMatchObject({ url: 'https://three.ws/cdn/simplified.glb', filename: 'chair.glb' });
+	});
+
 	it('runs Load 3D, Remesh and Export to done across several advances, forwarding the caller\'s credential', async () => {
 		on('POST /api/forge-remesh', [202, { job_id: 'rm_job_1', status: 'queued', eta_seconds: 40 }]);
 		on('GET /api/forge-remesh?job=rm_job_1', [200, { job_id: 'rm_job_1', status: 'running' }], [200, { job_id: 'rm_job_1', status: 'done', result_url: 'https://three.ws/cdn/remeshed.glb', face_count: 7990 }]);

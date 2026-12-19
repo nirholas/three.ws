@@ -16,7 +16,7 @@ import {
 	stepSignature,
 	topoSort,
 } from '../src/forge-workflows/graph.js';
-import { NODE_TYPES } from '../src/forge-workflows/node-types.js';
+import { NODE_TYPES, nodeUnavailable } from '../src/forge-workflows/node-types.js';
 import { TEMPLATES, instantiateTemplate } from '../src/forge-workflows/templates.js';
 
 const T = NODE_TYPES;
@@ -162,6 +162,40 @@ describe('preflight', () => {
 		expect(down.some((i) => i.level === 'warning' && /down/.test(i.message))).toBe(true);
 	});
 
+	it('runs a triangle Repair-and-simplify or Simplify-only Remesh without the remesh worker, and names what the rest need', () => {
+		// api/forge-remesh.js optimizes a GLB in process for triangle full and
+		// simplify; only quads, low-poly, repair and convert go to workers/remesh.
+		const tools = { remesh: { label: 'Optimize and Game-Ready export', available: false } };
+		const chain = (params) =>
+			wf(
+				[
+					['l', 'loadMesh', 0, 0, { url: 'https://three.ws/avatars/fox.glb' }],
+					['s', 'remesh', 200, 0, params],
+					['v', 'preview', 400, 0],
+				],
+				[
+					['l', 'mesh', 's', 'mesh'],
+					['s', 'mesh', 'v', 'mesh'],
+				],
+			);
+		const ctx = { catalog: { backends: [], tools } };
+		expect(blockingIssues(preflight(chain({ mode: 'triangle', operation: 'full' }), T, ctx))).toEqual([]);
+		expect(blockingIssues(preflight(chain({ mode: 'triangle', operation: 'simplify' }), T, ctx))).toEqual([]);
+		for (const [params, needs] of [
+			[{ mode: 'quad' }, 'Quads'],
+			[{ mode: 'lowpoly' }, 'Low-poly'],
+			[{ mode: 'triangle', operation: 'repair' }, 'Repair only'],
+			[{ mode: 'triangle', operation: 'convert' }, 'Convert only'],
+		]) {
+			const blocking = blockingIssues(preflight(chain(params), T, ctx));
+			expect(blocking.map((i) => i.nodeId), needs).toEqual(['s']);
+			expect(blocking[0].message, needs).toBe(`Remesh: ${needs} needs the remesh worker, which three.ws does not have right now. Pick Triangles with Repair and simplify or Simplify only, which run without it.`);
+		}
+		// The palette offers Remesh, since its default settings run.
+		expect(nodeUnavailable(T.remesh, ctx)).toBe(false);
+		expect(nodeUnavailable(T.gameready, ctx)).toBe(true);
+	});
+
 	it('blocks a step whose editing tool the server says it cannot run, before any generation is spent', () => {
 		// The live catalog's tools map (api/_lib/forge-tool-availability.js), as
 		// production answered it on 2026-12-08: no rig, remesh, segment or stylize worker.
@@ -185,7 +219,8 @@ describe('preflight', () => {
 					['s', 'mesh', 'v', 'mesh'],
 				],
 			);
-		for (const step of ['rig', 'remesh', 'segment', 'stylize', 'gameready']) {
+		// Remesh with its default settings runs without the worker (next test).
+		for (const step of ['rig', 'segment', 'stylize', 'gameready']) {
 			const blocking = blockingIssues(preflight(chain(step), T, { catalog: { backends: [], tools } }));
 			expect(blocking.map((i) => i.nodeId), step).toEqual(['s']);
 			expect(blocking[0].message, step).toMatch(/cannot run on three\.ws right now/);

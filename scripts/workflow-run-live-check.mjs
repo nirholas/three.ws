@@ -11,8 +11,9 @@
 //   graph given by --graph (default: Load 3D on the live sample fox, Preview,
 //   Export as GLB, which spends no generation and no edit call), starts a
 //   run, polls it to a final state, then HEADs every output link on the live
-//   site. It also starts a run of a Remesh graph to show the live catalog's
-//   preflight refusal in the page's words.
+//   site. It also starts a run of a quad Remesh graph to show the live
+//   catalog's preflight refusal in the page's words (triangle Repair and
+//   simplify runs without the remesh worker; quads need it).
 //
 //   Remote: --base https://three.ws --workflow <id> with THREE_WS_API_KEY set
 //   (a key with avatars:write for the account that saved it) drives the
@@ -48,8 +49,8 @@ const DEFAULT_GRAPH = {
 };
 const REMESH_GRAPH = {
 	...DEFAULT_GRAPH,
-	name: 'Live check: remesh refused',
-	nodes: [DEFAULT_GRAPH.nodes[0], { id: 'rm', type: 'remesh', x: 260, y: 0, params: {} }, { ...DEFAULT_GRAPH.nodes[2], x: 520 }],
+	name: 'Live check: quad remesh refused',
+	nodes: [DEFAULT_GRAPH.nodes[0], { id: 'rm', type: 'remesh', x: 260, y: 0, params: { mode: 'quad' } }, { ...DEFAULT_GRAPH.nodes[2], x: 520 }],
 	edges: [edge('e1', 'load', 'mesh', 'rm', 'mesh'), edge('e2', 'rm', 'mesh', 'out', 'mesh')],
 };
 
@@ -191,7 +192,7 @@ async function main() {
 	if (!base) {
 		const refusedSave = await call('POST', '/api/workflows', { graph: REMESH_GRAPH, name: REMESH_GRAPH.name });
 		const refused = await call('POST', `/api/workflows/${refusedSave.json.workflow.id}/run`, {});
-		console.log(`Remesh graph against the live catalog: ${refused.status} ${refused.json?.error}`);
+		console.log(`Quad Remesh graph against the live catalog: ${refused.status} ${refused.json?.error}`);
 		for (const i of refused.json?.issues || []) console.log(`  - ${i.message}`);
 		const remeshLive = await fetch(`${process.env.APP_ORIGIN || 'https://three.ws'}/api/forge?catalog=1`).then((r) => r.json()).then((c) => c.tools?.remesh?.available).catch(() => null);
 		if (remeshLive === false && refused.status !== 422) problems.push(`expected a 422 preflight refusal while remesh is unavailable, got ${refused.status}`);

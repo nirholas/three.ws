@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T18:14:44.531Z",
+	"generated_at": "2026-12-19T19:44:31.743Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5201,
+	"total": 5202,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -149,6 +149,16 @@
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Remesh in Forge Workflows works again while the remesh worker is down",
+			"summary": "A Remesh step set to Triangles with Repair and simplify or Simplify only runs on the API server itself, so Forge Workflows no longer marks it Offline or blocks a run that contains it when the remesh worker is unavailable. Quads, low-poly, Repair only and Convert only still need the worker, and the step now says so and which settings run without it. Saved workflows run by API, MCP or Grok follow the same rule.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1535,16 +1545,6 @@
 			"title": "Avatars keep walking after a thinking gesture",
 			"summary": "An avatar set to walk, or to any looping animation, could stop dead a few seconds after it loaded: a second thinking gesture landed while the first was still playing, and when both finished the body returned into the gesture instead of the walk and froze on its last frame. Gestures now always hand back to the animation they interrupted, so the walk carries on. We also measured photoreal splat avatars on a real graphics card: 300,000 animated splats run at 60 frames a second most of the time on a laptop-class processor, and the lighter 150,000-splat version phones get keeps even the slowest frames well inside the budget.",
 			"link": "/docs/splat-avatars",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Club dance tips only offer tracks that exist",
-			"summary": "The dance-tip suggestions in the club no longer offer a track that was removed, and the offbeat move is back with the hip-hop set where it belongs.",
-			"link": "/club",
 			"tags": [
 				"fix"
 			]

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T18:14:44.258Z",
+	"generated_at": "2026-12-19T19:44:31.691Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -146,6 +146,16 @@
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Remesh in Forge Workflows works again while the remesh worker is down",
+			"summary": "A Remesh step set to Triangles with Repair and simplify or Simplify only runs on the API server itself, so Forge Workflows no longer marks it Offline or blocks a run that contains it when the remesh worker is unavailable. Quads, low-poly, Repair only and Convert only still need the worker, and the step now says so and which settings run without it. Saved workflows run by API, MCP or Grok follow the same rule.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix"
 			]
 		},
 		{

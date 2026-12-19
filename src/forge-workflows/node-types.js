@@ -225,6 +225,13 @@ export const NODE_TYPES = {
 		category: 'process',
 		tool: 'remesh',
 		blurb: 'Rebuilds the topology: clean triangles, quads, or a low-poly look, at a face budget.',
+		// api/forge-remesh.js optimizes a GLB in process for triangle Repair and
+		// simplify and Simplify only; every other setting needs workers/remesh.
+		runsWithoutWorker: (params) => params.mode === 'triangle' && (params.operation === 'full' || params.operation === 'simplify'),
+		workerNeeded(params) {
+			const setting = params.mode === 'quad' ? 'Quads' : params.mode === 'lowpoly' ? 'Low-poly' : params.operation === 'repair' ? 'Repair only' : 'Convert only';
+			return `${setting} needs the remesh worker, which three.ws does not have right now. Pick Triangles with Repair and simplify or Simplify only, which run without it.`;
+		},
 		inputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		outputs: [{ id: 'mesh', type: 'mesh', label: 'Model' }],
 		params: [
@@ -549,7 +556,14 @@ export const PALETTE = [
 
 /** True when the live catalog says this node's editing tool has no worker on the server. */
 export function nodeUnavailable(def, ctx) {
-	return Boolean(def?.tool && toolUnavailable(ctx?.catalog?.tools, def.tool));
+	if (!def?.tool || !toolUnavailable(ctx?.catalog?.tools, def.tool)) return false;
+	// A step whose default settings run without the worker stays in the palette;
+	// preflight names any setting that still needs it.
+	return !def.runsWithoutWorker?.(defaultParams(def));
+}
+
+function defaultParams(def) {
+	return Object.fromEntries((def.params || []).map((p) => [p.id, p.default]));
 }
 
 export const UNAVAILABLE_NOTE = 'Not available on three.ws right now: the server has no worker for this step.';

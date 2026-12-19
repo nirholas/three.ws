@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Remesh in Forge Workflows works again while the remesh worker is down",
+			"summary": "A Remesh step set to Triangles with Repair and simplify or Simplify only runs on the API server itself, so Forge Workflows no longer marks it Offline or blocks a run that contains it when the remesh worker is unavailable. Quads, low-poly, Repair only and Convert only still need the worker, and the step now says so and which settings run without it. Saved workflows run by API, MCP or Grok follow the same rule.",
+			"tags": [
+				"fix"
+			],
+			"link": "/forge/workflows"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Two free hosted MCP servers: Video to Motion and the 3D Toolkit",
 			"summary": "motion.three.ws/mcp turns a video of a person into an animated 3D character (GLB), BVH motion data and a seamless loop, with a preview page; it passes grok-bot.directory's own MCP check. 3d-toolkit.three.ws/mcp inspects, validates, renders, compares, optimizes and converts glTF/GLB models from any https link, and writes embed code for three.js, React Three Fiber and model-viewer. Both need no account and run on three.ws's own server; add either to Claude, Cursor, Grok or any MCP client by its URL.",
 			"tags": [

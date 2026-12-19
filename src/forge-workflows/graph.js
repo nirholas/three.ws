@@ -388,11 +388,13 @@ export function preflight(workflow, types, ctx = {}) {
 				message: `${label(n)} needs ${article(port?.type || 'text')} connected to ${port?.label || portId}.`,
 			});
 		}
-		if (def.tool && toolUnavailable(ctx.catalog?.tools, def.tool)) {
+		if (def.tool && toolUnavailable(ctx.catalog?.tools, def.tool) && !def.runsWithoutWorker?.(n.params || {})) {
 			push({
 				key: `${n.id}:tool-unavailable`,
 				nodeId: n.id,
-				message: def.unavailableReason
+				message: def.workerNeeded
+					? `${label(n)}: ${def.workerNeeded(n.params || {})}`
+					: def.unavailableReason
 					? `${label(n)}: ${def.unavailableReason}`
 					: `${label(n)}: this step cannot run on three.ws right now, because the server has no worker for it. Remove this step, or link the next step to the one before it, and run the rest.`,
 			});
