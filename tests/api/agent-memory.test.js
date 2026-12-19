@@ -126,9 +126,21 @@ describe('auth', () => {
 		expect(status).toBe(401);
 	});
 
-	it('accepts bearer token when session is absent', async () => {
+	it('refuses a bearer token without the memory scope', async () => {
 		extractBearerMock.mockReturnValue('tok');
-		authenticateBearerMock.mockResolvedValue({ userId: 'u1' });
+		authenticateBearerMock.mockResolvedValue({ userId: 'u1', scope: 'avatars:read' });
+
+		const { status, body } = await invoke({
+			method: 'GET',
+			url: '/api/agent-memory?agentId=11111111-1111-4111-8111-111111111111',
+		});
+		expect(status).toBe(403);
+		expect(body.error).toBe('insufficient_scope');
+	});
+
+	it('accepts a bearer token with memory:read when session is absent', async () => {
+		extractBearerMock.mockReturnValue('tok');
+		authenticateBearerMock.mockResolvedValue({ userId: 'u1', scope: 'memory:read' });
 		queueSql([{ user_id: 'u1' }], []); // ownership row, then memory rows
 
 		const { status, body } = await invoke({

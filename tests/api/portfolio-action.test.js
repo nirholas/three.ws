@@ -17,6 +17,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { makeReq, makeRes } from '../_helpers/monetization.js';
+import { Keypair } from '@solana/web3.js';
 
 const authState = { session: null };
 // The real-funds agreement gate is covered by tests/real-funds-agreement.test.js;
@@ -36,27 +37,40 @@ vi.mock('../../api/_lib/auth.js', () => ({
 
 vi.mock('../../api/_lib/csrf.js', () => ({ requireCsrf: vi.fn(async () => true) }));
 
+// withdrawalPerUser is the daily withdraw budget a send shares with the agent
+// wallet's own withdraw; a test flips `withdrawOk` to spend it.
+const rlState = { withdrawOk: true };
 vi.mock('../../api/_lib/rate-limit.js', () => ({
 	limits: {
 		walletRead: vi.fn(async () => ({ success: true })),
 		strict: vi.fn(async () => ({ success: true })),
+		withdrawalPerUser: vi.fn(async () => ({ success: rlState.withdrawOk, limit: 5, remaining: rlState.withdrawOk ? 4 : 0, reset: Date.now() + 60_000 })),
 	},
 	clientIp: vi.fn(() => '127.0.0.1'),
 }));
 
-const sqlState = { queries: [], agent: null, snapshots: [] };
-vi.mock('../../api/_lib/db.js', () => ({
-	sql: vi.fn(async (strings, ...values) => {
+const sqlState = { queries: [], agent: null, snapshots: [], allowlist: [] };
+vi.mock('../../api/_lib/db.js', () => {
+	const sql = vi.fn(async (strings, ...values) => {
 		const q = (typeof strings === 'string' ? strings : strings.join('?')).toLowerCase();
 		sqlState.queries.push({ q, values });
 		if (/from portfolio_snapshots/.test(q)) return sqlState.snapshots;
 		if (/from agent_identities/.test(q)) return sqlState.agent ? [sqlState.agent] : [];
+		// Active destination whitelist rows: an outbound send must name one.
+		if (/select address from destination_whitelist_entries/.test(q)) return sqlState.allowlist.map((address) => ({ address }));
+		// The locked spend reservation (an EVM send) hands back its custody row id.
+		if (/insert into agent_custody_events/.test(q)) return [{ id: 'custody-evm-1' }];
 		return [];
-	}),
-	isDbUnavailableError: () => false,
-	isDbCapacityError: () => false,
-	isStoragePressured: () => false,
-}));
+	});
+	// runLocked sends the advisory locks and the query as one transaction.
+	sql.transaction = vi.fn(async (queries) => Promise.all(queries));
+	return {
+		sql,
+		isDbUnavailableError: () => false,
+		isDbCapacityError: () => false,
+		isStoragePressured: () => false,
+	};
+});
 
 const balanceState = { byAddress: {} };
 vi.mock('../../api/_lib/balances.js', () => ({
@@ -121,8 +135,9 @@ vi.mock('../../api/_lib/agent-wallet.js', () => ({
 		return '0x' + '11'.repeat(32);
 	}),
 	recoverSolanaAgentKeypair: vi.fn(async () => {
+		// The agent's real key, so it matches the address the agent row records.
 		const { Keypair } = await import('@solana/web3.js');
-		return Keypair.generate();
+		return Keypair.fromSeed(new Uint8Array(32).fill(7));
 	}),
 }));
 vi.mock('../../api/_lib/solana/connection.js', () => ({
@@ -147,6 +162,9 @@ const { default: handler } = await import('../../api/portfolio/[action].js');
 const USER = { id: 'user-portfolio-1' };
 const AGENT_ID = '00000000-0000-4000-8000-00000000abcd';
 const SOL_WALLET = 'So11111111111111111111111111111111111111112';
+// The agent's own Solana address: a send needs both the key and the address it
+// signs from, and refuses when the recovered key does not match the address.
+const AGENT_SOL_ADDRESS = Keypair.fromSeed(new Uint8Array(32).fill(7)).publicKey.toBase58();
 
 function res() {
 	return makeRes();
@@ -174,6 +192,7 @@ beforeEach(() => {
 	authState.session = USER;
 	sqlState.queries = [];
 	sqlState.agent = null;
+	sqlState.allowlist = [];
 	sqlState.snapshots = [];
 	balanceState.byAddress = {};
 	geckoState.fail = true;
@@ -357,6 +376,11 @@ describe('asset EVM chain routing', () => {
 describe('send', () => {
 	const base = { agent_id: AGENT_ID, chain: 'solana', asset: 'native', recipient: SOL_WALLET };
 
+	// The spend policy values a SOL send in USD and refuses one it cannot price.
+	beforeEach(() => {
+		priceState.sol = 150;
+	});
+
 	it('rejects a malformed body with a 400 and never loads an agent', async () => {
 		const r = await send({ ...base, agent_id: 'not-a-uuid', amount: '1' });
 		expect(r.statusCode).toBe(400);
@@ -372,7 +396,7 @@ describe('send', () => {
 	});
 
 	it('refuses an amount that truncates to zero lamports, without signing', async () => {
-		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc' } };
+		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc', solana_address: AGENT_SOL_ADDRESS } };
 		const r = await send({ ...base, amount: '0.0000000001' });
 		expect(r.statusCode).toBe(400);
 		expect(body(r).error).toBe('validation_error');
@@ -380,11 +404,23 @@ describe('send', () => {
 	});
 
 	it('signs and broadcasts a real amount', async () => {
-		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc' } };
+		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc', solana_address: AGENT_SOL_ADDRESS } };
 		const r = await send({ ...base, amount: '0.25' });
 		expect(r.statusCode).toBe(200);
 		expect(body(r).tx_hash).toBe('sig-1');
 		expect(sendState.signed).toHaveLength(1);
+	});
+
+	it('429s a send once the daily withdraw budget is spent, without signing', async () => {
+		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc', solana_address: AGENT_SOL_ADDRESS } };
+		rlState.withdrawOk = false;
+		try {
+			const r = await send({ ...base, amount: '0.25' });
+			expect(r.statusCode).toBe(429);
+			expect(sendState.signed).toHaveLength(0);
+		} finally {
+			rlState.withdrawOk = true;
+		}
 	});
 
 	it('409s an agent with no key for the requested chain', async () => {
@@ -398,7 +434,9 @@ describe('send', () => {
 		sqlState.agent = { id: AGENT_ID, name: 'A', wallet_address: '0x' + '1'.repeat(40), chain_id: 8453, meta: { encrypted_wallet_key: 'enc' } };
 		// The ethers Wallet has no provider transport here, so the broadcast fails;
 		// the audit metadata is recorded before that, which is what this pins.
-		await send({ ...base, chain: 'evm', recipient: '0x' + '2'.repeat(40), amount: '1' });
+		const recipient = '0x' + '2'.repeat(40);
+		sqlState.allowlist = [recipient];
+		await send({ ...base, chain: 'evm', recipient, amount: '1' });
 		expect(sendState.keyAudit?.userId).toBe(USER.id);
 		expect(sendState.keyAudit?.agentId).toBe(AGENT_ID);
 	});
@@ -412,7 +450,7 @@ describe('send', () => {
 // and refuses a mint it cannot read.
 describe('send SPL tokens on the mint program', () => {
 	const THREE = 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump';
-	const agentRow = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc' } };
+	const agentRow = { id: AGENT_ID, name: 'A', wallet_address: null, chain_id: null, meta: { encrypted_solana_secret: 'enc', solana_address: AGENT_SOL_ADDRESS } };
 
 	async function signedTransfer(asset, amount) {
 		const { Transaction } = await import('@solana/web3.js');
