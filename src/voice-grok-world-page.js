@@ -12,7 +12,10 @@
  *   signin    configured, signed out: sign-in call to action.
  *   off       not configured (503 grok_voice_not_configured) or unreachable:
  *             the page says the world builder needs Grok Voice; the avatar
- *             still loads so the stage is not empty.
+ *             still loads so the stage is not empty. With no server key a
+ *             signed-in visitor who saved their own xAI key gets `grok` on that
+ *             key (the broker's status answers per visitor, byok: true), and the
+ *             banner points everyone else at signing in and adding one.
  *
  * Grok can also look things up on X and the web (xAI's own server-side
  * search tools, added by the broker) and move its own body (perform).
@@ -252,7 +255,9 @@ async function shareWorld() {
 
 async function loadStatus() {
 	try {
-		const r = await fetch(SESSION_URL, { headers: { accept: 'application/json' } });
+		// The answer depends on who is asking (their own key) when the server has
+		// none, so it is fetched with the session cookie and never from cache.
+		const r = await fetch(SESSION_URL, { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
 		const body = await r.json().catch(() => null);
 		if (!r.ok || !body) {
 			page.statusError = `The Grok voice service answered HTTP ${r.status}.`;
@@ -342,6 +347,28 @@ function renderEngineBanner(reason) {
 			title: 'Grok voice is unreachable right now',
 			text: `${page.statusError || 'The Grok voice service did not answer.'} The world builder talks through Grok Voice, so it waits for that service.`,
 			actions: [{ label: 'Check again', onClick: recheckStatus }],
+		});
+	}
+	if (page.status?.byok && !page.status.signed_in) {
+		return showBanner({
+			tone: 'info',
+			title: 'Sign in and bring your own xAI key to build with Grok',
+			text: 'Grok Voice is not switched on for everyone here yet. Signed in, you can save your own xAI key in account settings and the world builder runs on it, billed to your xAI account. The key stays on the server; your browser only ever gets a five-minute session secret.',
+			actions: [
+				{ label: 'Sign in', href: signInHref(), primary: true },
+				{ label: 'How the world builder works', href: '/docs/voice-grok-world' },
+			],
+		});
+	}
+	if (page.status?.byok) {
+		return showBanner({
+			tone: 'info',
+			title: 'Add your xAI key to build with Grok',
+			text: 'Grok Voice is not switched on for everyone here yet, but it runs on your own xAI key: save it under Provider keys in account settings, then come back and press Start talking. Sessions are billed to your xAI account, and the key never reaches the browser.',
+			actions: [
+				{ label: 'Add your xAI key', href: '/dashboard/account', primary: true },
+				{ label: 'Check again', onClick: recheckStatus },
+			],
 		});
 	}
 	return showBanner({

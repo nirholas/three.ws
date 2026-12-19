@@ -103,6 +103,14 @@
 			<description>Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type &quot;walk to the old shade tree&quot; to Grok once Grok voice is switched on for the site (it tells you plainly while it is not), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.</description>
 		</item>
 		<item>
+			<title>Bring your own xAI key to talk to Grok and build worlds by voice</title>
+			<link>https://three.ws/voice/grok/world</link>
+			<guid isPermaLink="false">2026-12-19:Bring your own xAI key to talk to Grok and build worlds by voice</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account, even where three.ws has not switched Grok Voice on for everyone. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.</description>
+		</item>
+		<item>
 			<title>Build materials on a node canvas in Scene Studio, or describe one and get the graph</title>
 			<link>https://three.ws/docs/scene-studio</link>
 			<guid isPermaLink="false">2026-12-19:Build materials on a node canvas in Scene Studio, or describe one and get the graph</guid>
@@ -117,6 +125,14 @@
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>Press Edit a part under a finished model, brush over the area you want to change (or pick a whole part, from the keyboard too, or by tapping on a phone), and say what it should become, such as &quot;a curved wooden handle&quot;. Only that part is rebuilt: every other triangle of your model stays byte for byte the same. You see each real step while it works, can switch between before and after when it is done, and the result is a new version in the Iterate strip, so Undo, branching and Compare all work. Agents get the same through the regenerate_region tool on the 3D Studio MCP server.</description>
+		</item>
+		<item>
+			<title>Embedded agent chats answer again</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-19:Embedded agent chats answer again</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Since 2026-12-15 every chat, duplicate and stats request for an embedded agent widget failed, because a duplicated line stopped that part of the server from loading. It loads again, and a new check fails the build if any API file has an error like it.</description>
 		</item>
 		<item>
 			<title>Forge Workflows can film your model: a Video node with four camera moves</title>

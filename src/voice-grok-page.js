@@ -100,7 +100,8 @@ async function init() {
 
 async function loadStatus() {
 	try {
-		const r = await fetch(SESSION_URL, { headers: { accept: 'application/json' } });
+		// Per visitor when the server has no key (their own saved xAI key counts), so never cached.
+		const r = await fetch(SESSION_URL, { headers: { accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
 		const body = await r.json().catch(() => null);
 		if (!r.ok || !body) {
 			page.statusError = `The Grok voice service answered HTTP ${r.status}.`;

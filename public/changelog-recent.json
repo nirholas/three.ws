@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T20:47:17.118Z",
+	"generated_at": "2026-12-19T20:47:46.343Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5206,
+	"total": 5208,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -134,6 +134,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "update",
+			"title": "Bring your own xAI key to talk to Grok and build worlds by voice",
+			"summary": "Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account, even where three.ws has not switched Grok Voice on for everyone. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
 			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
 			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
 			"link": "/docs/scene-studio",
@@ -149,6 +159,16 @@
 			"link": "/docs/forge-region-edit",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Embedded agent chats answer again",
+			"summary": "Since 2026-12-15 every chat, duplicate and stats request for an embedded agent widget failed, because a duplicated line stopped that part of the server from loading. It loads again, and a new check fails the build if any API file has an error like it.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1524,26 +1544,6 @@
 			"link": "/nvidia",
 			"tags": [
 				"infra"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "An open pack of simulation-ready props, free to use for anything",
-			"summary": "We are building a pack of everyday props (chairs, lamps, mugs, tools, crates and more, 319 objects in 38 classes) that robotics and simulation teams can drop straight into a physics scene. Each prop is made on Forge, exported to OpenUSD with a collision shape, a mass and a semantic class label, checked with OpenUSD's usdchecker and the NVIDIA Asset Validator, and reviewed by a quality gate that drops anything broken, off-prompt or carrying a logo. Every prop comes as an OpenUSD package, a USDZ, a GLB and its validator report, and the whole pack is released under CC0, so you can use it commercially with no attribution. Browse, search and preview the props in 3D on /simready/props; new props appear as the build finishes them.",
-			"link": "/simready/props",
-			"tags": [
-				"feature"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "AR Forge sends each device to the AR that works on it, and desktop always gets a link to your phone",
-			"summary": "On an iPhone, the View in your space button on AR Forge (/ar) now opens the AR launch page, which stands the model on the floor at a believable size in Quick Look. Before, it offered to send the model to your phone, or opened a Quick Look copy that could sink into the floor. Inside Instagram, TikTok and other in-app browsers, the button opens the same page, which tells you which browser to open. Android Chrome starts AR straight from the tap. On desktop the button brings up the hand-off: a QR code plus the link with a Copy button, and the link still works when the QR code cannot load. The export_ar MCP tool and the AR docs now describe the desktop QR hand-off instead of a desktop viewer.",
-			"link": "/ar",
-			"tags": [
-				"fix"
 			]
 		}
 	]

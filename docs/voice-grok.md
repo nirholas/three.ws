@@ -35,9 +35,11 @@ StreamSpeechPlayer ─▶ delayed analyser tap ─▶ avatar visemes
 
 - **The xAI key never reaches the browser.** The broker,
   [api/voice/grok/session.js](../api/voice/grok/session.js), mints a
-  short-lived client secret with the server key (`GROK_API_KEY`, or
-  `XAI_API_KEY`) and returns only that. The browser opens the realtime socket
-  with the secret as its `xai-client-secret.<secret>` subprotocol.
+  short-lived client secret and returns only that. The key is the signed-in
+  user's own xAI key when they saved one (see "Your own xAI key" below),
+  otherwise the server key (`GROK_API_KEY`, or `XAI_API_KEY`). The browser
+  opens the realtime socket with the secret as its
+  `xai-client-secret.<secret>` subprotocol.
 - **Signed-in visitors only.** `POST` needs a three.ws session and is rate
   limited per user, since every session minute is billed to the platform
   ($0.08 per minute at xAI's published price). `GET` is public and holds
@@ -96,14 +98,39 @@ The script drives [/voice/grok](/voice/grok) in headless Chromium with the
 fixture as the microphone, saves screenshots of every state, and prints each
 turn's `response` and `mouth` marks with their medians.
 
+## Your own xAI key
+
+A signed-in user can save their own xAI key under Provider keys in account
+settings ([/dashboard/account](/dashboard/account), stored encrypted through
+`/api/user/provider-keys`, the same Grok key text chat already uses). The
+broker then mints that user's sessions on their key, ahead of the server key
+and without one, so Grok Voice works for them on `/voice/grok`,
+`/voice/grok/world` and three.ws embeds while it stays off for everyone else.
+The key never leaves the server: it only mints the five-minute client secret.
+Usage events record which key paid (`meta.key_source`: `own` or `platform`).
+
+With a server key, `GET /api/voice/grok/session` is one public, cacheable
+answer. Without one it answers per visitor and is never cached
+(`cache-control: private, no-store`):
+
+| Visitor | `GET /api/voice/grok/session` |
+|---------|-------------------------------|
+| signed in, own key saved | `{ "configured": true, "key": "own", "voices": [...] }` |
+| signed in, no key | `{ "configured": false, "byok": true, "signed_in": true }` |
+| signed out | `{ "configured": false, "byok": true, "signed_in": false }` |
+
+The pages turn the last two into "add your xAI key" and "sign in and bring
+your own key" prompts.
+
 ## Without a key: an honest fallback
 
-A server without `GROK_API_KEY` never pretends:
+A server without `GROK_API_KEY`, for a visitor without their own key, never
+pretends:
 
 | Call | Answer |
 |------|--------|
-| `GET /api/voice/grok/session` | `200 { "configured": false, ... }` |
-| `POST /api/voice/grok/session` | `503 { "error": "grok_voice_not_configured" }` |
+| `GET /api/voice/grok/session` | `200 { "configured": false, "byok": true, ... }` |
+| `POST /api/voice/grok/session` | `503 { "error": "grok_voice_not_configured" }` (signed out too, so embeds fall back as before) |
 | xAI's own socket with no credentials | `401` |
 
 [/voice/grok](/voice/grok) reads that answer and runs the standard voice chain
@@ -253,7 +280,7 @@ the platform.
 
 | Variable | Where | Effect |
 |----------|-------|--------|
-| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | Enables the broker and `POST /api/tts/grok`. Unset: `503 grok_voice_not_configured`, `503 grok_tts_unavailable`, and the fallbacks above. |
+| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | Enables the broker for everyone and `POST /api/tts/grok`. Unset: the broker serves only users who saved their own xAI key; everyone else gets `503 grok_voice_not_configured`, `503 grok_tts_unavailable`, and the fallbacks above. |
 | `XAI_API_KEY` | your LiveKit or Pipecat worker | Required by both examples; they exit with a message naming it when missing. |
 | `GROK_VOICE` | your LiveKit or Pipecat worker | Optional voice for the examples. |
 

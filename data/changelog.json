@@ -3,6 +3,23 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Bring your own xAI key to talk to Grok and build worlds by voice",
+			"summary": "Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account, even where three.ws has not switched Grok Voice on for everyone. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.",
+			"tags": [
+				"feature"
+			],
+			"link": "/voice/grok/world"
+		},
+		{
+			"date": "2026-12-19",
+			"title": "Embedded agent chats answer again",
+			"summary": "Since 2026-12-15 every chat, duplicate and stats request for an embedded agent widget failed, because a duplicated line stopped that part of the server from loading. It loads again, and a new check fails the build if any API file has an error like it.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "x402 batch-settlement vouchers are redeemed again",
 			"summary": "Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.",
 			"tags": [

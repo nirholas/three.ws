@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:47:17.084Z",
+	"generated_at": "2026-12-19T20:47:46.310Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -131,6 +131,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "update",
+			"title": "Bring your own xAI key to talk to Grok and build worlds by voice",
+			"summary": "Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account, even where three.ws has not switched Grok Voice on for everyone. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
 			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
 			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
 			"link": "/docs/scene-studio",
@@ -146,6 +156,16 @@
 			"link": "/docs/forge-region-edit",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Embedded agent chats answer again",
+			"summary": "Since 2026-12-15 every chat, duplicate and stats request for an embedded agent widget failed, because a duplicated line stopped that part of the server from loading. It loads again, and a new check fails the build if any API file has an error like it.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
