@@ -259,6 +259,26 @@ describe('editXaiImage', () => {
 		expect(recorded[0].meta).toMatchObject({ op: 'edit', sources: 1 });
 	});
 
+	it("bills a caller's own key (BYOK) to them: their bearer, labelled byok, nothing on the platform ledger", async () => {
+		delete process.env.GROK_API_KEY;
+		const ok = () => json(200, { data: [{ b64_json: PNG_1PX.toString('base64'), mime_type: 'image/png' }], usage: { cost_in_usd_ticks: FOUR_CENTS_TICKS } });
+		fetchMock.mockResolvedValueOnce(ok());
+		await editXaiImage('Redraw the handle', [SRC], { apiKey: 'xai-user-own-key', track: { tool: 'forge-region-edit', userId: 'u1' } });
+		await new Promise((r) => setTimeout(r, 20));
+		expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer xai-user-own-key');
+		expect(recorded[0]).toMatchObject({ tool: 'forge-region-edit', userId: 'u1', status: 'ok' });
+		expect(recorded[0].meta.key).toBe('byok');
+		expect(ledger).toEqual([]);
+
+		process.env.GROK_API_KEY = 'xai-test-key';
+		fetchMock.mockResolvedValueOnce(ok());
+		await editXaiImage('Redraw the handle', [SRC]);
+		await new Promise((r) => setTimeout(r, 20));
+		expect(fetchMock.mock.calls[1][1].headers.authorization).toBe('Bearer xai-test-key');
+		expect(recorded[1].meta.key).toBe('platform');
+		expect(ledger).toHaveLength(1);
+	});
+
 	it('sends several sources as the multi-reference `images` list, capped at five', async () => {
 		fetchMock.mockResolvedValueOnce(json(200, { data: [{ b64_json: PNG_1PX.toString('base64') }] }));
 		const many = Array.from({ length: 7 }, (_, i) => `https://three.ws/cdn/v${i}.png`);

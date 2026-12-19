@@ -19,6 +19,8 @@
  *     Each poll runs the job's next step (api/_lib/region-edit-job.js).
  *
  *   GET /api/forge-region-edit?health=1 -> { available, drawer }
+ *     drawer is what would draw this caller's part: grok-byok (their own
+ *     saved Grok key), grok (admins, on the platform key) or text-to-image.
  *
  * Signed in only. The region is checked against the model before a job
  * exists, so a bad pick is a 400 now, not a failed job later. The part itself
@@ -32,15 +34,15 @@
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits, clientIp, refundUnlessServed } from './_lib/rate-limit.js';
 import { noteGenerationCharge, recordChargeForJob } from './_lib/forge-charge-ledger.js';
-import { requireCreator, forwardCreatorAuth } from './_lib/creator-account.js';
+import { requireCreator, resolveCreator, forwardCreatorAuth } from './_lib/creator-account.js';
 import { withToolIdempotency } from './_lib/forge-idempotency.js';
 import { assertPublicHttpsUrl, SsrfError } from './_lib/ssrf.js';
 import { originFromReq } from './_mcp-studio/forge-client.js';
-import { xaiImageConfigured } from './_lib/xai-image.js';
 import { RegionEditError } from './_lib/glb-region-replace.js';
 import {
 	advanceRegionJob,
 	chargeKeyFor,
+	chooseRegionDrawer,
 	cleanInstruction,
 	createRegionJob,
 	fetchGlbBytes,
@@ -52,6 +54,10 @@ import {
 const BODY_LIMIT = 1_000_000;
 
 const ownerOf = (who) => (who.user ? String(who.user.id) : 'platform');
+
+// A lookup that fails (the database blinked) draws from the words: it never
+// fails the request and never falls through to the platform key.
+const drawerFor = (who) => chooseRegionDrawer(who?.user ? String(who.user.id) : null).catch(() => 'text-to-image');
 
 function clientIdFrom(req) {
 	const raw = req.headers['x-forge-client'];
@@ -100,6 +106,7 @@ async function startJob(req, res) {
 		});
 		const job = await createRegionJob({
 			owner: ownerOf(who),
+			drawer: await drawerFor(who),
 			glbUrl,
 			selection,
 			faces,
@@ -140,14 +147,14 @@ export default wrap(async (req, res) => {
 
 	const url = new URL(req.url, 'http://localhost');
 	if (url.searchParams.get('health') === '1') {
-		const grok = xaiImageConfigured();
-		return json(res, 200, {
-			available: true,
-			drawer: grok ? 'grok' : 'text-to-image',
-			message: grok
-				? 'Edit a part is available. The new part is drawn by Grok from renders of your selection.'
-				: 'Edit a part is available. The new part is drawn from your words.',
-		});
+		const who = await resolveCreator(req, res).catch(() => null);
+		const drawer = await drawerFor(who);
+		const message = {
+			'grok-byok': 'Edit a part is available. The new part is drawn by Grok, on your own xAI key, from renders of your selection.',
+			grok: 'Edit a part is available. The new part is drawn by Grok from renders of your selection.',
+			'text-to-image': 'Edit a part is available. The new part is drawn from your words.',
+		}[drawer];
+		return json(res, 200, { available: true, drawer, message });
 	}
 	const token = (url.searchParams.get('job') || '').trim();
 	if (!token) return json(res, 400, { error: 'missing_job', message: 'Pass ?job=<id> to poll.' });

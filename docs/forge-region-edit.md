@@ -65,11 +65,24 @@ generate a new model instead.
    `[{ node, primitive, faces: [i | [first, last], ...] }]`. Agents can instead
    name a part (`part_name`) or give a world-space box (`bbox`; a face is in it
    when its centroid is).
-2. **Reference image** (stage `reference`). With an xAI key, Grok edits three
+2. **Reference image** (stage `reference`). With Grok, Grok edits three
    renders of the region (the front and the two most revealing of side, back
-   and top) into one picture of the new part. Without a key, or when Grok fails
-   for any reason other than a refusal, the keyless text-to-image ladder draws
-   the part from the instruction, and the job notes which drawer was used.
+   and top) into one picture of the new part. Otherwise, or when Grok fails for
+   any reason other than a refusal, the keyless text-to-image ladder draws the
+   part from the instruction, and the job notes which drawer was used.
+
+   Who gets Grok is decided when the job starts (`chooseRegionDrawer` in
+   `api/_lib/region-edit-job.js`):
+
+   - `grok-byok`: the caller saved their own xAI key at
+     `/api/user/provider-keys`. Their key pays for the call; it is labelled
+     `byok` in usage and never metered against the platform's xAI credits.
+     The key is not written to the job; the job reads it again when it draws,
+     and draws from the words, saying so, if the key was removed meanwhile.
+   - `grok`: an admin, on the platform key. Until Grok features have been
+     tested in house, admins are the only callers the platform key serves.
+   - `text-to-image`: everyone else. No other caller ever spends the platform
+     key.
 3. **Part in 3D** (stage `generating`). One ordinary `/api/forge` image-to-3D
    job, sent with the caller's own credentials and the idempotency key
    `region:<job>`, so the generation allowance is charged, refunded and
@@ -127,8 +140,9 @@ GET /api/forge-region-edit?job=<job_id>
 ```
 
 Each GET runs the next step. Poll at `poll_after` seconds.
-`GET /api/forge-region-edit?health=1` answers `{ available, drawer }`, where
-`drawer` is `grok` or `text-to-image`.
+`GET /api/forge-region-edit?health=1` answers `{ available, drawer, message }`
+for the caller asking, where `drawer` is `grok-byok`, `grok` or
+`text-to-image` (see Reference image above).
 
 Error codes at POST: `sign_in_required` (401), `invalid_json`,
 `missing_instruction`, `instruction_too_long`, `invalid_region`,
@@ -154,12 +168,14 @@ standard image-to-3D tier.
 
 ## Proving the Grok drawer live
 
-The no-key path is what serves until the xAI key is installed. With the key in
-place, this one command shows the Grok drawer is the one serving (`"drawer":
-"grok"`), and a POST then records `reference_source: "grok"` on the job:
+The keyless path is what serves until Grok is turned on. Signed in as an admin
+with the platform key installed, or as any account with its own xAI key saved,
+this one command shows the Grok drawer is the one that would serve that caller
+(`"drawer": "grok"` or `"grok-byok"`), and a POST then records
+`reference_source` with the same value on the job:
 
 ```bash
-curl -sS https://three.ws/api/forge-region-edit?health=1
+curl -sS -H "Authorization: Bearer $KEY" https://three.ws/api/forge-region-edit?health=1
 ```
 
 ## Tests

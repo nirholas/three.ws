@@ -106,6 +106,15 @@ vi.mock('../../api/_lib/render-glb.js', async (importOriginal) => ({
 }));
 
 let grokConfigured = false;
+// Grok runs on a caller's own saved key, or on the platform key for admins.
+let savedGrokKey = null;
+let adminCaller = false;
+vi.mock('../../api/_lib/agent-grok-key.js', () => ({ loadOwnerGrokKey: async () => savedGrokKey }));
+vi.mock('../../api/_lib/admin.js', () => ({ isAdminUser: async (user) => Boolean(user) && adminCaller }));
+vi.mock('../../api/_lib/db.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	sql: async () => [{ id: currentUser.id, wallet_address: null, is_admin: adminCaller }],
+}));
 const editXaiImage = vi.fn(async () => ({ bytes: PNG, b64: PNG.toString('base64'), mime: 'image/png' }));
 vi.mock('../../api/_lib/xai-image.js', async (importOriginal) => ({
 	...(await importOriginal()),
@@ -222,6 +231,8 @@ beforeEach(async () => {
 	objects.set(PART, await partBytes());
 	currentUser = { id: 'user-a' };
 	grokConfigured = false;
+	savedGrokKey = null;
+	adminCaller = false;
 	for (const f of [generateRefund, persistImageBytes, renderGlbToPng, editXaiImage, textToImage]) f.mockClear();
 	editXaiImage.mockImplementation(async () => ({ bytes: PNG, b64: PNG.toString('base64'), mime: 'image/png' }));
 	installForge();
@@ -358,6 +369,7 @@ describe('GET /api/forge-region-edit?job=', () => {
 
 	it('with Grok, renders the region from the front and its two best sides and has Grok redraw it', async () => {
 		grokConfigured = true;
+		adminCaller = true;
 		const { body: started } = await start({ part_name: 'leg' });
 		const view = (await poll(started.job_id)).body;
 		expect(view.stage).toBe('generating');
@@ -373,11 +385,42 @@ describe('GET /api/forge-region-edit?job=', () => {
 		expect(sources).toEqual(view.crops);
 		expect(view.crops).toHaveLength(3);
 		expect(view.reference_source).toBe('grok');
+		expect(editXaiImage.mock.calls[0][2].apiKey).toBeUndefined();
 		expect(textToImage).not.toHaveBeenCalled();
+	});
+
+	it('never spends the platform Grok key on a caller who is not an admin', async () => {
+		grokConfigured = true;
+		const { body: started } = await start({ part_name: 'leg' });
+		const view = (await poll(started.job_id)).body;
+		expect(editXaiImage).not.toHaveBeenCalled();
+		expect(renderGlbToPng).not.toHaveBeenCalled();
+		expect(view.reference_source).toBe('pollinations/flux');
+	});
+
+	it("draws with the caller's own saved Grok key, even with no platform key", async () => {
+		savedGrokKey = 'xai-user-own-key';
+		const { body: started } = await start({ part_name: 'leg' });
+		const view = (await poll(started.job_id)).body;
+		expect(editXaiImage).toHaveBeenCalledTimes(1);
+		expect(editXaiImage.mock.calls[0][2]).toMatchObject({ apiKey: 'xai-user-own-key', track: { tool: 'forge-region-edit', userId: 'user-a' } });
+		expect(view.reference_source).toBe('grok-byok');
+		expect(textToImage).not.toHaveBeenCalled();
+	});
+
+	it('draws from the words, and says why, when the saved key was removed before the job drew', async () => {
+		savedGrokKey = 'xai-user-own-key';
+		const { body: started } = await start({ part_name: 'leg' });
+		savedGrokKey = null;
+		const view = (await poll(started.job_id)).body;
+		expect(editXaiImage).not.toHaveBeenCalled();
+		expect(view.reference_source).toBe('pollinations/flux');
+		expect(view.notes[0]).toMatch(/saved Grok key is no longer on your account/);
 	});
 
 	it('falls back to drawing from the words when Grok answers an outage, and says so', async () => {
 		grokConfigured = true;
+		adminCaller = true;
 		editXaiImage.mockImplementation(async () => {
 			throw Object.assign(new Error('xAI 503'), { kind: 'provider_error' });
 		});
@@ -390,6 +433,7 @@ describe('GET /api/forge-region-edit?job=', () => {
 
 	it('fails a change Grok refuses, with a hint, and hands back the tool use', async () => {
 		grokConfigured = true;
+		adminCaller = true;
 		editXaiImage.mockImplementation(async () => {
 			throw Object.assign(new Error('moderation'), { kind: 'refused' });
 		});
@@ -456,11 +500,17 @@ describe('GET /api/forge-region-edit?job=', () => {
 });
 
 describe('GET /api/forge-region-edit?health=1', () => {
-	it('says how the part will be drawn', async () => {
-		const { body } = await call({ method: 'GET', url: '/api/forge-region-edit?health=1' });
-		expect(body).toMatchObject({ available: true, drawer: 'text-to-image' });
+	it("says how this caller's part will be drawn", async () => {
+		const health = async () => (await call({ method: 'GET', url: '/api/forge-region-edit?health=1' })).body;
+		expect(await health()).toMatchObject({ available: true, drawer: 'text-to-image' });
 		grokConfigured = true;
-		const { body: withGrok } = await call({ method: 'GET', url: '/api/forge-region-edit?health=1' });
-		expect(withGrok.drawer).toBe('grok');
+		expect((await health()).drawer).toBe('text-to-image');
+		adminCaller = true;
+		expect((await health()).drawer).toBe('grok');
+		adminCaller = false;
+		savedGrokKey = 'xai-user-own-key';
+		const own = await health();
+		expect(own.drawer).toBe('grok-byok');
+		expect(own.message).toMatch(/your own xAI key/);
 	});
 });

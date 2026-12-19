@@ -191,9 +191,12 @@ function imageOptions(body, opts) {
 // One POST to an images endpoint: typed errors, the url-shape download, the
 // usage row and the credit ledger. Shared by generation and editing.
 async function requestXaiImage(endpoint, body, opts, extraMeta) {
-	const apiKey = env.GROK_API_KEY;
+	// A caller's own xAI key (BYOK) bills their account: the call is labelled as
+	// theirs and never metered against the platform's credit grant.
+	const byok = Boolean(opts.apiKey);
+	const apiKey = byok ? opts.apiKey : env.GROK_API_KEY;
 	const timeoutMs = Math.max(1_000, Number(opts.timeoutMs) || XAI_IMAGE_DEFAULT_TIMEOUT_MS);
-	const meta = { aspect: body.aspect_ratio, resolution: body.resolution ?? '1k', quality: body.quality ?? 'auto', ...extraMeta };
+	const meta = { aspect: body.aspect_ratio, resolution: body.resolution ?? '1k', quality: body.quality ?? 'auto', key: byok ? 'byok' : 'platform', ...extraMeta };
 	const model = body.model;
 	const startedAt = Date.now();
 	const fail = (err) => {
@@ -245,7 +248,7 @@ async function requestXaiImage(endpoint, body, opts, extraMeta) {
 		track: opts.track,
 		meta: { ...meta, revised_prompt: Boolean(parsed.revisedPrompt), bytes: parsed.bytes.length },
 	});
-	recordLedger(model, parsed.usage);
+	if (!byok) recordLedger(model, parsed.usage);
 	return {
 		bytes: parsed.bytes,
 		b64: parsed.bytes.toString('base64'),
@@ -261,11 +264,12 @@ async function requestXaiImage(endpoint, body, opts, extraMeta) {
  * Generate one image with Grok Imagine.
  * @param {string} prompt
  * @param {{ aspectRatio?: string, resolution?: string, quality?: string, timeoutMs?: number, model?: string,
- *   track?: { userId?: string, apiKeyId?: string, tool?: string } }} [opts]
+ *   track?: { userId?: string, apiKeyId?: string, tool?: string }, apiKey?: string }} [opts]
+ *   `apiKey` is the caller's own xAI key; without it the platform key is used.
  */
 export async function generateXaiImage(prompt, opts = {}) {
 	const model = opts.model || XAI_IMAGINE_IMAGE_MODEL;
-	if (!env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
+	if (!opts.apiKey && !env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
 	const text = String(prompt || '').trim();
 	if (!text) throw new XaiImageError('provider_error', 'xai image prompt is empty');
 	const body = imageOptions(
@@ -283,11 +287,12 @@ export async function generateXaiImage(prompt, opts = {}) {
  * @param {string} prompt
  * @param {string[]} sources public https URLs or data URLs (JPEG, PNG, WebP)
  * @param {{ aspectRatio?: string, resolution?: string, quality?: string, timeoutMs?: number, model?: string,
- *   track?: { userId?: string, apiKeyId?: string, tool?: string } }} [opts]
+ *   track?: { userId?: string, apiKeyId?: string, tool?: string }, apiKey?: string }} [opts]
+ *   `apiKey` is the caller's own xAI key; without it the platform key is used.
  */
 export async function editXaiImage(prompt, sources, opts = {}) {
 	const model = opts.model || XAI_IMAGINE_IMAGE_MODEL;
-	if (!env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
+	if (!opts.apiKey && !env.GROK_API_KEY) throw new XaiImageError('no_key', 'xai image lane needs GROK_API_KEY (or XAI_API_KEY)');
 	const text = String(prompt || '').trim();
 	const refs = (Array.isArray(sources) ? sources : [])
 		.map((u) => String(u || '').trim())

@@ -10895,7 +10895,8 @@
 			"done_title": {
 				"one": "Part rebuilt: {{count}} face replaced, the rest kept exactly.",
 				"other": "Part rebuilt: {{count}} faces replaced, the rest kept exactly."
-			}
+			},
+			"drawer_grok_byok": "The new part is drawn by Grok on your own xAI key, from views of your selection, then built in 3D. Usually 2 to 4 minutes."
 		},
 		"iterate_kind": {
 			"look": {

@@ -10,7 +10,10 @@
 //   reference   draw the replacement part. With Grok: render the region alone
 //               from the front and the two sides that show it best, then ask
 //               Grok to redraw it per the instruction (editXaiImage). Without
-//               a Grok key: the text-to-image ladder draws it from the words.
+//               Grok: the text-to-image ladder draws it from the words.
+//               Grok runs on the caller's own saved xAI key (BYOK), or on the
+//               platform key for admins only while Grok is tested in house;
+//               no other caller spends the platform key (chooseRegionDrawer).
 //   generating  one ordinary /api/forge image-to-3D job from that drawing, on
 //               the caller's own credentials, so it is gated, charged and
 //               attributed exactly like any generation. Polled once per step.
@@ -38,6 +41,9 @@ import { fetchSafePublicUrlPinned, MaxBytesExceededError } from './ssrf-guard.js
 import { persistImageBytes } from './image-persist.js';
 import { renderGlbToPng } from './render-glb.js';
 import { editXaiImage, xaiImageConfigured } from './xai-image.js';
+import { loadOwnerGrokKey } from './agent-grok-key.js';
+import { isAdminUser } from './admin.js';
+import { sql } from './db.js';
 import { textToImage } from '../_mcp3d/text-to-image.js';
 import { refundFailedGeneration } from './forge-charge-ledger.js';
 import { viewerUrl } from '../_mcp-studio/forge-client.js';
@@ -221,7 +227,27 @@ function safeInputs(v) {
  * Record a new job and return its token. The caller has already resolved the
  * region (resolveRegionInput) and charged what it charges.
  */
-export async function createRegionJob({ owner, glbUrl, selection, faces, how, instruction, parentLineage, parentIndex, parentPrompt }) {
+/**
+ * Who draws the new part for this caller, decided when the job starts.
+ *   grok-byok      the caller saved their own Grok key: it pays for the call
+ *   grok           an admin, on the platform key (in-house testing only)
+ *   text-to-image  everyone else: the keyless ladder, never the platform key
+ * The key itself is never written to the job's state; a BYOK job reads it
+ * again when it draws.
+ * @param {string|null} userId the signed-in caller, null for none
+ * @returns {Promise<'grok-byok'|'grok'|'text-to-image'>}
+ */
+export async function chooseRegionDrawer(userId) {
+	if (!userId) return 'text-to-image';
+	if (await loadOwnerGrokKey(userId)) return 'grok-byok';
+	if (xaiImageConfigured()) {
+		const [user] = await sql`select id, wallet_address, is_admin from users where id = ${userId}`;
+		if (await isAdminUser(user)) return 'grok';
+	}
+	return 'text-to-image';
+}
+
+export async function createRegionJob({ owner, glbUrl, selection, faces, how, instruction, parentLineage, parentIndex, parentPrompt, drawer = 'text-to-image' }) {
 	const jobId = randomUUID();
 	const lineage = resolveLineage(
 		Array.isArray(parentLineage) ? parentLineage.map((v) => ({ ...v, inputs: v?.inputs ? safeInputs(v.inputs) : undefined })) : null,
@@ -243,6 +269,7 @@ export async function createRegionJob({ owner, glbUrl, selection, faces, how, in
 	const state = {
 		v: STATE_VERSION,
 		owner,
+		drawer,
 		job_id: jobId,
 		created_at: now,
 		updated_at: now,
@@ -291,8 +318,21 @@ function ladderPrompt(state) {
 	return `${state.instruction}, a single ${partLabel(state)} on its own, whole object, centered, plain white background, front view, even studio lighting`;
 }
 
+// The Grok credential for this job's drawing, or null to draw from the words.
+async function grokFor(state, ctx) {
+	if (state.drawer === 'grok-byok') {
+		const apiKey = await loadOwnerGrokKey(state.owner);
+		if (apiKey) return { apiKey };
+		ctx.notes.push('Your saved Grok key is no longer on your account, so the part was drawn from your words.');
+		return null;
+	}
+	if (state.drawer === 'grok' && xaiImageConfigured()) return {};
+	return null;
+}
+
 async function stepReference(state, ctx) {
-	if (xaiImageConfigured()) {
+	const grok = await grokFor(state, ctx);
+	if (grok) {
 		const source = await fetchGlbBytes(state.glb_url);
 		const selection = normalizeSelection(state.selection);
 		const region = await regionGlb(source, selection);
@@ -312,9 +352,12 @@ async function stepReference(state, ctx) {
 			crops.push(await persistImageBytes(png));
 		}
 		try {
-			const drawn = await editXaiImage(referencePrompt(state), crops, { track: 'forge-region-edit' });
+			const drawn = await editXaiImage(referencePrompt(state), crops, {
+				...grok,
+				track: { tool: 'forge-region-edit', userId: state.owner },
+			});
 			const url = await persistImageBytes(drawn.bytes, { generated: true });
-			return { ...state, crops, reference_url: url, reference_source: 'grok', stage: 'generating', status: 'running' };
+			return { ...state, crops, reference_url: url, reference_source: grok.apiKey ? 'grok-byok' : 'grok', stage: 'generating', status: 'running' };
 		} catch (err) {
 			// Moderation is an answer about the request itself: no other drawer
 			// should be asked to draw it.

@@ -674,9 +674,14 @@ if (actions && resultBar && viewer) {
 			.then((h) => {
 				drawerNote.textContent = !h?.available
 					? notAvailable()
-					: h.drawer === 'grok'
-						? ft('forge.region_edit.drawer_grok', 'The new part is drawn by Grok from views of your selection, then built in 3D. Usually 2 to 4 minutes.')
-						: ft('forge.region_edit.drawer_words', 'The new part is drawn from your words, then built in 3D. Usually 2 to 4 minutes.');
+					: h.drawer === 'grok-byok'
+						? ft(
+								'forge.region_edit.drawer_grok_byok',
+								'The new part is drawn by Grok on your own xAI key, from views of your selection, then built in 3D. Usually 2 to 4 minutes.',
+							)
+						: h.drawer === 'grok'
+							? ft('forge.region_edit.drawer_grok', 'The new part is drawn by Grok from views of your selection, then built in 3D. Usually 2 to 4 minutes.')
+							: ft('forge.region_edit.drawer_words', 'The new part is drawn from your words, then built in 3D. Usually 2 to 4 minutes.');
 			})
 			.catch(() => {});
 		// A job in progress, or a finished edit still on screen, is shown as it
