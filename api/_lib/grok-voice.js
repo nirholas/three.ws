@@ -209,6 +209,7 @@ export async function listVoices({ apiKey, fetchImpl = fetch, now = Date.now() }
 				id: String(v?.voice_id || '').toLowerCase(),
 				name: String(v?.name || v?.voice_id || ''),
 				language: v?.language ? String(v.language) : null,
+				...(v?.gender ? { gender: String(v.gender).toLowerCase() } : {}),
 			}))
 			.filter((v) => isValidVoiceId(v.id));
 		if (!voices.length) return fallback;

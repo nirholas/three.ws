@@ -7,7 +7,8 @@
  * a fake session; upstream failures map to stable codes. Upstream bodies use
  * the documented shapes (docs.x.ai/developers/rest-api-reference/inference/
  * voice): POST /v1/realtime/client_secrets answers { value, expires_at } and
- * GET /v1/tts/voices answers { voices: [{ voice_id, name, language }] }.
+ * GET /v1/tts/voices answers { voices: [{ voice_id, name, language, gender }] }
+ * (shape recorded from the live endpoint on 2026-12-19).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Readable } from 'node:stream';
@@ -99,7 +100,7 @@ beforeEach(() => {
 	upstream((url) =>
 		url.endsWith('/realtime/client_secrets')
 			? jsonRes(200, { value: 'xai-eph-secret-abc', expires_at: 1795000000 })
-			: jsonRes(200, { voices: [{ voice_id: 'eve', name: 'Eve', language: 'en' }, { voice_id: 'Ara', name: 'Ara', language: 'en' }] }),
+			: jsonRes(200, { voices: [{ voice_id: 'eve', name: 'Eve', language: 'multilingual', gender: 'female' }, { voice_id: 'Ara', name: 'Ara', language: 'multilingual', gender: 'female' }] }),
 	);
 });
 
@@ -254,6 +255,11 @@ describe('voice roster', () => {
 		expect(r.body.configured).toBe(true);
 		expect(r.body.voices.map((v) => v.id)).toEqual(['eve', 'ara']);
 		expect(r.raw).not.toContain(SERVER_KEY);
+	});
+
+	it('keeps the gender xAI reports for each voice, so pickers can show and filter by it', async () => {
+		const voices = await lib.listVoices({ apiKey: SERVER_KEY, now: Date.now() + 3_600_000 });
+		expect(voices[0]).toEqual({ id: 'eve', name: 'Eve', language: 'multilingual', gender: 'female' });
 	});
 
 	it('falls back to the documented default when the roster call fails', async () => {

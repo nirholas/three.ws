@@ -282,7 +282,7 @@ export async function listProviderVoices(providerId, { elevenKey = null, byok = 
 				id: v.id,
 				name: v.name,
 				provider: 'grok',
-				gender: null,
+				gender: v.gender || null,
 				locale: null,
 				language: v.language || 'multi',
 				labels: { description: 'Grok voice' },
