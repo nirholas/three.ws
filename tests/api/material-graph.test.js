@@ -63,6 +63,8 @@ function chain(...texts) {
 }
 
 const KEY = { GROK_API_KEY: 'xai-test-key' };
+// The Grok-lane tests run as an internal account; the gate has its own test below.
+const allowAll = async () => true;
 const NO_KEY = {};
 
 describe('Grok lane (xAI Responses API, strict structured output)', () => {
@@ -70,7 +72,7 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		const fetchImpl = xaiFetch(GOOD);
 		const recordUsage = vi.fn();
 		const complete = chain(GOOD);
-		const out = await buildMaterialGraph({ prompt: 'neon stripes on dark metal', env: KEY, fetchImpl, complete, recordUsage });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes on dark metal', env: KEY, fetchImpl, complete, recordUsage });
 
 		expect(out).toMatchObject({ provider: 'xai', model: GROK_BUDGET_MODEL, repaired: false });
 		expect(validateGraph(out.graph).ok).toBe(true);
@@ -97,16 +99,31 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		const fetchImpl = xaiFetch(GOOD);
 		const recordUsage = vi.fn();
 		const loadUserKey = vi.fn(async () => 'xai-user-own-key');
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage, loadUserKey });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage, loadUserKey });
 		expect(loadUserKey).toHaveBeenCalledWith('u-7');
 		expect(fetchImpl.calls[0].init.headers.authorization).toBe('Bearer xai-user-own-key');
 		expect(out).toMatchObject({ provider: 'xai', key_source: 'user' });
 		expect(recordUsage).not.toHaveBeenCalled();
 	});
 
+	it('keeps the platform key for internal accounts: anyone else gets the free chain', async () => {
+		// Owner rule 2026-12-19 (api/_lib/xai-access.js): the platform xAI key
+		// serves only internal accounts until every Grok feature is tested.
+		const fetchImpl = xaiFetch(GOOD);
+		const hostAllowed = vi.fn(async (id) => id === 'admin-1');
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), loadUserKey: async () => null, hostAllowed });
+		expect(hostAllowed).toHaveBeenCalledWith('u-7');
+		expect(fetchImpl.calls).toHaveLength(0);
+		expect(out.provider).not.toBe('xai');
+		const internal = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'admin-1', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), loadUserKey: async () => null, hostAllowed });
+		expect(internal).toMatchObject({ provider: 'xai', key_source: 'platform' });
+		const anonymous = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: KEY, fetchImpl: xaiFetch(GOOD), complete: chain(GOOD), hostAllowed });
+		expect(anonymous.provider).not.toBe('xai');
+	});
+
 	it("says when xAI refused the caller's own key, and builds with the free chain", async () => {
 		const fetchImpl = async () => new Response(JSON.stringify({ code: 'invalid-argument', error: 'Incorrect API key provided.' }), { status: 400 });
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey: async () => 'xai-stale' });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey: async () => 'xai-stale' });
 		expect(out).toMatchObject({ grok_fallback: 'auth_failed', grok_fallback_key: 'user' });
 		expect(out.provider).not.toBe('xai');
 	});
@@ -114,7 +131,7 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 	it('serves a caller with no saved key from the free chain when the server has no key', async () => {
 		const fetchImpl = xaiFetch(GOOD);
 		const loadUserKey = vi.fn(async () => null);
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey });
 		expect(fetchImpl.calls).toHaveLength(0);
 		expect(out.provider).not.toBe('xai');
 		expect(out.key_source).toBeUndefined();
@@ -125,14 +142,14 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		const loadUserKey = vi.fn(async () => {
 			throw new Error('db down');
 		});
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), loadUserKey });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), loadUserKey });
 		expect(fetchImpl.calls[0].init.headers.authorization).toBe('Bearer xai-test-key');
 		expect(out).toMatchObject({ provider: 'xai', key_source: 'platform' });
 	});
 
 	it('repairs once with the validation errors fed back', async () => {
 		const fetchImpl = xaiFetch(BAD, GOOD);
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', env: KEY, fetchImpl, complete: chain(), recordUsage: vi.fn() });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: KEY, fetchImpl, complete: chain(), recordUsage: vi.fn() });
 		expect(out).toMatchObject({ provider: 'xai', repaired: true });
 		const repair = fetchImpl.calls[1].body.input;
 		expect(repair.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
@@ -143,7 +160,7 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 	it('rejects a graph that is still invalid after the repair, without a preset in its place', async () => {
 		const fetchImpl = xaiFetch(BAD, BAD);
 		const complete = chain(GOOD);
-		const err = await buildMaterialGraph({ prompt: 'brushed steel', env: KEY, fetchImpl, complete, recordUsage: vi.fn() }).catch((e) => e);
+		const err = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: KEY, fetchImpl, complete, recordUsage: vi.fn() }).catch((e) => e);
 		expect(err).toBeInstanceOf(MaterialGraphError);
 		expect(err).toMatchObject({ status: 422, code: 'invalid_graph' });
 		expect(err.errors[0].code).toBe('type_mismatch');
@@ -153,7 +170,7 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 
 	it('falls back to the free chain when xAI refuses the key, and says so', async () => {
 		const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ error: 'Incorrect API key provided' }), { status: 401 }));
-		const out = await buildMaterialGraph({ prompt: 'mossy stone', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn() });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'mossy stone', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn() });
 		expect(out).toMatchObject({ provider: 'kilo', grok_fallback: 'auth_failed', repaired: false });
 	});
 
@@ -161,7 +178,7 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		// Recorded from api.x.ai on 2026-12-19 with an invalid bearer (docs/scene-studio.md).
 		const live = '{"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}';
 		const fetchImpl = vi.fn(async () => new Response(live, { status: 400 }));
-		const out = await buildMaterialGraph({ prompt: 'mossy stone', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn() });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'mossy stone', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn() });
 		expect(out.grok_fallback).toBe('auth_failed');
 	});
 
@@ -169,9 +186,9 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		const offline = vi.fn(async () => {
 			throw new Error('fetch failed');
 		});
-		expect((await buildMaterialGraph({ prompt: 'mossy stone', env: KEY, fetchImpl: offline, complete: chain(GOOD), recordUsage: vi.fn() })).grok_fallback).toBe('network');
+		expect((await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'mossy stone', env: KEY, fetchImpl: offline, complete: chain(GOOD), recordUsage: vi.fn() })).grok_fallback).toBe('network');
 		const incomplete = vi.fn(async () => new Response(JSON.stringify({ ...responsesCreateExample(''), status: 'incomplete' }), { status: 200 }));
-		expect((await buildMaterialGraph({ prompt: 'mossy stone', env: KEY, fetchImpl: incomplete, complete: chain(GOOD), recordUsage: vi.fn() })).grok_fallback).toBe('incomplete');
+		expect((await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'mossy stone', env: KEY, fetchImpl: incomplete, complete: chain(GOOD), recordUsage: vi.fn() })).grok_fallback).toBe('incomplete');
 	});
 });
 
@@ -179,7 +196,7 @@ describe('no-key lane (free LLM chain)', () => {
 	it('never calls xAI and extracts the graph from a fenced reply', async () => {
 		const fetchImpl = vi.fn();
 		const complete = chain('Here is your material:\n```json\n' + GOOD + '\n```');
-		const out = await buildMaterialGraph({ prompt: 'neon stripes', env: NO_KEY, fetchImpl, complete });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes', env: NO_KEY, fetchImpl, complete });
 		expect(fetchImpl).not.toHaveBeenCalled();
 		expect(out).toMatchObject({ provider: 'kilo', repaired: false });
 		expect(validateGraph(out.graph).ok).toBe(true);
@@ -191,13 +208,13 @@ describe('no-key lane (free LLM chain)', () => {
 
 	it('repairs once, sending the previous answer and its errors', async () => {
 		const complete = chain(BAD, GOOD);
-		const out = await buildMaterialGraph({ prompt: 'brushed steel', env: NO_KEY, complete });
+		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: NO_KEY, complete });
 		expect(out.repaired).toBe(true);
 		expect(complete.mock.calls[1][0].user).toMatch(/fails these checks:\n- Roughness takes number/);
 	});
 
 	it('rejects invalid output twice with 422 and the errors', async () => {
-		const err = await buildMaterialGraph({ prompt: 'brushed steel', env: NO_KEY, complete: chain(BAD, BAD) }).catch((e) => e);
+		const err = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: NO_KEY, complete: chain(BAD, BAD) }).catch((e) => e);
 		expect(err).toMatchObject({ status: 422, code: 'invalid_graph' });
 		expect(err.errors.length).toBeGreaterThan(0);
 	});
@@ -206,19 +223,19 @@ describe('no-key lane (free LLM chain)', () => {
 		const complete = vi.fn(async () => {
 			throw Object.assign(new Error('chain exhausted'), { status: 502 });
 		});
-		await expect(buildMaterialGraph({ prompt: 'brushed steel', env: NO_KEY, complete })).rejects.toMatchObject({ status: 503, code: 'llm_unavailable' });
+		await expect(buildMaterialGraph({ hostAllowed: allowAll, prompt: 'brushed steel', env: NO_KEY, complete })).rejects.toMatchObject({ status: 503, code: 'llm_unavailable' });
 	});
 
 	it('edits a base graph by sending it in the prompt', async () => {
 		const complete = chain(GOOD);
-		await buildMaterialGraph({ prompt: 'make the stripes orange', baseGraph: presetGraph('glowing-stripes'), env: NO_KEY, complete });
+		await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'make the stripes orange', baseGraph: presetGraph('glowing-stripes'), env: NO_KEY, complete });
 		expect(complete.mock.calls[0][0].user).toMatch(/^Here is the current graph:\n\{"nodes":\[\{"id":"uv"/);
 	});
 
 	it('refuses an empty or oversized prompt before any model call', async () => {
 		const complete = chain(GOOD);
-		await expect(buildMaterialGraph({ prompt: ' x ', env: NO_KEY, complete })).rejects.toMatchObject({ status: 400, code: 'missing_prompt' });
-		await expect(buildMaterialGraph({ prompt: 'x'.repeat(601), env: NO_KEY, complete })).rejects.toMatchObject({ status: 400, code: 'prompt_too_long' });
+		await expect(buildMaterialGraph({ hostAllowed: allowAll, prompt: ' x ', env: NO_KEY, complete })).rejects.toMatchObject({ status: 400, code: 'missing_prompt' });
+		await expect(buildMaterialGraph({ hostAllowed: allowAll, prompt: 'x'.repeat(601), env: NO_KEY, complete })).rejects.toMatchObject({ status: 400, code: 'prompt_too_long' });
 		expect(complete).not.toHaveBeenCalled();
 	});
 });

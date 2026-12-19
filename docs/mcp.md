@@ -1359,7 +1359,7 @@ curl -s https://three.ws/api/mcp-3d -H 'content-type: application/json' -H 'auth
 ```
 
 - **Returns** `structuredContent: { graph, provider, model, repaired, editor_url }`, and a text block with a one-line summary of the wired outputs plus the graph JSON. Paste the graph into the Nodes tab (Library > Paste JSON) and apply it to any object.
-- **Lanes:** works with Grok, through the xAI Responses API with a strict JSON Schema, on the caller's own saved Grok key when they have one (`key_source: "user"`, their spend), else the platform key where the server holds one; otherwise, or when xAI fails, the free LLM chain. `provider` says which served it.
+- **Lanes:** works with Grok, through the xAI Responses API with a strict JSON Schema, on the caller's own saved Grok key when they have one (`key_source: "user"`, their spend), else the platform key, for internal accounts only while Grok is in internal testing; otherwise, or when xAI fails, the free LLM chain. `provider` says which served it.
 - **Validation:** every graph is checked for unknown node kinds, type mismatches, missing inputs, cycles, ranges and size (48 nodes). One repair round, then the call fails with `invalid_graph` and the errors. An invalid `base_graph` fails with `invalid_base_graph`, and one holding texture nodes with `unsupported_base_graph`, before any model is called. The rate limit is the same per-account allowance as `POST /api/material-graph`.
 - **Price:** $0.01 per call on `/api/mcp-3d`. Rate limited per caller.
 

@@ -17,6 +17,7 @@
 // preset is never passed off as a generated graph.
 
 import { loadOwnerGrokKey } from './agent-grok-key.js';
+import { hostXaiAllowed } from './xai-access.js';
 import { GROK_BUDGET_MODEL, XAI_API_BASE } from './chat-models.js';
 import { env as platformEnv } from './env.js';
 import { llmComplete } from './llm.js';
@@ -260,9 +261,10 @@ async function viaChain({ prompt, baseGraph, complete, userId }) {
  * @param {Function} [o.complete] llmComplete-compatible
  * @param {Function} [o.recordUsage]
  * @param {(userId: string) => Promise<string|null>} [o.loadUserKey] the caller's own saved Grok key (BYOK)
+ * @param {(userId: string|null) => Promise<boolean>} [o.hostAllowed] may this caller spend the platform key
  * @returns {Promise<{ graph: object, provider: string, model: string, repaired: boolean, key_source?: 'user'|'platform', grok_fallback?: string }>}
  */
-export async function buildMaterialGraph({ prompt, baseGraph = null, userId = null, env = platformEnv, fetchImpl = fetchUpstream, complete = llmComplete, recordUsage = recordXaiUsage, loadUserKey = loadOwnerGrokKey }) {
+export async function buildMaterialGraph({ prompt, baseGraph = null, userId = null, env = platformEnv, fetchImpl = fetchUpstream, complete = llmComplete, recordUsage = recordXaiUsage, loadUserKey = loadOwnerGrokKey, hostAllowed = hostXaiAllowed }) {
 	const text = typeof prompt === 'string' ? prompt.trim() : '';
 	if (text.length < 3) throw new MaterialGraphError('Describe the material in a few words, for example "rusty iron with orange flakes".', { status: 400, code: 'missing_prompt' });
 	if (text.length > MAX_PROMPT_CHARS) throw new MaterialGraphError(`Keep the description under ${MAX_PROMPT_CHARS} characters.`, { status: 400, code: 'prompt_too_long' });
@@ -270,9 +272,11 @@ export async function buildMaterialGraph({ prompt, baseGraph = null, userId = nu
 	let grokFallback = null;
 	// The caller's own Grok key (saved at /api/user/provider-keys) comes first
 	// and serves only them; it is their spend, so it is not booked as ours. The
-	// platform key is the next rung, and only exists where the server has one.
+	// platform key is the next rung, for internal accounts only while Grok is
+	// in internal testing (api/_lib/xai-access.js); everyone else gets the free chain.
 	const userKey = userId ? await loadUserKey(userId).catch(() => null) : null;
-	const key = userKey || env.GROK_API_KEY;
+	const platformKey = !userKey && env.GROK_API_KEY && (await hostAllowed(userId).catch(() => false)) ? env.GROK_API_KEY : null;
+	const key = userKey || platformKey;
 	const keySource = userKey ? 'user' : 'platform';
 	if (key) {
 		try {
