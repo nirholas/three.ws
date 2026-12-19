@@ -229,6 +229,9 @@ const PROVIDERS = {
 		defaultModel: PROVIDER_MODEL_DEFAULTS.grok,
 		url: XAI_CHAT_COMPLETIONS_URL,
 		style: 'openai',
+		// xAI sends no usage on a stream unless asked; without it a turn is
+		// metered (xai_usage) and charged as zero tokens.
+		extraBody: { stream_options: { include_usage: true } },
 	},
 	// IBM watsonx.ai (Granite). URL + headers are derived in makeRoute from the
 	// shared watsonx client (region host, version param, IAM bearer token), so
@@ -2138,7 +2141,11 @@ export function buildFallbackChain(primary, userKeys = {}, cooldown = new Map(),
 		if (name === 'watsonx' && !watsonxConfig().configured) return;
 		if (name === 'orchestrate' && !orchestrateConfig().configured) return;
 		seen.add(key);
-		chain.push(makeRoute(name, cfg, apiKey, model));
+		const route = makeRoute(name, cfg, apiKey, model);
+		// Same flag the primary carries, so a turn that fails over onto a host
+		// key is metered as one (chatCost, the xai_usage ledger).
+		route.usingHostKey = !userKeys[name];
+		chain.push(route);
 	};
 
 	// (a) Sibling models on the same provider — recover from a per-model
