@@ -1042,6 +1042,14 @@ Example response text:
 
 ---
 
+### `critique_model` (3D Studio server)
+
+Served by the free 3D Studio server (`/api/mcp-studio` and `/api/mcp-grok`, see [mcp-studio.md](./mcp-studio.md)), not this one. Renders a GLB from six angles and reviews it: each issue names the view and region, a severity from 1 to 3, the evidence, and the exact three.ws tool call that fixes it (`refine_model`, a region repaint, mesh repair, smooth, decimate, `rig_mesh`, or a fresh generation). The six frames come back as image blocks, each labelled with its issues. `apply: "safe"` runs the safe fixes, looks again and stops when the review is clean or stops improving; `fix: { tool, args }` runs one fix. Grok reviews when the platform's xAI key is set, the platform vision chain otherwise. Full reference: [3d-critique.md](./3d-critique.md).
+
+```json
+{ "name": "critique_model", "arguments": { "glb_url": "https://three.ws/avatars/default.glb", "prompt": "a friendly cartoon avatar" } }
+```
+
 ### `mint_3d_asset`
 
 Mint a generated or owned GLB as a **Metaplex Core NFT on Solana whose media is a live, interactive 3D viewer** — the rigged glTF model is stored under `animation_url`, not a static image. The tool promotes the GLB and a freshly-rendered thumbnail to durable storage (R2, plus IPFS when configured), builds Metaplex-compliant metadata with baked provenance (creator, prompt, generation model, parent lineage, timestamp), and mints a Core asset with an enforced Royalties plugin to the recipient. **Devnet by default**; pass `network: "mainnet"` for a real mainnet mint.

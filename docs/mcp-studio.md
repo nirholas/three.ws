@@ -34,9 +34,9 @@ generation quota:
 
 | URL | Serves | Use it for |
 |---|---|---|
-| `https://three.ws/api/mcp-studio` | all twenty-one tools (the 3D tools, the asset catalog, docs search, the persona tools, the 360-degree capture tools), both widgets | any MCP host, including a ChatGPT developer-mode connector |
+| `https://three.ws/api/mcp-studio` | all twenty-two tools (the 3D tools, the asset catalog, docs search, the persona tools, the 360-degree capture tools), both widgets | any MCP host, including a ChatGPT developer-mode connector |
 | `https://three.ws/api/mcp-chatgpt` | the eight 3D tools and the model viewer | adding three.ws to your own ChatGPT (step-by-step at [three.ws/chatgpt](https://three.ws/chatgpt)), and the ChatGPT plugin directory listing |
-| `https://three.ws/api/mcp-grok` | all twenty-one tools, every call answered within 40 s, quota per MCP session; signed in, also the account's agent tools | Grok Bot, Grok connectors and the xAI Responses API ([guide](./grok.md)) |
+| `https://three.ws/api/mcp-grok` | all twenty-two tools, every call answered within 40 s, quota per MCP session; signed in, also the account's agent tools | Grok Bot, Grok connectors and the xAI Responses API ([guide](./grok.md)) |
 
 The ChatGPT surface leaves out the three catalog tools and `search_docs`, which keeps that listing's reviewed tool set unchanged, and the three persona tools, because their widget
 frames the hosted embodiment page, which needs `frameDomains`. OpenAI's app
@@ -163,7 +163,7 @@ launcher, living avatars, link unfurls) is documented end to end in
 
 ## Tools
 
-`tools/list` on the studio door returns **twenty-one** tools on the full surface (sixteen on the ChatGPT surface), and they split eight ways:
+`tools/list` on the studio door returns **twenty-two** tools on the full surface (sixteen on the ChatGPT surface), and they split nine ways:
 
 - **Six generation tools** (`forge_free`, `text_to_avatar`, `mesh_forge`,
   `rig_mesh`, `forge_avatar`, `refine_model`), in the table below. Each takes an
@@ -171,6 +171,7 @@ launcher, living avatars, link unfurls) is documented end to end in
 - **One job status tool**, [`get_job`](#job-status-get_job), for agents.
 - **One collector**, `check_job`, also in the table below.
 - **One inspector**, `look_at_model`, also in the table below.
+- **One reviewer**, `critique_model`, also in the table below ([3D critique](./3d-critique.md)). Full and Grok surfaces only.
 - **Three asset catalog reads** (`search_catalog`, `get_catalog_item`,
   `get_item_source`), in **Ready-made assets** below.
 - **One documentation search** (`search_docs`), in **Documentation search** below.
@@ -180,11 +181,11 @@ launcher, living avatars, link unfurls) is documented end to end in
   `pano_capture_list`, `pano_scene_create`, `pano_scene_status`), in
   [360 capture](#360-capture) below. Full and Grok surfaces only, signed-in callers only.
 
-All twenty-one are free of charge. The six generation tools, `look_at_model` and
-`create_agent_persona` need a signed-in account (see **Auth** above); the rest
+All twenty-two are free of charge. The six generation tools, `look_at_model`,
+`critique_model` and `create_agent_persona` need a signed-in account (see **Auth** above); the rest
 need no key. `/api/mcp-chatgpt` lists eight of them: the
 six generation tools, `check_job` and `look_at_model`, without `get_job`, the
-catalog reads, `search_docs` or the persona tools.
+catalog reads, `search_docs`, `critique_model` or the persona tools.
 
 The six generation tools run operator-funded on the platform's own generation
 pipeline. Annotations: `readOnlyHint:false`, `destructiveHint:false`,
@@ -201,6 +202,10 @@ saves the model in the same way.
 `look_at_model` is genuinely read-only and idempotent,
 but it renders frames server-side, so it rides the same per-IP generation
 quota as the six generators.
+`critique_model` reviews with a read grant, but with `apply` or `fix` it makes
+new model versions (never changing the one it was given), so its annotations are
+`readOnlyHint:false`, `destructiveHint:false`, and running a fix on an OAuth
+grant needs `avatars:write`. Reviews and fix runs have their own daily caps.
 
 | Tool | Title | Input | Returns |
 |---|---|---|---|
@@ -213,6 +218,7 @@ quota as the six generators.
 | `get_job` | Get a 3D generation job | `job_id`, `refine?` | `status`, `progress`, `eta_seconds`; the model and its links when done; reason and remedy when failed |
 | `check_job` | Check a pending 3D generation and collect it | `job_id`, `refine?` | GLB model, or an updated pending state |
 | `look_at_model` | Look at a 3D model | `glb_url`, `views?` (up to 6 of `front`, `three-quarter`, `side`, `back`, `top`, `bottom`; default three-quarter, front, side, back), `size?` (128 to 1024 px, default 512) | rendered frames as images, plus geometry stats (triangles, materials, textures) and a plain reading of them |
+| `critique_model` | Review a 3D model and fix what is wrong | `glb_url`, `prompt?`, `views?`, `apply?` (`false` or `"safe"`), `max_rounds?` (1 to 3), `fix?` (`{ tool, args }` from an issue) | the review (verdict, issues each with view, region, severity, evidence and the tool call that fixes it), then the frames as images labelled with their issues; with `apply` the rounds and the best version ([3D critique](./3d-critique.md)) |
 
 ### Ready-made assets (`search_catalog`, `get_catalog_item`, `get_item_source`)
 

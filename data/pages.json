@@ -6844,6 +6844,14 @@
 					"added": "2026-08-28"
 				},
 				{
+					"path": "/docs/3d-critique",
+					"title": "Docs · 3D critique: a reviewer for any GLB",
+					"description": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
 					"path": "/docs/3d-api",
 					"title": "Docs · The three.ws 3D API",
 					"description": "Free 3D for AI agents. Nothing to pay and no wallet: with a free account's API key, an autonomous agent turns a text prompt into a real textured GLB in a single HTTP call. Endpoints, request shapes, and the response contract.",

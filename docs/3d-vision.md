@@ -66,6 +66,8 @@ curl -sS -X POST https://three.ws/api/3d/look \
 
 `GET /api/3d/look` returns a discovery doc: every angle, the limits, and a runnable example.
 
+To have the frames reviewed for you, with every issue tied to its view and the tool call that fixes it, use [3D critique](./3d-critique.md) (`POST /api/3d/critique`, MCP `critique_model`).
+
 ## SDK
 
 ```bash

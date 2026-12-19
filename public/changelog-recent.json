@@ -1,14 +1,24 @@
 {
-	"generated_at": "2026-12-19T16:09:25.778Z",
+	"generated_at": "2026-12-19T16:30:14.026Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5191,
+	"total": 5193,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · 3D critique: a reviewer for any GLB",
+			"summary": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
+			"link": "/docs/3d-critique",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-19",
 			"type": "launch",
@@ -67,6 +77,16 @@
 			"title": "Forge Workflows can make and tune its own reference picture before building the 3D model",
 			"summary": "A new Image group in the Forge Workflows palette: Text to image, Edit image, Inpaint, Upscale and Guided image. Chain them in front of Generate 3D (set to From: Photo) to go from words to a picture you can see, adjust and enlarge, and then to the model built from exactly that picture. Inpaint has a mask painter in the settings panel (brush, erase, size, undo, touch) and changes only the area you paint. Every card shows the picture with a download button. Upscale is an honest resize, not an AI upscaler, and says so. Edit, Inpaint and Guided image use Grok, and are marked unavailable when three.ws does not have it. New template: Words to model, with a tuned reference. Saved workflows run headless get the same steps.",
 			"link": "/forge/workflows",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Get a specific review of any 3D model, with the fix for each fault",
+			"summary": "Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when it is available, the platform vision chain otherwise.",
+			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
 			]
@@ -1528,28 +1548,6 @@
 			"link": "/changelog",
 			"tags": [
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge celebrates only a model you can see, and recovers after a dropped connection",
-			"summary": "When a finished model's file would not load, Forge showed its error panel and threw confetti and a \"what now?\" card over it at the same time. The celebration now waits until the model is actually on screen, and never comes for a file that is missing, broken or cut short. On a phone, the first-creation card was squeezed into a narrow column of one or two words per line; it now spans the screen with readable lines. If your connection dropped while a model was still being made, the 3D decoder failed to download and every compressed model after it, including the finished one, refused to load until you reloaded the page. Forge now fetches the decoder again as soon as you are back online, so the model appears without a reload.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge for desktop refuses other websites, and three.ws/forge explains when it holds Modly's port",
-			"summary": "Forge for desktop runs its 3D engine on your own computer, on the same port Modly uses. The engine already demanded a secret only the app knows, and now it also turns away any request that comes from another website before the request does anything, so no site you visit can change its settings or start a job. On three.ws/forge, the Use your GPU panel used to say Modly was not running when Forge for desktop was open on that port. It now says another app is using the port and that it does not accept web pages, and tells you to generate in the desktop app or quit it and start Modly. The Forge for desktop guide now lists the builds that really exist (Windows and Linux, with macOS from source), the system requirements, how to check a download's checksum, and how the local engine keeps websites out.",
-			"link": "/forge-desktop",
-			"tags": [
-				"security",
-				"fix",
-				"desktop"
 			]
 		}
 	]

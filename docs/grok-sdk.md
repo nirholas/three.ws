@@ -22,6 +22,7 @@ Where three.ws uses it: [examples/grok-sentence-to-3d](../examples/grok-sentence
 |---|---|---|
 | Responses API: text, streaming, multi-turn, compaction | `client.responses.create()` | Chat and model menus in `api/_lib/chat-models.js`, `api/chat.js` |
 | Structured output, streamed partial JSON | `text.format` json_schema | `examples/grok-agent-avatar` (reply plus mood) |
+| Image understanding (vision), several images per request | `input_image` content parts | `api/_lib/model-critique.js`: Grok reviews six renders of a GLB against a strict JSON schema and names the tool call that fixes each issue ([3d-critique.md](3d-critique.md)) |
 | Function tools and the tool loop, shell tool | `tools: [{ type: "function" }]` | Our own tool loop in chat |
 | Remote MCP: xAI calls our server's tools itself | `mcp({ server_url, server_label, allowed_tools, authorization })` | Proven by `npm run e2e:xai-mcp` and the sentence-to-3d example. Not yet a production chat route (roadmap item 1) |
 | Web search, X search (handles, dates, media) | `webSearch()`, `xSearch()` | `api/_lib/x-search.js` |

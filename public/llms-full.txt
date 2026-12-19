@@ -5221,6 +5221,12 @@ URL: https://three.ws/docs/3d-vision
 
 Every text-to-3D API answers with a link to a binary an AI agent cannot open, so the agent that made the model cannot check its own work. This surface renders any GLB from several angles and hands the frames back as images a vision model actually sees, over MCP, REST or the @three-ws/see SDK.
 
+### Docs · 3D critique: a reviewer for any GLB
+
+URL: https://three.ws/docs/3d-critique
+
+Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.
+
 ### Docs · The three.ws 3D API
 
 URL: https://three.ws/docs/3d-api

@@ -9,7 +9,7 @@ The submission needs a Google sign-in at AIBase, so the owner files it. Everythi
 Submit the free 3D Studio server, `https://three.ws/api/mcp-studio`. It is the only hosted three.ws server that answers a directory crawler without credentials:
 
 - `initialize` returns HTTP 200 with server `three-ws-3d-studio-free` 1.0.1.
-- `tools/list` returns 21 tools anonymously. Catalog search, docs search and job status work without an account. Generating, rigging or rendering a model returns a sign-in link until the user signs in (OAuth) or sends a three.ws API key.
+- `tools/list` returns 22 tools anonymously. Catalog search, docs search and job status work without an account. Generating, rigging or rendering a model returns a sign-in link until the user signs in (OAuth) or sends a three.ws API key.
 - `/api/mcp`, `/api/mcp-3d`, `/api/mcp-agent` and `/api/mcp-bazaar` answer an anonymous call with HTTP 401 and an x402 payment challenge. A directory health check would read that as a broken server, so do not submit them here.
 
 Verified 2026-11-28 with anonymous `initialize` and `tools/list` calls against each endpoint. An empty `Authorization` header (the shape AIBase's own example uses) also returns HTTP 200 on `/api/mcp-studio`.

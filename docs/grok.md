@@ -24,7 +24,7 @@ and [Grok Build](#grok-build) picks the same server up from a project
 | **Transport** | Streamable HTTP (JSON-RPC over `POST`) |
 | **Auth** | A free three.ws account to make or rig a model: OAuth 2.1 at `https://three.ws/api/mcp-grok?auth=oauth`, or a connector API key. None needed to connect, search the catalog or check a job |
 | **Protocol** | MCP `2025-06-18` |
-| **Tools** | The full free studio: the same twenty-one tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
+| **Tools** | The full free studio: the same twenty-two tools as [`/api/mcp-studio`](./mcp-studio.md). Signed in, also your [account's agent tools](#your-account-on-the-same-url) |
 
 ## Install
 
@@ -156,7 +156,7 @@ schedule, say). Two ways to give it one:
 - **Connector key (recommended for Grok Bot).** At [three.ws/dashboard/api](/dashboard/api) choose **New key**, then **For an AI agent (Grok Bot, schedules, CI)**, name it, and copy the key it shows once. Ask Grok Bot to add a custom MCP server at `https://three.ws/api/mcp-grok` with API key authentication, and store the key as a Bot secret. It is sent as `Authorization: Bearer sk_live_…`.
 - **OAuth 2.1.** Use `https://three.ws/api/mcp-grok?auth=oauth` as the server URL with OAuth authentication. The `?auth=oauth` form answers an anonymous client with `401` and a `WWW-Authenticate` challenge, which is what makes an MCP client start sign-in; the plain URL serves anonymous clients and so never would. The connector registers itself, you approve the consent screen once, and every token it holds is refused the moment you revoke the app in [Connected apps](/dashboard/settings#connected-apps).
 
-Signed in, `tools/list` adds these to the twenty-one studio tools, each only when
+Signed in, `tools/list` adds these to the twenty-two studio tools, each only when
 the credential's scopes allow it and your [MCP tool settings](/settings/mcp-tools)
 leave it on:
 

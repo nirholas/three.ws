@@ -1,11 +1,21 @@
 {
-	"generated_at": "2026-12-19T16:09:25.608Z",
+	"generated_at": "2026-12-19T16:30:13.661Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · 3D critique: a reviewer for any GLB",
+			"summary": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
+			"link": "/docs/3d-critique",
+			"tags": [
+				"launch"
+			]
+		},
 		{
 			"date": "2026-12-19",
 			"type": "launch",
@@ -64,6 +74,16 @@
 			"title": "Forge Workflows can make and tune its own reference picture before building the 3D model",
 			"summary": "A new Image group in the Forge Workflows palette: Text to image, Edit image, Inpaint, Upscale and Guided image. Chain them in front of Generate 3D (set to From: Photo) to go from words to a picture you can see, adjust and enlarge, and then to the model built from exactly that picture. Inpaint has a mask painter in the settings panel (brush, erase, size, undo, touch) and changes only the area you paint. Every card shows the picture with a download button. Upscale is an honest resize, not an AI upscaler, and says so. Edit, Inpaint and Guided image use Grok, and are marked unavailable when three.ws does not have it. New template: Words to model, with a tuned reference. Saved workflows run headless get the same steps.",
 			"link": "/forge/workflows",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Get a specific review of any 3D model, with the fix for each fault",
+			"summary": "Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when it is available, the platform vision chain otherwise.",
+			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
 			]

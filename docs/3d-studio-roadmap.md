@@ -234,7 +234,7 @@ Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js`
 - [ ] G6 Texture an uploaded model: render views, Grok edit restyles each, project back onto the mesh (Medium)
 - [ ] R4 Materials by prompt: Grok structured output builds the TSL material graph (Medium)
 - [ ] W3 Voice "walk to" for agents: navmesh is ours, Grok realtime voice function tools issue the command (Medium)
-- [ ] Quality critique loop: Grok vision reviews the six-angle render from `/api/3d/look` and proposes targeted fixes (Medium)
+- [x] Quality critique loop: Grok vision reviews the six-angle render from `/api/3d/look` and proposes targeted fixes (Medium). Shipped 2026-12-19 as `POST /api/3d/critique`, MCP `critique_model` and the model page's Review panel ([3d-critique.md](./3d-critique.md))
 - [ ] Open a GitHub issue per Now item in this page (owner asked to consider)
 - [ ] Open PRs to awesome-mcp-servers, awesome-claude-code, awesome-ai-agents, awesome-threejs (needs owner OK)
 - [ ] Free a few MB on /home so the session memory note can be written

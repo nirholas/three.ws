@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Get a specific review of any 3D model, with the fix for each fault",
+			"summary": "Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when it is available, the platform vision chain otherwise.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/3d-critique"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Forge Workflows can film your model: a Video node with four camera moves",
 			"summary": "A new Video node in Forge Workflows turns any model into a short clip: Turntable, Orbit and rise, Push in or Reveal, at 4, 8 or 12 seconds in 16:9, 1:1 or 9:16. It renders on your own device with the same encoder as Forge's Reel button, every frame exact, free, and nothing uploaded until you press Save. Set the engine to Grok cinematic to make a Grok Imagine Video clip from a real render of the model; when Grok is not available, the node renders the same move on your device and says so on the card. Forge's Reel button gains the two new moves too. New template: Model to turntable video.",
 			"tags": [
