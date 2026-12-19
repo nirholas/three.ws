@@ -266,7 +266,7 @@
 			"continue": true
 		},
 		{
-			"src": "/voice(/home|/grok)?/?$",
+			"src": "/voice(/home|/grok|/grok/world)?/?$",
 			"headers": {
 				"permissions-policy": "accelerometer=(), autoplay=(self), camera=(), display-capture=(), encrypted-media=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(self), serial=(), usb=(), xr-spatial-tracking=(self)"
 			},

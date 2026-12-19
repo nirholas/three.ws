@@ -1,8 +1,9 @@
 // The three voice-first pages open the microphone the moment the visitor
 // starts talking: /voice (Voice Lab records a sample for cloning,
 // src/voice-lab.js), /voice/home (wake word and voice loop,
-// src/voice/home-voice.js) and /voice/grok (Grok Voice realtime,
-// src/voice/grok-realtime.js). The site-wide Permissions-Policy denies the
+// src/voice/home-voice.js), /voice/grok (Grok Voice realtime,
+// src/voice/grok-realtime.js) and /voice/grok/world (the Grok world builder,
+// same realtime client; the 2026-12-19 headless proof hit the same refusal). The site-wide Permissions-Policy denies the
 // microphone, so Chromium refused getUserMedia before any prompt
 // ("Permissions policy violation: microphone is not allowed in this
 // document") and every visitor landed on "The microphone is blocked for this
@@ -21,7 +22,7 @@ function permissionsFor(pathname) {
 }
 
 describe('voice page permissions policy', () => {
-	it.each(['/voice', '/voice/', '/voice/home', '/voice/home/', '/voice/grok', '/voice/grok/'])(
+	it.each(['/voice', '/voice/', '/voice/home', '/voice/home/', '/voice/grok', '/voice/grok/', '/voice/grok/world', '/voice/grok/world/'])(
 		'lets %s open the microphone',
 		(path) => {
 			expect(permissionsFor(path)).toContain('microphone=(self)');
@@ -29,7 +30,7 @@ describe('voice page permissions policy', () => {
 	);
 
 	it('keeps the camera, location and the other site-wide denials on the voice pages', () => {
-		for (const path of ['/voice', '/voice/home', '/voice/grok']) {
+		for (const path of ['/voice', '/voice/home', '/voice/grok', '/voice/grok/world']) {
 			const policy = permissionsFor(path);
 			for (const denied of ['camera=()', 'geolocation=()', 'display-capture=()', 'usb=()', 'serial=()', 'midi=()']) {
 				expect(policy, `${path} ${denied}`).toContain(denied);
@@ -38,7 +39,7 @@ describe('voice page permissions policy', () => {
 	});
 
 	it('does not widen the grant to any other page', () => {
-		for (const path of ['/', '/pricing', '/voices', '/voice/grokx', '/voice/home/extra', '/api/voice/grok/session']) {
+		for (const path of ['/', '/pricing', '/voices', '/voice/grokx', '/voice/home/extra', '/voice/grok/worlds', '/voice/grok/world/extra', '/api/voice/grok/session']) {
 			expect(permissionsFor(path), path).toContain('microphone=()');
 		}
 	});
