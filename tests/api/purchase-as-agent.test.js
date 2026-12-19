@@ -58,6 +58,20 @@ vi.mock('../../api/_lib/agent-wallet.js', () => ({
 	recoverSolanaAgentKeypair: vi.fn(async () => mockKeypair),
 }));
 
+// The autonomous purchase guard (settled price, USD valuation, per-purchase
+// ceiling, the agent's spend policy) has its own suite in
+// tests/autonomous-purchase-guard.test.js. Here it is stubbed at the module
+// boundary so the positional SQL queue below stays the handler's own queries;
+// a test sets guardState.refusal to check the handler honours a refusal.
+const guardState = { refusal: null, calls: [] };
+vi.mock('../../api/_lib/autonomous-purchase-guard.js', () => ({
+	guardAutonomousPurchase: vi.fn(async (args) => {
+		guardState.calls.push(args);
+		if (guardState.refusal) throw guardState.refusal;
+		return { usd: 1 };
+	}),
+}));
+
 const confirmResult = { status: 'confirmed', tx_signature: 'sig123' };
 vi.mock('../../api/_lib/purchase-confirm.js', () => ({
 	confirmSkillPurchase: vi.fn(async () => confirmResult),
@@ -188,6 +202,8 @@ const PURCHASE_ROW = [{
 
 beforeEach(() => {
 	sqlQueue.length = 0;
+	guardState.refusal = null;
+	guardState.calls = [];
 	authState.session = { id: USER_ID };
 	rlState.success = true;
 	confirmResult.status = 'confirmed';
@@ -282,6 +298,19 @@ describe('POST /api/marketplace/purchase-as-agent', () => {
 		const { res } = await invoke(makeReq({ buyer_agent_id: BUYER_ID, seller_agent_id: SELLER_ID, skill: 'pro' }), makeRes());
 		expect(res.statusCode).toBe(402);
 		expect(JSON.parse(res.body).error).toBe('spend_cap_exceeded');
+	});
+
+	it('returns the guard refusal and signs nothing when the guard says no', async () => {
+		guardState.refusal = Object.assign(new Error('price changed moments ago'), { status: 409, code: 'price_recently_changed' });
+		sqlQueue.push([BUYER_ROW]);  // buyer
+		sqlQueue.push([SELLER_ROW]); // seller
+		sqlQueue.push([]);           // no existing
+		sqlQueue.push([PRICE_ROW]);  // price
+		const { res } = await invoke(makeReq({ buyer_agent_id: BUYER_ID, seller_agent_id: SELLER_ID, skill: 'pro' }), makeRes());
+		expect(res.statusCode).toBe(409);
+		expect(JSON.parse(res.body).error).toBe('price_recently_changed');
+		expect(guardState.calls[0]).toMatchObject({ agentId: BUYER_ID, mint: PRICE_ROW.currency_mint, amountAtomics: PRICE_ROW.amount });
+		expect(submitProtectedMock).not.toHaveBeenCalled();
 	});
 
 	it('returns 412 when buyer agent has no wallet', async () => {
