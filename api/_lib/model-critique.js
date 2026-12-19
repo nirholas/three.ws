@@ -395,6 +395,21 @@ export async function contactSheet(frames, { tile = SHEET_TILE } = {}) {
 	return sheet.toString('base64');
 }
 
+// A lane error often wraps the provider's JSON, sometimes nested twice
+// ("kilo vision 503: {"error":{"message":"Provider returned error",...,"raw":
+// "{\"error\":{\"message\":\"content safety ...\"}}"}}"). People read
+// this, so keep the lane prefix and the innermost message only. PURE.
+export function plainReason(text) {
+	const s = String(text ?? '');
+	const brace = s.indexOf('{');
+	if (brace < 0) return s.slice(0, 200);
+	const head = s.slice(0, brace).replace(/[\s:]+$/, '');
+	const messages = [...s.replace(/\\+"/g, '"').matchAll(/"message"\s*:\s*"([^"]{1,200})"/g)].map((m) => m[1]);
+	const inner = messages.at(-1);
+	if (!inner) return head || 'the vision provider answered with an error';
+	return head ? `${head}: ${inner}` : inner;
+}
+
 async function platformCritique({ frames, prompt, notes, describeImpl, userId, budgetMs = PLATFORM_DEADLINE_MS }) {
 	const views = frames.map((f) => f.view);
 	const sheet = await contactSheet(frames);
@@ -487,7 +502,7 @@ export async function critiqueModel({
 		const out = await platformCritique({ frames: shot, prompt: cleanPrompt, notes, describeImpl, userId: accountId, budgetMs: Math.min(PLATFORM_DEADLINE_MS, left() - 1_000) });
 		return { critic: 'platform-vision', ...out, ...common, ...(grokError ? { grok_error: grokError } : {}) };
 	} catch (err) {
-		const reason = String(err?.message || err).slice(0, 200);
+		const reason = plainReason(err?.message || err);
 		return {
 			critic: 'unavailable',
 			model: null,
@@ -497,7 +512,7 @@ export async function critiqueModel({
 			dropped_fixes: 0,
 			dropped_issues: 0,
 			...common,
-			message: `No vision critic could review this model right now (${reason}). The frames above are real renders; look at them yourself or try again in a minute.`,
+			message: `No vision critic could review this model right now (${reason}). The frames that come with this answer are real renders: look at them yourself, or try again in a minute.`,
 			...(grokError ? { grok_error: grokError } : {}),
 		};
 	}

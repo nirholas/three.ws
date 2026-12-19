@@ -13,7 +13,7 @@
 
 import { critiqueModel, sanitizeFix, ALL_VIEWS, FIX_TOOLS, CRITIQUE_RUBRIC, SAFE_FIX_TOOLS, CRITICS } from './model-critique.js';
 import { applyCritiqueFixes, MAX_ROUNDS_CAP } from './model-critique-loop.js';
-import { runFix } from './critique-fixes.js';
+import { runFix, fixLabel } from './critique-fixes.js';
 import { persistImageBytes } from './image-persist.js';
 import { VIEW_ANGLES, MIN_SIZE, MAX_SIZE, normalizeSize } from './3d-vision.js';
 import { viewerUrl } from '../_mcp-studio/gpt-forge-client.js';
@@ -108,7 +108,8 @@ export async function runCritique(input, { base, account = null, auth = {}, dead
 		critic_model: critique.model || null,
 		verdict: critique.verdict,
 		summary: critique.summary,
-		issues: critique.issues,
+		// Each fix carries the short label a button or a log line shows for it.
+		issues: critique.issues.map((i) => (i.fix ? { ...i, fix: { ...i.fix, label: fixLabel(i.fix) } } : i)),
 		dropped_fixes: critique.dropped_fixes,
 		views: await shapeViews(critique.frames, critique.issues),
 		...(critique.missing_views?.length ? { missing_views: critique.missing_views } : {}),

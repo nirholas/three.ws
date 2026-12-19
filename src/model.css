@@ -946,3 +946,122 @@ a.mp-comment-author:hover { text-decoration: underline; }
 
 .mp-deleted:focus { outline: none; }
 .mp-deleted p { margin: 0 0 10px; line-height: 1.6; }
+
+/* ── Review this model (src/model-review.js) ────────────────────────────────
+   The owner's six-view review: frames in a grid, each with the count of issues
+   seen in it; the issue list below, worst first, each with its fix button.
+   Selecting an issue outlines its view and the reverse. */
+
+.mr-intro, .mr-summary, .mr-unavailable { margin: 0 0 12px; font-size: var(--text-sm, 13px); line-height: 1.55; color: var(--ink); }
+.mr-unavailable { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.mr-meta { margin: 0 0 12px; font-size: var(--text-xs, 12px); color: var(--ink-dim); }
+.mr-verdict { margin: 0 0 6px; font-size: var(--text-base, 15px); font-weight: var(--weight-medium, 500); color: var(--ink-bright); }
+.mr-verdict--good { color: var(--success); }
+.mr-verdict--regenerate { color: var(--danger); }
+.mr-clean { margin: 12px 0; font-size: var(--text-sm, 13px); color: var(--success); }
+
+.mr-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0 0 16px;
+}
+@media (max-width: 560px) { .mr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.mr-frame {
+	margin: 0;
+	border: 1px solid var(--stroke);
+	border-radius: var(--radius-md, 10px);
+	overflow: hidden;
+	background: var(--surface-2);
+	cursor: pointer;
+	transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+}
+.mr-frame:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
+.mr-frame:active { transform: translateY(0); }
+.mr-frame.is-focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.mr-frame img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--surface-1); }
+.mr-frame-skel { aspect-ratio: 1; border-radius: 0; }
+.mr-frame figcaption {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 6px 8px;
+	font-size: var(--text-xs, 12px);
+	color: var(--ink-dim);
+}
+.mr-count, .mr-ok {
+	min-width: 20px;
+	padding: 1px 6px;
+	border-radius: 999px;
+	font-size: var(--text-2xs, 11px);
+	font-weight: var(--weight-medium, 500);
+	text-align: center;
+}
+.mr-ok { color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); }
+
+.mr-sev, .mr-count { color: var(--bg-0); }
+.mr-sev-1 { background: var(--ink-dim); }
+.mr-sev-2 { background: var(--warn); }
+.mr-sev-3 { background: var(--danger); }
+
+.mr-issues { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.mr-issue {
+	padding: 10px 12px;
+	border: 1px solid var(--stroke);
+	border-radius: var(--radius-md, 10px);
+	transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);
+}
+.mr-issue.is-focus { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.mr-issue-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.mr-issue-head:hover .mr-where { color: var(--ink-bright); }
+.mr-issue-head:active { opacity: 0.85; }
+.mr-issue-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mr-sev { padding: 1px 8px; border-radius: 999px; font-size: var(--text-2xs, 11px); font-weight: var(--weight-medium, 500); }
+.mr-where { font-size: var(--text-sm, 13px); color: var(--ink); transition: color var(--duration-fast) var(--ease-standard); }
+.mr-problem { margin: 6px 0 0; font-size: var(--text-sm, 13px); line-height: 1.55; color: var(--ink-bright); }
+.mr-evidence { margin: 4px 0 0; font-size: var(--text-xs, 12px); line-height: 1.5; color: var(--ink-dim); }
+
+.mr-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.mr-fix-tool { font-size: var(--text-xs, 12px); color: var(--ink-dim); }
+.mr-fix-tool code { font-family: var(--font-mono); }
+.mr-fix--regen { border-style: dashed; }
+.mr-nofix { margin: 8px 0 0; font-size: var(--text-xs, 12px); color: var(--ink-dim); }
+.mr-fix-done, .mr-fix-note, .mr-fix-error { flex-basis: 100%; margin: 0; font-size: var(--text-xs, 12px); line-height: 1.5; }
+.mr-fix-done { color: var(--success); }
+.mr-fix-done a { color: inherit; }
+.mr-fix-note { color: var(--ink-dim); }
+.mr-fix-error { color: var(--danger); }
+
+.mr-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+.mr-link:hover { color: var(--ink-bright); }
+.mr-link:active { opacity: 0.8; }
+.mr-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.mr-loop { display: grid; gap: 8px; margin: 0 0 16px; padding-top: 12px; border-top: 1px solid var(--stroke); font-size: var(--text-sm, 13px); }
+.mr-loop p { margin: 0; line-height: 1.55; }
+.mr-loop-title { font-weight: var(--weight-medium, 500); color: var(--ink-bright); }
+.mr-loop-bar { height: 6px; border-radius: 999px; }
+.mr-rounds { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.mr-skel-short { width: 70%; }

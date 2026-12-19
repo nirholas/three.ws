@@ -247,6 +247,15 @@ describe('platform vision critic', () => {
 		expect(out.message).toMatch(/No vision critic could review this model/);
 	});
 
+	it('names the innermost provider reason in plain words, not its JSON envelope', async () => {
+		const nested = JSON.stringify({ error: { message: 'Provider returned error', code: 503, metadata: { raw: JSON.stringify({ error: { message: 'content safety screening is temporarily unavailable' } }), provider_name: 'Nvidia' } } });
+		fetchMock.mockResolvedValue(json(503, nested));
+		const out = await critiqueModel({ frames: FRAMES, stats: null });
+		expect(out.critic).toBe('unavailable');
+		expect(out.message).toMatch(/content safety screening is temporarily unavailable/);
+		expect(out.message).not.toMatch(/[{}"\\]/);
+	});
+
 	it('renders the model when no frames are passed', async () => {
 		const render = vi.fn(async ({ views }) => ({ frames: FRAMES.filter((f) => views.includes(f.view)), failed: [], size: 512 }));
 		fetchMock.mockResolvedValueOnce(chatReply(JSON.stringify({ verdict: 'clean', summary: 'Looks complete.', issues: [] })));

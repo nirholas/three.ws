@@ -13,6 +13,7 @@
 //   POST /api/x402/remix-asset                     (paid remix, via ensureX402)
 //   PATCH/DELETE /api/forge-creation               (owner: visibility, delete)
 //   POST /api/forge-removal-request                (anyone: ask for a takedown)
+//   POST /api/3d/critique                          (owner: review + fix, src/model-review.js)
 
 import { apiFetch } from './api.js';
 import { ensureX402 } from './shared/x402-loader.js';
@@ -37,6 +38,7 @@ import { markNoindex, setCanonical } from './seo-meta.js';
 import { beaconShareEvent } from './shared/share-beacon.js';
 import { showSharePanel } from './shared/share.js';
 import { manageHeaders, forgetManageToken } from './shared/forge-manage-tokens.js';
+import { mountModelReview } from './model-review.js';
 
 const log = createLogger('model-page');
 const $ = (id) => document.getElementById(id);
@@ -337,10 +339,12 @@ function renderInfo() {
 		<div class="mp-liked-line" id="mp-liked-line">${likeCount ? `${formatCount(likeCount)} ${likeCount === 1 ? 'person likes' : 'people like'} this model` : ''}</div>
 		<section class="mp-edition" id="mp-edition" hidden aria-label="Physical editions"></section>
 		<section class="mp-manage" id="mp-owner" hidden aria-labelledby="mp-owner-title"></section>
+		<section class="mp-manage mr-panel" id="mp-review" hidden aria-labelledby="mp-review-title"></section>
 		<section class="mp-report" id="mp-report" hidden aria-label="Request removal"></section>`;
 
 	wireActions();
 	renderOwner();
+	renderReview();
 	renderReport();
 	wireFollow();
 	renderEdition();
@@ -599,6 +603,14 @@ function renderOwner() {
 		$('mp-delete')?.focus();
 	});
 	$('mp-delete-yes')?.addEventListener('click', deleteModel);
+}
+
+// The owner's six-view review (src/model-review.js). It reviews the
+// full-resolution original, the file every download and fix starts from.
+function renderReview() {
+	const c = state.creation;
+	if (c?.is_owner !== true || !c.glb_url) return;
+	mountModelReview($('mp-review'), { glbUrl: c.glb_url, prompt: c.prompt || '' });
 }
 
 async function saveVisibility(next) {
