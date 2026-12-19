@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { createRenderer } from '../webgl-support.js';
 import { createRenderLoop } from '../render/index.js';
+import { LENS, ORBIT } from '../render/standards.js';
 import { ENV, updateSunView } from './materials.js';
 import { IMPOSTOR_LIGHT } from './impostor.js';
 import { Heightfield, TerrainMesh, TERRAIN_COLORS } from './terrain.js';
@@ -19,16 +20,16 @@ export class Viewport {
 		const r = this.renderer;
 		r.outputColorSpace = THREE.SRGBColorSpace;
 		r.toneMapping = THREE.ACESFilmicToneMapping;
-		r.toneMappingExposure = 0.8;
+		r.toneMappingExposure = 0.8; // 3d-ok: daylit outdoor grade under the physical Sky, which runs hot at the neutral rung
 		r.shadowMap.enabled = true;
 		r.shadowMap.type = THREE.PCFShadowMap;
 
 		this.scene = new THREE.Scene();
-		this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 4000);
+		this.camera = new THREE.PerspectiveCamera(LENS.standard, 1, 0.05, 4000);
 		this.camera.position.set(9, 6, 14);
 		this.controls = new OrbitControls(this.camera, canvas);
 		this.controls.enableDamping = true;
-		this.controls.dampingFactor = 0.08;
+		this.controls.dampingFactor = ORBIT.dampingFactor;
 		this.controls.maxPolarAngle = Math.PI * 0.495;
 		this.controls.screenSpacePanning = false;
 

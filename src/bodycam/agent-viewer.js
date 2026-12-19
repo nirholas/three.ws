@@ -252,7 +252,7 @@ function textSprite(text, { color = '#ffffff', bg = 'rgba(10,12,16,0.72)', size 
 
 function buildWorld() {
 	scene = new Scene();
-	scene.background = new Color(0x0d1117);
+	scene.background = new Color(0x0d1117); // 3d-ok: night-street haze, the same colour as the fog it fades into
 	scene.fog = new Fog(0x0d1117, 30, 95);
 	scene.add(new HemisphereLight(0xbfd4ff, 0x1a1f2a, 0.9));
 	scene.add(new AmbientLight(0xffffff, 0.25));
@@ -287,7 +287,7 @@ function buildWorld() {
 		scene.add(label);
 	}
 	scene.add(rig);
-	camera = new PerspectiveCamera(60, 16 / 9, 0.05, 200);
+	camera = new PerspectiveCamera(60, 16 / 9, 0.05, 200); // 3d-ok: body-worn camera lens, between the wide and immersive rungs on purpose
 }
 
 function otherFor(seen) {

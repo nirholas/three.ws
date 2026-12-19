@@ -48,7 +48,7 @@ export function renderObjectThumbnail(renderer, object, m, size = 160) {
 	scene.add(key);
 	const parent = object.parent;
 	scene.add(object);
-	const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 2000);
+	const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 2000); // 3d-ok: impostor capture lens; the framing below uses its 15 degree half-angle
 	const h = m.height;
 	const span = Math.max(h, m.radius * 2) * 1.08;
 	const dist = span / (2 * Math.tan(THREE.MathUtils.degToRad(15)));
