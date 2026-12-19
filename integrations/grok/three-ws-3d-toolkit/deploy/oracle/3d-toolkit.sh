@@ -7,6 +7,7 @@
 #   sudo bash /opt/three-ws/3d-toolkit.sh status        is it up and answering MCP?
 #   sudo bash /opt/three-ws/3d-toolkit.sh logs [lines]
 #   sudo bash /opt/three-ws/3d-toolkit.sh down          stop and remove the container
+#   sudo bash /opt/three-ws/3d-toolkit.sh rules         re-apply the egress fence (the boot unit runs this)
 #
 # Then, once, from the operator machine (not the server), give it its hostname:
 #   CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh 3d-toolkit.three.ws http://3d-toolkit:8080
@@ -35,17 +36,29 @@ log() { printf '[3d-toolkit] %s\n' "$*"; }
 die() { printf '[3d-toolkit] ERROR: %s\n' "$*" >&2; exit 1; }
 running() { [[ -n "$(docker ps -q --filter "name=^$1\$")" ]]; }
 
-[[ "$(id -u)" == 0 ]] || die "run as root (sudo)"
-command -v docker >/dev/null || die "docker is not installed"
+# Check out a branch name or a full commit hash into SRC. Docker copies host file modes into the
+# image and the container runs as a non-root user, so git writes the tree with umask 022, not the
+# script's 077.
+checkout_source() {
+  local ref="${1:-main}"
+  install -d -m 0755 "${DIR}"
+  (
+    umask 022
+    [[ -d "${SRC}/.git" ]] || git clone --quiet --no-checkout "${REPO}" "${SRC}"
+    git -C "${SRC}" fetch --quiet origin
+    local sha
+    sha="$(git -C "${SRC}" rev-parse --verify --quiet "origin/${ref}^{commit}" \
+      || git -C "${SRC}" rev-parse --verify --quiet "${ref}^{commit}")" \
+      || die "${ref} is neither a branch nor a commit in ${REPO}"
+    git -C "${SRC}" checkout --quiet --force --detach "${sha}"
+    # git only tracks the executable bit, so files written 0600 by an older version of this
+    # script stay 0600 across a checkout: make them readable too.
+    chmod -R go+rX,go-w "${SRC}"
+  )
+}
 
 build() {
-  local commit="${1:-main}"
-  install -d -m 0755 "${DIR}"
-  if [[ ! -d "${SRC}/.git" ]]; then
-    git clone --quiet "${REPO}" "${SRC}"
-  fi
-  git -C "${SRC}" fetch --quiet origin
-  git -C "${SRC}" checkout --quiet --detach "$(git -C "${SRC}" rev-parse "origin/${commit}" 2>/dev/null || echo "${commit}")"
+  checkout_source "${1:-main}"
   local sha
   sha="$(git -C "${SRC}" rev-parse HEAD)"
   log "building ${IMAGE}:${sha:0:12}"
@@ -57,7 +70,8 @@ build() {
 # container's network access. Block new connections from the toolkit's network to private,
 # link-local (cloud metadata) and CGNAT ranges; public addresses (the models users name) and the
 # toolkit's own network (the tunnel) stay reachable. Rules live in DOCKER-USER and are re-applied
-# on every start (idempotent). Persist them across reboots with your firewall tooling.
+# on every start (idempotent). iptables rules do not survive a reboot, so `up` also installs
+# a systemd unit that re-applies them every time Docker starts (see boot_unit).
 egress_rules() {
   local subnet
   subnet="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "${NET}")"
@@ -77,6 +91,35 @@ egress_rules() {
   local bridge="br-$(docker network inspect -f '{{.Id}}' "${NET}" | cut -c1-12)"
   iptables -C INPUT -i "${bridge}" -m conntrack --ctstate NEW -j DROP 2>/dev/null || iptables -I INPUT 1 -i "${bridge}" -m conntrack --ctstate NEW -j DROP
   log "egress from ${subnet} to private/metadata ranges and to the host itself is blocked (IPv4; the network is created without IPv6)"
+}
+
+# Re-apply the egress fence whenever Docker starts (boot, or a Docker restart): the container
+# comes back on its own through --restart, but its iptables rules would not.
+EGRESS_UNIT="three-ws-3d-toolkit-egress.service"
+boot_unit() {
+  command -v systemctl >/dev/null || { log "WARNING: no systemd: re-run '$0 rules' after every reboot"; return 0; }
+  local self
+  self="$(readlink -f "${BASH_SOURCE[0]}")"
+  cat > "/etc/systemd/system/${EGRESS_UNIT}" <<UNIT
+[Unit]
+Description=three.ws 3D Toolkit egress fence (iptables rules for the ${NET} network)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=ROOT=${ROOT}
+ExecStart=/usr/bin/env bash ${self} rules
+
+[Install]
+WantedBy=multi-user.target docker.service
+UNIT
+  chmod 644 "/etc/systemd/system/${EGRESS_UNIT}"
+  systemctl daemon-reload
+  systemctl enable --quiet "${EGRESS_UNIT}"
+  log "boot unit ${EGRESS_UNIT} re-applies the egress fence whenever Docker starts"
 }
 
 start() {
@@ -122,29 +165,43 @@ console.log(`[3d-toolkit] MCP check passes: ${init.result.serverInfo.name} ${ini
 JS
 }
 
-case "${1:-}" in
-  up)
-    build "${2:-main}"
-    start
-    probe
-    docker exec "${NAME}" node -e "fetch('http://169.254.169.254/',{signal:AbortSignal.timeout(5000)}).then(()=>process.exit(1),()=>process.exit(0))" \
-      && log "egress check: the metadata address is unreachable from the container" \
-      || log "WARNING: the container reached 169.254.169.254; check the DOCKER-USER rules"
-    log "up at commit $(cat "${DIR}/deployed-commit"). Public URL once the tunnel route exists: https://${PUBLIC_HOST}/mcp"
-    ;;
-  status)
-    running "${NAME}" || die "not running"
-    docker ps --filter "name=^${NAME}\$" --format '{{.Status}}  {{.Image}}'
-    [[ -f "${DIR}/deployed-commit" ]] && log "commit $(cat "${DIR}/deployed-commit")"
-    probe
-    ;;
-  logs)
-    docker logs --tail "${2:-200}" "${NAME}"
-    ;;
-  down)
-    docker rm -f "${NAME}" >/dev/null 2>&1 && log "stopped" || log "was not running"
-    ;;
-  *)
-    die "usage: $0 up [commit] | status | logs [lines] | down"
-    ;;
-esac
+main() {
+  [[ "$(id -u)" == 0 ]] || die "run as root (sudo)"
+  command -v docker >/dev/null || die "docker is not installed"
+  case "${1:-}" in
+    up)
+      build "${2:-main}"
+      start
+      boot_unit
+      probe
+      docker exec "${NAME}" node -e "fetch('http://169.254.169.254/',{signal:AbortSignal.timeout(5000)}).then(()=>process.exit(1),()=>process.exit(0))" \
+        && log "egress check: the metadata address is unreachable from the container" \
+        || log "WARNING: the container reached 169.254.169.254; check the DOCKER-USER rules"
+      log "up at commit $(cat "${DIR}/deployed-commit"). Public URL once the tunnel route exists: https://${PUBLIC_HOST}/mcp"
+      ;;
+    status)
+      running "${NAME}" || die "not running"
+      docker ps --filter "name=^${NAME}\$" --format '{{.Status}}  {{.Image}}'
+      [[ -f "${DIR}/deployed-commit" ]] && log "commit $(cat "${DIR}/deployed-commit")"
+      probe
+      ;;
+    logs)
+      docker logs --tail "${2:-200}" "${NAME}"
+      ;;
+    rules)
+      docker network inspect "${NET}" >/dev/null 2>&1 || die "network ${NET} does not exist: run '$0 up' first"
+      egress_rules
+      ;;
+    down)
+      docker rm -f "${NAME}" >/dev/null 2>&1 && log "stopped" || log "was not running"
+      ;;
+    *)
+      die "usage: $0 up [commit] | status | logs [lines] | rules | down"
+      ;;
+  esac
+}
+
+# Run only when executed, so tests can source the functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

@@ -3,7 +3,8 @@
     python scripts/live_flow.py MCP_URL MANIFEST.json OUT_DIR [--avatar-url URL] [--source url|file --files-base URL]
 
 MANIFEST.json is written by scripts/imagine_clips.py. For each clip it:
-1. create_motion_from_video(video_url=<Imagine's https link>, rig="mannequin", loop=true), as the bot is told to;
+1. create_motion_from_video(video_url=<Imagine's https link>, rig="mannequin", loop=true), as the bot is told to
+   (loop=false for the names given with --no-loop: the template sets loop only for idles, dances and cycles);
    with --source file it uses <files-base>/<file> instead (a local copy, for when Imagine's link has expired),
 2. polls get_motion_job, recording every status, the plain-language warnings and the quality numbers,
 3. downloads every output and checks its type,
@@ -94,7 +95,9 @@ async def run_clip(s: ClientSession, clip: dict, video_url: str, a, out: str) ->
     rec: dict = {"name": name, "source": a.source, "log": []}
     print(f"== {name}", flush=True)
     t0 = time.time()
-    body, _, err = await call(s, "create_motion_from_video", {"video_url": video_url, "rig": "mannequin", "loop": True,
+    loop = name not in (a.no_loop or [])
+    rec["loop_requested"] = loop
+    body, _, err = await call(s, "create_motion_from_video", {"video_url": video_url, "rig": "mannequin", "loop": loop,
                                                               "idempotency_key": f"live-{name}-{a.source}"})
     if err:
         rec["create_error"] = body
@@ -112,7 +115,7 @@ async def run_clip(s: ClientSession, clip: dict, video_url: str, a, out: str) ->
         print(f"   {done.get('status')}: {done.get('message') or done.get('error')}")
         return rec
     rec["downloads"] = download(done["files"], out, name)
-    report_url = done["files"].get("report")
+    report_url = done["files"].get("quality_report") or done["files"].get("report")
     if report_url:
         rec["report"] = httpx.get(report_url, timeout=60).json()
 
@@ -147,6 +150,7 @@ async def main() -> int:
     ap.add_argument("--source", choices=["url", "file"], default="url")
     ap.add_argument("--files-base", help="base URL serving the manifest's files (with --source file)")
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--no-loop", nargs="*", help="clip names captured with loop=false (not an idle, dance or cycle)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     clips = [c for c in json.load(open(a.manifest))["clips"] if c.get("file") and (not a.only or c["name"] in a.only)]

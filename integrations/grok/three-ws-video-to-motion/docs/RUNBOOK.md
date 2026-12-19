@@ -21,7 +21,9 @@ Leave the site's containers alone: `app`, `cloudflared`, `multiplayer`, `usd-exp
 (`df -h /`): the first worker build needs about 2 GB (it compiles ffmpeg).
 
 The repository must be reachable from the server: either public, or give the server a read-only deploy key and
-set `MOTION_REPO=git@github.com:nirholas/three-ws-video-to-motion.git`.
+set `MOTION_REPO=git@github.com:nirholas/three-ws-video-to-motion.git`. A bare mirror on the server also works and needs no GitHub access
+from it: `git clone --bare` a bundle copied from your machine, set `uploadpack.allowFilter` and
+`uploadpack.allowAnySHA1InWant` to `true` in it, and point `MOTION_REPO` at its path.
 
 ## 1. First deploy
 

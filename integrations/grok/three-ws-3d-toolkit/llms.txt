@@ -1,0 +1,48 @@
+# three.ws 3D Toolkit
+
+> Apache-2.0-licensed MCP server and plugin (Claude Code, Grok Build, Cursor, any MCP client) that gives AI coding agents eyes and hands for web 3D. It renders glTF/GLB/OBJ/STL/PLY models to images with three.js r187 in headless Chromium, inspects them, validates them with the Khronos glTF-Validator, optimizes them with glTF-Transform and refuses the result if an SSIM before/after proof shows a visible change, converts OBJ/STL/PLY to GLB, writes three.js, React Three Fiber and model-viewer embed code, and explains why a three.js canvas is blank or black on a running dev server. Works offline, with no account, API key or telemetry.
+
+Key facts:
+- npm package: @three-ws/3d-toolkit 0.1.0 (CLI `three-ws-3d-toolkit`); TypeScript, Node.js 20.19+
+- 10 MCP tools: render_model, inspect_model, validate_model, check_budget, optimize_model, convert_model, compare_models, screenshot_scene, generate_embed, audit_models
+- 4 skills (web-3d-debugging, gltf-asset-pipeline, threejs-r3f-best-practices, 3d-performance-budgets) and 5 slash commands (/3d-see, /3d-inspect, /3d-optimize, /3d-why-blank, /3d-embed)
+- Transports: stdio (default), Streamable HTTP (`--http`), hosted mode (`--remote`, https URLs only) and a Dockerfile
+- Rendering is CPU-only (SwiftShader); needs a headless Chromium, installed once with `npx -y @three-ws/3d-toolkit@0.1.0 install-browser`
+- Inputs: glTF 2.0 (.glb/.gltf with Draco, meshopt, KTX2, WebP, AVIF), OBJ+MTL, STL, PLY. Not supported: FBX, USD/USDZ, DAE, .blend
+- screenshot_scene runs 27 probe checks for blank canvases (no_lights, camera_inside_object, beyond_far_plane, html_instead_of_asset, wasm_mime, cors, still_loading and others)
+- Measured on five Khronos samples (4-core VM, no GPU): the `web` preset cut 68-93% of file size with every view at SSIM 0.98 or higher
+- Security: file access confined to the workspace root; every fetch goes through an SSRF guard with DNS pinning; decompression-bomb checks; Draco decoded in a separate process
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/README.md): overview, install per host, tools, probe checks, formats, benchmarks, live agent run, configuration, FAQ
+- [Build notes](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/docs/BUILD-NOTES.md): design decisions, test results, Docker checks, review findings and known limits
+- [Benchmark results](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/bench/RESULTS.md): optimize_model sizes and SSIM, and time per tool on five Khronos models
+- [Remote deploy runbook](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/deploy/RUNBOOK.md): hosted Streamable HTTP server, limits and egress rules
+- [Security policy](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/SECURITY.md): how to report a vulnerability and what is in scope
+- [Third-party licenses](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/docs/LICENSES.md): licence audit of every dependency
+
+## Source
+
+- [src/server.ts](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/src/server.ts): MCP server and tool registration
+- [src/cli.ts](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/src/cli.ts): command line, transports and install-browser
+- [src/tools/](https://github.com/nirholas/three-ws-3d-toolkit/tree/main/src/tools): one module per tool (render, analyze, validate, budget, optimize, convert, compare, screenshot, embed, audit)
+- [renderer/render.js](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/renderer/render.js): three.js renderer that runs in headless Chromium on a virtual origin
+- [renderer/probe.js](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/renderer/probe.js): blank-canvas checks injected into the page under test
+- [src/security/paths.ts](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/src/security/paths.ts): workspace sandbox
+- [src/security/ssrf.ts](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/src/security/ssrf.ts): SSRF guard with pinned DNS
+- [src/config.ts](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/src/config.ts): limits for local and remote mode
+
+## Agent skills and commands
+
+- [skills/web-3d-debugging/SKILL.md](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/skills/web-3d-debugging/SKILL.md): decision tree for blank, black, invisible or slow 3D scenes
+- [skills/gltf-asset-pipeline/SKILL.md](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/skills/gltf-asset-pipeline/SKILL.md): from a DCC export or download to a web-ready GLB
+- [skills/threejs-r3f-best-practices/SKILL.md](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/skills/threejs-r3f-best-practices/SKILL.md): three.js r187, React Three Fiber 9, drei 10, model-viewer 4
+- [skills/3d-performance-budgets/SKILL.md](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/skills/3d-performance-budgets/SKILL.md): budgets per platform with sources
+- [commands/](https://github.com/nirholas/three-ws-3d-toolkit/tree/main/commands): the five slash commands
+
+## Optional
+
+- [AGENTS.md](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/AGENTS.md): instructions for AI coding agents working in this repo
+- [Plugin format research](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/docs/research/plugin-formats.md): Grok Build, Claude Code and Cursor plugin manifests
+- [Listing kit](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/listings/README.md): marketplace copy, screenshots and the demo video

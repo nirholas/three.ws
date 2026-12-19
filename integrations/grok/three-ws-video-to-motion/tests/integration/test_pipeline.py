@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 
 import numpy as np
@@ -124,3 +125,51 @@ def test_cli_loop_adds_loop_files_and_keeps_the_capture(tmp_path):
     # n distinct frames plus a closing key equal to the first, so engines interpolate across the seam
     assert rot.shape[0] == report["loop"]["frames"] + 1
     assert np.allclose(np.abs(np.sum(rot[0] * rot[-1], axis=-1)), 1.0, atol=1e-3)
+
+
+FACE_WORDS = ("nose", "eye", "ear", "mouth", "lip", "jaw", "face", "brow", "cheek", "chin")
+
+
+def test_outputs_keep_no_face_landmarks(bp, tmp_path):
+    """Biometric privacy: the tracker sees 11 face points (nose, eyes, ears, mouth) but only body-bone rotations
+    leave memory. Every file a capture writes (the service's job folder) is checked for face points or any raw
+    33-point landmark array."""
+    res = capture(clip("demonstration-of-a-2-step.webm"), CaptureOptions(trim_start=0.0, trim_end=3.0), str(tmp_path), bp=bp)
+    out = str(tmp_path / "job")
+    write_motion_outputs(res.motion, "mannequin", out, res.report, preview_video=res.preview_path)
+
+    def no_face(name: str) -> bool:
+        words = re.findall(r"[a-z]+", re.sub(r"([A-Z])", r"_\1", name).lower())
+        return not any(w.rstrip("s") in FACE_WORDS for w in words)
+
+    # motion.npz: bone rotations, hips path, contacts, confidence, metadata; no landmark arrays
+    z = np.load(os.path.join(out, "motion.npz"), allow_pickle=False)
+    assert set(z.files) <= {"fps", "rot", "hips", "contacts", "airborne", "leg_length", "confidence", "bones", "meta"}
+    assert list(z["bones"]) == list(STANDARD.names) and all(no_face(b) for b in z["bones"])
+    assert not any(a.ndim >= 2 and 33 in a.shape for a in (z[k] for k in z.files))
+    assert all(no_face(k) and "landmark" not in k for k in json.loads(str(z["meta"])))
+
+    # BVH and the animation-only GLB: standard body joints only
+    skel, _, _, _ = bvh.read(open(os.path.join(out, "motion.bvh")).read())
+    assert all(no_face(n) for n in skel.names)
+    for name in ("animation.glb", "character.glb"):
+        g = GLB.parse(open(os.path.join(out, name), "rb").read())
+        nodes = g.json["nodes"]
+        animated = {nodes[ch["target"]["node"]].get("name", "") for a in g.json["animations"] for ch in a["channels"]}
+        assert animated and all(no_face(n) for n in animated), animated
+
+    # report, manifest: numbers about quality and where the body was, no point lists
+    def walk(v, key=""):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                assert "landmark" not in k.lower() and no_face(k), k
+                walk(x, k)
+        elif isinstance(v, list):
+            assert len(v) < 33 or key == "low_confidence_frames", key
+            for x in v:
+                walk(x, key)
+
+    for name in ("report.json", "manifest.json"):
+        walk(json.load(open(os.path.join(out, name))))
+    assert sorted(os.listdir(out)) == sorted(["animation.glb", "character.glb", "manifest.json", "motion.bvh", "motion.npz",
+                                              "preview.webm", "report.json", "thumbnail.png"])

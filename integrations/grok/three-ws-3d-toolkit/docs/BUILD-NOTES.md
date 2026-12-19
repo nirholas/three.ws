@@ -111,7 +111,7 @@ Over Streamable HTTP with the official SDK client, in the container:
 
 ## Review summary
 
-The build went through four review passes; every finding was checked against the code and fixed (or documented as a residual in [SECURITY-REVIEW.md](../SECURITY-REVIEW.md)).
+The build went through four review passes; every finding was checked against the code and fixed or recorded as a known residual (see [Known limits](#known-limits)).
 
 ### Pass 1: hardening
 
@@ -146,7 +146,7 @@ A reviewer given only the specification and the repository reported 19 findings:
 | 10 | medium | Docker: unsandboxed Chromium on the site's network with open egress | Own Docker network, `DOCKER-USER` and `INPUT` drop rules for private and metadata ranges and the host, metadata check at start |
 | 11 | low | OBJ textures unchecked; unsized images skipped | `checkedImagePixels` everywhere; unknown formats and unreadable sizes refused |
 | 12 | low | `validate_model` blocks the event loop on big files | Documented residual (inputs are capped) |
-| 13 | low | SECURITY-REVIEW overstated per-key rate limiting | Rewritten: the per-IP ceiling and the in-flight cap are the abuse controls |
+| 13 | low | The security notes overstated per-key rate limiting | Rewritten: the per-IP ceiling and the in-flight cap are the abuse controls |
 | 14 | low | Local HTTP with `--host 0.0.0.0` exposes the workspace unauthenticated | Local mode refuses non-loopback binds. Test added |
 | 15 | low | Check-then-use races in the sandbox | Documented residual (needs `openat2`, not in Node) |
 | 16 | low | `--concurrency abc` gave NaN slots | Validated 1–64. Test added |
@@ -189,6 +189,7 @@ The two bugs in "Live agent run" above.
 - Rendering is CPU-only (SwiftShader): a 41 MB model with 700 MB of textures takes minutes per contact sheet ([bench/RESULTS.md](../bench/RESULTS.md)). The hosted server caps model size and render size.
 - The `mobile` preset (50% simplification) is refused by its own proof on some models. Refusal is the intended behaviour; use `web`, or a gentler `custom.simplify_ratio`.
 - KTX2 decoder wiring in embeds is generated but not render-tested (no KTX2 encoder in the test setup).
-- `validate_model` runs in the server process (SECURITY-REVIEW §4).
+- `validate_model` runs in the server process and can block the event loop on big files (inputs are capped; pass 2, #12).
+- Check-then-use races in the workspace sandbox remain: closing them needs `openat2`, which Node does not expose (pass 2, #15).
 - The first `npx` start downloads the dependencies: 17 s through Grok on the test VM, longer on a slow link. Running `install-browser` first fills the same npx install.
 - The live agent run used Grok Build. A Cursor run has not been done.

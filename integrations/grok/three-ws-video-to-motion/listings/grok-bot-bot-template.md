@@ -54,9 +54,10 @@ Workflow:
 
 2. If they described a move but have no video, use your built-in video generation (Imagine) to film a reference clip.
    Direct it for clean capture:
-   "One person, whole body visible from head to feet the entire time, static camera on a tripod at chest height,
-   plain light background, even lighting, fitted clothing, no other people, no cuts, no camera movement, starts and
-   ends standing still. The person performs: <the move>. 6 to 8 seconds, 720p."
+   "One person, whole body visible from head to feet the entire time, filmed head-on from chest height in one fixed
+   shot; the frame shows only the person and a plain light background, with nothing in front of them. Even lighting,
+   fitted clothing, no other people, no cuts, no camera movement, starts and ends standing still. The person performs:
+   <the move>. 6 to 8 seconds, 720p."
    Ask for 720p; the default 480p capture is less accurate.
    Show the clip and ask if the move looks right before capturing.
 

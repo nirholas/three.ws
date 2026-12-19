@@ -5,7 +5,7 @@ spending cap, and writes a manifest with each clip's prompt, request id, the tem
 downloaded file and the cost the API reported.
 
     set -a; . ~/.config/xai/env; set +a
-    python scripts/imagine_clips.py scripts/imagine_prompts.json OUT_DIR --cap-usd 3
+    python scripts/imagine_clips.py scripts/imagine_prompts.json OUT_DIR --cap-usd 1
 
 The prompts file is a list of {"name", "prompt", "duration"?, "resolution"?, "aspect_ratio"?}.
 """
@@ -23,9 +23,23 @@ from pathlib import Path
 
 API = "https://api.x.ai/v1"
 MODEL = "grok-imagine-video-1.5-lite"
-# Published price of the lite model, used only to refuse a run that could exceed the cap before it starts.
-PRICE_PER_SECOND_USD = 0.02
+# What the API charged for the lite model at 720p on 2026-12-19: $0.24 per 8 s clip. (This script first assumed
+# $0.02 a second, and the run it guarded cost half as much again as its cap; see docs/BUILD-NOTES.md.) The estimate
+# only plans the run: each clip is started after the previous one has reported its real cost, and the rate used for
+# the next check is the highest seen so far, so a wrong price can overshoot by at most one clip.
+PRICE_PER_SECOND_USD = 0.03
 TICKS_PER_USD = 10_000_000_000
+
+
+def rate_per_second(clips: list[dict]) -> float:
+    """The highest price per second seen in finished clips, and never below the configured price."""
+    seen = [c["cost_usd"] / c["duration_s"] for c in clips if c.get("cost_usd") and c.get("duration_s")]
+    return max([PRICE_PER_SECOND_USD, *seen])
+
+
+def may_start(spent: float, duration_s: float, rate: float, cap: float) -> bool:
+    """True when one more clip of duration_s seconds at rate dollars a second keeps the total within cap."""
+    return spent + duration_s * rate <= cap + 1e-9
 
 
 def _request(method: str, path: str, key: str, body: dict | None = None) -> dict:
@@ -64,7 +78,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("prompts", type=Path)
     ap.add_argument("out", type=Path)
-    ap.add_argument("--cap-usd", type=float, default=3.0)
+    ap.add_argument("--cap-usd", type=float, required=True, help="hard limit on the total reported cost")
     ap.add_argument("--only", nargs="*", help="names to generate (default: all not already in the manifest)")
     args = ap.parse_args()
 
@@ -80,14 +94,23 @@ def main() -> int:
     todo = [p for p in prompts if p["name"] not in done and (not args.only or p["name"] in args.only)]
 
     spent = sum(c.get("cost_usd") or 0 for c in manifest["clips"])
-    worst = spent + sum(p.get("duration", 8) * PRICE_PER_SECOND_USD for p in todo)
-    print(f"already spent ${spent:.3f}; this run at most ${worst - spent:.3f}; cap ${args.cap_usd:.2f}")
-    if worst > args.cap_usd:
+    rate = rate_per_second(manifest["clips"])
+    worst = sum(p.get("duration", 8) * rate for p in todo)
+    print(f"already spent ${spent:.3f}; this run about ${worst:.3f} at ${rate:.3f}/s; cap ${args.cap_usd:.2f}")
+    if spent + worst > args.cap_usd + 1e-9:
         print("refusing: the run could exceed the cap", file=sys.stderr)
         return 3
 
-    started = []
+    # One clip at a time: each is started only when the cost reported so far, plus this clip at the highest rate
+    # seen, stays within the cap.
     for p in todo:
+        spent = sum(c.get("cost_usd") or 0 for c in manifest["clips"])
+        rate = rate_per_second(manifest["clips"])
+        if not may_start(spent, p.get("duration", 8), rate, args.cap_usd):
+            print(f"{p['name']}: not started, ${spent:.3f} spent and ${rate:.3f}/s would pass the cap", file=sys.stderr)
+            manifest["total_cost_usd"] = round(spent, 4)
+            manifest_path.write_text(json.dumps(manifest, indent=2))
+            return 3
         body = {
             "model": MODEL,
             "prompt": p["prompt"],
@@ -100,9 +123,7 @@ def main() -> int:
         if not rid:
             raise RuntimeError(f"no request_id in {r!r}")
         print(f"{p['name']}: started {rid}")
-        started.append((p, body, rid, time.time()))
-
-    for p, body, rid, t0 in started:
+        t0 = time.time()
         entry: dict = {"name": p["name"], "prompt": p["prompt"], "request": {k: v for k, v in body.items() if k != "prompt"},
                        "request_id": rid}
         while True:
@@ -119,9 +140,13 @@ def main() -> int:
         usage = r.get("usage") or (r.get("response") or {}).get("usage") or {}
         if "cost_in_usd_ticks" in usage:
             entry["cost_usd"] = usage["cost_in_usd_ticks"] / TICKS_PER_USD
+        else:
+            # Unknown cost: count the clip at the planning rate so the cap still holds.
+            entry["cost_usd"] = body["duration"] * rate
+            entry["cost_estimated"] = True
         video = r.get("video") or (r.get("response") or {}).get("video") or {}
         entry["respect_moderation"] = video.get("respect_moderation")
-        entry["duration_s"] = video.get("duration")
+        entry["duration_s"] = video.get("duration") or body["duration"]
         if r.get("error"):
             entry["error"] = r["error"]
         url = video.get("url")

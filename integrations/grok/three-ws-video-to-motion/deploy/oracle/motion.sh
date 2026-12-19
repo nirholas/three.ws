@@ -123,20 +123,34 @@ PY
   done
 }
 
+# Fetch <commit> into releases/<commit>. Docker copies host file modes into the images and both
+# containers run as uid 10001, so the tree must be world-readable inside the release (the releases
+# folder itself stays 0700, so nothing becomes readable to other host users).
+fetch_release() {
+  local commit="$1" rel="${DIR}/releases/$1"
+  (
+    umask 022
+    if [[ ! -d "${rel}/.git" ]]; then
+      rm -rf "${rel}"
+      git init -q "${rel}"
+      git -C "${rel}" remote add origin "${REPO}"
+    fi
+    git -C "${rel}" fetch -q --depth 1 --filter=blob:none origin "${commit}" || die "could not fetch ${commit} from ${REPO}"
+    git -C "${rel}" checkout -q -f FETCH_HEAD
+    # git only tracks the executable bit, so a release folder written by an older version of
+    # this script keeps its 0600 files across a re-run: make them readable too.
+    chmod -R go+rX,go-w "${rel}"
+  )
+  [[ "$(git -C "${rel}" rev-parse HEAD)" == "${commit}" ]] || die "checked out the wrong commit"
+}
+
 up() {
   local commit="${1:-}" rel api_img wk_img old_api old_wk
   [[ "${commit}" =~ ^[0-9a-f]{40}$ ]] || die "give a full 40-character commit hash"
   ensure_env
   docker network inspect "${NET}" >/dev/null 2>&1 || docker network create "${NET}" >/dev/null
   rel="${DIR}/releases/${commit}"
-  if [[ ! -d "${rel}/.git" ]]; then
-    rm -rf "${rel}"
-    git init -q "${rel}"
-    git -C "${rel}" remote add origin "${REPO}"
-  fi
-  git -C "${rel}" fetch -q --depth 1 --filter=blob:none origin "${commit}" || die "could not fetch ${commit} from ${REPO}"
-  git -C "${rel}" checkout -q -f FETCH_HEAD
-  [[ "$(git -C "${rel}" rev-parse HEAD)" == "${commit}" ]] || die "checked out the wrong commit"
+  fetch_release "${commit}"
   api_img="three-ws-motion-api:${commit:0:12}"
   wk_img="three-ws-motion-worker:${commit:0:12}"
   log "building ${api_img} and ${wk_img} (the worker builds ffmpeg; first build takes several minutes)"
@@ -214,14 +228,21 @@ print('[motion] cancel requested for', len(ids), 'jobs')
 s.sweep()"
 }
 
-[[ "$(id -u)" -eq 0 ]] || die "run as root"
-cmd="${1:-}"; shift || true
-case "${cmd}" in
-  up) up "$@" ;;
-  status) status ;;
-  logs) docker logs --tail "${1:-100}" "${API}"; docker logs --tail "${1:-100}" "${WORKER}" ;;
-  rollback) rollback ;;
-  drain) drain ;;
-  down) docker rm -f "${API}" "${WORKER}" >/dev/null 2>&1 || true; log "stopped (data kept in ${DIR}/data)" ;;
-  *) die "usage: motion.sh up <commit> | status | logs [lines] | rollback | drain | down" ;;
-esac
+main() {
+  [[ "$(id -u)" -eq 0 ]] || die "run as root"
+  cmd="${1:-}"; shift || true
+  case "${cmd}" in
+    up) up "$@" ;;
+    status) status ;;
+    logs) docker logs --tail "${1:-100}" "${API}"; docker logs --tail "${1:-100}" "${WORKER}" ;;
+    rollback) rollback ;;
+    drain) drain ;;
+    down) docker rm -f "${API}" "${WORKER}" >/dev/null 2>&1 || true; log "stopped (data kept in ${DIR}/data)" ;;
+    *) die "usage: motion.sh up <commit> | status | logs [lines] | rollback | drain | down" ;;
+  esac
+}
+
+# Run only when executed, so tests can source the functions.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

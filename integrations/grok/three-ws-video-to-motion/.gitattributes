@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.mp4 binary
+*.webm binary
+*.glb binary
+*.npz binary
+
+# Language stats: count the Python service, not vendored or generated files
+src/v2m/service/static/vendor/** linguist-vendored
+src/v2m/samples_data/** linguist-generated
+docs/benchmarks/*.json linguist-generated
+docs/** linguist-documentation
+listings/** linguist-documentation

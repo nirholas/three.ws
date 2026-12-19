@@ -44,7 +44,7 @@ describe('plugin manifests (Grok Build, Claude Code, Cursor)', () => {
       expect(m.name).toBe('three-ws-3d-toolkit');
       expect(m.version).toBe(pkg.version);
       expect(m.description).toBe(cursor.description);
-      expect(m.license).toBe('MIT');
+      expect(m.license).toBe('Apache-2.0');
       expect(m.name).toMatch(/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/);
     }
     expect(mcp.mcpServers.threews.args).toEqual(['-y', `@three-ws/3d-toolkit@${pkg.version}`]);
@@ -126,7 +126,7 @@ describe('plugin manifests (Grok Build, Claude Code, Cursor)', () => {
     for (const k of ['preinstall', 'install', 'postinstall', 'prepare']) expect(pkg.scripts[k]).toBeUndefined();
     expect(pkg.bin['three-ws-3d-toolkit']).toBe('dist/cli.js');
     expect(pkg.files).toEqual(expect.arrayContaining(['dist', 'renderer']));
-    expect(pkg.license).toBe('MIT');
+    expect(pkg.license).toBe('Apache-2.0');
   });
 
   it('no crypto, wallet, token or payment features or wording in the shipped plugin', () => {

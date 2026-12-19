@@ -1,8 +1,17 @@
-# three.ws 3D Toolkit
+# three.ws 3D Toolkit: MCP Server for glTF/GLB Models, three.js and React Three Fiber
+
+[![CI](https://github.com/nirholas/three-ws-3d-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/nirholas/three-ws-3d-toolkit/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Node.js 20.19+](https://img.shields.io/badge/node-%3E%3D20.19-339933?logo=node.js&logoColor=white)](package.json)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](src)
+[![three.js r187](https://img.shields.io/badge/three.js-r187-000000?logo=three.js&logoColor=white)](https://threejs.org)
+[![MCP](https://img.shields.io/badge/MCP-stdio%20%7C%20Streamable%20HTTP-555555)](https://modelcontextprotocol.io)
 
 **Give coding agents eyes and hands for web 3D.** An MCP server and plugin for Cursor, Grok Build, Claude Code and any MCP client. It renders glTF/GLB/OBJ/STL/PLY models to images an agent can look at, inspects and validates them, optimizes them with a visual proof that nothing changed, writes working three.js / React Three Fiber / `<model-viewer>` code, and explains why a three.js canvas is blank.
 
-Works offline, with no account, key or payment. MIT licensed.
+It is for web developers who build 3D pages with three.js, React Three Fiber or `<model-viewer>` and want their AI coding agent to see the model and the canvas instead of guessing. Works offline, with no account, key or payment. Apache-2.0 licensed.
+
+![screenshot_scene with probe on a three.js page that renders the model as a black silhouette: the probe reports no_lights and says how to fix it](listings/assets/02-why-blank-probe.png)
 
 ```
 You:    /3d-why-blank http://localhost:5173/ — my product page shows the antique camera
@@ -17,6 +26,37 @@ Agent:  optimize_model → 16.7 MB → 3.7 MB, SSIM per view 0.985–0.999, side
 ```
 
 That is a real Grok Build session, not a mock-up: [demo video](listings/assets/demo.mp4) (53 s), [transcript](listings/assets/demo-transcript.json), and [Live agent run](#live-agent-run) below.
+
+## Contents
+
+- [Features](#features)
+- [Install](#install)
+- [How it works](#how-it-works)
+- [Tools](#tools)
+- [Skills and commands](#skills-and-commands)
+- [Formats](#formats)
+- [Measured](#measured)
+- [Live agent run](#live-agent-run)
+- [Remote mode](#remote-mode)
+- [Security](#security)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Repository layout](#repository-layout)
+- [FAQ](#faq)
+- [Contributing](#contributing)
+- [Credits and license](#credits-and-license)
+
+## Features
+
+- **See a 3D model.** `render_model` returns a labelled six-view contact sheet (shaded, wireframe, normals or UV checker) as MCP image content, rendered with three.js r187 in headless Chromium. No GPU needed.
+- **Debug a blank or black three.js canvas.** `screenshot_scene` opens your running dev server, captures the canvas, console and network errors, and runs 27 probe checks (no lights, camera inside the object, beyond the far plane, SPA fallback serving `index.html` for a `.glb`, wrong color space, wasm MIME type, CORS and more).
+- **Inspect and validate glTF.** Scene graph, triangle and draw-call counts, textures with GPU memory, animations, skins, morph targets, units and up axis, topology; plus the official Khronos glTF-Validator with plain-language fixes.
+- **Optimize GLB with proof.** glTF-Transform presets (`web`, `mobile`, `ar`, `custom`) with meshopt and WebP; before/after renders from the same cameras scored with SSIM, and the result is refused if a view changed visibly.
+- **Check performance budgets** for mobile web, desktop web, AR Quick Look, Scene Viewer and Quest, each with its source.
+- **Convert OBJ, STL and PLY to GLB**, with unit and Z-up → Y-up fixes.
+- **Generate embed code** for vanilla three.js, React Three Fiber + drei, or `<model-viewer>`, framed from the real bounds and wired with the decoders the file needs. Every target is render-tested.
+- **Audit a folder of models** with stable codes (`OVER_BUDGET:triangles`, `Z_UP`, `GLTF:<code>`, …).
+- **Runs local or hosted.** stdio for local agents, Streamable HTTP for remote clients, and a hardened Docker image.
 
 ## Install
 
@@ -40,6 +80,29 @@ This also installs the package into npx's cache, so the plugin's first start is 
 
 The server works on one folder, the workspace root: `--root <dir>` if given, otherwise the workspace the client reports through MCP roots, otherwise the folder it was started in (refused if that is your home directory or `/`). Paths outside the root, and symlinks leading out of it, are refused.
 
+To run it from a clone instead of npx, see [Development](#development): `npm ci && npm run build`, then point your MCP client at `node /path/to/three-ws-3d-toolkit/dist/cli.js`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Coding agent<br/>Cursor, Grok Build,<br/>Claude Code, any MCP client"] -- "MCP: stdio or<br/>Streamable HTTP" --> B["three-ws-3d-toolkit<br/>MCP server (Node)"]
+    B --> C["Workspace sandbox<br/>and SSRF guard"]
+    C --> D["Model loading<br/>glTF-Transform, Khronos validator,<br/>Draco in a child process"]
+    D --> E["Headless Chromium<br/>three.js r187, SwiftShader,<br/>virtual origin"]
+    E --> F["Images and text<br/>contact sheets, proofs,<br/>stats, embed code"]
+    B --> G["screenshot_scene<br/>your dev server + probe.js"]
+    G --> F
+    F -- "MCP image + text content" --> A
+```
+
+1. **Load.** File paths are resolved inside the workspace root; URLs go through the SSRF guard. Model files are checked for size and decompression bombs before decoding, and Draco is decoded in a separate, killable process (`workers/draco-decode.mjs`).
+2. **Render.** One shared headless Chromium runs `renderer/render.js` on a virtual origin answered entirely by Node, so the browser never touches the network. The canvas is read back directly instead of using `page.screenshot()`, which can stall on WebGL pages.
+3. **Probe live pages.** `screenshot_scene` injects `renderer/probe.js` before your page's scripts. It finds the renderer, scene and camera through three.js's own `__THREE_DEVTOOLS__` hook, so your code does not change.
+4. **Answer.** Results go back as MCP `image` content plus text the agent can act on: a cause, a fix, a stats table or a code snippet.
+
+Design decisions and their reasons are in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md#decisions).
+
 ## Tools
 
 | Tool | What it does |
@@ -54,6 +117,10 @@ The server works on one folder, the workspace root: `--root <dir>` if given, oth
 | `screenshot_scene` | Opens your running page (localhost only unless the server is started with `--allow-host`), waits for the canvas, and returns it plus console errors with source locations, page errors, WebGL errors, failed requests, and three.js `renderer.info`. `probe: true` runs fixed checks that explain a blank canvas (see below). Works for three.js and React Three Fiber without changing your code; Babylon.js pages are captured with basic scene stats. |
 | `generate_embed` | Writes copy-paste code for vanilla three.js (standalone HTML with an import map, or an ES module), React Three Fiber + drei, or `<model-viewer>`: camera framed from the real bounds, studio lighting, the Draco/meshopt/KTX2 decoders the file actually needs, an `AnimationMixer` when it has clips, and the asset's copyright as attribution. Every target is render-tested against plain, Draco-compressed and meshopt-compressed models (KTX2 decoder wiring is generated but not render-tested: no KTX2 encoder in the test setup). Zoom limits keep the near/far planes from clipping the model. |
 | `audit_models` | Scans a folder for models and runs validation, inspection and a budget check on each; returns one row per file with stable codes (`OVER_BUDGET:triangles`, `SCALE_HUGE`, `Z_UP`, `GLTF:<code>`, …) for CI. Local mode only. |
+
+| `render_model` | `optimize_model` |
+|---|---|
+| ![render_model contact sheet: six auto-framed views of the AntiqueCamera model with triangle, material and texture counts](listings/assets/01-see-any-model.png) | ![optimize_model proof: before, after and difference renders per view with SSIM, 16.7 MB to 3.7 MB](listings/assets/03-optimize-proof.png) |
 
 ### The blank-canvas probes
 
@@ -73,6 +140,8 @@ Each finding says what is wrong and how to fix it. The test suite has a delibera
 | `3d-performance-budgets` | Numbers per platform with sources, and the GPU-memory math. |
 
 Commands: `/3d-see <model>`, `/3d-inspect <model>`, `/3d-optimize <model> [web|mobile|ar]`, `/3d-why-blank <url>`, `/3d-embed <model> [three|r3f|model-viewer]`.
+
+![generate_embed output for three.js next to the fixed page, re-checked with screenshot_scene](listings/assets/04-embed-code.png)
 
 ## Formats
 
@@ -128,7 +197,7 @@ docker build -t three-ws-3d-toolkit . && docker run --rm -p 8080:8080 --read-onl
 
 ## Security
 
-Summary (details and tests in [`SECURITY-REVIEW.md`](SECURITY-REVIEW.md)):
+Summary (the tests are in `test/unit/`: `paths`, `ssrf`, `bombs`, `hardening` and `http`; the review findings and fixes are in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md#review-summary)):
 - File access confined to the workspace root; symlinks that leave it are refused; outputs never overwrite without `overwrite: true` and never write through symlinks.
 - Every network fetch goes through an SSRF guard: https only, DNS checked and pinned (no rebinding), private/loopback/link-local/metadata addresses refused, redirects capped and re-checked, size caps, timeouts, no compressed bodies.
 - Model files are checked before decoding: accessor bounds, decoded-size budget (Draco/meshopt bombs), texture dimensions from headers (PNG/JPEG/WebP/KTX2/AVIF bombs; unreadable sizes refused), object counts, `data:` URI sizes. Draco is decoded in a separate, killable process.
@@ -138,6 +207,8 @@ Summary (details and tests in [`SECURITY-REVIEW.md`](SECURITY-REVIEW.md)):
 - Generated embed code escapes every string taken from the model file (names, copyright) for its JavaScript, HTML or comment context.
 
 **Network endpoints:** none of its own. The toolkit only contacts the model URLs and pages you give it. `install-browser` downloads Chromium from Playwright's CDN when you run it. Generated embed code loads three.js and model-viewer from `cdn.jsdelivr.net` (and model-viewer's Draco/KTX2 decoders from `gstatic.com`), pinned to exact versions. **Credentials:** none. **Telemetry:** none.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Configuration
 
@@ -170,8 +241,69 @@ Requires Node ≥ 20.19. Rendering is CPU-only (SwiftShader) and needs no GPU.
 
 How it was built and checked (decisions, test and benchmark results, the live agent run, review findings): [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md).
 
+## Repository layout
+
+```
+src/                 MCP server (TypeScript)
+  cli.ts             command line: stdio, --http, --remote, install-browser
+  server.ts          tool registration
+  tools/             one file per tool (render, analyze, validate, budget, optimize, convert, compare, screenshot, embed, audit)
+  io/                model loading, glTF parsing, OBJ/STL/PLY conversion, image headers
+  render/            headless Chromium engine, page pool, image composition
+  security/          workspace sandbox (paths.ts) and SSRF guard (ssrf.ts)
+  http/              Streamable HTTP transport, rate limits, landing page
+renderer/            browser side: render.js (three.js renderer), probe.js (blank-canvas checks)
+workers/             Draco decoder child process
+skills/              four agent skills (SKILL.md)
+commands/            five slash commands
+.claude-plugin/ .grok-plugin/ .cursor-plugin/ .mcp.json   plugin manifests
+test/                unit and render tests, fixtures, broken pages, golden images
+scripts/             fixtures, benchmark, licence audit, postbuild
+bench/               benchmark results and model list
+demo/                live agent demo: project, recorder, video maker
+deploy/              Docker deploy script and runbook for the hosted server
+listings/            marketplace listing copy and assets
+docs/                build notes, licence audit, plugin-format research
+```
+
+## FAQ
+
+**Why is my three.js canvas blank or black?**
+Run `/3d-why-blank http://localhost:5173/` (or call `screenshot_scene` with `probe: true`). It captures the canvas and runs the [probe checks](#the-blank-canvas-probes): a frequent cause is lit materials with no lights and no `scene.environment`, which render black. Others include a zero-size or default-size canvas, a camera inside the model or past the far plane, the dev server answering a missing `.glb` with `index.html`, wrong texture color space, and a wasm decoder served with the wrong MIME type. Each finding comes with a fix.
+
+**How do I reduce the size of a GLB file without breaking it?**
+Use `optimize_model` (or `/3d-optimize`). The `web` preset uses meshopt compression and WebP textures; on five Khronos samples it cut 68-93% of the file size with every view at SSIM 0.98 or higher ([Measured](#measured)). It renders the model before and after and refuses to write the result if a view changed visibly.
+
+**Can my AI coding agent see a 3D model?**
+Yes. `render_model` returns a six-view contact sheet as MCP image content, and clients that pass images to the model (Grok Build does, per the [live run](#live-agent-run)) let the agent look at it.
+
+**How do I validate a glTF or GLB file?**
+`validate_model` runs the official Khronos glTF-Validator and adds plain-language fixes for 44 common issue codes. `inspect_model` adds what the validator does not check, such as units, up axis, GPU memory and extensions three.js cannot load.
+
+**Can I convert OBJ, STL or PLY to GLB?**
+Yes, with `convert_model`, which also fixes units and Z-up → Y-up. FBX, USD/USDZ, DAE and `.blend` are not supported; the FBX error explains how to convert with Blender.
+
+**Does it work with React Three Fiber and `<model-viewer>`?**
+Yes. `screenshot_scene` works on React Three Fiber pages without code changes, and `generate_embed` writes React Three Fiber + drei and `<model-viewer>` code as well as vanilla three.js.
+
+**Which AI coding tools does it work with?**
+It ships as a plugin for Claude Code, Grok Build and Cursor, and as a plain MCP server for any client that speaks stdio or Streamable HTTP. The live agent run used Grok Build; a Cursor run has not been done.
+
+**Does it need a GPU, an API key or an account?**
+No. Rendering is CPU-only (SwiftShader), and there is no account, key, payment or telemetry. It needs Node ≥ 20.19 and a headless Chromium (`install-browser`) for the rendering tools.
+
+**Does it send my models anywhere?**
+No. Local files stay on your machine. The toolkit only contacts the model URLs and pages you give it; see [Security](#security).
+
+**Can I check every model in a project, for CI?**
+`audit_models` scans a folder and returns one row per file with stable codes such as `OVER_BUDGET:triangles`, `Z_UP` and `GLTF:<code>`. It runs in local mode only.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+
 ## Credits and license
 
-MIT © three.ws. Built on [three.js](https://threejs.org) (MIT), [glTF-Transform](https://gltf-transform.dev) (MIT), the [Khronos glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) (Apache-2.0), [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT), [Draco](https://github.com/google/draco) (Apache-2.0), [sharp](https://sharp.pixelplumbing.com) (Apache-2.0; libvips is LGPL-3.0, see [docs/LICENSES.md](docs/LICENSES.md)), [Playwright](https://playwright.dev) (Apache-2.0) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). Test models from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) under CC0 and CC-BY 4.0; see [NOTICE](NOTICE).
+Apache-2.0 © three.ws. Built on [three.js](https://threejs.org) (MIT), [glTF-Transform](https://gltf-transform.dev) (MIT), the [Khronos glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) (Apache-2.0), [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT), [Draco](https://github.com/google/draco) (Apache-2.0), [sharp](https://sharp.pixelplumbing.com) (Apache-2.0; libvips is LGPL-3.0, see [docs/LICENSES.md](docs/LICENSES.md)), [Playwright](https://playwright.dev) (Apache-2.0) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). Test models from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) under CC0 and CC-BY 4.0; see [NOTICE](NOTICE).
 
 three.ws is the maintainer. This project is not affiliated with or endorsed by Khronos, xAI, Cursor, Anthropic or Google.

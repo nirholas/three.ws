@@ -3,6 +3,9 @@
     python scripts/record_demo.py http://127.0.0.1:8080 http://files:8000/CLIP.webm OUT_DIR \
         --credit "Source video: <title>, <author>, <license>, Wikimedia Commons"
 
+With --created-with-grok (the clip was made by Grok Imagine) the demo and every screenshot get the
+"Created with Grok" credit burned in (scripts/grok_label.py), as xAI's brand guidelines ask.
+
 Against the real MCP endpoint it: creates a capture job from the clip, records the job's real progress, opens the
 preview page (video and character in sync), makes a loop, retargets the motion onto the second bundled character,
 and opens each result. Playwright records the browser; ffmpeg then speeds up the waiting part (labelled on screen)
@@ -93,6 +96,8 @@ async def main() -> None:
     ap.add_argument("video_url")
     ap.add_argument("out")
     ap.add_argument("--credit", default="")
+    ap.add_argument("--created-with-grok", action="store_true",
+                    help="the clip is Grok Imagine footage: burn 'Created with Grok' into the demo and screenshots")
     ap.add_argument("--person", type=int)
     ap.add_argument("--trim", type=float, nargs=2)
     a = ap.parse_args()
@@ -215,6 +220,15 @@ async def main() -> None:
     out = os.path.join(a.out, "demo.mp4")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", video_path, "-filter_complex", fc, "-map", "[v]",
                     "-c:v", "libx264", "-crf", "23", "-preset", "medium", "-movflags", "+faststart", out], check=True)
+    if a.created_with_grok:
+        from grok_label import label_image, label_video
+
+        raw = os.path.join(a.out, "demo-unlabelled.mp4")
+        os.replace(out, raw)
+        label_video(raw, out)
+        os.remove(raw)
+        for name in ("01-preview-side-by-side.png", "02-loop.png", "03-retarget.png"):
+            label_image(os.path.join(a.out, name), os.path.join(a.out, name))
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", out],
                                capture_output=True, text=True, check=True).stdout)
     print(json.dumps({"demo": out, "seconds": round(dur, 1), "waiting_speedup": round(speed, 1), "marks": marks}))

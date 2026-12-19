@@ -1,0 +1,49 @@
+name: Bug report
+description: Something went wrong with a capture, a loop, a retarget, the export or the MCP server
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How you ran it
+      options:
+        - MCP server (hosted)
+        - MCP server (local Docker stack)
+        - Command line (python -m v2m.cli)
+        - Tests
+    validations:
+      required: true
+  - type: input
+    id: call
+    attributes:
+      label: Command or MCP call
+      placeholder: 'python -m v2m.cli clip.mp4 out/ --loop --rig blocky  or  create_motion_from_video(rig="mannequin", loop=true)'
+  - type: input
+    id: clip
+    attributes:
+      label: Clip
+      description: Length, resolution and format, or a link to a public clip you have the right to share.
+      placeholder: 8 s, 1280x720, MP4 (H.264), one person, handheld camera
+  - type: input
+    id: avatar
+    attributes:
+      label: Avatar (for retargeting problems)
+      placeholder: VRM 1.0 from VRoid, or Mixamo GLB, A-pose
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Python 3.12, ffmpeg 7.1, Ubuntu 24.04, model full
+  - type: textarea
+    id: report
+    attributes:
+      label: report.json, warnings or logs
+      description: Remove any secrets, API keys or signed links first.
+      render: json

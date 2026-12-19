@@ -10,7 +10,7 @@ The hosted server lets Grok Bot and other remote MCP clients use the toolkit wit
 |---|---|
 | Image | built from this repo's `Dockerfile` (Node 22, headless Chromium, DejaVu fonts) |
 | Container | `3d-toolkit` on its own `three-ws-3d` Docker network (not the site's), port 8080 (not published on the host). The tunnel container (`TOOLKIT_TUNNEL_CONTAINER`, default `cloudflared`) is connected to that network. |
-| Egress | `DOCKER-USER` rules drop new connections from that network to private, loopback, link-local (cloud metadata) and CGNAT ranges. Chromium runs without its own sandbox in Docker, so this fence holds even if a renderer is compromised. Persist the rules across reboots (e.g. `netfilter-persistent save`). |
+| Egress | `DOCKER-USER` rules drop new connections from that network to private, loopback, link-local (cloud metadata) and CGNAT ranges. Chromium runs without its own sandbox in Docker, so this fence holds even if a renderer is compromised. iptables rules do not survive a reboot, so `up` installs `three-ws-3d-toolkit-egress.service`, which runs `3d-toolkit.sh rules` every time Docker starts. |
 | Mode | `--remote`: https model URLs only, no file access, `screenshot_scene` and `audit_models` off |
 | Public URL | `https://3d-toolkit.three.ws/mcp` (Streamable HTTP, stateless, JSON responses) |
 | Health | `GET /health` â†’ `{"status":"ok",...}`; Docker `HEALTHCHECK` uses it |
@@ -34,13 +34,13 @@ On the operator machine:
 scp deploy/oracle/3d-toolkit.sh ubuntu@<oracle-vm>:/tmp/ && ssh ubuntu@<oracle-vm> 'sudo install -m 0755 /tmp/3d-toolkit.sh /opt/three-ws/3d-toolkit.sh'
 
 # 2. Build and start it (pin a commit for reproducibility).
-ssh ubuntu@<oracle-vm> 'sudo bash /opt/three-ws/3d-toolkit.sh up <commit-sha>'
+ssh ubuntu@<oracle-vm> 'sudo bash /opt/three-ws/3d-toolkit.sh up <commit-sha>'   # a full commit hash or a branch name
 
 # 3. Give it its hostname on the site's tunnel (script from nirholas/three.ws).
 CF_API_TOKEN=... CF_ACCOUNT_ID=... bash deploy/oracle/tunnel-route.sh 3d-toolkit.three.ws http://3d-toolkit:8080
 ```
 
-The repo must be public for step 2 (it clones over https), or set `TOOLKIT_REPO` to an authenticated URL.
+The repo must be public for step 2 (it clones over https), or set `TOOLKIT_REPO` to an authenticated URL or to a bare mirror on the server (`git clone --bare` of a bundle copied from your machine), which needs no GitHub access from the server.
 
 ## Check it
 
@@ -77,7 +77,7 @@ The renderer is CPU-only (SwiftShader). A warm render of a typical model at 320â
 
 ## Security notes
 
-See `SECURITY-REVIEW.md`. In short: every outbound request (the model, its `.bin` and textures, and in screenshot mode every page subresource) goes through the SSRF guard, which resolves DNS once, refuses non-public addresses, and connects to the address it checked. The browser never touches the network directly. The container runs as a non-root user with a read-only root filesystem and no Linux capabilities; Chromium's own sandbox is off inside Docker (it needs user namespaces), so the container is the boundary.
+Every outbound request (the model, its `.bin` and textures, and in screenshot mode every page subresource) goes through the SSRF guard, which resolves DNS once, refuses non-public addresses, and connects to the address it checked. The browser never touches the network directly. The container runs as a non-root user with a read-only root filesystem and no Linux capabilities; Chromium's own sandbox is off inside Docker (it needs user namespaces), so the container is the boundary. The full summary is in the README's [Security](../README.md#security) section; to report a problem, see [SECURITY.md](../SECURITY.md).
 
 ## Before submitting to grok-bot.directory
 

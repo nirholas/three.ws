@@ -1,0 +1,44 @@
+# three.ws Video to Motion
+
+> Open-source Python service and command line that turn a video of a person moving into 3D animation: an animated GLB (glTF 2.0) character, an animation-only GLB and a BVH file for game engines and DCC tools, seamless game-ready loops, and retargeting onto any humanoid GLB or VRM. Markerless motion capture with Google's BlazePose GHUM 3D pose models on the LiteRT interpreter (no MediaPipe runtime), a swing/twist solver onto a VRM-named humanoid, foot locking with two-bone IK, and a side-by-side preview page with a quality report. Served as a remote MCP server (Streamable HTTP) for Grok Bot, Grok Build, Cursor and other MCP clients. Apache-2.0.
+
+Key facts:
+- Language: Python 3.11+ (NumPy, ai-edge-litert; the service uses the official `mcp` SDK, Starlette and Uvicorn); ffmpeg for media
+- Status: built and tested locally, not deployed yet; planned endpoint https://motion.three.ws/mcp
+- MCP tools: create_motion_from_video, get_motion_job, make_loop, retarget_motion, list_rigs, list_sample_motions, create_upload_url, cancel_motion_job, delete_motion
+- Input: one https MP4/MOV/WebM link (up to 30 s and 200 MB) or a signed upload (up to 95 MB); best with one person, whole body in view, steady camera, 5 to 10 s
+- Outputs: character GLB, animation-only GLB, BVH, report.json, stick-figure thumbnail, silent 480p preview video, optional loop files and avatar GLB
+- Retargeting: VRM 1.0/0.x humanoid metadata, then Mixamo, Unreal (Manny/Quinn), Rigify/Blender, VRoid, Character Creator and Unity-style bone names, then skeleton structure
+- Measured: median 3.3 CPU s per second of video (full model, 30 fps, 14 clips); a 10 s clip took 50 s on one CPU
+- Privacy: the capture worker has no network; input videos are deleted when capture ends, results after 24 hours
+- Not supported: FBX output, fingers, face, more than one person per job
+- Local run: `docker compose -f deploy/compose.yaml up --build -d`, or `python -m v2m.cli VIDEO OUT_DIR`
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-video-to-motion/blob/main/README.md): overview, MCP tools, quick start, outputs, pipeline, measurements, FAQ
+- [Build notes](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/BUILD-NOTES.md): design decisions, pose benchmark, test results, load test, reviews, known limits
+- [Configuration](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/configuration.md): every environment variable for the API and the worker
+- [Runbook](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/RUNBOOK.md): deploy, rollback, logs, clearing the queue, rotating keys
+- [Privacy](https://github.com/nirholas/three-ws-video-to-motion/blob/main/PRIVACY.md): what data is kept, where and for how long
+- [Game-animation skill](https://github.com/nirholas/three-ws-video-to-motion/blob/main/skills/game-animation/SKILL.md): importing the GLB and BVH into Unity, Unreal Engine, Godot, three.js and Blender
+- [NOTICE](https://github.com/nirholas/three-ws-video-to-motion/blob/main/NOTICE): third-party licenses
+
+## Source
+
+- [src/v2m/cli.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/cli.py): command line, capture a local video to files
+- [src/v2m/pipeline.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/pipeline.py): the capture pipeline from video to motion and quality report
+- [src/v2m/pose/blazepose.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/pose/blazepose.py): BlazePose GHUM 3D detector and landmark glue on LiteRT
+- [src/v2m/motion/solve.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/motion/solve.py): swing/twist solve onto the standard humanoid
+- [src/v2m/motion/loop.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/motion/loop.py): seamless loop window search and seam blending
+- [src/v2m/rigs/humanoid.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/rigs/humanoid.py): mapping any glTF/VRM skeleton onto humanoid bones
+- [src/v2m/rigs/retarget.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/rigs/retarget.py): retargeting, anchored root path and foot lock
+- [src/v2m/io/gltf.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/io/gltf.py) and [src/v2m/io/bvh.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/io/bvh.py): GLB and BVH readers and writers
+- [src/v2m/service/app.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/service/app.py): MCP server, tools, downloads, uploads and preview page
+- [src/v2m/service/ssrf.py](https://github.com/nirholas/three-ws-video-to-motion/blob/main/src/v2m/service/ssrf.py): SSRF-guarded downloads
+
+## Optional
+
+- [Pose benchmark data](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/benchmarks/pose-2026-12-19.json): raw rows behind the CPU cost table
+- [Listings](https://github.com/nirholas/three-ws-video-to-motion/tree/main/listings): directory and marketplace listings, screenshots and demo video
+- [AGENTS.md](https://github.com/nirholas/three-ws-video-to-motion/blob/main/AGENTS.md): instructions for AI coding agents working in this repo

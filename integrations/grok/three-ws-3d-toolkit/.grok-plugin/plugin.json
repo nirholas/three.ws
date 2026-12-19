@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/nirholas/three-ws-3d-toolkit",
   "repository": "https://github.com/nirholas/three-ws-3d-toolkit",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "three.ws",
     "three.ws 3d toolkit",

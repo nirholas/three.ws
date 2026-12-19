@@ -1,0 +1,62 @@
+name: Bug report
+description: A tool gave a wrong result, failed, or broke the MCP connection
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool or command
+      options:
+        - render_model
+        - inspect_model
+        - validate_model
+        - check_budget
+        - optimize_model
+        - convert_model
+        - compare_models
+        - screenshot_scene
+        - generate_embed
+        - audit_models
+        - A slash command or skill
+        - Server start or connection
+        - Other
+  - type: textarea
+    id: call
+    attributes:
+      label: Tool arguments
+      description: The arguments the agent passed, if you have them.
+      render: json
+  - type: input
+    id: model
+    attributes:
+      label: Model or page
+      description: A public link to the model (or the page) that shows the problem, if you can share one. Say if it is a Khronos sample.
+  - type: dropdown
+    id: host
+    attributes:
+      label: How you ran it
+      options:
+        - Claude Code plugin
+        - Grok Build plugin
+        - Cursor
+        - Other MCP client (stdio)
+        - Local HTTP (--http)
+        - Remote mode or Docker (--remote)
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: toolkit 0.1.0, Node 22, macOS 15, Playwright headless shell or system Chrome
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      description: The tool's text output and the server's stderr. Remove any private paths or secrets first.
+      render: text

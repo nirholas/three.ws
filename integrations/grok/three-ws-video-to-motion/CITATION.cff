@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "three.ws Video to Motion: Markerless Motion Capture from Video to GLB and BVH"
+abstract: >-
+  Turns a video of a person moving into 3D animation: an animated GLB (glTF 2.0) character, an animation-only GLB
+  and BVH for game engines and DCC tools, seamless loops, and retargeting onto any humanoid GLB or VRM. Uses
+  BlazePose GHUM 3D pose estimation on the LiteRT interpreter, a swing/twist solver onto a standard humanoid and
+  foot locking with two-bone IK. Served as a remote MCP server and usable as a command line.
+type: software
+authors:
+  - alias: nirholas
+    name: nich
+repository-code: "https://github.com/nirholas/three-ws-video-to-motion"
+url: "https://github.com/nirholas/three-ws-video-to-motion"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-19"
+keywords:
+  - motion capture
+  - markerless motion capture
+  - video to animation
+  - pose estimation
+  - BlazePose
+  - animation retargeting
+  - glTF
+  - GLB
+  - BVH
+  - VRM
+  - Model Context Protocol
+  - game development

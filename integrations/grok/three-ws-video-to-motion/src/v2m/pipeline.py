@@ -68,32 +68,35 @@ def _swap_sides(a: np.ndarray) -> np.ndarray:
 
 
 def fix_flips(world: np.ndarray, image: np.ndarray, vis: np.ndarray, ok: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-    """Undo left/right swaps: a hip line that turns > 110 degrees in one frame is a label flip, not a spin."""
+    """Undo left/right swaps: a hip line that turns > 110 degrees from the last trustworthy one is a label flip, not a spin.
+
+    Each frame is compared with the last frame whose hip line was trustworthy (at least half the clip's usual width
+    when seen from above), not simply with the previous frame. When the tracker loses the hips for a moment (a body
+    hidden behind something, a bow toward the camera) the hip line collapses to a few centimetres and points anywhere;
+    chaining through those frames used to lock the correction the wrong way round, turning good frames backwards
+    (a slow bow came out with the character facing away for 1.2 s). Returns the number of swapped stretches."""
     world, image, vis = world.copy(), image.copy(), vis.copy()
-    parity = False
-    prev = None
+    horiz = world[:, 23] - world[:, 24]
+    horiz[:, 1] = 0.0
+    width = np.linalg.norm(horiz, axis=-1)
+    usual = float(np.median(width[ok])) if ok.any() else 0.0
+    ref = None
+    swapped = False
     flips = 0
     for t in range(len(world)):
-        if not ok[t]:
+        if not ok[t] or width[t] < 1e-6:
             continue
-        if parity:
-            world[t] = _swap_sides(world[t][None])[0]
-            image[t] = _swap_sides(image[t][None])[0]
-            vis[t] = _swap_sides(vis[t][None, :, None])[0, :, 0]
-        axis = world[t, 23] - world[t, 24]
-        axis[1] = 0.0
-        n = np.linalg.norm(axis)
-        if n < 1e-6:
-            continue
-        axis /= n
-        if prev is not None and float(axis @ prev) < np.cos(np.radians(110)):
-            parity = not parity
-            flips += 1
+        axis = horiz[t] / width[t]
+        swap = ref is not None and float(axis @ ref) < np.cos(np.radians(110))
+        if swap:
             world[t] = _swap_sides(world[t][None])[0]
             image[t] = _swap_sides(image[t][None])[0]
             vis[t] = _swap_sides(vis[t][None, :, None])[0, :, 0]
             axis = -axis
-        prev = axis
+            flips += not swapped
+        swapped = swap
+        if width[t] >= 0.5 * usual:
+            ref = axis
     return world, image, vis, flips
 
 

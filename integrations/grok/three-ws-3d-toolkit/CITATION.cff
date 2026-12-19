@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "three.ws 3D Toolkit: MCP Server for glTF/GLB Models, three.js and React Three Fiber"
+abstract: >-
+  An MCP server and plugin for Cursor, Grok Build, Claude Code and any MCP client that gives coding agents eyes
+  and hands for web 3D. It renders glTF/GLB/OBJ/STL/PLY models to images with three.js in headless Chromium,
+  inspects them and validates them with the Khronos glTF-Validator, optimizes them with glTF-Transform and an
+  SSIM before/after proof, writes three.js, React Three Fiber and model-viewer embed code, and diagnoses blank
+  three.js canvases on a running page.
+type: software
+authors:
+  - alias: nirholas
+    name: nich
+repository-code: "https://github.com/nirholas/three-ws-3d-toolkit"
+url: "https://github.com/nirholas/three-ws-3d-toolkit"
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-12-19"
+keywords:
+  - Model Context Protocol
+  - MCP server
+  - glTF
+  - GLB
+  - three.js
+  - React Three Fiber
+  - model-viewer
+  - WebGL
+  - glTF-Validator
+  - glTF-Transform
+  - 3D model optimization
+  - AI coding agents
