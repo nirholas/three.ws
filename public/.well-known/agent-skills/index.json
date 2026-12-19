@@ -38,7 +38,7 @@
 			"type": "skill-md",
 			"description": "Embed a live, animated three.ws 3D avatar in any website with the <agent-3d> web component. Use when you or the user want to embed, integrate, add, or show a 3D avatar, character, or agent on a site or app (\"embed a 3D avatar on my site\", \"add an animated character to my landing page\", \"integrate three.ws\", \"put an avatar in my hero section\"), wire avatar animations or moods from page code, let users design an avatar in the three.ws Avatar Studio from inside another app, or debug an existing agent-3d embed.",
 			"url": "https://three.ws/.well-known/agent-skills/embed-three-ws-avatar/SKILL.md",
-			"digest": "sha256:a7a7e6814d33567207086ddddb3b270c4d8f189d578b7e5ec820bbf861857910",
+			"digest": "sha256:c864b8733345cacd7b5c4118868c5f5eeccfdc530a506711f69e9b55c5462a6e",
 			"license": "MIT",
 			"category": "3d/creative"
 		},

@@ -21,7 +21,8 @@ the three.ws CDN with `access-control-allow-origin: *`, so it loads from any ori
 ```html
 <script
   type="module"
-  src="https://three.ws/agent-3d/1.5/agent-3d.js"
+  src="https://three.ws/agent-3d/1.5.3/agent-3d.js"
+  integrity="sha384-Kx2o1oxhJdGzON9574LO9bS1bQPng7vNq72jieKgr8bOYndg601OJnR9pwoSfkZ6"
   crossorigin="anonymous"
 ></script>
 
@@ -39,19 +40,18 @@ A UMD build exists at the same path as `agent-3d.umd.cjs` if ES modules are not 
 
 | Path | Cache | Use when |
 | --- | --- | --- |
-| `/agent-3d/<MAJOR>.<MINOR>/agent-3d.js` | 5 min | production. Takes patch releases (bug fixes) automatically |
+| `/agent-3d/<MAJOR>.<MINOR>.<PATCH>/agent-3d.js` | immutable, 1 year | production. Pin exact bytes, always combine with SRI |
+| `/agent-3d/<MAJOR>.<MINOR>/agent-3d.js` | 5 min | follow patch releases automatically |
 | `/agent-3d/<MAJOR>/agent-3d.js` | 5 min | follow minor + patch releases |
 | `/agent-3d/latest/agent-3d.js` | 5 min | demos and prototypes only |
 
-`latest` can ship breaking changes with no action on your side, so production
-pages should use a `<MAJOR>.<MINOR>` channel such as `/agent-3d/1.5/`. These
-channels move with each deploy, so do not add an `integrity` attribute to them:
-the hash changes and the browser would refuse the script.
-
-Exact-version paths (`/agent-3d/<MAJOR>.<MINOR>.<PATCH>/`) are immutable and
-meant to be pinned with SRI. Only use one that
-`https://three.ws/agent-3d/versions.json` lists with `"immutable": true` and
-that answers 200; take the `integrity` value from that file.
+`latest` can ship breaking changes with no action on your side. For production,
+pin an exact version with an `integrity` attribute, as in the example above.
+Only pin a version that `https://three.ws/agent-3d/versions.json` lists with
+`"immutable": true` and that answers 200, and take its `integrity` value from
+that file. The `<MAJOR>.<MINOR>` channels (such as `/agent-3d/1.5/`) move with
+each deploy, so never add an `integrity` attribute to them: the hash changes and
+the browser would refuse the script.
 
 ## Getting a GLB for `body`
 
