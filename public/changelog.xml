@@ -167,6 +167,14 @@
 			<description>Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when you bring your own xAI key, the platform vision chain otherwise.</description>
 		</item>
 		<item>
+			<title>Grok voice says when you arrive, and shows what you said once</title>
+			<link>https://three.ws/docs/navmesh#live-run-against-xai-2026-12-19-internal</link>
+			<guid isPermaLink="false">2026-12-19:Grok voice says when you arrive, and shows what you said once</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>On /walk, Grok now tells you when your avatar reaches the place you asked for, instead of repeating the walk's estimate after you are already there. A spoken line shows once in the Talk panel instead of up to three times, Grok's newest reply stays in view while it is spoken, and the panel is no longer covered by the corner mascot, the language picker or the Getting started pill. On /voice/grok/world, Grok now says when a model you asked for is ready. If Grok's reply ever fails to start, the conversation asks again instead of going quiet until you speak.</description>
+		</item>
+		<item>
 			<title>Grok voices show their gender, and the Python Grok examples connect again</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-19:Grok voices show their gender, and the Python Grok examples connect again</guid>

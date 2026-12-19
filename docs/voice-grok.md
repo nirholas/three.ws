@@ -59,6 +59,18 @@ The client, [src/voice/grok-realtime.js](../src/voice/grok-realtime.js)
 voice activity detection, barge-in (a visitor who starts speaking cancels the
 reply and flushes queued audio), a resumable reconnect, and the latency marks.
 
+A page tells Grok two kinds of things outside the conversation.
+`injectContext(text)` adds a system item, which Grok follows as a standing
+instruction. `reportEvent(text)` reports something that just happened (a walk
+ended, a model finished) as a user item marked "Not said by the person", and
+asks for a reply: in a live run on 2026-12-19 Grok ignored such news sent as a
+system item and repeated what it had said before. A requested reply that xAI
+neither starts nor refuses within 8 s is asked for once more, then dropped, so
+the session never waits on a reply that is not coming. A transcription
+`completed` event with `status: "in_progress"` is reported as a partial; only
+the one without it is the final line. Details and the full live run:
+[navmesh.md](navmesh.md#live-run-against-xai-2026-12-19-internal).
+
 ## Lip sync: the mouth follows what you hear
 
 Reply audio plays through

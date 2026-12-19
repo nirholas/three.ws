@@ -212,12 +212,14 @@ function tools that run in your browser (`src/voice/walk-tools.js`):
 |---|---|---|
 | `walk_to({ place?, x?, z? })` | Plans and starts the walk | At once: `{ status: 'walking', place, distance_m, eta_s }`, or `unknown_place` with the known places, or `unreachable` |
 | `list_places()` | Landmarks and people in this world, with distances | `{ world, places: [...] }` |
-| `stop_walking()` | Stops where the avatar stands | `{ status: 'stopped' }` |
+| `stop_walking()` | Stops where the avatar stands | `{ stopped: true }`, or `false` when it was not walking |
 
 Grok keeps talking while the avatar walks. It is never told the avatar
-arrived until the walk really resolved: the page then adds a system note
+arrived until the walk really resolved: the page then sends a note
 ("arrived at the old shade tree", "stopped: something is in the way") and asks
-for a reply. **Type instead** sends the same text as a typed user turn, for
+for a reply. The note goes in as a user item marked "Not said by the person"
+(`GrokRealtime#reportEvent`): in a live run Grok ignored the same news sent as
+a system item and repeated its old ETA. **Type instead** sends the same text as a typed user turn, for
 when you cannot or would rather not speak.
 
 Talk goes through the same session broker as `/voice/grok`
@@ -245,11 +247,51 @@ answered by `function_call_output` and `response.create`, a duplicate
 the documented event shapes in `tests/grok-voice-walk-tools.test.js`, using
 `tests/fixtures/grok-world/xai-realtime-function-events.json`.
 
+### Live run against xAI, 2026-12-19 (internal)
+
+Run on the team's devbox with the platform key held in a mode-600 file,
+nothing bound beyond `127.0.0.1`, and no change to any deployment: the
+platform key serves internal accounts only (`api/_lib/xai-access.js`), and
+visitors bring their own. Three layers, all on the real `grok-voice-latest`
+realtime API:
+
+- **Typed, in Node**: the product's `GrokRealtime`, walk tools and place
+  matcher, with the broker's own `mintClientSecret` and session config, over
+  the park's landmarks. Grok called `list_places` and `walk_to` with exact
+  names, refused "the castle" and offered real places, `stop_walking` stopped
+  a walk part way, and a point off the map came back `unreachable`.
+- **Spoken, in Node**: xAI TTS said "Walk to the far benches, please.", fed
+  through the client's microphone path (downsampler, server VAD,
+  `grok-transcribe`). Grok heard it, walked there and announced the arrival.
+- **The real page**: `/temporary?env=park` in Chromium from a local Vite, the
+  broker POST answered with a freshly minted secret, the socket to xAI only
+  watched. Type instead, "walk to the far benches": Grok planned, the avatar
+  walked the baked navmesh path, and 0.7 to 1.6 s after it arrived Grok said
+  "We've made it to the far benches." No page errors.
+
+What the live run found, and what changed:
+
+| Seen live | Fix |
+|---|---|
+| A "the walk finished" note sent as a system item was ignored: Grok repeated the old ETA ("about five seconds, hang tight") after the avatar had arrived | Notes about something that happened go in through `GrokRealtime#reportEvent` as a user item marked "Not said by the person"; standing instructions stay system items. The `/voice/grok/world` "model is ready" notes use it too |
+| A `response.create` after such a note got neither `response.created` nor an error (twice in the real flow), and the session waited until the visitor spoke again | After `responseStartTimeoutMs` (8 s) the client asks once more, then stops waiting |
+| `input_audio_transcription.completed` arrives several times per utterance with `status: "in_progress"` ("Walk to the", then the whole line), so the panel showed the sentence three times | Those are partials now; only the completed event without that status is the final line, for every page on this client |
+| The walk companion mascot ran on `/temporary` (only `/walk` was excluded) and its canvas covered the Talk panel's Send button | `/temporary` joins the companion's excluded routes |
+| The language switcher and "Getting started" sat over the open panel's newest lines | The open panel holds the corner stack's modal flag |
+| Grok's reply streams into a line added empty, and the log did not follow it, cutting the newest reply off | The log follows a streaming reply unless the visitor scrolled up |
+
+The tool-call events themselves (`response.output_item.added` for a
+`function_call`, `response.function_call_arguments.done`, `response.done`)
+matched the documented fixture field for field. Cost of the whole run: about
+nine minutes of realtime voice (about $0.72 at $0.08 a minute) and two short
+TTS clips.
+
 ## Tests
 
 ```bash
 npx vitest run tests/navmesh.test.js tests/navmesh-walk.test.js tests/scene-components.test.js \
-  tests/scene-studio-navigation.test.js tests/walk-control-nav.test.js tests/grok-voice-walk-tools.test.js
+  tests/scene-studio-navigation.test.js tests/walk-control-nav.test.js tests/grok-voice-walk-tools.test.js \
+  tests/grok-voice-realtime-tools.test.js tests/walk-voice-walk-panel.test.js tests/walk-companion-routes.test.js
 ```
 
 - `navmesh.test.js`: a path around a wall (sampled every 5 cm, never inside
@@ -262,6 +304,9 @@ npx vitest run tests/navmesh.test.js tests/navmesh-walk.test.js tests/scene-comp
   `Editor`, undo, the stale note, Play click-to-walk, the clip crossfade.
 - `walk-control-nav.test.js`: place moves, `nav_state` round trip, the MCP
   tools' annotations, scopes and results.
+- `grok-voice-realtime-tools.test.js`: `reportEvent` and the reply-start retry
+  found in the live run; `walk-voice-walk-panel.test.js`: the Talk panel and
+  the corner stack, and the log following a streaming reply.
 
 ## Related
 

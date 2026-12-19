@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Grok voice says when you arrive, and shows what you said once",
+			"summary": "On /walk, Grok now tells you when your avatar reaches the place you asked for, instead of repeating the walk's estimate after you are already there. A spoken line shows once in the Talk panel instead of up to three times, Grok's newest reply stays in view while it is spoken, and the panel is no longer covered by the corner mascot, the language picker or the Getting started pill. On /voice/grok/world, Grok now says when a model you asked for is ready. If Grok's reply ever fails to start, the conversation asks again instead of going quiet until you speak.",
+			"tags": [
+				"fix"
+			],
+			"link": "/docs/navmesh#live-run-against-xai-2026-12-19-internal"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Workflows' Grok image steps run on your own xAI key",
 			"summary": "Edit image, Inpaint and Guided image in Forge Workflows now run on the xAI key you saved under Provider keys in your account settings, and xAI bills your own account. Before, the palette marked them Offline whenever three.ws had no Grok key of its own, even if you had saved one. Without a saved key, those steps now say where to add one before anything runs, and a key that xAI refuses says so on the card instead of reporting that Grok is unavailable. Text to image and Upscale work without a key.",
 			"link": "/forge/workflows",

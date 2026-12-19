@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T21:30:31.046Z",
+	"generated_at": "2026-12-19T21:48:49.836Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -207,6 +207,16 @@
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Grok voice says when you arrive, and shows what you said once",
+			"summary": "On /walk, Grok now tells you when your avatar reaches the place you asked for, instead of repeating the walk's estimate after you are already there. A spoken line shows once in the Talk panel instead of up to three times, Grok's newest reply stays in view while it is spoken, and the panel is no longer covered by the corner mascot, the language picker or the Getting started pill. On /voice/grok/world, Grok now says when a model you asked for is ready. If Grok's reply ever fails to start, the conversation asks again instead of going quiet until you speak.",
+			"link": "/docs/navmesh#live-run-against-xai-2026-12-19-internal",
+			"tags": [
+				"fix"
 			]
 		},
 		{
