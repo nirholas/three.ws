@@ -49,6 +49,16 @@ describe('walk companion excluded routes', () => {
 		expect(excluded('/voice/grok')).toBe(false);
 	});
 
+	it('sits out /temporary, where the /walk runtime now runs with its own avatar', () => {
+		// Regression (2026-12-19): /walk became a landing page and the walk world
+		// moved to /temporary, which the SDK's /walk prefix does not cover; the
+		// live Grok voice proof found the mascot's canvas over the Talk panel's
+		// Send button, swallowing the click, and a second WebGL context beside
+		// the walk scene.
+		expect(excluded('/temporary')).toBe(true);
+		expect(excluded('/temporary.html')).toBe(true);
+	});
+
 	it('still runs on ordinary pages', () => {
 		for (const p of ['/', '/create', '/scene-forger', '/launches']) expect(excluded(p)).toBe(false);
 	});

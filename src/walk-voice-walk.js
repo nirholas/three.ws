@@ -9,8 +9,8 @@
 // it.
 //
 // Honesty rules: walk_to answers "walking" with an eta and nothing more; the
-// arrival (or why it did not happen) reaches Grok as a system note only once
-// the walk really ended. Without a configured xAI key the session broker
+// arrival (or why it did not happen) reaches Grok as a note from the page
+// (GrokRealtime#reportEvent) only once the walk really ended. Without a configured xAI key the session broker
 // answers 503 grok_voice_not_configured (no key of the visitor's own, see
 // api/voice/grok/session.js) and the panel says how to bring one; nothing is
 // faked.
@@ -66,6 +66,9 @@ function ensureStyles() {
 	el.textContent = CSS;
 	document.head.appendChild(el);
 }
+
+// public/corner-stack.js MODAL_CLASS: the <body> class that hides the stack.
+const CORNER_MODAL_CLASS = 'tws-modal-open';
 
 const STATE_LABEL = {
 	idle: 'Ready',
@@ -139,7 +142,7 @@ export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-
 		...deps,
 		onWalkSettled: (e) => {
 			addLine('tool', e.ok ? `Arrived${e.place ? ` at ${e.place}` : ''} (${e.distance_m} m)` : e.code === 'stuck' ? 'Stopped: something is in the way' : 'Walk stopped');
-			grok?.injectContext(walkSettledNote(e), { respond: e.reason !== 'stopped' });
+			grok?.reportEvent(walkSettledNote(e), { respond: e.reason !== 'stopped' });
 		},
 	});
 
@@ -169,10 +172,20 @@ export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-
 		button.setAttribute('aria-pressed', live ? 'true' : 'false');
 	}
 
+	// The shared corner stack (public/corner-stack.js) renders above every page
+	// layer, so the language switcher and "Getting started" covered the open
+	// panel's latest lines. Its modal flag hides it while the panel is open;
+	// the flag is given back only if this panel set it.
+	let heldCornerFlag = false;
+
 	function open() {
 		panel.hidden = false;
 		requestAnimationFrame(() => (panel.dataset.open = 'true'));
 		button.setAttribute('aria-expanded', 'true');
+		if (!document.body.classList.contains(CORNER_MODAL_CLASS)) {
+			document.body.classList.add(CORNER_MODAL_CLASS);
+			heldCornerFlag = true;
+		}
 		input.focus({ preventScroll: true });
 	}
 
@@ -181,6 +194,8 @@ export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-
 		panel.dataset.open = 'false';
 		panel.hidden = true;
 		button.setAttribute('aria-expanded', 'false');
+		if (heldCornerFlag) document.body.classList.remove(CORNER_MODAL_CLASS);
+		heldCornerFlag = false;
 		button.focus({ preventScroll: true });
 	}
 
@@ -237,8 +252,12 @@ export function mountWalkTalk(deps, { actionsEl = document.querySelector('.walk-
 				if (final && text) addLine('user', text);
 				return;
 			}
+			// The reply streams into a line added empty, so follow it down as it
+			// grows, unless the visitor scrolled up to reread an earlier line.
+			const following = !assistantLine || logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 24;
 			if (!assistantLine) assistantLine = addLine('assistant', '');
 			assistantLine.textContent = delta ? assistantLine.textContent + text : text;
+			if (following) logEl.scrollTop = logEl.scrollHeight;
 			if (final) assistantLine = null;
 		});
 		g.addEventListener('tool', (e) => {

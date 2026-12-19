@@ -32,7 +32,11 @@
 // /voice/grok/world is a conversation with an avatar that builds a scene around
 // itself; the mascot was a second avatar walking over the transcript and the
 // session cards beside that stage, and a second WebGL context next to it.
+// /temporary (and /temporary.html, the file behind it) is where the /walk
+// runtime now runs, since /walk became a landing page: the SDK's /walk prefix
+// no longer covers it, so the mascot stood in the walk world as a second
+// avatar and its canvas covered the Talk panel's Send button.
 
 import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
 
-export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html', '/asset-studio', '/foliage', '/voice/grok/world'];
+export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html', '/asset-studio', '/foliage', '/voice/grok/world', '/temporary', '/temporary.html'];
