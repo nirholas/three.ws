@@ -61,6 +61,7 @@ import { frameOptionsMiddleware } from './security-headers.mjs';
 import { mfaGateMiddleware } from './mfa-gate.mjs';
 import { setBounded, touchBounded } from './bounded-cache.mjs';
 import { runWithRequestContext } from '../api/_lib/request-context.js';
+import { holdPlatformXaiKey, platformXaiKeyConfigured } from '../api/_lib/xai-key-gate.js';
 import { tracingMiddleware, flushSpans } from '../api/_lib/tracing.js';
 import { attachSceneCollab, flushSceneCollab } from '../api/_lib/scene-collab-server.js';
 import { attachTwinRelay } from '../api/_lib/twin/relay.js';
@@ -106,6 +107,16 @@ const renderCreationHead = createCreationHeadRenderer({
 // a large image card of its line drawing (server/anatomy-head.mjs).
 const renderAnatomyHead = createAnatomyHeadRenderer({ loadDesign: loadPublicDesign, origin: CANONICAL_ORIGIN });
 const PORT = Number(process.env.PORT) || 8080;
+
+// The platform xAI key leaves process.env before any handler loads, so only the
+// gate hands it out (api/_lib/xai-key-gate.js): internal accounts inside a
+// request, nobody outside the team. The per-request check loads on first use.
+holdPlatformXaiKey();
+let xaiAccessModule = null;
+function xaiAccess() {
+	xaiAccessModule ||= import('../api/_lib/xai-access.js');
+	return xaiAccessModule;
+}
 // 8 MB fits the 6 M-char base64 token image build-metadata's schema accepts
 // (base64 inflates raw bytes by 4/3, so the old Vercel-era 4.5 MB limit
 // rejected images the schema allowed). Cloud Run's own ceiling is 32 MB.
@@ -270,9 +281,18 @@ async function dispatchApi(req, res, pathname, extraQuery) {
 		// route (api/_lib/solana/rpc-spend.js), so a quota event names who spent it.
 		// rateLimit collects every limiter the handler checks, and its budget
 		// goes out as RateLimit-* headers on the response (server/rate-limit-headers.mjs).
+		// xaiHost opens the platform xAI key for this request only when the
+		// caller is internal (api/_lib/xai-key-gate.js, owner rule 2026-12-19).
+		// It starts closed and is decided inside the context, because a bearer
+		// check reads the caller's address from it; with no key set there is
+		// nothing to decide.
 		const rateLimit = createRateLimitHolder();
 		advertiseRateLimit(res, rateLimit);
-		await runWithRequestContext({ req, rpcCaller: rpcCallerTag(API_ROOT, route.file, apiPath, query), rateLimit }, () => handler(req, res));
+		const ctx = { req, rpcCaller: rpcCallerTag(API_ROOT, route.file, apiPath, query), rateLimit, xaiHost: false };
+		await runWithRequestContext(ctx, async () => {
+			if (platformXaiKeyConfigured()) ctx.xaiHost = await (await xaiAccess()).xaiHostForRequest(req);
+			return handler(req, res);
+		});
 		// A handler that returned without responding would otherwise hold the
 		// socket open forever (server/unanswered-guard.mjs).
 		guardUnanswered(res, { label: `${req.method} ${pathname}` });

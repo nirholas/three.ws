@@ -67,6 +67,7 @@ import {
 } from '../_lib/vertex-gemini.js';
 import { appendSystem, crisisMessage, crisisSignal, safetyPrompt } from '../_lib/agent-safety.js';
 import { clientCountry } from '../_lib/client-geo.js';
+import { platformSecret } from '../_lib/xai-key-gate.js';
 
 const log = logger('llm.anthropic');
 
@@ -740,7 +741,7 @@ export default wrap(async (req, res) => {
 					}),
 				});
 			}
-			const apiKey = process.env[route.envKey];
+			const apiKey = platformSecret(route.envKey);
 			if (apiKey) {
 				transports.push({
 					via: 'anthropic',
@@ -772,7 +773,7 @@ export default wrap(async (req, res) => {
 				}),
 			});
 		} else {
-			const apiKey = process.env[route.envKey];
+			const apiKey = platformSecret(route.envKey);
 			if (apiKey) {
 				transports.push({
 					via: route.provider,

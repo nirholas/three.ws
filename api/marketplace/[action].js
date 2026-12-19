@@ -46,6 +46,7 @@ import { viewerNftGatedSkills } from '../_lib/nft-gate.js';
 import { z } from 'zod';
 import { isUuid } from '../_lib/validate.js';
 import { getRedis } from '../_lib/redis.js';
+import { platformSecret } from '../_lib/xai-key-gate.js';
 
 const CATEGORIES = [
 	'academic',
@@ -1134,7 +1135,7 @@ export function buildPreviewRoutes() {
 	const routes = [];
 	for (const name of order) {
 		const cfg = PREVIEW_PROVIDERS[name];
-		const key = process.env[cfg.envKey];
+		const key = platformSecret(cfg.envKey);
 		if (!key) continue;
 		const model = process.env.PREVIEW_MODEL || cfg.defaultModel;
 		if (cfg.style === 'anthropic') {

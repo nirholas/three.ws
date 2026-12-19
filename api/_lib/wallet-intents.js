@@ -52,6 +52,7 @@ import { logAudit } from './audit.js';
 import { createApprovalRequest, runApproved, TTL_MS } from './approvals.js';
 import { getCreditAccount } from './credits.js';
 import { topupFromIntent, normalizeTopupAmount, TopupError } from './inference-topup.js';
+import { platformXaiKey } from './xai-key-gate.js';
 
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const JUPITER_BASE = 'https://lite-api.jup.ag/swap/v1';
@@ -666,7 +667,7 @@ export async function compileIntentFromText(text, ctx = {}) {
 	if (utterance.length > 1000) return { ok: false, error: 'too_long', message: 'that is too long — shorten the rule' };
 
 	const anthropicKey = ctx.anthropicKey || process.env.ANTHROPIC_API_KEY;
-	const grokKey = ctx.grokKey || process.env.GROK_API_KEY;
+	const grokKey = ctx.grokKey || platformXaiKey();
 	const openrouterKey = ctx.openrouterKey || process.env.OPENROUTER_API_KEY;
 	if (!anthropicKey && !grokKey && !openrouterKey) {
 		return { ok: false, error: 'unavailable', message: 'the rule compiler is not configured on this deployment — build the rule with the form instead' };

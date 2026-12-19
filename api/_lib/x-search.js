@@ -29,6 +29,7 @@ import { fetchUpstream } from './upstream-fetch.js';
 import { cacheGet, cacheSet } from './cache.js';
 import { GROK_DEFAULT_MODEL } from './chat-models.js';
 import { recordXaiUsage } from './xai-usage.js';
+import { platformXaiKey } from './xai-key-gate.js';
 
 const TOKEN_URL = 'https://api.twitter.com/oauth2/token';
 const SEARCH_URL = 'https://api.twitter.com/2/tweets/search/recent';
@@ -52,13 +53,17 @@ export function xSearchConfigured(env = process.env) {
 	return !!(env.X_BEARER_TOKEN || (env.X_API_KEY && env.X_API_SECRET) || xaiKey(env));
 }
 
+// The deployment's own env goes through the platform key gate
+// (api/_lib/xai-key-gate.js: internal accounts only inside a request); an env
+// object passed in by a caller or test is read as given.
 function xaiKey(env) {
+	if (env === process.env) return platformXaiKey() || '';
 	return env.XAI_API_KEY || env.GROK_API_KEY || '';
 }
 
 /** True when this deployment holds an xAI key for the x_search rung (rung two). */
 export function xaiSearchConfigured(env = process.env) {
-	return !!(env.GROK_API_KEY || env.XAI_API_KEY);
+	return !!xaiKey(env);
 }
 
 /** True when either rung could answer a search. Gate feature-level attempts on this, not xSearchConfigured alone. */

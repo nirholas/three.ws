@@ -5,11 +5,19 @@
 // Internal means a platform admin as api/_lib/admin.js defines it (is_admin,
 // or a primary or linked wallet on the admin list). A caller's own xAI key
 // (BYOK) is theirs to spend and is not gated here.
+//
+// Two layers: xaiKeyFor(userId) and hostXaiAllowed(userId) for a feature that
+// knows its caller, and xaiHostForRequest(req), which server/index.mjs runs
+// once per API request (while a platform key is set) to open or close
+// api/_lib/xai-key-gate.js for everything under that request, so a lane that
+// forgets the per-feature check still cannot reach the key for an outsider.
 
+import { createHash } from 'node:crypto';
 import { sql } from './db.js';
 import { env } from './env.js';
 import { isAdminUser } from './admin.js';
 import { loadOwnerGrokKey } from './agent-grok-key.js';
+import { getSessionUser, authenticateBearer, extractBearer } from './auth.js';
 
 /**
  * True when this account may run a call on the platform's xAI key.
@@ -45,3 +53,51 @@ export async function xaiKeyFor(userId, { platformConfigured = Boolean(env.GROK_
 
 /** Options for the xai-image calls from a grant: the caller's key when it is theirs. */
 export const xaiCallKey = (grant) => (grant?.source === 'byok' ? { apiKey: grant.apiKey } : {});
+
+// One decision per credential for a minute, so a page's burst of API calls
+// costs one lookup. Bounded: the oldest entry goes first.
+const DECISION_MS = 60_000;
+const DECISION_MAX = 2_000;
+const decisions = new Map();
+
+function credentialOf(req) {
+	const h = req?.headers || {};
+	const raw = `${h.authorization || ''}\n${h.cookie || ''}`;
+	return raw.trim() ? createHash('sha256').update(raw).digest('hex') : null;
+}
+
+/** Forget every cached decision (tests, and after an admin change in-process). */
+export function _resetXaiHostDecisions() {
+	decisions.clear();
+}
+
+/**
+ * Whether the caller of this request is internal, from its session cookie or
+ * its bearer (OAuth token or API key). Signed out answers false without a
+ * lookup; any lookup failure answers false (closed).
+ * @param {import('http').IncomingMessage} req
+ * @returns {Promise<boolean>}
+ */
+export async function xaiHostForRequest(req, { now = Date.now(), sessionUser = getSessionUser, bearerUser = authenticateBearer, allowedId = hostXaiAllowed, admin = isAdminUser } = {}) {
+	const credential = credentialOf(req);
+	if (!credential) return false;
+	const cached = decisions.get(credential);
+	if (cached && cached.until > now) return cached.allowed;
+
+	let allowed = false;
+	try {
+		const user = await sessionUser(req);
+		if (user) allowed = await admin(user);
+		else {
+			const bearer = await bearerUser(extractBearer(req));
+			allowed = bearer?.userId ? await allowedId(bearer.userId) : false;
+		}
+	} catch (err) {
+		console.warn('[xai-access] could not decide, keeping the platform key closed:', err?.message);
+		return false;
+	}
+
+	if (decisions.size >= DECISION_MAX) decisions.delete(decisions.keys().next().value);
+	decisions.set(credential, { allowed, until: now + DECISION_MS });
+	return allowed;
+}

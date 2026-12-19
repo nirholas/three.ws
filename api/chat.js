@@ -104,6 +104,7 @@ import {
 import { vertexGeminiBudget } from './_lib/vertex-gemini.js';
 import { withGrokConvId } from './_lib/xai-conv-id.js';
 import { z } from 'zod';
+import { platformSecret } from './_lib/xai-key-gate.js';
 
 // Providers anonymous (unauthenticated) callers may use. Groq and OpenRouter
 // free-tier models are exposed without sign-in — paid keys stay gated behind auth.
@@ -2022,7 +2023,7 @@ export function pickProvider(requested, model, userKeys = {}, cooldown = new Map
 			// Vertex has no API key — availability is gated by vertexClaudeEnabled()
 			// and its bearer token is minted per request (makeRoute.resolveHeaders).
 			// A sentinel keeps the shared `usingHostKey`/route plumbing below intact.
-			const apiKey = KEYLESS_VERTEX.has(name) ? 'vertex' : userKeys[name] || process.env[cfg.envKey];
+			const apiKey = KEYLESS_VERTEX.has(name) ? 'vertex' : userKeys[name] || platformSecret(cfg.envKey);
 			if (KEYLESS_VERTEX.has(name) ? !keylessVertexAvailable(name) : !apiKey) continue;
 			if (skipCooldown && cooldown.has(name) && (name !== requested || cooldown.get(name) === 'auth'))
 				continue;
@@ -2132,7 +2133,7 @@ export function buildFallbackChain(primary, userKeys = {}, cooldown = new Map(),
 		if (!eligibleAsFallback(model)) return;
 		const cfg = PROVIDERS[name];
 		// Vertex is keyless — gated by vertexClaudeEnabled(); token minted per call.
-		const apiKey = KEYLESS_VERTEX.has(name) ? 'vertex' : userKeys[name] || process.env[cfg.envKey];
+		const apiKey = KEYLESS_VERTEX.has(name) ? 'vertex' : userKeys[name] || platformSecret(cfg.envKey);
 		if (KEYLESS_VERTEX.has(name) ? !keylessVertexAvailable(name) : !apiKey) return;
 		if (name === 'watsonx' && !watsonxConfig().configured) return;
 		if (name === 'orchestrate' && !orchestrateConfig().configured) return;

@@ -30,6 +30,7 @@ import { resolveSolanaRecipient } from '../../src/solana/sns.js';
 import { THREE_MINT } from '../_lib/networth-model.js';
 import { XAI_CHAT_COMPLETIONS_URL, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from '../_lib/chat-models.js';
 import { getSpendLimits, getTradeLimits } from '../_lib/agent-trade-guards.js';
+import { platformXaiKey } from '../_lib/xai-key-gate.js';
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_MODEL = 'claude-opus-4-8';
@@ -381,7 +382,7 @@ export async function handleIntent(req, res, id) {
 		userKeys = {};
 	}
 	const anthropicKey = userKeys.anthropic || process.env.ANTHROPIC_API_KEY;
-	const grokKey = userKeys.grok || process.env.GROK_API_KEY;
+	const grokKey = userKeys.grok || platformXaiKey();
 	const openrouterKey = userKeys.openrouter || process.env.OPENROUTER_API_KEY;
 
 	let rawIntent = null;

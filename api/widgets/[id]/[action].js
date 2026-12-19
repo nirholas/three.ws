@@ -35,6 +35,7 @@ import {
 import { fetchSafePublicUrlPinned, SsrfBlockedError } from '../../_lib/ssrf-guard.js';
 import { listTranscripts, getTranscript } from './_transcripts.js';
 import { crisisMessage, crisisSignal, safetyPrompt } from '../../_lib/agent-safety.js';
+import { platformSecret } from '../../_lib/xai-key-gate.js';
 // _knowledge.js is loaded on demand (dynamic import in handleKnowledge) so the
 // knowledge-ingest path stays isolated: any failure constructing that module
 // surfaces as a 503 on /knowledge alone and can never crash stats/transcripts.
@@ -424,7 +425,7 @@ export function pickProviderChain(requested, requestedModel) {
 	for (const name of order) {
 		const cfg = PROVIDERS[name];
 		if (!cfg) continue;
-		const apiKey = process.env[cfg.envKey];
+		const apiKey = platformSecret(cfg.envKey);
 		if (!apiKey) continue;
 		// watsonx needs both a key and a project/space scope to serve a model.
 		if (name === 'watsonx' && !watsonxConfig().configured) continue;

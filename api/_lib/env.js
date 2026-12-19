@@ -2,6 +2,8 @@
 // not at module import, so unrelated endpoints (e.g. OAuth discovery) still
 // respond when the deployment is partially configured.
 
+import { platformXaiKey } from './xai-key-gate.js';
+
 function req(name) {
 	const v = process.env[name];
 	if (!v) throw new Error(`Missing required env var: ${name}`);
@@ -637,8 +639,12 @@ export const env = {
 	// Used by brain/chat, viewer chat, the shared LLM chain, and the embed
 	// we-pay proxy. Accepts XAI_API_KEY as an alias. Optional: when unset,
 	// Grok rungs are skipped and only BYOK Grok keys work.
+	//
+	// Read through api/_lib/xai-key-gate.js: inside an API request the
+	// platform key is visible only to internal (admin) accounts, owner rule
+	// of 2026-12-19. BYOK keys never come from here.
 	get GROK_API_KEY() {
-		return opt('GROK_API_KEY') || opt('XAI_API_KEY');
+		return platformXaiKey();
 	},
 
 	// Hero clips per account per 24 h (docs/hero-clips.md), an integer from 1

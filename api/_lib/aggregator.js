@@ -12,6 +12,7 @@ import { buildBazaarSchema } from './x402-spec.js';
 import { installAccessControl } from './x402/access-control.js';
 import { withService } from './x402/bazaar-helpers.js';
 import { readBody } from './http.js';
+import { platformSecret } from './xai-key-gate.js';
 
 const UPSTREAM_TIMEOUT_MS = 20_000;
 
@@ -107,7 +108,7 @@ async function alternateBases(provider) {
  */
 export function resolveUpstreamKey(provider, byokKey) {
 	if (byokKey) return { key: byokKey, source: 'byok' };
-	const envKey = provider.envVar ? process.env[provider.envVar] : null;
+	const envKey = provider.envVar ? platformSecret(provider.envVar) : null;
 	if (envKey) return { key: envKey, source: 'platform' };
 	return { key: null, source: 'none' };
 }

@@ -86,7 +86,7 @@ describe('guardUnanswered', () => {
 		const { readFileSync } = await import('node:fs');
 		const src = readFileSync(new URL('../server/index.mjs', import.meta.url), 'utf8');
 		expect(src).toMatch(/import \{ guardUnanswered \} from '\.\/unanswered-guard\.mjs'/);
-		const call = src.indexOf('() => handler(req, res));');
+		const call = src.indexOf('return handler(req, res);');
 		expect(call).toBeGreaterThan(-1);
 		expect(src.slice(call, call + 400)).toMatch(/guardUnanswered\(res,/);
 	});
