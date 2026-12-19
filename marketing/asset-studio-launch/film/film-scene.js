@@ -8,7 +8,7 @@
 
   function maxQuality() {
     const { scatter, vp } = st();
-    Object.assign(scatter.ranges, { detail: 120, mid: 300, draw: 1500, groundDetail: 60, ground: 200 });
+    Object.assign(scatter.ranges, { detail: 90, mid: 260, draw: 1500, groundDetail: 30, ground: 120 });
     vp.env.shadowDistance = 200;
     scatter.dirty = true;
   }
@@ -26,6 +26,36 @@
       out.push({ x: grp.reduce((s, k) => s + pts[k][0], 0) / grp.length, z: grp.reduce((s, k) => s + pts[k][1], 0) / grp.length, n: grp.length });
     }
     return out.sort((a, b) => b.n - a.n);
+  }
+
+  function oakPts() { const oak = plant(/oak/i); const d = oak.store.data, out = []; for (let i = 0; i < oak.store.count; i++) out.push([d[i * 5], d[i * 5 + 2]]); return out; }
+  function clearance(x, z, pts) { let m = Infinity; for (const [ox, oz] of pts) m = Math.min(m, Math.hypot(ox - x, oz - z)); return m; }
+  function segClear(x0, z0, x1, z1, pts, upto = 0.7, r = 7) {
+    for (let t = 0; t <= upto; t += 0.05) { const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; if (clearance(x, z, pts) < r) return false; }
+    return true;
+  }
+  const HALF = () => st().field.size / 2 - 6;
+  const inside = (x, z) => Math.abs(x) < HALF() && Math.abs(z) < HALF();
+  // Camera spot `dist` from target with no tree within `minClear` and a clear view.
+  function clearSpot(tx, tz, dist, minClear = 20, prefer = 0) {
+    const pts = oakPts(); let best = null;
+    for (let k = 0; k < 72; k++) {
+      const a = prefer + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 36);
+      const x = tx + Math.cos(a) * dist, z = tz + Math.sin(a) * dist;
+      if (!inside(x, z)) continue;
+      const c = clearance(x, z, pts);
+      if (c >= minClear && segClear(x, z, tx, tz, pts)) return { a, x, z };
+      if (!best || c > best.c) best = { a, x, z, c };
+    }
+    return best;
+  }
+  function openPatch(minClear = 30) {
+    const pts = oakPts(); let best = null;
+    for (let x = -HALF() + 20; x < HALF() - 20; x += 6) for (let z = -HALF() + 20; z < HALF() - 20; z += 6) {
+      const c = clearance(x, z, pts); const score = c - Math.hypot(x, z) * 0.15;
+      if (c >= minClear && (!best || score > best.score)) best = { x, z, score };
+    }
+    return best;
   }
   function sun({ el, az, fog = 0.005 }) {
     const { vp } = st();
@@ -54,23 +84,24 @@
   const plan = {};
   function prepA() {
     const g = groves()[0];
-    const ang = Math.atan2(-g.z, -g.x); // from the grove toward the valley centre
+    const spot = clearSpot(g.x, g.z, 80, 22, Math.atan2(-g.z, -g.x));
+    const ang = spot.a;
     plan.A = { g, ang };
-    sun({ el: 10, az: azFrom(Math.cos(ang) * 80 + g.x, Math.sin(ang) * 80 + g.z, g.x, g.z) + 38, fog: 0.0055 });
+    sun({ el: 10, az: azFrom(spot.x, spot.z, g.x, g.z) + 38, fog: 0.0055 });
   }
   function frameA(i, n) {
     const { g, ang } = plan.A, p = i / (n - 1), e = F().ease(p) * 0.6 + p * 0.4;
-    const d = F().lerp(86, 60, e), side = F().lerp(-6, 6, e);
+    const d = F().lerp(80, 64, e), side = F().lerp(-5, 5, e);
     const px = g.x + Math.cos(ang) * d - Math.sin(ang) * side, pz = g.z + Math.sin(ang) * d + Math.cos(ang) * side;
-    look(px, h(px, pz) + F().lerp(1.4, 2.6, e), pz, g.x, h(g.x, g.z) + 6.5, g.z, 40);
+    look(px, h(px, pz) + F().lerp(1.8, 3.2, e), pz, g.x, h(g.x, g.z) + 6, g.z, 38);
     render(i / 30);
   }
   function prepD(lavenderId) {
     const gs = groves();
-    const g = gs[1] || gs[0];
-    // an open patch 30 m from the grove, toward the centre
-    const ang = Math.atan2(-g.z, -g.x);
-    const cx = g.x + Math.cos(ang) * 30, cz = g.z + Math.sin(ang) * 30;
+    const g = gs[0];
+    const patch = openPatch(30);
+    const cx = patch.x, cz = patch.z;
+    const ang = clearSpot(cx, cz, 34, 16, Math.atan2(g.z - cz, g.x - cx) + Math.PI).a + Math.PI;
     const { scatter, field } = st();
     // clear a bed so the brush has room (the same as Shift-drag erase)
     const ground = [plant(/grass/i)?.id, plant(/poppy/i)?.id].filter(Boolean);
@@ -97,23 +128,24 @@
     vp.placeCursor(field, bx, bz, 3.6, '#a6f28c');
     vp.cursor.visible = i >= 8 && i - 12 < path.length + 6;
     const p = i / (n - 1);
-    const orbit = ang + Math.PI + F().lerp(-0.25, 0.1, p);
+    const orbit = ang + Math.PI + F().lerp(-0.12, 0.12, p);
     const d = 34, px = cx + Math.cos(orbit) * d, pz = cz + Math.sin(orbit) * d;
-    look(px, h(cx, cz) + 19, pz, cx, h(cx, cz) + 0.5, cz, 42);
+    look(px, h(cx, cz) + 17, pz, cx, h(cx, cz) + 0.5, cz, 40);
     render(i / 30);
     return scatter.stats.instances;
   }
   function prepE() {
     const gs = groves();
-    const g = gs[2] || gs[0];
-    plan.E = { g, a0: Math.atan2(-g.z, -g.x) - 0.5 };
+    const g = gs[1] || gs[0];
+    const spot = clearSpot(g.x, g.z, 58, 20, Math.atan2(-g.z, -g.x));
+    plan.E = { g, a0: spot.a - 0.2 };
     sun({ el: 13, az: (plan.E.a0 * 180) / Math.PI + 200, fog: 0.005 });
   }
   function frameE(i, n) {
     const { g, a0 } = plan.E, p = i / (n - 1);
-    const a = a0 + p * 0.55, d = 52;
+    const a = a0 + p * 0.4, d = 58;
     const px = g.x + Math.cos(a) * d, pz = g.z + Math.sin(a) * d;
-    look(px, h(px, pz) + 11, pz, g.x, h(g.x, g.z) + 5, g.z, 42);
+    look(px, h(px, pz) + 8, pz, g.x, h(g.x, g.z) + 5, g.z, 40);
     render(i / 30);
   }
   function setSeason(season) {

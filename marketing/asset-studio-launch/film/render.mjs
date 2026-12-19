@@ -32,7 +32,7 @@ const frames = (n) => (QUICK ? [0, Math.floor(n / 2), n - 1] : [...Array(n).keys
 async function shot(name, n, fn) {
   if (!want(name)) return log('skip', name);
   const t0 = Date.now(); const enc = encoder(name);
-  for (const i of frames(n)) await enc.write(await fn(i, n));
+  for (const i of frames(n)) { const f0 = Date.now(); await enc.write(await fn(i, n)); if (i % 15 === 0 || QUICK) log(name, 'frame', i, Date.now() - f0, 'ms'); }
   await enc.end(); log('shot', name, 'done in', Math.round((Date.now() - t0) / 1000) + 's');
 }
 
@@ -122,7 +122,7 @@ async function world() {
     await page.evaluate((b) => window.__film.loadImage('export', 'data:image/jpeg;base64,' + b), shotJpg);
     await shot('F', 75, async (i, n) => page.evaluate(({ i, n }) => {
       const F = window.__film, p = i / (n - 1);
-      F.uiCard(F.images.export, p, { fx: 0.62, fy: 0.42, zoomFrom: 1.62, zoomTo: 1.8, aspect: 0.98, top: 140 });
+      F.uiCard(F.images.export, p, { fx: 0.8, fy: 0.3, zoomFrom: 1.62, zoomTo: 1.8, aspect: 0.98, top: 140 });
       F.caption('Export to Unity, Godot\nand Unreal.', p, { sub: 'GLB with LODs · PBR textures · sprite sheets' });
       return F.encode();
     }, { i, n }));
@@ -159,13 +159,13 @@ async function design() {
     await hideUi(page, false);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => { const { vp } = window.__studio; vp.renderer.setPixelRatio(1); vp.resize(); window.__studio.vp.setGrid(1); });
-    const values = QUICK ? [0.2, 1.6] : [0.0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.6];
+    const values = QUICK ? [6, 16] : [6, 7.5, 9, 10.5, 12, 13.5, 15, 16];
     const caps = [];
     for (const v of values) {
       const pos = await page.evaluate(async (v) => {
         const { ctx } = window.__studio;
-        const inp = [...document.querySelectorAll('#fs-panel input[type=range]')].find((el) => (el.closest('label, .fs-row, div')?.textContent || '').trim().startsWith('Droop'));
-        if (!inp) throw new Error('no Droop slider');
+        const inp = [...document.querySelectorAll('#fs-panel input[type=range]')].find((el) => (el.closest('label, .fs-row, div')?.textContent || '').trim().startsWith('Height'));
+        if (!inp) throw new Error('no Height slider');
         inp.scrollIntoView({ block: 'center' });
         const before = ctx.stage.stats;
         inp.value = String(v); inp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -176,7 +176,7 @@ async function design() {
         return { x: r.left + 8 + f * (r.width - 16), y: r.top + r.height / 2 };
       }, v);
       caps.push({ img: (await page.screenshot({ type: 'jpeg', quality: 92 })).toString('base64'), pos });
-      log('droop', v);
+      log('height', v);
     }
     await page.setViewportSize({ width: 1080, height: 1350 });
     await filmMode(page, PR);

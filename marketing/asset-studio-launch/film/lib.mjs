@@ -24,7 +24,7 @@ export async function openStudio({ ws = 'world', w = 1080, h = 1350, profile, pi
   await page.goto(`${CFG.base}/asset-studio?ws=${ws}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForSelector('#fs-app[data-state="ready"]', { timeout: 1800000 });
   await page.getByRole('button', { name: 'Reject' }).first().click({ timeout: 8000 }).catch(() => {});
-  await page.addStyleTag({ content: '.fs-stage-stats { display: none !important; }' });
+  await page.addStyleTag({ content: '.fs-stage-stats, [class*="consent"], [id*="consent"], [class*="cookie"], [id*="cookie"], [aria-label*="ookie"] { display: none !important; }' });
   for (const f of ['film-runtime.js', 'film-scene.js']) await page.addScriptTag({ content: readFileSync(new URL(f, import.meta.url), 'utf8') });
   await page.evaluate(() => document.fonts.ready);
   return { context, page };
