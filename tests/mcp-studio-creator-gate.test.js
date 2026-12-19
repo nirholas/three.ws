@@ -150,7 +150,7 @@ afterEach(() => {
 describe('studio creator tools need an account', () => {
 	it('names every tool that creates, rigs, renders or saves something', () => {
 		expect([...CREATOR_TOOL_NAMES].sort()).toEqual(
-			['create_agent_persona', 'forge_avatar', 'forge_free', 'look_at_model', 'mesh_forge', 'refine_model', 'rig_mesh', 'text_to_avatar', 'pano_capture_start', 'pano_capture_status', 'pano_capture_list', 'pano_scene_create', 'pano_scene_status'].sort(),
+			['create_agent_persona', 'critique_model', 'forge_avatar', 'forge_free', 'look_at_model', 'mesh_forge', 'refine_model', 'rig_mesh', 'text_to_avatar', 'pano_capture_start', 'pano_capture_status', 'pano_capture_list', 'pano_scene_create', 'pano_scene_status'].sort(),
 		);
 	});
 
@@ -183,6 +183,7 @@ describe('studio creator tools need an account', () => {
 			forge_avatar: { prompt: 'a knight' },
 			refine_model: { glb_url: 'https://three.ws/cdn/creations/model.glb', instruction: 'make it metallic' },
 			look_at_model: { glb_url: 'https://three.ws/cdn/creations/model.glb' },
+			critique_model: { glb_url: 'https://three.ws/cdn/creations/model.glb' },
 			create_agent_persona: { glb_url: 'https://three.ws/cdn/creations/model.glb', name: 'Ada' },
 		};
 		for (const name of CREATOR_TOOL_NAMES) {

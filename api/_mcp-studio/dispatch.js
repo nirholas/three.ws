@@ -229,6 +229,7 @@ const CREATOR_ACTIONS = Object.freeze({
 	rig_mesh: 'rig a 3D model',
 	refine_model: 'refine a 3D model',
 	look_at_model: 'render views of a 3D model',
+	critique_model: 'review a 3D model',
 	create_agent_persona: 'save an agent persona',
 	pano_capture_start: 'turn 360 footage into a 3D scene',
 	pano_capture_status: 'read a 360 capture',
@@ -242,7 +243,9 @@ export const CREATOR_TOOL_NAMES = new Set(Object.keys(CREATOR_ACTIONS));
 // Creator tools that only read the account (render views of a model, the
 // caller's own 360 jobs): they need a signed-in account but not avatars:write,
 // so a read-only grant keeps them.
-export const CREATOR_READS = new Set(['look_at_model', 'pano_capture_status', 'pano_capture_list', 'pano_scene_status']);
+// critique_model reviews with a read grant; its handler asks for write itself
+// when the call runs a fix (apply or fix), since that makes new models.
+export const CREATOR_READS = new Set(['look_at_model', 'critique_model', 'pano_capture_status', 'pano_capture_list', 'pano_scene_status']);
 
 // Declare up front (the Apps SDK `securitySchemes` field) which tools need an
 // account, so a host can offer sign-in before the first call instead of after
@@ -253,6 +256,11 @@ function withSecuritySchemes(catalog) {
 		securitySchemes: CREATOR_TOOL_NAMES.has(tool.name) ? CREATOR_SECURITY_SCHEMES : OPEN_SECURITY_SCHEMES,
 	}));
 }
+
+// The ChatGPT app's tool set is what its directory listing was reviewed with,
+// so a new studio tool joins it only through a new submission (an owner step).
+// critique_model is served on the full and Grok surfaces until then.
+const NOT_ON_CHATGPT = new Set(['critique_model']);
 
 const SURFACES = {
 	full: {
@@ -268,8 +276,8 @@ const SURFACES = {
 	},
 	chatgpt: {
 		server: 'mcp-chatgpt',
-		catalog: withSecuritySchemes([...TOOL_CATALOG]),
-		tools: { ...TOOLS },
+		catalog: withSecuritySchemes(TOOL_CATALOG.filter((t) => !NOT_ON_CHATGPT.has(t.name))),
+		tools: Object.fromEntries(Object.entries(TOOLS).filter(([name]) => !NOT_ON_CHATGPT.has(name))),
 		widgets: true,
 		personas: false,
 		instructions: [...BASE_INSTRUCTIONS, ...CHATGPT_INSTRUCTIONS].join(' '),

@@ -587,6 +587,7 @@ export const POLICY = {
 		check_job: w('assets'),
 		get_job: w('assets'),
 		look_at_model: r('assets'),
+		critique_model: w('assets'),
 		pano_capture_start: w('assets'),
 		pano_capture_status: r('assets'),
 		pano_capture_list: r('assets'),

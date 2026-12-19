@@ -148,7 +148,7 @@ export async function applyCritiqueFixes({
 			break;
 		}
 
-		const next = await review({ glbUrl: model, prompt: modelPrompt, views, critic, base, accountId: account?.userId ?? null, deps: deps.critiqueDeps || {} });
+		const next = await review({ glbUrl: model, prompt: modelPrompt, views, critic, base, accountId: account?.userId ?? null, deadline: endAt, deps: deps.critiqueDeps || {} });
 		log.push({ round, applied, model_url: model, version: parentIndex, critique: critiqueSummary(next), frames: next.frames });
 		if (next.critic === 'unavailable') {
 			stopped = 'critic_unavailable';

@@ -12,14 +12,18 @@ import { MODEL_VIEWER_CDN_ORIGIN } from '../api/_lib/model-viewer-cdn.js';
 // The creator tools need an account; these cases run past that gate.
 const dispatch = signedInDispatch(rawDispatch);
 
-// The eight tools in api/_mcp-studio/tools.js: six generators (which render the
-// model-viewer widget) + check_job (collects a pending generation) +
-// look_at_model (renders frames of an existing model). PERSONA adds the three
+// The eight tools the ChatGPT listing carries, all from api/_mcp-studio/tools.js:
+// six generators (which render the model-viewer widget) + check_job (collects a
+// pending generation) + look_at_model (renders frames of an existing model).
+// REVIEW is critique_model, the ninth tool in tools.js, served on the full and
+// Grok surfaces but kept off ChatGPT until a new listing submission. PERSONA adds the three
 // embodiment tools from api/_mcp-studio/persona-tools.js (which render the
 // living-body embed). CATALOG adds the three free asset catalog reads
 // (api/_mcp-studio/catalog-tools.js) on the full surface only, for the fourteen
 // /api/mcp-studio advertises in total.
 const ALLOWED = ['forge_free', 'text_to_avatar', 'mesh_forge', 'rig_mesh', 'forge_avatar', 'refine_model', 'check_job', 'look_at_model'];
+const REVIEW = ['critique_model'];
+const STUDIO = [...ALLOWED, ...REVIEW];
 const PERSONA = ['create_agent_persona', 'get_agent_persona', 'persona_say'];
 const CATALOG = ['search_catalog', 'get_catalog_item', 'get_item_source'];
 // get_job, the agent-facing job status tool, rides beside the catalog tools on
@@ -29,7 +33,7 @@ const JOB = ['get_job'];
 const DOCS = ['search_docs'];
 // The 360 capture tools (api/_mcp-studio/pano-tools.js) ride on the full surface too.
 const PANO = ['pano_capture_start', 'pano_capture_status', 'pano_capture_list', 'pano_scene_create', 'pano_scene_status'];
-const ALL = [...ALLOWED, ...JOB, ...CATALOG, ...DOCS, ...PERSONA, ...PANO];
+const ALL = [...STUDIO, ...JOB, ...CATALOG, ...DOCS, ...PERSONA, ...PANO];
 
 // Anything that would signal a crypto / payment surface. The whole point of the
 // free studio app is that NONE of this appears anywhere in its contract — the
@@ -44,8 +48,8 @@ const auth = { userId: null, rateKey: '127.0.0.1', scope: '' };
 describe('mcp-studio catalog', () => {
 	it('exposes exactly the allowed studio tools', () => {
 		const names = TOOL_CATALOG.map((t) => t.name).sort();
-		expect(names).toEqual([...ALLOWED].sort());
-		expect(TOOL_NAMES.sort()).toEqual([...ALLOWED].sort());
+		expect(names).toEqual([...STUDIO].sort());
+		expect(TOOL_NAMES.sort()).toEqual([...STUDIO].sort());
 	});
 
 	// The published count. Every doc, manifest and listing that quotes a number
@@ -55,7 +59,7 @@ describe('mcp-studio catalog', () => {
 	it('advertises exactly eleven tools across both catalogs', () => {
 		expect(ALLOWED.length).toBe(8);
 		expect(PERSONA.length).toBe(3);
-		expect(TOOL_CATALOG.length + PERSONA_TOOL_CATALOG.length).toBe(11);
+		expect(toolCatalogFor('chatgpt').length + PERSONA_TOOL_CATALOG.length).toBe(11);
 	});
 
 	it('every tool has a title and correct annotations', () => {

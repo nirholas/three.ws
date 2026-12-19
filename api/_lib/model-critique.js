@@ -46,6 +46,9 @@ export const MAX_ISSUES = 8;
 const GROK_TIMEOUT_MS = 90_000;
 const PLATFORM_TIMEOUT_MS = 30_000;
 const PLATFORM_DEADLINE_MS = 60_000;
+// Below this much time left a critic cannot answer, so it is not asked.
+const MIN_GROK_MS = 15_000;
+const MIN_PLATFORM_MS = 6_000;
 const SHEET_TILE = 384;
 const SHEET_GAP = 6;
 const SHEET_LABEL = 28;
@@ -344,13 +347,13 @@ export function parseGrokResponse(body, { views = ALL_VIEWS } = {}) {
 	return validateCritique(raw, { views });
 }
 
-async function grokCritique({ frames, prompt, notes, key, fetchImpl, accountId }) {
+async function grokCritique({ frames, prompt, notes, key, fetchImpl, accountId, timeoutMs = GROK_TIMEOUT_MS }) {
 	const request = buildGrokRequest({ frames, prompt, notes });
 	const res = await fetchImpl(XAI_RESPONSES_URL, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', accept: 'application/json' },
 		body: JSON.stringify(request),
-		signal: AbortSignal.timeout(GROK_TIMEOUT_MS),
+		signal: AbortSignal.timeout(timeoutMs),
 	});
 	if (!res.ok) {
 		const detail = (await res.text().catch(() => '')).slice(0, 200);
@@ -392,7 +395,7 @@ export async function contactSheet(frames, { tile = SHEET_TILE } = {}) {
 	return sheet.toString('base64');
 }
 
-async function platformCritique({ frames, prompt, notes, describeImpl, userId }) {
+async function platformCritique({ frames, prompt, notes, describeImpl, userId, budgetMs = PLATFORM_DEADLINE_MS }) {
 	const views = frames.map((f) => f.view);
 	const sheet = await contactSheet(frames);
 	const result = await describeImpl({
@@ -401,8 +404,8 @@ async function platformCritique({ frames, prompt, notes, describeImpl, userId })
 		imageBase64: sheet,
 		mimeType: 'image/jpeg',
 		maxTokens: 1400,
-		timeoutMs: PLATFORM_TIMEOUT_MS,
-		deadlineMs: PLATFORM_DEADLINE_MS,
+		timeoutMs: Math.min(PLATFORM_TIMEOUT_MS, budgetMs),
+		deadlineMs: budgetMs,
 		lead: VISION_TASK_LEAD.image3d_review,
 		keyless: true,
 		track: { tool: 'critique_model', userId: userId ?? null },
@@ -422,7 +425,7 @@ async function platformCritique({ frames, prompt, notes, describeImpl, userId })
  *   glbUrl?: string, prompt?: string, views?: string[], size?: number,
  *   critic?: 'auto'|'grok'|'platform-vision',
  *   frames?: Array<{ view: string, theta?: number, phi?: number, png: Buffer }>,
- *   stats?: object|null, base?: string, accountId?: string|null,
+ *   stats?: object|null, base?: string, accountId?: string|null, deadline?: number|null,
  *   deps?: { render?: Function, describe?: Function, fetch?: Function, grokKey?: string|null, stats?: Function }
  * }} opts
  * @returns {Promise<{ critic: 'grok'|'platform-vision'|'unavailable', model: string|null,
@@ -440,6 +443,7 @@ export async function critiqueModel({
 	stats = undefined,
 	base = null,
 	accountId = null,
+	deadline = null,
 	deps = {},
 } = {}) {
 	const render = deps.render || renderTurntable;
@@ -460,11 +464,16 @@ export async function critiqueModel({
 	const notes = describeGeometry(geometry);
 
 	const common = { frames: shot, missing_views: missing, stats: geometry || null, notes };
+	// A caller with a hard end (an MCP host drops a call at 60 s) passes
+	// `deadline`; rendering has already spent part of it, and each critic gets
+	// only what is left, so the answer always gets back in time.
+	const now = deps.now || Date.now;
+	const left = () => (deadline ? deadline - now() : Infinity);
 	const chosen = selectCritic({ critic, grokKey });
 	let grokError = null;
-	if (chosen === 'grok') {
+	if (chosen === 'grok' && left() >= MIN_GROK_MS) {
 		try {
-			const out = await grokCritique({ frames: shot, prompt: cleanPrompt, notes, key: grokKey, fetchImpl, accountId });
+			const out = await grokCritique({ frames: shot, prompt: cleanPrompt, notes, key: grokKey, fetchImpl, accountId, timeoutMs: Math.min(GROK_TIMEOUT_MS, left() - 2_000) });
 			return { critic: 'grok', ...out, ...common };
 		} catch (err) {
 			grokError = String(err?.message || err).slice(0, 240);
@@ -472,7 +481,10 @@ export async function critiqueModel({
 		}
 	}
 	try {
-		const out = await platformCritique({ frames: shot, prompt: cleanPrompt, notes, describeImpl, userId: accountId });
+		if (left() < MIN_PLATFORM_MS) {
+			throw new Error('the time for this call ran out while the views were rendering; ask again with fewer views');
+		}
+		const out = await platformCritique({ frames: shot, prompt: cleanPrompt, notes, describeImpl, userId: accountId, budgetMs: Math.min(PLATFORM_DEADLINE_MS, left() - 1_000) });
 		return { critic: 'platform-vision', ...out, ...common, ...(grokError ? { grok_error: grokError } : {}) };
 	} catch (err) {
 		const reason = String(err?.message || err).slice(0, 200);

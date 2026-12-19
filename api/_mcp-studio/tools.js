@@ -1,13 +1,14 @@
 // three.ws 3D Studio (free) — tool catalog + handlers.
 //
-// This module holds eight of the connector's eleven tools: the six generation
-// tools (five generators plus refine_model) + check_job + look_at_model. The
+// This module holds nine of the connector's core tools: the six generation
+// tools (five generators plus refine_model) + check_job + look_at_model +
+// critique_model. The
 // other three (create_agent_persona, get_agent_persona, persona_say) live in
 // ./persona-tools.js, and dispatch.js merges both catalogs into the single
 // tools/list the endpoint serves. docs/mcp-studio.md splits the catalog the
 // same way, and tests/mcp-studio.test.js pins the total at eleven.
 //
-// All eight are free (no x402, no wallet): the platform's server-side keys
+// All nine are free (no x402, no wallet): the platform's server-side keys
 // cover provider cost via /api/gpt-forge. Every tool that makes, rigs, refines
 // or renders a model needs a signed-in three.ws account; ./dispatch.js refuses
 // an anonymous call and hands the account to the handler as ctx.creatorAuth,
@@ -57,6 +58,8 @@ import { assetLinks, assetLinksText } from './asset-links.js';
 import { IDEMPOTENCY_KEY_PROP, jobFields, withIdempotency } from './jobs.js';
 import { newTicket } from '../_lib/forge-submit-ticket.js';
 import { renderTurntable, describeGeometry, fetchGeometryStats } from '../_lib/3d-vision.js';
+import { limits } from '../_lib/rate-limit.js';
+import { writeScopeMissing, writeScopeToolResult } from '../_mcp/creator-gate.js';
 import { buildSpatialArtifact } from '../_lib/spatial-mcp.js';
 import { BACKENDS } from '../_lib/forge-tiers.js';
 import { territoryRelayHeaders } from '../_lib/forge-territory.js';
@@ -1355,6 +1358,101 @@ async function handleLookAtModel(args, _auth, req) {
 	};
 }
 
+// critique_model: look_at_model plus a reviewer. The same frames come back as
+// image blocks, each announced with the issues seen in it, after a text block
+// that lists every issue with its severity, region and the one tool call that
+// fixes it. With apply "safe" it runs the safe fixes and re-reviews (see
+// api/_lib/model-critique-loop.js); with fix it runs that one fix. Reviewing
+// only needs a read grant; running fixes makes models, so it needs write.
+function issueLine(i) {
+	const fix = i.fix ? ` Fix: ${i.fix.tool}(${JSON.stringify(i.fix.args)})${i.fix.safe ? '' : ' [proposed, not auto-applied]'}.` : ' No tool fixes this.';
+	return `- [${i.id}] severity ${i.severity}, ${i.view} view, ${i.region}: ${i.problem}${i.evidence ? ` Evidence: ${i.evidence}` : ''}${fix}`;
+}
+
+function critiqueText(body, rubric) {
+	if (body.fix) {
+		const f = body.fix;
+		if (f.status === 'done') return `Ran ${f.tool}. New version: ${f.glb_url}\nView it: ${f.viewer_url}\nThe original is unchanged: ${body.model_url}`;
+		if (f.status === 'pending') return `Started ${f.tool}; it is still generating. Collect it with check_job using job_id ${f.job_id}, then review it again.`;
+		return `${f.tool} did not run: ${f.error}`;
+	}
+	const lines = [];
+	if (body.critic === 'unavailable') {
+		lines.push(body.message);
+		lines.push(`Judge the frames below yourself, view by view:\n${rubric.map((r) => `- ${r}`).join('\n')}`);
+	} else {
+		lines.push(`Reviewed by ${body.critic === 'grok' ? 'Grok' : 'the platform vision chain'}${body.critic_model ? ` (${body.critic_model})` : ''}. Verdict: ${body.verdict}. ${body.summary}`);
+		if (body.grok_note) lines.push(body.grok_note);
+		lines.push(body.issues.length ? `${body.issues.length} issue(s), worst first:` : 'No faults found from these views.');
+		for (const i of body.issues) lines.push(issueLine(i));
+		if (body.dropped_fixes) lines.push(`${body.dropped_fixes} proposed fix(es) named a tool outside the allowlist and were dropped.`);
+	}
+	if (body.notes?.length) lines.push(`Geometry: ${body.notes.join(' ')}`);
+	lines.push(`Model: ${body.model_url}\nViewer: ${body.viewer_url}`);
+	const a = body.apply;
+	if (a) {
+		lines.push(`Applied safe fixes: stopped "${a.stopped}" after ${a.rounds.length} round(s).`);
+		for (const r of a.rounds) {
+			const made = r.applied.map((x) => `${x.label} (${x.status}${x.glb_url ? `: ${x.glb_url}` : x.error ? `: ${x.error}` : ''})`).join('; ');
+			lines.push(`Round ${r.round}: ${made}${r.critique ? ` -> ${r.critique.verdict}, weight ${r.critique.weight}` : ''}`);
+		}
+		lines.push(`Best version: ${a.best_glb_url}`);
+		if (a.proposed.length) lines.push(`Proposed, not applied: ${a.proposed.map((p) => `${p.fix.tool} for ${p.issue_id}`).join(', ')}.`);
+	} else if (body.issues?.some((i) => i.fix?.safe)) {
+		lines.push('Call again with apply "safe" to run the safe fixes and re-review, or pass one fix to run just that one.');
+	}
+	return lines.join('\n');
+}
+
+async function handleCritiqueModel(args, _auth, req, ctx = {}) {
+	const started = Date.now();
+	const base = originFromReq(req);
+	// Loaded on first use: the critic pulls in the renderer, sharp and the glTF
+	// toolchain, which the other studio tools never need at cold start.
+	const [{ parseCritiqueInput, runCritique }, { CRITIQUE_RUBRIC }] = await Promise.all([
+		import('../_lib/model-critique-service.js'),
+		import('../_lib/model-critique.js'),
+	]);
+	const parsed = parseCritiqueInput(args || {});
+	if (!parsed.ok) return invalidInput(parsed.message);
+	const input = parsed.value;
+	if ((input.apply || input.fix) && writeScopeMissing(ctx.account)) return writeScopeToolResult(req, { action: 'fix a 3D model' });
+
+	const key = ctx.account?.userId ? `user:${ctx.account.userId}` : ctx.caller || 'anon';
+	if (!input.fix) {
+		const daily = await limits.critiqueDaily(key);
+		if (!daily.success) return toolError('This account has used today\'s model reviews. They reset within a day.', { code: 'daily_limit' });
+	}
+	if (input.fix || input.apply) {
+		const daily = await limits.critiqueApplyDaily(key);
+		if (!daily.success) return toolError('This account has used today\'s fix runs. Reviews still work; fixes reset within a day.', { code: 'daily_limit' });
+	}
+
+	let out;
+	try {
+		out = await runCritique(input, {
+			base,
+			account: ctx.account?.userId ? { userId: ctx.account.userId } : null,
+			auth: ctx.creatorAuth || {},
+			deadline: ctx.deadline ? ctx.deadline - 5_000 : started + 270_000,
+		});
+	} catch (err) {
+		if (err?.code === 'render_failed' || err?.code === 'ssrf_blocked') return toolError(String(err.message).slice(0, 300));
+		throw err;
+	}
+	const { body, frames } = out;
+	const content = [{ type: 'text', text: critiqueText(body, CRITIQUE_RUBRIC) }];
+	for (const frame of frames) {
+		const here = body.issues.filter((i) => i.view === frame.view);
+		content.push({
+			type: 'text',
+			text: `View: ${frame.view}.${here.length ? ` Issues seen here: ${here.map((i) => `${i.id} (severity ${i.severity}, ${i.region})`).join('; ')}.` : ' No issues reported in this view.'}`,
+		});
+		content.push({ type: 'image', data: Buffer.from(frame.png).toString('base64'), mimeType: 'image/png' });
+	}
+	return { content, structuredContent: { ok: true, ...body } };
+}
+
 const BASE_DEFS = [
 	{
 		name: 'forge_free',
@@ -1596,6 +1694,62 @@ const BASE_DEFS = [
 		},
 		_meta: widgetMeta('Looking at your 3D model…', 'Here is what the model looks like'),
 		handler: handleLookAtModel,
+	},
+	{
+		name: 'critique_model',
+		title: 'Review a 3D model and fix what is wrong',
+		description:
+			'FREE with an account. Renders a GLB from six angles and reviews it: every issue names the view and ' +
+			'region where it was seen, a severity (1 cosmetic, 2 visible, 3 breaks the model), the evidence, and ' +
+			'the exact three.ws tool call that fixes it (refine_model, a region repaint, mesh repair, smooth, ' +
+			'decimate, rig_mesh, or a fresh generation). Returns the six frames as images with each view\'s issues ' +
+			'labelled. Set apply to "safe" to run the safe fixes (refine, region repaint, repair), look again, and ' +
+			'stop when the review is clean or stops improving; every version is kept so you can go back. A fresh ' +
+			'generation is only ever proposed. Pass one fix to run just that fix. Use this after generating a model ' +
+			'to find and fix its specific faults instead of guessing.',
+		inputSchema: {
+			type: 'object',
+			additionalProperties: false,
+			required: ['glb_url'],
+			properties: {
+				glb_url: { type: 'string', minLength: 12, maxLength: 2048, description: 'Public https URL of the .glb to review.' },
+				prompt: { type: 'string', maxLength: 1000, description: 'Optional: the prompt the model was made from, so the review checks it matches.' },
+				views: {
+					type: 'array',
+					minItems: 1,
+					maxItems: 6,
+					items: { type: 'string', enum: ['front', 'three-quarter', 'side', 'back', 'top', 'bottom'] },
+					description: 'Angles to review. Default: all six.',
+				},
+				apply: {
+					type: ['boolean', 'string'],
+					enum: [false, 'safe'],
+					description: 'false (default) to review only, or "safe" to run the safe fixes and re-review.',
+				},
+				max_rounds: { type: 'integer', minimum: 1, maximum: 3, description: 'With apply "safe": fix-and-review rounds at most. Default 2.' },
+				fix: {
+					type: 'object',
+					additionalProperties: false,
+					required: ['tool'],
+					description: 'Run just this one fix, copied from an issue of a previous review: { tool, args }.',
+					properties: {
+						tool: {
+							type: 'string',
+							enum: ['refine_model', 'retexture_region', 'mesh_repair', 'mesh_smooth', 'mesh_decimate', 'rig_mesh', 'forge_free', 'mesh_forge'],
+						},
+						args: { type: 'object', additionalProperties: true },
+					},
+				},
+			},
+		},
+		annotations: {
+			readOnlyHint: false, // with apply or fix it makes new model versions
+			destructiveHint: false, // never changes the model it was given
+			idempotentHint: false,
+			openWorldHint: true,
+		},
+		_meta: widgetMeta('Reviewing your 3D model…', 'Here is the review'),
+		handler: handleCritiqueModel,
 	},
 ];
 

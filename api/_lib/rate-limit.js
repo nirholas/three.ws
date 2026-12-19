@@ -785,6 +785,15 @@ export const limits = {
 	// autoscale. Both renderers share one bucket because they share the browser.
 	renderIp: (ip) =>
 		getLimiter('render:ip', { limit: 60, window: '10 m' }).limit(ip),
+	// /api/3d/critique and the critique_model tool, per account per day. A
+	// review renders six frames on the shared browser and runs a vision critic
+	// (Grok on the platform's xAI credits when configured), so it gets a daily
+	// ceiling on top of the render bucket. Running fixes (the safe-fix loop or
+	// one chosen fix) starts generations, so it has its own, smaller one.
+	critiqueDaily: (key) =>
+		getLimiter('3d:critique:daily', { limit: 40, window: '1 d', degradeToMemory: true }).limit(key),
+	critiqueApplyDaily: (key) =>
+		getLimiter('3d:critique:apply', { limit: 10, window: '1 d', degradeToMemory: true }).limit(key),
 	// The terminal renderer (/api/tty). Deliberately its OWN bucket rather than
 	// sharing render:ip: it uses no chromium at all (a CPU software rasterizer),
 	// but it holds one connection open for up to 45 seconds while it streams
