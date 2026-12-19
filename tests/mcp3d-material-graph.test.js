@@ -18,7 +18,7 @@ describe('build_material_graph', () => {
 		expect(def.inputSchema.required).toEqual(['prompt']);
 		expect(TOOLS.build_material_graph.validate({ prompt: 'x' })).toBe(false);
 		expect(TOOLS.build_material_graph.validate({ prompt: 'rusty iron' })).toBe(true);
-		expect(priceFor('build_material_graph').amount_usdc).toBe(0.01);
+		expect(priceFor('build_material_graph').amount_usdc).toBe(0.04);
 	});
 
 	it('returns the graph, the lane, and how to open it', async () => {

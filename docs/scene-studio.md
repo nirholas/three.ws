@@ -52,12 +52,13 @@ The graph document, its node kinds, port types and limits live in one file, [src
 
 `POST /api/material-graph` with `{ "prompt": "...", "base_graph"?: {...} }` answers `{ graph, provider, model, repaired }`. `GET` describes the route. Signed-in accounts only, 30 builds an hour.
 
-1. When you have saved your own Grok key on the Account page (`PATCH /api/user/provider-keys`), the prompt goes to xAI on your key: it serves only you, it is your spend, and the status line says "on your own key" (or, if xAI refuses the key, that it did and a free model built the graph). Otherwise, for internal accounts only while Grok is in internal testing (`api/_lib/xai-access.js`) and where the server holds the platform's xAI key, the prompt goes to the xAI Responses API (`https://api.x.ai/v1/responses`) with `text.format` set to a strict `json_schema` built from `toJsonSchema()`, on the budget model from `GROK_MODELS` (`api/_lib/chat-models.js`). Token use is recorded like every other xAI call.
+1. When you have saved your own Grok key on the Account page (`PATCH /api/user/provider-keys`), the prompt goes to xAI on your key: it serves only you, it is your spend, and the status line says "on your own key" (or, if xAI refuses the key, that it did and a free model built the graph). Otherwise, for internal accounts only while Grok is in internal testing (`api/_lib/xai-access.js`) and where the server holds the platform's xAI key, the prompt goes to the xAI Responses API (`https://api.x.ai/v1/responses`) with `text.format` set to a strict `json_schema` built from `toJsonSchema()`, on grok-4.7 at low reasoning effort (`MATERIAL_GRAPH_GROK_MODEL` and `MATERIAL_GRAPH_REASONING_EFFORT`, ids from `GROK_MODELS` in `api/_lib/chat-models.js`), the setting the quality evaluation below picked. Token use is recorded like every other xAI call.
 2. Without a key, or when xAI fails (bad key, rate limit, outage, a cut-off answer), the same prompt goes to the free LLM chain ([docs/free-llm-providers.md](./free-llm-providers.md)) and the answer reports `provider` as the free rung that served it.
 3. Either way the graph is validated. An invalid graph gets one repair round with the validator's errors; if it is still invalid the call fails with `422 invalid_graph` and the errors, never a preset in its place. No model reachable is `503 llm_unavailable`. A model may only use the procedural nodes: a Texture node in its answer is refused (`not_allowed_kind`), because it would name an image URL for the browser to fetch.
-4. A `base_graph` is checked before any model sees it: an invalid one is `400 invalid_base_graph`, and one with texture nodes is `400 unsupported_base_graph` (their images stay in your browser and are never pasted into a prompt).
+4. One request has a 90 s budget, under the 100 s a Cloudflare Tunnel waits for a response. Grok's first answer may use 70 s; a repair round starts only with 20 s left, and the free chain gets whatever time remains, so a slow Grok answer turns into a free-chain graph rather than a dropped connection.
+5. A `base_graph` is checked before any model sees it: an invalid one is `400 invalid_base_graph`, and one with texture nodes is `400 unsupported_base_graph` (their images stay in your browser and are never pasted into a prompt).
 
-The core is [api/_lib/material-graph-llm.js](../api/_lib/material-graph-llm.js). Proof of the Grok path without a key: this sends the exact request the route builds (about 26 KB with the schema) to xAI with a fake key.
+The core is [api/_lib/material-graph-llm.js](../api/_lib/material-graph-llm.js). Proof of the Grok path without a key: this sends the exact request the route builds (about 29 KB with the schema and recipes) to xAI with a fake key.
 
 ```bash
 node --input-type=module -e "
@@ -72,11 +73,40 @@ console.log('HTTP', r.status, await r.text());
 Output on 2026-12-19:
 
 ```
-POST https://api.x.ai/v1/responses request bytes 26324
+POST https://api.x.ai/v1/responses request bytes 28611
 HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. You can obtain an API key from https://console.x.ai."}
 ```
 
 xAI checked the request and refused only the key (it answers a bad key with 400 rather than 401). The route treats that as an auth failure and serves the free chain instead. With a key set, the same request returns the graph.
+
+#### Materials by prompt: quality evaluation
+
+The model, the reasoning effort and the pattern recipes in the system prompt were chosen by rendering what each option builds, not by validity alone. Two scripts do it, for internal runs only (the platform key never goes on a shared server; see [docs/ops/grok-internal-testing.md](./ops/grok-internal-testing.md)):
+
+- [scripts/material-graph-eval.mjs](../scripts/material-graph-eval.mjs) sends 24 prompts (metals, stone, organics, emissive and animated, glass and water, fabric, patterns) per lane and runs the product's own check and repair round. A lane is a Grok model with an optional effort (`grok-4.3:low`), `free` (the free chain, run without the key), or `product` (`buildMaterialGraph` exactly as the route runs it). `--edit` runs eight changes to preset graphs through the `base_graph` path. Every paid call is appended to the shared spend log, and the run stops at the shared cap.
+- [scripts/material-graph-render.mjs](../scripts/material-graph-render.mjs) renders every graph with the Nodes tab compiler and preview stage in headless Chromium (served by the dev server, which holds no key) into contact sheets: rows are prompts, columns are lanes.
+
+```bash
+( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" \
+  node scripts/material-graph-eval.mjs --lanes product,grok-4.3:low --out /tmp/mg-eval )
+node scripts/material-graph-eval.mjs --lanes free --out /tmp/mg-eval
+npx vite --host 127.0.0.1 --port 5038 &
+node scripts/material-graph-render.mjs --base http://127.0.0.1:5038 --out /tmp/mg-eval /tmp/mg-eval/results-*.json
+```
+
+Results on 2026-12-19 (24 prompts per lane; time is one answer including any repair):
+
+| Lane | Valid | First answer valid | Median | Slowest | Cost per graph | By eye |
+|---|---|---|---|---|---|---|
+| grok-4.3, default effort (the old setting) | 24 | 22 to 23 | 12 to 14 s | 24 s | $0.007 | Flat: blobs for veins, no brick mortar, a black "pulsing" lava |
+| grok-4.3, effort none | 21 | 13 to 16 | 5 s | 16 s | $0.007 | Fast but three in 24 never validated |
+| grok-4.3, effort low | 24 | 23 to 24 | 13 to 15 s | 30 s | $0.005 | Like the default; much better once the recipes were added |
+| grok-4.20-0309-non-reasoning | 21 to 23 | 16 to 17 | 3 s | 8 s | $0.006 | Fastest; unstable on patterns, got worse with the longer prompt |
+| grok-4.7, effort low (shipped) | 24 | 24 | 22 to 30 s | 65 s | $0.019 | Best on 12 of 24 against 4 for grok-4.3 low: bricks, emissive seams, veins, iridescence, granite speckle |
+| grok-4.7, default effort | 23 | 23 | 110 s | over 300 s | $0.042 | Too slow for a request; one call never answered |
+| free chain | 12 to 21 | 8 to 16 | 5 to 8 s | 21 s | free | Varies with whichever free model answers; several outages per run |
+
+The pattern recipes (veins and cracks, stripes, grid seams, checkerboard, bricks, wood rings, speckles, top-facing cover, a pulse that never goes black, fresnel, glass) turned blobs into real veins and mortar for every Grok model and are shared with the free chain. The shipped setting through `buildMaterialGraph`: 24 of 24 valid on the first answer, median 24 s, slowest 68 s, $0.019 a graph; and 8 of 8 edits of preset graphs (rusty, gold, glowing seams, pink faster stripes, glass, checkerboard, snow on top, wet mud) did what was asked and kept the rest, median 8 s. Weakest still: wood grain comes out as faint bands rather than clear rings.
 
 #### Material library API
 

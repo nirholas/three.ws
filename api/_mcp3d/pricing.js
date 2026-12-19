@@ -92,10 +92,12 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.01,
 		description: 'Per call — PBR material parameters from a description',
 	},
-	// Up to two LLM rounds (the second only repairs an invalid graph); on the
-	// platform's xAI key that is real Grok spend, so it prices like generate_material.
+	// Up to two LLM rounds (the second only repairs an invalid graph). On the
+	// platform's xAI key that is grok-4.7 at low effort, measured at $0.008 to
+	// $0.031 a graph (median about $0.019) over 48 eval prompts on 2026-12-19,
+	// so the price covers a repaired call with margin.
 	build_material_graph: {
-		amount_usdc: 0.01,
+		amount_usdc: 0.04,
 		description: 'Per call: a validated real-time material node graph from a description',
 	},
 	cad_generate: {

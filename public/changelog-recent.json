@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T22:05:50.345Z",
+	"generated_at": "2026-12-19T22:44:45.989Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5215,
+	"total": 5216,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -240,6 +240,16 @@
 			"link": null,
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Materials by prompt draw real veins, bricks and stripes",
+			"summary": "Describing a material in Scene Studio's Nodes tab now builds proper patterns: marble gets thin veins instead of blobs, brick walls get mortar, sci-fi panels get glowing seams, and pulsing glows no longer fade to black. The material preview also sits in a soft studio room, so metal and glass show reflections the way they will in your scene.",
+			"link": "/scene",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1533,16 +1543,6 @@
 			"title": "Docs · Multilingual talking avatar",
 			"summary": "Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.",
 			"link": "/docs/multilingual-avatar",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "Docs · Scene kit",
-			"summary": "How the scene kit turns one idea into a matched set of 3D objects: Nemotron on NVIDIA NIM proposes them, the free Forge lane builds them one at a time while always yielding to visitors, and the set downloads as GLBs, a zip, an OpenUSD stage and a Blender script.",
-			"link": "/docs/scene-kit",
 			"tags": [
 				"launch"
 			]

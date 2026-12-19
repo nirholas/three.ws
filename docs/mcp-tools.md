@@ -310,7 +310,7 @@ and direction tools are flat per call.
 | `apply_animation` | $0.01 per clip | Retarget a library clip onto a rigged GLB; pass `animations: [...]` (up to 8) to bake several clips into one GLB. |
 | `direct_prompt` | $0.01 | Rewrite a vague idea into a tight 3D spec. |
 | `generate_material` | $0.01 | PBR material parameters from a description. |
-| `build_material_graph` | $0.01 | A validated real-time material node graph from a description, for [Scene Studio's Nodes tab](scene-studio.md#nodes-tab-tsl-material-graph); works with Grok. |
+| `build_material_graph` | $0.04 | A validated real-time material node graph from a description, for [Scene Studio's Nodes tab](scene-studio.md#nodes-tab-tsl-material-graph); works with Grok. |
 | `anchor_provenance` | $0.05 | Sign a content credential and anchor its hash on Solana. |
 
 Free studio helpers (no charge): `getting_started`, `generation_status`,

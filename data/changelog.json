@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Materials by prompt draw real veins, bricks and stripes",
+			"summary": "Describing a material in Scene Studio's Nodes tab now builds proper patterns: marble gets thin veins instead of blobs, brick walls get mortar, sci-fi panels get glowing seams, and pulsing glows no longer fade to black. The material preview also sits in a soft studio room, so metal and glass show reflections the way they will in your scene.",
+			"tags": [
+				"improvement"
+			],
+			"link": "/scene"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Reel and Video clips frame the model to fill the shot",
 			"summary": "Forge Reel and the Video node in Forge Workflows now measure your model's real outline across the whole camera move and pull the camera in until it fills the frame at its widest angle. Turntables keep one steady distance, push-ins still push, and long or flat models no longer sit small in the middle of an empty frame.",
 			"tags": [

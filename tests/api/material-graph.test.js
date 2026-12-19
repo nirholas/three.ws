@@ -7,8 +7,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { responsesCreateExample } from '../fixtures/xai/responses-create.js';
 import { presetGraph } from '../../src/scene-studio/tsl-presets.js';
-import { toJsonSchema, validateGraph } from '../../src/scene-studio/tsl-graph-schema.js';
-import { GROK_BUDGET_MODEL } from '../../api/_lib/chat-models.js';
+import { llmKinds, toJsonSchema, validateGraph } from '../../src/scene-studio/tsl-graph-schema.js';
+import { GROK_DEFAULT_MODEL } from '../../api/_lib/chat-models.js';
 
 let currentUser = null;
 const buildSpy = vi.fn();
@@ -67,14 +67,82 @@ const KEY = { GROK_API_KEY: 'xai-test-key' };
 const allowAll = async () => true;
 const NO_KEY = {};
 
+describe('system prompt recipes', () => {
+	// Without these every model in the 2026-12-19 eval drew blobs for marble
+	// veins, skipped brick mortar and wood rings, and let pulsing glows go black.
+	it('teaches the pattern recipes, naming only node kinds the model may use', () => {
+		const prompt = llm.systemPrompt();
+		const recipes = prompt.slice(prompt.indexOf('Recipes'), prompt.indexOf('Example (brushed metal)'));
+		for (const topic of ['veins', 'Stripes', 'Checkerboard', 'Bricks', 'Wood', 'Pulse', 'fresnel', 'opacityNode']) expect(recipes).toContain(topic);
+		const allowed = new Set(llmKinds());
+		const named = ['noise', 'positionLocal', 'positionWorld', 'normalWorld', 'cameraPosition', 'time', 'sin', 'abs', 'smoothstep', 'oneMinus', 'mix', 'channel', 'fract', 'step', 'max', 'mul', 'vec3', 'length', 'sub', 'div', 'dot', 'add'];
+		for (const kind of named) {
+			expect(recipes).toMatch(new RegExp(`\\b${kind}\\b`));
+			expect(allowed.has(kind), kind).toBe(true);
+		}
+	});
+});
+
+describe('one time budget per request', () => {
+	// Production sits behind a Cloudflare Tunnel, which drops a response that
+	// takes over 100 s (HTTP 524). grok-4.7 at low effort can take a minute, so
+	// the rounds share a 90 s budget instead of each having its own timeout.
+	function slowFetch(clock, steps) {
+		const calls = [];
+		const fn = vi.fn(async (url, init, opts) => {
+			const [ms, text] = steps[calls.length];
+			calls.push({ opts });
+			clock.t += ms;
+			return new Response(JSON.stringify(responsesCreateExample(text)), { status: 200, headers: { 'content-type': 'application/json' } });
+		});
+		fn.calls = calls;
+		return fn;
+	}
+
+	it('gives the first Grok answer at most 70 s, leaving room for the free chain', async () => {
+		const clock = { t: 0 };
+		const fetchImpl = slowFetch(clock, [[10_000, GOOD]]);
+		await llm.buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), now: () => clock.t });
+		expect(fetchImpl.calls[0].opts.timeoutMs).toBe(70_000);
+	});
+
+	it('skips the repair round when the first answer used up the budget, instead of running past the proxy limit', async () => {
+		const clock = { t: 0 };
+		const fetchImpl = slowFetch(clock, [[75_000, BAD], [5_000, GOOD]]);
+		const err = await llm.buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), now: () => clock.t }).catch((e) => e);
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+		expect(err).toMatchObject({ status: 422, code: 'invalid_graph' });
+	});
+
+	it('gives the repair round only the time that is left', async () => {
+		const clock = { t: 0 };
+		const fetchImpl = slowFetch(clock, [[40_000, BAD], [5_000, GOOD]]);
+		const out = await llm.buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), now: () => clock.t });
+		expect(out.repaired).toBe(true);
+		expect(fetchImpl.calls[1].opts.timeoutMs).toBe(50_000);
+	});
+
+	it('gives the free chain only the time left after Grok fails', async () => {
+		const clock = { t: 0 };
+		const fetchImpl = vi.fn(async () => {
+			clock.t += 70_000;
+			throw new Error('timed out');
+		});
+		const complete = chain(GOOD);
+		const out = await llm.buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes', env: KEY, fetchImpl, complete, recordUsage: vi.fn(), now: () => clock.t });
+		expect(out.grok_fallback).toBe('network');
+		expect(complete.mock.calls[0][0].timeoutMs).toBe(20_000);
+	});
+});
+
 describe('Grok lane (xAI Responses API, strict structured output)', () => {
-	it('sends the schema as strict json_schema with the budget model and returns a valid graph', async () => {
+	it('sends the schema as strict json_schema to grok-4.7 at low reasoning effort and returns a valid graph', async () => {
 		const fetchImpl = xaiFetch(GOOD);
 		const recordUsage = vi.fn();
 		const complete = chain(GOOD);
 		const out = await buildMaterialGraph({ hostAllowed: allowAll, prompt: 'neon stripes on dark metal', env: KEY, fetchImpl, complete, recordUsage });
 
-		expect(out).toMatchObject({ provider: 'xai', model: GROK_BUDGET_MODEL, repaired: false });
+		expect(out).toMatchObject({ provider: 'xai', model: GROK_DEFAULT_MODEL, repaired: false });
 		expect(validateGraph(out.graph).ok).toBe(true);
 		expect(complete).not.toHaveBeenCalled();
 
@@ -83,13 +151,18 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		expect(url).toBe(XAI_RESPONSES_URL);
 		expect(init.method).toBe('POST');
 		expect(init.headers.authorization).toBe('Bearer xai-test-key');
-		expect(body.model).toBe(GROK_BUDGET_MODEL);
+		expect(body.model).toBe(GROK_DEFAULT_MODEL);
+		// Chosen by the 24-prompt eval (scripts/material-graph-eval.mjs): the
+		// flagship at low effort draws the best materials in about 20 s; its
+		// default effort takes minutes.
+		expect(body.model).toBe('grok-4.7');
+		expect(body.reasoning).toEqual({ effort: 'low' });
 		expect(body.store).toBe(false);
 		expect(body.text.format).toEqual({ type: 'json_schema', name: 'tsl_material_graph', schema: toJsonSchema(), strict: true });
 		expect(body.input.map((m) => m.role)).toEqual(['system', 'user']);
 		expect(body.input[1].content).toBe('Build a material: neon stripes on dark metal');
 
-		expect(recordUsage).toHaveBeenCalledWith(expect.objectContaining({ lane: 'other', model: GROK_BUDGET_MODEL, meta: { tool: 'material_graph' } }));
+		expect(recordUsage).toHaveBeenCalledWith(expect.objectContaining({ lane: 'other', model: GROK_DEFAULT_MODEL, meta: { tool: 'material_graph' } }));
 		expect(recordUsage.mock.calls[0][0].response.usage.input_tokens).toBe(32);
 	});
 
@@ -327,7 +400,7 @@ describe('POST /api/material-graph', () => {
 
 	it('returns the graph and the lane that built it', async () => {
 		currentUser = { id: 'u-1' };
-		buildSpy.mockResolvedValue({ graph: presetGraph('brushed-metal'), provider: 'xai', model: GROK_BUDGET_MODEL, repaired: false });
+		buildSpy.mockResolvedValue({ graph: presetGraph('brushed-metal'), provider: 'xai', model: GROK_DEFAULT_MODEL, repaired: false });
 		const res = makeRes();
 		await handler(makeReq({ prompt: 'brushed steel' }), res);
 		expect(res.statusCode).toBe(200);

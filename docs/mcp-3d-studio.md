@@ -244,7 +244,8 @@ For tool calls there are two lanes:
 | `cad_rebuild`                                           | $0.01                                     |
 | `scene_forge_generate`, `three_live_from_image`, `three_live_bake_textures` | $0.05 |
 | `scene_forge_compile`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_gym_reset` | $0.01 |
-| `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material`, `build_material_graph` | $0.01 |
+| `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material` | $0.01 |
+| `build_material_graph` | $0.04 |
 | `generation_status`, `preview_3d`, `render_model_video`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close`, `list_workflows`, `run_workflow`, `workflow_run_status` | free |
 
 Payment settles only after the work succeeds — a wholesale failure costs
