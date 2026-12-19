@@ -98,7 +98,13 @@ class Studio:
 
     def rpc(self, method: str, params: dict) -> dict:
         self._ids += 1
-        headers = {"content-type": "application/json", "accept": "application/json, text/event-stream"}
+        # Named like this example's other requests: Cloudflare refuses urllib's
+        # default "Python-urllib/3.x" user agent with Error 1010 (HTTP 403).
+        headers = {
+            "content-type": "application/json",
+            "accept": "application/json, text/event-stream",
+            "user-agent": "metagpt-3d-studio-example/1.0",
+        }
         if self.session:
             headers["mcp-session-id"] = self.session
         if self.key:

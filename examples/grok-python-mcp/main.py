@@ -38,7 +38,13 @@ def xai_key() -> str | None:
 
 # The three.ws leg, spoken directly: MCP JSON-RPC over plain HTTP POST.
 def mcp_call(method: str, params: dict, session_id: str | None = None) -> tuple[dict, str | None]:
-    headers = {"content-type": "application/json", "accept": "application/json, text/event-stream"}
+    # A named user agent: three.ws sits behind Cloudflare, which refuses urllib's
+    # default "Python-urllib/3.x" with Error 1010 (HTTP 403).
+    headers = {
+        "content-type": "application/json",
+        "accept": "application/json, text/event-stream",
+        "user-agent": "grok-python-mcp-example/1.0 (+https://three.ws)",
+    }
     if session_id:
         headers["mcp-session-id"] = session_id
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
