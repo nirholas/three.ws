@@ -749,8 +749,9 @@ export function createTslEditorPanel(editor) {
 		try {
 			const data = await requestMaterialGraph(prompt, describe.edit.checked ? graph : null);
 			load(data.graph, `Build "${prompt.slice(0, 40)}"`);
-			const who = PROVIDER_LABEL[data.provider] || 'a free model';
-			describeStatus.textContent = `Built ${data.graph.nodes.length} nodes with ${who}${data.repaired ? ' (fixed after one check)' : ''}. Edit anything, then apply.`;
+			const who = `${PROVIDER_LABEL[data.provider] || 'a free model'}${data.key_source === 'user' ? ' on your own key' : ''}`;
+			const keyNote = data.grok_fallback_key === 'user' ? ` Grok could not use your saved key (${data.grok_fallback === 'auth_failed' ? 'xAI refused it; check it on your Account page' : data.grok_fallback.replace(/_/g, ' ')}).` : '';
+			describeStatus.textContent = `Built ${data.graph.nodes.length} nodes with ${who}${data.repaired ? ' (fixed after one check)' : ''}. Edit anything, then apply.${keyNote}`;
 		} catch (err) {
 			describeStatus.classList.add('is-error');
 			if (err.status === 401) {

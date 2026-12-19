@@ -91,6 +91,45 @@ describe('Grok lane (xAI Responses API, strict structured output)', () => {
 		expect(recordUsage.mock.calls[0][0].response.usage.input_tokens).toBe(32);
 	});
 
+	it("uses the caller's own saved Grok key first, and does not book it as platform spend", async () => {
+		// Owner policy 2026-12-19: a user's own key (BYOK) may serve them; the
+		// platform key serves only the owner's internal tests for now.
+		const fetchImpl = xaiFetch(GOOD);
+		const recordUsage = vi.fn();
+		const loadUserKey = vi.fn(async () => 'xai-user-own-key');
+		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage, loadUserKey });
+		expect(loadUserKey).toHaveBeenCalledWith('u-7');
+		expect(fetchImpl.calls[0].init.headers.authorization).toBe('Bearer xai-user-own-key');
+		expect(out).toMatchObject({ provider: 'xai', key_source: 'user' });
+		expect(recordUsage).not.toHaveBeenCalled();
+	});
+
+	it("says when xAI refused the caller's own key, and builds with the free chain", async () => {
+		const fetchImpl = async () => new Response(JSON.stringify({ code: 'invalid-argument', error: 'Incorrect API key provided.' }), { status: 400 });
+		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey: async () => 'xai-stale' });
+		expect(out).toMatchObject({ grok_fallback: 'auth_failed', grok_fallback_key: 'user' });
+		expect(out.provider).not.toBe('xai');
+	});
+
+	it('serves a caller with no saved key from the free chain when the server has no key', async () => {
+		const fetchImpl = xaiFetch(GOOD);
+		const loadUserKey = vi.fn(async () => null);
+		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: NO_KEY, fetchImpl, complete: chain(GOOD), loadUserKey });
+		expect(fetchImpl.calls).toHaveLength(0);
+		expect(out.provider).not.toBe('xai');
+		expect(out.key_source).toBeUndefined();
+	});
+
+	it('a stored key that cannot be read counts as no key, never an error', async () => {
+		const fetchImpl = xaiFetch(GOOD);
+		const loadUserKey = vi.fn(async () => {
+			throw new Error('db down');
+		});
+		const out = await buildMaterialGraph({ prompt: 'brushed steel', userId: 'u-7', env: KEY, fetchImpl, complete: chain(GOOD), recordUsage: vi.fn(), loadUserKey });
+		expect(fetchImpl.calls[0].init.headers.authorization).toBe('Bearer xai-test-key');
+		expect(out).toMatchObject({ provider: 'xai', key_source: 'platform' });
+	});
+
 	it('repairs once with the validation errors fed back', async () => {
 		const fetchImpl = xaiFetch(BAD, GOOD);
 		const out = await buildMaterialGraph({ prompt: 'brushed steel', env: KEY, fetchImpl, complete: chain(), recordUsage: vi.fn() });

@@ -1,8 +1,9 @@
 // Materials by prompt: a language model builds a Scene Studio material graph
 // (the TSL node graph the Nodes tab compiles) from a sentence.
 //
-// Grok first. With the platform's xAI key set, the request goes to the xAI
-// Responses API with strict structured output: `text.format` is a json_schema
+// Grok first: the caller's own saved Grok key (BYOK, /api/user/provider-keys)
+// when they have one, else the platform's xAI key where the server holds one.
+// The request goes to the xAI Responses API with strict structured output: `text.format` is a json_schema
 // generated from the graph schema itself (toJsonSchema in
 // src/scene-studio/tsl-graph-schema.js), so Grok can only answer with
 // well-formed nodes, one alternative per node kind. Same request shape as the
@@ -15,6 +16,7 @@
 // it still fails, the caller gets an honest 422 with the errors. A canned
 // preset is never passed off as a generated graph.
 
+import { loadOwnerGrokKey } from './agent-grok-key.js';
 import { GROK_BUDGET_MODEL, XAI_API_BASE } from './chat-models.js';
 import { env as platformEnv } from './env.js';
 import { llmComplete } from './llm.js';
@@ -257,19 +259,25 @@ async function viaChain({ prompt, baseGraph, complete, userId }) {
  * @param {Function} [o.fetchImpl] fetchUpstream-compatible
  * @param {Function} [o.complete] llmComplete-compatible
  * @param {Function} [o.recordUsage]
- * @returns {Promise<{ graph: object, provider: string, model: string, repaired: boolean, grok_fallback?: string }>}
+ * @param {(userId: string) => Promise<string|null>} [o.loadUserKey] the caller's own saved Grok key (BYOK)
+ * @returns {Promise<{ graph: object, provider: string, model: string, repaired: boolean, key_source?: 'user'|'platform', grok_fallback?: string }>}
  */
-export async function buildMaterialGraph({ prompt, baseGraph = null, userId = null, env = platformEnv, fetchImpl = fetchUpstream, complete = llmComplete, recordUsage = recordXaiUsage }) {
+export async function buildMaterialGraph({ prompt, baseGraph = null, userId = null, env = platformEnv, fetchImpl = fetchUpstream, complete = llmComplete, recordUsage = recordXaiUsage, loadUserKey = loadOwnerGrokKey }) {
 	const text = typeof prompt === 'string' ? prompt.trim() : '';
 	if (text.length < 3) throw new MaterialGraphError('Describe the material in a few words, for example "rusty iron with orange flakes".', { status: 400, code: 'missing_prompt' });
 	if (text.length > MAX_PROMPT_CHARS) throw new MaterialGraphError(`Keep the description under ${MAX_PROMPT_CHARS} characters.`, { status: 400, code: 'prompt_too_long' });
 
 	let grokFallback = null;
-	const key = env.GROK_API_KEY;
+	// The caller's own Grok key (saved at /api/user/provider-keys) comes first
+	// and serves only them; it is their spend, so it is not booked as ours. The
+	// platform key is the next rung, and only exists where the server has one.
+	const userKey = userId ? await loadUserKey(userId).catch(() => null) : null;
+	const key = userKey || env.GROK_API_KEY;
+	const keySource = userKey ? 'user' : 'platform';
 	if (key) {
 		try {
-			const out = await viaGrok({ prompt: text, baseGraph, key, fetchImpl, recordUsage });
-			if (out.graph) return { graph: out.graph, provider: 'xai', model: MATERIAL_GRAPH_GROK_MODEL, repaired: out.repaired };
+			const out = await viaGrok({ prompt: text, baseGraph, key, fetchImpl, recordUsage: userKey ? () => {} : recordUsage });
+			if (out.graph) return { graph: out.graph, provider: 'xai', model: MATERIAL_GRAPH_GROK_MODEL, repaired: out.repaired, key_source: keySource };
 			throw new MaterialGraphError('Grok answered twice, but neither graph passed the checks. Try a more concrete description.', { status: 422, code: 'invalid_graph', errors: out.errors });
 		} catch (err) {
 			if (!(err instanceof GrokLaneError)) throw err;
@@ -291,6 +299,10 @@ export async function buildMaterialGraph({ prompt, baseGraph = null, userId = nu
 		throw new MaterialGraphError('The model answered twice, but neither graph passed the checks. Try a more concrete description.', { status: 422, code: 'invalid_graph', errors: out.errors });
 	}
 	const result = { graph: out.graph, provider: out.provider, model: out.model, repaired: out.repaired };
-	if (grokFallback) result.grok_fallback = grokFallback;
+	if (grokFallback) {
+		result.grok_fallback = grokFallback;
+		// Whose key failed: a user's own key being refused is theirs to fix.
+		result.grok_fallback_key = keySource;
+	}
 	return result;
 }
