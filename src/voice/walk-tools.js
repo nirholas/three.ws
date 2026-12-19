@@ -12,7 +12,7 @@
 //
 // Nothing here claims an arrival: walk_to only says the walk started. When
 // the walk really ends, onWalkSettled reports the outcome and the page tells
-// Grok through a system item (GrokRealtime#injectContext), so "we're there"
+// Grok with a note from the page (GrokRealtime#reportEvent), so "we're there"
 // is only ever said after the avatar is there.
 
 export const WALK_TOOL_SCHEMAS = Object.freeze([
@@ -20,7 +20,7 @@ export const WALK_TOOL_SCHEMAS = Object.freeze([
 		type: 'function',
 		name: 'walk_to',
 		description:
-			"Walk the person's avatar to a named place (a landmark or person from list_places) or to a point given as x and z in metres. The avatar plans a path around obstacles. Returns at once with status 'walking' and an eta in seconds; you will get a system note when the walk really ends. Never say the avatar arrived before that note.",
+			"Walk the person's avatar to a named place (a landmark or person from list_places) or to a point given as x and z in metres. The avatar plans a path around obstacles. Returns at once with status 'walking' and an eta in seconds; you will get a note from the page when the walk really ends. Never say the avatar arrived before that note.",
 		parameters: {
 			type: 'object',
 			properties: {
@@ -47,7 +47,7 @@ export const WALK_TOOL_SCHEMAS = Object.freeze([
 export const WALK_VOICE_INSTRUCTIONS = [
 	'You are walking with the person through a small 3D world on three.ws. You can move their avatar with your tools.',
 	'When they ask to go somewhere, call walk_to with the place name (call list_places first if you do not know the names). Say you are heading there, in a few words.',
-	'walk_to only starts the walk. Wait for the system note that says the walk finished before you say you arrived. If the note says it could not get there, say so plainly.',
+	'walk_to only starts the walk. Wait for the note from the page that says the walk finished before you say you arrived. If the note says it could not get there, say so plainly.',
 	'Never make up a place: use only names list_places returns, or x and z the person gives you. Keep replies short and spoken.',
 ].join(' ');
 
@@ -124,7 +124,7 @@ export function createWalkTools({ startWalk, stopWalking, listPlaces, position, 
 	};
 }
 
-/** The system note the page sends Grok when a walk ends (see onWalkSettled). */
+/** The note the page sends Grok when a walk ends (see onWalkSettled). */
 export function walkSettledNote(e) {
 	const where = e.place ? e.place : e.target ? `the point (${round(e.target.x)}, ${round(e.target.z)})` : 'the destination';
 	if (e.ok) return `The walk to ${where} finished: the avatar arrived after ${round(e.distance_m)} metres. Tell the person in one short sentence.`;

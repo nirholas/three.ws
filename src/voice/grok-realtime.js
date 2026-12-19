@@ -35,6 +35,18 @@
 // still sends its output but asks for no reply of its own. A `tool` event
 // ({ name, args, status: running | done | error, ms, callId, result })
 // reports each call. Without `tools` and `onToolCall` nothing here changes.
+//
+// Context from the page: injectContext(text) adds a system item, which xAI
+// follows as a standing instruction. Something that just happened (a walk
+// ended, a model finished) goes through reportEvent(text) instead, as a user
+// item marked as not said by the person: in a live run (2026-12-19) Grok
+// ignored such news sent as a system item and repeated what it said before,
+// and acted on the same text sent this way.
+//
+// A response.create that xAI neither starts (response.created) nor refuses
+// (error) within responseStartTimeoutMs is asked for once more, then given up,
+// so one dropped request never leaves the session waiting on a reply that is
+// not coming (seen once in the same live run).
 
 import { MicCapture, PcmDownsampler } from './mic-capture.js';
 import { StreamSpeechPlayer } from './stream-speech-player.js';
@@ -44,7 +56,11 @@ const SECRET_SAFETY_MS = 5_000;
 const MAX_RECONNECTS = 3;
 const STABLE_CONNECTION_MS = 15_000;
 const MOUTH_OPEN_THRESHOLD = 0.05;
+const RESPONSE_START_TIMEOUT_MS = 8_000;
 const STATES = new Set(['idle', 'connecting', 'listening', 'thinking', 'speaking', 'reconnecting', 'closed', 'error']);
+
+/** Leads every reportEvent item, so the model knows the person did not say it. */
+export const EVENT_NOTE_PREFIX = '(Not said by the person: a note from the page.)';
 
 export class GrokVoiceClientError extends Error {
 	constructor(code, message, status) {
@@ -98,6 +114,7 @@ export class GrokRealtime extends EventTarget {
 		tools = null,
 		onToolCall = null,
 		microphone = true,
+		responseStartTimeoutMs = RESPONSE_START_TIMEOUT_MS,
 	} = {}) {
 		super();
 		this.sessionUrl = sessionUrl;
@@ -150,6 +167,9 @@ export class GrokRealtime extends EventTarget {
 		this._userSpeaking = false; // between server VAD's speech_started and speech_stopped
 		this._serverToolsRefused = false;
 		this._typedSeq = 0;
+		this._responseStartTimeoutMs = responseStartTimeoutMs;
+		this._startTimer = 0; // waits for response.created after each response.create
+		this._startRetried = false;
 	}
 
 	/** The analyser the reply audio flows through, delayed to what the listener hears. */
@@ -240,6 +260,7 @@ export class GrokRealtime extends EventTarget {
 		this._closed = true;
 		cancelAnimationFrame(this._mouthRaf);
 		clearTimeout(this._reconnectTimer);
+		clearTimeout(this._startTimer);
 		const ws = this._ws;
 		this._ws = null;
 		if (ws) {
@@ -291,6 +312,24 @@ export class GrokRealtime extends EventTarget {
 		const t = String(text || '').trim();
 		if (!t || this._closed) return false;
 		this._sendOrQueue({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: t }] } });
+		if (respond) {
+			this._needsResponse = true;
+			this._whenIdle(() => this._continue());
+		}
+		return true;
+	}
+
+	/**
+	 * Tell the model about something that just happened on the page (a walk
+	 * ended, a model finished), as a user item marked with EVENT_NOTE_PREFIX
+	 * (see the header for why not a system item). Never shown as a transcript
+	 * line. With respond, the model speaks about it once nothing else is being
+	 * said, under the same rules as injectContext.
+	 */
+	reportEvent(text, { respond = true } = {}) {
+		const t = String(text || '').trim();
+		if (!t || this._closed) return false;
+		this._sendOrQueue({ type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `${EVENT_NOTE_PREFIX} ${t}` }] } });
 		if (respond) {
 			this._needsResponse = true;
 			this._whenIdle(() => this._continue());
@@ -461,6 +500,7 @@ export class GrokRealtime extends EventTarget {
 		// A reply cut by the drop will never send its response.done.
 		this._responseActive = false;
 		this._awaitingCreated = false;
+		clearTimeout(this._startTimer);
 		const delay = 400 * 2 ** (this._reconnects - 1);
 		this._reconnectTimer = setTimeout(() => this._reconnect(), delay);
 	}
@@ -677,6 +717,14 @@ export class GrokRealtime extends EventTarget {
 			}
 			case 'conversation.item.input_audio_transcription.completed': {
 				const id = msg.item_id || 'user';
+				// xAI also sends "completed" with status in_progress while the
+				// utterance is still being transcribed (live run 2026-12-19): that
+				// is a partial, and only the one without it is the final line.
+				if (msg.status === 'in_progress') {
+					this._userPartial.set(id, msg.transcript || '');
+					this._emit('transcript', { role: 'user', text: msg.transcript || '', final: false, itemId: id });
+					break;
+				}
 				this._userPartial.delete(id);
 				this._emit('transcript', { role: 'user', text: msg.transcript || '', final: true, itemId: id });
 				break;
@@ -697,6 +745,8 @@ export class GrokRealtime extends EventTarget {
 			case 'response.created':
 				this._responseActive = true;
 				this._awaitingCreated = false;
+				this._startRetried = false;
+				clearTimeout(this._startTimer);
 				break;
 			case 'response.done':
 				this._responseActive = false;
@@ -715,6 +765,7 @@ export class GrokRealtime extends EventTarget {
 				if (this._awaitingCreated) {
 					this._awaitingCreated = false;
 					this._responseActive = false;
+					clearTimeout(this._startTimer);
 				}
 				this._emit('error', { code: err.code || err.type || 'server_error', message: err.message || 'Grok voice reported an error.', fatal: false });
 				this._drainIdle();
@@ -796,7 +847,26 @@ export class GrokRealtime extends EventTarget {
 		if (!this._send(msg)) return false;
 		this._responseActive = true;
 		this._awaitingCreated = true;
+		clearTimeout(this._startTimer);
+		this._startTimer = setTimeout(() => this._onResponseStartTimeout(msg), this._responseStartTimeoutMs);
 		return true;
+	}
+
+	// xAI neither started nor refused the reply: stop waiting for it, ask once
+	// more for a response.create (a force_message is not resent: it would be
+	// spoken twice if the first one was only slow), then let the queue run.
+	_onResponseStartTimeout(msg) {
+		if (this._closed || !this._awaitingCreated) return;
+		this._awaitingCreated = false;
+		this._responseActive = false;
+		if (msg.type === 'response.create' && !this._startRetried) {
+			this._startRetried = true;
+			this._needsResponse = true;
+			this._continue();
+			if (this._responseActive) return;
+		}
+		this._startRetried = false;
+		this._drainIdle();
 	}
 
 	_whenIdle(fn) {

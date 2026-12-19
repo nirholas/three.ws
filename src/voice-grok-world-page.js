@@ -752,12 +752,12 @@ function onMakeDone(e) {
 	const g = page.grok;
 	if (e.ok) {
 		toast(`${capitalize(e.title)} is ready`);
-		g?.injectContext(
+		g?.reportEvent(
 			`The make_object job ${e.makeId} finished: "${e.title}" is now in the scene ${e.where} (prop_id ${e.propId}). ` +
 				'Tell the person it is ready in one short sentence.',
 		);
 	} else {
-		g?.injectContext(
+		g?.reportEvent(
 			`The make_object job ${e.makeId} for "${e.title}" did not finish: ${e.message} ` +
 				'Tell the person plainly in one short sentence and offer a ready-made object instead.',
 		);

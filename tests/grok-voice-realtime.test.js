@@ -270,6 +270,26 @@ describe('reply playback, transcripts and latency', () => {
 		]);
 	});
 
+	it('treats a transcription "completed" that is still in progress as a partial, so one utterance gives one final line', async () => {
+		// Live run 2026-12-19 against xAI: one spoken sentence came back as three
+		// completed events for the same item, the first two with status
+		// in_progress ("Walk to the", then the whole sentence), and the /walk
+		// panel showed three user lines.
+		const { voice, events } = make();
+		await voice.connect();
+		const ws = FakeWS.all[0];
+		const item = 'b1950f4b-d04b-4e6c-9dd5-f6ffce206325';
+		ws.server({ type: 'conversation.item.input_audio_transcription.completed', item_id: item, transcript: 'Walk to the', content_index: 0, status: 'in_progress' });
+		ws.server({ type: 'conversation.item.input_audio_transcription.completed', item_id: item, transcript: 'Walk to the far benches, please.', content_index: 0, status: 'in_progress' });
+		ws.server({ type: 'conversation.item.input_audio_transcription.completed', item_id: item, transcript: 'Walk to the far benches, please.', content_index: 0 });
+		const t = events.filter((e) => e.type === 'transcript');
+		expect(t.map((e) => [e.text, e.final, e.itemId])).toEqual([
+			['Walk to the', false, item],
+			['Walk to the far benches, please.', false, item],
+			['Walk to the far benches, please.', true, item],
+		]);
+	});
+
 	it('measures first audio frame to first viseme and the residual A/V offset', async () => {
 		const { voice, ctx, events } = make();
 		await voice.connect();

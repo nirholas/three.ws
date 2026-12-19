@@ -20,7 +20,7 @@ globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};
 
 const DOC = JSON.parse(readFileSync(new URL('./fixtures/grok-world/xai-realtime-function-events.json', import.meta.url), 'utf8'));
-const { GrokRealtime } = await import('../src/voice/grok-realtime.js');
+const { GrokRealtime, EVENT_NOTE_PREFIX } = await import('../src/voice/grok-realtime.js');
 const { WORLD_TOOL_SCHEMAS } = await import('../src/voice/world-tools.js');
 
 class FakeWS {
@@ -364,6 +364,47 @@ describe('typed turns, context and fixed lines', () => {
 		expect(ws.of('conversation.item.create').at(-1)).toEqual({ type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: 'The dragon is ready.' }] } });
 		expect(ws.of('response.create')).toHaveLength(0);
 		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('reports something that happened as a marked user item, so the model acts on it, and never as a transcript line', async () => {
+		// Live run 2026-12-19 against xAI: a "the walk finished" note sent as a
+		// system item was ignored (Grok repeated the old ETA); the same note as
+		// a marked user item got "We've arrived at the old shade tree".
+		const { voice, ws, transcripts } = await make();
+		ws.server(DOC.server['response.created']);
+		voice.reportEvent('The walk to the old shade tree finished.');
+		expect(ws.of('conversation.item.create').at(-1)).toEqual({
+			type: 'conversation.item.create',
+			item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `${EVENT_NOTE_PREFIX} The walk to the old shade tree finished.` }] },
+		});
+		expect(ws.of('response.create')).toHaveLength(0);
+		ws.server(DOC.server['response.done']);
+		expect(ws.of('response.create')).toHaveLength(1);
+		expect(transcripts).toEqual([]);
+		voice.reportEvent('The walk was stopped as asked.', { respond: false });
+		expect(ws.of('response.create')).toHaveLength(1);
+	});
+
+	it('asks once more when xAI never starts a reply it was asked for, then stops waiting', async () => {
+		// Live run 2026-12-19: one response.create got neither response.created
+		// nor an error, and the session stayed busy until the visitor spoke.
+		const { voice, ws } = await make({ ctor: { responseStartTimeoutMs: 20 } });
+		voice.reportEvent('The walk finished.');
+		expect(ws.of('response.create')).toHaveLength(1);
+		await vi.waitFor(() => expect(ws.of('response.create')).toHaveLength(2), { timeout: 1000 });
+		await new Promise((r) => setTimeout(r, 80));
+		expect(ws.of('response.create')).toHaveLength(2);
+		// Not stuck: the next note asks for its reply straight away.
+		voice.reportEvent('The walk to the benches finished.');
+		expect(ws.of('response.create')).toHaveLength(3);
+	});
+
+	it('does not ask again when the reply starts in time', async () => {
+		const { voice, ws } = await make({ ctor: { responseStartTimeoutMs: 20 } });
+		voice.reportEvent('The walk finished.');
+		ws.server(DOC.server['response.created']);
+		await new Promise((r) => setTimeout(r, 80));
 		expect(ws.of('response.create')).toHaveLength(1);
 	});
 

@@ -12,7 +12,7 @@
  * a walk_to call answers "walking" at once as a function_call_output, then
  * one response.create; a duplicated call_id walks once; bad JSON becomes an
  * error output; a visitor who talks over a running tool gets the output sent
- * and no second reply; the arrival reaches Grok only as a system note after
+ * and no second reply; the arrival reaches Grok only as a note from the page after
  * the walk resolved; and a GrokRealtime without tools sends the same
  * session.update as before.
  */
