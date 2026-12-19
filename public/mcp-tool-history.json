@@ -1460,6 +1460,20 @@
 					"run_workflow",
 					"workflow_run_status"
 				],
+				"mcp-studio-teams": [
+					"ar_link",
+					"create_model",
+					"edit_model",
+					"get_job",
+					"get_photo_upload_url",
+					"list_my_models",
+					"make_game_ready",
+					"make_poster",
+					"make_printable",
+					"make_turntable",
+					"restyle_model",
+					"rig_and_animate"
+				],
 				"mcp-studio": [
 					"critique_model",
 					"list_workflows",
@@ -1474,9 +1488,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 17,
+				"added": 29,
 				"removed": 0,
-				"total": 883
+				"total": 895
 			}
 		}
 	]

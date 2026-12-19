@@ -4,7 +4,7 @@ A synthetic client connects to every Grok-facing MCP connector every five minute
 
 ## What is probed
 
-The server list is read at run time from the deployed [`public/.well-known/mcp.json`](../../public/.well-known/mcp.json). A server is Grok-facing when it is the `grok-bot` client's `recommendedServer`, or when it connects with no credential and publishes an OAuth sign-in URL (`signIn`). Today that is `https://three.ws/api/mcp-grok` and `https://three.ws/api/mcp-studio`. A server added to the manifest in that shape is probed with no code change.
+The server list is read at run time from the deployed [`public/.well-known/mcp.json`](../../public/.well-known/mcp.json). A server is Grok-facing when it is the `grok-bot` client's `recommendedServer`, or when it connects with no credential and publishes an OAuth sign-in URL (`signIn`). Today that is `https://three.ws/api/mcp-grok`, `https://three.ws/api/mcp-studio` and `https://three.ws/api/mcp-studio/teams`. A server added to the manifest in that shape is probed with no code change, as long as it lists one of the probe's read-only tools (`search_docs`, `search_catalog`, `getting_started`) or has its own entry in `PREFERRED_CALLS` ([`api/_lib/mcp-probe.js`](../../api/_lib/mcp-probe.js)); otherwise its `tools/call` step fails with "the server lists no side-effect-free tool the probe may call".
 
 Each probe runs these steps over Streamable HTTP (JSON-RPC 2.0 over `POST`). Each step has a 10 second timeout and is timed on its own:
 
@@ -13,7 +13,7 @@ Each probe runs these steps over Streamable HTTP (JSON-RPC 2.0 over `POST`). Eac
 | `initialize` | HTTP 200, a JSON-RPC result with a `protocolVersion` and the `tools` capability. The `Mcp-Session-Id` it issues and the negotiated `MCP-Protocol-Version` are echoed on every later request, as the official SDK transports do. |
 | `notifications/initialized` | Any 2xx. Anything other than 202 with an empty body is recorded as a conformance warning (spec 2025-06-18), not as a failure. |
 | `tools/list` | At least one tool listed, and no tool breaks a schema rule xAI documents as a 400 (a union root, a nested `items` array, an empty `enum`, a `false` property, a backreference `pattern`). xAI rejects the whole request when one tool breaks a rule, so one bad tool fails the step. The rules and the doc page behind each live in [`api/_lib/tool-schema-portability.js`](../../api/_lib/tool-schema-portability.js), which also holds the OpenAI, Gemini and Anthropic rules that `tests/tool-schema-portability.test.js` sweeps across every published server. |
-| `tools/call` | One read-only call returns content and no `isError`. `search_docs` on `/api/mcp-grok` (an in-process index read, the cheapest tool it lists), `search_catalog` on `/api/mcp-studio`. |
+| `tools/call` | One read-only call returns content and no `isError`. `search_docs` on `/api/mcp-grok` (an in-process index read, the cheapest tool it lists), `search_catalog` on `/api/mcp-studio`. `/api/mcp-studio/teams` needs an account for every tool, so the probe calls its read-only `list_my_models` and passes only when the answer is the `sign_in_required` result naming that server's own sign-in URL, which is what a keyless connector must see. |
 | `oauth_challenge` | An unauthenticated `initialize` on the `?auth=oauth` sign-in URL answers **401** with a `Bearer` `WWW-Authenticate` challenge naming `resource_metadata`. A 401 here is the healthy answer. |
 | `oauth_metadata` | That protected-resource document answers 200 JSON with a `resource` and at least one `authorization_servers` entry. |
 

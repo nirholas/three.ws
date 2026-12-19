@@ -5,9 +5,9 @@
 	"method": "Computed, never typed: each hosted endpoint is counted by importing the exact catalog, resource table and prompt set it serves, and each stdio package by loading its server in-process and calling tools/list, resources/list and prompts/list over an in-memory MCP transport. tools: every tool an endpoint can serve, including financial-tier tools the policy hides until a session enables them (defaultOn is what a fresh session sees). resources: fixed-URI resources/list entries. templates: resources/templates/list entries. prompts: prompts/list entries rendered against that endpoint's own catalog. unique: distinct tool names across all servers. /api/mcp-chatgpt and /api/mcp-grok serve subsets of /api/mcp-studio, so per-server figures overlap and unique is the headline total. Recomputed on every build (public/mcp-catalog.json, public/tools.json) and on every request to /api/mcp-census; npm run check:mcp-counts fails the gate when a doc quotes a number that no longer matches.",
 	"totals": {
 		"all": {
-			"servers": 56,
-			"tools": 883,
-			"uniqueTools": 749,
+			"servers": 57,
+			"tools": 895,
+			"uniqueTools": 760,
 			"resources": 24,
 			"uniqueResources": 11,
 			"templates": 21,
@@ -16,9 +16,9 @@
 			"uniquePrompts": 25
 		},
 		"hosted": {
-			"servers": 11,
-			"tools": 557,
-			"uniqueTools": 497,
+			"servers": 12,
+			"tools": 569,
+			"uniqueTools": 508,
 			"resources": 22,
 			"uniqueResources": 9,
 			"templates": 21,
@@ -5249,6 +5249,19 @@
 			"auth": "none"
 		},
 		{
+			"id": "mcp-studio-teams",
+			"title": "3D Studio for teams",
+			"endpoint": "/api/mcp-studio/teams",
+			"transport": "remote",
+			"tools": 12,
+			"defaultOn": 12,
+			"readOnly": 2,
+			"destructive": 0,
+			"resources": 0,
+			"templates": 0,
+			"prompts": 0
+		},
+		{
 			"id": "pump-fun-mcp",
 			"title": "pump.fun data",
 			"endpoint": "/api/pump-fun-mcp",
@@ -9666,7 +9679,7 @@
 			"category": "assets",
 			"safety": "write",
 			"price": 0,
-			"whenToUse": null,
+			"whenToUse": "Use this when someone wants a short video of a 3D model to share, post or embed: a turntable, or a Grok camera move.",
 			"page": "https://three.ws/mcp-tools/mcp-3d/render_model_video"
 		},
 		{
@@ -11118,6 +11131,126 @@
 			"price": 0,
 			"whenToUse": "Use this to follow a run whose status is running until it finishes.",
 			"page": "https://three.ws/mcp-tools/mcp-grok/workflow_run_status"
+		},
+		{
+			"name": "create_model",
+			"server": "mcp-studio-teams",
+			"title": "Create a 3D model",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use it when someone in the thread asks for a 3D version of a product, prop, character or idea.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/create_model"
+		},
+		{
+			"name": "get_job",
+			"server": "mcp-studio-teams",
+			"title": "Check a 3D job",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when create_model, edit_model, restyle_model, rig_and_animate or make_turntable returned a pending job_id.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/get_job"
+		},
+		{
+			"name": "edit_model",
+			"server": "mcp-studio-teams",
+			"title": "Edit a 3D model in plain words",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone asks to change a model already made in the thread.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/edit_model"
+		},
+		{
+			"name": "restyle_model",
+			"server": "mcp-studio-teams",
+			"title": "Restyle a 3D model",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone wants an existing model in a different style or material.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/restyle_model"
+		},
+		{
+			"name": "make_game_ready",
+			"server": "mcp-studio-teams",
+			"title": "Make a game-ready version",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when a model is headed for a game or real-time app and needs a polygon budget or levels of detail.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/make_game_ready"
+		},
+		{
+			"name": "rig_and_animate",
+			"server": "mcp-studio-teams",
+			"title": "Rig and animate a character",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone wants a character model to move, or needs a rigged version for animation.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/rig_and_animate"
+		},
+		{
+			"name": "make_printable",
+			"server": "mcp-studio-teams",
+			"title": "Make a 3D-printable file",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone wants to 3D-print a model.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/make_printable"
+		},
+		{
+			"name": "make_poster",
+			"server": "mcp-studio-teams",
+			"title": "Make marketing posters",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone needs still images of a model for a post, a channel or a product page.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/make_poster"
+		},
+		{
+			"name": "make_turntable",
+			"server": "mcp-studio-teams",
+			"title": "Make a turntable video",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this when someone wants a video of a model spinning, to share or post.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/make_turntable"
+		},
+		{
+			"name": "ar_link",
+			"server": "mcp-studio-teams",
+			"title": "Get an AR link",
+			"category": "utility",
+			"safety": "read",
+			"price": 0,
+			"whenToUse": "Use this when someone wants to see a model in their own space on a phone, or to put a View in AR button on a product page.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/ar_link"
+		},
+		{
+			"name": "list_my_models",
+			"server": "mcp-studio-teams",
+			"title": "List this workspace's models",
+			"category": "utility",
+			"safety": "read",
+			"price": 0,
+			"whenToUse": "Use this when someone asks for a model made earlier, or what the workspace has made so far.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/list_my_models"
+		},
+		{
+			"name": "get_photo_upload_url",
+			"server": "mcp-studio-teams",
+			"title": "Get a photo upload link",
+			"category": "utility",
+			"safety": "write",
+			"price": 0,
+			"whenToUse": "Use this before create_model when the photos are attachments in the thread rather than public https links.",
+			"page": "https://three.ws/mcp-tools/mcp-studio-teams/get_photo_upload_url"
 		},
 		{
 			"name": "search_tokens",
