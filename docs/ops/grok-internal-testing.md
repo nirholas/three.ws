@@ -39,7 +39,7 @@ xAI key before any user gets Grok on the platform key.
 | 10 | Model catalog sync | Pass | `npm run check:xai-models`: 7 models, in sync. |
 | 11 | Usage ledger (`api/_lib/xai-usage.js`, `npm run grok:usage`) | Not run | Run against an isolated database (`scripts/lib/isolated-db.mjs`), never production. |
 | 12 | BYOK precedence | Pass | A caller's own key leads the chain and the platform key is not used for them. |
-| 13 | Grok chat surface, model by model (`npm run grok:chat-live-check`) | Pass after fix | All 7 catalogued models answer on the API each is catalogued for (grok-4.20-multi-agent-0309 on Responses only, as `chatCompletions: false` says; chat completions refuses it with 400). Streaming on grok-4.7 returns 17 chunks plus a usage chunk; tool calls on grok-4.7 and grok-4.3 return well formed `get_weather({city})`. Our price table (`api/_lib/xai-pricing.js`) matched xAI's `cost_in_usd_ticks` to the micro-dollar on all 10 priced calls. Found: a single-rung chain was cut at the 12 s per-provider cap even with a 60 s budget; fixed in 37327d417d. grok-4.6 refuses "reply with exactly X" prompts (normal questions are fine), so the check uses ordinary questions. Run cost about $0.03. |
+| 13 | Grok chat surface, model by model (`npm run grok:chat-live-check`) | Pass after fix | All 7 catalogued models answer on the API each is catalogued for (grok-4.20-multi-agent-0309 on Responses only, as `chatCompletions: false` says; chat completions refuses it with 400). Streaming on grok-4.7 returns 17 chunks plus a usage chunk; tool calls on grok-4.7 and grok-4.3 return well formed `get_weather({city})`. Our price table (`api/_lib/xai-pricing.js`) matched xAI's `cost_in_usd_ticks` to the micro-dollar on all 10 priced calls. Found: a single-rung chain was cut at the 12 s per-provider cap even with a 60 s budget; fixed in 3342c93627. grok-4.6 refuses "reply with exactly X" prompts (normal questions are fine), so the check uses ordinary questions. Run cost about $0.03. |
 
 ## Fixes from these runs
 
@@ -50,7 +50,7 @@ xAI key before any user gets Grok on the platform key.
 | 0e172763e9 | `voice-grok.md` records the keyed proof and the internal-only key decision. |
 | bd5048583d | BYOK Grok on the LLM chain runs on the fast budget lane when no model is named. |
 | 5ee0d6ca30 | Python Grok examples send a named user agent so Cloudflare stops refusing them. |
-| 37327d417d | The last rung of an LLM chain gets the whole remaining budget instead of the 12 s per-provider cap, as the code's own comment promised; a Grok-only chain no longer throws away a slow reasoning answer. |
+| 3342c93627 | The last rung of an LLM chain gets the whole remaining budget instead of the 12 s per-provider cap, as the code's own comment promised; a Grok-only chain no longer throws away a slow reasoning answer. |
 
 ## Which code paths may spend the platform key
 
