@@ -19,6 +19,33 @@ Call sites instrumented: `api/_lib/llm.js`, `api/_lib/llm-tool-chain.js`, `api/c
 
 Prices live in `api/_lib/chat-models.js` (`GROK_MODELS`, `XAI_MEDIA_MODELS`) and are applied by `api/_lib/xai-pricing.js`. A test fails when any listed model is unpriced. Prompts of 200k tokens or more are billed at 2x.
 
+## Who may spend the platform key
+
+Owner rule, 2026-12-19: no account outside the three.ws team spends the platform key until every Grok feature has been tested internally, and that includes staging. A user's own key (BYOK) is theirs and is not affected.
+
+- **At boot** the API server moves `GROK_API_KEY` (and the `XAI_API_KEY` alias) out of `process.env` into `api/_lib/xai-key-gate.js`. Code that reads `process.env` directly finds no key and behaves as an install without one, so anything new is closed by default.
+- **Per request** the server decides once whether the caller is internal: a platform admin by session cookie, API key or OAuth token (`xaiHostForRequest` in `api/_lib/xai-access.js`, cached a minute per credential, closed on any lookup failure). `env.GROK_API_KEY` and `platformSecret()` hand the key out only when that is true. A cron request is a request too, so it stays closed unless an admin made it.
+- **Outside a request** (a script the team runs, an in-process timer, a test) the key reads as before.
+- **Hero clips** also check `hostXaiAllowed(userId)` before any render or limit, so an outside account gets the turntable fallback with a sentence saying clips are in internal testing.
+
+What an outside caller sees is exactly the no-key behaviour each feature already had: `GET /api/v1/models/hero-clip` answers `available: false`, `/api/tts/catalog` lists Grok as "Not configured on this server", chat falls to the next rung, and the image steps answer their `503` unavailable. Checked 2026-12-19 by booting `server/index.mjs` with the key set and calling those routes signed out.
+
+### Internal live check, 2026-12-19
+
+One real call per lane through the repo's own server modules (not the HTTP routes), with the key loaded from a mode-600 file outside the repo:
+
+| Lane | Module | Result |
+|---|---|---|
+| Video (hero clips, Video node, `render_model_video`) | `api/_lib/xai-video.js` with `renderFirstFrame` | `grok-imagine-video-1.5-lite`, 4 s clip done in 23 s; H.264 736x400, 24 fps, 97 frames; a steady 360 degree turntable that keeps the model; $0.08 by the price table |
+| Speech with timestamps (exact lip sync) | `api/_lib/xai-tts.js` | 25 characters gave 25 timings and 2.23 s of MP3 in 1.1 s; $0.000375 |
+| Image generate | `api/_lib/xai-image.js` | 1024x1024 PNG in 11 s |
+| Image edit | `api/_lib/xai-image.js` | 1280x720 PNG in 10.5 s; $0.07 per edit |
+| Turnaround views (side view instruction) | `api/_mcp3d/text-to-image.js` instruction through `editXaiImage` | A round subject (toy rocket) comes back right. A long one (low-poly fox, front view) loses its body and tail: "Same camera distance and framing" keeps the front view's width. These views feed the protected TRELLIS lane, so the fix waits for the owner |
+| Materials by prompt | `api/_lib/material-graph-llm.js` | `grok-4.3`, a 10-node graph for "rusty iron with orange flakes" in 18.7 s, no repair pass |
+| Model critique | `api/_lib/model-critique.js` | Grok critic, verdict "clean" on all six views of the fox in 109 s (most of it rendering) |
+| Chat | `api/_lib/llm.js` Grok rung | `grok-4.7`, a correct one-sentence answer in 2.3 s |
+| X search | `api/_lib/x-search.js` xAI rung | 5 posts for the $THREE mint in 28 s |
+
 ## Report
 
 ```

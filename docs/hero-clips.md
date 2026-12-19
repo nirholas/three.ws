@@ -68,6 +68,10 @@ Lengths: 4, 6 (default), 8 or 10 seconds.
   to 100).
 - A job that is still pending after 15 minutes is reported as timed out.
 
+Checked live on 2026-12-19 with an internal key: a lite 4 s turntable of the fox
+was done in 23 s, an H.264 736x400 clip at 24 fps that keeps the model through a
+full turn, $0.08 by the price table ([live check](./ops/xai-credits.md#internal-live-check-2026-12-19)).
+
 ## When clips are not available
 
 The service needs an xAI key (`GROK_API_KEY`), and the account must be internal
