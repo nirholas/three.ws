@@ -5500,6 +5500,22 @@
 					"added": "2026-11-20"
 				},
 				{
+					"path": "/docs/grok-sdk",
+					"title": "Docs · The official Grok TypeScript SDK and three.ws",
+					"description": "Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.",
+					"priority": 0.5,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
+					"path": "/docs/navmesh",
+					"title": "Docs · Navmesh and walk_to",
+					"description": "How avatars walk around obstacles on three.ws: baking a Recast navmesh from any scene, findPath and walkTo, the navigable component, Scene Studio's Navigation tab and click-to-walk, /walk's planned walks, the walk_session_open, walk_to and walk_state MCP tools, and walking by voice with Grok.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
 					"path": "/docs/voice-grok-world",
 					"title": "Docs · The Grok Voice world builder",
 					"description": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",

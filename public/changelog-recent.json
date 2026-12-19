@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T17:42:27.994Z",
+	"generated_at": "2026-12-19T18:05:27.716Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5196,
+	"total": 5199,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -32,9 +32,29 @@
 		{
 			"date": "2026-12-19",
 			"type": "launch",
+			"title": "Docs · Navmesh and walk_to",
+			"summary": "How avatars walk around obstacles on three.ws: baking a Recast navmesh from any scene, findPath and walkTo, the navigable component, Scene Studio's Navigation tab and click-to-walk, /walk's planned walks, the walk_session_open, walk_to and walk_state MCP tools, and walking by voice with Grok.",
+			"link": "/docs/navmesh",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
 			"title": "Docs · The Grok Voice world builder",
 			"summary": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
 			"link": "/docs/voice-grok-world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · The official Grok TypeScript SDK and three.ws",
+			"summary": "Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.",
+			"link": "/docs/grok-sdk",
 			"tags": [
 				"launch"
 			]
@@ -69,6 +89,16 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Avatars walk around obstacles: click, ask an agent, call MCP, or tell Grok where to go",
+			"summary": "Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type \"walk to the old shade tree\" to Grok once Grok voice is switched on for the site (it tells you plainly while it is not), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.",
+			"link": "/docs/navmesh",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1518,36 +1548,6 @@
 			"tags": [
 				"fix",
 				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Cookie settings open from the footer",
-			"summary": "The cookie settings button in the app footer did nothing because the site's security policy blocked its inline handler. It now opens your cookie choices from every page that shows the footer.",
-			"link": "/app",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Describe-it agent design picks the right body for finance agents",
-			"summary": "When you describe an agent on /create-agent and let the copilot design it, a finance or markets persona is meant to start on the sharp Max body. The copilot was still suggesting a starter body the wizard no longer has, so those agents quietly started on the default Vern body instead. It now only suggests bodies the wizard can select, and a test keeps the two lists in step.",
-			"link": "/create-agent",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Docs search finds common terms again",
-			"summary": "Searching the docs for a term that appears on many pages, such as x402, could return nothing useful because the index cut those terms off. Common terms now return the sections that are actually about them.",
-			"link": "/docs",
-			"tags": [
-				"fix"
 			]
 		}
 	]

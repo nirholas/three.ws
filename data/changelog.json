@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Avatars walk around obstacles: click, ask an agent, call MCP, or tell Grok where to go",
+			"summary": "Avatars now plan a path around walls, props and pillars instead of walking into them. In Scene Studio, the new Navigation tab bakes a navmesh from your scene (and saves it with the scene), shows it as an overlay, and lets you mark any object as floor, obstacle or left out; press Play and click the floor to walk your avatar there. The Agent tab can bake and walk too. On /walk, every world is baked when it loads, so tapping the map walks around things. The new Talk button lets you say or type \"walk to the old shade tree\" to Grok once Grok voice is switched on for the site (it tells you plainly while it is not), and Grok only says you arrived once you really did. Agents get walk_session_open, walk_to and walk_state on the main MCP server to drive an avatar you own.",
+			"tags": [
+				"feature"
+			],
+			"link": "/docs/navmesh"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Edit one part of a Forge model and keep the rest exactly as it was",
 			"summary": "Press Edit a part under a finished model, brush over the area you want to change (or pick a whole part, from the keyboard too, or by tapping on a phone), and say what it should become, such as \"a curved wooden handle\". Only that part is rebuilt: every other triangle of your model stays byte for byte the same. You see each real step while it works, can switch between before and after when it is done, and the result is a new version in the Iterate strip, so Undo, branching and Compare all work. Agents get the same through the regenerate_region tool on the 3D Studio MCP server.",
 			"tags": [

@@ -4099,6 +4099,18 @@ URL: https://three.ws/docs/voice-grok
 
 How /voice/grok and the grok-realtime embed attribute talk to a 3D avatar through xAI's speech-to-speech model: the server-side session broker, lip sync delayed to match your speakers, measured reply and mouth latency, the honest fallback without a key, and the LiveKit and Pipecat examples.
 
+### Docs · The official Grok TypeScript SDK and three.ws
+
+URL: https://three.ws/docs/grok-sdk
+
+Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.
+
+### Docs · Navmesh and walk_to
+
+URL: https://three.ws/docs/navmesh
+
+How avatars walk around obstacles on three.ws: baking a Recast navmesh from any scene, findPath and walkTo, the navigable component, Scene Studio's Navigation tab and click-to-walk, /walk's planned walks, the walk_session_open, walk_to and walk_state MCP tools, and walking by voice with Grok.
+
 ### Docs · The Grok Voice world builder
 
 URL: https://three.ws/docs/voice-grok-world
