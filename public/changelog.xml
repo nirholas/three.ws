@@ -47,6 +47,14 @@
 			<description>The lipsync demo has a new Grok (exact timing) voice. Grok text to speech sends back the moment each character is spoken, and the avatar's mouth follows those times on the audio clock instead of guessing from loudness or reading speed, so it closes on m, b and p and rounds on o and u right when you hear them. Embeds get the same lane with voice-provider=&quot;grok&quot; on &lt;agent-3d&gt;. Where the Grok voice is not available, the page says so in one line and names the voice that is speaking instead. The demo's avatar also loads again: it had been failing to appear.</description>
 		</item>
 		<item>
+			<title>Build materials on a node canvas in Scene Studio, or describe one and get the graph</title>
+			<link>https://three.ws/docs/scene-studio</link>
+			<guid isPermaLink="false">2026-12-19:Build materials on a node canvas in Scene Studio, or describe one and get the graph</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (&quot;rusty iron with orange flakes&quot;) and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.</description>
+		</item>
+		<item>
 			<title>Forge Workflows can film your model: a Video node with four camera moves</title>
 			<link>https://three.ws/forge/workflows?template=model-turntable-video</link>
 			<guid isPermaLink="false">2026-12-19:Forge Workflows can film your model: a Video node with four camera moves</guid>

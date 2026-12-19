@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T16:30:14.026Z",
+	"generated_at": "2026-12-19T17:03:04.542Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5193,
+	"total": 5194,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -59,6 +59,16 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
+			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
+			"link": "/docs/scene-studio",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1538,16 +1548,6 @@
 			"link": "/launches",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Every release gets its own post on X, written the way the Telegram channel writes it",
-			"summary": "Release notes on X used to go out as short replies under one pinned post, trimmed to fit, so they never showed on the profile. Each release is now its own post with the same text the Telegram channel carries: the full summary, a link to the commits behind it, the changelog page and its tags. Partnership news goes first, then payments, and posts go out between 15:00 and 18:00 UTC (US morning), when the most people are reading. Older releases that went out on Telegram follow a few a day in the same window, close together.",
-			"link": "/changelog",
-			"tags": [
-				"improvement"
 			]
 		}
 	]

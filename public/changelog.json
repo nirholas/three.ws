@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T16:30:13.661Z",
+	"generated_at": "2026-12-19T17:03:04.379Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -56,6 +56,16 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
+			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
+			"link": "/docs/scene-studio",
+			"tags": [
+				"feature"
 			]
 		},
 		{
