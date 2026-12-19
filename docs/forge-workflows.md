@@ -187,7 +187,7 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/executors.js` | The network side of each node. |
 | `src/forge-workflows/line.js` | Keeps a Generate step's place in line for the image step and resubmits on its turn, using the main page's `src/forge-line-wait.js`. |
 | `src/forge-workflows/errors.js` | Turns an endpoint refusal into the step's message, wait and buttons, using the main page's shared copy. |
-| `src/forge-workflows/viewport.js` | Zoom limits and the two-finger pinch math. |
+| `src/shared/node-canvas/view.js` | Zoom limits, zoom-around-a-point, fit-to-box, the wire curve and the two-finger pinch math, shared with the Scene Studio material canvas. |
 | `src/forge-workflows/editor.js` | Canvas, nodes, links, pan, zoom and pinch. |
 | `src/forge-workflows/inspector.js` | The settings panel. |
 | `src/forge-workflows/results.js` | Preview viewer and result links. |

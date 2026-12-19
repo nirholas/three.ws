@@ -11,7 +11,7 @@
 import { canConnect, connect, findPort, inputPorts, outputPorts, createNode } from './graph.js';
 import { PALETTE, nodeUnavailable } from './node-types.js';
 import { h, svg, icon, ICONS } from './ui.js';
-import { MIN_ZOOM, clampZoom, pinchView } from './viewport.js';
+import { fitView, pinchView, wirePath, zoomAround } from '../shared/node-canvas/view.js';
 const GRID = 8;
 
 const TYPE_LABEL = { image: 'image', text: 'text', mesh: '3D model' };
@@ -62,12 +62,8 @@ export function createEditor(root, opts) {
 
 	function zoomAt(factor, clientX, clientY) {
 		const r = root.getBoundingClientRect();
-		const cx = clientX ?? r.left + r.width / 2;
-		const cy = clientY ?? r.top + r.height / 2;
-		const before = toWorld(cx, cy);
-		view.z = clampZoom(view.z * factor);
-		view.x = cx - r.left - before.x * view.z;
-		view.y = cy - r.top - before.y * view.z;
+		const at = { x: (clientX ?? r.left + r.width / 2) - r.left, y: (clientY ?? r.top + r.height / 2) - r.top };
+		Object.assign(view, zoomAround(view, factor, at));
 		applyView();
 	}
 
@@ -91,11 +87,7 @@ export function createEditor(root, opts) {
 			maxX = Math.max(maxX, n.x + w);
 			maxY = Math.max(maxY, n.y + ht);
 		}
-		const pad = 48;
-		const z = Math.min(1.1, Math.max(MIN_ZOOM, Math.min((r.width - pad * 2) / (maxX - minX), (r.height - pad * 2) / (maxY - minY))));
-		view.z = z;
-		view.x = (r.width - (maxX - minX) * z) / 2 - minX * z;
-		view.y = (r.height - (maxY - minY) * z) / 2 - minY * z;
+		Object.assign(view, fitView({ minX, minY, maxX, maxY }, r));
 		applyView();
 	}
 
@@ -219,11 +211,6 @@ export function createEditor(root, opts) {
 		return { x: pos.x + x, y: pos.y + y };
 	}
 
-	function curve(a, b) {
-		const dx = Math.max(40, Math.abs(b.x - a.x) * 0.5);
-		return `M${a.x},${a.y} C${a.x + dx},${a.y} ${b.x - dx},${b.y} ${b.x},${b.y}`;
-	}
-
 	function edgeState(e) {
 		const src = nodeStatus.get(e.from.node)?.status;
 		const dst = nodeStatus.get(e.to.node)?.status;
@@ -240,7 +227,7 @@ export function createEditor(root, opts) {
 			const b = portCenter(e.to.node, e.to.port, 'in', positions);
 			if (!a || !b) continue;
 			const type = findPort(types, wf.nodes.find((n) => n.id === e.from.node), e.from.port, 'out')?.type || 'mesh';
-			const d = curve(a, b);
+			const d = wirePath(a, b);
 			const hit = svg('path', { class: 'fw-edge-hit', d });
 			hit.dataset.edge = e.id;
 			const path = svg('path', { class: `fw-edge type-${type} ${edgeState(e)} ${selection.edge === e.id ? 'is-selected' : ''}`, d });
@@ -440,7 +427,7 @@ export function createEditor(root, opts) {
 	function updateTemp(ev) {
 		const p = toWorld(ev.clientX, ev.clientY);
 		const { anchor, from } = drag;
-		tempPath.setAttribute('d', from.dir === 'out' ? curve(anchor, p) : curve(p, anchor));
+		tempPath.setAttribute('d', from.dir === 'out' ? wirePath(anchor, p) : wirePath(p, anchor));
 	}
 
 	root.addEventListener('pointermove', (ev) => {
