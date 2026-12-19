@@ -5,7 +5,7 @@ Claude **"done: SDK-1"** plus anything it produced (numbers, links, SHAs). Claud
 updates every file it affects (README, LEDGER, demo). Exact commands are in LEDGER.md → Owner actions.
 All repos at once: `integrations/grok/plans/PENDING.md` in nirholas/three.ws.
 
-- [ ] **SDK-1 Commit-signing key**: add a Signing Key at https://github.com/settings/ssh/new (or let Claude generate one here and you paste the public key)
+- [x] **SDK-1 Commit-signing key** (done 2026-12-19: 5 branches signed + Verified): add a Signing Key at https://github.com/settings/ssh/new (or let Claude generate one here and you paste the public key)
   - Claude then: Claude re-signs the 5 branches and re-runs CI
 - [ ] **SDK-2 Python PRs, one at a time**: open from https://github.com/nirholas/xai-sdk-python-work to https://github.com/xai-org/xai-sdk-python in order py-03, py-02, py-01, py-05, py-04; text in `contributions/py-0N-*/PR.md`
   - Claude then: record each PR URL and state
