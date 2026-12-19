@@ -12,7 +12,7 @@
 // while the canvas has focus. Ctrl/Cmd+Z on the canvas undoes the last stroke
 // rather than the graph edit behind it.
 
-import { h, icon, ICONS } from './ui.js';
+import { h, icon, ICONS, MOD } from './ui.js';
 
 const MASK_LONG_EDGE = 512;
 const UNDO_DEPTH = 20;
@@ -97,7 +97,7 @@ export function maskField(id, p, value, onChange, disabled, imageUrl) {
 		class: 'fw-mask-canvas',
 		tabindex: disabled ? '-1' : '0',
 		role: 'img',
-		'aria-label': 'Mask: paint over the area of the image to change. [ and ] change the brush size.',
+		'aria-label': `Mask: paint over the area of the image to change. [ and ] change the brush size, E switches between brush and erase, ${MOD}+Z undoes a stroke.`,
 	});
 	const cursor = h('div', { class: 'fw-mask-cursor', 'aria-hidden': 'true', hidden: true });
 	const stage = h('div', { class: 'fw-mask-stage' }, img, canvas, cursor);
