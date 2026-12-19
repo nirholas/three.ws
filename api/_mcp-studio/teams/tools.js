@@ -421,7 +421,12 @@ const refundedHandles = new Set();
  * Give back the units the call that started a job spent, at most once per
  * handle (Redis SET NX across processes, a local set without Redis).
  */
-export async function refundJobOnce(handle, ws, bucket, { redis = getRedis(), refund = refundDaily, globalRefund = limits.studioGenerateGlobalRefund } = {}) {
+export async function refundJobOnce(handle, ws, bucket, { issuedAt = Date.now(), now = Date.now(), redis = getRedis(), refund = refundDaily, globalRefund = limits.studioGenerateGlobalRefund } = {}) {
+	// A refund only lands in the window that took the charge: past half the
+	// daily window (or the breaker's hour) it could push a later window below
+	// zero, so an old handle is not refunded.
+	const age = now - Number(issuedAt || 0);
+	if (!(age >= 0 && age < REFUND_DAILY_MAX_AGE_MS)) return false;
 	const id = createHash('sha256').update(String(handle)).digest('hex').slice(0, 32);
 	let first = false;
 	if (redis) {
@@ -437,9 +442,12 @@ export async function refundJobOnce(handle, ws, bucket, { redis = getRedis(), re
 	if (!first) return false;
 	const spent = bucket === 'model' ? [{ bucket: 'model', key: ws }, { bucket: 'platform_model', key: 'all' }] : [{ bucket, key: ws }];
 	await refund(spent);
-	if (bucket === 'model') await Promise.resolve(globalRefund?.()).catch(() => {});
+	if (bucket === 'model' && age < REFUND_BREAKER_MAX_AGE_MS) await Promise.resolve(globalRefund?.()).catch(() => {});
 	return true;
 }
+
+const REFUND_DAILY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const REFUND_BREAKER_MAX_AGE_MS = 30 * 60 * 1000;
 
 const DELIVERED_TTL_MS = 15 * 60 * 1000;
 const DELIVERED_MAX = 500;
@@ -476,7 +484,7 @@ async function getJob(args, auth, req, ctx) {
 		const result =
 			kind === 'rig' && extra.m
 				? await (async () => {
-						if (extra.g) await recordLineage(read.glbUrl, extra.g);
+						if (extra.g) await recordLineage(ctx.ws, read.glbUrl, extra.g);
 						return animateFreshRig({ base, ws: ctx.ws, riggedUrl: read.glbUrl, motion: extra.m, title: extra.t, ctx });
 					})()
 				: await deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: extra.t, account: ctx.account, photoJob, photoUrls, deadline: ctx.deadline });
@@ -492,7 +500,9 @@ async function getJob(args, auth, req, ctx) {
 	// The photos stay for the retry the result asks for (the sweep deletes them
 	// within hours). A busy queue ran nothing, so the call that started this job
 	// gets its units back, once per handle, before the bot is told to repeat it.
-	if (isBusy(read) && extra.b) await refundJobOnce(args.job_id, ctx.ws, extra.b);
+	// Only the generator's own structured "busy" (its queue ran nothing) counts:
+	// never a status-check hiccup whose text happens to say busy.
+	if (read.reason === 'busy' && extra.b) await refundJobOnce(args.job_id, ctx.ws, extra.b, { issuedAt: opened.issuedAt });
 	return studioFailure(read, kind === 'rig' ? 'rigged model' : '3D model', { fromJob: true });
 }
 
@@ -565,7 +575,7 @@ async function restyleModel(args, auth, req, ctx) {
 			body: { mesh_url: glbUrl, remesh_mode: 'triangle', operation: 'simplify', target_faces: target, output_format: 'glb' },
 		});
 		if (status !== 200 || !data?.result_url) return laneFailure(status, data, 'Low-poly restyle');
-		await recordLineage(data.result_url, glbUrl);
+		await recordLineage(ctx.ws, data.result_url, glbUrl);
 		const pack = modelPack(base, data.result_url, `${args.previous_prompt || 'Model'} (low poly)`);
 		return okResult([`Low-poly version ready: ${data.before?.triangles ?? before} to ${data.after?.triangles ?? data.face_count} triangles, textures kept.`, ...packLines(pack)].join('\n'), {
 			status: 'done',
@@ -603,7 +613,7 @@ async function restyleModel(args, auth, req, ctx) {
 async function collectStylize(base, inner, extra, ctx) {
 	const { status, data } = await selfCall(base, `/api/forge-stylize?job=${encodeURIComponent(inner)}`, { method: 'GET', ctx, timeoutMs: 20_000 });
 	if (status === 200 && data?.status === 'done' && data?.result_url) {
-		if (extra.g) await recordLineage(data.result_url, extra.g);
+		if (extra.g) await recordLineage(ctx.ws, data.result_url, extra.g);
 		return deliverModel({ base, ws: ctx.ws, glbUrl: data.result_url, title: `${extra.t || 'Model'} (${extra.s})`, account: ctx.account, deadline: ctx.deadline, turntable: false });
 	}
 	if (status === 200 && data?.status && data.status !== 'failed') {
@@ -668,7 +678,7 @@ async function makeGameReady(args, auth, req, ctx) {
 			}
 			return laneFailure(status, data, `Level of detail ${i}`);
 		}
-		await recordLineage(data.result_url, glbUrl);
+		await recordLineage(ctx.ws, data.result_url, glbUrl);
 		before = before || data.before || null;
 		lods.push({
 			lod: i,
@@ -731,7 +741,7 @@ async function animateRigged({ base, ws, glbUrl, motion, title, ctx }) {
 		return failResult('animation_failed', (result?.content?.[0]?.text || 'The motion could not be applied to this skeleton.').slice(0, 400));
 	}
 	const baked = Buffer.from(sc.glb_base64, 'base64');
-	await recordLineage(publicUrl(key), glbUrl);
+	await recordLineage(ctx.ws, publicUrl(key), glbUrl);
 	await putObject({ key, body: baked, contentType: 'model/gltf-binary', metadata: { source: 'studio-teams' } });
 	const url = publicUrl(key);
 	const pack = modelPack(base, url, `${title || 'Character'} (${def.label || motion})`);
@@ -747,7 +757,14 @@ async function animateRigged({ base, ws, glbUrl, motion, title, ctx }) {
  * not apply, instead of a failure that loses the rigged file.
  */
 async function animateFreshRig({ base, ws, riggedUrl, motion, title, ctx }) {
-	const out = await animateRigged({ base, ws, glbUrl: riggedUrl, motion, title, ctx });
+	let out;
+	try {
+		out = await animateRigged({ base, ws, glbUrl: riggedUrl, motion, title, ctx });
+	} catch (err) {
+		// Busy render slots or storage: the rig is still real work to hand back.
+		if (err?.code !== 'busy' && err?.code !== 'storage_unavailable') throw err;
+		out = failResult(err.code, err.code === 'busy' ? 'every render slot was busy; call rig_and_animate on the rigged GLB in a moment' : 'the animated file could not be saved');
+	}
 	if (!out?.isError) return out;
 	const pack = modelPack(base, riggedUrl, title || 'Rigged model');
 	const why = out.structuredContent?.message || 'the motion could not be applied';
@@ -791,7 +808,7 @@ async function rigAndAnimate(args, auth, req, ctx) {
 	const result = await STUDIO_TOOLS.rig_mesh.handler({ glb_url: glbUrl }, auth, req, ctx);
 	const read = readStudio(result);
 	if (read.status === 'done' && read.glbUrl) {
-		await recordLineage(read.glbUrl, glbUrl);
+		await recordLineage(ctx.ws, read.glbUrl, glbUrl);
 		if (motion) return animateFreshRig({ base, ws: ctx.ws, riggedUrl: read.glbUrl, motion, title: args.title, ctx });
 		return deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: args.title, account: ctx.account, deadline: ctx.deadline, turntable: false });
 	}
@@ -808,15 +825,34 @@ async function rigAndAnimate(args, auth, req, ctx) {
 
 // ── make_printable ──────────────────────────────────────────────────────────
 
+function bareUrl(raw) {
+	try {
+		const u = new URL(raw);
+		u.search = '';
+		u.hash = '';
+		return u.toString();
+	} catch {
+		return null;
+	}
+}
+
 /**
  * The prompts behind a model: the workspace's own creation for this URL, and
  * for a teams output (low poly, a level of detail, a stylized copy, a rig) the
  * creation it was made from, followed back through ./lineage.js.
  */
-async function storedPromptsFor(userId, glbUrl) {
+async function storedPromptsFor(userId, ws, glbUrl) {
 	if (!userId) return [];
 	const prompts = [];
-	for (const url of await sourcesOf(glbUrl)) {
+	const urls = new Set();
+	for (const url of await sourcesOf(ws, glbUrl)) {
+		urls.add(url);
+		// The same file under another spelling (an added ?query or #hash) is the
+		// same model: look it up bare too.
+		const bare = bareUrl(url);
+		if (bare) urls.add(bare);
+	}
+	for (const url of urls) {
 		try {
 			const rows = await sql`
 				select prompt from forge_creations
@@ -846,7 +882,7 @@ async function makePrintable(args, auth, req, ctx) {
 	// A model this workspace made carries the words it was made from: those must
 	// pass the stricter printable rule too, so "a glock, game prop" made as a prop
 	// cannot be sent to a printer with no title.
-	for (const made of await storedPromptsFor(ctx.account?.userId, glbUrl)) {
+	for (const made of await storedPromptsFor(ctx.account?.userId, ctx.ws, glbUrl)) {
 		const again = checkFields({ prompt: made }, { printable: true });
 		if (!again.allowed) return policyRefusal(again);
 	}

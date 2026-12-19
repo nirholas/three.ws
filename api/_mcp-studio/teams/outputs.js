@@ -232,7 +232,9 @@ export function turntablePlan({ ws, glbUrl, aspect = 'square', seconds = TURNTAB
 	const shape = TURNTABLE_ASPECTS[shapeName];
 	const secs = Math.min(TURNTABLE_SECONDS.max, Math.max(TURNTABLE_SECONDS.min, Math.round(Number(seconds) || TURNTABLE_SECONDS.default)));
 	const bg = backgroundOf(background, '#f2f2f4');
-	const id = digest(glbUrl, shapeName, String(secs), bg, 'v1');
+	// The workspace is part of the id: two workspaces asking for the same model
+	// get their own render, registry entry and mark, never each other's.
+	const id = digest(ws, glbUrl, shapeName, String(secs), bg, 'v2');
 	const mp4Key = outputKey(ws, 'turntables', id, 'mp4');
 	const gifKey = outputKey(ws, 'turntables', id, 'gif');
 	return { id, aspect: shapeName, width: shape.width, height: shape.height, seconds: secs, fps: TURNTABLE_FPS, frames: secs * TURNTABLE_FPS, background: bg, mp4Key, gifKey, mp4Url: publicUrl(mp4Key), gifUrl: publicUrl(gifKey) };
@@ -273,6 +275,7 @@ export function startTurntable(args, plan = turntablePlan(args)) {
 	makeTurntable(args)
 		.then(() => {
 			running.delete(plan.id);
+			markTurntable(plan, false);
 		})
 		.catch((err) => {
 			markTurntable(plan, false);

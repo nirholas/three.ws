@@ -31,9 +31,14 @@ import { getRedis } from '../../_lib/redis.js';
 import { hashClient } from '../../_lib/forge-store.js';
 import { logger } from '../../_lib/usage.js';
 import { STALE_UPLOAD_MS } from './config.js';
+import { createHash } from 'node:crypto';
 import { outputKey } from './outputs.js';
 
 const log = logger('mcp-studio-teams-privacy');
+
+// Logs name an object by a short hash: a key would lead straight to a photo
+// that is still public at the moment a delete failed.
+const keyRef = (key) => createHash('sha256').update(String(key)).digest('hex').slice(0, 16);
 
 // Upload keys this server handed out, scored by when (a Redis sorted set).
 export const UPLOADS_SET = 'studio:teams:uploads';
@@ -66,18 +71,22 @@ export async function forgetPhotos({ userId, ws, photoUrls, glbUrl = null, poste
 	const report = { uploads_deleted: 0, preview_replaced: false, errors: 0 };
 
 	const keys = ownUploadKeys(photoUrls, userId);
+	const deleted = [];
 	for (const key of keys) {
 		try {
 			await del(key);
 			report.uploads_deleted += 1;
+			deleted.push(key);
 		} catch (err) {
 			report.errors += 1;
-			log.warn('upload_delete_failed', { key, message: String(err?.message || err).slice(0, 200) });
+			log.warn('upload_delete_failed', { key: keyRef(key), message: String(err?.message || err).slice(0, 200) });
 		}
 	}
-	if (keys.length) await forgetRecorded(keys, deps);
 
-	if (!glbUrl) return report;
+	if (!glbUrl) {
+		await forgetRecorded(deleted, deps);
+		return report;
+	}
 	try {
 		const rows = await db`
 			select id, client_key, preview_key
@@ -88,7 +97,10 @@ export async function forgetPhotos({ userId, ws, photoUrls, glbUrl = null, poste
 		`;
 		const row = rows?.[0];
 		const ownCopy = ownPreviewCopy(row);
-		if (!row || !ownCopy) return report;
+		if (!row || !ownCopy) {
+			await forgetRecorded(deleted, deps);
+			return report;
+		}
 		let newKey = null;
 		let newUrl = null;
 		if (posterPng) {
@@ -97,13 +109,16 @@ export async function forgetPhotos({ userId, ws, photoUrls, glbUrl = null, poste
 			await put({ key: newKey, body: png, contentType: 'image/png', metadata: { source: 'studio-teams' } });
 			newUrl = publicUrl(newKey);
 		}
+		// The copy goes first: if its delete fails, the row still names it and the
+		// upload stays on the sweep list, so the sweep finds it and tries again.
+		await del(ownCopy);
 		await db`
 			update forge_creations
 			set preview_key = ${newKey}, preview_image_url = ${newUrl}, updated_at = now()
 			where id = ${row.id} and user_id = ${userId}
 		`;
-		await del(ownCopy);
 		report.preview_replaced = true;
+		await forgetRecorded(deleted, deps);
 	} catch (err) {
 		report.errors += 1;
 		log.warn('preview_replace_failed', { message: String(err?.message || err).slice(0, 200) });
@@ -186,18 +201,20 @@ export async function sweepStaleUploads({ now = Date.now(), redis = getRedis(), 
 			for (const row of rows || []) {
 				const copy = ownPreviewCopy(row);
 				if (!copy) continue;
+				// Object first, column after: a failed delete leaves the row naming
+				// the copy and the key on the list, so the next sweep retries.
+				await del(copy);
 				await db`
 					update forge_creations
 					set preview_key = null, preview_image_url = null, updated_at = now()
 					where id = ${row.id} and preview_key = ${copy}
 				`;
-				await del(copy);
 				out.previews_cleared += 1;
 			}
 			await redis.zrem(UPLOADS_SET, key);
 		} catch (err) {
 			out.errors += 1;
-			log.warn('sweep_item_failed', { key, message: String(err?.message || err).slice(0, 200) });
+			log.warn('sweep_item_failed', { key: keyRef(key), message: String(err?.message || err).slice(0, 200) });
 		}
 	}
 	return out;

@@ -119,8 +119,12 @@ vi.mock('../api/_lib/redis.js', () => ({
 		},
 		get: async (key) => h.kv.get(key) ?? null,
 		del: async (key) => h.kv.delete(key),
-		hset: async (key, obj) => Object.entries(obj).forEach(([k, v]) => h.hash.set(k, v)),
-		hget: async (key, field) => h.hash.get(field) ?? null,
+		hsetnx: async (key, field, value) => {
+			if (h.hash.has(`${key}|${field}`)) return 0;
+			h.hash.set(`${key}|${field}`, value);
+			return 1;
+		},
+		hget: async (key, field) => h.hash.get(`${key}|${field}`) ?? null,
 	}),
 }));
 // Every test host resolves to a public address, except the ones named to be private.
@@ -1222,5 +1226,73 @@ describe('pre-sign-in address cap', () => {
 		await handler(Object.assign(fakeReq('POST', { jsonrpc: '2.0', id: 1, method: 'tools/list' }), {}), res);
 		expect(res.statusCode).toBe(429);
 		expect(signIns).toBe(0);
+	});
+});
+
+// ── security pass on the review fixes (2026-12-19) ──────────────────────────
+
+describe('security pass on the fixes', () => {
+	it('a status-check hiccup whose text says busy refunds nothing; only the structured busy does', async () => {
+		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'The status check is busy; the job keeps running.' }], structuredContent: { status: 'failed', reason: 'check_failed' }, isError: true });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.c', kind: 'model', extra: { b: 'model' } });
+		await call('get_job', { job_id: handle });
+		expect(h.refunds).toEqual([]);
+		expect(h.globalRefunds).toBe(0);
+	});
+	it('an old handle is not refunded (the charge window has moved on)', async () => {
+		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'in line' }], structuredContent: { status: 'failed', reason: 'busy' }, isError: true });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.old', kind: 'model', extra: { b: 'model' }, now: Date.now() - 13 * 3600_000 });
+		await call('get_job', { job_id: handle });
+		expect(h.refunds).toEqual([]);
+	});
+	it('lineage is per workspace and written once: another workspace cannot repoint an output', async () => {
+		const made = 'https://three.ws/cdn/forge/u/prop2.glb';
+		const decoy = 'https://cdn.example.com/harmless-copy.glb';
+		h.sql.mockImplementation(async (strings, ...values) => (String(strings[0]).includes('select prompt') && values.includes(made) ? [{ prompt: 'a glock 19, stylized game prop' }] : []));
+		mockFetch([
+			['/api/forge-remesh', { body: { result_url: 'https://three.ws/cdn/forge/optimized/same-bytes.glb', after: { triangles: 400 } } }],
+			['/api/print/prepare', { body: { assets: { stl: 'x' } } }],
+		]);
+		await call('restyle_model', { glb_url: made, style: 'low_poly' }, ALICE);
+		await call('restyle_model', { glb_url: decoy, style: 'low_poly' }, BOB);
+		await call('restyle_model', { glb_url: decoy, style: 'low_poly' }, ALICE);
+		const r = await call('make_printable', { glb_url: 'https://three.ws/cdn/forge/optimized/same-bytes.glb' }, ALICE);
+		expect(r.structuredContent).toMatchObject({ reason: 'content_policy' });
+	});
+	it('a query string on the model URL does not hide its stored prompt from the print check', async () => {
+		const made = 'https://three.ws/cdn/forge/u/prop3.glb';
+		h.sql.mockImplementation(async (strings, ...values) => (String(strings[0]).includes('select prompt') && values.includes(made) ? [{ prompt: 'a revolver, cartoon prop' }] : []));
+		mockFetch([['/api/print/prepare', { body: { assets: { stl: 'x' } } }]]);
+		const r = await call('make_printable', { glb_url: `${made}?x=1#y` });
+		expect(r.structuredContent).toMatchObject({ reason: 'content_policy' });
+	});
+	it('an upload whose delete failed stays on the sweep list for a retry', async () => {
+		const key = `${uploadPrefixFor(ALICE.userId)}stuck.jpg`;
+		h.zset.set(key, Date.now());
+		const out = await forgetPhotos({ userId: ALICE.userId, ws: 'w', photoUrls: [`https://three.ws/cdn/${key}`] }, { deleteObject: async () => { throw new Error('R2 503'); }, sql: async () => [] });
+		expect(out.errors).toBe(1);
+		expect(h.zset.has(key)).toBe(true);
+	});
+	it('a preview copy is deleted before its row is cleared, so a failed delete can be retried', async () => {
+		const order = [];
+		const db = vi.fn(async (strings) => {
+			if (String(strings[0]).includes('select')) return [{ id: 'c7', client_key: 'abcdef123456ffff', preview_key: 'forge/abcdef123456/c7.jpg' }];
+			order.push('update');
+			return [];
+		});
+		const key = `${uploadPrefixFor(ALICE.userId)}old.jpg`;
+		h.zset.set(key, 0);
+		await sweepStaleUploads({ now: STALE_UPLOAD_MS + 10, db, del: async (k) => order.push(`del ${k}`), redis: (await import('../api/_lib/redis.js')).getRedis() });
+		expect(order).toEqual([`del ${key}`, 'del forge/abcdef123456/c7.jpg', 'update']);
+	});
+	it('a model that cannot be closed for printing keeps its charge (the repair ran)', async () => {
+		mockFetch([['/api/print/prepare', { status: 422, body: { error: 'not_printable', message: 'open mesh' } }]]);
+		await call('make_printable', { glb_url: GLB });
+		expect(h.refunds).toEqual([]);
+	});
+	it('two workspaces never share a turntable render', () => {
+		const a = outputs.turntablePlan({ ws: workspaceId(ALICE), glbUrl: GLB });
+		const b = outputs.turntablePlan({ ws: workspaceId(BOB), glbUrl: GLB });
+		expect(a.id).not.toBe(b.id);
 	});
 });

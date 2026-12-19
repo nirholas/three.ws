@@ -38,7 +38,9 @@ export function bucketFor(tool, args = {}) {
 
 // Results that did no work for the workspace. A call that ends in one of these
 // gets its unit back, so a refusal, an offline lane or a generator queue never
-// costs the allowance. Anything else (done, pending, a generation that ran and
+// costs the allowance. not_printable is not on the list: print/prepare tries a
+// repair before it says a model cannot be closed. render_failed is: it is only
+// the report of an earlier (charged) render, and this call renders nothing. Anything else (done, pending, a generation that ran and
 // failed, a timeout that may have finished downstream) keeps the charge.
 export const REFUNDED_REASONS = new Set([
 	'busy',
@@ -49,7 +51,6 @@ export const REFUNDED_REASONS = new Set([
 	'fetch_failed',
 	'storage_unavailable',
 	'sign_in_required',
-	'not_printable',
 	'render_failed',
 ]);
 
