@@ -86,7 +86,7 @@ Generation is a job. `POST /api/forge` returns a `job_id`; the client polls `GET
 
 The landing state is a prompt box, an engine picker and a feed, so the first load carries only the code for those. Everything else arrives when it is needed:
 
-- **The model tools** (Refine, Rig, Materials, Iterate, Stylize, Optimize, Segment, Game-ready, Hero clip, Export, Reel, More like this) load as one chunk when the browser is idle after the page loads, or at once when a model appears first (a `?share=` link). `src/forge-tools-loader.js` keeps the latest `forge:model-ready` and any "Refine locally" press, and replays them once the tools are in, so no tool misses the model on screen. A failed download is retried with the next model, and the visitor is told if it happened while they were looking at one.
+- **The model tools** (Refine, Rig, Materials, Iterate, Edit a part, Stylize, Optimize, Segment, Game-ready, Hero clip, Export, Reel, More like this) load as one chunk when the browser is idle after the page loads, or at once when a model appears first (a `?share=` link). `src/forge-tools-loader.js` keeps the latest `forge:model-ready` and any "Refine locally" press, and replays them once the tools are in, so no tool misses the model on screen. A failed download is retried with the next model, and the visitor is told if it happened while they were looking at one.
 - **three.js** loads when someone first reaches for a Refine preset (`src/shared/refine-engine.js`). model-viewer was already loaded on demand (`src/shared/model-viewer-loader.js`).
 - **The wallet** (`src/wallet.js` and the Solana SDK) loads on a Connect press, which is not lost: it opens the wallet when the code arrives (`src/forge-wallet-lazy.js`). It loads early, when the browser is idle, only for a visitor with a wallet to restore (an injected Solana wallet, or Solana Mobile on Android), so a visitor without one never downloads the SDK.
 - **The $THREE pay modal** loads when someone pays for a High generation or to keep a file (`src/forge-keep.js`). If that load fails, the visitor is told to check their connection and press again; nothing is charged or released.
@@ -780,6 +780,19 @@ More like this. Tests: `tests/forge-iterate-labels.test.js` (server),
 `tests/forge-iterate-history.test.js` (/forge panel),
 `tests/forge-studio-iterate.test.js` (Studio panel) and
 `tests/iterate-versions.test.js` (shared rules).
+
+## Edit a part: rebuild one region, keep the rest
+
+**Edit a part** in the result toolbar opens an editor on the model: brush over
+a region (or pick a whole part, which also works from the keyboard and, on a
+phone, by tapping), say what it should become, and only that region is
+rebuilt. Every other triangle keeps its exact bytes, and the result lands in
+the Iterate strip as a new version with its parent recorded, so Undo, branching
+and Compare work as they do for Iterate. The panel shows the server's real
+stages (drawing the part, building it in 3D, fitting it in), a before and after
+toggle when it is done, and, on failure, which stage stopped and that the model
+is unchanged. API (`/api/forge-region-edit`), the MCP tool `regenerate_region`,
+how the fit works and every error code: [forge-region-edit.md](forge-region-edit.md).
 
 ## Mesh tools: repair, smooth, decimate
 

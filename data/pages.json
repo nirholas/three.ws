@@ -4582,6 +4582,14 @@
 					"added": "2026-12-13"
 				},
 				{
+					"path": "/docs/forge-region-edit",
+					"title": "Docs · Forge Edit a part",
+					"description": "Brush or pick one region of a generated model, say what it should become, and only that region is rebuilt as a new version. Panel, API, MCP tool and how the fit works.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
+				},
+				{
 					"path": "/docs/forge-workflows",
 					"title": "Docs · Forge Workflows",
 					"description": "How Forge Workflows chains Forge tools into one repeatable run: the visual node editor, the four starter templates (photo to 3D, text to rigged character, batch photos to library, photo to game asset), resuming from a failed node, and how it differs from Workbench.",

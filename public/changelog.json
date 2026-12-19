@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T17:03:04.379Z",
+	"generated_at": "2026-12-19T17:42:27.466Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Docs · 3D critique: a reviewer for any GLB",
 			"summary": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
 			"link": "/docs/3d-critique",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · Forge Edit a part",
+			"summary": "Brush or pick one region of a generated model, say what it should become, and only that region is rebuilt as a new version. Panel, API, MCP tool and how the fit works.",
+			"link": "/docs/forge-region-edit",
 			"tags": [
 				"launch"
 			]
@@ -64,6 +74,16 @@
 			"title": "Build materials on a node canvas in Scene Studio, or describe one and get the graph",
 			"summary": "The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (\"rusty iron with orange flakes\") and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.",
 			"link": "/docs/scene-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Edit one part of a Forge model and keep the rest exactly as it was",
+			"summary": "Press Edit a part under a finished model, brush over the area you want to change (or pick a whole part, from the keyboard too, or by tapping on a phone), and say what it should become, such as \"a curved wooden handle\". Only that part is rebuilt: every other triangle of your model stays byte for byte the same. You see each real step while it works, can switch between before and after when it is done, and the result is a new version in the Iterate strip, so Undo, branching and Compare all work. Agents get the same through the regenerate_region tool on the 3D Studio MCP server.",
+			"link": "/docs/forge-region-edit",
 			"tags": [
 				"feature"
 			]

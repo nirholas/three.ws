@@ -3355,6 +3355,12 @@ URL: https://three.ws/docs/asset-studio
 
 How Asset Studio makes plants, models, buildings, PBR materials, animated characters and sprite sheets in the browser, places them on a sculpted terrain with LODs and impostors, and exports GLB, texture sets, sprite sheets and engine kits for Unity, Godot and Unreal.
 
+### Docs · Forge Edit a part
+
+URL: https://three.ws/docs/forge-region-edit
+
+Brush or pick one region of a generated model, say what it should become, and only that region is rebuilt as a new version. Panel, API, MCP tool and how the fit works.
+
 ### Docs · Forge Workflows
 
 URL: https://three.ws/docs/forge-workflows

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T17:03:04.179Z",
+	"generated_at": "2026-12-19T17:42:26.899Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -6618,6 +6618,18 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/forge-region-edit",
+					"title": "Docs · Forge Edit a part",
+					"description": "Brush or pick one region of a generated model, say what it should become, and only that region is rebuilt as a new version. Panel, API, MCP tool and how the fit works.",
+					"added": "2026-12-19",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
 					"job": null
 				},
 				{
