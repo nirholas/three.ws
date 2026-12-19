@@ -87,7 +87,7 @@ export async function runPipeline(doc: Document, preset: Preset, custom: CustomS
   // and the volume thickness use the object's matrix, not the instance's). Found by the proof on
   // ABeautifulGame, whose glass pawn caps changed; with instancing off every view matched. When the
   // model has such materials, instancing is skipped for the whole model. (Un-sharing just those
-  // meshes was tried and broke quantization; see LEDGER pass 4.)
+  // meshes was tried and broke quantization; see docs/BUILD-NOTES.md, Review summary, pass 4.)
   const refractive = doc
     .getRoot()
     .listMaterials()

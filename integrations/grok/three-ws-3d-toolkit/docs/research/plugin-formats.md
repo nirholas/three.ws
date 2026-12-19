@@ -411,7 +411,7 @@ grok -p "prompt" --output-format json --yolo --max-turns 20 --cwd /path [--permi
 
 | Field | Type / rule |
 |---|---|
-| `name` | **required**, string, pattern `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$` |
+| `name` | **required**, string, pattern `^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$` |
 | `displayName` | string |
 | `description` | string |
 | `version` | string |
@@ -593,7 +593,7 @@ Template `mcp.json` example, verbatim:
 The page is client-rendered. The fields and validation below were extracted from JS chunk `01zvlxclhp4nz.js`.
 
 - Page title: "Publish a Cursor Marketplace Plugin". Meta description: *"Submit your plugin publisher application to list your plugin in the Cursor Marketplace."*
-- Intro text: *"Distribute skills, subagents, MCPs, hooks, and rules to the Cursor community. Submit your plugin repository below and we'll review it for the marketplace."* It links the plugin template and `cursor/plugins`. Questions go to **marketplace-publishing@cursor.com**.
+- Intro text: invites plugin repositories (skills, agents, MCP servers, hooks and rules) for review before listing in the marketplace. It links the plugin template and `cursor/plugins`. Questions go to **marketplace-publishing@cursor.com**.
 - **You must be signed in** (otherwise "Sign in to apply — You need to be signed in to submit a plugin publisher application.").
 
 | # | Label (id) | Placeholder | Hint | Required? / validation (in submit order) |
@@ -1152,7 +1152,7 @@ three-ws-3d-toolkit/                      # repo root = plugin root (Cursor form
 **JSON and manifests**
 - [ ] `.grok-plugin/plugin.json`, `.claude-plugin/plugin.json` and `.cursor-plugin/plugin.json` parse, and each has `name: "three-ws-3d-toolkit"`.
   - [ ] Matches Grok `^[a-z0-9-]{1,64}$` with no leading or trailing `-`.
-  - [ ] Matches Cursor `^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$`.
+  - [ ] Matches Cursor `^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$`.
   - [ ] Matches Claude kebab-case and is not reserved.
 - [ ] `.cursor-plugin/plugin.json` validates against `cursor/plugins/schemas/plugin.schema.json` (ajv plus ajv-formats; additionalProperties false; `author` = `{name, email?}`; `homepage` and `repository` are `uri` format). **Vendor that schema into `test/` and validate it in CI.**
 - [ ] `version` is identical in all three manifests and `package.json`, and matches the `@x.y.z` pin in `.mcp.json`.

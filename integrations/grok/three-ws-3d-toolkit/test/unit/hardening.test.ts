@@ -15,7 +15,7 @@ import { analyze, worldBounds } from '../../src/tools/analyze.js';
 import { commentText, modelViewerCode, threeCode, type EmbedNeeds, type Framing } from '../../src/tools/embed.js';
 import { FIXTURES, tmpWorkspace } from '../helpers.js';
 
-// Regression tests for the hardening pass of 2026-12-19 (see LEDGER.md, "Review pass 1").
+// Regression tests for the hardening pass of 2026-12-19 (see docs/BUILD-NOTES.md, "Review summary", pass 1).
 
 const t = tmpWorkspace('hardening-');
 afterAll(() => t.cleanup());
@@ -251,7 +251,7 @@ describe('workspace from MCP roots', () => {
   });
 });
 
-// Review pass 3 (code-review skill, high effort, abfc238..2eef840): regression tests.
+// Review pass 3 (code review at high effort, abfc238..2eef840): regression tests.
 
 describe('broad roots', () => {
   it('parents of the home directory count as too broad', async () => {

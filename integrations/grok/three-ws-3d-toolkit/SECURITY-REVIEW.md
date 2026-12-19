@@ -152,4 +152,4 @@ Tool descriptions, skills and commands contain no coercive instructions (checked
 
 ## 12. Review findings and fixes
 
-Findings from the code-review pass, the security review and the independent subagent review are recorded in `LEDGER.md` ("Review passes"), with the fix for each.
+Findings from the hardening pass, the independent review, the code review, the benchmark and the live agent run are recorded in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md#review-summary) ("Review summary"), with the fix for each.

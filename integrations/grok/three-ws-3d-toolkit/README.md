@@ -168,6 +168,8 @@ node scripts/bench.mjs   # bench/RESULTS.md
 
 Requires Node ≥ 20.19. Rendering is CPU-only (SwiftShader) and needs no GPU.
 
+How it was built and checked (decisions, test and benchmark results, the live agent run, review findings): [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md).
+
 ## Credits and license
 
 MIT © three.ws. Built on [three.js](https://threejs.org) (MIT), [glTF-Transform](https://gltf-transform.dev) (MIT), the [Khronos glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) (Apache-2.0), [meshoptimizer](https://github.com/zeux/meshoptimizer) (MIT), [Draco](https://github.com/google/draco) (Apache-2.0), [sharp](https://sharp.pixelplumbing.com) (Apache-2.0; libvips is LGPL-3.0, see [docs/LICENSES.md](docs/LICENSES.md)), [Playwright](https://playwright.dev) (Apache-2.0) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) (MIT). Test models from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) under CC0 and CC-BY 4.0; see [NOTICE](NOTICE).

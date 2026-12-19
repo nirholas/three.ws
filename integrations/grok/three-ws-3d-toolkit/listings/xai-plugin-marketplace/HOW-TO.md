@@ -1,4 +1,4 @@
-# Submitting to xai-org/plugin-marketplace (owner action)
+# Submitting to xai-org/plugin-marketplace (maintainer steps)
 
 1. Make `nirholas/three-ws-3d-toolkit` public and publish `@three-ws/3d-toolkit@0.1.0` to npm (the plugin's MCP server runs it with `npx`).
 2. On a machine with a few GB free (the index generator fetches every plugin in the catalog), run:
