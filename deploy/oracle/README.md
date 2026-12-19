@@ -20,6 +20,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [multiplayer.sh](multiplayer.sh) | the server, as root | Runs the multiplayer game server (Colyseus) in its own container on the site's network, checks its health, and points the site at it. Rolls back to the previous image if the new one does not start. |
 | [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
 | [redis.sh](redis.sh) | the server, as root | Runs the site's Redis on the server: Valkey plus an Upstash-compatible REST proxy on the site's network, so the app and the game server keep using `UPSTASH_REDIS_REST_URL`/`_TOKEN` with no command quota. `switch --migrate` copies every key from the current Redis and points the site at it; `rollback` points it back. |
+| [staging.sh](staging.sh) | the server, as root | Runs a built release as a test copy next to the live site, on a temporary `trycloudflare.com` URL, rehearses its pending migrations in a transaction that is rolled back, and sweeps its pages, so a release is tried before `up.sh` switches to it. `down` removes it. |
 | [tunnel-route.sh](tunnel-route.sh) | your machine (Cloudflare API token) | Gives a container its own public hostname on the site's tunnel: adds the ingress rule and a proxied CNAME. Safe to re-run; `--remove` undoes it. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
@@ -39,6 +40,25 @@ ssh ubuntu@<server> "sudo THREE_WS_COMMIT=$(git rev-parse HEAD) bash /opt/three-
 ```
 
 The first build takes about 20 minutes on 2 to 4 cores. A release that is already built switches in seconds, which is also how you roll back: run `up.sh` again with the previous commit.
+
+## Try a release before it goes live
+
+Build without switching, run the build as a test copy on a temporary URL, check it, and only then switch:
+
+```bash
+ssh ubuntu@<server> 'sudo install -m 700 /dev/stdin /opt/three-ws/staging.sh' < deploy/oracle/staging.sh
+ssh ubuntu@<server> "sudo BUILD_ONLY=1 THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh"   # live site untouched
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/staging.sh up <commit>'         # prints https://<random>.trycloudflare.com
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/staging.sh rehearse <commit>'   # pending migrations, rolled back
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/staging.sh check <commit>'      # every page in data/pages.json
+# click through the URL, apply the migrations, then switch and clean up:
+ssh ubuntu@<server> "sudo THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh"
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/staging.sh down'
+```
+
+The test copy (`app-staging`, capped at 3 GB) runs the same release folder and `app.env` as the live app, so it is not a sandbox: it uses the production database, Redis and keys, and anything done on it is real. It starts no background work of its own. Its URL is a Cloudflare quick tunnel on a separate, throwaway tunnel, so it needs no API token and never touches the site's tunnel or DNS; the name changes each time the connector starts and can take a minute to resolve. The app still believes it is `https://three.ws`, so sign-in redirects may land on the live site. A fixed name such as `staging.three.ws` works with `tunnel-route.sh staging.three.ws http://app-staging:8080` and a Cloudflare token.
+
+`rehearse` runs every pending migration in filename order inside one transaction and always rolls back, with a 5 s lock wait and a 60 s limit per file, so it cannot hold the site up. A file that manages its own transaction or builds an index `CONCURRENTLY` is listed for review instead of run.
 
 ## CAD Forge
 
@@ -96,6 +116,7 @@ The image runs the exporter's tests while it builds (a few minutes). It uses up 
 | Tunnel logs | `sudo docker logs --tail 50 cloudflared` |
 | Restart the app | `sudo docker restart app` |
 | Change one variable | `sudo bash /opt/three-ws/set-env.sh NAME` (`--replace` to overwrite). `docker restart` alone keeps the old environment |
+| Try a release first | `sudo bash /opt/three-ws/staging.sh up <commit>` after a `BUILD_ONLY=1` build; `status`, `rehearse`, `check`, `down` (see "Try a release before it goes live") |
 | Deploy or roll back | `sudo THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh` |
 | Deploy with database migrations | `sudo BUILD_ONLY=1 THREE_WS_COMMIT=<commit> bash /opt/three-ws/up.sh`, then `npm run db:status` and `db:migrate` from the release folder with the app env, then the deploy command |
 | Disk use | `df -h /` and `sudo du -sh /opt/three-ws/releases/*` |
@@ -104,6 +125,6 @@ Both containers use `--restart unless-stopped` and Docker starts on boot, so a r
 
 ## Notes
 
-- Run only one origin per tunnel. Two connectors from two servers split traffic between them, and the app keeps some state in memory.
+- Run only one origin per tunnel. Two connectors from two servers split traffic between them, and the app keeps some state in memory. The test copy from `staging.sh` is not a second origin: its quick tunnel is a separate tunnel with its own hostname.
 - A Cloudflare Worker in front of the site is limited to 100,000 requests a day on the Workers Free plan. Past that, Cloudflare answers visitors with error 1027. This took three.ws down on 2026-12-12, so do not route the whole site through a Free-plan Worker.
 - The step-by-step guide for running your own copy is [docs/tutorials/self-host-on-oracle-and-cloudflare.md](../../docs/tutorials/self-host-on-oracle-and-cloudflare.md). The production runbook is [docs/ops/oracle-production.md](../../docs/ops/oracle-production.md).
