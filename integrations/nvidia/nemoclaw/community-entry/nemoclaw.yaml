@@ -78,7 +78,8 @@ spec:
                       look_at_model, search_catalog, get_catalog_item, get_item_source,
                       search_docs, pano_capture_start, pano_capture_status, pano_capture_list,
                       pano_scene_create, pano_scene_status, create_agent_persona,
-                      get_agent_persona, persona_say]
+                      get_agent_persona, persona_say, critique_model, list_workflows,
+                      run_workflow, workflow_run_status]
           binaries:
             - path: /usr/local/bin/node
             - path: /usr/local/bin/python3.14
