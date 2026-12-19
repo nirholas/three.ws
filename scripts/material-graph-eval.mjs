@@ -5,7 +5,7 @@
 // on the devbox or in Cloud Shell, never on a server anyone else can reach
 // (docs/ops/grok-internal-testing.md). Load the key into this one process:
 //
-//   ( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" \
+//   ( set -a; . ~/.config/xai/env; set +a; XAI_INTERNAL_KEY="$XAI_API_KEY" \
 //     node scripts/material-graph-eval.mjs --lanes grok-4.3,grok-4.7:low --out /tmp/mg-eval )
 //
 // and the free chain in a separate run WITHOUT the key (the platform LLM chain
@@ -204,8 +204,8 @@ async function main() {
 	const edit = process.argv.includes('--edit');
 	const cases = (edit ? EDIT_CASES.map(([preset, prompt]) => ({ prompt: `${preset}: ${prompt}`, ask: prompt, base: presetGraph(preset) })) : EVAL_PROMPTS.map((prompt) => ({ prompt, ask: prompt, base: null }))).slice(0, limit);
 	if (edit && lanes.some((l) => !l.product)) throw new Error('--edit runs the product lane only.');
-	const key = process.env.GROK_API_KEY;
-	if (lanes.some((l) => !l.free) && !key) throw new Error('Grok lanes need GROK_API_KEY in this process (see the header).');
+	const key = process.env.XAI_INTERNAL_KEY || process.env.GROK_API_KEY;
+	if (lanes.some((l) => !l.free) && !key) throw new Error('Grok lanes need XAI_INTERNAL_KEY in this process (see the header).');
 	if (lanes.some((l) => l.free) && (key || process.env.XAI_API_KEY)) throw new Error('Run the free lane in a process without the xAI key (see the header).');
 	if (lanes.some((l) => !l.free) && spentSoFar() >= CAP_USD) throw new Error(`Shared xAI spend is already at the $${CAP_USD} cap.`);
 	mkdirSync(outDir, { recursive: true });

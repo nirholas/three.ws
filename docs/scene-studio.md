@@ -87,7 +87,7 @@ The model, the reasoning effort and the pattern recipes in the system prompt wer
 - [scripts/material-graph-render.mjs](../scripts/material-graph-render.mjs) renders every graph with the Nodes tab compiler and preview stage in headless Chromium (served by the dev server, which holds no key) into contact sheets: rows are prompts, columns are lanes.
 
 ```bash
-( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" \
+( set -a; . ~/.config/xai/env; set +a; XAI_INTERNAL_KEY="$XAI_API_KEY" \
   node scripts/material-graph-eval.mjs --lanes product,grok-4.3:low --out /tmp/mg-eval )
 node scripts/material-graph-eval.mjs --lanes free --out /tmp/mg-eval
 npx vite --host 127.0.0.1 --port 5038 &
@@ -107,6 +107,16 @@ Results on 2026-12-19 (24 prompts per lane; time is one answer including any rep
 | free chain | 12 to 21 | 8 to 16 | 5 to 8 s | 21 s | free | Varies with whichever free model answers; several outages per run |
 
 The pattern recipes (veins and cracks, stripes, grid seams, checkerboard, bricks, wood rings, speckles, top-facing cover, a pulse that never goes black, fresnel, glass) turned blobs into real veins and mortar for every Grok model and are shared with the free chain. The shipped setting through `buildMaterialGraph`: 24 of 24 valid on the first answer, median 24 s, slowest 68 s, $0.019 a graph; and 8 of 8 edits of preset graphs (rusty, gold, glowing seams, pink faster stripes, glass, checkerboard, snow on top, wet mud) did what was asked and kept the rest, median 8 s. Weakest still: wood grain comes out as faint bands rather than clear rings.
+
+#### Materials by prompt: live check through the real server
+
+[scripts/material-graph-live-check.mjs](../scripts/material-graph-live-check.mjs) starts `server/index.mjs` on 127.0.0.1 over a throwaway PGlite database, seeds an admin account, a plain account and an API key, and drives the real routes: a build and an edit on Grok, the internal-only gate (a plain account, and the admin behind a Cloudflare hop, must never reach Grok), the material library round trip, `build_material_graph` over `/api/mcp-3d`, and one Agent tab turn sent with the tab's own tools and prompt (`src/scene-studio/agent-tools.js`). Every Grok call is read from the usage ledger and appended to the shared spend log. Internal use only:
+
+```bash
+( set -a; . ~/.config/xai/env; set +a; XAI_INTERNAL_KEY="$XAI_API_KEY" node scripts/material-graph-live-check.mjs )
+```
+
+Result on 2026-12-19: brick wall 31 nodes on grok-4.7 in 19 s ($0.015); brushed metal edited to gold in 6 s ($0.008); the plain account and the proxied admin request got no Grok call (the free chain had no provider on the devbox, so both answered `503 llm_unavailable`); library save, list without graph bodies, get, another account refused with 404, delete; MCP built 31 nodes on grok-4.7 in 20 s ($0.027). The Agent tab turn did not run there: the scene agent's tool-calling chain needs a Groq, Cerebras or OpenRouter key, and the devbox has none.
 
 #### Material library API
 
