@@ -1,0 +1,48 @@
+name: Bug report
+description: Something went wrong with the bot, a model, the render, the STL or the tests
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you sent the bot (describe photos of people instead of attaching them), what you expected and what you got instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Conversation or commands
+        - Request understanding (plain-language follow-ups)
+        - Safety triage
+        - 3D model (GLB)
+        - Turntable video or still
+        - Printable STL
+        - Viewer links
+        - Deploy, Docker or provisioning
+        - Tests or simulator
+        - Other
+  - type: dropdown
+    id: backend
+    attributes:
+      label: 3D backend (FORGE_3D_BACKEND)
+      options:
+        - local (TripoSR worker)
+        - fal
+        - meshy
+        - threews
+        - disabled
+        - Not sure
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: Python 3.12, Ubuntu 24.04, Docker Compose 2.29, commit abc1234
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines. Remove tokens, key blobs and user ids first.
+      render: json

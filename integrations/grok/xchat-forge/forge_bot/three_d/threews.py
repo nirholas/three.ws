@@ -16,7 +16,7 @@ Calls, all with `Authorization: Bearer <service key>` and the acting-for header:
 A fresh random `x-forge-client` goes with each job and its polls, as the lane asks.
 
 Built against the documented contract and tested against a local stand-in; it has not run
-against production: the lane needs a deploy, a migration and a service account (owner steps).
+against production: the lane needs a three.ws deploy, a migration and a service account first.
 """
 
 from __future__ import annotations

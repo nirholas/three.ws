@@ -8,7 +8,7 @@ Create it in Grok Bot, then share it as a public template: ask the bot "Share yo
 | Title | 3D producer for any team |
 | Category | Design (grok-bot.directory); General (Grok Bot template gallery) |
 | Required app | three.ws 3D Studio: connector name `three-ws-3d-studio`, Remote HTTPS, `https://three.ws/api/mcp-studio/teams?auth=oauth`, no headers, OAuth Client ID empty (the connector registers itself). Sign in with a free three.ws account. |
-| Skills | `three-ws-3d-studio`, `3d-for-marketing-teams`, `3d-for-game-teams`, `3d-for-product-prototypes` (from https://github.com/nirholas/grok-bot-3d-studio) |
+| Skills | `three-ws-3d-studio`, `3d-for-marketing-teams`, `3d-for-game-teams`, `3d-for-product-prototypes` (from https://github.com/nirholas/three-ws-3d-studio) |
 
 ## Description (shown to people)
 

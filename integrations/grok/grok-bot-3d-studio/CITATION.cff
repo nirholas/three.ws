@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "three.ws 3D Studio: Text, Photo and Sketch to 3D Models for Grok Bot, Cursor and MCP"
+abstract: >-
+  MCP app and plugin that turns text, product photos or a sketch into a textured 3D model (GLB) from inside a
+  chat, then edits and restyles it and makes AR links, turntable videos, posters, game-ready levels of detail,
+  rigged characters and printable STL and 3MF files. Includes agent skills, Grok Bot templates and live test
+  scripts.
+type: software
+authors:
+  - alias: nirholas
+    name: nich
+repository-code: "https://github.com/nirholas/three-ws-3d-studio"
+url: "https://three.ws/docs/grok-bot-3d-studio"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-19"
+keywords:
+  - text-to-3D
+  - image-to-3D
+  - sketch to 3D
+  - 3D model generation
+  - Model Context Protocol
+  - MCP server
+  - Grok Bot
+  - Grok Build
+  - Cursor plugin
+  - augmented reality
+  - glTF
+  - GLB
+  - game-ready assets
+  - level of detail
+  - rigging
+  - 3D printing
+  - STL

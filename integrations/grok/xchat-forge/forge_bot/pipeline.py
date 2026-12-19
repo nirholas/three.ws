@@ -25,6 +25,7 @@ from forge_bot.budget import Budget
 from forge_bot.http import HttpError, NetworkError
 from forge_bot.log import event
 from forge_bot.render.printable import make_printable
+from forge_bot.render.quality import mesh_quality
 from forge_bot.render.turntable import Renderer, RenderError
 from forge_bot.store import Store
 from forge_bot.three_d.base import BackendDisabled, BackendError, ImageTo3D
@@ -169,6 +170,23 @@ class Pipeline:
                 self._save(job, cp, "glb_path", result.glb, ".glb")
                 cp["t_mesh"] = round(self.clock() - t0, 1)
 
+        if cp.get("glb_path") and "mesh_ok" not in cp:
+            q = mesh_quality(media.read(cp["glb_path"]))
+            cp["mesh_ok"] = q.ok
+            if not q.ok:
+                # In pieces or nearly empty (thin wire, stems): the design image is the honest result.
+                event(logger, "mesh_rejected", logging.WARNING, faces=q.faces, parts=q.parts,
+                      largest_share=q.largest_share)
+                cp["mesh_failed"] = True
+                cp["mesh_broken"] = True
+                creation_id = (cp.get("mesh_task") or {}).get("creation_id")
+                if self.backend.name == "threews" and creation_id:
+                    try:  # a model we won't deliver must not wait on three.ws to be claimed
+                        self.backend.delete_creation(self._subject(job)["subject"], creation_id)  # type: ignore[attr-defined]
+                    except Exception as err:  # noqa: BLE001 - the person still gets the design image
+                        event(logger, "remote_cleanup_failed", logging.WARNING, error=type(err).__name__)
+            self.store.checkpoint(job["id"], cp, lease_s=self.lease_s)
+
         if cp.get("mesh_failed"):
             self._deliver_reference_only(job, cp)
             return
@@ -256,12 +274,13 @@ class Pipeline:
     def _deliver_reference_only(self, job, cp) -> None:
         ref = media.read(cp["reference_path"])
         w, h = media.image_size(ref)
-        self._send_once(job, cp, "main", Outbound(text=copy.MESH_FAILED, media=[Media("image", ref, "design.jpg", w, h)]))
+        text = copy.MESH_BROKEN if cp.get("mesh_broken") else copy.MESH_FAILED
+        self._send_once(job, cp, "main", Outbound(text=text, media=[Media("image", ref, "design.jpg", w, h)]))
         if job.get("counted"):
             self.budget.refund(job["user_id"])
         self.store.finish(job["id"], "failed", "mesh_failed")
         self._release_files(job)
-        self.store.bump("forge:mesh_failed")
+        self.store.bump("forge:mesh_broken" if cp.get("mesh_broken") else "forge:mesh_failed")
 
     def _release_files(self, job) -> None:
         """Unlink a finished job's files unless another live row (follow-up assets, links) still uses them."""

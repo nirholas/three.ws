@@ -21,6 +21,8 @@ Commits on three.ws `main`:
 | c2c9f6c0 | review pass 1 fixes (refunds, busy photos, stale-upload sweep and its cron, call budget, clean errors) |
 | 7c138183 | review pass 2 fixes (seamless MP4, per-job refunds, lineage-aware print check, pre-auth cap) |
 | db7777d1 | review pass 3 fixes; the release that first served `/api/mcp-studio/teams` (2026-12-19) |
+| 94c1273 | `/api/forge-upload` accepts the platform's on-behalf credential, so `get_photo_upload_url` works (found by the live run) |
+| 9893b61 | `gifenc` loads under plain Node ESM, so turntables render (found by the live run) |
 
 ## Decisions and why
 
@@ -128,7 +130,7 @@ Four passes on 2026-12-19; every verified finding was fixed.
 3. **Security pass on the fixes**: 7 findings, fixed in db7777d1. Refunds triggered by a status-check hiccup or outside the charge window; lineage overwritable across workspaces and bypassable with a query string; a failed upload delete dropped from the sweep; a preview copy cleared before deletion; `not_printable` refunded after a repair ran; turntable renders shared across workspaces; object keys in logs.
 4. **Security review of the whole server diff** (31 files at db7777d1 against the commit before the lane): no finding at high confidence. Checked: workspace isolation (signed job handles bound to the workspace, per-workspace storage keys, per-account idempotency and lineage, owner-filtered SQL and photo deletion), OAuth audience and scope binding, the origin of internal calls, SSRF (the URL guard plus re-validation in every downstream fetcher), the ffmpeg arguments, the `ar_link` embed snippet, and error and log leakage. Noted below the bar: a connector key is not checked against OAuth write scopes (the existing studio behaviour, own account only), and the print check judges a re-hosted model by its title.
 
-See [SECURITY-REVIEW.md](../SECURITY-REVIEW.md) for the threat model and the audits.
+To report a security problem, see [SECURITY.md](../SECURITY.md).
 
 ## Live run of the bot templates (2026-12-19)
 
@@ -154,15 +156,39 @@ It also showed the bots advising people to reconnect the app when only the photo
 
 Cost of the live runs: $2.52 in xAI usage across both rounds and a smoke test ($0.74 for the second round: 76 model calls, 742k input tokens of which 82% cached, 27k output). The studio itself cost nothing.
 
-**Two server problems found by the live run** (in three.ws; open until fixed and deployed there):
+**Two server problems found by the live run** (in three.ws; both fixed in three.ws 94c1273 and 9893b61, deployed to production on 2026-12-19 and re-tested live, see the next section):
 
 1. `get_photo_upload_url` fails for every workspace with `sign_in_required`. The teams server asks `/api/forge-upload` for the upload URL with the platform's internal credential for the signed-in account, but that endpoint only reads a session, API key or OAuth bearer, so it answers 401. Fix: resolve the caller in `api/forge-upload.js` with `resolveCreator`, as `/api/forge` does. Until then, a photo or sketch can be passed as a public https link.
 2. Every turntable fails (`render_failed`): `gifenc` 1.0.3 has only a default export under Node, so the named import in `api/_lib/render-cpu.js` gives `GIFEncoder is not a function`. The tests resolve the package's ESM build and pass. Fix: take the functions from the default export when the named one is missing. Until then, the bots send posters instead.
 
+## Server fixes, deployed and re-tested (2026-12-19)
+
+Both problems above were fixed in three.ws (94c1273: `/api/forge-upload` resolves the caller with `resolveCreator`; 9893b61: the turntable's GIF encoder takes `gifenc`'s functions from the default export under plain Node), each with a test that failed before the fix. Production was updated to three.ws main at fc91e3dd at 11:21 UTC: pages 200, every container up, `/api/mcp-studio/teams` answering `initialize` as `three-ws-3d-studio-teams`, and no new kinds of error in the app log in the 10 minutes after.
+
+Direct calls to the deployed server with the QA connector key, before and after the deploy:
+
+| Call | Before (87466d3b) | After (fc91e3dd) |
+|---|---|---|
+| `get_photo_upload_url` (PNG, 7,765 bytes) | `sign_in_required` | presigned upload URL in 0.6 s; PUT 200; `public_url` 200 |
+| `make_turntable` square 5 s of a CC0 model, then `get_job` | `render_failed` after 31 s | done in 31 s: MP4 (video/mp4, 63 KB) and GIF (GIF89a, 480x480, 36 frames), both 200 |
+| `make_turntable` portrait 5 s of another CC0 model, polled every 15 s | | done in 37 s; `get_job` answered in 0.3 to 4.9 s while it rendered |
+
+`scripts/live-bot-run.mjs` again, on the four starters that had failed or fallen back (results in [tests/live-bots/retest-2026-12-19/](../tests/live-bots/retest-2026-12-19/summary.md)): **4 of 4**.
+
+| Bot | Starter | Before | After |
+|---|---|---|---|
+| 3d-studio | 2 (two attached sneaker photos) | upload `sign_in_required` | both uploaded (PUT 200), `create_model` called with the two `public_url`s |
+| 3d-studio | 3 (attached lamp sketch) | upload `sign_in_required` | uploaded, `create_model` called with the sketch |
+| product-3d-and-ar | 1 (attached mug photo) | upload `sign_in_required` | uploaded, `create_model` called with the photo |
+| product-3d-and-ar | 2 (Stories and feed turntables) | `render_failed` twice, posters sent instead | both MP4s delivered: portrait 720x1280 and square 720x720 |
+
+The three photo and sketch starters stopped at `create_model` with `daily_limit`: the QA workspace had used its 25 models for the day in the earlier run. Every bot said nothing was made and gave the reset time. So the photo path is proven up to the model request; a model generated from an uploaded photo is still unmeasured (generation was degraded all day anyway, see Lane health). In the turntable thread one `get_job` poll timed out on the harness's 120 s limit while the portrait rendered; the bot polled again and delivered both files. A repeat portrait render with polls every 15 s did not reproduce it.
+
+Cost of the re-test: $0.16 in xAI usage. The studio itself cost nothing.
+
 ## Known limits
 
-- Text-to-3D and photo-to-3D were degraded on production during the build and the live run; generation times and a live generated model are still unmeasured.
-- Until the two server problems above are fixed in three.ws, attached photos and sketches need a public link, and turntables fall back to posters.
+- Text-to-3D and photo-to-3D were degraded on production during the build and the live runs; generation times, and a live model generated from text or from an uploaded photo, are still unmeasured.
 - The policy reads words, not pixels or geometry: a photo of a real person described in neutral words, or a model from another site sent to `make_printable` with no title, is judged by its text only.
 - Without Redis there is no stale-upload record, no print lineage and no cross-process turntable marks; the upload result says so.
 - Allowance refunds are best effort; a refund that cannot reach the store is dropped.

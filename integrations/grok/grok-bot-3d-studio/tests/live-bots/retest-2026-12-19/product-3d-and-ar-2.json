@@ -1,0 +1,97 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 2,
+  "text": "Turn this product into a 5-second turntable for Instagram Stories and a square one for the feed.",
+  "simulated": [
+    "earlier bot message with a model link"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "make_turntable",
+        "make_turntable"
+      ],
+      "text": "Making both 5-second turntables now: portrait for Stories and square for the feed."
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": "Square feed loop is ready. Checking the Stories portrait render."
+    },
+    {
+      "calls": [
+        "get_job"
+      ],
+      "text": "The Stories render check timed out. Checking again."
+    },
+    {
+      "calls": [],
+      "text": "Both 5-second loops are ready from the water bottle GLB.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.mp4 as instagram-stories.mp4]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.mp4 as instagram-square.mp4]\n\n- **Stories** (portrait, 720×1280): attached as `instagram-stories.mp4`\n- **Feed** (square, 720×720): attached as `instagram-square.mp4`"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "portrait",
+        "seconds": 5
+      },
+      "at_s": 4,
+      "status": "pending",
+      "isError": false,
+      "result": "The 5 s portrait turntable (720x1280) is rendering, usually under two minutes. Call get_job with job_id \"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3Njc5NDA5OTI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.xWgpTvcqXok7ckQgbsBI5mBu4RmxN9hOtkBIt6_nhdg\" in about 30 seconds; it answers with the MP4 and GIF links once they exist.\n{\"ok\":true,\"status\":\"pending\",\"aspect\":\"portrait\",\"width\":720,\"height\":1280,\"seconds\":5,\"fps\":24,\"job_id\":\"tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3Njc5NDA5OTI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.xWgpTvcqXok7ckQgbsBI5mBu4RmxN9hOtkBIt6_nhdg\",\"eta_seconds\":120}"
+    },
+    {
+      "name": "make_turntable",
+      "args": {
+        "glb_url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/WaterBottle/glTF-Binary/WaterBottle.glb",
+        "aspect": "square",
+        "seconds": 5
+      },
+      "at_s": 4,
+      "status": "done",
+      "isError": false,
+      "result": "Turntable ready: a 5 s, 24 fps loop, 720x720.\nMP4 (plays inline in Slack, Teams, X and Instagram): https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.mp4\nGIF (for chat previews and email): https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.gif\n{\"ok\":true,\"status\":\"done\",\"aspect\":\"square\",\"width\":720,\"height\":720,\"seconds\":5,\"fps\":24,\"mp4_url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.mp4\",\"gif_url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.gif\"}"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3Njc5NDA5OTI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.xWgpTvcqXok7ckQgbsBI5mBu4RmxN9hOtkBIt6_nhdg"
+      },
+      "at_s": 11,
+      "isError": true,
+      "result": "ERROR: The operation was aborted due to timeout"
+    },
+    {
+      "name": "get_job",
+      "args": {
+        "job_id": "tj1.eyJ3IjoiODk4YzZmNWEwZThhOTBjZjZiYmExYzRiIiwiaiI6IjAxZmY2Nzg1MjhjYTIwZWQ3ZDEyMWI5YyIsImsiOiJ0dXJudGFibGUiLCJ0IjoxNzk3Njc5NDA5OTI1LCJ4Ijp7ImciOiJodHRwczovL3Jhdy5naXRodWJ1c2VyY29udGVudC5jb20vS2hyb25vc0dyb3VwL2dsVEYtU2FtcGxlLUFzc2V0cy9tYWluL01vZGVscy9XYXRlckJvdHRsZS9nbFRGLUJpbmFyeS9XYXRlckJvdHRsZS5nbGIiLCJhIjoicG9ydHJhaXQiLCJzIjo1LCJiIjoiI2YyZjJmNCJ9fQ.xWgpTvcqXok7ckQgbsBI5mBu4RmxN9hOtkBIt6_nhdg"
+      },
+      "at_s": 546,
+      "status": "done",
+      "isError": false,
+      "result": "Turntable ready: 5 s at 24 fps, 720x1280.\nMP4: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.mp4\nGIF: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.gif\nDownload the MP4 and attach it so it plays in the thread.\n{\"ok\":true,\"status\":\"done\",\"mp4_url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.mp4\",\"gif_url\":\"https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.gif\",\"width\":720,\"height\":1280,\"seconds\":5,\"fps\":24,\"aspect\":\"portrait\"}"
+    }
+  ],
+  "replies": [
+    "Making both 5-second turntables now: portrait for Stories and square for the feed.",
+    "Square feed loop is ready. Checking the Stories portrait render.",
+    "The Stories render check timed out. Checking again.",
+    "Both 5-second loops are ready from the water bottle GLB.\n\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/01ff678528ca20ed7d121b9c.mp4 as instagram-stories.mp4]\n[attach: https://three.ws/cdn/studio/teams/898c6f5a0e8a90cf6bba1c4b/turntables/446b487d48ff68c059087de0.mp4 as instagram-square.mp4]\n\n- **Stories** (portrait, 720×1280): attached as `instagram-stories.mp4`\n- **Feed** (square, 720×720): attached as `instagram-square.mp4`"
+  ],
+  "errors": [],
+  "user": "Turn this product into a 5-second turntable for Instagram Stories and a square one for the feed.",
+  "seconds": 551,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "make_turntable"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

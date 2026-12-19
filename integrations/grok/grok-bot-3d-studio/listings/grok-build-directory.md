@@ -6,7 +6,7 @@ Submit at https://grok-build.directory/plugins/new (sign in with X, GitHub or Go
 
 | Field | Value |
 |---|---|
-| Repository URL | `https://github.com/nirholas/grok-bot-3d-studio` |
+| Repository URL | `https://github.com/nirholas/three-ws-3d-studio` |
 | Name | three.ws 3D Studio (auto-detected from `.cursor-plugin/plugin.json`) |
 | Description | auto-detected; or the one-line version below |
 | Homepage | `https://three.ws/docs/grok-bot-3d-studio` |
@@ -24,7 +24,7 @@ The official Grok Build catalog takes a pull request adding one entry to `.grok-
 ```json
 {
   "name": "three-ws-3d-studio",
-  "source": { "source": "url", "url": "https://github.com/nirholas/grok-bot-3d-studio.git", "sha": "<40-char commit of main>" },
+  "source": { "source": "url", "url": "https://github.com/nirholas/three-ws-3d-studio.git", "sha": "<40-char commit of main>" },
   "description": "3D production from your agent: text, photos or a sketch to a 3D model, plus edits, AR links, turntables, posters, game-ready LODs, rigging and printable STL.",
   "category": "media",
   "homepage": "https://three.ws/docs/grok-bot-3d-studio",

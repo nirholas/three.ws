@@ -1,0 +1,51 @@
+# three.ws 3D Studio
+
+> MCP app and plugin that turns text, product photos or a sketch into a textured 3D model (GLB) from inside a chat, then edits it in plain words, restyles it, makes AR and 3D viewer links, turntable videos (MP4, GIF), channel-sized posters, game-ready levels of detail for Unity, Unreal, Godot and three.js, rigged and animated characters, and printable STL and 3MF files. Works with Grok Bot (Slack and Teams), Grok Build, Cursor and any MCP client. This repository holds the plugin manifests, four agent skills, three Grok Bot templates, listing text, a demo and test scripts; the server runs at three.ws. A community app by three.ws, not made or endorsed by xAI or Cursor. Apache-2.0.
+
+Key facts:
+- MCP server: `three-ws-3d-studio`, remote HTTPS, `https://three.ws/api/mcp-studio/teams?auth=oauth` (OAuth 2.1 with dynamic client registration and PKCE), or the plain URL with a three.ws connector key as a bearer token
+- 12 tools: create_model, get_job, get_photo_upload_url, edit_model, restyle_model, ar_link, make_turntable, make_poster, make_game_ready, rig_and_animate, make_printable, list_my_models
+- Free with a three.ws sign-in, no payments; per workspace per day: 25 new or regenerated models, 120 outputs, 60 photo uploads
+- Model jobs answer `pending` with a `job_id` and take one to four minutes; the client polls `get_job`
+- Uploaded photos are deleted after the model is made (within about seven hours otherwise); models are unlisted
+- Refuses real people's likenesses, real weapons and weapon parts, and other companies' logos
+- Status (2026-12-19): text-to-3D and photo-to-3D generation were degraded on production; upload and turntable bugs found by the live run were fixed the same day
+- Server reference: https://three.ws/docs/grok-bot-3d-studio; server code in https://github.com/nirholas/three.ws
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-3d-studio/blob/main/README.md): overview, connecting, tools, limits, security summary, test results, FAQ
+- [Build notes](https://github.com/nirholas/three-ws-3d-studio/blob/main/docs/BUILD-NOTES.md): decisions, lane health, tests, directory checks, four review passes and live results
+- [Demo](https://github.com/nirholas/three-ws-3d-studio/blob/main/demo/README.md): what the demo video shows and what is simulated
+
+## Plugin
+
+- [.mcp.json](https://github.com/nirholas/three-ws-3d-studio/blob/main/.mcp.json): the MCP server entry
+- [.cursor-plugin/plugin.json](https://github.com/nirholas/three-ws-3d-studio/blob/main/.cursor-plugin/plugin.json): Cursor plugin manifest
+- [.grok-plugin/plugin.json](https://github.com/nirholas/three-ws-3d-studio/blob/main/.grok-plugin/plugin.json): Grok Build plugin manifest
+
+## Skills
+
+- [three-ws-3d-studio](https://github.com/nirholas/three-ws-3d-studio/blob/main/skills/three-ws-3d-studio/SKILL.md): the working loop: tools, the job loop, handing files back in Slack and Teams, failing honestly
+- [3d-for-marketing-teams](https://github.com/nirholas/three-ws-3d-studio/blob/main/skills/3d-for-marketing-teams/SKILL.md): poster and turntable sizes per channel, AR and the product-page embed
+- [3d-for-game-teams](https://github.com/nirholas/three-ws-3d-studio/blob/main/skills/3d-for-game-teams/SKILL.md): polygon budgets, LODs, rigging and import steps for Unity, Unreal, Godot and three.js
+- [3d-for-product-prototypes](https://github.com/nirholas/three-ws-3d-studio/blob/main/skills/3d-for-product-prototypes/SKILL.md): concept models from sketches and printable prototypes
+
+## Bot templates
+
+- [3D Studio](https://github.com/nirholas/three-ws-3d-studio/blob/main/bots/3d-studio.md): 3D producer for any team
+- [Product 3D and AR](https://github.com/nirholas/three-ws-3d-studio/blob/main/bots/product-3d-and-ar.md): product photos to a launch kit
+- [Game Asset Artist](https://github.com/nirholas/three-ws-3d-studio/blob/main/bots/game-asset-artist.md): game props and characters
+
+## Tests
+
+- [scripts/directory-check.mjs](https://github.com/nirholas/three-ws-3d-studio/blob/main/scripts/directory-check.mjs): runs grok-bot.directory's own inspectMcpServer and parseGitHubPlugin against the app
+- [scripts/live-bot-run.mjs](https://github.com/nirholas/three-ws-3d-studio/blob/main/scripts/live-bot-run.mjs): runs each bot's conversation starters through Grok with the live studio as its tools
+- [Live run results](https://github.com/nirholas/three-ws-3d-studio/blob/main/tests/live-bots/results/summary.md): 12 of 15 starters passed in the second round
+- [Re-test after server fixes](https://github.com/nirholas/three-ws-3d-studio/blob/main/tests/live-bots/retest-2026-12-19/summary.md): 4 of 4
+
+## Optional
+
+- [Listings](https://github.com/nirholas/three-ws-3d-studio/tree/main/listings): submission text for grok-bot.directory, grok-build.directory, the Cursor Marketplace and the official marketplace
+- [AGENTS.md](https://github.com/nirholas/three-ws-3d-studio/blob/main/AGENTS.md): instructions for AI coding agents working in this repo
+- [SECURITY.md](https://github.com/nirholas/three-ws-3d-studio/blob/main/SECURITY.md): how to report a vulnerability

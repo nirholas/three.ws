@@ -1,0 +1,85 @@
+{
+  "bot": "3d-studio",
+  "starter": 3,
+  "text": "Turn this sketch of a desk lamp into a 3D model, then make a printable version 150 mm tall.",
+  "simulated": [
+    "attachments: lamp-sketch.png"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "get_photo_upload_url"
+      ],
+      "text": "On it, about two minutes for the model. Uploading the sketch first."
+    },
+    {
+      "calls": [
+        "put_attachment"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The daily limit is used up (25 models), so nothing was made. It resets at 2026-12-20T00:00:00Z, in about 13 hours. I can turn the lamp sketch into a 3D model and a 150 mm printable then."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "get_photo_upload_url",
+      "args": {
+        "content_type": "image/png",
+        "size_bytes": 7765
+      },
+      "at_s": 5,
+      "status": "ready",
+      "isError": false,
+      "result": "Upload the photo with one PUT request to upload_url within 300 seconds, sending exactly these headers, then pass public_url in create_model photo_urls.\nFrom a shell: curl -X PUT -H 'content-type: image/png' --data-binary @photo 'https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject'\nThe photo is deleted from three.ws once the model is made, and within about seven hours if no model is made from it.\n{\"ok\":true,\"status\":\"ready\",\"upload_url\":\"https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject\",\"method\":\"PUT\",\"headers\":{\"content-type\":\"image/png\"},\"public_url\":\"https://three.ws/cdn/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png\",\"expires_in\":300}"
+    },
+    {
+      "name": "put_attachment",
+      "args": {
+        "attachment": "lamp-sketch.png",
+        "upload_url": "https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject"
+      },
+      "at_s": 11,
+      "simulated": true,
+      "result": "HTTP 200: uploaded 7765 bytes; use public_url https://three.ws/cdn/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "sketch_url": "https://three.ws/cdn/forge/uploads/491ee8f7ec0f/2efc7ea9-dba0-4801-8135-f671317070be.png",
+        "description": "A desk lamp, as drawn in the sketch: a table lamp with a base, stem, and shade, suitable as a concept model for a printable prototype.",
+        "title": "Desk lamp from sketch"
+      },
+      "at_s": 17,
+      "reason": "daily_limit",
+      "isError": true,
+      "result": "ERROR:\nDaily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\n{\"ok\":false,\"reason\":\"daily_limit\",\"limit\":\"model\",\"max\":25,\"scope\":\"workspace\",\"reset_at\":\"2026-12-20T00:00:00.000Z\",\"retry_after\":45376,\"retryable\":true,\"message\":\"Daily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\"}"
+    }
+  ],
+  "replies": [
+    "On it, about two minutes for the model. Uploading the sketch first.",
+    "The daily limit is used up (25 models), so nothing was made. It resets at 2026-12-20T00:00:00Z, in about 13 hours. I can turn the lamp sketch into a 3D model and a 150 mm printable then."
+  ],
+  "errors": [],
+  "user": "Turn this sketch of a desk lamp into a 3D model, then make a printable version 150 mm tall.\n[attachment: lamp-sketch.png, image/png, 7765 bytes]",
+  "seconds": 21,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "get_photo_upload_url",
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

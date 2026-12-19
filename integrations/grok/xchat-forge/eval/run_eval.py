@@ -9,8 +9,8 @@ Modes
 
 Automatic checks on every row (both modes):
   mesh_ok       >= 2,000 faces and the largest part holds >= 80% of them (no floating debris)
-  loop_ok       the jump from the last frame back to the first is no bigger than 1.5x the median
-                frame-to-frame change (a seamless loop; real 3D renders cannot warp)
+  loop_ok       the jump from the last frame back to the first is no bigger than 1.5x the mean of
+                the 3 steps on each side of it (a seamless loop; real 3D renders cannot warp)
   print_ok      the STL is one watertight, positive-volume body
   framing_ok    the model fills 5-80% of the still
 
@@ -33,14 +33,14 @@ import time
 from pathlib import Path
 
 import numpy as np
-import trimesh
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from forge_bot import styles  # noqa: E402
 from forge_bot.render.printable import make_printable  # noqa: E402
-from forge_bot.render.turntable import Renderer, contact_sheet, load_scene  # noqa: E402
+from forge_bot.render.quality import mesh_quality  # noqa: E402
+from forge_bot.render.turntable import Renderer, contact_sheet  # noqa: E402
 from forge_bot.three_d.local_http import LocalHttp  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -71,18 +71,17 @@ def frames_metrics(video: bytes) -> dict:
     steps = [float(np.abs(frames[i + 1] - frames[i]).mean()) for i in range(len(frames) - 1)]
     wrap = float(np.abs(frames[0] - frames[-1]).mean())
     median = float(np.median(steps)) if steps else 0.0
-    return {"frames": len(frames), "median_step": round(median, 3), "wrap_step": round(wrap, 3),
-            "loop_ok": bool(median == 0 or wrap <= 1.5 * median)}
+    # A seamless loop's wrap looks like the steps on either side of it. The whole-spin median is the
+    # wrong yardstick: a model's front changes more per frame than its sides, and the spin starts
+    # on the front, so the steps next to the wrap run above the median even when the loop is exact.
+    local = float(np.mean(steps[:3] + steps[-3:])) if len(steps) >= 6 else median
+    return {"frames": len(frames), "median_step": round(median, 3), "local_step": round(local, 3),
+            "wrap_step": round(wrap, 3), "loop_ok": bool(local == 0 or wrap <= 1.5 * local)}
 
 
 def mesh_metrics(glb: bytes) -> dict:
-    scene = load_scene(glb)
-    meshes = [g for g in scene.geometry.values() if isinstance(g, trimesh.Trimesh)]
-    total = sum(len(m.faces) for m in meshes)
-    parts = [p for m in meshes for p in m.split(only_watertight=False)]
-    largest = max((len(p.faces) for p in parts), default=0)
-    return {"faces": total, "parts": len(parts), "largest_share": round(largest / max(total, 1), 3),
-            "mesh_ok": total >= 2000 and largest / max(total, 1) >= 0.8}
+    q = mesh_quality(glb)  # the same gate the bot applies before delivering a model
+    return {"faces": q.faces, "parts": q.parts, "largest_share": q.largest_share, "mesh_ok": q.ok}
 
 
 def framing(still: bytes) -> dict:
@@ -108,7 +107,14 @@ def main() -> None:
     ap.add_argument("--only", default="", help="comma-separated subject ids")
     ap.add_argument("--budget", type=float, default=15.0, help="live mode: stop before spending more than this")
     ap.add_argument("--out", default="")
+    ap.add_argument("--retry-errors", action="store_true",
+                    help="with --out <run>: keep that run's finished rows and re-run only the rows that errored, "
+                         "reusing a reference image already paid for")
+    ap.add_argument("--rescore", default="", help="re-run the automatic checks of eval/out/<run> from its saved files")
     args = ap.parse_args()
+    if args.rescore:
+        rescore(HERE / "out" / args.rescore)
+        return
 
     manifest = json.loads((HERE / "subjects" / "MANIFEST.json").read_text())
     if args.only:
@@ -131,12 +137,29 @@ def main() -> None:
                   price_vision=0.005, price_image=0.05, price_video_second=0.02)
     style_ids = args.styles.split(",") if args.mode == "live" else ["photo"]
     spent = 0.0
-    results = []
+    results: list[dict] = []
     stills = []
+    prior: dict[tuple[str, str], dict] = {}
+    if args.retry_errors:
+        if not args.out or not (out / "results.json").exists():
+            raise SystemExit("--retry-errors needs --out <an existing run>")
+        doc = json.loads((out / "results.json").read_text())
+        if doc["mode"] != args.mode:
+            raise SystemExit(f"that run is mode {doc['mode']}")
+        spent = float(doc["spent_usd"])  # what the earlier rows already paid
+        prior = {(r["subject"], r["style"]): r for r in doc["results"]}
     for subject in manifest:
         photo = (HERE / "subjects" / f"{subject['id']}.jpg").read_bytes()
         for style_id in style_ids:
             row = {"subject": subject["id"], "category": subject["category"], "style": style_id}
+            old = prior.get((subject["id"], style_id))
+            if old is not None and not old.get("error"):
+                results.append(old)  # finished in the earlier run: kept as it was
+                still_file = out / f"{subject['id']}-{style_id}.jpg"
+                if still_file.exists():
+                    stills.append((f"{subject['id']} {style_id}", still_file.read_bytes()))
+                continue
+            ref_file = out / f"{subject['id']}-{style_id}-ref.jpg"
             t0 = time.time()
             try:
                 if xai is not None:
@@ -144,10 +167,21 @@ def main() -> None:
                         row["error"] = "budget reached"
                         results.append(row)
                         continue
-                    style = styles.BY_ID[style_id]
-                    reference, cost = xai.image(styles.photo_prompt(style, False), reference=photo)
-                    spent += cost.usd
-                    row["t_reference"] = round(time.time() - t0, 1)
+                    if old is not None and ref_file.exists():
+                        # Paid for in the earlier run (its cost is already in `spent`); the saved copy
+                        # is a JPEG re-encode of the Imagine output.
+                        reference = ref_file.read_bytes()
+                        row["cost_usd"] = old.get("cost_usd", 0.0)
+                        row["cost_actual"] = bool(old.get("cost_actual", False))
+                        row["reused_reference"] = True
+                    else:
+                        style = styles.BY_ID[style_id]
+                        reference, cost = xai.image(styles.photo_prompt(style, False), reference=photo)
+                        spent += cost.usd
+                        row["cost_usd"] = round(cost.usd, 4)
+                        row["cost_actual"] = cost.actual
+                        row["t_reference"] = round(time.time() - t0, 1)
+                        Image.open(io.BytesIO(reference)).convert("RGB").save(ref_file, quality=90)
                 else:
                     reference = photo
                 t1 = time.time()
@@ -172,6 +206,8 @@ def main() -> None:
                     grade, cost = xai.classify(GRADE_SYSTEM, f"Requested style: {styles.BY_ID[style_id].label}",
                                                [photo, tt.still], GRADE_SCHEMA)
                     spent += cost.usd
+                    row["cost_usd"] = round(row.get("cost_usd", 0) + cost.usd, 4)
+                    row["cost_actual"] = bool(row.get("cost_actual", True) and cost.actual)
                     row.update({"identity": grade.get("identity"), "style_score": grade.get("style"),
                                 "defects": grade.get("defects")})
                 checks = [row.get("mesh_ok"), row.get("loop_ok"), row.get("print_ok"), row.get("framing_ok")]
@@ -191,6 +227,27 @@ def main() -> None:
         (out / "contact-sheet.jpg").write_bytes(contact_sheet(stills))
     write_report(out, args.mode, results, spent, manifest)
     print(f"report: {out / 'report.md'}")
+
+
+def rescore(out: Path) -> None:
+    """Recompute the automatic checks from the files a run saved; the Grok grades and costs stay."""
+    doc = json.loads((out / "results.json").read_text())
+    live = doc["mode"] == "live"
+    for row in doc["results"]:
+        stem = out / f"{row['subject']}-{row['style']}"
+        if not stem.with_suffix(".mp4").exists():
+            continue
+        row.update(frames_metrics(stem.with_suffix(".mp4").read_bytes()))
+        row.update(mesh_metrics(stem.with_suffix(".glb").read_bytes()))
+        row.update(framing(stem.with_suffix(".jpg").read_bytes()))
+        checks = [row.get("mesh_ok"), row.get("loop_ok"), row.get("print_ok"), row.get("framing_ok")]
+        if live:
+            checks += [(row.get("identity") or 0) >= 3, (row.get("style_score") or 0) >= 3]
+        row["pass"] = all(bool(c) for c in checks)
+    (out / "results.json").write_text(json.dumps(doc, indent=2))
+    manifest = json.loads((HERE / "subjects" / "MANIFEST.json").read_text())
+    write_report(out, doc["mode"], doc["results"], doc["spent_usd"], manifest)
+    print(f"rescored: {out / 'report.md'}")
 
 
 def write_report(out: Path, mode: str, results: list[dict], spent: float, manifest: list[dict]) -> None:

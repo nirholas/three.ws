@@ -6,7 +6,7 @@ GET  https://api.meshy.ai/openapi/v1/image-to-3d/{id}
   -> {status: PENDING|IN_PROGRESS|SUCCEEDED|FAILED|CANCELED, model_urls: {glb}, progress}
 
 Paid-plan outputs are customer-owned (docs/RESEARCH.md section 4). Built against the documented
-API; not yet run live (needs the owner's MESHY_API_KEY).
+API; not yet run live (needs a MESHY_API_KEY).
 """
 
 from __future__ import annotations

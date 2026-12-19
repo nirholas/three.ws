@@ -24,15 +24,17 @@ python eval/fetch_subjects.py
 ```
 LOCAL3D_TOKEN=... python eval/run_eval.py --mode local --backend-url http://127.0.0.1:8090
 XAI_API_KEY=... python eval/run_eval.py --mode live --budget 15 --backend-url http://127.0.0.1:8090
+python eval/run_eval.py --rescore <run>   # re-run the automatic checks from a run's saved files
 ```
 
 A row passes when all of these hold:
 
 - `mesh_ok`: at least 2,000 faces, and the largest part holds at least 80% of them;
-- `loop_ok`: the jump from the last frame back to the first is no bigger than 1.5x the median
-  frame-to-frame change (a seamless loop);
+- `loop_ok`: the jump from the last frame back to the first is no bigger than 1.5x the mean of
+  the 3 frame-to-frame steps on each side of it (a seamless loop). The whole-spin median is not
+  used: the spin starts on the model's front, which changes more per frame than its sides;
 - `print_ok`: the STL is one watertight solid;
 - `framing_ok`: the model fills 5-80% of the still;
 - live mode only: identity >= 3 and style >= 3.
 
-The spec's bar is a pass rate of at least 80% for every style. Results go in LEDGER.md.
+The spec's bar is a pass rate of at least 80% for every style. Results are in `docs/BUILD-NOTES.md`.

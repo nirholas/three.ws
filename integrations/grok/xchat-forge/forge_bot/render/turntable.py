@@ -188,7 +188,7 @@ class Renderer:
 
         scene = load_scene(glb)
         n = int(round(self.fps * self.seconds))
-        angles = [2 * np.pi * i / n + np.radians(28.0) for i in range(n)]
+        angles = [float(2 * np.pi * i / n + np.radians(28.0)) for i in range(n)]
         with tempfile.TemporaryDirectory(prefix="forge-render-") as tmp:
             os.chmod(tmp, 0o700)
             out_path = os.path.join(tmp, "turntable.mp4")

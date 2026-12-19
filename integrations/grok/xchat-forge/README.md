@@ -1,7 +1,38 @@
-# Forge for X Chat
+# Forge 3D for X Chat: Photo to 3D Model Bot (GLB, Turntable Video, Printable STL)
 
-DM a photo or a description of anything to the bot in **X Chat** (X's end-to-end encrypted
-messaging) and get back a **real 3D model**:
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-%3E%3D3.10-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Docker Compose](https://img.shields.io/badge/deploy-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docs/DEPLOY.md)
+[![No GPU needed](https://img.shields.io/badge/GPU-not%20required-555)](docs/DEPLOY.md)
+
+**DM a photo or a description of anything to the bot in X Chat (X's end-to-end encrypted messaging) and get back
+a real 3D model:** a GLB file, a turntable video rendered from the actual mesh, and on request a watertight STL
+ready for 3D printing. It's an open-source Python image-to-3D and text-to-3D chat bot for people who want to
+run their own X Chat bot, or who want a worked example of the X Chat API, chatxdk end-to-end encryption, Grok
+Imagine and a self-hosted TripoSR worker in one place.
+
+The bot runs on one Linux VM with Docker Compose and needs no GPU. Its tests run the real bot against a local
+X Chat simulator with real chatxdk crypto on both ends, so they need no API keys and cost nothing.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [What's in here](#whats-in-here)
+- [Run the tests](#run-the-tests)
+- [Deploy](#deploy)
+- [Image-to-3D backends](#image-to-3d-backends)
+- [Cost per model](#cost-per-model)
+- [Measured results](#measured-results)
+- [Privacy and safety](#privacy-and-safety)
+- [FAQ](#faq)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License and credits](#license-and-credits)
+
+## What it does
+
+DM the bot in X Chat and you get:
 
 - a still of the model and a **turntable video** rendered from the actual mesh (it can't warp,
   and it loops seamlessly), sized for posting on X;
@@ -12,11 +43,17 @@ messaging) and get back a **real 3D model**:
 - plain-language follow-ups ("make it dance", "print it 12 cm tall", "make it clay"), parsed
   locally (`forge_bot/intent`, scored on 251 labelled messages) so a request is never mistaken for
   a description and sent to a paid generation;
-- a link to a public X post with a photo works like sending the photo.
+- a link to a public X post with a photo works like sending the photo;
+- optional expiring 3D/AR viewer links (`<model-viewer>`) when the deployment has a public HTTPS address.
 
 It is an independent bot built on public APIs: the X API (X Chat, chat media, activity stream,
 Bots API), xAI (Grok vision for safety, Grok Imagine for the reference image) and a pluggable
 image-to-3D backend. X and xAI don't run or endorse it.
+
+Commands in the chat: `/help`, `/privacy`, `/delete`, `/about` and `stop`. After a model: `print`, `animate`,
+another style, and `name <text>`. The admin account (`ADMIN_USER_ID`) also has `/stats`, `/pause` and `/resume`.
+
+## How it works
 
 ```
 photo / text ──► safety triage (local filter + Grok vision/text, fails closed)
@@ -25,6 +62,32 @@ photo / text ──► safety triage (local filter + Grok vision/text, fails clo
              ──► turntable MP4 + still (OSMesa, CPU) ──► encrypted reply: image + video, GLB file
              ──► print: watertight STL on a base · animate: Imagine video · another style
 ```
+
+```mermaid
+flowchart LR
+    A["Photo, text or<br/>public post link<br/>(X Chat DM)"] --> B["Safety triage<br/>local filter +<br/>Grok vision/text<br/>(fails closed)"]
+    B --> C["Style<br/>quick-reply buttons"]
+    C --> D["Consent check<br/>if a person<br/>is in the photo"]
+    D --> E["Reference image<br/>Grok Imagine"]
+    E --> F["Image-to-3D<br/>TripoSR | fal TRELLIS |<br/>Meshy | three.ws"]
+    F --> G["GLB"]
+    G --> H["Turntable MP4 + still<br/>OSMesa, CPU"]
+    H --> I["Encrypted reply<br/>image + video, GLB file"]
+    I --> J["Follow-ups<br/>print: STL on a base<br/>animate: Imagine video<br/>another style"]
+```
+
+1. **Receive.** The X Chat transport (chatxdk 0.8.4) reads the activity stream, accepts message requests from
+   new people, keys the conversation, and decrypts each message with the bot's own keys.
+2. **Triage.** Text goes through a local filter and Grok text triage; photos are cleaned (EXIF stripped,
+   downscaled) and checked by Grok vision. Anything the check can't decide is refused.
+3. **Reference image.** Grok Imagine redraws the subject in a "3D-ready" framing (one subject, three-quarter
+   view, plain background) and applies the chosen style. Consistent framing is what makes image-to-3D output clean.
+4. **3D.** The configured backend turns the reference image into a GLB. Jobs are durable with checkpoints, so a
+   restart never pays twice.
+5. **Render.** The turntable and still are rendered from the real mesh with pyrender on OSMesa (CPU) and encoded
+   with FFmpeg. A rendered mesh can't warp, loops exactly, and matches the delivered file.
+6. **Deliver.** The still and turntable go in one encrypted message; the GLB goes as a file attachment in its own
+   message. `print` builds a watertight STL on a base with trimesh and manifold3d.
 
 ## What's in here
 
@@ -43,8 +106,11 @@ photo / text ──► safety triage (local filter + Grok vision/text, fails clo
 | `sim/` | X Chat API simulator with real chatxdk crypto (plus public posts), an xAI stand-in and a three.ws Forge service-lane stand-in |
 | `eval/` | the style eval: licensed subjects, harness, reports |
 | `scripts/provision_bot.py` | creates the bot with `POST /2/bots` and registers its X Chat key |
+| `docker/` | Dockerfiles for the bot and the TripoSR worker, and `compose.yaml` |
 
 ## Run the tests
+
+You need Python 3.10 or later (CI uses 3.12), plus OSMesa and FFmpeg for the rendering tests.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pip install --no-deps PyOpenGL==3.1.9
@@ -57,9 +123,148 @@ The suite runs the real bot against the simulator: a person with their own chatx
 sends photos and text, the bot decrypts, triages, generates (xAI stand-in, test 3D worker),
 renders, encrypts and replies with media, and the test decrypts and checks every message.
 
+`pyrender==0.1.45` pins `PyOpenGL==3.1.0`, whose OSMesa binding doesn't work, so every install adds
+PyOpenGL 3.1.9 over it with `--no-deps` (as above, and in the Dockerfile and CI).
+
+Tests marked `live` spend real money against live APIs and need keys. To score the request parser on its own:
+
+```bash
+.venv/bin/python -m forge_bot.intent.evaluate
+```
+
 ## Deploy
 
-See `docs/DEPLOY.md` (one VM, Docker Compose, no GPU). Privacy: `PRIVACY.md`. Security review:
-`SECURITY-REVIEW.md`. Decisions, evidence and open items: `LEDGER.md`.
+See [`docs/DEPLOY.md`](docs/DEPLOY.md) (one VM, Docker Compose, no GPU). In short:
+
+```bash
+# 1. create the bot account and its X Chat key (writes a mode-600 env file outside the repo)
+X_APP_BEARER='<app bearer>' .venv/bin/python scripts/provision_bot.py \
+    --handle forge3dbot --name "Forge 3D" --env-file /etc/xchat-forge/bot.env
+# 2. add XAI_API_KEY, FORGE_3D_BACKEND and the limits from .env.example, then check it
+set -a; . /etc/xchat-forge/bot.env; set +a
+.venv/bin/python -m forge_bot.main --check-config
+# 3. start (add --profile local3d for the self-hosted TripoSR worker)
+FORGE_ENV_FILE=/etc/xchat-forge/bot.env docker compose -f docker/compose.yaml up -d --build bot
+```
+
+Every setting is listed in [`.env.example`](.env.example). Privacy: [`PRIVACY.md`](PRIVACY.md). Decisions,
+evidence, test results, reviews and the live eval: [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md).
+
+## Image-to-3D backends
+
+Set with `FORGE_3D_BACKEND`. The full license review is in [`docs/LICENSES.md`](docs/LICENSES.md).
+
+| Backend | Model | License | Where it runs |
+|---|---|---|---|
+| `local` | TripoSR (stabilityai/TripoSR) | MIT code + weights | the self-hosted CPU worker in `workers/triposr` |
+| `fal` | TRELLIS (`fal-ai/trellis`) | MIT model; fal lists it for commercial use | fal.ai, $0.02 a model (recommended for production speed) |
+| `meshy` | Meshy "latest" | paid-plan outputs are customer-owned | meshy.ai |
+| `threews` | three.ws Forge (service lane) | three.ws Terms; models attributed to the X user | three.ws |
+| `disabled` | none | | models are off |
+
+Self-hosted TRELLIS is deliberately absent: it needs nvdiffrast (non-commercial license). Hunyuan3D is absent:
+its license excludes the EU, UK and South Korea.
+
+## Cost per model
+
+Estimates from the 2026-12-18 price lists (details in `docs/BUILD-NOTES.md`):
+
+| Item | Per model |
+|---|---|
+| Grok vision triage (`grok-4.3`) | ~$0.002 |
+| Grok Imagine reference (`grok-imagine-image-2.0` edit) | $0.05 |
+| 3D: local TripoSR / fal TRELLIS / Meshy | $0 / $0.02 / ~$0.60 |
+| X API reads and sends | ~$0.21 |
+| **Total** | **~$0.26 (local) / ~$0.28 (fal)** |
+| animate (6 s, `grok-imagine-video-1.5-lite`) | +$0.12 |
+
+The bot records the provider's own cost whenever a response carries it, and stops new work at
+`DAILY_SPEND_CAP_USD`.
+
+## Measured results
+
+- **First real 3D run** (CC0 puppy photo, TripoSR on 4 shared vCPUs): 64,752 faces in 273.6 s. Turntable
+  720x1280, 6 s, 144 frames: 58 s with 4 render processes. STL: watertight, one body, 80.0 mm, 1.8 s. TripoSR
+  takes about 4 to 9 minutes a model on that machine.
+- **Request parser:** 100% intent and argument accuracy on 251 labelled messages (dev 101, holdout 60,
+  blind 90). The blind set was used to fix the parser after its first run (91.1%), so it no longer measures
+  unseen text.
+- **Live style eval** (2026-12-19, Grok Imagine references, local TripoSR, `grok-4.3` grading): 23/30 rows
+  pass on 5 subjects x 6 styles, $2.23. Clay, low-poly and statue passed 5/5, toy 4/5, realistic and plush 2/5:
+  a single-image mesh loses plush texture and fine relief, and a wire toy car became a blob. Mesh median 59 s a
+  model. Details in [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md#live-style-eval-2026-12-19).
+
+## Privacy and safety
+
+- Photos are re-encoded as JPEG without EXIF before anything else sees them, and are kept only as long as
+  [`PRIVACY.md`](PRIVACY.md) says (by default 30 minutes after delivery, for follow-ups). `/delete` removes a
+  person's data at once.
+- Safety triage fails closed: if a check can't run, the request is refused. Minors, public figures, sexual
+  content, violence, hate, weapons (including toys and replicas) and trademarks are refused.
+- Logs carry ids, counts and timings, never message text, photos or keys.
+- The build had three review passes, summarized in `docs/BUILD-NOTES.md`. To report a vulnerability, see
+  [`SECURITY.md`](SECURITY.md).
+
+## FAQ
+
+**How do I turn a photo into a 3D model in X Chat?**
+DM the bot a photo of one thing (a pet, a toy, a mug, a car, a drawing), pick a style, and it replies with a
+turntable video, a still and the GLB file. You can also describe the thing in words, or send a link to a public
+X post with a photo.
+
+**Can I 3D-print the model?**
+Yes. Reply `print` and the bot sends a watertight STL on a base, 80 mm tall by default. Ask for a height in plain
+words, such as "print it 12 cm tall".
+
+**What file formats do I get?**
+A GLB (glTF binary) for 3D apps and AR viewers, an MP4 turntable video, a still image, and an STL on request.
+
+**Do I need a GPU to run my own?**
+No. The bot renders on the CPU with OSMesa, and the self-hosted TripoSR worker runs on the CPU too. The deploy
+runbook targets one 2-4 vCPU VM with 4-8 GB of RAM (8 GB or more with the TripoSR worker). fal TRELLIS is the
+faster option if you'd rather not wait minutes per model.
+
+**Which image-to-3D models does it support?**
+TripoSR (self-hosted), TRELLIS through fal.ai, Meshy, and three.ws Forge. New ones plug into the `ImageTo3D`
+interface in `forge_bot/three_d/base.py`.
+
+**Can I run the tests without X or xAI API keys?**
+Yes. The suite uses the X Chat simulator in `sim/` (real chatxdk crypto on both ends), an xAI stand-in and a
+test 3D worker. Only tests marked `live` need keys.
+
+**How do I build an X Chat bot with end-to-end encryption in Python?**
+This repo is one worked example: `forge_bot/xchat/` handles chatxdk 0.8.4 keys, message requests, encrypted
+media upload and download, and the activity stream, and `scripts/provision_bot.py` creates the bot account with
+X's Bots API (`POST /2/bots`). `docs/RESEARCH.md` collects the X Chat API details with sources.
+
+**What happens to my photos?**
+They are cleaned, sent to xAI for the safety check and the reference image, and to the configured 3D service.
+They're deleted on the schedule in `PRIVACY.md`. Nothing is used for training, and the bot never posts to X.
+
+**Is this made by X or xAI?**
+No. It's an independent bot built on their public APIs. X and xAI don't run or endorse it.
+
+## Documentation
+
+- [`docs/DEPLOY.md`](docs/DEPLOY.md): deploy runbook, profile text and operations
+- [`docs/BUILD-NOTES.md`](docs/BUILD-NOTES.md): decisions, evidence, costs and reviews
+- [`docs/LICENSES.md`](docs/LICENSES.md): license audit of every dependency, model and vendored file
+- [`docs/SIMULATOR.md`](docs/SIMULATOR.md): the X Chat simulator and its known gaps
+- [`docs/RESEARCH.md`](docs/RESEARCH.md): X Chat API, xAI API and image-to-3D research with sources
+- [`eval/README.md`](eval/README.md): the style eval
+- [`PRIVACY.md`](PRIVACY.md): what the bot keeps and for how long
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).
+
+## License and credits
+
+[Apache-2.0](LICENSE), Copyright (c) 2026 nirholas ([@nirholas](https://github.com/nirholas)). Portions of
+`forge_bot/xchat/` derive from `xdevplatform/xchat-agent-skeleton` and follow `xdevplatform/xchat-grokbot-helper`,
+both MIT, Copyright (c) 2026 X Corp.; their MIT notice is kept in [`NOTICE`](NOTICE). The vendored
+`@google/model-viewer` bundle is Apache-2.0 (`forge_bot/web/LICENSE.model-viewer`). See
+[`docs/LICENSES.md`](docs/LICENSES.md) for every dependency and model.
 
 Made by three.ws.

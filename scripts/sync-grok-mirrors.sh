@@ -14,6 +14,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_BASE="$ROOT/integrations/grok"
 OWNER="nirholas"
 ALL=(prompt-to-3d-animation photo-to-printable-part three-ws-3d-toolkit three-ws-video-to-motion xchat-forge grok-bot-3d-studio x-playground-xchat)
+# Folders whose source repo has a different name. The old names on GitHub now redirect to the
+# private working-notes repos (three-ws-forge-3d1, three-ws-3d-studio1), so always name the public one.
+declare -A SOURCE=([xchat-forge]=three-ws-forge-3d [grok-bot-3d-studio]=three-ws-3d-studio)
 # Partial copies: only our own work from repos built on someone else's code.
 PARTIAL=(x-playground-xchat)
 EXCLUDES=(
@@ -31,8 +34,9 @@ trap 'rm -rf "$tmp"' EXIT
 
 for repo in "${repos[@]}"; do
   case " ${ALL[*]} " in *" $repo "*) ;; *) echo "unknown repo: $repo" >&2; exit 1 ;; esac
+  from="${SOURCE[$repo]:-$repo}"
   src="$tmp/$repo"
-  git clone -q --depth 1 "https://github.com/$OWNER/$repo" "$src"
+  git clone -q --depth 1 "https://github.com/$OWNER/$from" "$src"
   sha="$(git -C "$src" rev-parse HEAD)"
   dest="$DEST_BASE/$repo"
   rm -rf "$dest"
@@ -55,9 +59,9 @@ for repo in "${repos[@]}"; do
       git -C "$src" archive --format=tar HEAD | tar -x -C "$dest" "${ex[@]}" ;;
   esac
   cat > "$dest/MIRROR.md" <<EOF
-# Copy of $OWNER/$repo
+# Copy of $OWNER/$from
 
-This folder is a copy of https://github.com/$OWNER/$repo at \`$sha\`.
+This folder is a copy of https://github.com/$OWNER/$from at \`$sha\`.
 Change the code there, then run \`bash scripts/sync-grok-mirrors.sh $repo\` here.
 Edits made only in this folder are overwritten by the next sync.
 EOF

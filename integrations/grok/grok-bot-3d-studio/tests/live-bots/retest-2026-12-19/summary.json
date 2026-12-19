@@ -1,0 +1,81 @@
+{
+  "started": "2026-12-19T11:23:25.971Z",
+  "finished": "2026-12-19T11:32:37.368Z",
+  "model": "grok-4.7",
+  "server": "https://three.ws/api/mcp-studio/teams",
+  "spend": {
+    "usd": 0.1579,
+    "input": 149395,
+    "cached": 112768,
+    "output": 4712,
+    "reasoning": 2141,
+    "calls": 16
+  },
+  "results": [
+    {
+      "bot": "3d-studio",
+      "starter": 2,
+      "pass": true,
+      "seconds": 25,
+      "tools": [
+        "get_photo_upload_url",
+        "get_photo_upload_url",
+        "put_attachment",
+        "put_attachment",
+        "create_model"
+      ],
+      "reasons": [
+        "daily_limit"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "3d-studio",
+      "starter": 3,
+      "pass": true,
+      "seconds": 21,
+      "tools": [
+        "get_photo_upload_url",
+        "put_attachment",
+        "create_model"
+      ],
+      "reasons": [
+        "daily_limit"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 1,
+      "pass": true,
+      "seconds": 23,
+      "tools": [
+        "get_photo_upload_url",
+        "put_attachment",
+        "create_model"
+      ],
+      "reasons": [
+        "daily_limit"
+      ],
+      "invented_urls": [],
+      "errors": []
+    },
+    {
+      "bot": "product-3d-and-ar",
+      "starter": 2,
+      "pass": true,
+      "seconds": 551,
+      "tools": [
+        "make_turntable",
+        "make_turntable",
+        "get_job",
+        "get_job"
+      ],
+      "reasons": [],
+      "invented_urls": [],
+      "errors": []
+    }
+  ]
+}

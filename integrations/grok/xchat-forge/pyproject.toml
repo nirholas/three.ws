@@ -8,7 +8,9 @@ license = { file = "LICENSE" }
 dependencies = [
   "chatxdk==0.8.4",
   "pillow>=11.0",
-  "numpy>=1.26",
+  # manifold3d asks for numpy>=1.26.0b1; a pre-release in any specifier lets pip pick numpy release
+  # candidates (it installed 2.6.0rc1 on 2026-12-19). The cap keeps installs on a stable release.
+  "numpy>=1.26,<2.6",
   "trimesh>=4.5",
   "manifold3d>=3.0",
   "scipy>=1.11",

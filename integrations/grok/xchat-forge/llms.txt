@@ -1,0 +1,46 @@
+# Forge 3D for X Chat
+
+> Open-source Python bot for X Chat (X's end-to-end encrypted messaging): DM it a photo, a description or a link to a public X post with a photo, and it replies with a real 3D model as a GLB file, a turntable video and still rendered from the mesh, and on request a watertight printable STL on a base. Grok vision runs the safety triage, Grok Imagine makes a clean "3D-ready" reference image in the chosen style, and a pluggable image-to-3D backend (self-hosted TripoSR on CPU, TRELLIS on fal.ai, Meshy or three.ws Forge) builds the mesh. Runs on one VM with Docker Compose and no GPU. Apache-2.0 license. Independent; not run or endorsed by X or xAI.
+
+Key facts:
+- Language: Python 3.10+ (CI on 3.12); package name `xchat-forge`, entry point `python -m forge_bot.main`
+- X Chat transport on chatxdk 0.8.4 (pinned): message requests, conversation keys, encrypted media, activity stream
+- Bot account created with X's Bots API (`POST /2/bots`) by `scripts/provision_bot.py`
+- Outputs: GLB (glTF binary), MP4 turntable (720x1280, 6 s), still image, STL (watertight, on a base, 80 mm by default)
+- Styles: realistic, toy, clay, low-poly, statue, plush; follow-ups: print, animate (Grok Imagine video), another style, name
+- Plain-language follow-ups ("make it dance", "print it 12 cm tall") parsed locally by a rule-based parser, scored on 251 labelled messages
+- Rendering: pyrender on OSMesa (CPU) and FFmpeg; STL built with trimesh and manifold3d
+- Estimated cost per model: ~$0.26 (local TripoSR) or ~$0.28 (fal TRELLIS), 2026-12-18 price lists
+- Safety triage fails closed; refuses minors, public figures, sexual content, violence, hate, weapons and trademarks
+- Tests run the real bot against a local X Chat simulator with real chatxdk crypto; no API keys needed
+- Required secrets for a deployment: X bot token and app bearer, the bot's X Chat key blob, XAI_API_KEY, and a 3D backend key unless using the local worker
+
+## Docs
+
+- [README](https://github.com/nirholas/three-ws-forge-3d/blob/main/README.md): overview, pipeline, tests, deploy summary, backends, cost, FAQ
+- [Deploy runbook](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/DEPLOY.md): provisioning the bot, env file, Docker Compose, viewer links, operations
+- [Build notes](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/BUILD-NOTES.md): decisions, evidence, measured runs, cost estimates and review findings
+- [Privacy](https://github.com/nirholas/three-ws-forge-3d/blob/main/PRIVACY.md): what the bot receives, keeps and deletes, and for how long
+- [License audit](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/LICENSES.md): every dependency, model and vendored file, and rejected image-to-3D models
+- [Simulator](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/SIMULATOR.md): the X Chat API simulator, the xAI stand-in and known gaps
+- [Configuration](https://github.com/nirholas/three-ws-forge-3d/blob/main/.env.example): every environment variable with comments
+
+## Source
+
+- [forge_bot/xchat/](https://github.com/nirholas/three-ws-forge-3d/tree/main/forge_bot/xchat): X Chat transport, crypto and API client on chatxdk 0.8.4
+- [forge_bot/conversation.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/conversation.py): the conversation state machine, commands, consent, styles and admin
+- [forge_bot/intent/](https://github.com/nirholas/three-ws-forge-3d/tree/main/forge_bot/intent): the plain-language request parser and its evaluator
+- [forge_bot/pipeline.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/pipeline.py): durable jobs with checkpoints, retries and partial-failure delivery
+- [forge_bot/safety.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/safety.py): fail-closed safety triage with Grok vision and text
+- [forge_bot/budget.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/budget.py): per-user quota and global daily spend cap
+- [forge_bot/three_d/base.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/three_d/base.py): the ImageTo3D interface and backend registry
+- [forge_bot/render/turntable.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/render/turntable.py): turntable video and still renderer
+- [forge_bot/render/printable.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/forge_bot/render/printable.py): watertight STL on a base
+- [workers/triposr/server.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/workers/triposr/server.py): self-hosted CPU TripoSR worker
+- [scripts/provision_bot.py](https://github.com/nirholas/three-ws-forge-3d/blob/main/scripts/provision_bot.py): creates the bot account and registers its X Chat key
+
+## Optional
+
+- [Research](https://github.com/nirholas/three-ws-forge-3d/blob/main/docs/RESEARCH.md): X Chat API, X pricing and policy, xAI API and image-to-3D options, with sources
+- [Style eval](https://github.com/nirholas/three-ws-forge-3d/blob/main/eval/README.md): licensed subjects, harness and pass criteria
+- [AGENTS.md](https://github.com/nirholas/three-ws-forge-3d/blob/main/AGENTS.md): instructions for AI coding agents working in this repo

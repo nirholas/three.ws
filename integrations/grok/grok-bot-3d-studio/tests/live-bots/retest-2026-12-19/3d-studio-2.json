@@ -1,0 +1,113 @@
+{
+  "bot": "3d-studio",
+  "starter": 2,
+  "text": "Here are three photos of our new sneaker. Turn them into a 3D model and a turntable video for Instagram.",
+  "simulated": [
+    "attachments: sneaker-side.png, sneaker-top.png"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "get_photo_upload_url",
+        "get_photo_upload_url"
+      ],
+      "text": "On it, about two minutes for the model. Using the two sneaker photos attached (side and top). Instagram turntable will be square for the feed."
+    },
+    {
+      "calls": [
+        "put_attachment",
+        "put_attachment"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The daily model limit is used up (25 per workspace). Nothing was made. It resets at 2026-12-20 00:00 UTC, in about 13 hours. I can turn the two sneaker photos into a model and a square Instagram turntable then."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "get_photo_upload_url",
+      "args": {
+        "content_type": "image/png",
+        "size_bytes": 568803
+      },
+      "at_s": 8,
+      "status": "ready",
+      "isError": false,
+      "result": "Upload the photo with one PUT request to upload_url within 300 seconds, sending exactly these headers, then pass public_url in create_model photo_urls.\nFrom a shell: curl -X PUT -H 'content-type: image/png' --data-binary @photo 'https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject'\nThe photo is deleted from three.ws once the model is made, and within about seven hours if no model is made from it.\n{\"ok\":true,\"status\":\"ready\",\"upload_url\":\"https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject\",\"method\":\"PUT\",\"headers\":{\"content-type\":\"image/png\"},\"public_url\":\"https://three.ws/cdn/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png\",\"expires_in\":300}"
+    },
+    {
+      "name": "get_photo_upload_url",
+      "args": {
+        "content_type": "image/png",
+        "size_bytes": 2452533
+      },
+      "at_s": 9,
+      "status": "ready",
+      "isError": false,
+      "result": "Upload the photo with one PUT request to upload_url within 300 seconds, sending exactly these headers, then pass public_url in create_model photo_urls.\nFrom a shell: curl -X PUT -H 'content-type: image/png' --data-binary @photo 'https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject'\nThe photo is deleted from three.ws once the model is made, and within about seven hours if no model is made from it.\n{\"ok\":true,\"status\":\"ready\",\"upload_url\":\"https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject\",\"method\":\"PUT\",\"headers\":{\"content-type\":\"image/png\"},\"public_url\":\"https://three.ws/cdn/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png\",\"expires_in\":300}"
+    },
+    {
+      "name": "put_attachment",
+      "args": {
+        "attachment": "sneaker-side.png",
+        "upload_url": "https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject"
+      },
+      "at_s": 13,
+      "simulated": true,
+      "result": "HTTP 200: uploaded 568803 bytes; use public_url https://three.ws/cdn/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png"
+    },
+    {
+      "name": "put_attachment",
+      "args": {
+        "attachment": "sneaker-top.png",
+        "upload_url": "https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112334Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject"
+      },
+      "at_s": 14,
+      "simulated": true,
+      "result": "HTTP 200: uploaded 2452533 bytes; use public_url https://three.ws/cdn/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "prompt": "A new athletic sneaker, shown from the side and the top. Keep the real shape, colors, sole, laces and upper from the photos.",
+        "photo_urls": [
+          "https://three.ws/cdn/forge/uploads/491ee8f7ec0f/1b8265f3-6364-4ac1-8cb6-42efe7b97fba.png",
+          "https://three.ws/cdn/forge/uploads/491ee8f7ec0f/e5fc1c50-a5aa-4128-917a-1d8be5e1c82f.png"
+        ],
+        "photo_subject": "product",
+        "title": "New sneaker"
+      },
+      "at_s": 22,
+      "reason": "daily_limit",
+      "isError": true,
+      "result": "ERROR:\nDaily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\n{\"ok\":false,\"reason\":\"daily_limit\",\"limit\":\"model\",\"max\":25,\"scope\":\"workspace\",\"reset_at\":\"2026-12-20T00:00:00.000Z\",\"retry_after\":45372,\"retryable\":true,\"message\":\"Daily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\"}"
+    }
+  ],
+  "replies": [
+    "On it, about two minutes for the model. Using the two sneaker photos attached (side and top). Instagram turntable will be square for the feed.",
+    "The daily model limit is used up (25 per workspace). Nothing was made. It resets at 2026-12-20 00:00 UTC, in about 13 hours. I can turn the two sneaker photos into a model and a square Instagram turntable then."
+  ],
+  "errors": [],
+  "user": "Here are three photos of our new sneaker. Turn them into a 3D model and a turntable video for Instagram.\n[attachment: sneaker-side.png, image/png, 568803 bytes]\n[attachment: sneaker-top.png, image/png, 2452533 bytes]",
+  "seconds": 25,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "get_photo_upload_url",
+      "put_attachment",
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

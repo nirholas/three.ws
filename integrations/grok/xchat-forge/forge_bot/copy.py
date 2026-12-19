@@ -43,6 +43,11 @@ DONE = "Here's your model{title}."
 NEXT_HINT = "Want more? print, animate, or another style."
 VIDEO_FAILED = "The spin video didn't render, so here's the model on its own."
 MESH_FAILED = "Here's the design, but the 3D step failed. It didn't count toward today's limit; try again in a bit."
+MESH_BROKEN = (
+    "Here's the design, but the 3D model came out in pieces, so I'm not sending it. Thin parts like wire, "
+    "stems or cables are hard to rebuild in 3D. It didn't count toward today's limit; a photo of something "
+    "more solid works best."
+)
 FAILED = "Something broke on my side and I couldn't finish that one. It didn't count toward today's limit."
 FILE_CAPTION = "The 3D model (GLB). Opens in most 3D apps and AR viewers."
 LINK_LABEL = "View in 3D / AR"

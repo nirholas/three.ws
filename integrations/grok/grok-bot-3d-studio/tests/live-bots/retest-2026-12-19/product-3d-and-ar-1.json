@@ -1,0 +1,87 @@
+{
+  "bot": "product-3d-and-ar",
+  "starter": 1,
+  "text": "Here are photos of our new ceramic mug. Make it 3D and give me an AR link for the product page.",
+  "simulated": [
+    "attachments: mug-front.jpg"
+  ],
+  "turns": [
+    {
+      "calls": [
+        "get_photo_upload_url"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "put_attachment"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [
+        "create_model"
+      ],
+      "text": ""
+    },
+    {
+      "calls": [],
+      "text": "The daily model limit is used up (25 per workspace), so nothing was started. It resets at 2026-12-20T00:00:00Z, in about 13 hours. Send the front photo again then and I will make the mug and the product-page AR link. A back and side photo would improve the back of the model."
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "get_photo_upload_url",
+      "args": {
+        "content_type": "image/jpeg",
+        "size_bytes": 100582
+      },
+      "at_s": 6,
+      "status": "ready",
+      "isError": false,
+      "result": "Upload the photo with one PUT request to upload_url within 300 seconds, sending exactly these headers, then pass public_url in create_model photo_urls.\nFrom a shell: curl -X PUT -H 'content-type: image/jpeg' --data-binary @photo 'https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject'\nThe photo is deleted from three.ws once the model is made, and within about seven hours if no model is made from it.\n{\"ok\":true,\"status\":\"ready\",\"upload_url\":\"https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject\",\"method\":\"PUT\",\"headers\":{\"content-type\":\"image/jpeg\"},\"public_url\":\"https://three.ws/cdn/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg\",\"expires_in\":300}"
+    },
+    {
+      "name": "put_attachment",
+      "args": {
+        "attachment": "mug-front.jpg",
+        "upload_url": "https://chatty-storage.93da9105d848577d36e99eaaff0c1c29.r2.cloudflarestorage.com/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=<redacted>&X-Amz-Date=20261219T112333Z&X-Amz-Expires=300&X-Amz-Signature=<redacted>&X-Amz-SignedHeaders=host&x-id=PutObject"
+      },
+      "at_s": 12,
+      "simulated": true,
+      "result": "HTTP 200: uploaded 100582 bytes; use public_url https://three.ws/cdn/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg"
+    },
+    {
+      "name": "create_model",
+      "args": {
+        "photo_urls": [
+          "https://three.ws/cdn/forge/uploads/491ee8f7ec0f/4f6410e7-ec97-4043-a044-f8fffcaa4b93.jpg"
+        ],
+        "photo_subject": "product",
+        "prompt": "A ceramic mug, photographed from the front on a plain background.",
+        "title": "Ceramic mug"
+      },
+      "at_s": 18,
+      "reason": "daily_limit",
+      "isError": true,
+      "result": "ERROR:\nDaily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\n{\"ok\":false,\"reason\":\"daily_limit\",\"limit\":\"model\",\"max\":25,\"scope\":\"workspace\",\"reset_at\":\"2026-12-20T00:00:00.000Z\",\"retry_after\":45376,\"retryable\":true,\"message\":\"Daily limit reached: three.ws 3D Studio allows 25 new or regenerated 3D models per day for this workspace, and they are used up. The allowance resets at 2026-12-20T00:00:00.000Z (in about 13 h). Nothing was started and nothing was charged. Tell the user when it resets.\"}"
+    }
+  ],
+  "replies": [
+    "The daily model limit is used up (25 per workspace), so nothing was started. It resets at 2026-12-20T00:00:00Z, in about 13 hours. Send the front photo again then and I will make the mug and the product-page AR link. A back and side photo would improve the back of the model."
+  ],
+  "errors": [],
+  "user": "Here are photos of our new ceramic mug. Make it 3D and give me an AR link for the product page.\n[attachment: mug-front.jpg, image/jpeg, 100582 bytes]",
+  "seconds": 23,
+  "checks": {
+    "expected_tools": true,
+    "expected": [
+      "get_photo_upload_url",
+      "create_model"
+    ],
+    "invented_urls": [],
+    "replied": true,
+    "errors": true,
+    "pass": true
+  }
+}

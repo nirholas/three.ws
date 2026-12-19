@@ -1,0 +1,8 @@
+{
+	"mcpServers": {
+		"three-ws-3d-studio": {
+			"type": "http",
+			"url": "https://three.ws/api/mcp-studio/teams?auth=oauth"
+		}
+	}
+}

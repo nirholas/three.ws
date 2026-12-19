@@ -163,25 +163,32 @@ class Composer:
         return canvas
 
 
-def run_conversation(photo: bytes, backend_url: str, token: str, work: Path) -> list[Item]:
+def run_conversation(photo: bytes, backend_url: str, token: str, work: Path, *, live_key: str = "",
+                     style: str = "real", animate: bool = False) -> tuple[list[Item], float]:
+    """Drive the bot through one conversation. With `live_key`, every xAI call (safety triage, the
+    Imagine reference, the animation) goes to the real API; otherwise to the local stand-in."""
     from forge_bot.render.turntable import Renderer
-    from sim.xai_sim import XaiSim
     from tests.conftest import World
 
     env = {"LOCAL3D_URL": backend_url, "LOCAL3D_TOKEN": token, "JOB_TIMEOUT_S": "1800"}
+    if live_key:
+        env.update({"XAI_API_KEY": live_key, "XAI_API_BASE": "https://api.x.ai", "DAILY_SPEND_CAP_USD": "3"})
     world = World(work, **env)
-    world.xai_sim.stop()
-    world.xai_sim = XaiSim(photo)  # "Imagine" returns the photo itself: realistic style, fixture
-    world.settings.__dict__  # noqa: B018 - frozen dataclass; rebuild the xai client on the new URL
-    from forge_bot.xai import Xai
+    if live_key:
+        world.xai.sleep = time.sleep  # real video polling must wait between polls
+    else:
+        from forge_bot.xai import Xai
+        from sim.xai_sim import XaiSim
 
-    s = world.settings
-    xai = Xai(s.xai_api_key, world.xai_sim.url, vision_model=s.xai_vision_model, image_model=s.xai_image_model,
-              video_model=s.xai_video_model, price_vision=0.005, price_image=0.05, price_video_second=0.02,
-              sleep=lambda x: None)
-    world.xai = xai
-    world.conversation.safety.xai = xai
-    world.pipeline.xai = xai
+        world.xai_sim.stop()
+        world.xai_sim = XaiSim(photo)  # "Imagine" returns the photo itself: realistic style, fixture
+        s = world.settings
+        xai = Xai(s.xai_api_key, world.xai_sim.url, vision_model=s.xai_vision_model, image_model=s.xai_image_model,
+                  video_model=s.xai_video_model, price_vision=0.005, price_image=0.05, price_video_second=0.02,
+                  sleep=lambda x: None)
+        world.xai = xai
+        world.conversation.safety.xai = xai
+        world.pipeline.xai = xai
     world.pipeline.renderer = Renderer()
     from forge_bot.three_d.local_http import LocalHttp
 
@@ -213,19 +220,34 @@ def run_conversation(photo: bytes, backend_url: str, token: str, work: Path) -> 
         world.step(jobs=False)
         got = alice.wait_for(lambda g: any(r.quick_reply for r in g))
         collect(got)
-        items.append(Item("user", "Realistic"))
-        alice.choose(got[-1], "real")
+        from forge_bot import styles
+
+        items.append(Item("user", styles.BY_ID[style].label))
+        alice.choose(got[-1], style)
         t0 = time.time()
         world.step()
         collect(alice.wait_for(lambda g: any("Suggested post" in r.text for r in g), timeout=3600))
         print(f"model delivered in {time.time() - t0:.0f}s (wall clock)", flush=True)
+        if animate:
+            from forge_bot import copy as bot_copy
+
+            items.append(Item("user", "make it dance"))
+            alice.send_text("make it dance")
+            t1 = time.time()
+            world.step()
+            collect(alice.wait_for(lambda g: any(r.text.startswith((bot_copy.ANIMATED, bot_copy.ANIMATE_FAILED))
+                                                 for r in g), timeout=1200))
+            print(f"animation delivered in {time.time() - t1:.0f}s (wall clock)", flush=True)
         items.append(Item("user", "print"))
         alice.send_text("print")
         world.step()
         collect(alice.wait_for(lambda g: any(r.media and r.media[0]["filename"].endswith(".stl") for r in g), timeout=600))
+        spent = world.store.spent()
+        for row in world.store.spend_breakdown():
+            print("spend", row, flush=True)
     finally:
         world.stop()
-    return items
+    return items, spent
 
 
 def main() -> None:
@@ -233,12 +255,19 @@ def main() -> None:
     ap.add_argument("--photo", default=str(ROOT / "eval" / "subjects" / "dog-puppy.jpg"))
     ap.add_argument("--backend-url", default=os.environ.get("LOCAL3D_URL", "http://127.0.0.1:8090"))
     ap.add_argument("--out", default=str(ROOT / "demo" / "out" / "demo.mp4"))
+    ap.add_argument("--live", action="store_true", help="real xAI calls (needs XAI_API_KEY in the environment)")
+    ap.add_argument("--style", default="real", help="style id to pick (forge_bot/styles.py)")
+    ap.add_argument("--animate", action="store_true", help="also ask the bot to make it dance")
     args = ap.parse_args()
+    key = os.environ.get("XAI_API_KEY", "") if args.live else ""
+    if args.live and not key:
+        raise SystemExit("--live needs XAI_API_KEY in the environment")
     photo = Path(args.photo).read_bytes()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        items = run_conversation(photo, args.backend_url, os.environ.get("LOCAL3D_TOKEN", ""), Path(tmp))
+        items, spent = run_conversation(photo, args.backend_url, os.environ.get("LOCAL3D_TOKEN", ""), Path(tmp),
+                                        live_key=key, style=args.style, animate=args.animate)
     # Timeline: compress waiting; ~36 s total.
     schedule = {"hi": 0.6}
     t = 0.6
@@ -254,8 +283,12 @@ def main() -> None:
             t += 7.0  # let the turntable play once
     duration = max(t + 3.0, 30.0)
     _ = schedule
-    footer = ("Recorded from the bot against a local X Chat simulator (real chatxdk crypto). 3D model: "
-              "real TripoSR output. xAI steps: fixtures (no xAI key yet). Waiting time cut.")
+    if key:
+        footer = ("Recorded from the bot against a local X Chat simulator (real chatxdk crypto). Grok and "
+                  "Grok Imagine: live API. 3D model: real TripoSR output. Waiting time cut.")
+    else:
+        footer = ("Recorded from the bot against a local X Chat simulator (real chatxdk crypto). 3D model: "
+                  "real TripoSR output. xAI steps: local stand-in. Waiting time cut.")
     comp = Composer(items, footer)
     n = int(duration * FPS)
     cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
@@ -267,7 +300,7 @@ def main() -> None:
     proc.stdin.close()  # type: ignore[union-attr]
     proc.wait()
     comp.frame(duration - 0.1).save(out.with_suffix(".jpg"), quality=90)
-    print(f"wrote {out} ({duration:.0f}s)")
+    print(f"wrote {out} ({duration:.0f}s); xAI + X API spend recorded by the bot: ${spent:.4f}")
 
 
 if __name__ == "__main__":

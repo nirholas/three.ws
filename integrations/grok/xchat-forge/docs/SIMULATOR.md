@@ -27,8 +27,8 @@ X Chat semantics: no conversation keys, no encrypted events, no chat media, no m
 - Delete, read receipts, reactions, edits, groups and connected-app *mode* are not simulated
   (the bot does not use them; connected-app key copies are).
 - Whether X clients open a `.glb` / `.stl` sent as `media_type` 5 can't be simulated. That needs a
-  live check (an owner action).
-- Billing is not simulated; costs are estimated in the ledger from the published price list.
+  live check on X's apps.
+- Billing is not simulated; costs are estimated in `docs/BUILD-NOTES.md` from the published price list.
 
 ## The xAI stand-in (`sim/xai_sim.py`)
 

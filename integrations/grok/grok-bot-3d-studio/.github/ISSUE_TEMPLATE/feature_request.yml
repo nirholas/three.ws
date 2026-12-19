@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a new capability, skill, template or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you want to do
+      description: The problem or use case, such as a file format, an engine, a channel size or a kind of team.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution

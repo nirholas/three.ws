@@ -1,9 +1,9 @@
 # Deploy runbook
 
 Target: one small Linux VM (2-4 vCPU, 4-8 GB RAM; 8 GB+ with the self-hosted 3D worker) with
-Docker. The owner's current host is Oracle Cloud. Nothing here needs a GPU.
+Docker (for example an Oracle Cloud VM). Nothing here needs a GPU.
 
-## 0. Before you start (owner)
+## 0. Before you start
 
 - An X developer app with pay-per-use credits and its **app bearer token**.
 - An **xAI API key** with Grok Imagine access.
@@ -18,7 +18,7 @@ Docker. The owner's current host is Oracle Cloud. Nothing here needs a GPU.
 On the VM (or wherever the secrets will live):
 
 ```bash
-git clone https://github.com/nirholas/xchat-forge && cd xchat-forge
+git clone https://github.com/nirholas/three-ws-forge-3d && cd three-ws-forge-3d
 python3 -m venv .venv && .venv/bin/pip install . && .venv/bin/pip install --no-deps PyOpenGL==3.1.9
 X_APP_BEARER='<app bearer>' .venv/bin/python scripts/provision_bot.py \
     --handle forge3dbot --name "Forge 3D" --env-file /etc/xchat-forge/bot.env
@@ -30,6 +30,19 @@ opens DMs to everyone, generates and registers the bot's X Chat key, and writes
 `CHAT_SIGNING_KEY_VERSION` and `CHAT_FINGERPRINT` to the env file with mode 600.
 **Back up the env file to your secret store**: losing the key blob means registering a new key
 version (old messages to the bot become unreadable to it).
+
+### Profile text
+
+X's developer guidelines ask a bot to say in its bio that it is a bot and who runs it. Use:
+
+- **Display name:** `Forge 3D` (50 characters max)
+- **Bio (160 characters max):** `Automated bot by three.ws. DM a photo or describe anything and get a 3D model, a turntable video and a printable STL. Independent; not run by X or xAI.`
+
+The Bots API (`POST /2/bots`, `PUT /2/bots/:id`, docs.x.com/xchat/bots) sets only the handle,
+display name and DM permission, and a bot account has no login, so the bio can't be set yet. Until
+X adds a field for it, the disclosure is carried by the "Automated by" label X puts on every bot
+account, the bot's welcome message ("I'm an automated bot") and `/about`. Re-check the Bots API
+before launch and set the bio if it can be set.
 
 ## 2. Fill in the rest of the env file
 

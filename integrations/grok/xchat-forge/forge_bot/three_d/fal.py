@@ -4,7 +4,7 @@ Queue API: POST https://queue.fal.run/{model} -> {request_id, status_url, respon
 poll status_url until COMPLETED; GET response_url -> {"model_mesh": {"url": ...}}.
 Input schema (fal model page): image_url (a data URI works), enable_safety_checker, texture_size, ...
 
-Built against the documented schema; not yet run live (needs the owner's FAL_KEY).
+Built against the documented schema; not yet run live (needs a FAL_KEY).
 """
 
 from __future__ import annotations

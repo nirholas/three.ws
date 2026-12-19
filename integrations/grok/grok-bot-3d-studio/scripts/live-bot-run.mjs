@@ -74,7 +74,7 @@ const FILES = {
 	'mug-front.jpg': { url: `${COMMONS}/thumb/1/1f/Coffee_Mug_%28Unsplash%29.jpg/1280px-Coffee_Mug_%28Unsplash%29.jpg`, type: 'image/jpeg', credit: 'Coffee Mug (Unsplash), Wikimedia Commons, CC0' },
 	'sneaker-side.png': { url: `${COMMONS}/a/a1/Oca-low-washed-black-contrast-thread-canvas-sneaker.png`, type: 'image/png', credit: 'Oca Low sneaker, Wikimedia Commons, CC BY-SA 4.0' },
 	'sneaker-top.png': { url: `${COMMONS}/d/dd/Oca-low-washed-black-contrast-thread-canvas-sneaker-top-view.png`, type: 'image/png', credit: 'Oca Low sneaker top view, Wikimedia Commons, CC BY-SA 4.0' },
-	'lamp-sketch.png': { path: join(ROOT, 'tests/live-bots/fixtures/lamp-sketch.png'), type: 'image/png', credit: 'drawn for this test, MIT' },
+	'lamp-sketch.png': { path: join(ROOT, 'tests/live-bots/fixtures/lamp-sketch.png'), type: 'image/png', credit: 'drawn for this test, Apache-2.0' },
 };
 const CACHE = join(ROOT, 'tests/live-bots/.cache');
 const fileCache = new Map();

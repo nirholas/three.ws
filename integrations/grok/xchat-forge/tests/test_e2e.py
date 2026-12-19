@@ -282,6 +282,29 @@ def test_3d_backend_down_sends_design_and_refunds(world):
     assert world.store.usage(ALICE) == 0
 
 
+def _fragmented_glb() -> bytes:
+    pieces = []
+    for i in range(3):
+        p = trimesh.creation.icosphere(subdivisions=4)
+        p.apply_translation([3 * i, 0, 0])
+        pieces.append(p)
+    return trimesh.Scene(pieces).export(file_type="glb")
+
+
+def test_mesh_in_pieces_is_not_delivered(world):
+    world.fake3d.glb = _fragmented_glb()
+    alice = world.user()
+    alice.send_photo(scenario_photo("animal"), caption="toy")
+    world.step()
+    got = alice.wait_for(lambda g: any("came out in pieces" in r.text for r in g))
+    msg = next(r for r in got if "came out in pieces" in r.text)
+    assert [m["kind"] for m in msg.media] == ["image"]  # the design, not the broken model
+    assert not any(r.media and r.media[0]["kind"] in ("file", "video") for r in got)
+    assert world.fake3d.calls == 1  # no paid retry of a deterministic result
+    assert world.store.usage(ALICE) == 0
+    assert world.store.metrics().get("forge:mesh_broken") == 1
+
+
 def test_x_rate_limit_during_delivery_retries(world):
     alice = world.user()
     alice.send_photo(scenario_photo("animal"), caption="toy")

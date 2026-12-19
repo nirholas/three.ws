@@ -1,5 +1,5 @@
-# Copy of nirholas/grok-bot-3d-studio
+# Copy of nirholas/three-ws-3d-studio
 
-This folder is a copy of https://github.com/nirholas/grok-bot-3d-studio at `8e7826e5fbc8287b0f188cbb1d2df39b565e7541`.
+This folder is a copy of https://github.com/nirholas/three-ws-3d-studio at `138ad278b837caf4403af8767424f857583ea5fa`.
 Change the code there, then run `bash scripts/sync-grok-mirrors.sh grok-bot-3d-studio` here.
 Edits made only in this folder are overwritten by the next sync.

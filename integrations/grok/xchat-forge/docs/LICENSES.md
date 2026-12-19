@@ -5,9 +5,9 @@ it is fine for a public, hosted, possibly commercial bot.
 
 ## This repository
 
-MIT (`LICENSE`). Portions of `forge_bot/xchat/` derive from `xdevplatform/xchat-agent-skeleton`
+Apache-2.0 (`LICENSE`). Portions of `forge_bot/xchat/` derive from `xdevplatform/xchat-agent-skeleton`
 and follow `xdevplatform/xchat-grokbot-helper`, both MIT, Copyright (c) 2026 X Corp.; their
-notice is kept in `LICENSE`.
+MIT notice is kept in `NOTICE`.
 
 ## Python dependencies of the bot (`pyproject.toml`)
 
@@ -67,5 +67,5 @@ real people; people are only tested with synthetic solid-color stand-ins.
 ## Audit commands
 
 ```
-pip-audit -r <(pip freeze)          # see SECURITY-REVIEW.md for the latest run
+pip-audit -r <(pip freeze)          # CI runs pip-audit --skip-editable on pushes to main and on pull requests
 ```

@@ -34,6 +34,9 @@ import torch  # noqa: E402
 import trimesh  # noqa: E402
 from PIL import Image  # noqa: E402
 
+sys.path.insert(0, str(HERE))
+from orient import GLTF_FROM_TRIPOSR, srgb_to_linear_u8  # noqa: E402
+
 logger = logging.getLogger("triposr_worker")
 
 MAX_BODY = 12 * 1024 * 1024
@@ -123,8 +126,10 @@ class Worker:
             mesh: trimesh.Trimesh = meshes[0]
         if mesh.volume < 0:  # winding from the marching-cubes shim can come out inverted
             mesh.invert()
-        # TripoSR's frame is z-up; glTF is y-up.
-        mesh.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
+        # TripoSR: z-up, photo seen from +X. glTF: y-up, front at +Z (see orient.py).
+        mesh.apply_transform(GLTF_FROM_TRIPOSR)
+        if mesh.visual.kind == "vertex":  # sRGB samples -> glTF's linear COLOR_0 (see orient.py)
+            mesh.visual.vertex_colors = srgb_to_linear_u8(np.asarray(mesh.visual.vertex_colors))
         glb = mesh.export(file_type="glb")
         stats = {
             "faces": int(len(mesh.faces)),

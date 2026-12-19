@@ -17,12 +17,12 @@ RUN git clone https://github.com/VAST-AI-Research/TripoSR /app/TripoSR \
 
 RUN pip install --upgrade "pip>=26.2" \
  && pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1 \
- && pip install "transformers>=4.44,<5" omegaconf==2.3.0 einops trimesh huggingface-hub scikit-image \
+ && pip install "transformers>=5.27.1,<6" omegaconf==2.3.0 einops trimesh huggingface-hub scikit-image \
       pillow "rembg==2.0.67" onnxruntime
 
 RUN useradd --system --uid 10002 --home /app worker && mkdir -p /models && chown worker:worker /models
 WORKDIR /app
-COPY workers/triposr/server.py ./server.py
+COPY workers/triposr/server.py workers/triposr/orient.py ./
 COPY workers/triposr/shim ./shim
 USER worker
 VOLUME ["/models"]

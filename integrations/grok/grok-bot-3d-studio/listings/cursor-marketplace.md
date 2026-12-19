@@ -11,12 +11,12 @@ Form: https://cursor.com/marketplace/publish (signed-in Cursor account), taking 
 | README documenting usage and configuration | `README.md` |
 | Every `${VAR}` declared | none used: the server signs in with OAuth |
 | Relative paths only | yes |
-| Open source | MIT |
+| Open source | Apache-2.0 |
 | Tested locally | `scripts/directory-check.mjs` and the three.ws test suite |
 
 Text for the form:
 
-- Repository: `https://github.com/nirholas/grok-bot-3d-studio`
+- Repository: `https://github.com/nirholas/three-ws-3d-studio`
 - Name: three.ws 3D Studio
 - Short description: `Make 3D from your agent: text, photos or a sketch to a model, then edits, AR, turntables, posters, game-ready LODs, rigging and printable STL.`
 - Category: Design (or Media if Design is not offered)

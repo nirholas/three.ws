@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Forge 3D for X Chat: Photo to 3D Model Bot"
+abstract: >-
+  An X Chat bot that turns a photo, a description or a public post link into a real 3D model. Grok vision runs
+  the safety triage, Grok Imagine makes a clean reference image in the chosen style, and a pluggable
+  image-to-3D backend (TripoSR, TRELLIS on fal.ai, Meshy or three.ws Forge) builds the mesh. The bot replies over
+  end-to-end encrypted X Chat with a GLB, a turntable video rendered from the mesh, and a printable STL.
+type: software
+authors:
+  - alias: nirholas
+    name: nich
+repository-code: "https://github.com/nirholas/three-ws-forge-3d"
+url: "https://github.com/nirholas/three-ws-forge-3d"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-19"
+keywords:
+  - X Chat
+  - chat bot
+  - image-to-3D
+  - text-to-3D
+  - 3D model generation
+  - TripoSR
+  - TRELLIS
+  - Grok
+  - Grok Imagine
+  - glTF
+  - GLB
+  - STL
+  - 3D printing
+  - end-to-end encryption

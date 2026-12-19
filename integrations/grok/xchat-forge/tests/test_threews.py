@@ -167,3 +167,20 @@ def test_forget_treats_a_missing_model_as_deleted(lane):
     (cid,) = lane.creations
     assert c.delete_creation("x:5", cid) is True
     assert c.delete_creation("x:5", cid) is False  # already gone: not an error
+
+
+def test_a_model_in_pieces_is_removed_from_three_ws(make_world):
+    from tests.test_e2e import _fragmented_glb
+
+    world = make_world(FORGE_3D_BACKEND="threews")
+    world.threews.glb = _fragmented_glb()
+    alice = world.user()
+    alice.send_photo(reference_jpeg())
+    world.step()
+    q = [r for r in alice.wait_for(lambda g: any(r.quick_reply for r in g)) if r.quick_reply][-1]
+    alice.choose(q, "real")
+    world.step()
+    got = alice.wait_for(lambda g: any(copy.MESH_BROKEN in r.text for r in g))
+    assert not any(copy.THREEWS_KEPT in r.text for r in got)  # no claim link for a model we didn't send
+    assert world.threews.creations == {}
+    assert world.store.usage(ALICE) == 0

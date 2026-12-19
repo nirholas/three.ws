@@ -1,13 +1,12 @@
 # Forge research (X Chat bot: photo/text -> Imagine reference -> image-to-3D GLB -> turntable -> STL)
 
 Researched 2026-12-18. Every fact cites a URL. Anything not confirmed from a primary source is marked **UNVERIFIED**.
-Raw copies of the fetched docs are in `/tmp/claude-1000/-home-nich/28427948-ffd3-48e6-8944-e1dc8f5b6854/scratchpad/web/`.
 
 ---
 
 ## 0. Findings that change the build plan
 
-1. **X now has a first-party Bots API: `POST /2/bots`.** It creates a project-owned bot account (with no password and no login) and returns a bearer token (`xcbot_…`) with default scopes `dm.read, dm.write, tweet.read, users.read, media`. Bot accounts "carry an **"Automated by @owner"** label pointing to the X account that owns the client app". The server generates and registers the bot's Chat keys itself (`generateKeypairs` -> `POST /2/users/{id}/public_keys` -> `exportKeys`), so **no Juicebox PIN or `chatxdk` export from a phone is needed**. The default allowance is 1 bot per project (`meta.max_bots`). Source: https://docs.x.com/xchat/bots.md (and OpenAPI https://docs.x.com/openapi.json, tag `Bots`). This replaces the spec's owner steps "create a new X account", "turn on the automated label" and "chatxdk export + Chat PIN".
+1. **X now has a first-party Bots API: `POST /2/bots`.** It creates a project-owned bot account (with no password and no login) and returns a bearer token (`xcbot_…`) with default scopes `dm.read, dm.write, tweet.read, users.read, media`. Bot accounts "carry an **"Automated by @owner"** label pointing to the X account that owns the client app". The server generates and registers the bot's Chat keys itself (`generateKeypairs` -> `POST /2/users/{id}/public_keys` -> `exportKeys`), so **no Juicebox PIN or `chatxdk` export from a phone is needed**. The default allowance is 1 bot per project (`meta.max_bots`). Source: https://docs.x.com/xchat/bots.md (and OpenAPI https://docs.x.com/openapi.json, tag `Bots`). This replaces creating an X account by hand, turning on the automated label, and a `chatxdk` key export with a Chat PIN.
    - The handle limits disagree: the guide says "5–15 chars", but the OpenAPI schema says `^[A-Za-z0-9_]{5,20}$`. Use 5–15 to be safe.
    - `PUT /2/bots/{id}` sets `dm_permission`: `everyone` | `premium` (`no_one` is deprecated).
 2. **A user's first DM to the bot is a message request, and the first message of a request is text only.** "While a request is unaccepted, messages in that request are **plain text** (unencrypted)." "**Text only at first:** The first message of a request is text only. Send media after the conversation becomes encrypted." "**Replying does not accept a request**", so call `POST /2/chat/message_requests/{id}/accept`, then set up keys (`POST /2/chat/conversations/{id}/keys`) and reply encrypted. Source: https://docs.x.com/xchat/message-requests.md. Plan: on a first text, accept it, then send an encrypted welcome that says "now send a photo".
@@ -255,7 +254,7 @@ There is **no explicit clause for public figures** beyond impersonation, defamat
 ## 5. Existing X Chat bots
 
 GitHub searches on 2026-12-18 (gh search repos and code):
-- **xdevplatform/xchat-agent-skeleton** (MIT, 63★, pushed 2026-12-11): "XChat Bot Skeleton with Grok & Grok Imagine". Grok pass-through; `/imagine` generates or edits an image and sends it as encrypted media; uses activity stream plus SQLite; key blob, not PIN (https://github.com/xdevplatform/xchat-agent-skeleton). It has 10 forks, all untouched since 2026-08-26 except `basement-lab/xchat-agent` ("Public X Chat channel for derekclair.ai").
+- **xdevplatform/xchat-agent-skeleton** (MIT, 63★, pushed 2026-12-11): "XChat Bot Skeleton with Grok & Grok Imagine". Grok pass-through; `/imagine` generates or edits an image and sends it as encrypted media; uses activity stream plus SQLite; key blob, not PIN (https://github.com/xdevplatform/xchat-agent-skeleton). It has 10 forks, all untouched since 2026-08-26 except one personal channel bot.
 - **xdevplatform/xchat-grokbot-helper** (MIT, pushed 2026-12-18); 3 forks.
 - **xdevplatform/gorkle** (MIT): reference X Chat game bot (@PlayGorkle per third-party blog).
 - **xdevplatform/xchat-bot-python**: minimal DM reply bot demo.
@@ -264,7 +263,6 @@ GitHub searches on 2026-12-18 (gh search repos and code):
 - **NousResearch/hermes-official-plugins** has `xchat/` (Hermes Agent xchat plugin, https://hermes-agent.nousresearch.com/docs/plugins/xchat).
 - Rishikant181/Rettiwt-API (XChatSession); sneg55/warpdrive (x-dms juicebox).
 - Small or unknown: M-Z-Developer/MySimpleXChatBot, launchpad001/MaiBot-XChat-Adapter, victoria-rose/olx-bot ("xchat polling" OLX seller bot; unclear if X Chat).
-- **nirholas/xchat-forge** already exists (pushed 2026-12-18; "X Chat bot: DM a photo or a description, get back a real 3D model (GLB)…"). This is the owner's own repo.
 - **No other X Chat bot found that makes 3D models, figures or avatars.**
 - grok-bot.directory (fetched): "Community bots and apps for Grok Bot" (x.ai/bot product); 2,658 trending bots; no "X Chat" or "DM" matches on the homepage. It is not an X Chat bot directory.
 

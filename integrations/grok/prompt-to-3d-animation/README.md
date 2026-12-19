@@ -1,6 +1,5 @@
 # Prompt to 3D Animation: AI Motion Capture from Text
 
-[![CI](https://github.com/nirholas/prompt-to-3d-animation/actions/workflows/ci.yml/badge.svg)](https://github.com/nirholas/prompt-to-3d-animation/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node.js 22.13+](https://img.shields.io/badge/node-%3E%3D22.13-339933?logo=node.js&logoColor=white)](examples/prompt-to-3d-animation/typescript/package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](examples/prompt-to-3d-animation/typescript/src)
@@ -16,8 +15,13 @@ animator. A clip costs about as much as a few seconds of AI video: **$0.86 to $1
 
 ![The app after a run: the source video and the animated 3D mannequin play side by side, with the check's score and the GLB, BVH, video and report downloads](media/screenshot-3-result.png)
 
-▶ [Watch the demo](media/demo-fixture.mp4). The screenshot and the demo are a fixture recording: the page, the pose
-estimation, the retargeting and the export are real, but the plan, the video and the verdict come from the mock API in
+▶ [Watch the demo](media/demo.mp4) (47 s): a live run of "a zombie walk" on 2026-12-19, sped up where it waits. Grok
+plans the shot and films 8 s of video, the page finds the pose in every frame and puts it on the mannequin, and Grok's
+check scores the match 68/100 and names what's off (arms too straight, the far knee lifts too high). The run cost
+$1.17 and took 7.4 minutes.
+
+The screenshot is a fixture recording, like [this demo](media/demo-fixture.mp4): the page, the pose estimation, the
+retargeting and the export are real, but the plan, the video and the verdict come from the mock API in
 `test/mock-grok.ts`, with a Wikimedia Commons clip in place of Grok Imagine's video. The numbers in [Cost and speed](#cost-and-speed)
 and [What works and what doesn't](#what-works-and-what-doesnt) are from live runs.
 
@@ -150,7 +154,7 @@ examples/prompt-to-3d-animation/   The app, laid out to drop into the xAI Grok A
   typescript/public/               Browser app: capture, motion solving, retargeting, export
   typescript/test/                 Unit, integration and end-to-end tests with a mock Grok API
 feasibility/                       Capture tests on openly licensed real-world clips
-media/                             Demo video and screenshots (fixture recording)
+media/                             Demo videos (live and fixture) and screenshots (fixture recording)
 drafts/                            Draft cookbook pull requests
 ```
 

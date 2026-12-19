@@ -35,7 +35,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const COMMUNITY_PLUGINS_SHA = '3fc94aabe4ff641fa1a76768f7f283cc65455bdb';
 const FILES = ['github.ts', 'slug.ts', 'mcp-config.ts', 'grok-bot-add.ts', 'apps.ts', 'mcp-inspect.ts'];
-const REPO = 'https://github.com/nirholas/grok-bot-3d-studio';
+const REPO = 'https://github.com/nirholas/three-ws-3d-studio';
 const DEFAULT_SERVERS = ['https://three.ws/api/mcp-studio/teams?auth=oauth', 'https://three.ws/api/mcp-studio/teams'];
 
 async function vendor() {
