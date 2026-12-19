@@ -160,7 +160,111 @@ export async function compileGraphMaterial(graph) {
 	for (const [slot, node] of Object.entries(compiled)) material[slot] = node;
 	if (graph.outputs.opacityNode) material.transparent = true;
 	material.userData.tslGraph = JSON.parse(JSON.stringify(graph));
+	material.toJSON = (meta) => standInMaterial(material).toJSON(meta);
 	return material;
+}
+
+/** The nearest constant of `kind` upstream of `id`, breadth first. */
+function nearestConstant(graph, id, kind) {
+	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+	const seen = new Set();
+	const queue = id ? [id] : [];
+	while (queue.length) {
+		const node = byId.get(queue.shift());
+		if (!node || seen.has(node.id)) continue;
+		seen.add(node.id);
+		if (node.kind === kind) return node;
+		queue.push(...Object.values(node.inputs || {}).filter(Boolean));
+	}
+	return null;
+}
+
+/**
+ * What a node material saves as: a plain MeshStandardMaterial (same uuid and
+ * name) carrying the graph in userData.tslGraph. THREE.ObjectLoader cannot
+ * parse a node material, so the editor's autosave, scene JSON and history
+ * all store this, and restoreNodeMaterials compiles the graph again on load.
+ * The plain factors come from the graph's own constants, so a reader that
+ * never compiles TSL still gets a sensible PBR material.
+ */
+function standInMaterial(material) {
+	const graph = material.userData.tslGraph;
+	const plain = new MeshStandardMaterial();
+	plain.uuid = material.uuid;
+	plain.name = material.name;
+	plain.side = material.side;
+	plain.transparent = material.transparent;
+	plain.userData = JSON.parse(JSON.stringify(material.userData));
+	const base = nearestConstant(graph, graph.outputs.colorNode, 'color');
+	if (base) plain.color.set(base.params.hex);
+	const glow = nearestConstant(graph, graph.outputs.emissiveNode, 'color');
+	if (glow) plain.emissive.set(glow.params.hex);
+	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+	for (const [slot, key] of [['roughnessNode', 'roughness'], ['metalnessNode', 'metalness']]) {
+		const node = byId.get(graph.outputs[slot]);
+		if (node?.kind === 'float') plain[key] = Math.min(1, Math.max(0, node.params.value));
+	}
+	return plain;
+}
+
+/**
+ * Compile every saved graph in the scene back into a live node material: the
+ * load half of standInMaterial. Runs after autosave restores a scene, a scene
+ * file is opened, or a collaborator's scene arrives. It is loading, not an
+ * edit, so it writes no undo history. Resolves to the number restored.
+ */
+export async function restoreNodeMaterials(editor) {
+	const found = [];
+	editor.scene.traverse((object) => {
+		const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+		list.forEach((material, i) => {
+			if (!material.isNodeMaterial && material.userData?.tslGraph) found.push({ object, slot: Array.isArray(object.material) ? i : -1, material });
+		});
+	});
+	if (!found.length) return 0;
+	await ensureNodeRenderer(editor);
+	let restored = 0;
+	for (const { object, slot, material } of found) {
+		const graph = migrateGraph(material.userData.tslGraph);
+		if (!validateGraph(graph).ok) continue;
+		const live = await compileGraphMaterial(graph);
+		live.uuid = material.uuid;
+		live.name = material.name;
+		editor.setObjectMaterial(object, slot, live);
+		editor.signals.materialChanged.dispatch(object, slot);
+		material.dispose();
+		restored++;
+	}
+	return restored;
+}
+
+const NODE_RENDERER = 'WebGPURenderer';
+
+/**
+ * Node materials only draw on three.js's WebGPURenderer (which runs on WebGPU,
+ * or on its own WebGL 2 backend where WebGPU is missing). The editor's
+ * viewport starts on the classic WebGLRenderer, which throws compiling a node
+ * material, so before the first apply this flips the vendored Project >
+ * Renderer select to WebGPU, the same change a visitor makes by hand: the
+ * vendored panel rebuilds the viewport renderer and remembers the choice.
+ * Resolves true when it had to switch.
+ */
+export async function ensureNodeRenderer(editor) {
+	if (editor.config.getKey('project/renderer/type') === NODE_RENDERER) return false;
+	const select = [...document.querySelectorAll('select')].find((el) => el.querySelector(`option[value="${NODE_RENDERER}"]`));
+	if (!select) throw new Error('Switch Project > Renderer to WebGPU to use node materials.');
+	const created = new Promise((resolve) => {
+		const once = (renderer) => {
+			editor.signals.rendererCreated.remove(once);
+			resolve(renderer);
+		};
+		editor.signals.rendererCreated.add(once);
+	});
+	select.value = NODE_RENDERER;
+	select.dispatchEvent(new Event('change'));
+	const renderer = await created;
+	if (!renderer.isWebGPURenderer) throw new Error('This browser cannot start the WebGPU renderer that node materials need (no WebGPU or WebGL 2).');
+	return true;
 }
 
 /**
@@ -168,6 +272,9 @@ export async function compileGraphMaterial(graph) {
  * Shared by the Nodes tab, its library, and the Agent tab's build_material tool.
  */
 export async function applyGraphToObject(editor, object, graph, name) {
+	if (await ensureNodeRenderer(editor)) {
+		toast('The viewport now uses the WebGPU renderer (Project > Renderer), which node materials need.', { duration: 4000 });
+	}
 	const material = await compileGraphMaterial(graph);
 	material.name = name || `Node material (${object.name || object.type})`;
 	editor.execute(new SetMaterialCommand(editor, object, material, -1), 'Apply node material');
@@ -651,6 +758,20 @@ export function createTslEditorPanel(editor) {
 		syncTarget();
 		library.render();
 	});
+
+	// A scene restored by autosave, opened from a file or sent by a
+	// collaborator holds node materials as plain stand-ins; compile them back.
+	let restoring = null;
+	const restoreSaved = () => {
+		restoring ||= restoreNodeMaterials(editor)
+			.then((n) => n && syncTarget())
+			.catch((err) => notify(`Could not restore a saved node material: ${err.message}`, 'error'))
+			.finally(() => {
+				restoring = null;
+			});
+	};
+	editor.signals.sceneGraphChanged.add(restoreSaved);
+	restoreSaved();
 
 	render();
 	schedulePreview();

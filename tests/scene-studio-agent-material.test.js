@@ -57,6 +57,10 @@ function answer(status, body) {
 
 function setup() {
 	const editor = new Editor();
+	// The viewport already on the node-capable renderer; switching it from the
+	// classic WebGLRenderer goes through the vendored Project panel in a real
+	// page and is covered by tests/e2e/scene-studio-node-canvas.spec.js.
+	editor.config.setKey('project/renderer/type', 'WebGPURenderer');
 	const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x336699 }));
 	mesh.name = 'Crate';
 	editor.execute(new AddObjectCommand(editor, mesh));
