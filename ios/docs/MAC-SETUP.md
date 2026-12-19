@@ -3,7 +3,7 @@
 How a fresh MacBook Neo becomes the machine that builds, tests and ships the three.ws iOS app,
 and how Grok Build agents (on that Mac and on Grok Build's cloud Macs) do the development.
 Owner steps carry IDs (IOS-1 and up). Tell Claude **"done: IOS-n"** with what the step produced,
-and Claude ticks it in [`../../integrations/grok/plans/pending/ios-app.md`](../../integrations/grok/plans/pending/ios-app.md).
+and Claude ticks it in the checklist on this page.
 
 ## Where each kind of work runs
 
