@@ -40,7 +40,7 @@ export function statsDiff(a: Analysis, b: Analysis): StatRow[] {
     rows.push({ metric, a: fmt(x), b: fmt(y), change: x === y ? '=' : pct });
   };
   num('file size', a.bytes.total, b.bytes.total, fmtBytes);
-  num('triangles', a.counts.triangles, b.counts.triangles);
+  num('triangles (rendered, with instances)', a.counts.renderedTriangles, b.counts.renderedTriangles);
   num('vertices', a.counts.vertices, b.counts.vertices);
   num('draw calls', a.counts.drawCalls, b.counts.drawCalls);
   num('meshes', a.counts.meshes, b.counts.meshes);

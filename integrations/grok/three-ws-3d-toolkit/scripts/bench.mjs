@@ -62,7 +62,7 @@ try {
     const [model, tLoad] = await time(async () => loadModel(await openSource(f, env), config.limits));
     const [a, tAnalyze] = await time(async () => analyze(model));
     r.inspectMs = tLoad + tAnalyze;
-    r.triangles = a.counts.triangles;
+    r.triangles = a.counts.renderedTriangles;
     r.bytes = a.bytes.total;
     r.textureGpu = a.bytes.textureGpu;
     const [v, tVal] = await time(async () => validateSource(await openSource(f, env)));
@@ -105,7 +105,7 @@ try {
     `Proof renders: 6 views at ${size} px, same cameras before and after; SSIM over the object's pixels (1 = identical).`,
     '⚠ = at least one view is below the preset\'s default `min_ssim` (0.97 web, 0.93 mobile): with the default `on_regression: "refuse"` that result is not written. The bench runs with `warn` so every number is measured.',
     '',
-    '| Model | Before | `web` after | Reduction | min SSIM | `mobile` after | Reduction | Triangles (mobile) | min SSIM | Texture GPU before → mobile |',
+    '| Model | Before | `web` after | Reduction | min SSIM | `mobile` after | Reduction | Triangles rendered (mobile) | min SSIM | Texture GPU before → mobile |',
     '|---|---|---|---|---|---|---|---|---|---|',
     ...results.map((r) => `| ${r.model} | ${mb(r.bytes)} | ${mb(r.web.bytesAfter)} | ${(r.web.reduction * 100).toFixed(1)}% | ${r.web.minSsim}${r.web.regressed ? ' ⚠' : ''} | ${mb(r.mobile.bytesAfter)} | ${(r.mobile.reduction * 100).toFixed(1)}% | ${r.triangles.toLocaleString('en-US')} → ${r.mobile.trianglesAfter.toLocaleString('en-US')} | ${r.mobile.minSsim}${r.mobile.regressed ? ' ⚠' : ''} | ${mb(r.textureGpu)} → ${mb(r.mobile.textureGpuAfter)} |`),
     '',

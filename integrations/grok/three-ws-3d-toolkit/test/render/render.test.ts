@@ -133,7 +133,7 @@ describe('compare_models', () => {
     expect(scores.every((s) => s.ssim > 0.9999)).toBe(true);
     const diff = await compareModelsTool(env, { a: 'made/crate.glb', b: 'made/z-up.glb', size: 128, views: ['front'] });
     expect((diff.data as { ssim: Array<{ ssim: number }> }).ssim[0].ssim).toBeLessThan(0.9);
-    expect(diff.text).toMatch(/\| triangles \|/);
+    expect(diff.text).toMatch(/\| triangles \(rendered, with instances\) \|/);
   });
 });
 

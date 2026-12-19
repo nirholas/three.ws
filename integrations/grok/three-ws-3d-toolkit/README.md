@@ -82,17 +82,17 @@ Commands: `/3d-see <model>`, `/3d-inspect <model>`, `/3d-optimize <model> [web|m
 
 ## Measured
 
-Five Khronos sample models, 2026-12-19, on a shared 4-core VM with no GPU ([`bench/RESULTS.md`](bench/RESULTS.md), produced by `node scripts/bench.mjs`; numbers come only from that run):
+Five Khronos sample models, 2026-12-19, on a 4-core VM with no GPU ([`bench/RESULTS.md`](bench/RESULTS.md), produced by `node scripts/bench.mjs`; numbers come only from that run):
 
 | Model | Before | `web` | min SSIM | `mobile` | min SSIM |
 |---|---|---|---|---|---|
-| ABeautifulGame | 41.0 MB | 13.2 MB | 0.9695 ⚠ | 6.6 MB | 0.9367 |
+| ABeautifulGame | 41.0 MB | 13.2 MB | 0.9855 | 10.1 MB | 0.9508 |
 | AntiqueCamera | 16.7 MB | 3.7 MB | 0.985 | 0.9 MB | 0.8959 ⚠ |
 | Corset | 12.9 MB | 1.6 MB | 0.9953 | 0.5 MB | 0.9765 |
 | BoomBox | 10.1 MB | 0.7 MB | 0.9808 | 0.2 MB | 0.9299 ⚠ |
 | Lantern | 9.1 MB | 1.5 MB | 0.9981 | 0.4 MB | 0.9397 |
 
-⚠ marks a result the proof would refuse by default (a view below `min_ssim`: 0.97 for `web`, 0.93 for `mobile`). That is the point of the proof: on ABeautifulGame it caught the pawn caps changing under the `web` preset, and on AntiqueCamera and BoomBox the `mobile` simplification. The other results would be written. Tool times on small models are well under a second for `inspect_model`, `validate_model`, `check_budget` and `generate_embed`, and a few seconds for `render_model`; the 41 MB chess set takes minutes to render on a CPU (SwiftShader). Full table in `bench/RESULTS.md`.
+⚠ marks a result the proof would refuse by default (a view below `min_ssim`: 0.97 for `web`, 0.93 for `mobile`): the 50% simplification of `mobile` on AntiqueCamera and BoomBox. The proof also caught a real bug during development: GPU instancing changed ABeautifulGame's glass pawn caps (three.js renders transmission/volume materials wrong when instanced), so instancing is now skipped for such models. Tool times on these models are 3 s or less for `inspect_model`, `validate_model`, `check_budget` and `generate_embed`, and 2–4 s for `render_model` except the 41 MB chess set (75 s on a CPU, SwiftShader). Full table in `bench/RESULTS.md`.
 
 ## Remote mode
 

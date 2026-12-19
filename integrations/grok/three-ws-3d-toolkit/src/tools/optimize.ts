@@ -273,7 +273,7 @@ export async function optimizeModelTool(env: ToolEnv, args: OptimizeArgs): Promi
   }
 
   lines.push(
-    `${regressed ? (keep ? 'WARNING — ' : 'REFUSED — ') : ''}Optimized ${src.display} with preset "${preset}": ${fmtBytes(statsBefore.bytes.total)} → ${fmtBytes(outBytes.byteLength)} (${reduction >= 0 ? '-' : '+'}${Math.abs(reduction * 100).toFixed(1)}%), triangles ${statsBefore.counts.triangles.toLocaleString('en-US')} → ${statsAfter.counts.triangles.toLocaleString('en-US')}, texture GPU memory ${fmtBytes(statsBefore.bytes.textureGpu)} → ${fmtBytes(statsAfter.bytes.textureGpu)}.`,
+    `${regressed ? (keep ? 'WARNING — ' : 'REFUSED — ') : ''}Optimized ${src.display} with preset "${preset}": ${fmtBytes(statsBefore.bytes.total)} → ${fmtBytes(outBytes.byteLength)} (${reduction >= 0 ? '-' : '+'}${Math.abs(reduction * 100).toFixed(1)}%), triangles rendered ${statsBefore.counts.renderedTriangles.toLocaleString('en-US')} → ${statsAfter.counts.renderedTriangles.toLocaleString('en-US')}, texture GPU memory ${fmtBytes(statsBefore.bytes.textureGpu)} → ${fmtBytes(statsAfter.bytes.textureGpu)}.`,
     verdict,
     `SSIM per view, over the object's pixels (1 = identical): ${proof.scores.map((x) => `${x.view} ${x.ssim.toFixed(4)}`).join(', ')}.`,
     written ? `Wrote ${written} (the input was not modified${args.overwrite && written === env.workspace?.rel(src.absPath ?? '') ? ' — it was overwritten as requested' : ''}).` : blobs.length ? 'Returned the optimized GLB inline (embedded resource).' : `Output discarded because of the regression. Retry with a gentler setting (e.g. preset "web", a higher simplify_ratio, larger texture_max_size), or on_regression: "warn" to keep it anyway.`,
@@ -296,8 +296,8 @@ export async function optimizeModelTool(env: ToolEnv, args: OptimizeArgs): Promi
       output: written,
       bytesBefore: statsBefore.bytes.total,
       bytesAfter: outBytes.byteLength,
-      trianglesBefore: statsBefore.counts.triangles,
-      trianglesAfter: statsAfter.counts.triangles,
+      trianglesBefore: statsBefore.counts.renderedTriangles,
+      trianglesAfter: statsAfter.counts.renderedTriangles,
       textureGpuBefore: statsBefore.bytes.textureGpu,
       textureGpuAfter: statsAfter.bytes.textureGpu,
       ssim: proof.scores,
