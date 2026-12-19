@@ -136,6 +136,16 @@
 	},
 	{
 		"pattern": "Avaturn",
+		"file": "docs/video-to-motion.md",
+		"reason": "Lists the skeleton naming schemes the retargeter maps, so a reader can tell whether their rig is supported. A technical compatibility statement, not product copy."
+	},
+	{
+		"pattern": "Ready Player Me",
+		"file": "docs/chatgpt-plugin.md",
+		"reason": "Names the copyright holder of the site avatar files to explain why they are excluded from the ChatGPT plugin. A licensing fact, not product copy."
+	},
+	{
+		"pattern": "Avaturn",
 		"file": "docs/club/PLAN.md",
 		"reason": "Internal planning doc \u2014 references the upstream skeleton the animation system standardised on."
 	},
