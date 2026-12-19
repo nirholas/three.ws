@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T20:38:27.388Z",
+	"generated_at": "2026-12-19T20:47:17.118Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5203,
+	"total": 5206,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -15,6 +15,16 @@
 			"title": "Docs · 3D critique: a reviewer for any GLB",
 			"summary": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
 			"link": "/docs/3d-critique",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · AI charges",
+			"summary": "Who pays for each AI model on three.ws and how much, set in one rules file or the AI_CHARGES variable: credits at one US dollar each, markups per provider or model, and recipes for common changes.",
+			"link": "/docs/ai-charges",
 			"tags": [
 				"launch"
 			]
@@ -42,6 +52,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "launch",
+			"title": "Docs · Pay with Coinbase",
+			"summary": "Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.",
+			"link": "/docs/coinbase-business",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
 			"title": "Docs · The Grok Voice world builder",
 			"summary": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
 			"link": "/docs/voice-grok-world",
@@ -55,6 +75,16 @@
 			"title": "Docs · The official Grok TypeScript SDK and three.ws",
 			"summary": "Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.",
 			"link": "/docs/grok-sdk",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
+			"summary": "How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.",
+			"link": "/docs/x402-arbitrage",
 			"tags": [
 				"launch"
 			]
@@ -1513,39 +1543,6 @@
 			"summary": "On an iPhone, the View in your space button on AR Forge (/ar) now opens the AR launch page, which stands the model on the floor at a believable size in Quick Look. Before, it offered to send the model to your phone, or opened a Quick Look copy that could sink into the floor. Inside Instagram, TikTok and other in-app browsers, the button opens the same page, which tells you which browser to open. Android Chrome starts AR straight from the tap. On desktop the button brings up the hand-off: a QR code plus the link with a Copy button, and the link still works when the QR code cannot load. The export_ar MCP tool and the AR docs now describe the desktop QR hand-off instead of a desktop viewer.",
 			"link": "/ar",
 			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "AR Studio's Scene from a photo says plainly when it is off, waking up or did not start",
-			"summary": "The From a photo tab in AR Studio turns one photo into a 3D model of each object in it, laid out the way they sat. It asks the server first and, while the GPU model behind it is not switched on, says so and points you to the ready-made objects instead of offering a form that can only fail. When it is on, it says before you start that the model sleeps when idle and a first scene waits a few minutes, shows each real stage and the elapsed time, and picks the wait back up if you leave and come back. A start that fails now says what happened in plain words (the model is still waking up, ran out of memory, could not be reached, or could not pick out the objects just now) and offers Try again, where it used to show the server's raw error. A failed start never uses your allowance, and a photo with nothing to lift out says Nothing found instead of reporting an error.",
-			"link": "/ar/studio",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Avatar eyes hold up from every angle, and avatars with hundreds of expressions render on WebGPU",
-			"summary": "The eye shading that gives avatars a real iris under a clear cornea was checked on a real graphics card on both renderers, for the default, parametric and MHR avatars. Seen from the side, the white of the eye next to the iris no longer picks up a grey smear: it stays clean as the iris shifts. The shading costs nothing measurable, under 1% of frame time on WebGL2 and on WebGPU. Avatars with more than 256 facial expressions, such as the parametric template, used to fail to draw on the WebGPU renderer and now render normally.",
-			"link": "/docs/realism/eyes",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Avatar hair highlights cost half as much, and see-through hair cards stop flickering",
-			"summary": "The strand highlights that run along an avatar's hair were checked on a real graphics card on both renderers, for long, bob and short styles and with a wardrobe hair colour, and now cost about a fiftieth of a millisecond a frame, down from about twice that. Uploaded avatars whose hair is drawn as see-through cards no longer show strands popping in front of each other as the camera turns: on capable devices the cards are drawn with smooth, sort-free edges, and low power devices keep the hair exactly as before. The viewer also re-applies hair shading when the graphics pipeline changes after an avatar loads, so the highlights never fall back to the wrong edge quality.",
-			"link": "/docs/realism/hair",
-			"tags": [
-				"improvement",
 				"fix"
 			]
 		}

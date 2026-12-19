@@ -3883,6 +3883,24 @@ URL: https://three.ws/docs/x402
 
 How three.ws implements x402 HTTP 402 paid agent skills: the challenge, verify, and settle mechanics.
 
+### Docs · x402 Arbitrage, Bazaar and Provider pages
+
+URL: https://three.ws/docs/x402-arbitrage
+
+How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.
+
+### Docs · AI charges
+
+URL: https://three.ws/docs/ai-charges
+
+Who pays for each AI model on three.ws and how much, set in one rules file or the AI_CHARGES variable: credits at one US dollar each, markups per provider or model, and recipes for common changes.
+
+### Docs · Pay with Coinbase
+
+URL: https://three.ws/docs/coinbase-business
+
+Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.
+
 ### Docs · x402 upto on Solana
 
 URL: https://three.ws/docs/x402-upto

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:43:45.659Z",
+	"generated_at": "2026-12-19T20:47:17.054Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -7669,6 +7669,42 @@
 					"title": "Docs · x402 Protocol",
 					"description": "How three.ws implements x402 HTTP 402 paid agent skills: the challenge, verify, and settle mechanics.",
 					"added": "2026-04-29",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/x402-arbitrage",
+					"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
+					"description": "How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.",
+					"added": "2026-12-19",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/ai-charges",
+					"title": "Docs · AI charges",
+					"description": "Who pays for each AI model on three.ws and how much, set in one rules file or the AI_CHARGES variable: credits at one US dollar each, markups per provider or model, and recipes for common changes.",
+					"added": "2026-12-19",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/coinbase-business",
+					"title": "Docs · Pay with Coinbase",
+					"description": "Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.",
+					"added": "2026-12-19",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

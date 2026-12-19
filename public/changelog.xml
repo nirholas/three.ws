@@ -15,6 +15,14 @@
 			<description>Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.</description>
 		</item>
 		<item>
+			<title>Docs · AI charges</title>
+			<link>https://three.ws/docs/ai-charges</link>
+			<guid isPermaLink="false">2026-12-19:Docs · AI charges</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Who pays for each AI model on three.ws and how much, set in one rules file or the AI_CHARGES variable: credits at one US dollar each, markups per provider or model, and recipes for common changes.</description>
+		</item>
+		<item>
 			<title>Docs · Forge Edit a part</title>
 			<link>https://three.ws/docs/forge-region-edit</link>
 			<guid isPermaLink="false">2026-12-19:Docs · Forge Edit a part</guid>
@@ -31,6 +39,14 @@
 			<description>How avatars walk around obstacles on three.ws: baking a Recast navmesh from any scene, findPath and walkTo, the navigable component, Scene Studio's Navigation tab and click-to-walk, /walk's planned walks, the walk_session_open, walk_to and walk_state MCP tools, and walking by voice with Grok.</description>
 		</item>
 		<item>
+			<title>Docs · Pay with Coinbase</title>
+			<link>https://three.ws/docs/coinbase-business</link>
+			<guid isPermaLink="false">2026-12-19:Docs · Pay with Coinbase</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.</description>
+		</item>
+		<item>
 			<title>Docs · The Grok Voice world builder</title>
 			<link>https://three.ws/docs/voice-grok-world</link>
 			<guid isPermaLink="false">2026-12-19:Docs · The Grok Voice world builder</guid>
@@ -45,6 +61,14 @@
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>launch</category>
 			<description>Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.</description>
+		</item>
+		<item>
+			<title>Docs · x402 Arbitrage, Bazaar and Provider pages</title>
+			<link>https://three.ws/docs/x402-arbitrage</link>
+			<guid isPermaLink="false">2026-12-19:Docs · x402 Arbitrage, Bazaar and Provider pages</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>launch</category>
+			<description>How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.</description>
 		</item>
 		<item>
 			<title>Talk a 3D world into existence with Grok voice</title>

@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:38:27.314Z",
+	"generated_at": "2026-12-19T20:47:17.084Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -12,6 +12,16 @@
 			"title": "Docs · 3D critique: a reviewer for any GLB",
 			"summary": "Hand three.ws any GLB and get a specific review from six angles: each issue names the view, the region, how bad it is, the evidence and the exact tool call that fixes it. Apply the safe fixes and it looks again until the model is clean, over REST, MCP or the model page.",
 			"link": "/docs/3d-critique",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · AI charges",
+			"summary": "Who pays for each AI model on three.ws and how much, set in one rules file or the AI_CHARGES variable: credits at one US dollar each, markups per provider or model, and recipes for common changes.",
+			"link": "/docs/ai-charges",
 			"tags": [
 				"launch"
 			]
@@ -39,6 +49,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "launch",
+			"title": "Docs · Pay with Coinbase",
+			"summary": "Top up three.ws credits on a Coinbase payment page instead of connecting a wallet, paying USDC from a Coinbase account or any wallet, and buy plans the same way. One dollar paid is one dollar of credits.",
+			"link": "/docs/coinbase-business",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
 			"title": "Docs · The Grok Voice world builder",
 			"summary": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
 			"link": "/docs/voice-grok-world",
@@ -52,6 +72,16 @@
 			"title": "Docs · The official Grok TypeScript SDK and three.ws",
 			"summary": "Every capability of the official Grok TypeScript SDK (Responses, tools, remote MCP, images, video, text to speech, realtime voice with function tools) mapped to the three.ws code that uses it today, plus the gotchas and how to upgrade the example.",
 			"link": "/docs/grok-sdk",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · x402 Arbitrage, Bazaar and Provider pages",
+			"summary": "How three.ws merges every x402 facilitator's discovery catalog into one market and shows it three ways: what paid endpoints exist, who operates them, and where the same capability sells at different prices. Free, anonymous GET APIs.",
+			"link": "/docs/x402-arbitrage",
 			"tags": [
 				"launch"
 			]
