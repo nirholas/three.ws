@@ -1101,7 +1101,7 @@ Example response text:
 
 ### `critique_model` (3D Studio server)
 
-Served by the free 3D Studio server (`/api/mcp-studio` and `/api/mcp-grok`, see [mcp-studio.md](./mcp-studio.md)), not this one. Renders a GLB from six angles and reviews it: each issue names the view and region, a severity from 1 to 3, the evidence, and the exact three.ws tool call that fixes it (`refine_model`, a region repaint, mesh repair, smooth, decimate, `rig_mesh`, or a fresh generation). The six frames come back as image blocks, each labelled with its issues. `apply: "safe"` runs the safe fixes, looks again and stops when the review is clean or stops improving; `fix: { tool, args }` runs one fix. Grok reviews when the platform's xAI key is set, the platform vision chain otherwise. Full reference: [3d-critique.md](./3d-critique.md).
+Served by the free 3D Studio server (`/api/mcp-studio` and `/api/mcp-grok`, see [mcp-studio.md](./mcp-studio.md)), not this one. Renders a GLB from six angles and reviews it: each issue names the view and region, a severity from 1 to 3, the evidence, and the exact three.ws tool call that fixes it (`refine_model`, a region repaint, mesh repair, smooth, decimate, `rig_mesh`, or a fresh generation). The six frames come back as image blocks, each labelled with its issues. `apply: "safe"` runs the safe fixes, looks again and stops when the review is clean or stops improving; `fix: { tool, args }` runs one fix. Grok reviews on the caller's own saved xAI key (the platform's key serves internal accounts only), the platform vision chain otherwise. Full reference: [3d-critique.md](./3d-critique.md).
 
 ```json
 { "name": "critique_model", "arguments": { "glb_url": "https://three.ws/avatars/default.glb", "prompt": "a friendly cartoon avatar" } }

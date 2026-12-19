@@ -115,6 +115,7 @@ export async function runCritique(input, { base, account = null, auth = {}, dead
 		...(critique.missing_views?.length ? { missing_views: critique.missing_views } : {}),
 		...(critique.stats ? { stats: critique.stats, notes: critique.notes } : {}),
 		...(critique.message ? { message: critique.message } : {}),
+		...(critique.grok_key ? { grok_key: critique.grok_key } : {}),
 		...(critique.grok_error ? { grok_note: 'Grok could not answer, so the platform vision chain reviewed this model.' } : {}),
 	};
 
@@ -164,7 +165,7 @@ export function critiqueDiscovery(base) {
 		account_required: 'POST needs a signed-in session or Authorization: Bearer <three.ws API key>.',
 		critics: {
 			order: CRITICS,
-			grok: 'Grok vision through the xAI Responses API with a strict JSON schema, when the platform xAI key is configured.',
+			grok: 'Grok vision through the xAI Responses API with a strict JSON schema, on the caller\'s own xAI key saved at PATCH /api/user/provider-keys. The platform\'s xAI key serves internal accounts only.',
 			'platform-vision': 'The platform vision chain, shown one labelled contact sheet of the six views.',
 			unavailable: 'Neither answered: the frames still come back, with a plain message.',
 		},

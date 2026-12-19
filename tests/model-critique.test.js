@@ -34,6 +34,7 @@ import {
 import { GROK_DEFAULT_MODEL } from '../api/_lib/chat-models.js';
 import { critiqueResponse, RESPONSES_DOC_EXAMPLE, LIVE_DUMMY_BEARER } from './fixtures/xai/responses-critique.js';
 import { KILO_FREE_VISION_MODEL } from '../api/_lib/vision.js';
+import { critiqueGrokKey } from '../api/_lib/critique-grok-key.js';
 
 const FRAMES = ALL_VIEWS.map((view) => ({ view, png: readFileSync(new URL(`./fixtures/model-critique/${view}.png`, import.meta.url)) }));
 const KILO_URL = 'https://api.kilo.ai/api/gateway/chat/completions';
@@ -183,11 +184,18 @@ describe('Grok critic (Responses API)', () => {
 		expect(parts.filter((p) => p.type === 'input_text' && p.text.startsWith('View: ')).map((p) => p.text)).toEqual(ALL_VIEWS.map((v) => `View: ${v}`));
 	});
 
-	it('answers through Grok when the key is set and records the spend', async () => {
+	// Owner rule 2026-12-19: the platform xAI key serves internal accounts only;
+	// everyone else reviews on their own saved Grok key or the platform vision chain.
+	const keyFor = ({ own = null, internal = false } = {}) => ({
+		grokKeyFor: (id) => critiqueGrokKey(id, { loadOwn: async () => own, isInternal: async () => internal, platformKey: process.env.GROK_API_KEY }),
+	});
+
+	it('answers through Grok on the platform key for an internal account and records the spend', async () => {
 		process.env.GROK_API_KEY = 'xai-host-key';
 		fetchMock.mockResolvedValueOnce(json(200, critiqueResponse(ANSWER)));
-		const out = await critiqueModel({ frames: FRAMES, stats: null, prompt: 'a woman in a navy jacket' });
+		const out = await critiqueModel({ frames: FRAMES, stats: null, prompt: 'a woman in a navy jacket', accountId: 'staff-1', deps: keyFor({ internal: true }) });
 		expect(out.critic).toBe('grok');
+		expect(out.grok_key).toBe('platform');
 		expect(out.verdict).toBe('fixable');
 		expect(out.issues[0]).toMatchObject({ id: 'fused-fingers', view: 'side', severity: 3, fix: { tool: 'refine_model', safe: true } });
 		const [url, init] = fetchMock.mock.calls[0];
@@ -197,12 +205,39 @@ describe('Grok critic (Responses API)', () => {
 		expect(ledger[0]).toMatchObject({ lane: 'eval', model: GROK_DEFAULT_MODEL });
 	});
 
+	it('never puts a regular account on the platform key', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		fetchMock.mockImplementation(async (url) => (url === XAI_RESPONSES_URL ? json(500, '{}') : chatReply(JSON.stringify(ANSWER))));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'user-1', deps: keyFor({ internal: false }) });
+		expect(out.critic).toBe('platform-vision');
+		expect(fetchMock.mock.calls.some(([u]) => u === XAI_RESPONSES_URL)).toBe(false);
+		expect(ledger).toHaveLength(0);
+	});
+
+	it('never uses the platform key without an account', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		fetchMock.mockImplementation(async (url) => (url === XAI_RESPONSES_URL ? json(500, '{}') : chatReply(JSON.stringify(ANSWER))));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, deps: keyFor({ internal: true }) });
+		expect(out.critic).toBe('platform-vision');
+		expect(fetchMock.mock.calls.some(([u]) => u === XAI_RESPONSES_URL)).toBe(false);
+	});
+
+	it('reviews on the user\'s own saved Grok key and does not bill the platform', async () => {
+		process.env.GROK_API_KEY = 'xai-host-key';
+		fetchMock.mockResolvedValueOnce(json(200, critiqueResponse(ANSWER)));
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'user-2', deps: keyFor({ own: 'xai-users-own-key' }) });
+		expect(out.critic).toBe('grok');
+		expect(out.grok_key).toBe('own');
+		expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer xai-users-own-key');
+		expect(ledger).toHaveLength(0);
+	});
+
 	it('falls back to the platform chain when xAI refuses the key', async () => {
 		process.env.GROK_API_KEY = 'xai-dummy';
 		fetchMock.mockImplementation(async (url) =>
 			url === XAI_RESPONSES_URL ? json(LIVE_DUMMY_BEARER.status, LIVE_DUMMY_BEARER.body) : chatReply(JSON.stringify(ANSWER)),
 		);
-		const out = await critiqueModel({ frames: FRAMES, stats: null });
+		const out = await critiqueModel({ frames: FRAMES, stats: null, accountId: 'staff-1', deps: keyFor({ internal: true }) });
 		expect(out.critic).toBe('platform-vision');
 		expect(out.grok_error).toMatch(/HTTP 400/);
 		expect(out.issues).toHaveLength(2);

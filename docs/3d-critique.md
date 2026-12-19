@@ -41,11 +41,11 @@ Severity: **1** cosmetic, **2** visible to anyone, **3** breaks the model. The v
 
 | Order | Critic | When |
 | --- | --- | --- |
-| 1 | **Grok** vision, through the xAI Responses API (`POST https://api.x.ai/v1/responses`) with the six frames as `input_image` parts and a strict JSON schema (`text.format: json_schema`) | When the platform's xAI key is configured. Model from [`api/_lib/chat-models.js`](../api/_lib/chat-models.js) (`GROK_DEFAULT_MODEL`) |
-| 2 | The **platform vision chain** ([`api/_lib/vision.js`](../api/_lib/vision.js)), shown one labelled contact sheet of the six views | When there is no xAI key, or Grok fails (the answer then carries `grok_note`). Lanes fail over when a reply is not a valid critique, and the free keyless lane is last |
+| 1 | **Grok** vision, through the xAI Responses API (`POST https://api.x.ai/v1/responses`) with the six frames as `input_image` parts and a strict JSON schema (`text.format: json_schema`) | When the caller has saved their own xAI key (`PATCH /api/user/provider-keys`, Provider keys in account settings), billed to their xAI account. The platform's xAI key serves internal accounts only, while the team tests the Grok features. Model from [`api/_lib/chat-models.js`](../api/_lib/chat-models.js) (`GROK_DEFAULT_MODEL`) |
+| 2 | The **platform vision chain** ([`api/_lib/vision.js`](../api/_lib/vision.js)), shown one labelled contact sheet of the six views | When the caller has no xAI key of their own, or Grok fails (the answer then carries `grok_note`). Lanes fail over when a reply is not a valid critique, and the free keyless lane is last |
 | 3 | `unavailable` | Neither answered. The six frames still come back, with the plain reason and, over MCP, the rubric, so the calling model can judge the frames itself |
 
-`critic: "grok" | "platform-vision"` pins one; the default `auto` follows the order above. Every answer names its critic (`critic`, `critic_model`).
+`critic: "grok" | "platform-vision"` pins one; the default `auto` follows the order above. Every answer names its critic (`critic`, `critic_model`), and a Grok review says whose key paid (`grok_key`: `own` or `platform`). The key rule lives in [`api/_lib/critique-grok-key.js`](../api/_lib/critique-grok-key.js).
 
 Every reply is validated into one shape before anyone sees it ([`validateCritique`](../api/_lib/model-critique.js)): an issue on a view that was not rendered is dropped, severity is clamped to 1..3, and the verdict is reconciled with the issues.
 

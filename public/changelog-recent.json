@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T20:51:47.544Z",
+	"generated_at": "2026-12-19T20:54:25.555Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -195,7 +195,7 @@
 			"date": "2026-12-19",
 			"type": "update",
 			"title": "Get a specific review of any 3D model, with the fix for each fault",
-			"summary": "Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when it is available, the platform vision chain otherwise.",
+			"summary": "Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when you bring your own xAI key, the platform vision chain otherwise.",
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"

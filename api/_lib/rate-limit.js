@@ -787,7 +787,7 @@ export const limits = {
 		getLimiter('render:ip', { limit: 60, window: '10 m' }).limit(ip),
 	// /api/3d/critique and the critique_model tool, per account per day. A
 	// review renders six frames on the shared browser and runs a vision critic
-	// (Grok on the platform's xAI credits when configured), so it gets a daily
+	// (Grok on the caller's own xAI key, or the platform's for internal accounts), so it gets a daily
 	// ceiling on top of the render bucket. Running fixes (the safe-fix loop or
 	// one chosen fix) starts generations, so it has its own, smaller one.
 	critiqueDaily: (key) =>

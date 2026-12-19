@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { critiqueModel, buildGrokRequest, XAI_RESPONSES_URL, ALL_VIEWS } from '../api/_lib/model-critique.js';
 import { renderTurntable } from '../api/_lib/3d-vision.js';
+import { env } from '../api/_lib/env.js';
 
 function arg(name, fallback = null) {
 	const i = process.argv.indexOf(name);
@@ -45,7 +46,9 @@ if (process.argv.includes('--grok-probe')) {
 }
 
 const started = Date.now();
-const out = await critiqueModel({ glbUrl, prompt, critic: arg('--critic', 'auto'), base: arg('--base', 'https://three.ws') });
+// An operator run on this machine is internal use, so it may use the platform
+// key when one is set (users never do; see api/_lib/critique-grok-key.js).
+const out = await critiqueModel({ glbUrl, prompt, critic: arg('--critic', 'auto'), base: arg('--base', 'https://three.ws'), deps: { grokKey: env.GROK_API_KEY || null } });
 const dir = arg('--frames');
 if (dir) {
 	mkdirSync(dir, { recursive: true });

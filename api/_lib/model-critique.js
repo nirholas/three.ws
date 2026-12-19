@@ -31,6 +31,7 @@
 import { env } from './env.js';
 import { GROK_DEFAULT_MODEL, XAI_API_BASE } from './chat-models.js';
 import { recordXaiUsage, isHostXaiKey } from './xai-usage.js';
+import { critiqueGrokKey } from './critique-grok-key.js';
 import { describeImage, parseJsonLoose, VISION_TASK_LEAD } from './vision.js';
 import { renderTurntable, describeGeometry, fetchGeometryStats, VIEW_ANGLES, normalizeSize } from './3d-vision.js';
 
@@ -441,7 +442,7 @@ async function platformCritique({ frames, prompt, notes, describeImpl, userId, b
  *   critic?: 'auto'|'grok'|'platform-vision',
  *   frames?: Array<{ view: string, theta?: number, phi?: number, png: Buffer }>,
  *   stats?: object|null, base?: string, accountId?: string|null, deadline?: number|null,
- *   deps?: { render?: Function, describe?: Function, fetch?: Function, grokKey?: string|null, stats?: Function }
+ *   deps?: { render?: Function, describe?: Function, fetch?: Function, grokKey?: string|null, grokKeyFor?: Function, stats?: Function }
  * }} opts
  * @returns {Promise<{ critic: 'grok'|'platform-vision'|'unavailable', model: string|null,
  *   verdict: string|null, summary: string, issues: object[], dropped_fixes: number,
@@ -464,7 +465,6 @@ export async function critiqueModel({
 	const render = deps.render || renderTurntable;
 	const describeImpl = deps.describe || describeImage;
 	const fetchImpl = deps.fetch || globalThis.fetch;
-	const grokKey = Object.hasOwn(deps, 'grokKey') ? deps.grokKey : env.GROK_API_KEY;
 	const cleanPrompt = str(prompt, 1000);
 
 	let shot = frames;
@@ -484,12 +484,27 @@ export async function critiqueModel({
 	// only what is left, so the answer always gets back in time.
 	const now = deps.now || Date.now;
 	const left = () => (deadline ? deadline - now() : Infinity);
+	// Which xAI key may pay for this review (api/_lib/critique-grok-key.js): the
+	// caller's own saved key, or the platform key for internal accounts only. An
+	// operator script passes deps.grokKey itself.
+	let grokKey = null;
+	let grokKeySource = null;
+	if (critic !== 'platform-vision') {
+		if (Object.hasOwn(deps, 'grokKey')) {
+			grokKey = deps.grokKey || null;
+			grokKeySource = grokKey ? 'platform' : null;
+		} else {
+			const resolved = await (deps.grokKeyFor || critiqueGrokKey)(accountId);
+			grokKey = resolved.key;
+			grokKeySource = resolved.source;
+		}
+	}
 	const chosen = selectCritic({ critic, grokKey });
 	let grokError = null;
 	if (chosen === 'grok' && left() >= MIN_GROK_MS) {
 		try {
 			const out = await grokCritique({ frames: shot, prompt: cleanPrompt, notes, key: grokKey, fetchImpl, accountId, timeoutMs: Math.min(GROK_TIMEOUT_MS, left() - 2_000) });
-			return { critic: 'grok', ...out, ...common };
+			return { critic: 'grok', grok_key: grokKeySource, ...out, ...common };
 		} catch (err) {
 			grokError = String(err?.message || err).slice(0, 240);
 			console.warn('[model-critique] Grok critic failed, asking the platform vision chain:', grokError);
