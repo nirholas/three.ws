@@ -228,7 +228,7 @@ Items Grok can power now. Done so far: `editXaiImage` in `api/_lib/xai-image.js`
 - [ ] G8 "More like this": Grok image edit makes N variant reference images from a result, each forged as a batch, compared in a grid (Small)
 - [ ] P6 2D image nodes in `/forge/workflows`: Grok generate and edit as nodes feeding image to 3D (Small)
 - [ ] P9 Turntable video node: Grok image-to-video from a model render (`api/_lib/xai-video.js`) (Small)
-- [ ] Exact lip sync: Grok text to speech with per-character timestamps drives avatar visemes (Small)
+- [x] Exact lip sync: Grok text to speech with per-character timestamps drives avatar visemes (3c813c8, 97843ec, 66abfe0, 998667c, b145f8d)
 - [ ] A2 Agent edits a live Scene Studio session: Grok 4.7 tool calling plus remote MCP tools `scene_get`, `scene_add`, `scene_set`, `scene_screenshot` over the collab channel (Medium)
 - [ ] P2 Run saved workflows by API and MCP (`run_workflow`), so Grok can run whole pipelines over remote MCP (Medium)
 - [ ] G6 Texture an uploaded model: render views, Grok edit restyles each, project back onto the mesh (Medium)

@@ -23,6 +23,14 @@
 			<description>Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.</description>
 		</item>
 		<item>
+			<title>Avatars can speak with Grok and move their lips to the exact timing of each letter</title>
+			<link>https://three.ws/lipsync</link>
+			<guid isPermaLink="false">2026-12-19:Avatars can speak with Grok and move their lips to the exact timing of each letter</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The lipsync demo has a new Grok (exact timing) voice. Grok text to speech sends back the moment each character is spoken, and the avatar's mouth follows those times on the audio clock instead of guessing from loudness or reading speed, so it closes on m, b and p and rounds on o and u right when you hear them. Embeds get the same lane with voice-provider=&quot;grok&quot; on &lt;agent-3d&gt;. Where the Grok voice is not available, the page says so in one line and names the voice that is speaking instead. The demo's avatar also loads again: it had been failing to appear.</description>
+		</item>
+		<item>
 			<title>Talk a 3D world into existence with Grok voice</title>
 			<link>https://three.ws/voice/grok/world</link>
 			<guid isPermaLink="false">2026-12-19:Talk a 3D world into existence with Grok voice</guid>

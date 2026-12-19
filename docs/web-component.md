@@ -84,7 +84,8 @@ Camera orbit and the lighting rig are managed by the built-in viewer; they are n
 |-----------|------|---------|-------------|
 | `voice` | string | on if manifest configures voice | Voice mode. Set to `livekit` for the LiveKit realtime voice pipeline; TTS/STT providers otherwise come from the manifest. |
 | `speak-languages` | string | unset | Draws a language switcher on the avatar that repeats its last line in another language, in a voice of that language, with the face following the new audio. `all` lists every language the live probe confirmed; a list such as `es, fr, ja` narrows it; `off` removes it. Nothing loads without the attribute. See [`speakIn()`](#speakinlanguage-text-opts) and [Multilingual talking avatar](/docs/multilingual-avatar). |
-| `voice-provider` | string | unset | Set to `grok-realtime` and the mic button opens a Grok Voice speech-to-speech session instead of the STT, brain and TTS chain: one socket carries the visitor's speech up and the agent's spoken reply down, with barge-in. The visitor must be signed in to three.ws; the browser only ever holds a short-lived client secret. If the server has no Grok voice configured, the click falls through to the standard voice chain. See [Grok Voice realtime](/docs/voice-grok). |
+| `voice-provider` | string | unset | Set to `grok-realtime` and the mic button opens a Grok Voice speech-to-speech session instead of the STT, brain and TTS chain: one socket carries the visitor's speech up and the agent's spoken reply down, with barge-in. The visitor must be signed in to three.ws; the browser only ever holds a short-lived client secret. If the server has no Grok voice configured, the click falls through to the standard voice chain. Set to `grok` and the agent's spoken replies come from Grok text to speech with per-character timings, so the mouth follows the exact moment each character is spoken; without a Grok voice on the server the agent speaks with the browser voice instead and fires `voice:lane`. Any other value leaves the agent's own voice unchanged. See [Grok Voice realtime](/docs/voice-grok). |
+| `tts-voice` | string | `eve` | With `voice-provider="grok"`, the Grok voice that speaks the replies (case-insensitive). Read when the agent mounts. |
 
 ### Sign language (ASL)
 
@@ -666,6 +667,7 @@ All events bubble and are `composed: true`, meaning they cross shadow DOM bounda
 | `voice:transcript` | `{ text, final }` | STT chunk received. `final: true` means the utterance is complete. |
 | `voice:latency` | `{ kind, ms, av_offset_ms?, output_latency_ms? }` | `voice-provider="grok-realtime"` only. `kind: 'response'` is end of the visitor's speech to the first reply audio frame; `kind: 'mouth'` is first audio frame to the first viseme, with the residual mouth-to-sound offset. |
 | `voice:error` | `{ code, message, fatal }` | `voice-provider="grok-realtime"` only. A session or server error; `fatal: true` means the session ended. |
+| `voice:lane` | `{ lane, exact, reason }` | `voice-provider="grok"` only. The speaking lane changed: `lane: 'browser'` with the reason when Grok is unavailable or a line failed, `lane: 'grok'` when it speaks again. `exact` is `false` when a Grok clip came back without timings. The host also carries `data-voice-lane`. |
 
 ### Speak-in-language events
 

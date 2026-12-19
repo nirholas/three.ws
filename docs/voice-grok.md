@@ -156,11 +156,100 @@ sequences through the real upstream code to keep it that way. Wiring both
 frameworks to an avatar in general is covered in
 [docs/voice-framework-integrations.md](voice-framework-integrations.md).
 
+## Text to speech with exact lip sync
+
+Realtime is one lane. The other is a single line spoken from text: an agent's
+reply, a narrated caption, a demo sentence. For that, three.ws asks Grok text
+to speech for the audio **and** the time each character is spoken, and moves
+the avatar's mouth from those times instead of guessing from loudness or from
+an estimated reading speed.
+
+```
+text ─▶ POST /api/tts/grok ─▶ xAI POST /v1/tts { with_timestamps: true }
+                                 │
+             { audio_b64, timing: { chars, times }, duration, lane: "grok" }
+                                 │
+      visemesFromTimestamps(chars, times)   (src/voice/timed-visemes.js)
+                                 │
+   playTimedSpeech: audio scheduled on the AudioContext, mouth sampled at
+   ctx.currentTime minus the measured output latency, so drift is zero
+```
+
+- **Timeline.** Each character's mouth class (open, wide, round, closed for
+  m/b/p, teeth for f/v) comes from the same table the browser-voice fallback
+  uses (`VISEME_SHAPES` in `src/voice/viseme-fallback.js`). Runs of one shape
+  merge, a silence over 80 ms closes the mouth, speech tags such as `[pause]`
+  count as silence, and accented or non-Latin letters get a real shape.
+- **Clock.** The clip is scheduled on the `AudioContext` and every frame
+  samples the timeline at `currentTime - startAt - (outputLatency + baseLatency)`,
+  the same latency rule `StreamSpeechPlayer` applies (`outputLatencySec`).
+- **No timings.** If xAI ever answers without timestamps, the route says
+  `timing: "estimated"` and the client lays the text out on the measured clip
+  duration. Exact timings are never invented.
+- **Speech tags.** Model-written text can carry tags xAI does not know, which
+  it would read aloud. `stripInvalidSpeechTags()` in `api/_lib/xai-tts.js`
+  removes them first, with the same allowlist as the official SDK helper.
+- **Cost.** $15.00 per 1M characters (docs.grok.com/developers/models,
+  "Voice Pricing", read 2026-12-19), metered into the `xai_usage` ledger on
+  the `voice` lane under the key `xai-tts`.
+
+### The endpoint
+
+`POST /api/tts/grok` with `{ text, voice?, language?, speed? }`:
+
+| Field | Rule |
+|-------|------|
+| `text` | 1 to 4096 characters |
+| `voice` | a Grok voice id (default `eve`), case-insensitive |
+| `language` | BCP-47 code or `auto` (default `auto`) |
+| `speed` | 0.7 to 1.5 |
+
+It answers `200 { audio_b64, mime, timing, duration, lane: "grok", voice }`,
+`400 validation_error` with `issues` for bad input, and
+`503 { "error": "grok_tts_unavailable", "fallback": "/api/tts/speak" }` when
+the server has no xAI key. It never returns fake audio. Rate limits are the
+`/api/tts/speak` budgets (per user when signed in, per IP otherwise).
+
+### Where it speaks
+
+- **[/lipsync](/lipsync)** (the TTS lip sync demo): pick **Grok (exact
+  timing)** in the voice menu. Without a Grok voice the page says so in one
+  line and names what is speaking instead: the standard voice
+  (`/api/tts/speak`, analysed by wawa-lipsync) or, when that is down too, the
+  browser's own voice with the mouth following the text.
+- **`<agent-3d voice-provider="grok">`**: the agent's spoken replies use this
+  lane; `tts-voice` picks the voice. Without a Grok voice the embed speaks on
+  the browser voice for the session, sets `data-voice-lane="browser"` and fires
+  `voice:lane` with the reason. See [docs/web-component.md](web-component.md).
+- **The voice registry:** Grok is a provider row in `/api/tts/catalog` (billing
+  rung `xai`: platform xAI credits, free to the caller) and is reported in
+  `/api/tts/voices` `providers`; both say unavailable without a key.
+
+### Prove it live without a key
+
+```bash
+GROK_API_KEY=xai-dummy-no-key node -e "import('./api/_lib/xai-tts.js').then((m) => m.synthesizeXaiSpeech({ text: 'Hello world.', language: 'en' })).catch((e) => console.log(e.kind, e.providerStatus, e.message))"
+```
+
+prints `auth 400 ... Incorrect API key provided`: the real client reached xAI
+with the documented request and xAI refused the dummy key. With no
+`Authorization` header at all xAI answers `401` (`No credentials presented`):
+
+```bash
+curl -s -w ' HTTP %{http_code}\n' -X POST https://api.x.ai/v1/tts -H 'content-type: application/json' -d '{"text":"Hello world.","language":"en","with_timestamps":true}'
+```
+
+Both bodies were recorded on 2026-12-19 in
+`tests/fixtures/xai/tts-with-timestamps.json`. xAI's examples now use
+`api.grok.com`; `api.x.ai` answers the same 401 (checked 2026-12-19), so the
+endpoint stays on `XAI_API_BASE` in `api/_lib/chat-models.js` with the rest of
+the platform.
+
 ## Configuration
 
 | Variable | Where | Effect |
 |----------|-------|--------|
-| `GROK_API_KEY` (or `XAI_API_KEY`) | Cloud Run service | Enables the broker. Unset: `503 grok_voice_not_configured` and the chain fallback. |
+| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | Enables the broker and `POST /api/tts/grok`. Unset: `503 grok_voice_not_configured`, `503 grok_tts_unavailable`, and the fallbacks above. |
 | `XAI_API_KEY` | your LiveKit or Pipecat worker | Required by both examples; they exit with a message naming it when missing. |
 | `GROK_VOICE` | your LiveKit or Pipecat worker | Optional voice for the examples. |
 
@@ -168,8 +257,13 @@ frameworks to an avatar in general is covered in
 
 ```bash
 npx vitest run tests/grok-voice*.test.js tests/stream-speech-player-lipsync-offset.test.js
+npx vitest run tests/xai-tts.test.js tests/timed-visemes.test.js tests/tts-grok-route.test.js tests/grok-tts-lane.test.js
 ```
 
 covers the broker (no key, signed out, rate limit, persona, mint errors), the
 realtime client (barge-in, reconnect, latency marks), the embed attribute and
-the lip-sync delay. The Python plugins run `pytest` in their own directories.
+the lip-sync delay. The second line covers text to speech: the request and
+the documented timestamp response, every error kind, tag stripping, the
+timeline from xAI's "Hello world." timings, the heard-clock math, the route's
+503 and validation, and the embed lane's fallback. The Python plugins run
+`pytest` in their own directories.

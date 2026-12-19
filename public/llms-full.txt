@@ -2790,18 +2790,21 @@ Dry-run an AI agent spending policy against real x402 prices before authorizing 
 ### Sign in
 
 URL: https://three.ws/login
+Indexable: no (excluded from sitemap)
 
 Sign in with email, GitHub, or a connected wallet.
 
 ### Create account
 
 URL: https://three.ws/register
+Indexable: no (excluded from sitemap)
 
 Create a new three.ws account.
 
 ### Forgot password
 
 URL: https://three.ws/forgot-password
+Indexable: no (excluded from sitemap)
 
 Request a password-reset email.
 

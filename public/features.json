@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T10:54:32.671Z",
+	"generated_at": "2026-12-19T15:56:40.634Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -5527,7 +5527,7 @@
 					"description": "Sign in with email, GitHub, or a connected wallet.",
 					"added": "2026-04-14",
 					"auth": null,
-					"indexable": true,
+					"indexable": false,
 					"tags": [],
 					"showcase": false,
 					"priority": 0.4,
@@ -5539,7 +5539,7 @@
 					"description": "Create a new three.ws account.",
 					"added": "2026-04-14",
 					"auth": null,
-					"indexable": true,
+					"indexable": false,
 					"tags": [],
 					"showcase": false,
 					"priority": 0.4,
@@ -5551,7 +5551,7 @@
 					"description": "Request a password-reset email.",
 					"added": "2026-04-14",
 					"auth": null,
-					"indexable": true,
+					"indexable": false,
 					"tags": [],
 					"showcase": false,
 					"priority": 0.2,

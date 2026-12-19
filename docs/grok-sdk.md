@@ -32,7 +32,7 @@ Where three.ws uses it: [examples/grok-sentence-to-3d](../examples/grok-sentence
 | Video generation, edit, extend, image-to-video, voice references | `client.videos.generate()`, `.edit()`, `.extend()`, `.wait()` | `api/_lib/xai-video.js` |
 | Files with public URLs | `client.files.upload()`, `.createPublicUrl()` | Not used |
 | Batch API (cheaper, outside rate limits) | `client.batches.*` | Not used (roadmap item 3) |
-| Text to speech with speech tags and per-character timestamps | `client.voice.speak({ with_timestamps })` | Not used. The timestamps could drive avatar visemes exactly |
+| Text to speech with speech tags and per-character timestamps | `client.voice.speak({ with_timestamps })` | `api/_lib/xai-tts.js` (REST, with a `stripInvalidSpeechTags` equivalent) behind `POST /api/tts/grok`; the timestamps drive avatar visemes exactly through `src/voice/timed-visemes.js` on `/lipsync` and `<agent-3d voice-provider="grok">` ([voice-grok.md](voice-grok.md#text-to-speech-with-exact-lip-sync)) |
 | Transcription with diarization and redaction | `client.voice.transcribe()` | Not used |
 | Custom voices (Enterprise plan) | `client.voice.custom.create()` | Not used (roadmap item 4) |
 | Realtime speech to speech, with function tools | `client.voice.realtime.connect()`, `connectRealtime({ clientSecret })` | Live at `/voice/grok`: `api/voice/grok/session.js`, `src/voice/grok-realtime.js`, lip sync in `src/voice/stream-speech-player.js` ([voice-grok.md](voice-grok.md)) |
