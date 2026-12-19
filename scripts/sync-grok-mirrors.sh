@@ -13,13 +13,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST_BASE="$ROOT/integrations/grok"
 OWNER="nirholas"
-ALL=(prompt-to-3d-animation photo-to-printable-part three-ws-3d-toolkit three-ws-video-to-motion xchat-forge grok-bot-3d-studio x-playground-xchat xai-sdk-work)
+ALL=(prompt-to-3d-animation photo-to-printable-part three-ws-3d-toolkit three-ws-video-to-motion xchat-forge grok-bot-3d-studio x-playground-xchat)
 # Partial copies: only our own work from repos built on someone else's code.
-PARTIAL=(x-playground-xchat xai-sdk-work)
+PARTIAL=(x-playground-xchat)
 EXCLUDES=(
   LEDGER.md AGENT_LEDGER.md PENDING.md HANDOFF.md
   drafts docs/drafts
   listings/official-marketplace.md
+  docs/research/competitors.md
 )
 
 repos=("$@")
@@ -48,8 +49,6 @@ for repo in "${repos[@]}"; do
       sha="$(git -C "$src" rev-parse origin/xchat-pr)"
       git -C "$src" archive --format=tar origin/xchat-pr docs/xchat.md docs/xchat-ci.md scripts/xchat/e2e | tar -x -C "$dest"
       git -C "$src" archive --format=tar HEAD pr/PR_BODY.md pr/skeleton-e2e.cast | tar -x -C "$dest" ;;
-    xai-sdk-work)
-      git -C "$src" archive --format=tar HEAD contributions FINDINGS.md MATRIX.md | tar -x -C "$dest" ;;
     *)
       ex=()
       for e in "${EXCLUDES[@]}"; do ex+=(--exclude="$e"); done

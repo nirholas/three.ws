@@ -29,7 +29,7 @@ How the three.ws 3D Toolkit was built and checked: the design decisions and thei
 
 ## Gap check and related tools
 
-On 2026-12-18: `xai-org/plugin-marketplace` had 37 plugins, none for web 3D, three.js or glTF. The Cursor Marketplace had about 757 plugins, none for glTF or three.js. grok-bot.directory had a few glTF/GLB listings (a QA skill set, a modelling MCP server, a hosted viewer). On GitHub, `threejs-devtools-mcp` inspects live three.js pages. [research/competitors.md](research/competitors.md) compares them. This toolkit differs by covering files and live pages in one package, deployment-level probes (SPA fallback, wasm MIME type, CORS), render-tested embeds for three.js, React Three Fiber and model-viewer, and no account, telemetry or app changes. The listing copy makes no "first" or "only" claims.
+On 2026-12-18: `xai-org/plugin-marketplace` had 37 plugins, none for web 3D, three.js or glTF. The Cursor Marketplace had about 757 plugins, none for glTF or three.js. grok-bot.directory had a few glTF/GLB listings (a QA skill set, a modelling MCP server, a hosted viewer). On GitHub, `threejs-devtools-mcp` inspects live three.js pages. This toolkit differs by covering files and live pages in one package, deployment-level probes (SPA fallback, wasm MIME type, CORS), render-tested embeds for three.js, React Three Fiber and model-viewer, and no account, telemetry or app changes. The listing copy makes no "first" or "only" claims.
 
 ## Test results
 
