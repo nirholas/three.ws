@@ -73,6 +73,8 @@ export const ESSENTIAL_CRONS = Object.freeze(
 		'audit-log-cleanup',
 		'flush-usage-events',
 		'anon-upload-sweep',
+		// Privacy: photos the teams studio was given and no finished job collected.
+		'studio-teams-photo-sweep',
 		'content-safety-sweep',
 		'uptime-check',
 	]),

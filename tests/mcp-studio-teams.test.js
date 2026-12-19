@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
 	fetchModel: vi.fn(),
 	sql: vi.fn(),
 	events: [],
+	refunds: [],
+	zset: new Map(),
 }));
 
 vi.mock('../api/_lib/usage.js', () => ({
@@ -47,6 +49,12 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 			const used = (h.daily.get(k) || 0) + 1;
 			h.daily.set(k, used);
 			return { success: used <= limit, reset: Date.now() + 3_600_000 };
+		},
+		studioTeamsDailyRefund: async (bucket, key) => {
+			h.refunds.push({ bucket, key });
+			const k = `${bucket}:${key}`;
+			h.daily.set(k, Math.max(0, (h.daily.get(k) || 0) - 1));
+			return true;
 		},
 		studioGenerateGlobal: async () => ({ success: h.globalOk }),
 		studioIp: async () => ({ success: true }),
@@ -89,6 +97,14 @@ vi.mock('../api/_mcp/tools/animations.js', () => ({
 }));
 vi.mock('../api/_lib/fetch-model.js', () => ({ fetchModel: (...a) => h.fetchModel(...a) }));
 vi.mock('../api/_lib/db.js', () => ({ sql: (...a) => h.sql(...a) }));
+// A small sorted set, enough for the upload record and the stale-upload sweep.
+vi.mock('../api/_lib/redis.js', () => ({
+	getRedis: () => ({
+		zadd: async (key, { score, member }) => h.zset.set(member, score),
+		zrem: async (key, ...members) => members.forEach((m) => h.zset.delete(m)),
+		zrange: async (key, min, max) => [...h.zset].filter(([, sc]) => sc >= min && sc <= max).map(([m]) => m),
+	}),
+}));
 // Every test host resolves to a public address, except the ones named to be private.
 vi.mock('../api/_lib/ssrf-guard.js', () => {
 	class SsrfBlockedError extends Error {}
@@ -127,11 +143,11 @@ vi.mock('../api/_mcp-studio/asset-links.js', () => ({
 const { checkContent, checkFields, POLICY_MESSAGES } = await import('../api/_mcp-studio/teams/policy.js');
 const { checkUrlShape, guardUrl, UrlRejected } = await import('../api/_mcp-studio/teams/url-guard.js');
 const { workspaceId, sealJob, openJob } = await import('../api/_mcp-studio/teams/workspace.js');
-const { spendDaily, withCpuSlot, slotState, TOOL_BUCKET } = await import('../api/_mcp-studio/teams/quota.js');
+const { spendDaily, withCpuSlot, slotState, TOOL_BUCKET, bucketFor } = await import('../api/_mcp-studio/teams/quota.js');
 const { dispatchTeams, INSTRUCTIONS } = await import('../api/_mcp-studio/teams/dispatch.js');
-const { TEAMS_CATALOG, TEAMS_TOOL_NAMES, ENGINE_NOTES, readStudio } = await import('../api/_mcp-studio/teams/tools.js');
-const { DAILY_LIMITS, SERVER_INFO, TEAMS_PATH } = await import('../api/_mcp-studio/teams/config.js');
-const { ownUploadKeys, forgetPhotos, uploadPrefixFor } = await import('../api/_mcp-studio/teams/privacy.js');
+const { TEAMS_CATALOG, TEAMS_TOOL_NAMES, ENGINE_NOTES, readStudio, resetDeliveredCache } = await import('../api/_mcp-studio/teams/tools.js');
+const { DAILY_LIMITS, SERVER_INFO, TEAMS_PATH, MAX_UPLOAD_BYTES, STALE_UPLOAD_MS } = await import('../api/_mcp-studio/teams/config.js');
+const { ownUploadKeys, forgetPhotos, uploadPrefixFor, ownPreviewCopy, sweepStaleUploads, UPLOADS_SET } = await import('../api/_mcp-studio/teams/privacy.js');
 const outputs = await import('../api/_mcp-studio/teams/outputs.js');
 const { teamsHandler } = await import('../api/_mcp-studio/teams/handler.js');
 
@@ -165,7 +181,10 @@ beforeEach(() => {
 	h.daily.clear();
 	h.dailyCalls.length = 0;
 	h.events.length = 0;
+	h.refunds.length = 0;
+	h.zset.clear();
 	h.globalOk = true;
+	resetDeliveredCache();
 	for (const k of ['forgeFree', 'refine', 'rigMesh', 'fromImages', 'getJob', 'stats', 'listOwn', 'put', 'head', 'del', 'png', 'frames', 'gif', 'apply', 'manifest', 'clip', 'fetchModel', 'sql']) h[k].mockReset();
 	h.stats.mockResolvedValue({ triangles: 5626, skins: 0, joints: 0 });
 	h.head.mockResolvedValue(null);
@@ -452,9 +471,10 @@ describe('get_job', () => {
 		expect(sc).toMatchObject({ ok: true, status: 'done', glb_url: 'https://three.ws/cdn/forge/u/model.glb' });
 		expect(sc.ar_url).toContain('/api/ar?src=');
 		expect(sc.viewer_url).toContain('/viewer?src=');
-		expect(sc.turntable_gif_url).toMatch(/\/turntables\/[0-9a-f]{24}\.gif$/);
+		// No file links while the turntable renders: they come from its job.
 		expect(sc.turntable_status).toBe('rendering');
-		if (existsSync('/usr/bin/ffmpeg')) expect(sc.turntable_mp4_url).toMatch(/\/turntables\/[0-9a-f]{24}\.mp4$/);
+		expect(sc.turntable_gif_url).toBeNull();
+		expect(sc.turntable_mp4_url).toBeNull();
 		expect(openJob(sc.turntable_job_id, workspaceId(ALICE))).toMatchObject({ ok: true, kind: 'turntable' });
 		expect(sc.stats.triangles).toBe(5626);
 		expect(r.content.find((c) => c.type === 'image')).toMatchObject({ mimeType: 'image/png', data: Buffer.from('PNGDATA').toString('base64') });
@@ -474,12 +494,16 @@ describe('get_job', () => {
 		const r = await call('make_turntable', { glb_url: GLB, aspect: 'portrait', seconds: 3 }, ALICE, { budgetMs: 600_000 });
 		expect(r.structuredContent).toMatchObject({ status: 'pending', aspect: 'portrait', width: 720, height: 1280, seconds: 3 });
 		const handle = r.structuredContent.job_id;
+		expect(r.structuredContent.gif_url).toBeUndefined();
+		expect(r.structuredContent.mp4_url).toBeUndefined();
+		const plan = outputs.turntablePlan({ ws: workspaceId(ALICE), glbUrl: GLB, aspect: 'portrait', seconds: 3 });
 		expect((await call('get_job', { job_id: handle })).structuredContent.status).toBe('pending');
 		release();
-		for (let i = 0; i < 200 && !stored.has(r.structuredContent.gif_url.split('/cdn/')[1]); i += 1) await new Promise((res) => setTimeout(res, 50));
+		// Background turntables share one slot, so earlier tests' renders may run first.
+		for (let i = 0; i < 2400 && !stored.has(plan.gifKey); i += 1) await new Promise((res) => setTimeout(res, 50));
 		const done2 = await call('get_job', { job_id: handle });
-		expect(done2.structuredContent).toMatchObject({ status: 'done', gif_url: r.structuredContent.gif_url });
-		if (existsSync('/usr/bin/ffmpeg')) expect(done2.structuredContent.mp4_url).toBe(r.structuredContent.mp4_url);
+		expect(done2.structuredContent).toMatchObject({ status: 'done', gif_url: plan.gifUrl });
+		if (existsSync('/usr/bin/ffmpeg')) expect(done2.structuredContent.mp4_url).toBe(plan.mp4Url);
 		expect(await call('get_job', { job_id: handle }, BOB)).toMatchObject({ structuredContent: { reason: 'forbidden' } });
 	}, 180_000);
 	it('workspace isolation: one workspace cannot read another\'s job', async () => {
@@ -501,13 +525,13 @@ describe('get_job', () => {
 		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}abc.jpg`;
 		const someoneElse = `https://three.ws/cdn/${uploadPrefixFor(BOB.userId)}def.jpg`;
 		h.getJob.mockResolvedValue(done());
-		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c1', preview_key: 'forge/creations/c1/preview.jpg', preview_image_url: 'https://three.ws/cdn/forge/creations/c1/preview.jpg' }] : []));
+		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c1', client_key: 'abcdef123456ffff', preview_key: 'forge/abcdef123456/c1.jpg' }] : []));
 		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.p', kind: 'model', extra: { p: [photo, someoneElse] } });
 		const r = await call('get_job', { job_id: handle });
 		expect(r.structuredContent.privacy).toMatchObject({ uploads_deleted: 1, preview_replaced: true });
 		const deleted = h.del.mock.calls.map((c) => c[0]);
 		expect(deleted).toContain(`${uploadPrefixFor(ALICE.userId)}abc.jpg`);
-		expect(deleted).toContain('forge/creations/c1/preview.jpg');
+		expect(deleted).toContain('forge/abcdef123456/c1.jpg');
 		expect(deleted).not.toContain(`${uploadPrefixFor(BOB.userId)}def.jpg`);
 	});
 	it('a photo passed as a third-party link still gets its preview copy replaced, and nothing of the third party is deleted', async () => {
@@ -516,10 +540,10 @@ describe('get_job', () => {
 		const opened = openJob(created.structuredContent.job_id, workspaceId(ALICE));
 		expect(opened.extra).toMatchObject({ ph: 1, p: [] });
 		h.getJob.mockResolvedValue(done());
-		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c2', preview_key: 'forge/creations/c2/preview.jpg' }] : []));
+		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c2', client_key: 'abcdef123456ffff', preview_key: 'forge/abcdef123456/c2.webp' }] : []));
 		const r = await call('get_job', { job_id: created.structuredContent.job_id }, ALICE, { budgetMs: 600_000 });
 		expect(r.structuredContent.privacy).toMatchObject({ uploads_deleted: 0, preview_replaced: true });
-		expect(h.del.mock.calls.map((c) => c[0])).toEqual(['forge/creations/c2/preview.jpg']);
+		expect(h.del.mock.calls.map((c) => c[0])).toEqual(['forge/abcdef123456/c2.webp']);
 	});
 	it('refuses a handle it did not issue', async () => {
 		expect((await call('get_job', { job_id: 'tj1.bogus.sig' })).structuredContent.reason).toBe('unknown_job');
@@ -539,7 +563,8 @@ describe('photo clean-up', () => {
 			{ deleteObject: async () => { throw new Error('bucket down'); }, sql: async () => [] },
 		);
 		expect(out.uploads_deleted).toBe(0);
-		expect(out.errors[0]).toMatch(/bucket down/);
+		// Counted, and the storage SDK's own message stays in the server log.
+		expect(out.errors).toBe(1);
 	});
 });
 
@@ -838,7 +863,7 @@ describe('HTTP handler', () => {
 		const r1 = await call('make_turntable', { glb_url: FAIL_GLB }, ALICE, { budgetMs: 600_000 });
 		expect(r1.structuredContent.status).toBe('pending');
 		let failed = false;
-		for (let i = 0; i < 200 && !failed; i += 1) {
+		for (let i = 0; i < 2400 && !failed; i += 1) {
 			const g = await call('get_job', { job_id: r1.structuredContent.job_id });
 			failed = g.structuredContent.reason === 'render_failed';
 			if (!failed) await new Promise((res) => setTimeout(res, 50));
@@ -846,11 +871,207 @@ describe('HTTP handler', () => {
 		expect(failed).toBe(true);
 		const r2 = await call('make_turntable', { glb_url: FAIL_GLB }, ALICE, { budgetMs: 600_000 });
 		expect(r2.structuredContent.status).toBe('pending');
-	}, 120_000);
+	}, 180_000);
 	it('stops when sign-in refused the request (the 401 challenge was already sent)', async () => {
 		const refused = teamsHandler({ signedInAccount: async (r, res) => { res.statusCode = 401; res.end('{}'); return { refused: true }; }, skipTracking: true });
 		const res = fakeRes();
 		await refused(fakeReq('POST', { jsonrpc: '2.0', id: 1, method: 'initialize' }, `${TEAMS_PATH}?auth=oauth`), res);
 		expect(res.statusCode).toBe(401);
+	});
+});
+
+// ── review fixes (2026-12-19) ───────────────────────────────────────────────
+
+describe('allowance refunds and buckets', () => {
+	const busy = () => ({ content: [{ type: 'text', text: 'This generation is number 2 in line for the image step.' }], structuredContent: { status: 'failed', reason: 'busy', retry_after: 20 }, isError: true });
+	it('a call that did no work gets its units back; one that started work keeps the charge', async () => {
+		const ws = workspaceId(ALICE);
+		h.forgeFree.mockResolvedValue(busy());
+		await call('create_model', { prompt: 'a ceramic mug' });
+		expect(h.refunds).toEqual([{ bucket: 'model', key: ws }, { bucket: 'platform_model', key: 'all' }]);
+		expect(h.daily.get(`model:${ws}`)).toBe(0);
+		h.refunds.length = 0;
+		await call('create_model', { photo_urls: ['https://cdn.example.com/a.jpg'], sketch_url: 'https://cdn.example.com/b.png', description: 'a lamp' });
+		await call('create_model', { photo_urls: ['https://cdn.example.com/a.jpg'] });
+		expect(h.refunds.filter((r) => r.bucket === 'model')).toHaveLength(2);
+		h.refunds.length = 0;
+		h.forgeFree.mockResolvedValue(pending());
+		await call('create_model', { prompt: 'a ceramic mug' });
+		expect(h.refunds).toEqual([]);
+		expect(h.daily.get(`model:${ws}`)).toBe(1);
+	});
+	it('an offline lane and a refused URL refund the output unit', async () => {
+		mockFetch([['/api/forge-stylize', { status: 503, body: { error: 'unconfigured', message: 'Stylization is not configured.' } }]]);
+		await call('restyle_model', { glb_url: GLB, style: 'voxel' });
+		await call('make_poster', { glb_url: 'https://metadata.example.com/x.glb' });
+		expect(h.refunds.map((r) => r.bucket)).toEqual(['output', 'output']);
+	});
+	it('the platform breaker refunds both units it took', async () => {
+		h.globalOk = false;
+		await call('create_model', { prompt: 'a ceramic mug' });
+		expect(h.refunds.map((r) => r.bucket).sort()).toEqual(['model', 'platform_model']);
+	});
+	it('geometric restyles spend an output, looks spend a model', () => {
+		for (const s of ['low_poly', 'voxel', 'brick', 'voronoi']) expect(bucketFor('restyle_model', { style: s })).toBe('output');
+		for (const s of ['clay', 'toon', 'custom']) expect(bucketFor('restyle_model', { style: s })).toBe('model');
+		expect(bucketFor('get_job', {})).toBeNull();
+	});
+	it('a photo larger than forge-upload accepts is refused by the schema before it spends anything', async () => {
+		expect(MAX_UPLOAD_BYTES).toBe(8 * 1024 * 1024);
+		const r = await call('get_photo_upload_url', { content_type: 'image/jpeg', size_bytes: MAX_UPLOAD_BYTES + 1 });
+		expect(r.rpcError?.code).toBe(-32602);
+		expect(h.dailyCalls).toHaveLength(0);
+	});
+});
+
+describe('busy generator and photos', () => {
+	it('a busy create keeps the uploaded photos, since the bot is told to repeat with them', async () => {
+		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}keep.jpg`;
+		h.fromImages.mockResolvedValue({ content: [{ type: 'text', text: 'The image step is saturated.' }], structuredContent: { status: 'failed', reason: 'busy' }, isError: true });
+		const r = await call('create_model', { photo_urls: [photo], photo_subject: 'product' });
+		expect(r.structuredContent.reason).toBe('busy');
+		expect(h.del).not.toHaveBeenCalled();
+	});
+	it('a busy answer on get_job tells the bot to repeat the original request, not to poll', async () => {
+		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}keep2.jpg`;
+		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'Waiting in line for the image step.' }], structuredContent: { status: 'failed', reason: 'busy', retry_after: 30 }, isError: true });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.q', kind: 'model', extra: { p: [photo], ph: 1 } });
+		const r = await call('get_job', { job_id: handle });
+		expect(r.structuredContent).toMatchObject({ reason: 'busy', retry_after: 30 });
+		expect(r.structuredContent.next).toMatch(/Repeat the request that started this job/);
+		expect(h.del).not.toHaveBeenCalled();
+	});
+	it('a failed (not busy) photo job still deletes the photo', async () => {
+		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}gone.jpg`;
+		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'Could not generate the model.' }], structuredContent: { status: 'failed', reason: 'generation_failed' }, isError: true });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.f', kind: 'model', extra: { p: [photo], ph: 1 } });
+		await call('get_job', { job_id: handle });
+		expect(h.del.mock.calls.map((c) => c[0])).toContain(`${uploadPrefixFor(ALICE.userId)}gone.jpg`);
+	});
+});
+
+describe('repeat polls of a finished job', () => {
+	it('deliver once: a second get_job on a done handle renders nothing and deletes nothing again', async () => {
+		h.getJob.mockResolvedValue(done());
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.d', kind: 'model', extra: { t: 'Mug' } });
+		const a = await call('get_job', { job_id: handle }, ALICE, { budgetMs: 600_000 });
+		const pngCalls = h.png.mock.calls.length;
+		const b = await call('get_job', { job_id: handle }, ALICE, { budgetMs: 600_000 });
+		expect(b).toEqual(a);
+		expect(h.png.mock.calls.length).toBe(pngCalls);
+		expect(await call('get_job', { job_id: handle }, BOB)).toMatchObject({ structuredContent: { reason: 'forbidden' } });
+	});
+	it('a rig bake is content-addressed: the same model and motion is baked once', async () => {
+		h.stats.mockResolvedValue({ skins: 1, joints: 52 });
+		h.apply.mockResolvedValue({ structuredContent: { ok: true, glb_base64: Buffer.from('GLBDATA').toString('base64'), bones_matched: 50, bones_total: 52 } });
+		const stored = new Set();
+		h.put.mockImplementation(async ({ key }) => stored.add(key));
+		h.head.mockImplementation(async (key) => (stored.has(key) ? { ContentLength: 7 } : null));
+		const a = await call('rig_and_animate', { glb_url: GLB, motion: 'wave' });
+		const b = await call('rig_and_animate', { glb_url: GLB, motion: 'wave' });
+		expect(h.apply).toHaveBeenCalledOnce();
+		expect(b.structuredContent.glb_url).toBe(a.structuredContent.glb_url);
+	});
+});
+
+describe('call budget', () => {
+	it('make_game_ready returns the levels that fit and says how to get the rest', async () => {
+		mockFetch([['/api/forge-remesh', async () => ({ body: { result_url: 'https://three.ws/cdn/forge/optimized/l.glb', before: { triangles: 5626 }, after: { triangles: 4000 } } })]]);
+		const r = await call('make_game_ready', { glb_url: GLB, engine: 'godot' }, ALICE, { budgetMs: 5_000 });
+		expect(r.structuredContent).toMatchObject({ status: 'partial', levels_missing: 2 });
+		expect(r.structuredContent.lods).toHaveLength(1);
+		expect(r.content[0].text).toMatch(/call make_game_ready again/);
+	});
+	it('make_poster stops before the budget runs out and names the formats left', async () => {
+		h.png.mockImplementation(async () => {
+			await new Promise((res) => setTimeout(res, 30));
+			return Buffer.from('PNG');
+		});
+		const r = await call('make_poster', { glb_url: GLB, formats: ['slack', 'x', 'story'] }, ALICE, { budgetMs: 1_000 });
+		expect(r.structuredContent.status).toBe('partial');
+		expect(r.structuredContent.posters).toHaveLength(1);
+		expect(r.structuredContent.formats_missing).toEqual(['x', 'story']);
+	});
+});
+
+describe('print policy on stored prompts', () => {
+	it('refuses to print a workspace model whose prompt was a weapon, even with no title', async () => {
+		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select prompt') ? [{ prompt: 'a glock 19, stylized game prop' }] : []));
+		mockFetch([['/api/print/prepare', { body: { assets: { stl: 'x' } } }]]);
+		const r = await call('make_printable', { glb_url: GLB, height_mm: 120 });
+		expect(r.structuredContent).toMatchObject({ ok: false, reason: 'content_policy', category: 'buildable_weapon' });
+		expect(fetchMock).not.toHaveBeenCalled();
+		expect(h.refunds.map((x) => x.bucket)).toEqual(['output']);
+	});
+});
+
+describe('preview clean-up ownership', () => {
+	it('only deletes the creation\'s own copy (forge/<client12>/<id>.<ext>)', () => {
+		expect(ownPreviewCopy({ id: 'c9', client_key: 'abcdef123456zz', preview_key: 'forge/abcdef123456/c9.jpg' })).toBe('forge/abcdef123456/c9.jpg');
+		expect(ownPreviewCopy({ id: 'c9', client_key: 'abcdef123456zz', preview_key: 'forge/uploads/0123456789ab/x.jpg' })).toBeNull();
+		expect(ownPreviewCopy({ id: 'c9', client_key: 'abcdef123456zz', preview_key: 'forge/abcdef123456/c8.jpg' })).toBeNull();
+		expect(ownPreviewCopy({ id: 'c9', client_key: 'abcdef123456zz', preview_key: null })).toBeNull();
+	});
+	it('a preview that points at another account\'s /cdn/ file is never deleted', async () => {
+		const other = 'forge/uploads/bbbbbbbbbbbb/theirs.jpg';
+		h.getJob.mockResolvedValue(done());
+		h.sql.mockImplementation(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c3', client_key: 'abcdef123456ffff', preview_key: null, preview_image_url: `https://three.ws/cdn/${other}` }] : []));
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.o', kind: 'model', extra: { ph: 1, p: [] } });
+		const r = await call('get_job', { job_id: handle }, ALICE, { budgetMs: 600_000 });
+		expect(r.structuredContent.privacy).toMatchObject({ preview_replaced: false });
+		expect(h.del.mock.calls.map((c) => c[0])).not.toContain(other);
+	});
+});
+
+describe('uploads no finished job collected', () => {
+	it('get_photo_upload_url records the upload; the sweep deletes it after STALE_UPLOAD_MS with the forge copy, not before', async () => {
+		const key = `${uploadPrefixFor(ALICE.userId)}late.jpg`;
+		mockFetch([['/api/forge-upload', { body: { storage_key: key, upload_url: 'https://bucket.example.com/put', method: 'PUT', public_url: `https://three.ws/cdn/${key}`, expires_in: 300 } }]]);
+		await call('get_photo_upload_url', { content_type: 'image/jpeg', size_bytes: 4096 });
+		expect(h.zset.has(key)).toBe(true);
+		const at = h.zset.get(key);
+		const del = vi.fn(async () => {});
+		const db = vi.fn(async (strings) => (String(strings[0]).includes('select') ? [{ id: 'c5', client_key: 'abcdef123456ffff', preview_key: 'forge/abcdef123456/c5.jpg' }, { id: 'c6', client_key: 'abcdef123456ffff', preview_key: 'forge/uploads/zzz/other.jpg' }] : []));
+		const early = await sweepStaleUploads({ now: at + STALE_UPLOAD_MS - 1000, del, db, redis: (await import('../api/_lib/redis.js')).getRedis() });
+		expect(early.uploads_deleted).toBe(0);
+		expect(del).not.toHaveBeenCalled();
+		const late = await sweepStaleUploads({ now: at + STALE_UPLOAD_MS + 1000, del, db, redis: (await import('../api/_lib/redis.js')).getRedis() });
+		expect(late).toMatchObject({ uploads_deleted: 1, previews_cleared: 1, errors: 0 });
+		expect(del.mock.calls.map((c) => c[0])).toEqual([key, 'forge/abcdef123456/c5.jpg']);
+		expect(h.zset.has(key)).toBe(false);
+	});
+	it('a photo job that finishes removes its upload from the sweep list', async () => {
+		const key = `${uploadPrefixFor(ALICE.userId)}used.jpg`;
+		h.zset.set(key, Date.now());
+		await forgetPhotos({ userId: ALICE.userId, ws: 'w', photoUrls: [`https://three.ws/cdn/${key}`] }, { deleteObject: async () => {}, sql: async () => [] });
+		expect(h.zset.has(key)).toBe(false);
+	});
+	it('without a store to read, the sweep says so and deletes nothing', async () => {
+		expect(await sweepStaleUploads({ redis: null })).toMatchObject({ skipped: 'no_redis', uploads_deleted: 0 });
+		expect(UPLOADS_SET).toBe('studio:teams:uploads');
+	});
+});
+
+describe('error text', () => {
+	it('a failed background turntable reports a fixed phrase, never ffmpeg or a path', async () => {
+		const FAIL_GLB = 'https://assets.example.com/models/always-fails.glb';
+		h.gif.mockImplementation(async () => {
+			throw new Error('ENOENT /tmp/tt-abc/frame.raw: ffmpeg exited 1');
+		});
+		const r1 = await call('make_turntable', { glb_url: FAIL_GLB }, ALICE, { budgetMs: 600_000 });
+		let g;
+		for (let i = 0; i < 2400; i += 1) {
+			g = await call('get_job', { job_id: r1.structuredContent.job_id });
+			if (g.structuredContent.reason === 'render_failed') break;
+			await new Promise((res) => setTimeout(res, 50));
+		}
+		expect(g.structuredContent.reason).toBe('render_failed');
+		expect(JSON.stringify(g)).not.toMatch(/ffmpeg|\/tmp|ENOENT/);
+	}, 180_000);
+	it('a downstream message is cut to its first line', async () => {
+		mockFetch([['/api/print/prepare', { status: 500, body: { message: 'boom\n    at handler (/srv/api/print/prepare.js:42:7)' } }]]);
+		const r = await call('make_printable', { glb_url: GLB });
+		expect(r.structuredContent.message).toMatch(/boom/);
+		expect(JSON.stringify(r)).not.toMatch(/prepare\.js|at handler/);
 	});
 });

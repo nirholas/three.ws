@@ -14,11 +14,27 @@
 //      deletes the copy.
 // Every step is best effort and reports what it did; a storage hiccup never
 // fails the job the user is waiting on, and the counts say what was removed.
+//
+// A photo no finished job ever collects (the bot stopped polling, the call was
+// refused, the photo was never used) is not left behind either: every upload
+// link this server issues is recorded (recordUpload), and sweepStaleUploads
+// deletes the photo and clears the forge's copy of it once it is
+// STALE_UPLOAD_MS old. The sweep runs from the hourly cron
+// (api/cron/studio-teams-photo-sweep.js) and, in the background, from tool
+// calls (maybeSweepStaleUploads).
 
 import { sql } from '../../_lib/db.js';
 import { deleteObject, keyFromPublicUrl, publicUrl, putObject } from '../../_lib/r2.js';
+import { getRedis } from '../../_lib/redis.js';
 import { hashClient } from '../../_lib/forge-store.js';
+import { logger } from '../../_lib/usage.js';
+import { STALE_UPLOAD_MS } from './config.js';
 import { outputKey } from './outputs.js';
+
+const log = logger('mcp-studio-teams-privacy');
+
+// Upload keys this server handed out, scored by when (a Redis sorted set).
+export const UPLOADS_SET = 'studio:teams:uploads';
 
 /** The upload prefix /api/forge-upload gives this account (api/forge-upload.js). */
 export function uploadPrefixFor(userId) {
@@ -39,35 +55,38 @@ export function ownUploadKeys(urls, userId) {
 /**
  * Delete the photos behind a finished or failed photo job.
  * @param {{ userId: string, ws: string, photoUrls: string[], glbUrl?: string|null, posterPng?: () => Promise<Buffer> }} p
- * @returns {Promise<{ uploads_deleted: number, preview_replaced: boolean, errors: string[] }>}
+ * @returns {Promise<{ uploads_deleted: number, preview_replaced: boolean, errors: number }>}
  */
 export async function forgetPhotos({ userId, ws, photoUrls, glbUrl = null, posterPng = null }, deps = {}) {
 	const del = deps.deleteObject || deleteObject;
 	const put = deps.putObject || putObject;
 	const db = deps.sql || sql;
-	const report = { uploads_deleted: 0, preview_replaced: false, errors: [] };
+	const report = { uploads_deleted: 0, preview_replaced: false, errors: 0 };
 
-	for (const key of ownUploadKeys(photoUrls, userId)) {
+	const keys = ownUploadKeys(photoUrls, userId);
+	for (const key of keys) {
 		try {
 			await del(key);
 			report.uploads_deleted += 1;
 		} catch (err) {
-			report.errors.push(`upload ${key.split('/').pop()}: ${err?.message || err}`);
+			report.errors += 1;
+			log.warn('upload_delete_failed', { key, message: String(err?.message || err).slice(0, 200) });
 		}
 	}
+	if (keys.length) await forgetRecorded(keys, deps);
 
 	if (!glbUrl) return report;
 	try {
 		const rows = await db`
-			select id, preview_key, preview_image_url
+			select id, client_key, preview_key
 			from forge_creations
 			where user_id = ${userId} and (glb_url = ${glbUrl} or web_glb_url = ${glbUrl})
 			order by created_at desc
 			limit 1
 		`;
 		const row = rows?.[0];
-		const oldKey = row?.preview_key || keyFromPublicUrl(String(row?.preview_image_url || ''));
-		if (!row || !oldKey || oldKey.startsWith('studio/teams/')) return report;
+		const ownCopy = ownPreviewCopy(row);
+		if (!row || !ownCopy) return report;
 		let newKey = null;
 		let newUrl = null;
 		if (posterPng) {
@@ -81,10 +100,116 @@ export async function forgetPhotos({ userId, ws, photoUrls, glbUrl = null, poste
 			set preview_key = ${newKey}, preview_image_url = ${newUrl}, updated_at = now()
 			where id = ${row.id} and user_id = ${userId}
 		`;
-		await del(oldKey);
+		await del(ownCopy);
 		report.preview_replaced = true;
 	} catch (err) {
-		report.errors.push(`preview: ${err?.message || err}`);
+		report.errors += 1;
+		log.warn('preview_replace_failed', { message: String(err?.message || err).slice(0, 200) });
 	}
 	return report;
+}
+
+/**
+ * The creation's own stored copy of its reference photo, or null. Only a key
+ * the forge wrote for this very creation (forge/<client12>/<id>.<ext>, see
+ * materializeCreation in ../../_lib/forge-store.js) is ever deleted: a preview
+ * that points anywhere else (another account's upload, a poster, a render this
+ * server made) is never touched.
+ */
+export function ownPreviewCopy(row) {
+	if (!row?.id || !row?.client_key || !row?.preview_key) return null;
+	const key = String(row.preview_key);
+	const prefix = `forge/${String(row.client_key).slice(0, 12)}/${row.id}.`;
+	if (!key.startsWith(prefix) || key.includes('/', prefix.length) || key.includes('..')) return null;
+	return key;
+}
+
+// ── uploads no finished job collected ───────────────────────────────────────
+
+/** Remember an upload link this server issued, so the sweep can find it. */
+export async function recordUpload(publicUrlOrKey, { now = Date.now(), redis = getRedis() } = {}) {
+	const key = keyFromPublicUrl(String(publicUrlOrKey || '')) || String(publicUrlOrKey || '');
+	if (!redis || !key.startsWith('forge/uploads/')) return false;
+	try {
+		await redis.zadd(UPLOADS_SET, { score: now, member: key });
+		return true;
+	} catch (err) {
+		log.warn('upload_record_failed', { message: String(err?.message || err).slice(0, 200) });
+		return false;
+	}
+}
+
+async function forgetRecorded(keys, deps = {}) {
+	const redis = deps.redis === undefined ? getRedis() : deps.redis;
+	if (!redis || !keys.length) return;
+	try {
+		await redis.zrem(UPLOADS_SET, ...keys);
+	} catch {
+		// the sweep deletes it again later, which is harmless
+	}
+}
+
+/**
+ * Delete every recorded upload older than STALE_UPLOAD_MS, and clear the
+ * forge's own copy of it from any creation that used it (its preview goes
+ * empty, and the forge's poster step and thumbnail backfill give the model a
+ * render instead). Returns counts; never throws on one object's failure.
+ */
+export async function sweepStaleUploads({ now = Date.now(), redis = getRedis(), del = deleteObject, db = sql, limit = 200 } = {}) {
+	const out = { checked: 0, uploads_deleted: 0, previews_cleared: 0, errors: 0, skipped: null };
+	if (!redis) return { ...out, skipped: 'no_redis' };
+	const cutoff = now - STALE_UPLOAD_MS;
+	let keys = [];
+	try {
+		keys = await redis.zrange(UPLOADS_SET, 0, cutoff, { byScore: true, offset: 0, count: limit });
+	} catch (err) {
+		log.warn('sweep_list_failed', { message: String(err?.message || err).slice(0, 200) });
+		return { ...out, skipped: 'list_failed' };
+	}
+	for (const key of keys || []) {
+		out.checked += 1;
+		if (typeof key !== 'string' || !key.startsWith('forge/uploads/') || key.includes('..')) {
+			await redis.zrem(UPLOADS_SET, key).catch(() => {});
+			continue;
+		}
+		try {
+			await del(key);
+			out.uploads_deleted += 1;
+			const rows = await db`
+				select id, client_key, preview_key
+				from forge_creations
+				where source_image_keys @> ${JSON.stringify([key])}::jsonb
+				limit 20
+			`;
+			for (const row of rows || []) {
+				const copy = ownPreviewCopy(row);
+				if (!copy) continue;
+				await db`
+					update forge_creations
+					set preview_key = null, preview_image_url = null, updated_at = now()
+					where id = ${row.id} and preview_key = ${copy}
+				`;
+				await del(copy);
+				out.previews_cleared += 1;
+			}
+			await redis.zrem(UPLOADS_SET, key);
+		} catch (err) {
+			out.errors += 1;
+			log.warn('sweep_item_failed', { key, message: String(err?.message || err).slice(0, 200) });
+		}
+	}
+	return out;
+}
+
+const SWEEP_EVERY_MS = 10 * 60 * 1000;
+let lastSweep = 0;
+
+/** Run the sweep in the background at most once per SWEEP_EVERY_MS per process. */
+export function maybeSweepStaleUploads({ now = Date.now(), sweep = sweepStaleUploads } = {}) {
+	if (now - lastSweep < SWEEP_EVERY_MS) return false;
+	lastSweep = now;
+	Promise.resolve()
+		.then(() => sweep({ now }))
+		.catch((err) => log.warn('sweep_failed', { message: String(err?.message || err).slice(0, 200) }));
+	return true;
 }

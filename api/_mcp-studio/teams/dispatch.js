@@ -12,7 +12,9 @@
 //   4. the arguments match the tool's schema;
 //   5. the content policy passes on every free-text field;
 //   6. the workspace's daily allowance (and the platform's, for new models);
-//   7. the tool runs, inside the call budget.
+//   7. the tool runs, inside the call budget;
+//   8. a call that did no work (an input check, an offline lane, a busy queue)
+//      gets its allowance back (quota.js REFUNDED_REASONS).
 
 import { recordEvent, logger } from '../../_lib/usage.js';
 import { sanitizeToolError } from '../../_lib/mcp-error-sanitize.js';
@@ -21,7 +23,8 @@ import { limits } from '../../_lib/rate-limit.js';
 import { CALL_BUDGET_MS, PROTOCOL_VERSION, SERVER_INFO, TEAMS_PATH } from './config.js';
 import { TEAMS_CATALOG, TEAMS_TOOLS, failResult } from './tools.js';
 import { checkFields } from './policy.js';
-import { spendDaily, TOOL_BUCKET } from './quota.js';
+import { bucketFor, refundDaily, REFUNDED_REASONS, spendDaily } from './quota.js';
+import { maybeSweepStaleUploads } from './privacy.js';
 import { workspaceId } from './workspace.js';
 
 const log = logger('mcp-studio-teams');
@@ -33,7 +36,7 @@ export const INSTRUCTIONS = [
 	'make_game_ready for Unity, Unreal, Godot or three.js, rig_and_animate for characters, make_printable for a 3D printer.',
 	'Nothing renders inline in Slack or Teams: always post the viewer_url and ar_url, and attach the turntable MP4 or GIF and the poster PNGs as files when asked to show the model.',
 	'A pending result is normal: wait about the eta_seconds it gives, call get_job with the same job_id, and keep going without asking the user; never start a second request for the same model.',
-	'When a result says busy, call the same tool again with the same arguments after retry_after seconds. When a result says a step is offline, say so plainly and offer the steps that work.',
+	'When a result says busy, repeat the request that started the work (the same create, edit, restyle or rig call, same arguments) after retry_after seconds, as its next field says; a busy answer costs nothing. When a result says a step is offline, say so plainly and offer the steps that work. A partial result names what to ask for again.',
 	'Photos attached in the thread become links through get_photo_upload_url. Never send photos of real people, and never ask for models of real people, real weapons, or other companies\' logos: those are refused.',
 	'Every workspace has a daily allowance; a refusal names it and when it resets.',
 ].join(' ');
@@ -100,22 +103,29 @@ async function callTool(params, req, opts) {
 		event('content_policy', { category: verdict.category });
 		return failResult('content_policy', verdict.message, { extra: { category: verdict.category, field: verdict.field } });
 	}
-	if (TOOL_BUCKET[name]) {
-		const spent = await (opts.spend || spendDaily)(name, ws);
-		if (!spent.ok) {
+	const bucket = bucketFor(name, args);
+	let spent = [];
+	if (bucket) {
+		const charge = await (opts.spend || spendDaily)(name, ws, { args });
+		if (!charge.ok) {
 			event('daily_limit');
-			return spent.refusal;
+			return charge.refusal;
 		}
-		if (TOOL_BUCKET[name] === 'model') {
+		spent = charge.spent || [];
+		if (bucket === 'model') {
 			// The free studio's shared hourly breaker across every front door, so this
 			// server can never take more of the free GPU lanes than the others.
 			const global = await (opts.globalBreaker || limits.studioGenerateGlobal)();
 			if (!global.success) {
 				event('platform_busy');
-				return failResult('busy', 'The free 3D generator is at its hourly capacity across all of three.ws.', { retryable: true, retryAfter: 300, next: 'Try again in a few minutes.' });
+				await (opts.refund || refundDaily)(spent);
+				return failResult('busy', 'The free 3D generator is at its hourly capacity across all of three.ws. Nothing was charged.', { retryable: true, retryAfter: 300, next: 'Try again in a few minutes.' });
 			}
 		}
 	}
+	// Uploaded photos no finished job collected are deleted on a timer; any call
+	// nudges the sweep (at most once per process per interval, in the background).
+	(opts.sweep || maybeSweepStaleUploads)();
 
 	const ctx = {
 		deadline: started + (opts.budgetMs ?? CALL_BUDGET_MS),
@@ -127,9 +137,12 @@ async function callTool(params, req, opts) {
 	};
 	try {
 		const result = await tool.handler(args, { userId: null, rateKey: opts.ip || null, scope: '' }, req, ctx);
-		event(result?.isError ? 'failed' : 'ok', { reason: result?.structuredContent?.reason || undefined });
+		const reason = result?.structuredContent?.reason;
+		event(result?.isError ? 'failed' : 'ok', { reason: reason || undefined });
+		if (spent.length && result?.isError && REFUNDED_REASONS.has(reason)) await (opts.refund || refundDaily)(spent);
 		return result;
 	} catch (err) {
+		if (err?.code === 'busy' || err?.code === 'storage_unavailable') await (opts.refund || refundDaily)(spent);
 		if (err?.code === 'busy') {
 			event('busy');
 			return failResult('busy', `three.ws 3D Studio is busy: ${err.message}.`, { retryable: true, retryAfter: err.retryAfter || 10, next: 'Call the same tool again after retry_after seconds.' });

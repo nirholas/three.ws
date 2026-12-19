@@ -33,6 +33,9 @@ export const POSTER_FORMATS = Object.freeze({
 	product_page: { width: 2000, height: 2000, background: '#ffffff', label: 'Product page hero on white (1:1)' },
 	link_preview: { width: 1200, height: 630, background: '#f2f2f4', label: 'Link preview / Open Graph (1.91:1)' },
 });
+// Time a poster render is given before a call budget runs out (slot wait plus render).
+export const POSTER_RESERVE_MS = 8_000;
+
 export const DEFAULT_POSTERS = Object.freeze(['slack', 'x', 'instagram_square', 'product_page']);
 
 // Turntable shapes. 720 px keeps a five-second, 24 fps loop inside one tool
@@ -93,10 +96,13 @@ async function store(key, body, contentType) {
  * Render one poster per requested format and store each PNG.
  * @returns {Promise<{ format: string, label: string, width: number, height: number, url: string, bytes: number|null }[]>}
  */
-export async function makePosters({ ws, glbUrl, formats = DEFAULT_POSTERS, background, render = renderGlbToPngCpu }) {
+export async function makePosters({ ws, glbUrl, formats = DEFAULT_POSTERS, background, render = renderGlbToPngCpu, deadline = null }) {
 	requireStorage();
 	const out = [];
 	for (const format of formats) {
+		// Inside a tool call's budget: once too little is left for another render,
+		// stop and let the caller ask again for the rest (stored ones come back at once).
+		if (deadline && out.length && deadline - Date.now() < POSTER_RESERVE_MS) break;
 		const preset = POSTER_FORMATS[format];
 		const bg = backgroundOf(background, preset.background);
 		const key = outputKey(ws, 'posters', digest(glbUrl, format, bg, 'v1'), 'png');
@@ -240,12 +246,22 @@ export async function storedTurntable(plan) {
 // report a render still running in this process; a render that was interrupted
 // (a restart) shows up as neither running nor stored, and is started again.
 const running = new Map();
+// A failed entry is reported once by the next poll; one nobody polls is dropped
+// after this long, so the registry cannot grow without bound.
+const FAILED_TTL_MS = 30 * 60 * 1000;
+
+function pruneRunning(now = Date.now()) {
+	for (const [id, entry] of running) {
+		if (entry.state === 'failed' && now - (entry.failedAt || entry.startedAt) > FAILED_TTL_MS) running.delete(id);
+	}
+}
 
 /**
  * Start (or join) the background render for a plan. Returns at once.
  * @returns {{ state: 'running'|'failed', error?: string }}
  */
 export function startTurntable(args, plan = turntablePlan(args)) {
+	pruneRunning();
 	const current = running.get(plan.id);
 	if (current && current.state === 'running') return current;
 	const entry = { state: 'running', startedAt: Date.now() };
@@ -255,8 +271,11 @@ export function startTurntable(args, plan = turntablePlan(args)) {
 			running.delete(plan.id);
 		})
 		.catch((err) => {
+			// The detail (ffmpeg's stderr, a temp path) goes to the log, never to the bot.
+			console.warn('[mcp-studio-teams] turntable render failed', { id: plan.id, message: String(err?.message || err).slice(0, 300) });
 			entry.state = 'failed';
-			entry.error = String(err?.message || err).slice(0, 300);
+			entry.failedAt = Date.now();
+			entry.error = err?.code === 'busy' ? 'every render slot stayed busy' : 'the render did not complete';
 		});
 	return entry;
 }
@@ -277,7 +296,7 @@ export function turntableState(plan) {
  * play a GIF inline with no player).
  * @returns {Promise<{ mp4: {url,bytes}|null, gif: {url,bytes}, width, height, seconds, fps, frames, mp4_unavailable_reason?: string }>}
  */
-export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = TURNTABLE_SECONDS.default, background, frameRenderer = renderGlbFramesCpu, gifRenderer = renderGlbToGifCpu, bin = ffmpegBinary() }) {
+export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = TURNTABLE_SECONDS.default, background, frameRenderer = renderGlbFramesCpu, gifRenderer = renderGlbToGifCpu, bin = ffmpegBinary(), pool = 'bg' }) {
 	requireStorage();
 	const plan = turntablePlan({ ws, glbUrl, aspect, seconds, background });
 	const shape = { width: plan.width, height: plan.height };
@@ -291,35 +310,37 @@ export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = T
 	let mp4 = bin ? await existing(mp4Key) : null;
 	let reason;
 	if (bin && !mp4) {
-		const bytes = await withCpuSlot(() =>
-			encodeMp4({
-				bin,
-				width: shape.width,
-				height: shape.height,
-				fps,
-				writeFrames: async (write) => {
-					for (let start = 0; start < frames; start += FRAME_CHUNK) {
-						const count = Math.min(FRAME_CHUNK, frames - start);
-						const chunk = await frameRenderer({
-							glbUrl,
-							width: shape.width,
-							height: shape.height,
-							background: mp4Bg,
-							maxBytes: MAX_GLB_BYTES,
-							supersample: 1,
-							frames: count,
-							fps,
-							startTime: start / fps,
-							// Each chunk continues the same 360 degree turn where the last
-							// one stopped, so the loop is seamless and memory stays at one
-							// chunk of frames.
-							yaw: 26 + (360 * start) / frames,
-							spin: (360 * count) / frames,
-						});
-						for (const frame of chunk) await write(Buffer.from(frame.data.buffer, frame.data.byteOffset, frame.data.byteLength));
-					}
-				},
-			}),
+		const bytes = await withCpuSlot(
+			() =>
+				encodeMp4({
+					bin,
+					width: shape.width,
+					height: shape.height,
+					fps,
+					writeFrames: async (write) => {
+						for (let start = 0; start < frames; start += FRAME_CHUNK) {
+							const count = Math.min(FRAME_CHUNK, frames - start);
+							const chunk = await frameRenderer({
+								glbUrl,
+								width: shape.width,
+								height: shape.height,
+								background: mp4Bg,
+								maxBytes: MAX_GLB_BYTES,
+								supersample: 1,
+								frames: count,
+								fps,
+								startTime: start / fps,
+								// Each chunk continues the same 360 degree turn where the last
+								// one stopped, so the loop is seamless and memory stays at one
+								// chunk of frames.
+								yaw: 26 + (360 * start) / frames,
+								spin: (360 * count) / frames,
+							});
+							for (const frame of chunk) await write(Buffer.from(frame.data.buffer, frame.data.byteOffset, frame.data.byteLength));
+						}
+					},
+				}),
+			{ pool },
 		);
 		mp4 = await store(mp4Key, bytes, 'video/mp4');
 	} else if (!bin) {
@@ -331,8 +352,9 @@ export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = T
 		// The GIF is the light companion: smaller and shorter-framed, for a chat
 		// preview, an email or a README.
 		const gifSize = plan.aspect === 'square' ? { width: 480, height: 480 } : plan.aspect === 'landscape' ? { width: 640, height: 360 } : { width: 360, height: 640 };
-		const bytes = await withCpuSlot(() =>
-			gifRenderer({ glbUrl, ...gifSize, background: mp4Bg, maxBytes: MAX_GLB_BYTES, supersample: 1, frames: 36, fps: 12, spin: 360 }),
+		const bytes = await withCpuSlot(
+			() => gifRenderer({ glbUrl, ...gifSize, background: mp4Bg, maxBytes: MAX_GLB_BYTES, supersample: 1, frames: 36, fps: 12, spin: 360 }),
+			{ pool },
 		);
 		gif = await store(gifKey, bytes, 'image/gif');
 	}

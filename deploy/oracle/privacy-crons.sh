@@ -38,6 +38,7 @@ cleanup-csrf-tokens|17 * * * *
 siwx-gc|0 3 * * *
 content-safety-sweep|*/5 * * * *
 anon-upload-sweep|17 * * * *
+studio-teams-photo-sweep|47 * * * *
 forge-storage-purge|*/15 * * * *
 '
 

@@ -28,13 +28,16 @@ import { JOB_TOOLS } from '../job-tools.js';
 import { assetLinks } from '../asset-links.js';
 import { fetchGeometryStats } from '../../_lib/3d-vision.js';
 import { listOwnCreations } from '../../_lib/forge-store.js';
-import { putObject, publicUrl } from '../../_lib/r2.js';
+import { headObject, putObject, publicUrl } from '../../_lib/r2.js';
 import { fetchModel } from '../../_lib/fetch-model.js';
 import { applyPresetsToModel, loadClipJSON, loadManifest } from '../../_mcp/tools/animations.js';
 import { checkFields } from './policy.js';
 import { guardUrl, guardUrls, UrlRejected } from './url-guard.js';
 import { sealJob, openJob } from './workspace.js';
-import { forgetPhotos, ownUploadKeys } from './privacy.js';
+import { forgetPhotos, ownUploadKeys, recordUpload } from './privacy.js';
+import { sql } from '../../_lib/db.js';
+import { logger } from '../../_lib/usage.js';
+import { createHash } from 'node:crypto';
 import {
 	DEFAULT_POSTERS,
 	ffmpegBinary,
@@ -52,6 +55,8 @@ import {
 } from './outputs.js';
 import { withCpuSlot } from './quota.js';
 import { MAX_GLB_BYTES, MAX_INSTRUCTION, MAX_PHOTOS, MAX_PROMPT, MAX_UPLOAD_BYTES, UPLOAD_TYPES } from './config.js';
+
+const log = logger('mcp-studio-teams');
 
 // ── result shapes ───────────────────────────────────────────────────────────
 
@@ -142,6 +147,11 @@ export function laneOff(read) {
 
 // ── self-calls to the platform's own endpoints ──────────────────────────────
 
+/** Milliseconds left in this call's budget (ctx.deadline), or a full budget without one. */
+function remainingMs(ctx, fallback = 40_000) {
+	return ctx?.deadline ? Math.max(0, ctx.deadline - Date.now()) : fallback;
+}
+
 async function selfCall(base, path, { method = 'POST', body, ctx, timeoutMs = 60_000 } = {}) {
 	let res;
 	try {
@@ -159,7 +169,14 @@ async function selfCall(base, path, { method = 'POST', body, ctx, timeoutMs = 60
 	return { status: res.status, data };
 }
 
-function laneFailure(status, data, what) {
+// A downstream message, cut to its first line and a sane length before it is
+// relayed: never a stack, a path or a provider's raw body.
+function shortMessage(m) {
+	return String(m || '').split('\n')[0].replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+function laneFailure(status, rawData, what) {
+	const data = rawData ? { ...rawData, message: rawData.message ? shortMessage(rawData.message) : rawData.message } : rawData;
 	if (status === 401) return failResult('sign_in_required', 'This connector is not signed in to a three.ws account, so it cannot do this.', { next: 'Reconnect the connector with OAuth (the ?auth=oauth URL) or a three.ws connector key.' });
 	if (status === 429) return failResult('busy', data?.message || `${what} is busy right now.`, { retryable: true, retryAfter: Number(data?.retry_after) || 30, next: 'Wait the retry_after seconds and call the same tool again.' });
 	if (status === 501 || status === 503 || data?.error === 'unconfigured' || /not configured|switched off|offline/i.test(String(data?.message || ''))) {
@@ -209,7 +226,8 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		preview = await (deps.preview || previewPng)({ glbUrl });
 		extraContent.push({ type: 'image', data: Buffer.from(preview).toString('base64'), mimeType: 'image/png' });
 	} catch (err) {
-		notes.push(`preview image not rendered (${err?.message || err})`);
+		log.warn('preview_failed', { message: String(err?.message || err).slice(0, 200) });
+		notes.push(err?.code === 'busy' ? 'preview image skipped because every render slot was busy' : 'preview image could not be rendered');
 	}
 
 	// The turntable renders in the background (about 120 CPU frames); its URLs
@@ -219,7 +237,8 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		try {
 			spin = await (deps.turntable || turntableFor)({ ws, glbUrl, aspect: 'square' });
 		} catch (err) {
-			notes.push(`turntable not started (${err?.message || err}); call make_turntable to make it`);
+			log.warn('turntable_start_failed', { message: String(err?.message || err).slice(0, 200) });
+			notes.push('the turntable could not be started; call make_turntable to make it');
 		}
 	}
 
@@ -242,7 +261,7 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		if (spin.mp4_url) lines.push(`Turntable video (MP4): ${spin.mp4_url}`);
 		lines.push(`Turntable (GIF): ${spin.gif_url}`);
 	} else if (spin) {
-		lines.push(`Turntable: rendering now (about a minute). It will be at ${spin.mp4_url || spin.gif_url}; call get_job with job_id "${spin.job_id}" to know when it is ready.`);
+		lines.push(`Turntable: rendering now (about two minutes). Call get_job with job_id "${spin.job_id}" for its links once it is ready.`);
 	}
 	if (stats?.triangles) lines.push(`Size: ${Number(stats.triangles).toLocaleString('en-US')} triangles.`);
 	if (privacy) lines.push(`Privacy: ${privacy.uploads_deleted} uploaded photo(s) deleted${privacy.preview_replaced ? ', and the photo copy on the model card was replaced with a render' : ''}.`);
@@ -254,8 +273,9 @@ export async function deliverModel({ base, ws, glbUrl, title, account, photoJob 
 		{
 			status: 'done',
 			...pack,
-			turntable_mp4_url: spin?.mp4_url || null,
-			turntable_gif_url: spin?.gif_url || null,
+			// File links only once the files exist; while rendering, the job id.
+			turntable_mp4_url: spin?.status === 'done' ? spin.mp4_url || null : null,
+			turntable_gif_url: spin?.status === 'done' ? spin.gif_url || null : null,
 			turntable_status: spin?.status || null,
 			...(spin?.job_id ? { turntable_job_id: spin.job_id } : {}),
 			...(spin?.note ? { turntable_note: spin.note } : {}),
@@ -278,15 +298,22 @@ function pendingResult({ ws, read, kind, extra, what }) {
 	);
 }
 
-function studioFailure(read, what) {
-	if (read.reason === 'busy' || /in line|busy|saturated/i.test(read.text)) {
-		return failResult('busy', `The 3D generator is busy: ${read.text.split('\n')[0]}`, {
+/** Did the generator answer that it is queued or saturated (nothing ran)? */
+export function isBusy(read) {
+	return read.reason === 'busy' || /in line|busy|saturated/i.test(read.text);
+}
+
+function studioFailure(read, what, { fromJob = false } = {}) {
+	if (isBusy(read)) {
+		return failResult('busy', `The 3D generator is busy: ${shortMessage(read.text)}`, {
 			retryable: true,
 			retryAfter: read.retryAfter || 15,
-			next: 'Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.',
+			next: fromJob
+				? 'Repeat the request that started this job (the same create_model, edit_model, restyle_model or rig_and_animate call, with the same arguments) after retry_after seconds; the generator keeps the place in line for a repeat. Polling get_job will not move it forward. Nothing was charged.'
+				: 'Call the same tool again with the same arguments after retry_after seconds to keep the place in line. Nothing was charged.',
 		});
 	}
-	return failResult(read.reason || 'generation_failed', `The ${what} could not be made: ${read.text.split('\n')[0] || 'the generator returned no model'}`, {
+	return failResult(read.reason || 'generation_failed', `The ${what} could not be made: ${shortMessage(read.text) || 'the generator returned no model'}`, {
 		retryable: true,
 		retryAfter: read.retryAfter || 30,
 		next: 'Try once more in a minute; if it fails again, tell the user the generator is having trouble and offer to try a simpler description.',
@@ -306,7 +333,9 @@ async function finishGenerated(result, { base, ws, ctx, kind, what, title, photo
 	if (read.status === 'pending' && read.jobId) {
 		return pendingResult({ ws, read, kind, what, extra: { ...extra, ...(photoJob ? { ph: 1, p: ownUploads } : {}), ...(title ? { t: title.slice(0, 120) } : {}) } });
 	}
-	if (ownUploads.length && ctx.account?.userId) {
+	// A busy generator ran nothing and the bot is told to repeat this call with
+	// the same photos, so they stay; any other failure ends the job.
+	if (ownUploads.length && ctx.account?.userId && !isBusy(read)) {
 		await forgetPhotos({ userId: ctx.account.userId, ws, photoUrls: ownUploads });
 	}
 	return studioFailure(read, what);
@@ -379,6 +408,20 @@ const HANDLE_REFUSALS = {
 	expired: 'That job_id is more than a day old. Start the request again.',
 };
 
+const DELIVERED_TTL_MS = 15 * 60 * 1000;
+const DELIVERED_MAX = 500;
+const deliveredCache = new Map();
+
+function rememberDelivered(handle, result) {
+	deliveredCache.set(handle, { at: Date.now(), result });
+	while (deliveredCache.size > DELIVERED_MAX) deliveredCache.delete(deliveredCache.keys().next().value);
+}
+
+/** Tests: forget every cached delivery. */
+export function resetDeliveredCache() {
+	deliveredCache.clear();
+}
+
 async function getJob(args, auth, req, ctx) {
 	const base = originFromReq(req);
 	const opened = openJob(args.job_id, ctx.ws);
@@ -392,8 +435,17 @@ async function getJob(args, auth, req, ctx) {
 	const photoUrls = Array.isArray(extra.p) ? extra.p : [];
 	const photoJob = extra.ph === 1 || photoUrls.length > 0;
 	if (read.status === 'done' && read.glbUrl) {
-		if (kind === 'rig' && extra.m) return animateRigged({ base, ws: ctx.ws, glbUrl: read.glbUrl, motion: extra.m, title: extra.t, ctx });
-		return deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: extra.t, account: ctx.account, photoJob, photoUrls, deadline: ctx.deadline });
+		// A finished job is delivered once per process and then answered from
+		// memory, so polling a done handle never re-renders, re-bakes or re-runs
+		// the photo clean-up.
+		const cached = deliveredCache.get(args.job_id);
+		if (cached && cached.at > Date.now() - DELIVERED_TTL_MS) return cached.result;
+		const result =
+			kind === 'rig' && extra.m
+				? await animateRigged({ base, ws: ctx.ws, glbUrl: read.glbUrl, motion: extra.m, title: extra.t, ctx })
+				: await deliverModel({ base, ws: ctx.ws, glbUrl: read.glbUrl, title: extra.t, account: ctx.account, photoJob, photoUrls, deadline: ctx.deadline });
+		if (!result?.isError) rememberDelivered(args.job_id, result);
+		return result;
 	}
 	if (read.status === 'pending') {
 		return okResult(
@@ -401,8 +453,8 @@ async function getJob(args, auth, req, ctx) {
 			{ status: 'pending', job_id: args.job_id, progress: read.progress, eta_seconds: read.etaSeconds || 15 },
 		);
 	}
-	if (photoUrls.length && ctx.account?.userId) await forgetPhotos({ userId: ctx.account.userId, ws: ctx.ws, photoUrls });
-	return studioFailure(read, kind === 'rig' ? 'rigged model' : '3D model');
+	if (photoUrls.length && ctx.account?.userId && !isBusy(read)) await forgetPhotos({ userId: ctx.account.userId, ws: ctx.ws, photoUrls });
+	return studioFailure(read, kind === 'rig' ? 'rigged model' : '3D model', { fromJob: true });
 }
 
 // ── edit_model ──────────────────────────────────────────────────────────────
@@ -551,10 +603,19 @@ async function makeGameReady(args, auth, req, ctx) {
 
 	const lods = [];
 	let before = null;
+	let cutShort = false;
 	for (let i = 0; i < lodCount; i += 1) {
 		const target = Math.max(200, Math.round(budget * LOD_RATIOS[i]));
+		// Stay inside the call budget: a level that would not finish in time is
+		// left for a repeat call (each level is cached downstream by its inputs).
+		const left = remainingMs(ctx);
+		if (i > 0 && left < 8_000) {
+			cutShort = true;
+			break;
+		}
 		const { status, data } = await selfCall(base, '/api/forge-remesh', {
 			ctx,
+			timeoutMs: Math.max(8_000, left),
 			body: { mesh_url: glbUrl, remesh_mode: 'triangle', operation: 'simplify', target_faces: target, texture_size: textureSize, output_format: 'glb' },
 		});
 		if (status !== 200 || !data?.result_url) return laneFailure(status, data, `Level of detail ${i}`);
@@ -573,9 +634,10 @@ async function makeGameReady(args, auth, req, ctx) {
 		`Game-ready set for ${engine}: ${lods.length} level(s) of detail, textures up to ${textureSize} px.`,
 		before ? `Before: ${Number(before.triangles).toLocaleString('en-US')} triangles, ${Math.round((before.bytes || 0) / 1024)} KB.` : null,
 		...lods.map((l) => `LOD${l.lod}: ${l.triangles !== null ? Number(l.triangles).toLocaleString('en-US') : '?'} triangles${l.bytes ? `, ${Math.round(l.bytes / 1024)} KB` : ''}${l.unchanged ? ' (already within budget, kept as is)' : ''}: ${l.glb_url}`),
+		cutShort ? `Only ${lods.length} of ${lodCount} levels fit in this call; call make_game_ready again with the same arguments for the rest (the finished levels come back at once).` : null,
 		`Import: ${ENGINE_NOTES[engine]}`,
 	].filter(Boolean);
-	return okResult(lines.join('\n'), { status: 'done', engine, poly_budget: budget, texture_size: textureSize, before, lods, import_notes: ENGINE_NOTES[engine], viewer_url: modelPack(base, lods[0].glb_url).viewer_url });
+	return okResult(lines.join('\n'), { status: cutShort ? 'partial' : 'done', engine, poly_budget: budget, texture_size: textureSize, before, lods, ...(cutShort ? { levels_missing: lodCount - lods.length } : {}), import_notes: ENGINE_NOTES[engine], viewer_url: modelPack(base, lods[0].glb_url).viewer_url });
 }
 
 // ── rig_and_animate ─────────────────────────────────────────────────────────
@@ -592,12 +654,21 @@ async function animateRigged({ base, ws, glbUrl, motion, title, ctx }) {
 	const library = await motionLibrary(base);
 	const def = library.find((d) => d.name === motion);
 	if (!def) return failResult('invalid_input', `There is no motion named "${motion}". Some that work well: idle, walk, jog, wave, nod, point, think, celebrate, dance, bow.`);
+	// Content-addressed: the same model and motion is one file, baked once.
+	const key = outputKey(ws, 'animated', createHash('sha256').update(`${glbUrl}\n${motion}\nv1`).digest('hex').slice(0, 24), 'glb');
+	const already = await headObject(key).catch(() => null);
+	if (already) {
+		const url = publicUrl(key);
+		const pack = modelPack(base, url, `${title || 'Character'} (${def.label || motion})`);
+		return okResult([`Rigged and animated with "${def.label || motion}".`, ...packLines(pack)].join('\n'), { status: 'done', motion, ...pack });
+	}
 	let bytes;
 	try {
 		const fetched = await fetchModel(glbUrl, { maxBytes: MAX_GLB_BYTES });
 		bytes = fetched?.bytes || fetched?.buffer || fetched;
 	} catch (err) {
-		return failResult('fetch_failed', `The rigged model could not be downloaded: ${err?.message || err}`);
+		log.warn('rig_fetch_failed', { message: String(err?.message || err).slice(0, 200) });
+		return failResult('fetch_failed', 'The rigged model could not be downloaded. Check that the link is public and is a .glb under 60 MB.');
 	}
 	const clipJSON = await loadClipJSON(base, def);
 	const result = await withCpuSlot(() =>
@@ -608,7 +679,6 @@ async function animateRigged({ base, ws, glbUrl, motion, title, ctx }) {
 		return failResult('animation_failed', (result?.content?.[0]?.text || 'The motion could not be applied to this skeleton.').slice(0, 400));
 	}
 	const baked = Buffer.from(sc.glb_base64, 'base64');
-	const key = outputKey(ws, 'animated', `${Date.now().toString(36)}-${motion.replace(/[^a-z0-9-]/gi, '')}`, 'glb');
 	await putObject({ key, body: baked, contentType: 'model/gltf-binary', metadata: { source: 'studio-teams' } });
 	const url = publicUrl(key);
 	const pack = modelPack(base, url, `${title || 'Character'} (${def.label || motion})`);
@@ -659,6 +729,23 @@ async function rigAndAnimate(args, auth, req, ctx) {
 
 // ── make_printable ──────────────────────────────────────────────────────────
 
+/** The prompt a workspace's own creation was made from, or null (not ours, or unknown). */
+async function storedPromptFor(userId, glbUrl) {
+	if (!userId) return null;
+	try {
+		const rows = await sql`
+			select prompt from forge_creations
+			where user_id = ${userId} and (glb_url = ${glbUrl} or web_glb_url = ${glbUrl})
+			order by created_at desc
+			limit 1
+		`;
+		return rows?.[0]?.prompt ? String(rows[0].prompt) : null;
+	} catch (err) {
+		log.warn('stored_prompt_lookup_failed', { message: String(err?.message || err).slice(0, 200) });
+		return null;
+	}
+}
+
 async function makePrintable(args, auth, req, ctx) {
 	const base = originFromReq(req);
 	const verdict = checkFields({ title: args.title || '' }, { printable: true });
@@ -670,8 +757,16 @@ async function makePrintable(args, auth, req, ctx) {
 		if (err instanceof UrlRejected) return urlRefusal(err);
 		throw err;
 	}
+	// A model this workspace made carries the words it was made from: those must
+	// pass the stricter printable rule too, so "a glock, game prop" made as a prop
+	// cannot be sent to a printer with no title.
+	const made = await storedPromptFor(ctx.account?.userId, glbUrl);
+	if (made) {
+		const again = checkFields({ prompt: made }, { printable: true });
+		if (!again.allowed) return policyRefusal(again);
+	}
 	const heightMm = Math.min(300, Math.max(10, Math.round(Number(args.height_mm) || 100)));
-	const { status, data } = await selfCall(base, '/api/print/prepare', { ctx, body: { glbUrl, targetHeightMm: heightMm }, timeoutMs: 90_000 });
+	const { status, data } = await selfCall(base, '/api/print/prepare', { ctx, body: { glbUrl, targetHeightMm: heightMm }, timeoutMs: Math.max(15_000, remainingMs(ctx)) });
 	if (status !== 200 || !data?.assets?.stl) {
 		if (status === 422) return failResult(data?.error || 'not_printable', data?.message || 'This model cannot be turned into a closed solid automatically.', { extra: data?.report ? { report: data.report } : {} });
 		return laneFailure(status, data, 'Print preparation');
@@ -707,10 +802,15 @@ async function makePoster(args, auth, req, ctx) {
 		throw err;
 	}
 	const formats = Array.isArray(args.formats) && args.formats.length ? [...new Set(args.formats)].filter((f) => POSTER_FORMATS[f]) : [...DEFAULT_POSTERS];
-	const posters = await makePosters({ ws: ctx.ws, glbUrl, formats, background: args.background });
+	const posters = await makePosters({ ws: ctx.ws, glbUrl, formats, background: args.background, deadline: ctx.deadline });
+	const missing = formats.filter((f) => !posters.some((p) => p.format === f));
 	return okResult(
-		['Posters ready (PNG):', ...posters.map((p) => `${p.label}, ${p.width}x${p.height}: ${p.url}`)].join('\n'),
-		{ status: 'done', posters },
+		[
+			'Posters ready (PNG):',
+			...posters.map((p) => `${p.label}, ${p.width}x${p.height}: ${p.url}`),
+			missing.length ? `Not rendered in this call (time ran out): ${missing.join(', ')}. Call make_poster again with those formats.` : null,
+		].filter(Boolean).join('\n'),
+		{ status: missing.length ? 'partial' : 'done', posters, ...(missing.length ? { formats_missing: missing } : {}) },
 	);
 }
 
@@ -735,7 +835,8 @@ export async function turntableFor({ ws, glbUrl, aspect = 'square', seconds, bac
 	}
 	startTurntable({ ws, glbUrl, aspect: plan.aspect, seconds: plan.seconds, background: plan.background }, plan);
 	const job_id = sealJob({ ws, inner: plan.id, kind: 'turntable', extra: { g: glbUrl, a: plan.aspect, s: plan.seconds, b: plan.background } });
-	return { status: 'rendering', ...shape, mp4_url: bin ? plan.mp4Url : null, gif_url: plan.gifUrl, job_id, eta_seconds: Math.max(30, plan.frames), ...(note ? { note } : {}) };
+	// No file links yet: they are handed out by get_job once the files exist.
+	return { status: 'rendering', ...shape, job_id, eta_seconds: Math.max(30, plan.frames), ...(note ? { note } : {}) };
 }
 
 async function collectTurntable(extra, ctx) {
@@ -751,7 +852,7 @@ async function collectTurntable(extra, ctx) {
 	}
 	const state = turntableState(plan);
 	if (state?.state === 'failed') forgetTurntable(plan);
-	if (state?.state === 'failed') return failResult('render_failed', `The turntable render failed: ${state.error}`, { retryable: true, retryAfter: 30, next: 'Call make_turntable again; if it fails twice, send the poster images instead.' });
+	if (state?.state === 'failed') return failResult('render_failed', 'The turntable render failed.', { retryable: true, retryAfter: 30, next: 'Call make_turntable again; if it fails twice, send the poster images instead.' });
 	if (!state) startTurntable(args, plan);
 	return okResult('The turntable is still rendering. Call get_job again with the same job_id in about 30 seconds.', { status: 'pending', eta_seconds: 30 });
 }
@@ -773,7 +874,7 @@ async function makeTurntableTool(args, auth, req, ctx) {
 		return okResult(lines.join('\n'), { ...spin });
 	}
 	return okResult(
-		`The ${spin.seconds} s ${spin.aspect} turntable (${spin.width}x${spin.height}) is rendering, usually under two minutes. Call get_job with job_id "${spin.job_id}" in about 30 seconds. It will be at ${spin.mp4_url || spin.gif_url}.`,
+		`The ${spin.seconds} s ${spin.aspect} turntable (${spin.width}x${spin.height}) is rendering, usually under two minutes. Call get_job with job_id "${spin.job_id}" in about 30 seconds; it answers with the MP4 and GIF links once they exist.`,
 		{ ...spin, status: 'pending' },
 	);
 }
@@ -835,13 +936,15 @@ async function getPhotoUploadUrl(args, auth, req, ctx) {
 	if (!(size > 0 && size <= MAX_UPLOAD_BYTES)) return failResult('invalid_input', `size_bytes must be the photo's exact size, at most ${MAX_UPLOAD_BYTES} bytes.`);
 	const { status, data } = await selfCall(base, '/api/forge-upload', { ctx, body: { content_type: type, size_bytes: size } });
 	if (status !== 200 || !data?.upload_url || !data?.public_url) return laneFailure(status, data, 'Photo upload');
+	// Recorded so a photo no finished job collects is still deleted (privacy.js sweepStaleUploads).
+	await recordUpload(data.storage_key || data.public_url);
 	const headers = data.headers || { 'content-type': type };
 	const curl = `curl -X ${data.method || 'PUT'} ${Object.entries(headers).map(([k, v]) => `-H '${k}: ${v}'`).join(' ')} --data-binary @photo '${data.upload_url}'`;
 	return okResult(
 		[
 			`Upload the photo with one ${data.method || 'PUT'} request to upload_url within ${data.expires_in || 300} seconds, sending exactly these headers, then pass public_url in create_model photo_urls.`,
 			`From a shell: ${curl}`,
-			'The photo is deleted from three.ws once the model is made.',
+			'The photo is deleted from three.ws once the model is made, and within about seven hours if it is never used.',
 		].join('\n'),
 		{ status: 'ready', upload_url: data.upload_url, method: data.method || 'PUT', headers, public_url: data.public_url, expires_in: data.expires_in || 300 },
 	);

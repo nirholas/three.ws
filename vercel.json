@@ -8157,6 +8157,10 @@
 			"schedule": "17 * * * *"
 		},
 		{
+			"path": "/api/cron/studio-teams-photo-sweep",
+			"schedule": "47 * * * *"
+		},
+		{
 			"path": "/api/cron/auto-rig-sweep",
 			"schedule": "*/5 * * * *"
 		},

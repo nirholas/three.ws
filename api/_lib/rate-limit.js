@@ -1150,6 +1150,11 @@ export const limits = {
 	// matches what is enforced.
 	studioTeamsDaily: (bucket, key, limit) =>
 		getLimiter(`studio:teams:${bucket}`, { limit, window: '1 d', critical: true, degradeToMemory: true }).limit(key),
+	// One unit back, for a call that was charged and then did no work (refused
+	// by an input check, a lane that is offline, a generator queue that said
+	// busy). Same bucket options, so the refund lands where the charge did.
+	studioTeamsDailyRefund: (bucket, key, limit) =>
+		getLimiter(`studio:teams:${bucket}`, { limit, window: '1 d', critical: true, degradeToMemory: true }).refund(key),
 	// The read-only plugin server (/api/mcp-plugin). `pluginCaller` is one person:
 	// the host's anonymous subject, else the address. `pluginAddress` bounds one
 	// address across every subject it sends, sized for an assistant's shared egress.

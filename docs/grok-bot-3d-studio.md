@@ -33,42 +33,42 @@ curl -s https://three.ws/api/mcp-studio/teams \
 | Tool | What it does | Built on |
 |---|---|---|
 | `create_model` | Text, 1 to 6 photos (`photo_subject` required), or a sketch plus a description. Returns the model or a pending `job_id`. | the free studio's `forge_free` and `generateFromImages` (multi-view and the `sketch` path of `/api/forge`) |
-| `get_job` | Status. When done: GLB, viewer and AR links, the turntable MP4 and GIF URLs (rendering in the background, with `turntable_job_id`), a preview image (MCP image content), stats. | the studio's `get_job`, then the delivery pack |
+| `get_job` | Status. When done: GLB, viewer and AR links, a turntable rendering in the background (`turntable_job_id`; `get_job` on it gives the MP4 and GIF links once they exist), a preview image (MCP image content), stats. | the studio's `get_job`, then the delivery pack |
 | `edit_model` | Change a model in plain words; a new version anchored to the old one. | `refine_model` |
 | `restyle_model` | `low_poly` (in-process decimation), `voxel`, `brick`, `voronoi` (stylize worker), `clay`, `toon`, `plush`, `metallic`, `wood`, `marble`, `glass`, `gold`, `custom`. | `/api/forge-remesh`, `/api/forge-stylize`, `refine_model` |
 | `make_game_ready` | Polygon budget, LOD0 to LOD2 at 100, 50 and 25 percent, texture size, before and after stats, import steps for Unity, Unreal, Godot, three.js. | `/api/forge-remesh` triangle simplify (in-process, keeps textures and skins) |
 | `rig_and_animate` | Auto-rig, then bake a motion from the 113-clip library. A model with a skeleton is animated directly. | `rig_mesh`, `applyPresetsToModel` |
 | `make_printable` | Watertight STL at a height in mm, a colour 3MF, the repaired GLB and a printability report. | `/api/print/prepare` |
 | `make_poster` | PNGs: `slack` 1200x675, `x` 1600x900, `instagram_square` 1080x1080, `instagram_portrait` 1080x1350, `story` 1080x1920, `product_page` 2000x2000 on white, `link_preview` 1200x630. | the CPU renderer (`api/_lib/render-cpu.js`) |
-| `make_turntable` | A seamless 360 degree loop, H.264 MP4 at 24 fps, 3 to 8 s: square 720x720, landscape 1280x720, portrait 720x1280, plus a GIF. A loop is about 120 CPU frames, more than one call may take, so it renders in the background: the result gives the final file URLs at once and a `job_id` for `get_job`. | the CPU renderer streamed into ffmpeg |
+| `make_turntable` | A seamless 360 degree loop, H.264 MP4 at 24 fps, 3 to 8 s: square 720x720, landscape 1280x720, portrait 720x1280, plus a GIF. A loop is about 120 CPU frames, more than one call may take, so it renders in the background in its own CPU pool: the result gives a `job_id`, and `get_job` answers with the file links once they exist. | the CPU renderer streamed into ffmpeg |
 | `ar_link` | One link: Quick Look on iOS, Scene Viewer on Android, the viewer on a computer; plus a `<model-viewer>` product-page snippet. | `/api/ar` |
 | `list_my_models` | The workspace's own finished models. | `listOwnCreations` |
-| `get_photo_upload_url` | A presigned PUT for one photo and the public URL to pass to `create_model`. | `/api/forge-upload` |
+| `get_photo_upload_url` | A presigned PUT for one photo (PNG, JPEG or WebP, up to 8 MB) and the public URL to pass to `create_model`. | `/api/forge-upload` |
 
-Generation results arrive as a pending job far more often than not, so the server's instructions and the plugin's `three-ws-3d-studio` skill tell the bot to keep calling `get_job` without asking anyone, and to repeat a call that answered `busy` after `retry_after` seconds (the image step's waiting line keeps a place for a repeat).
+Generation results arrive as a pending job far more often than not, so the server's instructions and the plugin's `three-ws-3d-studio` skill tell the bot to keep calling `get_job` without asking anyone, and to repeat the original create, edit, restyle or rig call when a result answers `busy`, after `retry_after` seconds (the image step's waiting line keeps a place for a repeat; polling `get_job` does not move it). A finished job is delivered once and then answered from memory, so polling a done job re-renders nothing. `make_game_ready` and `make_poster` stay inside a 40 s call budget: what does not fit is named in the result (`status: "partial"`) for a repeat call, and finished files come back at once.
 
 ## Limits
 
 | Allowance | Per day | Keyed on |
 |---|---|---|
-| New or regenerated models (`create_model`, `edit_model`, `restyle_model`) | 25 | the workspace |
-| Outputs (game-ready, printable, posters, turntables, rig and animate) | 120 | the workspace |
+| New or regenerated models (`create_model`, `edit_model`, `restyle_model` with a look: clay, toon, plush, metallic, wood, marble, glass, gold, custom) | 25 | the workspace |
+| Outputs (game-ready, printable, posters, turntables, rig and animate, `restyle_model` with `low_poly`, `voxel`, `brick` or `voronoi`) | 120 | the workspace |
 | Photo upload links | 60 | the workspace |
 | New models across every workspace | 1,500 | the platform |
 
-Plus the free studio's shared hourly breaker on new models (`studioGenerateGlobal`), a transport cap per IP, the per-account request cap every MCP server shares, and two concurrent CPU renders per process (a third waits up to 15 s, then answers busy). The daily counters live in Redis and fall back to the durable Postgres counter on a Redis outage, so an outage neither lifts a cap nor refuses a free tool. A refusal is a tool result that names the allowance, the maximum and the reset time. Requests refused by validation or the content policy spend nothing.
+Plus the free studio's shared hourly breaker on new models (`studioGenerateGlobal`), a transport cap keyed on the workspace once signed in (on the IP only for anonymous discovery, since every Grok Bot team calls from the same shared egress), the per-account request cap every MCP server shares, and two concurrent CPU renders per process for answering calls (a third waits up to 15 s, then answers busy) plus one for background turntables. The daily counters live in Redis and fall back to the durable Postgres counter on a Redis outage, so an outage neither lifts a cap nor refuses a free tool. A refusal is a tool result that names the allowance, the maximum and the reset time. Requests refused by validation or the content policy spend nothing, and a call that is charged and then does no work (an input check inside the tool, a refused link, an offline lane, a generator that answered busy, a model that cannot be closed for printing) gets its unit back. A generation that ran and failed keeps the charge.
 
 ## Guards
 
 - **SSRF.** Every URL argument must be `https` on the standard port, with no credentials, no bare IP and a public host name, and must resolve only to public addresses (`./teams/url-guard.js`, then `api/_lib/ssrf-guard.js`). The fetches downstream pin the socket to the checked address and re-check redirects.
-- **Content policy** (`./teams/policy.js`): the free studio's classifier, plus real people's likenesses, buildable weapons and weapon parts (stricter for `make_printable`), and other companies' logos on request. Deterministic, no model call.
+- **Content policy** (`./teams/policy.js`): the free studio's classifier, plus real people's likenesses, buildable weapons and weapon parts (stricter for `make_printable`, which also re-checks the prompt a workspace's own model was made from), and other companies' logos on request. Deterministic, no model call. It reads words, not geometry: a model from elsewhere sent to `make_printable` with no title is checked only by its title.
 - **Workspace isolation.** Job ids are wrapped in a handle signed with an HMAC of the server secret that names the workspace; `get_job` refuses a handle from another workspace, an edited one, a raw generator id and one older than a day. `list_my_models` reads only the caller's account. Files are stored under a per-workspace HMAC prefix.
 - **Idempotency.** `idempotency_key` on text prompts and edits, through the studio's store: the same key and arguments within 24 hours return the first job.
 - **No paid or gated lane.** `/api/forge-gameready` (402 `three_hold_required`) and the paid Forge tiers are never called.
 
 ## Privacy
 
-Models are unlisted. Once a photo job ends, the photos uploaded through `get_photo_upload_url` are deleted, and the copy of the photo the forge keeps as the model card's preview is replaced with a render of the model, for photos passed by link too. See [the privacy policy, section 10f](/legal/privacy#studio-teams).
+Models are unlisted. Once a photo job ends, the photos uploaded through `get_photo_upload_url` are deleted, and the copy of the photo the forge keeps as the model card's preview is replaced with a render of the model, for photos passed by link too. Every upload link the server hands out is recorded; a photo no finished job collects (a refused call, a bot that stopped polling, a photo never used) is deleted, with any forge copy of it on a model card, once it is six hours old, by the hourly `api/cron/studio-teams-photo-sweep` (and in the background from tool calls). The record lives in Redis; without Redis the sweep reports `no_redis` and only the end-of-job deletion runs. See [the privacy policy, section 10f](/legal/privacy#studio-teams).
 
 ## Production lanes (measured 2026-12-18)
 
@@ -97,4 +97,4 @@ Re-measure with `node scripts/studio-lane-health.mjs` (needs `THREEWS_API_KEY` o
 
 ## Tests
 
-`tests/mcp-studio-teams.test.js`: every tool, schema, limit, guard and policy rule, workspace isolation, the photo clean-up, a real H.264 encode through the system ffmpeg, and the HTTP transport.
+`tests/mcp-studio-teams.test.js`: every tool, schema, limit, guard and policy rule, refunds, workspace isolation, the photo clean-up and the stale-upload sweep, the call budget, a real H.264 encode through the system ffmpeg, and the HTTP transport. `tests/mcp-studio-teams-load.test.js`: 20 workspaces at once through the HTTP handler. `tests/mcp-studio-teams-live.test.js`: an end-to-end run with the MCP SDK client against a deployment (skipped without `THREEWS_API_KEY`).

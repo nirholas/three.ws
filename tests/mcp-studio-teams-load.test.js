@@ -9,7 +9,8 @@
 // adds under concurrency: protocol handling, the per-workspace allowances, the
 // signed job handles, and the CPU render slots. It asserts that nothing is
 // lost, nothing crosses between workspaces, and that renders queue instead of
-// running more than CPU_SLOTS at a time.
+// running more than CPU_SLOTS (answering calls) plus BG_SLOTS (background
+// turntables) at a time.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import http from 'node:http';
 
@@ -176,8 +177,10 @@ describe('20 workspaces at once', () => {
 		expect(modelKeys).toHaveLength(WORKSPACES);
 		expect(modelKeys.every((k) => h.counts.get(k) === 1)).toBe(true);
 		expect(h.counts.get('platform_model:all')).toBe(WORKSPACES);
-		// Renders queued behind the slots instead of all running at once.
-		expect(h.peak).toBeLessThanOrEqual(2);
+		// Renders queued behind the slots instead of all running at once: two for
+		// answering calls plus one for background turntables.
+		const { CPU_SLOTS, BG_SLOTS } = await import('../api/_mcp-studio/teams/config.js');
+		expect(h.peak).toBeLessThanOrEqual(CPU_SLOTS + BG_SLOTS);
 		// A handle from one workspace is refused to every other.
 		const stolen = await rpc(2, 'tools/call', { name: 'get_job', arguments: { job_id: results[0].handle } });
 		expect(stolen.body.result.structuredContent.reason).toBe('forbidden');

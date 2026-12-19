@@ -8,6 +8,8 @@
 // carries no payment path, no token, wallet or market tool, and no quota rule
 // tied to holding a coin: every workspace gets the same published allowance.
 
+import { ANON_UPLOAD_LIMITS } from '../../_lib/anon-upload-limits.js';
+
 export const TEAMS_PATH = '/api/mcp-studio/teams';
 export const PROTOCOL_VERSION = '2025-06-18';
 
@@ -40,12 +42,17 @@ export const DAILY_LIMITS = Object.freeze({
 // request at 60 s, so 40 s leaves room for the response's own trip back.
 export const CALL_BUDGET_MS = 40_000;
 
-// Concurrent CPU renders (turntables, posters, previews) per server process. A
+// Concurrent CPU renders (posters, previews, rig bakes) per server process. A
 // render holds a decoded model and a frame buffer in memory; past this many the
 // next one waits for a slot, and past SLOT_WAIT_MS it answers busy instead of
 // stacking up.
 export const CPU_SLOTS = 2;
 export const SLOT_WAIT_MS = 15_000;
+// Background turntable renders (about 120 frames each) get their own pool, so
+// a long render never holds a slot an answering call is waiting for. They queue
+// for up to BG_SLOT_WAIT_MS; no caller is waiting on them.
+export const BG_SLOTS = 1;
+export const BG_SLOT_WAIT_MS = 10 * 60 * 1000;
 
 // Inputs.
 export const MAX_URL_LENGTH = 2048;
@@ -53,7 +60,9 @@ export const MAX_PHOTOS = 6;
 export const MAX_PROMPT = 1000;
 export const MAX_INSTRUCTION = 500;
 export const MAX_GLB_BYTES = 60 * 1024 * 1024;
-export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+// The photo size /api/forge-upload accepts (and the upload sweep enforces), so
+// a larger photo is refused here before it spends an upload unit.
+export const MAX_UPLOAD_BYTES = ANON_UPLOAD_LIMITS['forge/uploads/'];
 export const UPLOAD_TYPES = Object.freeze(['image/png', 'image/jpeg', 'image/webp']);
 
 // Where this server writes the files it makes (object storage, served on /cdn/).
@@ -62,3 +71,9 @@ export const STORAGE_PREFIX = 'studio/teams';
 // How long a job handle stays valid. A generation finishes in minutes; a day
 // covers a bot that checks back after a long task.
 export const JOB_TTL_MS = 24 * 60 * 60 * 1000;
+
+// A photo uploaded through get_photo_upload_url is deleted when its job ends.
+// One that no finished job ever collected (the bot stopped polling, the call
+// was refused, the photo was never used) is deleted by the stale-upload sweep
+// once it is this old (./privacy.js sweepStaleUploads).
+export const STALE_UPLOAD_MS = 6 * 60 * 60 * 1000;
