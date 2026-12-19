@@ -193,3 +193,4 @@ other BVH-producing pipeline on three.ws already does.
 - [/animations](https://three.ws/animations): the clip library a saved capture lands in
 - [/mocap-studio](https://three.ws/mocap-studio): live face and body mocap, not from a video file
 - [docs/motion-swap.md](motion-swap.md) · [docs/animations.md](animations.md)
+- [docs/motion-network-plan.md](motion-network-plan.md): plan to connect motion.three.ws, this page, /pose, the gallery and the marketplace
