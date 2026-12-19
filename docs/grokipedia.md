@@ -80,7 +80,7 @@ Once the article exists, any signed-in reader can select a passage and choose **
 three.ws
 ```
 
-**Anything Grok should know?** (4,358 characters, under the 5,000 limit; paste everything inside the block):
+**Anything Grok should know?** (4,130 characters, under the 5,000 limit; paste everything inside the block):
 
 ```text
 Topic: three.ws, the open-source 3D AI agent platform at https://three.ws (not the "Three Ws" West Indies cricketers). It is a distinct software project with its own repository, packages, marketplace listings and press coverage, so it warrants its own article rather than a mention inside x402, ERC-8004 or MCP articles.
@@ -89,42 +89,44 @@ three.ws (written lowercase) is an open-source, browser-native platform for 3D A
 
 Key facts
 - Code: https://github.com/nirholas/three.ws (created 8 January 2026; about 300 stars and 90 forks in December 2026).
-- Forge (https://three.ws/forge): text-to-3D, image-to-3D and sketch-to-3D generation exporting GLB, with a free tier. The site's public counter showed 63,693 models generated and 6,820 agents created on 19 December 2026.
-- <agent-3d> web component with five widget types: turntable, animation gallery, talking agent, identity passport card and hotspot tour.
+- Forge (https://three.ws/forge, launched 12 June 2026): text-, image- and sketch-to-3D generation exporting GLB, with a free tier. The site's counter showed 63,693 models generated and 6,820 agents created on 19 December 2026.
+- <agent-3d> web component with five widget types: turntable, animation gallery, talking agent, identity passport card, hotspot tour.
 - Optional on-chain agent identity: the ERC-8004 draft standard on EVM chains, or Metaplex Core on Solana.
-- Model Context Protocol: MCP servers in the official MCP Registry (main entry io.github.nirholas/three.ws), a free hosted 3D studio server (https://three.ws/api/mcp-studio) and a Claude Code plugin, used from Claude Code, Cursor, VS Code, Codex and Gemini CLI.
+- MCP servers in the official MCP Registry (io.github.nirholas/three.ws), a free hosted 3D studio server (https://three.ws/api/mcp-studio) and a Claude Code plugin, used from Claude Code, Cursor, VS Code, Codex and Gemini CLI.
 - npm packages: @three-ws/sdk, @three-ws/mcp-server, @three-ws/avatar-mcp.
-- Agent payments over the x402 HTTP payment protocol on Solana and EVM chains.
+- Agent payments over the x402 protocol on Solana and EVM chains; listed on the x402scan explorer.
 
 Timeline (dated posts at https://three.ws/blog)
 - January 2026: repository created.
-- May 2026: joined IBM's Business Partner program (6 May); listed on Alibaba Cloud International Marketplace and on BNB Chain's DappBay directory (17 May). HackerNoon published a Proof of Usefulness profile (28 May).
-- June 2026: TechIntelPro covered three.ws and IBM (6 June); Alibaba Cloud's marketplace blog published a feature (8 June).
-- July 2026: joined the Quicknode Startup Program (16 July) and the NVIDIA Inception program.
-- August 2026: three.ws published a technical overview on Hugging Face (29 August); RuntimeWire profiled the stack the same day.
-- September 2026: The Menon Lab reviewed it (17 September).
+- May 2026: joined IBM's Business Partner program (6 May); listed on Alibaba Cloud International Marketplace and BNB Chain's DappBay (17 May); HackerNoon Proof of Usefulness profile (28 May).
+- 1 June 2026: IBM's official X account replied to three.ws's announcement: "We're super excited about this."
+- 3-4 June 2026: a three.ws press release on its IBM work went out via GlobeNewswire; Simply Wall St covered it on Yahoo Finance.
+- July 2026: joined the Quicknode Startup Program and NVIDIA Inception.
+- August 2026: technical overview on Hugging Face (29 August); RuntimeWire profile the same day.
+- September 2026: The Menon Lab review (17 September).
 - October 2026: available on Microsoft Marketplace (30 October).
 - November 2026: admitted to xAI's Grok for Startups program.
 
 Coverage
-- The Menon Lab, Prahlad Menon, 17 Sep 2026: https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/
-- RuntimeWire, 29 Aug 2026 (draws on the Hugging Face post): https://runtimewire.com/article/three-ws-open-source-3d-ai-agent-stack
-- HackerNoon Proof of Usefulness, score 78.1, 28 May 2026: https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents
+- IBM on X, 1 Jun 2026: https://x.com/IBM/status/2061418285896269952
+- Simply Wall St on Yahoo Finance, 3 Jun 2026: https://finance.yahoo.com/sectors/technology/articles/ibm-extends-ai-narrative-three-010650764.html
+- Press release via GlobeNewswire (AiThority), 4 Jun 2026: https://aithority.com/technology/three-ws-and-ibm-announce-strategic-partnership-to-advance-ai-powered-3d-agent-technology/
+- The Menon Lab, 17 Sep 2026: https://themenonlab.blog/blog/three-ws-browser-native-3d-ai-agents/
+- RuntimeWire, 29 Aug 2026: https://runtimewire.com/article/three-ws-open-source-3d-ai-agent-stack
+- HackerNoon, score 78.1, 28 May 2026: https://hackernoon.com/threews-earns-a-781-proof-of-usefulness-score-by-building-embeddable-3d-ai-agents
 - TechIntelPro, 6 Jun 2026: https://techintelpro.com/AI/Enterprise-AI/ibm-threews-partner-on-ai-powered-3d-agents
-- Alibaba Cloud Marketplace blog, 8 Jun 2026: https://marketplace.alibabacloud.com/doc/blog/detail/mplace-sgcmfw00036800.html
 
-Primary sources (readable without JavaScript)
-- README: https://github.com/nirholas/three.ws
-- Plain-language overview: https://three.ws/what-is
-- Hugging Face post: https://huggingface.co/blog/three-ws/building-3d-ai-agents-end-to-end
-- Embed spec: https://github.com/nirholas/three.ws/blob/main/specs/EMBED_SPEC.md
-- Listings and programs: https://github.com/nirholas/three.ws/blob/main/docs/listings.md
-- Press kit: https://three.ws/press
-- Announcements: https://three.ws/blog/three-ws-on-alibaba-cloud-marketplace , https://three.ws/blog/three-ws-quicknode-startup-program , https://three.ws/blog/three-ws-microsoft-partnership , https://three.ws/blog/three-ws-on-bnb-chain-dappbay , https://three.ws/blog/three-ws-ibm-business-partner
-- MCP Registry: https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nirholas/three.ws
-- Microsoft Marketplace: https://marketplace.microsoft.com/en-us/partners/d11c4453-6e12-499d-8dfe-48fcbaa22e2f/overview
-- DappBay: https://dappbay.bnbchain.org/detail/three
-- X: https://x.com/trythreews
+Primary sources
+- https://three.ws and https://three.ws/what-is
+- https://github.com/nirholas/three.ws
+- https://huggingface.co/blog/three-ws/building-3d-ai-agents-end-to-end
+- https://github.com/nirholas/three.ws/blob/main/docs/listings.md
+- https://three.ws/blog/three-ws-ibm-business-partner
+- https://marketplace.microsoft.com/en-us/product/three-ws.three-ws
+- https://dappbay.bnbchain.org/detail/three
+- https://www.x402scan.com/server/17cbd874-52ac-4920-a020-b22ff2489a07
+- https://registry.modelcontextprotocol.io/v0/servers?search=io.github.nirholas/three.ws
+- https://x.com/trythreews
 ```
 
 ### Decided: facts only, nothing about the token or the team
@@ -136,13 +138,41 @@ The owner decided on 2026-12-19 that the brief covers only the platform, as the 
 
 Either can be added later through **Suggest an edit** on the live article, when someone thinks it's worth adding and has a source for it. The article grows the same way: as new coverage appears, suggest a sourced edit to three.ws's own article.
 
-### What was left out, and why
+### How the sources were chosen
 
-- **Partnership wording.** The TechIntelPro headline says "Partner". The brief cites it as coverage but describes IBM, Microsoft, xAI and NVIDIA only as programs and listings.
-- **Hosting.** Production moved off Google Cloud in December 2026, so older pages that say "runs on Cloud Run" are out of date. The brief makes no hosting claim.
-- **The ERC-8004 deployment chain count.** Sources disagree: the Hugging Face post says 12 mainnets and the SDK README says 15.
-- **Whether Forge needs an account.** The README says a free account, while `/what-is` says "no account needed to try". The brief says only "a free tier".
-- **The CoinMarketCap community posts and the IBM Community blog.** They are community-written, and Grok weighs them as such.
+Grok drafts the article from public sources and checks every fact against them, so each source has to pass four tests:
+
+1. **Grok can read it.** A plain fetch (no JavaScript) has to return the text. Pages that render only in a browser are cited through a readable copy, or left out.
+2. **It is about three.ws.** Pages that only name-check the project add nothing.
+3. **Independent where possible.** Grok rejects content backed only by a company's own marketing, so outside coverage is listed first and labelled. Press releases and three.ws's own pages are labelled as such.
+4. **Facts only.** Every claim in the brief is checked against one of these sources. The brief doesn't describe the token or the team (owner decision, 2026-12-19). It uses "partnership" only where a source's own title does.
+
+Each candidate was checked on 2026-12-19:
+
+| Source | Readable | Verdict |
+|---|---|---|
+| IBM on X, 1 Jun 2026: "We're super excited about this" ([2061418285896269952](https://x.com/IBM/status/2061418285896269952)) and "🤝" ([2061488909264040194](https://x.com/IBM/status/2061488909264040194)) | Through X's public APIs; Grok reads X natively | **In.** IBM's own words, about 436,000 views. Only the post with text is cited. |
+| Simply Wall St on Yahoo Finance, 3 Jun 2026 | Yes, about 11,000 characters | **In.** Independent finance coverage of the IBM announcement. |
+| AiThority (GlobeNewswire press release), 4 Jun 2026 | Yes | **In, labelled as a press release.** The NatLawReview copy now returns 404. |
+| Microsoft Marketplace product page `three-ws.three-ws` | Yes, about 4,000 characters | **In.** Replaces the publisher-profile link. The `en-sa` and `en-nz` pages are the same listing, so one URL is enough. |
+| x402scan server page | Title and description only | **In,** as a listing link backing "listed on x402scan". |
+| three.ws home page and `/what-is` | Yes | **In.** |
+| Forge launch post (`/blog/text-to-3d-is-live`), 12 Jun 2026 | Yes | Used for the Forge launch date. |
+| Menon Lab, RuntimeWire, HackerNoon, TechIntelPro | Yes | **In** (RuntimeWire is paywalled after its first paragraph). |
+| Hugging Face technical overview, 29 Aug 2026 | Yes | **In,** as a primary source. |
+| Crunchbase `organization/three-ws` | No (Cloudflare blocks automated fetches) | **Out** for now. The contents couldn't be checked, and Grok may be blocked too. Add it once someone has confirmed what the profile says. |
+| Odaily / Foresight News, 4 Jun 2026 | Yes | **Out.** It's about the token's price. |
+| IBM Community blog "Inside three.ws", 11 Jun 2026 | Yes | **Out.** It opens with the token's contract address, and the author's link to IBM is unknown. |
+| AWS Builder Center "The Agentic Economy Is Here" | Yes | **Out.** The page credits no author, so it can't be cited as AWS writing about three.ws. |
+| AWS Marketplace | | **Out.** three.ws/news says it launched there (27 May), but [listings.md](./listings.md) records that the product was never created and public search finds nothing. |
+| Alibaba Cloud product page and blog feature | No (JavaScript only) | Listing and date kept, backed by the readable three.ws/blog posts. |
+| CoinMarketCap community posts | Yes | **Out.** User-submitted, not editorial. |
+
+### Other things left out
+
+- **Hosting.** Production moved off Google Cloud in December 2026, so older pages that say "runs on Cloud Run" are out of date.
+- **The ERC-8004 deployment chain count.** Sources disagree: 12 mainnets in the Hugging Face post, 15 in the SDK README.
+- **Whether Forge needs an account.** The README and /forge say a free account; /what-is and the launch post say no account is needed. The brief says "a free tier".
 
 Before submitting, refresh the Forge and agent counters from `https://three.ws/api/home-stats` and the star count if the date has moved on.
 
