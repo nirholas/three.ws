@@ -267,6 +267,15 @@ export const FORGE_ERROR_COPY = Object.freeze({
 		retry: 'wait',
 		action: 'retry',
 	},
+	// A service account acting for an X user (api/_lib/acting-for.js) has used
+	// that person's share of today's generations.
+	subject_quota_exceeded: {
+		title: 'Daily limit reached for this person',
+		what: 'The person this request is made for has used all of today’s generations.',
+		todo: 'Their limit resets {reset}. Finished models stay in the gallery meanwhile.',
+		retry: 'wait',
+		action: 'retry',
+	},
 	provider_busy: {
 		title: 'The free engines are busy',
 		what: 'The free 3D engines are at capacity right now. This is demand, not your quota.',
@@ -313,6 +322,22 @@ export const FORGE_ERROR_COPY = Object.freeze({
 		retry: 'wait',
 		wait: 30,
 		action: 'retry',
+	},
+	// The Forge image steps (text to image, edit, upscale) when the engine a
+	// step needs is not configured here. Other image steps still work.
+	image_unavailable: {
+		title: 'This image step is not available right now',
+		what: 'The engine this image step needs is switched off on this site.',
+		todo: 'Use another image step, such as Text to image or Upscale, or start from a photo of your own.',
+		retry: 'never',
+		action: 'switch_engine',
+	},
+	image_edit_unavailable: {
+		title: 'Image editing is not available right now',
+		what: 'The engine that edits images is switched off on this site.',
+		todo: 'Generate a new image from a prompt instead, or upload the edited image yourself.',
+		retry: 'never',
+		action: 'switch_engine',
 	},
 	provider_unreachable: {
 		title: 'Could not reach the image engine',
@@ -574,6 +599,14 @@ export const FORGE_ERROR_COPY = Object.freeze({
 		action: 'retry',
 		reference: true,
 	},
+	image_failed: {
+		title: 'The image did not finish',
+		what: 'The image engine could not finish this image.',
+		todo: 'Try again. If it fails twice, reword the instruction or use a different photo.',
+		retry: 'now',
+		action: 'retry',
+		reference: true,
+	},
 	provider_error: {
 		title: 'The edit did not finish',
 		what: 'The engine could not apply this edit. Your original model is unchanged.',
@@ -663,6 +696,15 @@ export const FORGE_ERROR_COPY = Object.freeze({
 	instruction_too_long: badInput('Shorten the instruction', 'The edit instruction is longer than the engine accepts.', 'Keep it under 500 characters.'),
 	invalid_options: {
 		...badInput('Check your settings', 'One of the advanced settings has a value this engine does not accept.', 'Reset the advanced settings, or pick another value.'),
+		serverDetail: true,
+	},
+	// Our own validation text (a missing instruction, a bad URL), safe to show.
+	invalid_input: {
+		...badInput('Check your request', 'Part of this request is missing or not in a form Forge accepts.', 'Correct it and try again. Your other settings are kept.'),
+		serverDetail: true,
+	},
+	invalid_limit: {
+		...badInput('Check the list size', 'The number of items asked for is outside the range Forge returns.', 'Ask for a smaller whole number of items.'),
 		serverDetail: true,
 	},
 	invalid_seed: badInput('Check the seed', 'The seed must be a whole number of zero or more.', 'Enter a different seed or clear the field.'),

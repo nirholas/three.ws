@@ -9541,6 +9541,16 @@
 				"todo": "Wait {{wait}} for it to finish rather than sending it again.",
 				"what": "This exact request is already running."
 			},
+			"image_edit_unavailable": {
+				"title": "Image editing is not available right now",
+				"todo": "Generate a new image from a prompt instead, or upload the edited image yourself.",
+				"what": "The engine that edits images is switched off on this site."
+			},
+			"image_failed": {
+				"title": "The image did not finish",
+				"todo": "Try again. If it fails twice, reword the instruction or use a different photo.",
+				"what": "The image engine could not finish this image."
+			},
 			"image_fetch_failed": {
 				"title": "Could not open the image",
 				"todo": "Add the photo again, or try a different one.",
@@ -9555,6 +9565,11 @@
 				"title": "That image is too large",
 				"todo": "Use a smaller photo (under 10 MB) and try again.",
 				"what": "The image is bigger than the engine accepts."
+			},
+			"image_unavailable": {
+				"title": "This image step is not available right now",
+				"todo": "Use another image step, such as Text to image or Upscale, or start from a photo of your own.",
+				"what": "The engine this image step needs is switched off on this site."
 			},
 			"instruction_too_long": {
 				"title": "Shorten the instruction",
@@ -9636,6 +9651,11 @@
 				"todo": "Remove the photos and add them again, then retry.",
 				"what": "One or more photo links in this request are not ones Forge can open."
 			},
+			"invalid_input": {
+				"title": "Check your request",
+				"todo": "Correct it and try again. Your other settings are kept.",
+				"what": "Part of this request is missing or not in a form Forge accepts."
+			},
 			"invalid_item": {
 				"title": "Check the batch",
 				"todo": "Fix or remove that prompt, then start the batch again.",
@@ -9660,6 +9680,11 @@
 				"title": "Check the scene kit",
 				"todo": "Fix the object marked in the list, then build the kit again.",
 				"what": "The kit has an object with no name or a size Forge cannot build, or the scene idea is too short."
+			},
+			"invalid_limit": {
+				"title": "Check the list size",
+				"todo": "Ask for a smaller whole number of items.",
+				"what": "The number of items asked for is outside the range Forge returns."
 			},
 			"invalid_max_objects": {
 				"title": "Check the object count",
@@ -10080,6 +10105,11 @@
 				"title": "Lost track of stylize",
 				"todo": "Wait a moment and run the tool again.",
 				"what": "Forge could not get the status of this stylize job. Your original model is unchanged."
+			},
+			"subject_quota_exceeded": {
+				"title": "Daily limit reached for this person",
+				"todo": "Their limit resets {{reset}}. Finished models stay in the gallery meanwhile.",
+				"what": "The person this request is made for has used all of today’s generations."
 			},
 			"three_hold_required": {
 				"title": "High quality is a $THREE holder perk",
