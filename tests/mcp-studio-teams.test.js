@@ -812,6 +812,37 @@ describe('HTTP handler', () => {
 		await handler(fakeReq('POST', Array.from({ length: 17 }, (_, i) => ({ jsonrpc: '2.0', id: i, method: 'ping' }))), res);
 		expect(res.statusCode).toBe(400);
 	});
+	it('keys the transport cap on the workspace once signed in, and on the IP only for anonymous discovery', async () => {
+		const keys = [];
+		const signedIn = teamsHandler({ signedInAccount: async (r) => ({ account: r.headers.authorization ? ALICE : null }), transportCap: async (k) => (keys.push(k), { success: true }), accountCap: async () => ({ success: true }), skipTracking: true });
+		const withKey = fakeReq('POST', { jsonrpc: '2.0', id: 1, method: 'ping' });
+		withKey.headers.authorization = 'Bearer k';
+		await signedIn(withKey, fakeRes());
+		await signedIn(fakeReq('POST', { jsonrpc: '2.0', id: 1, method: 'ping' }), fakeRes());
+		expect(keys).toEqual([`acct:${ALICE.userId}`, '203.0.113.9']);
+	});
+	it('a failed turntable render is reported once, then renders again on the next call', async () => {
+		const FAIL_GLB = 'https://assets.example.com/models/fails-once.glb';
+		let blewUp = false;
+		h.gif.mockImplementation(async (o) => {
+			if (o.glbUrl === FAIL_GLB && !blewUp) {
+				blewUp = true;
+				throw new Error('decoder blew up');
+			}
+			return Buffer.from('GIF89a');
+		});
+		const r1 = await call('make_turntable', { glb_url: FAIL_GLB }, ALICE, { budgetMs: 600_000 });
+		expect(r1.structuredContent.status).toBe('pending');
+		let failed = false;
+		for (let i = 0; i < 200 && !failed; i += 1) {
+			const g = await call('get_job', { job_id: r1.structuredContent.job_id });
+			failed = g.structuredContent.reason === 'render_failed';
+			if (!failed) await new Promise((res) => setTimeout(res, 50));
+		}
+		expect(failed).toBe(true);
+		const r2 = await call('make_turntable', { glb_url: FAIL_GLB }, ALICE, { budgetMs: 600_000 });
+		expect(r2.structuredContent.status).toBe('pending');
+	}, 120_000);
 	it('stops when sign-in refused the request (the 401 challenge was already sent)', async () => {
 		const refused = teamsHandler({ signedInAccount: async (r, res) => { res.statusCode = 401; res.end('{}'); return { refused: true }; }, skipTracking: true });
 		const res = fakeRes();

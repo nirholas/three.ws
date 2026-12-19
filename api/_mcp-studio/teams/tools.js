@@ -46,6 +46,7 @@ import {
 	storedTurntable,
 	turntablePlan,
 	turntableState,
+	forgetTurntable,
 	outputKey,
 	previewPng,
 } from './outputs.js';
@@ -720,7 +721,11 @@ export async function turntableFor({ ws, glbUrl, aspect = 'square', seconds, bac
 		return { status: 'done', ...shape, mp4_url: stored.mp4?.url || null, gif_url: stored.gif.url, ...(note ? { note } : {}) };
 	}
 	const state = turntableState(plan);
-	if (state?.state === 'failed') throw new Error(state.error || 'the turntable render failed');
+	if (state?.state === 'failed') {
+		// Report the failure once, then forget it, so the next call renders again.
+		forgetTurntable(plan);
+		throw new Error(state.error || 'the turntable render failed');
+	}
 	startTurntable({ ws, glbUrl, aspect: plan.aspect, seconds: plan.seconds, background: plan.background }, plan);
 	const job_id = sealJob({ ws, inner: plan.id, kind: 'turntable', extra: { g: glbUrl, a: plan.aspect, s: plan.seconds, b: plan.background } });
 	return { status: 'rendering', ...shape, mp4_url: bin ? plan.mp4Url : null, gif_url: plan.gifUrl, job_id, eta_seconds: Math.max(30, plan.frames), ...(note ? { note } : {}) };
@@ -738,6 +743,7 @@ async function collectTurntable(extra, ctx) {
 		);
 	}
 	const state = turntableState(plan);
+	if (state?.state === 'failed') forgetTurntable(plan);
 	if (state?.state === 'failed') return failResult('render_failed', `The turntable render failed: ${state.error}`, { retryable: true, retryAfter: 30, next: 'Call make_turntable again; if it fails twice, send the poster images instead.' });
 	if (!state) startTurntable(args, plan);
 	return okResult('The turntable is still rendering. Call get_job again with the same job_id in about 30 seconds.', { status: 'pending', eta_seconds: 30 });

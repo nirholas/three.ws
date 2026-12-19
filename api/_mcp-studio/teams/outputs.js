@@ -261,6 +261,11 @@ export function startTurntable(args, plan = turntablePlan(args)) {
 	return entry;
 }
 
+/** Drop a finished or failed render's entry, so a new request renders again. */
+export function forgetTurntable(plan) {
+	running.delete(plan.id);
+}
+
 /** What is known about a plan's render in this process. */
 export function turntableState(plan) {
 	return running.get(plan.id) || null;

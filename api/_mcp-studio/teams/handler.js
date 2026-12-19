@@ -13,7 +13,7 @@
 // every tool call then answers with how to sign in. The signed-in account is the
 // workspace.
 //
-// Limits: a transport cap per IP (cheap flood guard on discovery), the
+// Limits: a transport cap per workspace (per IP for anonymous discovery), the
 // per-account request cap every MCP server shares, and the per-workspace daily
 // allowances in ./quota.js, applied per tool call in ./dispatch.js.
 
@@ -53,8 +53,6 @@ export function teamsHandler(deps = {}) {
 		if (req.method !== 'POST') return rpcError(res, 405, -32600, 'method not supported');
 
 		const ip = clientIp(req);
-		const transport = await transportCap(ip);
-		if (!transport.success) return rateLimited(res, transport, 'too many requests to three.ws 3D Studio from this address; slow down and retry shortly');
 
 		let body;
 		try {
@@ -69,6 +67,11 @@ export function teamsHandler(deps = {}) {
 		const signed = await signIn(req, res, TEAMS_PATH);
 		if (signed.refused) return;
 		const account = signed.account;
+		// The transport cap keys on the workspace once there is one. Every Grok
+		// Bot user reaches us from the same shared egress, so a per-IP cap would
+		// throttle every team together; only anonymous discovery keys on the IP.
+		const transport = await transportCap(account ? `acct:${account.userId}` : ip);
+		if (!transport.success) return rateLimited(res, transport, 'too many requests to three.ws 3D Studio; slow down and retry shortly');
 		if (account) {
 			const capped = await accountCap(account.userId);
 			if (!capped.success) return rateLimited(res, capped, 'too many requests for this three.ws account; slow down and retry shortly');
