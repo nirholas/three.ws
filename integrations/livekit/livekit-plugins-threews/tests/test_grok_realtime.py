@@ -35,7 +35,14 @@ from pathlib import Path
 import pytest
 
 from livekit.agents import AgentSession
-from livekit.agents.voice.events import UserInputTranscribedEvent, UserStateChangedEvent
+from livekit.agents.llm import ChatMessage
+from livekit.agents.voice.events import (
+    AgentStateChangedEvent,
+    ConversationItemAddedEvent,
+    UserInputTranscribedEvent,
+    UserStateChangedEvent,
+)
+from livekit.agents.voice.io import TextOutput
 from livekit.plugins import threews, xai
 
 
@@ -114,6 +121,125 @@ async def test_speech_ended_never_reports_the_previous_turn():
     await avatar.aclose()
 
     assert room.local_participant.published[-1] == {"type": "speech_ended", "transcript": ""}
+
+
+class _RoomTranscription(TextOutput):
+    """Stands in for RoomIO's synchronized transcription output."""
+
+    def __init__(self) -> None:
+        super().__init__(label="RoomTranscription", next_in_chain=None)
+        self.text = ""
+        self.flushes = 0
+
+    async def capture_text(self, text: str) -> None:
+        self.text += text
+
+    def flush(self) -> None:
+        self.flushes += 1
+
+
+async def _speak_reply(session: AgentSession, deltas: list[str]) -> None:
+    """What the agent does with a reply's text: stream it into the transcription output."""
+    out = session.output.transcription
+    for delta in deltas:
+        await out.capture_text(delta)
+    out.flush()
+
+
+def _reply_played(session: AgentSession, text: str) -> None:
+    """What the session emits once the reply has finished playing."""
+    session.emit(
+        "conversation_item_added",
+        ConversationItemAddedEvent(item=ChatMessage(role="assistant", content=[text])),
+    )
+
+
+async def _avatar_on_started_session():
+    """Avatar started before AgentSession.start(), as the example does; then RoomIO wires up."""
+    session, avatar, room = await _started_avatar()
+    room_transcription = _RoomTranscription()
+    session.output.transcription = room_transcription
+    session.emit(
+        "agent_state_changed",
+        AgentStateChangedEvent(old_state="initializing", new_state="listening"),
+    )
+    return session, avatar, room, room_transcription
+
+
+@pytest.mark.asyncio
+async def test_reply_reaches_the_avatar_when_its_text_is_complete_not_after_playback():
+    """The transcript must not wait for conversation_item_added, which fires after the audio.
+
+    Measured live with Grok Voice: conversation_item_added arrived 0.2-0.4 s
+    *after* the reply's last audio frame, so the avatar started talking as the
+    voice stopped.
+    """
+    session, avatar, room, room_transcription = await _avatar_on_started_session()
+
+    await _speak_reply(session, ["Hello! ", "Mount Everest ", "is the tallest."])
+    await asyncio.gather(*avatar._publish_tasks)
+    published_at_flush = list(room.local_participant.published)
+
+    _reply_played(session, "Hello! Mount Everest is the tallest.")
+    await asyncio.gather(*avatar._publish_tasks)
+    await avatar.aclose()
+
+    assert published_at_flush == [
+        {"type": "transcript", "text": "Hello! Mount Everest is the tallest."},
+        {"type": "gesture", "name": "wave"},
+    ]
+    assert room.local_participant.published == published_at_flush, "published twice"
+    # The room's own transcription still gets every word and the flush.
+    assert room_transcription.text == "Hello! Mount Everest is the tallest."
+    assert room_transcription.flushes == 1
+
+
+@pytest.mark.asyncio
+async def test_text_tap_is_installed_once_and_removed_on_close():
+    session, avatar, _room, room_transcription = await _avatar_on_started_session()
+    tap = session.output.transcription
+
+    for state in ("thinking", "speaking", "listening"):
+        session.emit(
+            "agent_state_changed", AgentStateChangedEvent(old_state="listening", new_state=state)
+        )
+
+    assert session.output.transcription is tap
+    assert tap.next_in_chain is room_transcription
+    await avatar.aclose()
+    assert session.output.transcription is room_transcription
+
+
+@pytest.mark.asyncio
+async def test_without_a_transcription_output_the_played_reply_is_published():
+    """No transcription output (e.g. RoomOptions(text_output=False)): fall back to the item."""
+    session, avatar, room = await _started_avatar()
+    session.emit(
+        "agent_state_changed",
+        AgentStateChangedEvent(old_state="initializing", new_state="listening"),
+    )
+
+    _reply_played(session, "Yes, it is.")
+    await asyncio.gather(*avatar._publish_tasks)
+    await avatar.aclose()
+
+    assert room.local_participant.published == [
+        {"type": "transcript", "text": "Yes, it is."},
+        {"type": "gesture", "name": "nod"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_with_transcription_disabled_the_played_reply_is_published():
+    """Disabled transcription never reaches the tap, so the item path must still publish."""
+    session, avatar, room, _ = await _avatar_on_started_session()
+    session.output.set_transcription_enabled(False)
+
+    _reply_played(session, "Sure thing.")
+    await asyncio.gather(*avatar._publish_tasks)
+    await avatar.aclose()
+
+    assert room.local_participant.published == [{"type": "transcript", "text": "Sure thing."}]
 
 
 def _load_example():

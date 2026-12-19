@@ -17,16 +17,19 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from collections.abc import Callable
 from typing import Any
 
 from livekit import rtc
 from livekit.agents import AgentSession, get_job_context
 from livekit.agents.voice.avatar import AvatarSession as BaseAvatarSession
 from livekit.agents.voice.events import (
+    AgentStateChangedEvent,
     ConversationItemAddedEvent,
     UserInputTranscribedEvent,
     UserStateChangedEvent,
 )
+from livekit.agents.voice.io import TextOutput
 
 from .log import logger
 
@@ -75,6 +78,35 @@ class ThreeWsException(Exception):
     """Exception raised for three.ws avatar integration errors."""
 
 
+class _ReplyTextTap(TextOutput):
+    """Head of the session's transcription chain: reports each reply once its text is complete.
+
+    The agent writes a reply's text into ``session.output.transcription`` as
+    the model produces it and flushes when the text is done. For a realtime
+    model (Grok Voice) that is shortly after the reply starts playing, since
+    xAI generates speech faster than it plays. ``conversation_item_added``,
+    by contrast, fires only after the last word has played, which would
+    start the avatar talking just as the voice stops.
+    """
+
+    def __init__(self, *, next_in_chain: TextOutput, on_reply: Callable[[str], None]) -> None:
+        super().__init__(label="threews.AvatarSession", next_in_chain=next_in_chain)
+        self._downstream = next_in_chain
+        self._parts: list[str] = []
+        self._on_reply = on_reply
+
+    async def capture_text(self, text: str) -> None:
+        self._parts.append(text)
+        await self._downstream.capture_text(text)
+
+    def flush(self) -> None:
+        text = "".join(self._parts).strip()
+        self._parts.clear()
+        self._downstream.flush()
+        if text:
+            self._on_reply(text)
+
+
 class AvatarSession(BaseAvatarSession):
     """A three.ws avatar session.
 
@@ -84,8 +116,9 @@ class AvatarSession(BaseAvatarSession):
     JSON messages over the LiveKit data channel that drive the browser's
     existing lip-sync and gesture systems:
 
-    - ``{"type": "transcript", "text": "..."}`` for every finished assistant
-      turn, which the browser times into visemes locally.
+    - ``{"type": "transcript", "text": "..."}`` for every assistant turn, sent
+      as soon as the turn's text is complete (near the start of its audio),
+      which the browser times into visemes locally.
     - ``{"type": "gesture", "name": "wave" | "nod" | "shrug"}`` when the turn's
       text reads like a greeting, farewell, agreement or disagreement.
     - ``{"type": "speech_started"}`` / ``{"type": "speech_ended", "transcript": "..."}``
@@ -105,6 +138,7 @@ class AvatarSession(BaseAvatarSession):
         self._last_user_transcript = ""
         self._closed = False
         self._publish_tasks: set[asyncio.Task[None]] = set()
+        self._text_tap: _ReplyTextTap | None = None
 
     @property
     def avatar_identity(self) -> str:
@@ -130,6 +164,11 @@ class AvatarSession(BaseAvatarSession):
         agent_session.on("conversation_item_added", self._on_conversation_item_added)
         agent_session.on("user_input_transcribed", self._on_user_input_transcribed)
         agent_session.on("user_state_changed", self._on_user_state_changed)
+        agent_session.on("agent_state_changed", self._on_agent_state_changed)
+        # The room's transcription output only exists once AgentSession.start()
+        # has run, which is usually after this call; the first agent state
+        # change (initializing -> listening) comes before any reply.
+        self._install_text_tap()
 
         job_ctx = get_job_context(required=False)
         if job_ctx is not None:
@@ -145,19 +184,61 @@ class AvatarSession(BaseAvatarSession):
             self._agent_session.off("conversation_item_added", self._on_conversation_item_added)
             self._agent_session.off("user_input_transcribed", self._on_user_input_transcribed)
             self._agent_session.off("user_state_changed", self._on_user_state_changed)
+            self._agent_session.off("agent_state_changed", self._on_agent_state_changed)
+            output = getattr(self._agent_session, "output", None)
+            if self._text_tap is not None and output is not None:
+                if output.transcription is self._text_tap:
+                    output.transcription = self._text_tap.next_in_chain
+            self._text_tap = None
             self._agent_session = None
         self._room = None
         self._closed = True
         for task in list(self._publish_tasks):
             task.cancel()
 
+    def _install_text_tap(self) -> None:
+        """Put a ``_ReplyTextTap`` at the head of the session's transcription chain, once."""
+        output = getattr(self._agent_session, "output", None)
+        current = getattr(output, "transcription", None)
+        if self._closed or current is None or self._tap_in_chain(current):
+            return
+        self._text_tap = _ReplyTextTap(next_in_chain=current, on_reply=self._publish_reply)
+        output.transcription = self._text_tap
+
+    def _tap_in_chain(self, node: TextOutput | None) -> bool:
+        while node is not None:
+            if node is self._text_tap:
+                return True
+            node = node.next_in_chain
+        return False
+
+    def _text_tap_active(self) -> bool:
+        """Whether replies reach the tap: it is in the chain and transcription is on."""
+        output = getattr(self._agent_session, "output", None)
+        return (
+            self._text_tap is not None
+            and output is not None
+            and output.transcription_enabled
+            and self._tap_in_chain(output.transcription)
+        )
+
+    def _on_agent_state_changed(self, ev: AgentStateChangedEvent) -> None:
+        self._install_text_tap()
+
     def _on_conversation_item_added(self, ev: ConversationItemAddedEvent) -> None:
         item = ev.item
         if getattr(item, "type", None) != "message" or getattr(item, "role", None) != "assistant":
             return
+        if self._text_tap_active():
+            # Already published when its text was complete, near the start of
+            # playback; this event fires only after the reply has finished playing.
+            return
         text = item.text_content
         if not text:
             return
+        self._publish_reply(text)
+
+    def _publish_reply(self, text: str) -> None:
         self._publish({"type": "transcript", "text": text})
         gesture = gesture_for_text(text)
         if gesture:
