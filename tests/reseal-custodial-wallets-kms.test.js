@@ -44,6 +44,15 @@ vi.mock('../api/_lib/kms-envelope.js', async (importOriginal) => {
 	};
 });
 
+// The stand-in above needs no credential, but secret-box fetches the runtime
+// service account's token before it calls wrap or unwrap. On a GCP VM whose
+// metadata server has no account that fetch fails first, so the suite would
+// depend on the machine it runs on. The token is stubbed for the stand-in.
+vi.mock('../api/_lib/gcp-auth.js', async (importOriginal) => ({
+	...(await importOriginal()),
+	getRuntimeAccessToken: async () => 'test-runtime-token',
+}));
+
 let box;
 let mod;
 let pg;
