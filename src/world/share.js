@@ -98,7 +98,7 @@ export function decodeWorld(value, { origin = globalThis.location?.origin } = {}
 	const props = [];
 	for (const e of doc.p.slice(0, SHARE_MAX_PROPS)) {
 		if (!e || typeof e !== 'object') continue;
-		const prop = { title: typeof e.t === 'string' ? e.t.slice(0, MAX_TITLE) : '', catalogId: null, url: null, slot: null, onTopOf: null, size: null };
+		const prop = { title: plainTitle(e.t), catalogId: null, url: null, slot: null, onTopOf: null, size: null };
 		if (typeof e.c === 'string' && CATALOG_ID_RE.test(e.c)) prop.catalogId = e.c;
 		else if (typeof e.u === 'string' && isTrustedModelUrl(e.u, origin)) prop.url = e.u;
 		else continue;
@@ -118,6 +118,20 @@ export function worldFromHash(hash) {
 }
 
 export class ShareError extends Error {}
+
+// A title from a link is someone else's text, and titles reach Grok inside
+// tool results, so keep plain words only: no colons, brackets, quotes or
+// markup that could read like an instruction. Catalog items take their
+// catalog title on replay anyway.
+function plainTitle(raw) {
+	const words = String(typeof raw === 'string' ? raw : '')
+		.replace(/[^\p{L}\p{N}\p{M} .,'’·-]+/gu, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, MAX_TITLE)
+		.trim();
+	return /[\p{L}\p{N}]/u.test(words) ? words : 'a made model';
+}
 
 function toBase64Url(text) {
 	const bytes = new TextEncoder().encode(text);

@@ -209,6 +209,22 @@ describe('PropStage.add', () => {
 		expect(stage.size).toBe(0);
 	});
 
+	it('never puts a prop in the scene that was removed while its shaders compiled', async () => {
+		// Regression (review 2026-12-19): remove or clear during compileAsync left
+		// a model on screen that no tool could reach.
+		const viewer = avatarViewer();
+		let compiled;
+		viewer.renderer = { compileAsync: () => new Promise((r) => (compiled = r)) };
+		const { stage } = stageFor(viewer);
+		const adding = stage.add(URL_A, { title: 'table' }).then(() => 'added', (e) => e.code);
+		await vi.waitFor(() => expect(compiled).toBeTypeOf('function'));
+		expect(stage.clear()).toBe(1);
+		compiled();
+		expect(await adding).toBe('removed');
+		expect(stage.size).toBe(0);
+		expect(viewer.scene.getObjectByName('agent-3d:props')?.children.length ?? 0).toBe(0);
+	});
+
 	it('says the avatar is still loading before the viewer exists', async () => {
 		const { stage } = stageFor(null);
 		await expect(stage.add(URL_A)).rejects.toMatchObject({ code: 'not_ready' });

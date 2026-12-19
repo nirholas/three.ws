@@ -59,11 +59,11 @@ visitor          browser (/voice/grok/world)                 three.ws           
 | Tool | What Grok can do | Notes |
 |------|------------------|-------|
 | `find_object` | Find a ready-made object in the catalog and place it at once | Always tried first. Returns `placed` with alternatives, `no_exact_match` with the closest three, or `not_found`. A model whose host refuses cross-origin loading is skipped and the next match placed. |
-| `make_object` | Make a new model from a description | Answers `making` at once so Grok keeps talking; the browser follows the job (`check_job`) and places the model when it is done, then tells Grok, which says it is ready. One retry, then an honest failure. Needs a signed-in visitor. |
+| `make_object` | Make a new model from a description | Answers `making` at once so Grok keeps talking; the browser follows the job (`check_job`) and places the model when it is done, then tells Grok, which says it is ready (after the visitor finishes speaking, never over them). A failed status check keeps following the same job, and a place in the image waiting line is kept by asking again with the same idempotency key. One retry of a failed generation, then an honest failure. Needs a signed-in visitor. |
 | `place_object` | Move an object: left, right, front, behind, center, or on top of another | Whatever rests on it moves with it. |
 | `remove_object` | Remove one object and anything resting on it | |
 | `clear_world` | Remove everything | |
-| `perform` | Make the avatar wave, bow, nod, shrug, think, point, clap, cheer, celebrate, flex, jump, backflip, dance, shuffle or samba | Clips from the shared animation library, retargeted to any rig. Dances play for 8 s, then the avatar settles back to idle. A rig that cannot take a clip says so. |
+| `perform` | Make the avatar wave, bow, nod, shrug, think, point, clap, cheer, celebrate, flex, jump, backflip, dance, shuffle or samba | Clips from the shared animation library, retargeted to any rig. Dances play for 8 s, then the avatar settles back to idle. A rig that cannot take a clip says so, and a visitor whose device asks for reduced motion gets no moves. |
 | `set_lighting` | Day, sunset, night or studio light | Built-in viewer presets only; the model can never hand the viewer a URL. |
 | `x_search`, `web_search` | Look something up before building | Run by xAI, not by the page. |
 
@@ -83,6 +83,7 @@ said `placed`.
 | Objects in the scene | 12 | `PropStage` in [src/world/prop-stage.js](../src/world/prop-stage.js) (models still loading count) |
 | New models per conversation | 3 (each with one retry, so 6 generation calls per studio token) | the page, and the studio on the token's `jti` (`grokWorldMakeSession`) |
 | Model generations per account per day | 10 | the studio (`grokWorldMakeUserDaily`), before its own hourly quota |
+| Generations per request | 1 (a JSON-RPC batch with two or more is refused, so a batch cannot slip past the caps above) | the studio |
 | Talk time | 10 minutes, then a fixed spoken goodbye | the page (`force_message`, no generation) |
 | Voice sessions | 20 per user per hour | the broker (`grokVoiceSessionUser`) |
 
@@ -125,7 +126,9 @@ and share it again. The fragment never reaches a server.
 A link never names a model host for a catalog object (the id is looked up
 again through `get_catalog_item`), and a made model travels only when it is
 on a host three.ws serves models from. A crafted link cannot make the page
-load a model from anywhere else; such entries are dropped. Switching avatars
+load a model from anywhere else; such entries are dropped. Titles reach Grok in
+tool results, so a catalog object takes the catalog's own title on replay and
+a link's title is reduced to plain words. Switching avatars
 carries the world over to the new body the same way.
 
 ## Record a clip

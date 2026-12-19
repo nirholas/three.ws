@@ -341,6 +341,7 @@ await el.performClip('dance', { seconds: 8 });
 |-----------|------|-------------|
 | `name` | string | Clip name from [`/animations/manifest.json`](https://three.ws/animations/manifest.json). |
 | `opts.seconds` | number | How long a looping clip plays before returning to idle. Default `6`, at most `30`. Ignored for one-shots. |
+| `opts.userInitiated` | boolean | Play even when the visitor has `prefers-reduced-motion` set; without it the method resolves `false` for those visitors. Pass `true` only when a real user gesture asked for the motion. |
 
 ---
 

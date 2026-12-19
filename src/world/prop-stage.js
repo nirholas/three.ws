@@ -182,6 +182,9 @@ export class PropStage {
 		this._place(entry, { slot, onTopOf: target?.record.id || null });
 
 		await this._compile(viewer, root);
+		// Removed (or cleared) while its shaders compiled: remove() already freed
+		// it, so it must not reach the scene as a model no call can reach.
+		if (this._props.get(id) !== entry) throw new PropError('removed', 'That object was removed before it appeared.');
 		this._group_(viewer).add(root);
 		this._scaleIn(root);
 		this._emit('agent:prop-added', { id, title: record.title, url: href, slot: record.slot, onTopOf: record.onTopOf });

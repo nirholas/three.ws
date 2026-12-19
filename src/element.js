@@ -4327,11 +4327,14 @@ class Agent3DElement extends HTMLElement {
 	 * it (unknown clip, failed retarget), so a caller can say so.
 	 *
 	 * @param {string} clip  a name from /animations/manifest.json
-	 * @param {{ seconds?: number|null }} [opts]
+	 * @param {{ seconds?: number|null, userInitiated?: boolean }} [opts]
+	 *   userInitiated: play even under prefers-reduced-motion (a real gesture asked for it)
 	 * @returns {Promise<boolean>}
 	 */
-	async performClip(clip, { seconds = null } = {}) {
+	async performClip(clip, { seconds = null, userInitiated = false } = {}) {
 		await this._waitForReady();
+		// Same rule as playClip(): ambient motion stays off under reduced motion.
+		if (!userInitiated && this._prefersReducedMotion()) return false;
 		const am = this._viewer?.animationManager;
 		const name = String(clip || '');
 		if (!am || !name) return false;

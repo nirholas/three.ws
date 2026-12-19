@@ -192,7 +192,7 @@ export const WORLD_INSTRUCTIONS = [
 	'Never say an object is in the scene until its tool result says placed. If a tool returns an error, ' +
 		'say so plainly in one sentence and offer another way.',
 	'Refer to objects by name, not by prop_id.',
-	'You can use your body with perform: wave when you say hello, celebrate when a made object arrives, dance when asked.',
+	'You can use your body with perform: wave when you say hello, celebrate when a made object arrives, dance when asked. If perform says reduced motion, stop using it.',
 	'When the person asks about something current or real (news, a launch, a trending post, a place, a product), ' +
 		'look it up with x_search or web_search first, say in one sentence what you found, then build a scene for it from objects.',
 ].join('\n');
@@ -520,23 +520,37 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 	}
 
 	async function generate(job, attempt) {
-		const started = await mcp.call(
-			'forge_free',
-			{ prompt: job.description, tier: 'draft', idempotency_key: `grok-world-${job.makeId}-${attempt}-${job.started}` },
-			{ timeoutMs: FORGE_START_TIMEOUT_MS, signal: abort.signal },
-		);
-		let sc = started;
+		// One key per attempt: asking again with it keeps a place in line and
+		// never starts (or charges) a second generation.
+		const key = `grok-world-${job.makeId}-${attempt}-${job.started}`;
+		const start = () => mcp.call('forge_free', { prompt: job.description, tier: 'draft', idempotency_key: key }, { timeoutMs: FORGE_START_TIMEOUT_MS, signal: abort.signal });
+		let sc = await start();
 		const deadline = now() + JOB_DEADLINE_MS;
 		for (;;) {
+			if (now() > deadline) throw new WorldToolError('The model took too long to make.', 'timeout');
+			const jobId = sc.job_id || sc.jobId;
+			// Only the status check failed; the job keeps running. Check it again.
+			if (sc.status === 'unknown' && sc.retryable && jobId) {
+				await sleep(pollDelay(sc), abort.signal);
+				if (state.closed) throw abortError();
+				sc = await mcp.call('check_job', { job_id: jobId }, { timeoutMs: 30_000, signal: abort.signal });
+				continue;
+			}
+			// A place held in the image waiting line: the same request keeps it.
+			if (sc.reason === 'busy' && sc.queued) {
+				activity({ id: job.activityId, tool: 'make_object', title: job.description, status: 'making', detail: Number.isFinite(sc.position) ? `Number ${sc.position} in line` : 'Waiting in line' });
+				await sleep(pollDelay(sc), abort.signal);
+				if (state.closed) throw abortError();
+				sc = await start();
+				continue;
+			}
 			if (sc.error || sc.status === 'failed') {
 				// safety_blocked: forge's own prompt check refused it (api/_mcp-studio/tools.js).
 				const code = sc.code === 'safety_blocked' ? 'refused' : sc.reason || sc.code || 'generation_failed';
 				throw new WorldToolError(firstSentence(sc.message || sc._text) || 'The model could not be made.', code);
 			}
 			if (sc.status === 'done' && sc.glb_url) return sc.glb_url;
-			const jobId = sc.job_id || sc.jobId;
 			if (!jobId) throw new WorldToolError('The studio started the model but gave no job to follow.', 'no_job');
-			if (now() > deadline) throw new WorldToolError('The model took too long to make.', 'timeout');
 			activity({ id: job.activityId, tool: 'make_object', title: job.description, status: 'making', progress: typeof sc.progress === 'number' ? sc.progress : null, etaS: Number.isFinite(sc.eta_seconds) ? sc.eta_seconds : null });
 			await sleep(pollDelay(sc), abort.signal);
 			if (state.closed) throw abortError();
@@ -579,6 +593,9 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		const move = clean(args.move).toLowerCase();
 		const spec = Object.hasOwn(WORLD_MOVES, move) ? WORLD_MOVES[move] : null;
 		if (!spec) return { error: `The moves are ${WORLD_MOVE_NAMES.join(', ')}.` };
+		if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+			return { error: 'This visitor asked their device for reduced motion, so the avatar stays still. Say so if they asked for a move.' };
+		}
 		const ok = await stage.performClip(spec.clip, { seconds: spec.seconds || null });
 		if (!ok) {
 			activity({ id, tool: 'perform', title: move, status: 'failed', detail: 'This avatar cannot play that move.', ms: now() - t0 });
@@ -598,7 +615,11 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		},
 		/** Stop polling and drop any make still running (session ended). */
 		dispose() {
+			if (state.closed) return;
 			state.closed = true;
+			for (const job of state.jobs.values()) {
+				activity({ id: job.activityId, tool: 'make_object', title: job.description, status: 'stopped', detail: 'The conversation ended before the model was ready.', ms: now() - job.started });
+			}
 			abort.abort();
 		},
 	};
@@ -616,7 +637,7 @@ function creditFor(item) {
 }
 
 function pollDelay(sc) {
-	const hinted = Number(sc.poll_after_s || sc.retry_after_s || 0) * 1000;
+	const hinted = Number(sc.poll_after_s || sc.retry_after_s || sc.retry_after || 0) * 1000;
 	const ms = hinted > 0 ? hinted : POLL_DEFAULT_MS;
 	return Math.max(POLL_MIN_MS, Math.min(POLL_MAX_MS, ms));
 }

@@ -313,6 +313,54 @@ describe('make_object', () => {
 		expect(stage.addProp).not.toHaveBeenCalled();
 	});
 
+	// The two check_job answers that are not a failed model, in the shapes
+	// api/_mcp-studio/tools.js builds them (jobFailure): the status probe failed
+	// but the job keeps running, and a place held in the image waiting line.
+	const JOB_ID = JOB_PENDING.result.structuredContent.job_id;
+	const CHECK_FAILED = {
+		jsonrpc: '2.0',
+		id: 1,
+		result: {
+			isError: true,
+			content: [{ type: 'text', text: 'The job status could not be read. The job itself keeps running: call check_job again in about 10s.' }],
+			structuredContent: { status: 'unknown', job_id: JOB_ID, reason: 'check_failed', retryable: true, retry_after: 10 },
+		},
+	};
+	const QUEUED = {
+		jsonrpc: '2.0',
+		id: 1,
+		result: {
+			isError: true,
+			content: [{ type: 'text', text: 'This generation is number 3 in line for the image step, which is saturated; nothing was charged.' }],
+			structuredContent: { status: 'failed', job_id: JOB_ID, reason: 'busy', queued: true, position: 3, retry_after: 20 },
+		},
+	};
+
+	it('keeps following the same job when only the status check failed', async () => {
+		const { tools, done, fetchImpl, stage } = setup({
+			token: 'world-token',
+			answers: { forge_free: FORGE_PENDING, check_job: (args, calls) => (calls.filter((c) => c.name === 'check_job').length === 1 ? CHECK_FAILED : JOB_DONE) },
+		});
+		await tools.run('make_object', { description: 'a glowing crystal dragon' });
+		await waitFor(() => done.length === 1);
+		expect(done[0]).toMatchObject({ ok: true });
+		expect(fetchImpl.calls.filter((c) => c.name === 'forge_free')).toHaveLength(1);
+		expect(stage.addProp).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps its place in line by asking again with the same idempotency key', async () => {
+		const { tools, done, fetchImpl } = setup({
+			token: 'world-token',
+			answers: { forge_free: (args, calls) => (calls.filter((c) => c.name === 'forge_free').length === 1 ? QUEUED : FORGE_PENDING), check_job: JOB_DONE },
+		});
+		await tools.run('make_object', { description: 'a glowing crystal dragon' });
+		await waitFor(() => done.length === 1);
+		expect(done[0]).toMatchObject({ ok: true });
+		const forge = fetchImpl.calls.filter((c) => c.name === 'forge_free');
+		expect(forge).toHaveLength(2);
+		expect(forge[1].args.idempotency_key).toBe(forge[0].args.idempotency_key);
+	});
+
 	it('places the finished model and reports it ready', async () => {
 		const { tools, done, stage, activity } = setup({ token: 'world-token', answers: { forge_free: FORGE_PENDING, check_job: JOB_DONE } });
 		await tools.run('make_object', { description: 'a glowing crystal dragon', size: 'small' });
@@ -362,6 +410,15 @@ describe('make_object', () => {
 		expect(done).toEqual([]);
 		expect(stage.addProp).not.toHaveBeenCalled();
 	});
+
+	it('marks a make still running as stopped when the session ends, so its feed row stops ticking', async () => {
+		// Regression (review 2026-12-19): the row stayed "making" forever.
+		const { tools, activity } = setup({ token: 't', answers: { forge_free: FORGE_PENDING, check_job: JOB_PENDING } });
+		await tools.run('make_object', { description: 'a lamp' });
+		tools.dispose();
+		const last = activity.filter((a) => a.tool === 'make_object').at(-1);
+		expect(last).toMatchObject({ id: 'a1', status: 'stopped', title: 'a lamp' });
+	});
 });
 
 describe('scene tools', () => {
@@ -392,6 +449,19 @@ describe('scene tools', () => {
 		expect(stage.lighting).toEqual(['night']);
 		expect(await tools.run('set_lighting', { mood: 'https://evil.example/hdr.exr' })).toEqual({ error: 'The lighting can be day, sunset, night, studio.' });
 		expect(stage.lighting).toEqual(['night']);
+	});
+
+	it('keeps the avatar still for a visitor who asked their device for reduced motion', async () => {
+		const prev = globalThis.matchMedia;
+		globalThis.matchMedia = (q) => ({ matches: /prefers-reduced-motion: reduce/.test(q) });
+		try {
+			const { tools, stage } = setup();
+			const out = await tools.run('perform', { move: 'dance' });
+			expect(out.error).toMatch(/reduced motion/);
+			expect(stage.performClip).not.toHaveBeenCalled();
+		} finally {
+			globalThis.matchMedia = prev;
+		}
 	});
 
 	it('performs a move with its clip and timing, and says so when the rig cannot', async () => {
