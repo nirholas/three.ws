@@ -99,9 +99,9 @@ describe('citedPostIds', () => {
 	// has no annotation and must be dropped.
 	it('reads the live x_search shape: /i/status/ annotations are the only citations', () => {
 		const posts = [
-			{ id: '2134245778080006193', username: 'TreytuAi', text: `Trending on Solana ${MINT}`, created_at: '2026-12-19T11:13:40Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
-			{ id: '2134096331434275252', username: 'Sami_Web3X', text: `CA: ${MINT}`, created_at: '2026-12-19T01:19:49Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
-			{ id: '2134000000000000001', username: 'invented', text: `made up ${MINT}`, created_at: null, likes: 0, reposts: 0, replies: 0, quotes: 0 },
+			{ id: '1000000000000000001', username: 'poster_one', text: `first post ${MINT}`, created_at: '2026-12-19T11:00:00Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
+			{ id: '1000000000000000002', username: 'poster_two', text: `second post ${MINT}`, created_at: '2026-12-19T01:00:00Z', likes: 0, reposts: 0, replies: 0, quotes: 0 },
+			{ id: '1000000000000000003', username: 'invented', text: `made up ${MINT}`, created_at: null, likes: 0, reposts: 0, replies: 0, quotes: 0 },
 		];
 		const body = {
 			status: 'completed',
@@ -115,16 +115,16 @@ describe('citedPostIds', () => {
 						type: 'output_text',
 						text: postsJson(posts),
 						annotations: [
-							{ type: 'url_citation', url: 'https://x.com/i/status/2134096331434275252', start_index: 0, end_index: 0 },
-							{ type: 'url_citation', url: 'https://x.com/i/status/2134245778080006193', start_index: 0, end_index: 0 },
+							{ type: 'url_citation', url: 'https://x.com/i/status/1000000000000000002', start_index: 0, end_index: 0 },
+							{ type: 'url_citation', url: 'https://x.com/i/status/1000000000000000001', start_index: 0, end_index: 0 },
 						],
 					}],
 				},
 			],
 		};
-		expect([...xs.citedPostIds(body)].sort()).toEqual(['2134096331434275252', '2134245778080006193']);
+		expect([...xs.citedPostIds(body)].sort()).toEqual(['1000000000000000001', '1000000000000000002']);
 		const kept = xs.parseXaiSearchResponse(body, { mint: MINT });
-		expect(kept.map((p) => p.id).sort()).toEqual(['2134096331434275252', '2134245778080006193']);
+		expect(kept.map((p) => p.id).sort()).toEqual(['1000000000000000001', '1000000000000000002']);
 	});
 });
 
