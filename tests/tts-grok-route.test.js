@@ -9,10 +9,17 @@ import { Readable } from 'node:stream';
 import { readFileSync } from 'node:fs';
 
 const rl = vi.hoisted(() => ({ calls: [] }));
+// Who is calling, and which xAI key api/_lib/xai-access.js grants them
+// (owner rule 2026-12-19: the platform key serves internal accounts only).
+const who = vi.hoisted(() => ({ user: null, grant: null, asked: [] }));
 vi.mock('../api/_lib/auth.js', () => ({
-	getSessionUser: async () => null,
+	getSessionUser: async () => who.user,
 	authenticateBearer: async () => null,
 	extractBearer: () => null,
+}));
+vi.mock('../api/_lib/xai-access.js', () => ({
+	xaiKeyFor: async (userId, opts) => (who.asked.push([userId, opts]), opts?.platformConfigured || who.grant?.source === 'byok' ? who.grant : null),
+	xaiCallKey: (grant) => (grant?.source === 'byok' ? { apiKey: grant.apiKey } : {}),
 }));
 vi.mock('../api/_lib/rate-limit.js', () => ({
 	limits: {
@@ -83,6 +90,9 @@ let fetchMock;
 
 beforeEach(() => {
 	rl.calls.length = 0;
+	who.user = null;
+	who.grant = null;
+	who.asked.length = 0;
 	delete process.env.GROK_API_KEY;
 	delete process.env.XAI_API_KEY;
 	fetchMock = vi.fn();
@@ -145,12 +155,53 @@ describe('validation, before any lane is touched', () => {
 	});
 });
 
-describe('POST /api/tts/grok with a key', () => {
+describe('who may spend the platform key', () => {
 	beforeEach(() => {
 		process.env.GROK_API_KEY = 'xai-test-key';
 	});
 
-	it('returns the audio, the documented timings and the lane, rate limited per IP', async () => {
+	it('refuses an anonymous visitor with the fallback, and never calls xAI', async () => {
+		const { status, json } = await call({ text: 'Hello world.' });
+		expect(status).toBe(503);
+		expect(json.error).toBe('grok_tts_unavailable');
+		expect(json.fallback).toBe('/api/tts/speak');
+		expect(json.error_description).toMatch(/own xAI key/);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('refuses a signed-in account that is neither internal nor bringing a key', async () => {
+		who.user = { id: 'member-1' };
+		const { status, json } = await call({ text: 'Hello world.' });
+		expect(status).toBe(503);
+		expect(json.error).toBe('grok_tts_unavailable');
+		expect(who.asked[0][0]).toBe('member-1');
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("speaks on the caller's own key (BYOK), even with no platform key", async () => {
+		delete process.env.GROK_API_KEY;
+		who.user = { id: 'byok-1' };
+		who.grant = { source: 'byok', apiKey: 'xai-own-key' };
+		fetchMock.mockResolvedValue(
+			new Response(JSON.stringify({ ...FIXTURE.response, audio: MP3_BYTES.toString('base64') }), {
+				status: 200,
+				headers: { 'content-type': 'application/json' },
+			}),
+		);
+		const { status } = await call({ text: 'Hello world.' });
+		expect(status).toBe(200);
+		expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer xai-own-key');
+	});
+});
+
+describe('POST /api/tts/grok with a key', () => {
+	beforeEach(() => {
+		process.env.GROK_API_KEY = 'xai-test-key';
+		who.user = { id: 'admin-1' };
+		who.grant = { source: 'platform' };
+	});
+
+	it('returns the audio, the documented timings and the lane, rate limited per account', async () => {
 		fetchMock.mockResolvedValue(
 			new Response(JSON.stringify({ ...FIXTURE.response, audio: MP3_BYTES.toString('base64') }), {
 				status: 200,
@@ -167,7 +218,7 @@ describe('POST /api/tts/grok with a key', () => {
 		expect(json.timing.chars).toEqual(FIXTURE.response.audio_timestamps.graph_chars);
 		expect(json.timing.times).toEqual(FIXTURE.response.audio_timestamps.graph_times);
 		expect(json.duration).toBe(0.92);
-		expect(rl.calls).toEqual([['ip', '203.0.113.7']]);
+		expect(rl.calls).toEqual([['user', 'admin-1']]);
 	});
 
 	it('says "estimated" when xAI answered without timestamps', async () => {

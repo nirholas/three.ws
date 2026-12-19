@@ -185,6 +185,14 @@ describe('typed errors', () => {
 		await expect(synthesizeXaiSpeech({ text: 'Hello', timeoutMs: 1000 })).rejects.toMatchObject({ kind: 'timeout' });
 	});
 
+	it("runs on the caller's own key when given one, and leaves the platform ledger alone", async () => {
+		fetchMock.mockResolvedValue(json(200, DOC_RESPONSE));
+		await synthesizeXaiSpeech({ text: 'Hello world.', apiKey: 'xai-own-key', track: { userId: 'u1', surface: 'tts-grok' } });
+		await new Promise((r) => setTimeout(r, 10));
+		expect(fetchMock.mock.calls[0][1].headers.authorization).toBe('Bearer xai-own-key');
+		expect(ledger).toHaveLength(0);
+	});
+
 	it('records nothing in the ledger when the call fails', async () => {
 		fetchMock.mockResolvedValue(json(500, 'boom'));
 		await synthesizeXaiSpeech({ text: 'Hello' }).catch(() => {});

@@ -5,9 +5,13 @@
 // 200:  { audio_b64, mime, timing: { chars, times } | "estimated", duration, lane: "grok", voice }
 //       `timing` is "estimated" only when xAI answered without timestamps; the
 //       client then lays the text out on the measured duration and says so.
-// 503:  { error: "grok_tts_unavailable", fallback: "/api/tts/speak" } when this
-//       deployment has no xAI key. Never fake audio: the caller speaks on its
+// 503:  { error: "grok_tts_unavailable", fallback: "/api/tts/speak" } when no
+//       xAI key serves this caller. Never fake audio: the caller speaks on its
 //       usual lane instead.
+//
+// Which key: xaiKeyFor (api/_lib/xai-access.js). A caller's own saved xAI key
+// (BYOK) first; the platform key only for internal accounts (owner rule
+// 2026-12-19); anyone else, anonymous visitors included, gets the 503.
 //
 // Rate limited with the same per-user and per-IP TTS budgets as /api/tts/speak.
 // Client: src/voice/timed-visemes.js. Guide: docs/voice-grok.md.
@@ -24,6 +28,7 @@ import {
 	XAI_TTS_SPEED_MAX,
 } from '../_lib/xai-tts.js';
 import { isValidVoiceId } from '../_lib/grok-voice.js';
+import { xaiKeyFor, xaiCallKey } from '../_lib/xai-access.js';
 import { GROK_VOICE_DEFAULT_VOICE } from '../_lib/chat-models.js';
 
 export const maxDuration = 60;
@@ -66,15 +71,21 @@ export default wrap(async function handler(req, res) {
 		return error(res, e.status || 400, 'bad_request', e.message);
 	}
 
-	if (!xaiTtsConfigured()) {
-		return error(res, 503, 'grok_tts_unavailable', 'The Grok voice is not available on this server', {
-			fallback: GROK_TTS_FALLBACK,
-		});
-	}
-
 	const session = await getSessionUser(req);
 	const bearer = session ? null : await authenticateBearer(extractBearer(req));
 	const userId = session?.id ?? bearer?.userId ?? null;
+
+	const grant = await xaiKeyFor(userId, { platformConfigured: xaiTtsConfigured() });
+	if (!grant) {
+		return error(
+			res,
+			503,
+			'grok_tts_unavailable',
+			'The Grok voice runs on your own xAI key here. Sign in and save it under Provider keys at /dashboard/account; the standard voice still works.',
+			{ fallback: GROK_TTS_FALLBACK },
+		);
+	}
+
 	const rl = userId ? await limits.ttsSpeakUser(userId) : await limits.ttsSpeakIp(clientIp(req));
 	if (!rl.success) {
 		return rateLimited(res, rl, userId ? 'TTS rate limit exceeded, try again later' : 'TTS rate limit exceeded, sign in for a higher limit');
@@ -91,6 +102,7 @@ export default wrap(async function handler(req, res) {
 			withTimestamps: true,
 			timeoutMs: SYNTH_TIMEOUT_MS,
 			track: { userId, surface: 'tts-grok' },
+			...xaiCallKey(grant),
 		});
 	} catch (e) {
 		if (e?.kind === 'no_key') {

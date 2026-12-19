@@ -516,7 +516,11 @@ export async function synthesizeVoice(opts) {
 					speed: opts.speed,
 					withTimestamps: false,
 					timeoutMs: SYNTH_TIMEOUT_MS,
-					track: { surface: 'tts-synthesize' },
+					track: { userId: opts.userId ?? null, surface: 'tts-synthesize' },
+					// A caller's own xAI key (BYOK) when the route resolved one;
+					// otherwise the platform key, which the route only allows for
+					// internal accounts (api/_lib/xai-access.js).
+					...(opts.xaiApiKey ? { apiKey: opts.xaiApiKey } : {}),
 				});
 			} catch (e) {
 				throw tagged(e?.message || 'Grok speech failed', GROK_LANE_CODES[e?.kind] || 'provider_error');

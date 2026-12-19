@@ -38,6 +38,7 @@ import { sha256 } from '../_lib/crypto.js';
 import { headObject, getObjectBuffer, putObject } from '../_lib/r2.js';
 import { chargeCreditsForAction, refundCredits } from '../_lib/credits.js';
 import { resolveElevenKey } from '../_lib/elevenlabs.js';
+import { xaiKeyFor } from '../_lib/xai-access.js';
 import {
 	getProvider,
 	resolveProviderId,
@@ -148,8 +149,12 @@ export default wrap(async (req, res) => {
 			return rateLimited(res, rl, 'TTS rate limit exceeded, sign in for a higher limit');
 	}
 
-	const { apiKey: elevenKey, byok } = resolveElevenKey(req);
-	const availability = providerAvailability({ elevenUserKey: byok });
+	const { apiKey: elevenKey, byok: elevenByok } = resolveElevenKey(req);
+	const availability = providerAvailability({ elevenUserKey: elevenByok });
+	// Grok speaks on the caller's own xAI key, or on the platform key for
+	// internal accounts only (owner rule 2026-12-19, api/_lib/xai-access.js).
+	const xaiGrant = providerId === 'grok' ? await xaiKeyFor(userId, { platformConfigured: availability.grok }) : null;
+	if (providerId === 'grok') availability.grok = Boolean(xaiGrant);
 	if (!availability[providerId]) {
 		return error(
 			res,
@@ -157,9 +162,13 @@ export default wrap(async (req, res) => {
 			'not_configured',
 			providerId === 'elevenlabs'
 				? 'ElevenLabs is not configured on this server. Send your own key in the x-eleven-key header.'
-				: `${provider.label} is not configured on this server`,
+				: providerId === 'grok'
+					? 'Grok voices run on your own xAI key here. Save it under Provider keys at /dashboard/account.'
+					: `${provider.label} is not configured on this server`,
 		);
 	}
+	// The caller's own key pays for this clip (ElevenLabs or Grok).
+	const byok = (elevenByok && providerId === 'elevenlabs') || xaiGrant?.source === 'byok';
 
 	// A lane can be configured and still be refusing every call (an expired key,
 	// a billing hold upstream). The breaker remembers what the last real call
@@ -168,7 +177,7 @@ export default wrap(async (req, res) => {
 	// A user's own ElevenLabs key is a separate credential and is never gated by
 	// the platform key's outage. A 'health' cooldown (throttle, blip) still lets
 	// an explicit request through, so a recovered lane proves itself immediately.
-	const laneScopedToPlatform = !(byok && providerId === 'elevenlabs');
+	const laneScopedToPlatform = !byok;
 	let laneOutage = null;
 	if (laneScopedToPlatform) {
 		laneOutage = (await laneOutages([providerId])).get(providerId) || null;
@@ -248,7 +257,7 @@ export default wrap(async (req, res) => {
 	const action = creditActionFor(providerId);
 	const usd = usdForSynthesis({ provider: providerId, chars: text.length, byok });
 	const billing =
-		byok && providerId === 'elevenlabs' ? 'byok'
+		byok ? 'byok'
 		: provider.billing === 'gcp' ? 'gcp'
 		: provider.billing === 'xai' ? 'xai'
 		: usd > 0 ? 'credits'
@@ -314,6 +323,8 @@ export default wrap(async (req, res) => {
 			language,
 			voiceSettings,
 			elevenKey,
+			xaiApiKey: xaiGrant?.source === 'byok' ? xaiGrant.apiKey : undefined,
+			userId,
 		});
 	} catch (err) {
 		console.error('[tts/synthesize] lane failed', providerId, err?.code, err?.message);

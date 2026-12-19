@@ -243,13 +243,16 @@ function recordLedger(units, latencyMs, track, voiceId) {
 
 /**
  * Synthesize speech with Grok text to speech.
+ * `apiKey` is a caller's own xAI key (BYOK, from xaiKeyFor in xai-access.js):
+ * it pays, so nothing lands in the platform's xai_usage ledger. Without it the
+ * platform key is used and the call is metered.
  * @param {{ text: string, voiceId?: string, language?: string, speed?: number, withTimestamps?: boolean,
- *   timeoutMs?: number, track?: { userId?: string, surface?: string } }} opts
+ *   timeoutMs?: number, track?: { userId?: string, surface?: string }, apiKey?: string }} opts
  * @returns {Promise<{ bytes: Buffer, mime: string, chars: string[]|null, times: number[][]|null,
  *   duration: number|null, model: string, costUsd: number, latencyMs: number }>}
  */
-export async function synthesizeXaiSpeech({ text, voiceId, language, speed, withTimestamps = true, timeoutMs, track } = {}) {
-	const apiKey = env.GROK_API_KEY;
+export async function synthesizeXaiSpeech({ text, voiceId, language, speed, withTimestamps = true, timeoutMs, track, apiKey: ownKey } = {}) {
+	const apiKey = ownKey || env.GROK_API_KEY;
 	if (!apiKey) throw new XaiTtsError('no_key', 'xai tts lane needs GROK_API_KEY (or XAI_API_KEY)');
 	const clean = stripInvalidSpeechTags(text).trim();
 	if (!clean) throw new XaiTtsError('bad_request', 'xai tts text is empty');
@@ -299,7 +302,7 @@ export async function synthesizeXaiSpeech({ text, voiceId, language, speed, with
 
 	const latencyMs = Date.now() - startedAt;
 	const billed = clean.length;
-	recordLedger(billed, latencyMs, track, body.voice_id);
+	if (!ownKey) recordLedger(billed, latencyMs, track, body.voice_id);
 	return {
 		...parsed,
 		model: XAI_TTS_MODEL,

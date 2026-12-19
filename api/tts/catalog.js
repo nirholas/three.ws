@@ -42,6 +42,7 @@ import {
 	listProviderVoices,
 } from '../_lib/voice-providers.js';
 import { laneOutages, laneOutageCopy } from '../_lib/tts-lane-health.js';
+import { xaiKeyFor } from '../_lib/xai-access.js';
 
 const DEFAULT_LIMIT = 400;
 const MAX_LIMIT = 2000;
@@ -76,6 +77,11 @@ export default wrap(async (req, res) => {
 	const { apiKey: elevenKey, byok } = resolveElevenKey(req);
 
 	const availability = providerAvailability({ elevenUserKey: byok });
+	// The Grok lane is offered only to a caller who can use it: their own xAI
+	// key, or the platform key for internal accounts (api/_lib/xai-access.js).
+	const xaiUserId = session?.id ?? bearer?.userId ?? null;
+	const xaiGrant = only && only !== 'grok' ? null : await xaiKeyFor(xaiUserId, { platformConfigured: availability.grok });
+	availability.grok = Boolean(xaiGrant);
 	// Configuration presence says a lane *could* serve; only a real call knows
 	// whether it does. /api/tts/synthesize records what it learns, and a lane
 	// that just refused credentials is withheld here rather than advertised with
@@ -90,7 +96,10 @@ export default wrap(async (req, res) => {
 		let reason = null;
 		const outage = p.id === 'elevenlabs' && byok ? null : outages.get(p.id);
 		if (!available) {
-			reason = p.id === 'elevenlabs' ? 'Add your own ElevenLabs key below' : 'Not configured on this server';
+			reason =
+				p.id === 'elevenlabs' ? 'Add your own ElevenLabs key below'
+				: p.id === 'grok' ? 'Save your own xAI key under Provider keys at /dashboard/account'
+				: 'Not configured on this server';
 		} else if (!p.anonymous && !signedIn) {
 			available = false;
 			reason = 'Sign in to use this lane';
