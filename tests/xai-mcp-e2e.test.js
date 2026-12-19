@@ -2,7 +2,7 @@
 // parsing and key resolution, pinned so a field rename in the script cannot
 // quietly stop matching xAI's documented request or our server's response.
 import { describe, it, expect, afterEach } from 'vitest';
-import { parseArgs, buildRequest, mcpCalls, finalText, matchesToolName, resolveKey, redactRequest, withoutCredentials, isDocumentedNoKey401, workflowRunReport } from '../scripts/xai-mcp-e2e.mjs';
+import { parseArgs, buildRequest, mcpCalls, finalText, matchesToolName, resolveKey, redactRequest, withoutCredentials, isDocumentedNoKey401, workflowRunReport, signInCallReport } from '../scripts/xai-mcp-e2e.mjs';
 
 describe('parseArgs', () => {
 	it('defaults to the Grok connector server and the catalog-chair prompt', () => {
@@ -174,5 +174,43 @@ describe('--workflow', () => {
 
 	it('reports no run when Grok never called run_workflow', () => {
 		expect(workflowRunReport([{ type: 'message', role: 'assistant', content: [] }])).toEqual({ runId: null, status: null, links: [], runCalls: 0, statusCalls: 0 });
+	});
+});
+
+// The teams server needs an account for every tool (order 454 recheck,
+// 2026-12-19). A keyless Grok call proves its schemas load at xAI and that the
+// tool answers with this server's own sign-in, as the connector probe expects.
+describe('the teams server', () => {
+	const signIn = 'https://three.ws/api/mcp-studio/teams?auth=oauth';
+	const call = (name, output) => ({ type: 'mcp_call', name, output });
+
+	it('takes --server mcp-studio-teams with a prompt that asks for list_my_models', () => {
+		const args = parseArgs(['--server', 'mcp-studio-teams']);
+		expect(args.server).toBe('mcp-studio-teams');
+		expect(args.prompt).toMatch(/list_my_models/);
+		expect(buildRequest(args).tools[0].server_url).toBe('https://three.ws/api/mcp-studio/teams');
+	});
+
+	it('keeps a prompt the caller gives', () => {
+		expect(parseArgs(['--server', 'mcp-studio-teams', '--prompt', 'hi']).prompt).toBe('hi');
+	});
+
+	it('passes when list_my_models answered with the sign-in URL of this server', () => {
+		const r = signInCallReport([call('list_my_models', `Sign in to use three.ws 3D Studio. OAuth sign-in at ${signIn}, or create an API key.`)], signIn);
+		expect(r.problems).toEqual([]);
+		expect(r.call.name).toBe('list_my_models');
+	});
+
+	it('accepts the label-prefixed tool name xAI may report', () => {
+		expect(signInCallReport([call('three-ws.list_my_models', `sign-in at ${signIn}`)], signIn).problems).toEqual([]);
+	});
+
+	it('fails when the tool was never called', () => {
+		expect(signInCallReport([], signIn).problems).toEqual(['no mcp_call to list_my_models in response.output']);
+	});
+
+	it('fails when the answer is not this server\'s sign-in', () => {
+		const r = signInCallReport([call('list_my_models', 'Here are your models: none yet.')], signIn);
+		expect(r.problems).toEqual([`list_my_models did not answer with the sign-in URL ${signIn}`]);
 	});
 });

@@ -52,7 +52,12 @@ const REDACTED_THREE_KEY = 'Bearer <THREE_WS_API_KEY>';
 const SERVERS = {
 	'mcp-grok': '/api/mcp-grok',
 	'mcp-studio': '/api/mcp-studio',
+	'mcp-studio-teams': '/api/mcp-studio/teams',
 };
+// The teams server needs an account for every tool, so a keyless run proves
+// that xAI loads its schemas and that the tool answers with the sign-in for
+// this server, the same answer the connector probe expects.
+const SIGN_IN_SERVERS = { 'mcp-studio-teams': { tool: 'list_my_models', prompt: 'Call the list_my_models tool once and tell me exactly what it answered.' } };
 
 export function parseArgs(argv) {
 	const args = { dryRun: false, server: 'mcp-grok', base: 'https://three.ws', model: GROK_DEFAULT_MODEL, prompt: DEFAULT_PROMPT };
@@ -84,6 +89,7 @@ export function parseArgs(argv) {
 		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('--inputs must be a JSON object keyed by input node id');
 		args.inputs = parsed;
 	}
+	if (SIGN_IN_SERVERS[args.server] && !argv.includes('--prompt')) args.prompt = SIGN_IN_SERVERS[args.server].prompt;
 	if (args.workflow) {
 		if (!argv.includes('--prompt')) args.prompt = workflowPrompt(args.workflow, args.inputs);
 		if (!args.allowTools) args.allowTools = [...WORKFLOW_TOOLS];
@@ -171,6 +177,15 @@ export function finalText(output) {
 		.trim();
 }
 
+/** Did the sign-in tool run, and did it answer with this server's sign-in URL? */
+export function signInCallReport(output, signInUrl, tool = 'list_my_models') {
+	const call = mcpCalls(output).find((c) => matchesToolName(c, tool)) || null;
+	const problems = [];
+	if (!call) problems.push(`no mcp_call to ${tool} in response.output`);
+	else if (!String(call.output ?? call.error ?? '').includes(signInUrl)) problems.push(`${tool} did not answer with the sign-in URL ${signInUrl}`);
+	return { call, problems };
+}
+
 export function matchesToolName(call, name) {
 	return call.name === name || call.name === `${SERVER_LABEL}.${name}`;
 }
@@ -253,6 +268,7 @@ async function main() {
 
 	const output = json.output || [];
 	if (args.workflow) return reportWorkflowRun(output);
+	if (SIGN_IN_SERVERS[args.server]) return reportSignInCall(output, args);
 	const calls = mcpCalls(output);
 	const searchCall = calls.find((c) => matchesToolName(c, 'search_catalog'));
 	const text = finalText(output);
@@ -275,6 +291,21 @@ async function main() {
 	}
 
 	console.log(`PASSED: search_catalog called (name "${searchCall.name}"), viewer link ${urlMatch[0]}`);
+	return 0;
+}
+
+function reportSignInCall(output, args) {
+	const { tool } = SIGN_IN_SERVERS[args.server];
+	const signInUrl = `${args.base.replace(/\/$/, '')}${SERVERS[args.server]}?auth=oauth`;
+	const { call, problems } = signInCallReport(output, signInUrl, tool);
+	console.log(`mcp_call items: ${mcpCalls(output).length} (${mcpCalls(output).map((c) => c.name).join(', ') || 'none'})`);
+	if (call) console.log(`${tool} answered: ${String(call.output ?? call.error ?? '').slice(0, 300)}`);
+	if (problems.length) {
+		console.error('FAILED:');
+		for (const p of problems) console.error(`  - ${p}`);
+		return 1;
+	}
+	console.log(`PASSED: xAI loaded every tool on ${SERVERS[args.server]} and ${tool} answered with the sign-in at ${signInUrl}`);
 	return 0;
 }
 
