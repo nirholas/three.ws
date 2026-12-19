@@ -105,3 +105,21 @@ Remaining slices:
 8. A signed-in live proof once the panel is deployed (at most 2 generations).
 
 Left: owner production deploy of a main that includes `08a4e67019` (`deploy/oracle/up.sh`), which puts the panel and `regenerate_region` live.
+
+## 2026-12-19: order 006, P2 run saved Forge workflows by API and MCP (built; production deploy and migrations left)
+
+Shipped on main (none of it is live until the owner deploys and applies the two migrations):
+
+- `7b2c40b6f3` saved workflows: migration `20261219152500_forge_workflows.sql`, `api/_lib/forge-workflows-store.js` (graph screened by the page's own parser, private/unlisted/public, 200 per account), `api/workflows.js` list/read/save/delete.
+- `6f623bf9a6` headless runs: migration `20261219160000_forge_workflow_runs.sql`, `api/_lib/workflow-runner/` (server executors, leased advance that replays the page runner, idempotent submits, crash resume from cache, deadline per check), `POST /api/workflows/<id>/run`, `GET /api/workflows/runs/<run_id>`, `.../cancel`, vercel.json rows. `65a50bf824` the Video node headless (Grok only).
+- `941ad82101` `list_workflows`, `run_workflow`, `workflow_run_status` on /api/mcp-studio, /api/mcp-grok and /api/mcp-3d from one handler (`agent-tools.js`); `ebd7fb206f` golden and safety audits guard them; `473d80df4a` catalog, tool history and counts.
+- `131ad93bd4` `npm run e2e:xai-mcp -- --workflow <id>`: three.ws key in the remote MCP tool's documented `headers`; without an xAI key it sends the exact request and stops at xAI's 401.
+- `2a8b605eff`, `7b6de78c59` Save to account and the Run by API panel on /forge/workflows (copyable curl, poll, MCP and Grok examples, saved list with open and delete, `?workflow=<id>`, signed-out and refused-save states).
+- `849888e3da` `scripts/workflow-run-live-check.mjs` and `scripts/forge-workflows-account-check.mjs`. `c93960defc` docs and changelog.
+- `207f1d9fdd` fix found on the way (test-first): a triangle Repair-and-simplify or Simplify-only Remesh was refused although api/forge-remesh.js runs it in process; it now runs with the worker down, other settings say what needs the worker.
+
+Measured: migrations apply clean on a fresh isolated PGlite (no skipped statements in either). Tests: workflows-store 12, workflow-runs 17, mcp-workflows 12, forge-workflows suites 164 together, MCP suites 149, protected lanes 41, all green. Live run through the real handler with every step call to three.ws: run `2c4f64d0-e579-4387-bbab-18ce92399822` done on the first call, output `https://three.ws/avatars/fox.glb` HEAD 200 `model/gltf-binary`, zero generations, zero edit calls; a quad Remesh graph gets the live catalog's 422. xAI no key: `HTTP 401 {"code":"unauthenticated:no-credentials"}`. Browser on port 5006: 24/24 account-panel checks, no console errors from the page. The full `vitest run` was started twice and killed both times with the session, so there is no whole-suite comparison against Step 0.
+
+Found, not fixed (other orders' work): /api/mcp-studio/teams is in `.well-known/mcp.json` but not in the MCP census (tests/tool-schema-portability.test.js red); `render_model_video` lacks a when-to-use sentence (tests/mcp-tool-quality.test.js red); the /forge page still hides Optimize when the remesh worker is down although triangle optimize runs in process.
+
+Left: the production deploy and applying `20261219152500_forge_workflows.sql` and `20261219160000_forge_workflow_runs.sql`, when the owner decides. Owner, 2026-12-19: nothing goes to staging or to users until every feature is tested internally, and users get no xAI usage before then. Nothing in this order spends xAI credits on a user's behalf; the Grok proof command runs only locally with the owner's key. Until a deploy, /api/workflows answers 404 on three.ws.

@@ -1,5 +1,7 @@
 # Run a saved Forge workflow headless by id, from the API and from MCP, so an agent (Grok included) runs a whole pipeline in one call
 
+**Status (2026-12-19):** built, tested and pushed (see studio-PROGRESS.md, order 006). One owner step left: the production deploy with the two forge_workflows migrations applied, when the owner decides; internal testing only until then.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of the three.ws repository (or say "run prompts/incomplete/006-studio-p2-run-workflows-api-mcp.md"). It is self-contained and depends on no other order: it is safe to run alone, in any order, and in parallel with every other order. Its path in the repo is `prompts/incomplete/006-studio-p2-run-workflows-api-mcp.md`.
 
 **Priority:** P1. **Area:** Forge Workflows (P2, covers A5). **Dev port:** 5006. **Written:** 2026-12-18. **Source:** `docs/3d-studio-roadmap.md` rows P2 "Run a saved workflow headless by id" and A5 "Agent runs whole pipelines", plus the Grok build-queue item "P2 Run saved workflows by API and MCP (`run_workflow`), so Grok can run whole pipelines over remote MCP". **Size:** M.
