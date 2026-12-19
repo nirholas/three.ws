@@ -73,8 +73,9 @@
       "truth_mm": 40.0,
       "patterns": [
         "length",
-        "_l$",
-        "height"
+        "height",
+        "_h$",
+        "_l$"
       ],
       "standard": "this object (synthetic CAD)"
     }

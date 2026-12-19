@@ -44,7 +44,7 @@ demo:
 	  --purpose "small shelf bracket" --name shelf-bracket --out $(DEMO_OUT) \
 	  $(if $(REPLAY),--replay $(REPLAY),)
 	$(PY) scripts/make_demo.py $(DEMO_OUT)/shelf-bracket \
-	  --label "$(if $(REPLAY),Replay of hand-written answers (no API key yet),Live run)"
+	  --label "$(if $(REPLAY),Replay of hand-written answers (not Grok output),Live run with grok-4.7. Part model and code written with Grok)"
 
 skill:
 	./scripts/sync-copyable-skill.sh

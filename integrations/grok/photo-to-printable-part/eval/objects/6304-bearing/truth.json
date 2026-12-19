@@ -46,8 +46,10 @@
       "name": "outer diameter",
       "truth_mm": 52.0,
       "patterns": [
-        "outer",
-        "^od"
+        "outer_d",
+        "^od(_|$)",
+        "outer_dia",
+        "outer"
       ],
       "standard": "caliper measurement of this object"
     },
@@ -56,6 +58,7 @@
       "truth_mm": 17.0,
       "patterns": [
         "width",
+        "axial",
         "_w$",
         "thick",
         "_t$",

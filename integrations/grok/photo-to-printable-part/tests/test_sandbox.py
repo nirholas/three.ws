@@ -11,10 +11,12 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
 
+from photo_to_part import sandbox
 from photo_to_part.sandbox import Limits, SandboxError, check_source, network_isolation, run_program
 
 PLATE = """\
@@ -207,6 +209,26 @@ def test_wall_clock_limit(tmp_path: Path) -> None:
     assert "wall-clock" in error
 
 
+def test_a_starved_build_gets_more_wall_clock_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As if the machine were so busy that the child got no CPU: it may run past the plain limit,
+    # up to busy_wall_factor x the limit, and the error says so.
+    monkeypatch.setattr(sandbox, "_cpu_seconds", lambda pid: 0.0)
+    started = time.monotonic()
+    error = run_unchecked(
+        "while True:\n    pass\n", tmp_path, cpu_seconds=60, wall_seconds=2, busy_wall_factor=3
+    )
+    assert time.monotonic() - started >= 6
+    assert "wall-clock limit; the machine was busy, so it was allowed up to 6 s" in error
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="/proc is Linux only")
+def test_cpu_seconds_reads_a_running_process() -> None:
+    assert sandbox._cpu_seconds(os.getpid()) is not None
+    assert sandbox._cpu_seconds(2**22 + 12345) is None
+
+
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="RLIMIT_AS is Linux only")
 def test_memory_limit(tmp_path: Path) -> None:
     error = run_unchecked("big = [0] * (10 ** 10)\nresult = 1", tmp_path, memory_mb=2048)
@@ -216,7 +238,7 @@ def test_memory_limit(tmp_path: Path) -> None:
 def test_network_is_isolated() -> None:
     name, prefix = network_isolation()
     if name == "none":
-        pytest.skip("no unshare or sandbox-exec on this machine; see SECURITY-REVIEW.md")
+        pytest.skip("no unshare or sandbox-exec on this machine")
     probe = (
         "import socket\n"
         "s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n"

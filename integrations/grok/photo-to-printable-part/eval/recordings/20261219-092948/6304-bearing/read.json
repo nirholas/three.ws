@@ -1,0 +1,129 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Bearing replacement bushing",
+    "purpose": "Plain PETG sleeve the same envelope as this 6304 ball bearing, so it fits the same shaft and housing.",
+    "overall_mm": {
+      "x": 52.0,
+      "y": 52.0,
+      "z": 15.0
+    },
+    "features": [
+      {
+        "id": "sleeve_body",
+        "kind": "cylinder",
+        "description": "Annular sleeve matching the bearing envelope. The outside fits the housing; the end faces locate against shoulders.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "value_mm": 52.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "width_h",
+            "value_mm": 15.0,
+            "source": "assumed",
+            "confidence": 0.86,
+            "basis": "ISO 15 / DIN 625-1 width of bearing 6304, marked on the seal; axial width is hidden in these face-on photos"
+          }
+        ],
+        "position": "centred on X=0 and Y=0, from Z=0 to Z=15",
+        "fit": "shaft",
+        "mates_with": "housing bore"
+      },
+      {
+        "id": "shaft_bore",
+        "kind": "hole",
+        "description": "Straight through bore the shaft runs in.",
+        "dimensions": [
+          {
+            "name": "bore_d",
+            "value_mm": 20.0,
+            "source": "assumed",
+            "confidence": 0.9,
+            "basis": "ISO 15 / DIN 625-1 bore of bearing 6304; visible hole is about 0.38 x the 52 mm outer diameter, which agrees"
+          }
+        ],
+        "position": "centred on X=0, Y=0, through the full height",
+        "fit": "slide",
+        "mates_with": "shaft"
+      },
+      {
+        "id": "outer_edge_chamfer",
+        "kind": "chamfer",
+        "description": "45 degree lead-in on both outer edges so the sleeve starts into the housing and clears the housing fillet.",
+        "dimensions": [
+          {
+            "name": "od_chamfer_w",
+            "value_mm": 1.1,
+            "source": "assumed",
+            "confidence": 0.6,
+            "basis": "ISO 15 corner chamfer rs min = 1.1 mm for 6304; radial leg only partly readable face-on"
+          }
+        ],
+        "position": "both ends of the outer diameter, at Z=0 and Z=15",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "bore_edge_chamfer",
+        "kind": "chamfer",
+        "description": "45 degree lead-in on both bore edges so the shaft starts in and clears the shaft fillet.",
+        "dimensions": [
+          {
+            "name": "bore_chamfer_w",
+            "value_mm": 1.1,
+            "source": "assumed",
+            "confidence": 0.55,
+            "basis": "ISO 15 rs min = 1.1 mm for 6304; bore bevel is visible but foreshortened"
+          }
+        ],
+        "position": "both ends of the bore, at Z=0 and Z=15",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Z axis",
+      "mirror across X=0",
+      "mirror across Y=0",
+      "mirror across Z=7.5"
+    ],
+    "load_axis": "none",
+    "load_note": "The shaft loads the bore radially, so the wall is squeezed between the shaft and the housing rather than bent or stretched. Print with the bore axis vertical so the layers lie across that compression and the bore stays round.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 90.0
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0.0,
+        "elevation_deg": -90.0
+      }
+    ],
+    "questions": [
+      "These views are face-on, so the width is not measurable. The seal is marked 6304, whose standard width is 15 mm \u2014 please confirm.",
+      "Should the 20 mm bore and 52 mm outside be modelled exact, or with clearance for a PETG running fit on the shaft and a slip fit in the housing?",
+      "Is a plain sleeve enough, or do you want a flange, a grease groove, or a flat to stop it turning in the housing?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3090,
+    "prompt_image_tokens": 4612,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 852,
+    "reasoning_tokens": 17183,
+    "cost_usd": 0.12188600000000001,
+    "cost_source": "api",
+    "seconds": 421.8955060930002
+  }
+}

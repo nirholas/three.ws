@@ -1,0 +1,20 @@
+{
+  "step": "fix-2-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Flat annular washer: a centred disc extruded from Z = 0, with a through clearance bore slightly taller than the disc so the boolean is not coplanar.",
+    "code": "outer_d = 16.0  # measured: given\nthickness_t = 2.0  # derived: projected front-rim height \u2248 0.16 \u00d7 16 mm OD (\u2248 2.6 mm), divided by cos(~35\u00b0) \u2248 0.82 \u2192 about 3 mm\nhole_d = 8.4  # derived: inner/outer width ratio \u2248 0.525 \u00d7 outer_d; ISO 273 medium clearance for an M8 shank\n\n# Plain clearance hole, not a thread. HOLE_CLEARANCE is print compensation on the design diameter.\nbore_d = hole_d + HOLE_CLEARANCE\ncutter_extra = 2.0  # oversize so the bore cutter is not coplanar with the disc faces\n\nwith BuildPart() as washer:\n    Cylinder(outer_d / 2, thickness_t, align=(Align.CENTER, Align.CENTER, Align.MIN))\n    Cylinder(\n        bore_d / 2,\n        thickness_t + cutter_extra,\n        align=(Align.CENTER, Align.CENTER, Align.CENTER),\n        mode=Mode.SUBTRACT,\n    )\nresult = washer.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 2191,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 339,
+    "reasoning_tokens": 892,
+    "cost_usd": 0.01004,
+    "cost_source": "api",
+    "seconds": 28.24104075500145,
+    "note": ""
+  }
+}

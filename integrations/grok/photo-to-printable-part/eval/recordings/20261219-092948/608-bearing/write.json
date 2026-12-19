@@ -1,0 +1,19 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A Y-axis sleeve standing on its OD, with a clearance bore for the 8 mm axle and 45-degree lead-in chamfers on both outer edges and both bore edges. The OD is reduced by SHAFT_CLEARANCE to enter the housing; the bore is an unthreaded hole enlarged by HOLE_CLEARANCE.",
+    "code": "od_d = 22.0  # measured: given\naxial_l = 7.0  # assumed: ISO 15 / DIN 625 bearing 608 width; the face-on photo does not show the width\nbore_d = 8.0  # assumed: ISO 15 bearing 608 bore; photo opening is about 0.36 x the 22 mm OD\nod_chamfer_w = 0.5  # assumed: practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm\nbore_chamfer_w = 0.5  # assumed: practical FDM lead-in; ISO 15 608 minimum chamfer is 0.3 mm\n\n# OD enters the 22 mm housing as a shaft. Bore is a plain unthreaded hole for the 8 mm axle.\nprinted_od = od_d - SHAFT_CLEARANCE\nprinted_bore = bore_d + HOLE_CLEARANCE\ncenter_z = printed_od / 2  # stand on the outside surface so the lowest point is Z = 0\nmid_r = (printed_od + printed_bore) / 4\n\n\ndef radius_about_axle(edge):\n    point = edge.position_at(0)\n    return math.hypot(point.X, point.Z - center_z)\n\n\nwith BuildPart() as bushing:\n    with Locations((0, 0, center_z)):\n        # Default cylinder axis is Z; rotate 90 degrees about X so the axle lies along Y.\n        Cylinder(radius=printed_od / 2, height=axial_l, rotation=(90, 0, 0))\n        Cylinder(\n            radius=printed_bore / 2,\n            height=axial_l + 2,\n            rotation=(90, 0, 0),\n            mode=Mode.SUBTRACT,\n        )\n    circles = bushing.edges().filter_by(GeomType.CIRCLE)\n    od_edges = [edge for edge in circles if radius_about_axle(edge) > mid_r]\n    chamfer(od_edges, length=od_chamfer_w)\n    circles = bushing.edges().filter_by(GeomType.CIRCLE)\n    bore_edges = [edge for edge in circles if radius_about_axle(edge) < mid_r]\n    chamfer(bore_edges, length=bore_chamfer_w)\n\nresult = bushing.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3103,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 657,
+    "reasoning_tokens": 19223,
+    "cost_usd": 0.123758,
+    "cost_source": "api",
+    "seconds": 374.4218759840005
+  }
+}

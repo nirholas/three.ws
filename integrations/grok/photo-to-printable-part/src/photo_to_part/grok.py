@@ -17,6 +17,7 @@ import base64
 import json
 import math
 import os
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -59,6 +60,7 @@ class Usage:
     cost_usd: float = 0.0
     cost_source: str = "api"  # "api" when the server reported it, else "estimate"
     seconds: float = 0.0
+    note: str = ""  # set when the answer came at a lower effort after a timeout
 
     def add(self, other: Usage) -> None:
         for name in (
@@ -91,13 +93,32 @@ def estimate_image_tokens(width: int, height: int) -> int:
     return (tiles + 1) * 256
 
 
-# Reasoning tokens assumed for a replayed answer that has no recorded count. Grok's real counts
-# vary widely; these keep fixture-run estimates in a plausible range and are labelled as estimates.
-ASSUMED_REASONING_TOKENS = {"low": 600, "medium": 1500, "high": 3000}
+# Reasoning tokens assumed for a replayed answer that has no recorded count, from the live
+# grok-4.7 calls in eval/recordings/20261219-092948: high is the median of 17 read, write and
+# review calls (range 9,612-47,634); low is the median of 3 fix and revise calls (830-10,056).
+# No live call ran at medium effort, so medium is set midway between the two.
+ASSUMED_REASONING_TOKENS = {"low": 900, "medium": 12000, "high": 23000}
+
+
+# Output tokens per second while reasoning, an upper bound: live grok-4.7 calls ran at 39-41
+# tokens/s (2026-12-19). Used only to bound the cost of a call cut off by the timeout.
+MAX_TOKENS_PER_SECOND = 50
+
+
+def cutoff_cost_bound(seconds: float, model: str) -> float:
+    """The most a call cut off after ``seconds`` could cost: every second spent on output."""
+    _price_in, _price_cached, price_out = PRICES.get(model, PRICES[DEFAULT_MODEL])
+    return seconds * MAX_TOKENS_PER_SECOND * price_out / 1e6
 
 
 class BudgetExceededError(RuntimeError):
     pass
+
+
+class CallTimedOutError(RuntimeError):
+    def __init__(self, message: str, charged_usd: float) -> None:
+        super().__init__(message)
+        self.charged_usd = charged_usd
 
 
 @dataclass
@@ -146,10 +167,42 @@ class XaiModel:
     # Live high-effort calls took 190-660 s on a simple bracket (2026-12-19), and a T-slot
     # profile ran past 900 s, so each call gets up to 30 minutes.
     timeout_s: float = 1800.0
+    fall_back: bool = True  # after a high-effort timeout, try once more at medium effort
     log: list[Exchange] = field(default_factory=list)
 
     def ask(
         self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort = "high"
+    ) -> tuple[T, Usage]:
+        try:
+            parsed, usage = self._call(step, system, parts, shape, effort)
+        except CallTimedOutError as error:
+            if effort != "high" or not self.fall_back:
+                raise
+            # A high-effort call that runs past the deadline is mostly overthinking; one more try
+            # at medium effort usually answers in minutes. The cut-off call stays counted.
+            print(f"{error} Trying once more at medium effort.", file=sys.stderr, flush=True)
+            try:
+                parsed, usage = self._call(step, system, parts, shape, "medium")
+            except CallTimedOutError as again:
+                charged = error.charged_usd + again.charged_usd
+                raise CallTimedOutError(
+                    f"{step}: no answer within {self.timeout_s:.0f} s at reasoning effort high, "
+                    f"nor at medium. The cut-off calls may still be billed, so this run counts "
+                    f"${charged:.2f} for them, an upper bound.",
+                    charged,
+                ) from again
+            usage.cost_usd += error.charged_usd
+            usage.cost_source = "estimate"
+            usage.seconds += self.timeout_s
+            usage.note = (
+                f"answered at medium effort after the high-effort call timed out "
+                f"(counted at ${error.charged_usd:.2f}, an upper bound)"
+            )
+        self.log.append(Exchange(step, parsed.model_dump(), usage))
+        return parsed, usage
+
+    def _call(
+        self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort
     ) -> tuple[T, Usage]:
         from xai_sdk import Client
         from xai_sdk.chat import image, user
@@ -180,11 +233,14 @@ class XaiModel:
             except Exception as error:
                 if "DEADLINE_EXCEEDED" in str(error):
                     # Not retried: a call that reasoned past the deadline will most likely do it
-                    # again, and the abandoned call may still be billed without being counted.
-                    raise RuntimeError(
+                    # again. It may still be billed, so the budget counts an upper bound for it.
+                    charged = cutoff_cost_bound(self.timeout_s, self.name)
+                    self.budget.spent_usd += charged
+                    raise CallTimedOutError(
                         f"{step}: no answer within {self.timeout_s:.0f} s (reasoning effort "
-                        f"{effort}). The cut-off call may still be billed; it is not counted "
-                        "in this run's cost."
+                        f"{effort}). The cut-off call may still be billed, so this run counts "
+                        f"${charged:.2f} for it, an upper bound.",
+                        charged,
                     ) from error
                 if "UNAVAILABLE" not in str(error):
                     raise
@@ -207,7 +263,6 @@ class XaiModel:
         else:
             usage.cost_usd = cost
         self.budget.spent_usd += usage.cost_usd
-        self.log.append(Exchange(step, parsed.model_dump(), usage))
         return parsed, usage
 
 
@@ -243,16 +298,55 @@ class RecordingModel:
 
 
 @dataclass
+class ResumingModel:
+    """Replays the answers a live run already recorded in ``inner.folder`` and records the
+    rest live, so a run that stopped part-way goes on without paying again for finished steps.
+
+    Replayed steps keep their recorded cost (they are part of what the part cost) but add
+    nothing to the budget, which was charged when they ran. ``replayed_seconds`` is their
+    recorded time, for reporting the part's true total.
+    """
+
+    inner: RecordingModel
+    log: list[Exchange] = field(default_factory=list)
+    replayed_seconds: float = 0.0
+
+    @property
+    def name(self) -> str:
+        return self.inner.name
+
+    def ask(
+        self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort = "high"
+    ) -> tuple[T, Usage]:
+        path = self.inner.folder / f"{step}.json"
+        if path.exists():
+            parsed, usage = ReplayModel(self.inner.folder, name=self.name).ask(
+                step, system, parts, shape, effort
+            )
+            recorded = json.loads(path.read_text(encoding="utf-8")).get("usage", {})
+            usage.seconds = float(recorded.get("seconds", 0.0))
+            self.replayed_seconds += usage.seconds
+        else:
+            parsed, usage = self.inner.ask(step, system, parts, shape, effort)
+        self.log.append(Exchange(step, parsed.model_dump(), usage))
+        return parsed, usage
+
+
+@dataclass
 class ReplayModel:
     """Answers from recorded fixtures: ``folder/<step>.json``, written by ``RecordingModel``.
 
     A fixture whose ``origin`` is ``authored`` was written by hand (see
     eval/README.md); its token counts are estimates, so its cost is too.
+    ``recorded_seconds`` adds up how long the live answers took when they were
+    recorded, so a replayed live run can report its true time.
     """
 
     folder: Path
     name: str = DEFAULT_MODEL
     log: list[Exchange] = field(default_factory=list)
+    origins: set[str] = field(default_factory=set)  # "live" or "authored", per answer replayed
+    recorded_seconds: float = 0.0
 
     def ask(
         self, step: str, system: str, parts: list[Part], shape: type[T], effort: Effort = "high"
@@ -265,6 +359,7 @@ class ReplayModel:
             )
         record = json.loads(path.read_text(encoding="utf-8"))
         parsed = shape.model_validate(record["response"])
+        self.origins.add(str(record.get("origin", "authored")))
         usage = Usage(**record.get("usage", {}))
         if record.get("origin") != "live" or not usage.cost_usd:
             usage.prompt_image_tokens = usage.prompt_image_tokens or sum(
@@ -279,9 +374,18 @@ class ReplayModel:
             usage.reasoning_tokens = usage.reasoning_tokens or ASSUMED_REASONING_TOKENS[effort]
             usage.cost_usd = estimate_cost(usage, self.name)
             usage.cost_source = "estimate"
+        if record.get("origin") == "live":
+            self.recorded_seconds += usage.seconds
         usage.seconds = 0.0
         self.log.append(Exchange(step, parsed.model_dump(), usage))
         return parsed, usage
+
+
+def written_by_grok(model: Model) -> bool:
+    """Whether the answers so far came from Grok: live, or replayed from a live recording."""
+    if isinstance(model, ReplayModel):
+        return model.origins == {"live"}
+    return True
 
 
 def _jpeg_size(jpeg: bytes) -> tuple[int, int]:

@@ -1,0 +1,34 @@
+# Photo to Printable Part
+
+> Python CLI that turns 1-4 phone photos of a broken or missing part, plus one known measurement, into a 3D-printable replacement. Grok (xAI) reads the photos into a structured part spec, writes parametric build123d CAD code, the code runs in a sandbox, renders are compared with the photos over review rounds, and the tool exports STEP, STL and 3MF with a printability report (wall thickness, overhangs, print orientation, bed fit, filament and time). MIT licensed.
+
+Key facts:
+
+- Install: Python 3.12+, `pip install -e ".[dev]"` (pulls in OpenCascade via build123d). Command: `photo-to-part`.
+- Run: `photo-to-part photos/*.jpg --known "hole diameter = 8 mm" --material PETG` with `XAI_API_KEY` set. Without a key, `--replay tests/fixtures/bracket` uses recorded answers.
+- Edit a dimension without the model: `photo-to-part rebuild output/<name>/part.py --set hole_d=5.4`.
+- Materials: PLA, PETG, ABS, ASA, TPU, NYLON, RESIN (set fit clearances and minimum wall).
+- Model-written code runs behind an AST allowlist, a restricted child interpreter with an audit hook, OS limits with no network, and allowlisted outputs.
+- Good for prismatic parts (brackets, plates, clips, knobs, spacers, rings); not for organic shapes. Threads are modelled as plain holes or pins.
+
+## Docs
+
+- [README](https://github.com/nirholas/photo-to-printable-part/blob/main/README.md): usage, outputs, how the pipeline works, printability checks, limits
+- [Build notes](https://github.com/nirholas/photo-to-printable-part/blob/main/docs/BUILD-NOTES.md): design decisions and trade-offs
+- [Evaluation](https://github.com/nirholas/photo-to-printable-part/blob/main/eval/README.md): eight objects with known dimensions and the scorer
+- [Cursor skill](https://github.com/nirholas/photo-to-printable-part/blob/main/skill/SKILL.md): run it as an agent skill
+- [AGENTS.md](https://github.com/nirholas/photo-to-printable-part/blob/main/AGENTS.md): commands and conventions for coding agents
+
+## Source
+
+- [pipeline.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/pipeline.py): read, write, build, review, revise, finish
+- [spec.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/spec.py): Pydantic schemas for the part spec and review
+- [prompts.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/prompts.py): every prompt and the part.py header
+- [sandbox.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/sandbox.py): how model-written code is run safely
+- [printability.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/printability.py): mesh checks, orientation search, estimates
+- [render.py](https://github.com/nirholas/photo-to-printable-part/blob/main/src/photo_to_part/render.py): GPU-free numpy rasterizer
+
+## Optional
+
+- [NOTICE](https://github.com/nirholas/photo-to-printable-part/blob/main/NOTICE): third-party photo licenses
+- [CITATION.cff](https://github.com/nirholas/photo-to-printable-part/blob/main/CITATION.cff): how to cite

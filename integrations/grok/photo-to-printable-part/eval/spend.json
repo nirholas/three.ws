@@ -1,5 +1,5 @@
 {
-  "total_usd": 0.76998,
+  "total_usd": 5.00629,
   "runs": [
     {
       "at": "2026-12-19T08:40:00+00:00",
@@ -20,6 +20,56 @@
       "at": "2026-12-19T09:24:53+00:00",
       "usd": 0.166188,
       "note": "eval 20261219-084420 2020-extrusion: read only; write hit the 900 s deadline, run stopped (recordings removed)"
+    },
+    {
+      "at": "2026-12-19T09:50:04+00:00",
+      "usd": 0.37068,
+      "note": "eval 20261219-092948 6304-bearing"
+    },
+    {
+      "at": "2026-12-19T10:06:53+00:00",
+      "usd": 0.606086,
+      "note": "eval 20261219-092948 2020-extrusion"
+    },
+    {
+      "at": "2026-12-19T10:29:18+00:00",
+      "usd": 0.303482,
+      "note": "eval 20261219-092948 din-rail"
+    },
+    {
+      "at": "2026-12-19T10:29:35+00:00",
+      "usd": 0.713998,
+      "note": "eval 20261219-092948 608-bearing"
+    },
+    {
+      "at": "2026-12-19T10:31:00+00:00",
+      "usd": 0.414224,
+      "note": "eval 20261219-092948 m8-hex-nut: read + write recorded (API-reported); run stopped at about 10:31 when the session's process host restarted, before the part finished (backfilled 11:15 from eval/recordings)"
+    },
+    {
+      "at": "2026-12-19T10:31:00+00:00",
+      "usd": 0.10726,
+      "note": "eval 20261219-092948 m8-washer: read + write recorded (API-reported); stopped with the run (backfilled from eval/recordings)"
+    },
+    {
+      "at": "2026-12-19T10:31:00+00:00",
+      "usd": 0.54,
+      "note": "eval 20261219-092948 din-rail: write cut off at the 1800 s deadline; may still be billed, counted at the upper bound (1800 s x 50 tokens/s at $6/M)"
+    },
+    {
+      "at": "2026-12-19T10:31:00+00:00",
+      "usd": 0.54,
+      "note": "eval 20261219-092948 m8-hex-nut: review-1 in flight when the run stopped; counted at the 1800 s upper bound"
+    },
+    {
+      "at": "2026-12-19T10:31:00+00:00",
+      "usd": 0.54,
+      "note": "eval 20261219-092948 m8-washer: review-1 in flight when the run stopped; counted at the 1800 s upper bound"
+    },
+    {
+      "at": "2026-12-19T11:32:59+00:00",
+      "usd": 0.10058,
+      "note": "eval 20261219-092948 (resumed) m8-hex-nut"
     }
   ]
 }

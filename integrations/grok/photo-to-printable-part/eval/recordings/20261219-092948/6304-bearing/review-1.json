@@ -1,0 +1,19 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The plain sleeve matches the 6304 bearing envelope. The face-on photos show a bore about 0.38 of the outside diameter, agreeing with the 20 mm bore in a 52 mm outside, and the '6304' marking confirms the 15 mm width reproduced in the side views. Both outer and bore edges carry the small 45-degree lead-in chamfers at both ends, and the part is symmetric, so orientation and mirroring are correct.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 3853,
+    "prompt_image_tokens": 6379,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 105,
+    "reasoning_tokens": 12743,
+    "cost_usd": 0.095824,
+    "cost_source": "api",
+    "seconds": 283.8296554389999
+  }
+}

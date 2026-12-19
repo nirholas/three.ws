@@ -8,6 +8,28 @@ version = "0.1.0"
 description = "Photos of a part and one measurement in; parametric build123d CAD, STEP, STL, 3MF and a printability report out, with Grok"
 readme = "README.md"
 license = "MIT"
+authors = [{ name = "nirholas" }]
+keywords = [
+  "3d-printing", "cad", "parametric-cad", "build123d", "image-to-cad", "photo-to-cad",
+  "replacement-parts", "reverse-engineering", "stl", "step", "3mf", "printability",
+  "grok", "xai", "llm", "vision-language-model", "opencascade", "cursor-skill",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Manufacturing",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Multimedia :: Graphics :: 3D Modeling",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Scientific/Engineering :: Image Recognition",
+  "Typing :: Typed",
+]
 # build123d 0.15 needs Python 3.12 or newer.
 requires-python = ">=3.12"
 dependencies = [
@@ -18,6 +40,12 @@ dependencies = [
   "pillow==13.0.0",
   "pydantic==2.14.4",
 ]
+
+[project.urls]
+Homepage = "https://github.com/nirholas/photo-to-printable-part"
+Source = "https://github.com/nirholas/photo-to-printable-part"
+Issues = "https://github.com/nirholas/photo-to-printable-part/issues"
+Documentation = "https://github.com/nirholas/photo-to-printable-part#readme"
 
 [project.optional-dependencies]
 dev = [

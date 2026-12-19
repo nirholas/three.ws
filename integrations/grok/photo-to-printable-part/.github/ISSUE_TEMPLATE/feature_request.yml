@@ -1,0 +1,17 @@
+name: Feature request
+description: A new capability, material, check or kind of part
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The part or workflow, and where the tool falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+    validations:
+      required: false

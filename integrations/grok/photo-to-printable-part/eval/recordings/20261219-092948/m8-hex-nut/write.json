@@ -1,0 +1,19 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "The nut is a ruled loft of four regular hexagons (flats facing -Y/+Y, vertices on \u00b1X) so both end edges get a 30 degree chamfer with a 1 mm horizontal leg while height stays 6.8 mm and the bearing face stays on Z=0. The M8 thread is a plain through hole at the 8 mm nominal diameter; pitch is recorded but not cut.",
+    "code": "across_flats_w = 13.0  # measured: given\nacross_corners_w = 15.01  # derived: regular hexagon 13 / cos(30 deg) = 15.01\nbody_h = 6.8  # assumed: ISO 4032 M8 style 1 height, foreshortened in the photos\nthread_nominal_d = 8.0  # assumed: stated M8, ISO 261 nominal; plain hole, no thread form\nthread_pitch_l = 1.25  # assumed: ISO coarse pitch; recorded only, form is not cut\ntop_chamfer_l = 1.0  # assumed: horizontal leg of the top outer chamfer\nbottom_chamfer_l = 1.0  # assumed: matching bottom chamfer, edge hidden in the photos\nchamfer_angle = 30.0  # assumed: degrees from the end face, ISO 4032 range 15-30\n\nhalf_flat = across_flats_w / 2\n# Vertical rise so the chamfer face is chamfer_angle from the horizontal end face.\ntop_rise = top_chamfer_l * math.tan(math.radians(chamfer_angle))\nbot_rise = bottom_chamfer_l * math.tan(math.radians(chamfer_angle))\ntop_apothem = half_flat - top_chamfer_l\nbot_apothem = half_flat - bottom_chamfer_l\n\nwith BuildPart() as nut:\n    # Inset, full, full, inset: a chamfer on both outer end edges that does not\n    # reduce body_h. Vertex at +X, so flats face \u00b1Y and X extent is across_corners_w.\n    with BuildSketch():\n        RegularPolygon(bot_apothem, 6, major_radius=False)\n    with BuildSketch(Plane.XY.offset(bot_rise)):\n        RegularPolygon(half_flat, 6, major_radius=False)\n    with BuildSketch(Plane.XY.offset(body_h - top_rise)):\n        RegularPolygon(half_flat, 6, major_radius=False)\n    with BuildSketch(Plane.XY.offset(body_h)):\n        RegularPolygon(top_apothem, 6, major_radius=False)\n    loft(ruled=True)\n\n    # Thread modelled as a plain through hole at nominal diameter, not a\n    # clearance hole (HOLE_CLEARANCE is not applied). thread_pitch_l is not cut.\n    with BuildSketch(Plane.XY.offset(-1)):\n        Circle(thread_nominal_d / 2)\n    extrude(amount=body_h + 2, mode=Mode.SUBTRACT)\n\nresult = nut.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3462,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 744,
+    "reasoning_tokens": 41560,
+    "cost_usd": 0.25902000000000003,
+    "cost_source": "api",
+    "seconds": 789.1125441690001
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "M8 hex nut",
+    "purpose": "Replacement nut that threads onto an M8 bolt to clamp a machine guard.",
+    "overall_mm": {
+      "x": 15.01,
+      "y": 13.0,
+      "z": 6.8
+    },
+    "features": [
+      {
+        "id": "hex_body",
+        "kind": "block",
+        "description": "Regular hexagonal prism, the nut body. Flats face \u00b1Y so the front flat faces -Y and vertices lie on \u00b1X. Bottom bearing face rests on Z=0; top face at Z=body_h.",
+        "dimensions": [
+          {
+            "name": "across_flats_w",
+            "value_mm": 13.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "across_corners_w",
+            "value_mm": 15.01,
+            "source": "derived",
+            "confidence": 0.95,
+            "basis": "regular hexagon: 13 / cos(30\u00b0) = 15.01; photo shows sharp, regular corners"
+          },
+          {
+            "name": "body_h",
+            "value_mm": 6.8,
+            "source": "assumed",
+            "confidence": 0.68,
+            "basis": "ISO 4032 M8 style 1 height m = 6.8 mm; given across flats is exactly the ISO M8 value, and the oblique view is consistent with height about half the across flats, not a thin nut. Foreshortened, so not measured directly."
+          }
+        ],
+        "position": "Centred on X=0, Y=0; bearing face on Z=0, top face at Z=6.8. Y extent is the 13 mm across flats, X extent the 15.01 mm across corners.",
+        "fit": "none",
+        "mates_with": "machine guard (bottom bearing face clamps against it); flats gripped by a spanner"
+      },
+      {
+        "id": "thread",
+        "kind": "thread",
+        "description": "M8 internal thread running straight through the nut on the Z axis. Modelled as a plain through hole of the nominal diameter; no thread form is cut.",
+        "dimensions": [
+          {
+            "name": "thread_nominal_d",
+            "value_mm": 8.0,
+            "source": "assumed",
+            "confidence": 0.88,
+            "basis": "stated M8 bolt, ISO 261 nominal 8 mm; photo 2 bore is about 0.61 x the 13 mm across flats (ratio taken along the across-flats axis, so foreshortening cancels)"
+          },
+          {
+            "name": "thread_pitch_l",
+            "value_mm": 1.25,
+            "source": "assumed",
+            "confidence": 0.55,
+            "basis": "ISO 4032 / ISO 261 M8 coarse pitch 1.25 mm; M8x1 fine pitch not ruled out"
+          }
+        ],
+        "position": "Through hole centred on X=0, Y=0, from Z=0 to Z=body_h.",
+        "fit": "hole",
+        "mates_with": "M8 bolt"
+      },
+      {
+        "id": "top_chamfer",
+        "kind": "chamfer",
+        "description": "Chamfer on the top outer hexagonal edge, about 30 degrees, visible as the bright faceted band in photo 1. Breaks the corner only; does not reduce overall height.",
+        "dimensions": [
+          {
+            "name": "top_chamfer_l",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.4,
+            "basis": "typical hex-nut edge chamfer, ISO 4032 chamfer angle 15-30\u00b0; the facet in photo 1 is small and foreshortened, roughly 1 mm leg"
+          }
+        ],
+        "position": "Top outer edge, at Z=body_h, all six corners.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "bottom_chamfer",
+        "kind": "chamfer",
+        "description": "Matching chamfer assumed on the bottom outer edge so the nut can seat either way up. Not clearly visible; the bottom edge is in shadow.",
+        "dimensions": [
+          {
+            "name": "bottom_chamfer_l",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "ISO 4032 nuts are chamfered on both ends; bottom edge hidden in both photos, taken equal to the top chamfer"
+          }
+        ],
+        "position": "Bottom outer edge, at Z=0, all six corners.",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "6-fold rotational symmetry about the Z axis",
+      "mirror symmetry across X=0",
+      "mirror symmetry across Y=0"
+    ],
+    "load_axis": "z",
+    "load_note": "Clamped along the bolt axis (Z): bolt tension is reacted as compression in the nut between the thread flanks and the bearing face against the guard. No significant bending. Printed flat (layers perpendicular to Z) puts the layer bonds in compression, the stronger direction.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 20.0,
+        "elevation_deg": 35.0
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 70.0
+      }
+    ],
+    "questions": [
+      "The thickness is foreshortened in both views, so I used the ISO 4032 M8 height of 6.8 mm. Can you confirm the thickness, or is it a thin nut (ISO 4035, 4 mm) or a tall one?",
+      "Is the thread M8x1.25 coarse, or M8x1 fine?",
+      "The top edge is chamfered; is the bottom edge chamfered too, and is a 1 mm, 30 degree chamfer about right?",
+      "For the printed part, should the plain hole be the 8 mm nominal (as the bore appears) to be tapped, or a specific drill diameter?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3091,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1204,
+    "reasoning_tokens": 23237,
+    "cost_usd": 0.155204,
+    "cost_source": "api",
+    "seconds": 568.302917125
+  }
+}

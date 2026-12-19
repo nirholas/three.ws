@@ -2,7 +2,10 @@
 
 For each truth feature, the scorer looks for a parameter in the final part.py
 whose name matches one of the feature's patterns (in the order given) and
-compares its value with the truth. A value inside the feature's ``band_mm``
+compares its value with the truth. Parameters for edge treatments, fit
+allowances and construction helpers (chamfers, fillets, clearances, gaps,
+overlaps) are never a feature's dimension, so they are skipped: without that,
+``od_chamfer_w`` would stand in for a bearing's width. A value inside the feature's ``band_mm``
 counts as exact: an M3 hole drawn at 3.0 (nominal) or 3.4 (clearance) are both
 right. A feature with no matching parameter counts as not found.
 
@@ -52,10 +55,24 @@ class Score:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Score:
+        fields = dict(data)
+        fields["details"] = [FeatureScore(**d) for d in data["details"]]
+        return cls(**fields)
+
+
+# Names of parameters that size an edge treatment, a fit allowance or a modelling helper rather
+# than the part itself.
+NOT_A_DIMENSION = re.compile(
+    r"chamfer|fillet|clearance|overlap|cut_over|lead_in|(^|_)gap(_|$)", flags=re.IGNORECASE
+)
+
 
 def match(feature: dict[str, Any], parameters: dict[str, float]) -> tuple[str, float] | None:
+    candidates = {k: v for k, v in parameters.items() if not NOT_A_DIMENSION.search(k)}
     for pattern in feature["patterns"]:
-        for name, value in parameters.items():
+        for name, value in candidates.items():
             if re.search(pattern, name, flags=re.IGNORECASE):
                 return name, value
     return None

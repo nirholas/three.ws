@@ -45,6 +45,7 @@ pre { background:var(--card); border:1px solid var(--line); border-radius:8px; p
 .stat { background:var(--card); border:1px solid var(--line); border-radius:10px;
   padding:10px 14px; min-width:140px; }
 .stat b { display:block; font-size:20px; }
+.credit { font-weight:600; }
 .note { border-left:3px solid var(--warn); padding:8px 12px; background:var(--card);
   border-radius:6px; }
 """
@@ -97,6 +98,12 @@ def render_html(out_dir: Path, report: dict[str, Any]) -> str:
             '<p class="note">This run replayed recorded model answers from fixtures, not live API '
             "calls. Costs are estimates from token counts.</p>"
         )
+    credit = (
+        '<p class="credit">Written with Grok: the CAD code in <code>part.py</code>, and the part '
+        "built from it, were written by Grok from your photos.</p>"
+        if report.get("written_with_grok")
+        else ""
+    )
     rebuilds = report.get("rebuilds") or []
     if rebuilds:
         changes = "; ".join(
@@ -124,7 +131,8 @@ def render_html(out_dir: Path, report: dict[str, Any]) -> str:
         f"""<header><h1>{e(spec["name"])}</h1>
 <p class="muted">{e(spec["purpose"])}</p>
 <p>{status} &nbsp; Material {e(report["material"]["name"])} &middot; known: {known} &middot;
-final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</code></p>{replay}
+final round {final} of {len(rounds)} &middot; model <code>{e(report["model"])}</code></p>
+{credit}{replay}
 <div class="stats">
 <div class="stat"><b>{estimate.get("grams", "-")} g</b><span class="muted">filament</span></div>
 <div class="stat"><b>{estimate.get("minutes", "-")} min</b>

@@ -35,8 +35,10 @@
       "name": "outer diameter",
       "truth_mm": 22.0,
       "patterns": [
-        "outer",
-        "^od"
+        "outer_d",
+        "^od(_|$)",
+        "outer_dia",
+        "outer"
       ],
       "standard": "ISO 15 (608)"
     },
@@ -45,6 +47,7 @@
       "truth_mm": 7.0,
       "patterns": [
         "width",
+        "axial",
         "_w$",
         "thick",
         "_t$",

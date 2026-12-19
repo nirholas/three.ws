@@ -1,0 +1,36 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "Oriented correctly: standing on its outside diameter, axle along Y, face toward the front, not mirrored. The 22 mm OD, 8 mm bore, 7 mm width and the radial race layout match the 608 in the photo. The shield is proud of the race faces instead of recessed in the groove the photo shows, and the stamped face markings are missing.",
+    "mismatches": [
+      {
+        "feature": "shield recess",
+        "kind": "wrong_position",
+        "severity": "medium",
+        "description": "The shield disc sits about 0.1 mm proud of the inner and outer race faces, so the face is essentially flat at the shield edge. In the photo the shield is recessed below the race faces, leaving a clear annular groove just in from the outside diameter. Both faces are affected. The placement formula has to change; no single parameter seats the shield in that recess.",
+        "parameter": "",
+        "suggested_value_mm": null
+      },
+      {
+        "feature": "face stamps",
+        "kind": "missing",
+        "severity": "low",
+        "description": "The photo has JAPAN stamped in an arc across the upper shield face and 608 stamped on the left of that face. Both model faces are blank.",
+        "parameter": "",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4741,
+    "prompt_image_tokens": 3671,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 258,
+    "reasoning_tokens": 44270,
+    "cost_usd": 0.282264,
+    "cost_source": "api",
+    "seconds": 998.611160163
+  }
+}

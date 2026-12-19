@@ -90,3 +90,10 @@ def test_images_outside_the_run_folder_are_refused(tmp_path: Path) -> None:
     report["photos"] = ["../secret.png", "photos/link.png", str(secret)]
     html = render_html(run_dir, report)
     assert "data:image" not in html
+
+
+def test_grok_written_parts_are_labelled(tmp_path: Path) -> None:
+    report = minimal_report()
+    assert "Written with Grok" not in render_html(tmp_path, report)
+    report["written_with_grok"] = True
+    assert "Written with Grok" in render_html(tmp_path, report)

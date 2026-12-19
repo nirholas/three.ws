@@ -1,0 +1,29 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the real M8 hex nut in hexagon, height, through hole and top chamfer, and it is the right way up and not mirrored. It adds a bottom outer chamfer the real part does not have.",
+    "mismatches": [
+      {
+        "feature": "bottom outer chamfer",
+        "kind": "extra",
+        "severity": "medium",
+        "description": "The model chamfers the bottom outer hexagonal edge (1 mm leg at 30\u00b0), so the lower vertices are truncated and the bearing face is inset to about 11 mm across flats. In photo 1, from the same angle where that bevel shows on the model as a distinct band, the real nut's side faces run straight down to a sharp corner and the full hexagonal face rests on the surface.",
+        "parameter": "bottom_chamfer_l",
+        "suggested_value_mm": 0.0
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 4360,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 178,
+    "reasoning_tokens": 14147,
+    "cost_usd": 0.10058,
+    "cost_source": "api",
+    "seconds": 233.6291160180008,
+    "note": ""
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A 6304-envelope sleeve is revolved from a radial half-section: the OD is reduced by shaft clearance to slip into the housing, the bore is opened by slide clearance per side, and both ends have 45 degree lead-in chamfers on the outside and the bore.",
+    "code": "outer_d = 52.0  # measured: given\nwidth_h = 15.0  # assumed: ISO 15 / DIN 625-1 width of bearing 6304; axial width hidden face-on\nbore_d = 20.0  # assumed: ISO 15 / DIN 625-1 bore of bearing 6304\nod_chamfer_w = 1.1  # assumed: ISO 15 corner chamfer rs min = 1.1 mm for 6304\nbore_chamfer_w = 1.1  # assumed: ISO 15 rs min = 1.1 mm for 6304\n\n# Outside fits the housing as a shaft: clearance comes off the diameter.\nouter_r = (outer_d - SHAFT_CLEARANCE) / 2\n# Shaft slides in the bore: SLIDE_CLEARANCE is the gap on each side.\nbore_r = (bore_d + 2 * SLIDE_CLEARANCE) / 2\n\n# Sketch X is radius (global +X); sketch Y is global +Z.\nradial_plane = Plane(origin=(0, 0, 0), x_dir=(1, 0, 0), z_dir=(0, -1, 0))\n\nwith BuildPart() as bushing:\n    # Plain unthreaded sleeve. Equal radial and axial legs make each lead-in 45 degrees.\n    with BuildSketch(radial_plane):\n        with BuildLine():\n            Polyline(\n                (bore_r, bore_chamfer_w),\n                (bore_r + bore_chamfer_w, 0),\n                (outer_r - od_chamfer_w, 0),\n                (outer_r, od_chamfer_w),\n                (outer_r, width_h - od_chamfer_w),\n                (outer_r - od_chamfer_w, width_h),\n                (bore_r + bore_chamfer_w, width_h),\n                (bore_r, width_h - bore_chamfer_w),\n                close=True,\n            )\n        make_face()\n    revolve(axis=Axis.Z)\n\nresult = bushing.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3078,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 581,
+    "reasoning_tokens": 24176,
+    "cost_usd": 0.15297,
+    "cost_source": "api",
+    "seconds": 464.4407414790003
+  }
+}

@@ -23,7 +23,7 @@ stop the common escapes on its own:
    only if they are regular files under a size cap.
 
 This is a teaching example, not a hardened service. For untrusted users on a
-shared server, also run the child in a container or VM. See SECURITY-REVIEW.md.
+shared server, also run the child in a container or VM.
 """
 
 from __future__ import annotations
@@ -184,6 +184,10 @@ def check_source(source: str) -> ast.Module:
 class Limits:
     wall_seconds: float = 120.0
     cpu_seconds: int = 120
+    # A child that got under half a CPU was starved by a busy machine, not stuck: it gets up to
+    # this many times wall_seconds (the CPU limit still applies). Live eval runs on a loaded
+    # machine hit the plain limit and paid for a model "fix" of code that was fine.
+    busy_wall_factor: float = 4.0
     memory_mb: int = 3072
     file_mb: int = 200
     open_files: int = 256
@@ -275,6 +279,37 @@ def _child_env(workdir: Path) -> dict[str, str]:
     return env
 
 
+def _cpu_seconds(pid: int) -> float | None:
+    """CPU time a process has used so far, from /proc (Linux); None where that isn't available."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii")
+        fields = stat[stat.rindex(")") + 2 :].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _wait_for_child(process: subprocess.Popen[bytes], limits: Limits) -> bool:
+    """Wait for the child within the wall-clock limit; False if it ran out of time.
+
+    Past the limit, a child that has had less than half a CPU over the wait is starved by a
+    busy machine, so it keeps going (up to ``busy_wall_factor`` x the limit).
+    """
+    started = time.monotonic()
+    timeout = limits.wall_seconds
+    longest = limits.wall_seconds * limits.busy_wall_factor
+    while True:
+        try:
+            process.wait(timeout=timeout)
+            return True
+        except subprocess.TimeoutExpired:
+            waited = time.monotonic() - started
+            cpu = _cpu_seconds(process.pid)
+            if cpu is None or cpu >= waited / 2 or waited >= longest:
+                return False
+            timeout = min(limits.wall_seconds / 4, longest - waited)
+
+
 def run_program(
     source: str,
     out_dir: Path,
@@ -319,15 +354,20 @@ def run_program(
                 preexec_fn=lambda: _set_limits(limits),
                 start_new_session=True,
             )
-            try:
-                process.wait(timeout=limits.wall_seconds)
-            except subprocess.TimeoutExpired:
+            if not _wait_for_child(process, limits):
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+                waited = time.monotonic() - started
+                busy = (
+                    f"; the machine was busy, so it was allowed up to "
+                    f"{limits.wall_seconds * limits.busy_wall_factor:.0f} s"
+                    if waited > limits.wall_seconds * 1.5
+                    else ""
+                )
                 return BuildResult(
                     ok=False,
-                    error=f"build stopped after {limits.wall_seconds:.0f} s (wall-clock limit)",
-                    seconds=time.monotonic() - started,
+                    error=f"build stopped after {waited:.0f} s (wall-clock limit{busy})",
+                    seconds=waited,
                     network_isolation=isolation,
                 )
             size = stderr_file.seek(0, os.SEEK_END)

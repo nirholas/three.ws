@@ -41,8 +41,10 @@
       "name": "outer diameter",
       "truth_mm": 16.0,
       "patterns": [
+        "outer_d",
+        "^od(_|$)",
+        "outer_dia",
         "outer",
-        "^od",
         "d2"
       ],
       "standard": "ISO 7089"

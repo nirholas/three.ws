@@ -23,7 +23,7 @@ from typing import Any
 from PIL import Image as PILImage
 
 from . import prompts
-from .grok import Image, Model, ReplayModel, Usage
+from .grok import Image, Model, ReplayModel, Usage, written_by_grok
 from .materials import Material
 from .params import Known, find_parameters, format_number, safe_name, set_parameters
 from .photos import Photo, load_photos
@@ -133,7 +133,7 @@ def run(request: Request, model: Model, say: Callable[[str], None] = print) -> R
             CadProgram,
         )
         body = program.code
-        header = prompts.header(spec.name, request.material, model.name)
+        header = prompts.header(spec.name, request.material, model.name, written_by_grok(model))
 
         bodies: dict[int, str] = {}
         reviews: dict[int, Review] = {}
@@ -294,7 +294,9 @@ def _review_round(
                 )
             )
     parts.append(Image(_jpeg(sheet_path), "Four views of the model (front, right, top, iso):"))
-    parts.append(prompts.review_prompt(spec, body, matched))
+    (x0, y0, z0), (x1, y1, z1) = (map(float, corner) for corner in mesh.bounds)
+    bounds = ((x0, y0, z0), (x1, y1, z1))
+    parts.append(prompts.review_prompt(spec, body, matched, bounds))
     review, _ = model.ask(f"review-{number}", prompts.REVIEW_SYSTEM, parts, Review)
     record.review = review.model_dump()
     record.high = len(review.high())
@@ -343,6 +345,7 @@ def _base_report(
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "model": model.name,
         "replayed_from_fixtures": isinstance(model, ReplayModel),
+        "written_with_grok": written_by_grok(model),
         "material": request.material.to_dict(),
         "bed_mm": list(request.bed),
         "known": [{"what": k.what, "value_mm": k.value_mm, "text": k.text} for k in request.known],

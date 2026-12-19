@@ -1,5 +1,15 @@
 # Photo to Printable Part
 
+[![CI](https://github.com/nirholas/photo-to-printable-part/actions/workflows/ci.yml/badge.svg)](https://github.com/nirholas/photo-to-printable-part/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
+[![CAD: build123d](https://img.shields.io/badge/CAD-build123d-orange.svg)](https://github.com/gumyr/build123d)
+[![Model: Grok (xAI)](https://img.shields.io/badge/model-Grok%20(xAI)-black.svg)](https://docs.x.ai)
+
+**Turn phone photos of a broken part and one measurement into a 3D-printable
+replacement: parametric CAD (build123d), STEP, STL and 3MF, plus a printability
+report.**
+
 Take one to four phone photos of a broken or missing part (a shelf bracket, a
 knob, a clip, a cable holder, a hinge pin) and give one measurement you know,
 like "the hole is 8 mm". Grok reads the photos, writes the part as parametric
@@ -178,8 +188,10 @@ directory, CPU, memory and file-size limits, no API key in the environment, no
 network through `unshare` on Linux or `sandbox-exec` on macOS, and the child's
 output discarded or capped); and allowlisted outputs. `report.json` records
 which network isolation was used, and the run warns if there was none. The tests try each escape with the AST check on, then
-again with it off to prove the runtime layers hold by themselves. Details and
-residual risks are in [SECURITY-REVIEW.md](SECURITY-REVIEW.md).
+again with it off to prove the runtime layers hold by themselves. The layers are
+described in detail at the top of
+[`src/photo_to_part/sandbox.py`](src/photo_to_part/sandbox.py). To report a
+vulnerability, see [SECURITY.md](SECURITY.md).
 
 That's enough for running it on your own photos. For a service that runs
 strangers' requests, also put the child in a container or microVM.
@@ -196,30 +208,66 @@ an M8 nut, an M8 washer, a 2020 extrusion offcut, a NEMA 17 motor plate and a
 shelf pin from synthetic photos rendered from their CAD. `eval/score.py`
 compares each final `part.py` and mesh with the truth.
 
-The results below are from an **offline replay of hand-written answers, not
-from Grok**. No xAI API key was available while this example was built, so
-`eval/fixtures/` holds answers written by hand in Grok's place, by someone who
-also knew the standards. They prove the pipeline runs end to end on every
-object, and say little about how well Grok reads photos. Run
-`python eval/run.py --live` for real numbers.
+### Live results so far (grok-4.7)
+
+Four of the eight parts have a finished live run, recorded in
+`eval/recordings/20261219-092948/` and scored with
+`python eval/run.py --fixtures eval/recordings/20261219-092948` (a replay: no
+key, no cost). The other four are still to run: `m8-washer` needs one more
+review call, and `din-rail`, `nema17-plate` and `shelf-pin` haven't finished.
+Cost is what the API reported; time is Grok's recorded time plus the builds.
 
 | Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | synthetic, 2 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.089 est. | 41 s |
-| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 1.2% | yes | 1 (1) | $0.077 est. | 44 s |
-| 6304-bearing | wikimedia, 2 | 3/3 | 4.3% | 11.8% | 11.8% | yes | 1 (1) | $0.086 est. | 39 s |
-| din-rail | wikimedia, 1 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.079 est. | 25 s |
-| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.086 est. | 29 s |
-| m8-washer | synthetic, 1 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.074 est. | 23 s |
-| nema17-plate | synthetic, 1 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.077 est. | 28 s |
-| shelf-pin | synthetic, 2 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.088 est. | 32 s |
+| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2341 s |
+| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2896 s |
+| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1312 s |
+| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1718 s |
+
+Features found: 13/13. Mean of per-object mean errors: 3.1%. Printable: 2/4.
+Cost per part: min $0.371, median $0.560, max $0.714. Time per part: min 1312 s, median 2029 s, max 2896 s.
+
+What they show:
+
+- Grok reads what it can see. All three 608 dimensions and every M8 nut
+  dimension are exact, and so is the 6304's outer diameter.
+- What it can't see, it takes from the standard. Both 6304 photos are
+  face-on, so its bore and width came from ISO 15 (20 and 15 mm); this bearing
+  measures 18 and 17 mm. The set includes it to catch exactly this.
+- Two parts aren't printable as modelled. Asked for a printed bushing the size
+  of a 608, Grok modelled the bearing itself, balls and shield included, which
+  leaves thin walls and loose pieces. On the 2020 extrusion it made the bore
+  cutter inside the `BuildPart` block, where build123d adds every new shape to
+  the part, so a 20 mm pin was left under it (the 52.5% bounding-box error),
+  and its review didn't notice. The write prompt now warns about that
+  behaviour, and the review is now given the built part's measured size and
+  lowest point. The next live run will show whether that's enough.
+- A part costs $0.37 to $0.71 and takes 22 to 48 minutes, almost all of it
+  reasoning at high effort.
+
+### Offline replay
+
+`python eval/run.py` replays `eval/fixtures/`, answers **written by hand in
+Grok's place**, by someone who also knew the standards. It proves the
+pipeline runs end to end on every object (photos, spec, sandboxed build,
+renders, review, printability, report, scoring) with no key, and is what CI
+runs. It says nothing about how well Grok reads photos; the live results above
+do. Costs here are estimates from token counts, using the reasoning-token
+counts measured on the live runs.
+
+| Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2020-extrusion | synthetic, 2 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.449 est. | 29 s |
+| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 1.2% | yes | 1 (1) | $0.438 est. | 24 s |
+| 6304-bearing | wikimedia, 2 | 3/3 | 4.3% | 11.8% | 11.8% | yes | 1 (1) | $0.446 est. | 25 s |
+| din-rail | wikimedia, 1 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.440 est. | 17 s |
+| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.447 est. | 35 s |
+| m8-washer | synthetic, 1 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.435 est. | 25 s |
+| nema17-plate | synthetic, 1 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.438 est. | 23 s |
+| shelf-pin | synthetic, 2 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.448 est. | 25 s |
 
 Features found: 30/30. Mean of per-object mean errors: 0.5%. Printable: 8/8.
-Cost per part: min $0.074, median $0.083, max $0.089. Time per part: min 23 s, median 31 s, max 44 s.
-
-The miss on `6304-bearing` is the kind the set is built to catch: both photos
-are face-on, so the width can't be seen and was taken from the ISO 15 size
-(15 mm), but this bearing measures 17 mm.
+Cost per part: min $0.435, median $0.443, max $0.449. Time per part: min 17 s, median 25 s, max 35 s.
 
 ## Demo
 
@@ -274,7 +322,7 @@ chat, attach or point to the photos, and give a measurement. Regenerate the copy
 ## Tests
 
 ```bash
-python -m pytest -q            # 156 passed, 1 deselected (the live test), no API calls
+python -m pytest -q            # 174 passed, 1 deselected (the live test), no API calls
 ruff check . && ruff format --check .
 mypy
 python eval/run.py             # the test set, offline (make eval)
@@ -314,3 +362,20 @@ skill/SKILL.md      source of the Cursor skill
 eval/               the test set, scorer and runner
 tests/              pytest suite and fixtures
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for setup and checks, and [AGENTS.md](AGENTS.md) if you work on the code with an
+AI coding agent. For security problems, follow [SECURITY.md](SECURITY.md)
+instead of opening a public issue.
+
+## Citation
+
+If you use this in research or writing, GitHub's "Cite this repository" button
+gives a citation from [CITATION.cff](CITATION.cff).
+
+## License
+
+Code under the [MIT License](LICENSE). Third-party photos in `eval/objects/`
+keep their own licenses, listed in [NOTICE](NOTICE).

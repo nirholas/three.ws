@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Photo to Printable Part"
+type: software
+abstract: >-
+  Turns phone photos of a broken or missing part, plus one known measurement,
+  into a 3D-printable replacement. Grok (xAI) reads the photos, writes
+  parametric build123d CAD code that runs in a sandbox, compares renders with
+  the photos over review rounds, and exports STEP, STL and 3MF files with a
+  printability report.
+authors:
+  - alias: nirholas
+repository-code: "https://github.com/nirholas/photo-to-printable-part"
+url: "https://github.com/nirholas/photo-to-printable-part"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-19"
+keywords:
+  - 3D printing
+  - CAD
+  - parametric CAD
+  - build123d
+  - image to CAD
+  - reverse engineering
+  - replacement parts
+  - STL
+  - STEP
+  - 3MF
+  - printability
+  - vision-language model
+  - Grok

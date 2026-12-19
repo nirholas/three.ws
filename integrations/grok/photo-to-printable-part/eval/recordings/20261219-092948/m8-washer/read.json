@@ -1,0 +1,89 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "M8 spacer washer",
+    "purpose": "Spacer washer that sits under an M8 bolt head to set the clamping distance.",
+    "overall_mm": {
+      "x": 16.0,
+      "y": 16.0,
+      "z": 3.0
+    },
+    "features": [
+      {
+        "id": "body",
+        "kind": "plate",
+        "description": "Flat annular disk forming the spacer, lying flat with its axis vertical.",
+        "dimensions": [
+          {
+            "name": "outer_d",
+            "value_mm": 16.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "thickness_t",
+            "value_mm": 3.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "projected front-rim height \u2248 0.16 \u00d7 the 16 mm outer diameter (\u2248 2.6 mm in the photo), divided by cos(~35\u00b0) \u2248 0.82 to undo foreshortening \u2192 about 3 mm"
+          }
+        ],
+        "position": "centred on X=0 and Y=0, resting on the XY plane, spanning Z=0 to Z=thickness_t",
+        "fit": "none",
+        "mates_with": "top face bears under the M8 bolt head; bottom face bears on the clamped surface"
+      },
+      {
+        "id": "clearance_hole",
+        "kind": "hole",
+        "description": "Central through-hole clearing the M8 bolt shank.",
+        "dimensions": [
+          {
+            "name": "hole_d",
+            "value_mm": 8.4,
+            "source": "derived",
+            "confidence": 0.7,
+            "basis": "inner/outer horizontal width ratio \u2248 0.525 \u00d7 the 16 mm outer diameter; equals the ISO 273 medium clearance for an M8 shank"
+          }
+        ],
+        "position": "through the centre, axis along Z, from Z=0 to Z=thickness_t",
+        "fit": "hole",
+        "mates_with": "M8 bolt shank"
+      }
+    ],
+    "symmetry": [
+      "rotational symmetry about the Z axis",
+      "mirror symmetry across the X=0 plane",
+      "mirror symmetry across the Y=0 plane"
+    ],
+    "load_axis": "z",
+    "load_note": "Squeezed in compression along Z between the M8 bolt head and the mating surface; the shank passes through the hole but does not load the spacer in tension or bending.",
+    "stress_axes": [
+      "none"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 20.0,
+        "elevation_deg": 35.0
+      }
+    ],
+    "questions": [
+      "What is the thickness? The viewing angle makes the rim hard to read and I only estimate about 3 mm.",
+      "Is the hole the standard 8.4 mm M8 clearance (ISO 273 medium), or do you want a different diameter?",
+      "Should the edges stay sharp, or do you want a small chamfer to help printing and to clear the bolt-head fillet?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3041,
+    "prompt_image_tokens": 1026,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 606,
+    "reasoning_tokens": 11932,
+    "cost_usd": 0.081634,
+    "cost_source": "api",
+    "seconds": 252.64006781700118
+  }
+}

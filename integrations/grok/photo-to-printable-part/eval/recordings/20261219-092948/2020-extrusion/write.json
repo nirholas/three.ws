@@ -1,0 +1,19 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A 20 mm square bar stands on the XY plane with a plain through-bore and four full-height T-slots, each a mouth-plus-cavity cut copied by rotation about Z. Slide clearance eases the outer profile and opens the slot; the bore is the nominal diameter plus hole clearance, with no thread.",
+    "code": "body_w = 20.0  # measured: given: profile width = 20 mm\nbody_l = 20.0  # derived: 1.0 x the 20 mm profile width; end view shows a square profile\nbody_h = 40.0  # derived: stated 40 mm offcut; side view height is about 2.0 x the 20 mm profile width\nslot_mouth_w = 6.0  # derived: opening between the corner pads is about 0.30 x the 20 mm profile width; standard 6 mm 2020 slot\nslot_cavity_w = 11.0  # assumed: typical 2020 T-slot cavity for an M5 T-nut head (~10 mm); undercut only partly visible\nslot_lip_t = 1.8  # assumed: typical 2020 slot lip thickness holding the T-nut\nslot_depth_h = 6.0  # derived: outer face to slot floor is about 0.30 x the 20 mm profile width, from the end view\nslot_h = 40.0  # derived: slots run the full 40 mm height of the body\nbore_d = 5.0  # derived: about 0.25 x the 20 mm profile width on the near rim; plain hole, no thread visible\n\n# Brackets and plates locate on the outer profile (slide): one gap per side.\n# Z is the clamped spacer length, so it is not eased.\nouter_w = body_w - 2 * SLIDE_CLEARANCE\nouter_l = body_l - 2 * SLIDE_CLEARANCE\n# T-nuts and slot bolts slide in the slots: one gap per side on each pair of walls.\nmouth_w = slot_mouth_w + 2 * SLIDE_CLEARANCE\ncavity_w = slot_cavity_w + 2 * SLIDE_CLEARANCE\n# Lip thickness is unchanged so it still retains the T-nut. Both depth-direction\n# clearances are taken at the floor, opening the cavity under the lip.\nlip_t = slot_lip_t\nslot_depth = slot_depth_h + 2 * SLIDE_CLEARANCE\ncavity_depth = slot_depth - lip_t\n# Clamping bolt passes through. Plain hole, not a thread, at nominal plus clearance.\nbore = bore_d + HOLE_CLEARANCE\n\ncut_over = 1.0  # extends cutters past the solid so the boolean stays clean; not a part dimension\n\n# One T-slot opening toward -Y (the front). The mouth overlaps the cavity so the\n# void is connected; that overlap is only as wide as the mouth, so the lips remain.\nface_y = -outer_l / 2\nmouth_span = lip_t + 2 * cut_over\nmouth = Pos(0, face_y - cut_over + mouth_span / 2, slot_h / 2) * Box(\n    mouth_w, mouth_span, slot_h + 2 * cut_over\n)\ncavity = Pos(0, face_y + lip_t + cavity_depth / 2, slot_h / 2) * Box(\n    cavity_w, cavity_depth, slot_h + 2 * cut_over\n)\n\nwith BuildPart() as spacer:\n    add(Pos(0, 0, body_h / 2) * Box(outer_w, outer_l, body_h))\n    for turn in (0, 90, 180, 270):\n        add(Rot(0, 0, turn) * mouth, mode=Mode.SUBTRACT)\n        add(Rot(0, 0, turn) * cavity, mode=Mode.SUBTRACT)\n    add(\n        Pos(0, 0, body_h / 2) * Cylinder(bore / 2, body_h + 2 * cut_over),\n        mode=Mode.SUBTRACT,\n    )\n\nresult = spacer.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3400,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1011,
+    "reasoning_tokens": 25157,
+    "cost_usd": 0.16208,
+    "cost_source": "api",
+    "seconds": 480.30882413100153
+  }
+}

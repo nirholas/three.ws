@@ -1,0 +1,19 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "Flat annular spacer on the XY plane: an outer cylinder of outer_d by thickness_t with a central plain clearance bore (not a thread) of hole_d plus HOLE_CLEARANCE for the M8 shank. Edges left sharp.",
+    "code": "outer_d = 16.0  # measured: given\nthickness_t = 3.0  # derived: projected front-rim height \u2248 0.16 \u00d7 16 mm OD (\u2248 2.6 mm), divided by cos(~35\u00b0) \u2248 0.82 \u2192 about 3 mm\nhole_d = 8.4  # derived: inner/outer width ratio \u2248 0.525 \u00d7 outer_d; ISO 273 medium clearance for an M8 shank\n\n# Plain clearance hole, not a thread. HOLE_CLEARANCE is print compensation on the design diameter.\nbore_d = hole_d + HOLE_CLEARANCE\n\nwith BuildPart() as washer:\n    Cylinder(\n        radius=outer_d / 2,\n        height=thickness_t,\n        align=(Align.CENTER, Align.CENTER, Align.MIN),\n    )\n    Cylinder(\n        radius=bore_d / 2,\n        height=thickness_t,\n        align=(Align.CENTER, Align.CENTER, Align.MIN),\n        mode=Mode.SUBTRACT,\n    )\n\nresult = washer.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 2712,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 318,
+    "reasoning_tokens": 3337,
+    "cost_usd": 0.025626,
+    "cost_source": "api",
+    "seconds": 50.475743234999754
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "label": "Replay of live recordings in 20261219-092948, grok-4.7",
+  "scores": [
+    {
+      "object": "2020-extrusion",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 4.76,
+      "max_error_pct": 19.05,
+      "bbox_error_pct": 52.5,
+      "printable": false,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.6061,
+      "cost_source": "api",
+      "seconds": 2340.8446427550016,
+      "details": [
+        {
+          "name": "profile width",
+          "truth_mm": 20.0,
+          "parameter": "body_w",
+          "value_mm": 20.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "slot opening",
+          "truth_mm": 6.2,
+          "parameter": "slot_mouth_w",
+          "value_mm": 6.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "centre bore",
+          "truth_mm": 4.2,
+          "parameter": "bore_d",
+          "value_mm": 5.0,
+          "error_pct": 19.05
+        },
+        {
+          "name": "length",
+          "truth_mm": 40.0,
+          "parameter": "body_h",
+          "value_mm": 40.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "608-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 2.86,
+      "printable": false,
+      "rounds": 2,
+      "final_round": 2,
+      "cost_usd": 0.714,
+      "cost_source": "api",
+      "seconds": 2896.3837217230002,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 8.0,
+          "parameter": "bore_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 22.0,
+          "parameter": "od_d",
+          "value_mm": 22.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 7.0,
+          "parameter": "axial_l",
+          "value_mm": 7.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "6304-bearing",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 7.62,
+      "max_error_pct": 11.76,
+      "bbox_error_pct": 11.76,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.3707,
+      "cost_source": "api",
+      "seconds": 1312.3659030110005,
+      "details": [
+        {
+          "name": "bore",
+          "truth_mm": 18.0,
+          "parameter": "bore_d",
+          "value_mm": 20.0,
+          "error_pct": 11.11
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 52.0,
+          "parameter": "outer_d",
+          "value_mm": 52.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "width",
+          "truth_mm": 17.0,
+          "parameter": "width_h",
+          "value_mm": 15.0,
+          "error_pct": 11.76
+        }
+      ]
+    },
+    {
+      "object": "m8-hex-nut",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 0.0,
+      "max_error_pct": 0.0,
+      "bbox_error_pct": 0.01,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.5148,
+      "cost_source": "api",
+      "seconds": 1717.744577312001,
+      "details": [
+        {
+          "name": "across flats",
+          "truth_mm": 13.0,
+          "parameter": "across_flats_w",
+          "value_mm": 13.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "height",
+          "truth_mm": 6.8,
+          "parameter": "body_h",
+          "value_mm": 6.8,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thread / hole",
+          "truth_mm": 8.0,
+          "parameter": "thread_nominal_d",
+          "value_mm": 8.0,
+          "error_pct": 0.0
+        }
+      ]
+    }
+  ],
+  "failures": {
+    "m8-washer": "no recorded answer for step 'review-2' at eval/recordings/20261219-092948/m8-washer/review-2.json. Record one with a live run (eval/run.py --live) or add the fixture."
+  }
+}

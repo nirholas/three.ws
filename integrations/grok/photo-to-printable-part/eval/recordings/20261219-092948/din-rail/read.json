@@ -1,0 +1,208 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Slotted DIN rail",
+    "purpose": "A 100 mm section of 35 mm top-hat DIN rail that one module clips onto and that screws to a panel.",
+    "overall_mm": {
+      "x": 100.0,
+      "y": 7.5,
+      "z": 35.0
+    },
+    "features": [
+      {
+        "id": "rail_channel",
+        "kind": "other",
+        "description": "Formed top-hat channel, 100 mm long. Outer width 35 mm runs vertically (Z); depth 7.5 mm is the stand-off from the panel (Y). Sheet 1.0 mm. Crown on the front (-Y), two flanges at the back (+Y), underside between the flanges open toward the panel.",
+        "dimensions": [
+          {
+            "name": "section_l",
+            "value_mm": 100.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given: 100 mm printed section"
+          },
+          {
+            "name": "rail_w",
+            "value_mm": 35.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given"
+          },
+          {
+            "name": "rail_h",
+            "value_mm": 7.5,
+            "source": "assumed",
+            "confidence": 0.35,
+            "basis": "EN 60715 TH35-7.5; depth is hidden in this face-on view, could be the 15 mm deep rail"
+          },
+          {
+            "name": "wall_t",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.4,
+            "basis": "typical 1.0 mm sheet for TH35-7.5; 15 mm rails are often 1.5 mm"
+          }
+        ],
+        "position": "Centered on X=0 and Y=0, X from -50 to 50. Z from 0 (bottom lip) to 35 (top lip). Crown face at Y=-3.75, flange backs at Y=+3.75.",
+        "fit": "shaft",
+        "mates_with": "DIN-rail module rear recess"
+      },
+      {
+        "id": "crown_web",
+        "kind": "plate",
+        "description": "Flat front web of the hat, the face the slots are punched through. Outer face toward -Y. Edge ridges in the photo sit a little in from each side of the 35 mm width.",
+        "dimensions": [
+          {
+            "name": "crown_w",
+            "value_mm": 27.0,
+            "source": "assumed",
+            "confidence": 0.45,
+            "basis": "EN 60715 TH35 crown width; photo ridges about 0.12 x the 35 mm width in from each side"
+          }
+        ],
+        "position": "Outer face at Y=-3.75, Z from 4 to 31, full length X=-50 to 50.",
+        "fit": "none",
+        "mates_with": ""
+      },
+      {
+        "id": "mounting_flange",
+        "kind": "lip",
+        "description": "Two flanges at the back of the hat, full length. Their back faces sit flat on the panel; their outer tips are the edges the module clips over.",
+        "dimensions": [
+          {
+            "name": "flange_w",
+            "value_mm": 4.0,
+            "source": "derived",
+            "confidence": 0.45,
+            "basis": "(35 - 27) / 2"
+          }
+        ],
+        "position": "Z 0 to 4 and Z 31 to 35, back face at Y=+3.75, sheet extending toward -Y by wall_t, full length.",
+        "fit": "none",
+        "mates_with": "mounting panel"
+      },
+      {
+        "id": "mounting_slot",
+        "kind": "slot",
+        "description": "Obround slots through the crown web so the section can be screwed to a panel. Four slots proposed, long axis along X, centered on the 100 mm length. The rail in the photo is much longer and is cut through slots at both ends, so this layout is a choice, not what the photo shows.",
+        "dimensions": [
+          {
+            "name": "slot_l",
+            "value_mm": 18.0,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "0.51 x the 35 mm width"
+          },
+          {
+            "name": "slot_w",
+            "value_mm": 6.5,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "0.186 x the 35 mm width; slightly foreshortened"
+          },
+          {
+            "name": "slot_pitch",
+            "value_mm": 25.0,
+            "source": "derived",
+            "confidence": 0.3,
+            "basis": "0.71 x the 35 mm width"
+          },
+          {
+            "name": "slot_end_r",
+            "value_mm": 3.25,
+            "source": "derived",
+            "confidence": 0.35,
+            "basis": "half of slot_w, obround ends"
+          },
+          {
+            "name": "first_slot_offset",
+            "value_mm": 12.5,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "layout choice: (100 - 3 x 25) / 2, end to first slot center, 4 slots centered"
+          },
+          {
+            "name": "end_land",
+            "value_mm": 3.5,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "layout choice: first_slot_offset - slot_l / 2, material past each end slot"
+          }
+        ],
+        "position": "Through the crown at Z=17.5. Centers at X=-37.5, -12.5, +12.5, +37.5. If printed solid, continue the hole through the full depth so the screw reaches the panel.",
+        "fit": "hole",
+        "mates_with": "M6 panel screw"
+      },
+      {
+        "id": "clip_lip",
+        "kind": "lip",
+        "description": "The two outer flange tips the module snaps onto, 35 mm apart outside to outside. Top hook catches the upper tip, spring clip catches the lower tip. The tip must stay about as thick as the sheet or the clip groove will not close.",
+        "dimensions": [
+          {
+            "name": "lip_t",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.4,
+            "basis": "equals wall_t; the sheet edge the module clip hooks"
+          }
+        ],
+        "position": "Full length, at Z=0 and Z=35.",
+        "fit": "shaft",
+        "mates_with": "module fixed hook and spring clip"
+      },
+      {
+        "id": "bend_fillet",
+        "kind": "fillet",
+        "description": "Inside radius of the four longitudinal bends where the side walls meet the crown and the flanges.",
+        "dimensions": [
+          {
+            "name": "bend_r",
+            "value_mm": 1.0,
+            "source": "assumed",
+            "confidence": 0.3,
+            "basis": "typical press-brake inside radius about 1 x sheet thickness"
+          }
+        ],
+        "position": "Both sides, crown-to-wall and wall-to-flange bends, full length.",
+        "fit": "none",
+        "mates_with": ""
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "mirror across Z=17.5"
+    ],
+    "load_axis": "z",
+    "load_note": "Mounted horizontally on a vertical panel, crown toward the module (-Y). Module weight hangs in -Z and bends the section as a beam along X between the screws; the spring clip also pries the lips apart along Z. Print so layers run along X and Z (build direction Y) \u2014 layer bonds across X would split under that beam bending. A 1 mm wall is weak in PETG.",
+    "stress_axes": [
+      "x",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 0.0,
+        "elevation_deg": 25.0
+      }
+    ],
+    "questions": [
+      "Rail height is hidden in this face-on view. Is it the common 7.5 mm top-hat (TH35-7.5) or the 15 mm deep rail (TH35-15)?",
+      "Please measure one slot and the center spacing. From the photo I estimate 18 mm x 6.5 mm at 25 mm pitch, low confidence.",
+      "Sheet thickness is assumed 1.0 mm. For PETG, do you want a solid section with only the clip lips kept near 1-1.5 mm so a standard module still snaps on?",
+      "The photographed rail is cut through slots at both ends. For the 100 mm piece I centered 4 slots on a 25 mm pitch, leaving about 3.5 mm past each end slot. Do you want a different layout, and is the screw M5 or M6?",
+      "Which module mounts on it, and does it use the standard top-hook and bottom-spring DIN clip? That confirms the 35 mm lip spacing is the mating width."
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3047,
+    "prompt_image_tokens": 1346,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1770,
+    "reasoning_tokens": 47634,
+    "cost_usd": 0.30348200000000003,
+    "cost_source": "api",
+    "seconds": 1207.6183047920003
+  }
+}
