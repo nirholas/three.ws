@@ -59,6 +59,8 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/staging.sh down'
 
 The test copy (`app-staging`, capped at 3 GB) runs the same release folder and `app.env` as the live app, so it is not a sandbox: it uses the production database, Redis and keys, and anything done on it is real. It starts no background work of its own. Its URL is a Cloudflare quick tunnel on a separate, throwaway tunnel, so it needs no API token and never touches the site's tunnel or DNS; the name changes each time the connector starts and can take a minute to resolve. The app still believes it is `https://three.ws`, so sign-in redirects may land on the live site. A fixed name such as `staging.three.ws` works with `tunnel-route.sh staging.three.ws http://app-staging:8080` and a Cloudflare token.
 
+Several sessions can test at once: put `STAGING_TAG=<name>` in front of every `staging.sh` command for one copy (`sudo STAGING_TAG=fix-42 bash /opt/three-ws/staging.sh up <commit>`). Its containers are then `app-staging-<name>` and `cloudflared-staging-<name>` on the first free loopback port from 18081, so one session's `up` or `down` never removes another's copy.
+
 `rehearse` runs every pending migration in filename order inside one transaction and always rolls back, with a 5 s lock wait and a 60 s limit per file, so it cannot hold the site up. A file that manages its own transaction or builds an index `CONCURRENTLY` is listed for review instead of run.
 
 ## CAD Forge

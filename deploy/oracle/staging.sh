@@ -27,7 +27,13 @@
 # record and never touches the site's own tunnel. The URL is new each time the
 # connector starts. A fixed name such as staging.three.ws needs tunnel-route.sh
 # and a Cloudflare token instead (see README.md). STAGING_TUNNEL=0 skips the URL;
-# the copy is then only on http://127.0.0.1:18081 on the server.
+# the copy is then only on the loopback port `up` prints.
+#
+# Several sessions can test at once: STAGING_TAG=<name> (letters, digits, dashes)
+# gives a copy its own containers, app-staging-<name> and
+# cloudflared-staging-<name>, so `up` and `down` never touch another copy. Give
+# the same tag to every command for that copy. The loopback port is the first
+# free one from 18081 up, or STAGING_PORT.
 #
 # The test copy is NOT a sandbox: it shares the production database, Redis and
 # keys, so anything done on it is real. It starts no background jobs of its own
@@ -44,9 +50,10 @@
 set -uo pipefail
 
 ROOT="${ROOT:-/opt/three-ws}"
-APP=app-staging
-TUNNEL=cloudflared-staging
-PORT=18081
+TAG="${STAGING_TAG:-}"
+[[ -z "${TAG}" || "${TAG}" =~ ^[a-z0-9-]{1,24}$ ]] || { printf '[staging] ERROR: STAGING_TAG must be lowercase letters, digits and dashes\n' >&2; exit 1; }
+APP="app-staging${TAG:+-${TAG}}"
+TUNNEL="cloudflared-staging${TAG:+-${TAG}}"
 
 log() { printf '[staging] %s\n' "$*"; }
 die() { printf '[staging] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -63,6 +70,17 @@ release_dir() {
   printf '%s' "${rel}"
 }
 
+# The loopback port a running copy publishes (empty when it is not running).
+port_of() { docker port "${APP}" 8080/tcp 2>/dev/null | head -1 | sed 's/.*://'; }
+
+free_port() {
+  local p
+  for p in $(seq 18081 18120); do
+    ss -Hltn "sport = :${p}" 2>/dev/null | grep -q . || { printf '%s' "${p}"; return 0; }
+  done
+  return 1
+}
+
 tunnel_url() {
   docker logs "${TUNNEL}" 2>&1 | grep -o -E 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1
 }
@@ -72,6 +90,8 @@ case "${cmd}" in
     rel="$(release_dir)" || exit 1
     [[ -f "${ROOT}/app.env" ]] || die "${ROOT}/app.env is missing"
     docker rm -f "${APP}" >/dev/null 2>&1
+    PORT="${STAGING_PORT:-$(free_port)}" || die "no free loopback port in 18081-18120; set STAGING_PORT"
+    [[ -n "${PORT}" ]] || die "no free loopback port in 18081-18120; set STAGING_PORT"
     started=$(date +%s)
     docker run -d --name "${APP}" --network three-ws --memory 3g \
       -e HOME=/tmp/h --env-file "${ROOT}/app.env" -e GEO_EDGE=cloudflare \
@@ -88,7 +108,7 @@ case "${cmd}" in
       docker logs --tail 40 "${APP}" 2>&1 | sed 's/^/[app-staging] /'
       die "the test copy did not answer 200 (last ${code}); the live site is unchanged. Remove it with: $0 down"
     fi
-    log "test copy serves ${commit} (answered 200 after $(( $(date +%s) - started )) s)"
+    log "${APP} serves ${commit} on 127.0.0.1:${PORT} (answered 200 after $(( $(date +%s) - started )) s)"
     if [[ "${STAGING_TUNNEL:-1}" == "0" ]]; then
       log "STAGING_TUNNEL=0: no public URL; the copy is on http://127.0.0.1:${PORT}"
       exit 0
@@ -167,14 +187,14 @@ JS
 
   status)
     if [[ -z "$(docker ps -q --filter "name=^${APP}$")" ]]; then log "no test copy running"; exit 0; fi
-    log "serves $(curl -s -m 5 "http://127.0.0.1:${PORT}/api/version" | grep -o -E '"commit":"[0-9a-f]+"')"
+    log "${APP} serves $(curl -s -m 5 "http://127.0.0.1:$(port_of)/api/version" | grep -o -E '"commit":"[0-9a-f]+"') on 127.0.0.1:$(port_of)"
     log "live site serves $(curl -s -m 5 http://127.0.0.1:18080/api/version | grep -o -E '"commit":"[0-9a-f]+"')"
     if [[ -n "$(docker ps -q --filter "name=^${TUNNEL}$")" ]]; then log "URL: $(tunnel_url)"; else log "no public URL"; fi
     ;;
 
   down)
     docker rm -f "${TUNNEL}" "${APP}" >/dev/null 2>&1
-    log "test copy and its URL removed; the live site is unchanged"
+    log "${APP} and its URL removed; the live site is unchanged"
     ;;
 
   *)
