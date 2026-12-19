@@ -36,7 +36,7 @@ import sys
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
-from pipecat.pipeline.task import PipelineTask
+from pipecat.pipeline.task import PipelineParams, PipelineTask
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
 from pipecat.runner.livekit import configure
@@ -53,25 +53,52 @@ INSTRUCTIONS = (
 )
 
 
+# Room audio reaches Grok at the pipeline's input rate; the session's input
+# format below must say the same rate, so both read this one constant.
+INPUT_SAMPLE_RATE = 16000
+
+
 def build_grok_service(api_key: str, voice: str = "eve") -> GrokRealtimeLLMService:
-    """Grok Voice realtime with the avatar's persona and voice."""
+    """Grok Voice realtime with the avatar's persona and voice.
+
+    ``grok-transcribe`` streams the caller's words while they speak
+    (``conversation.item.input_audio_transcription.updated``). Without it xAI
+    only sends the transcript after the turn has ended, too late for the
+    avatar's ``speech_ended`` message.
+    """
     return GrokRealtimeLLMService(
         api_key=api_key,
         settings=GrokRealtimeLLMService.Settings(
-            session_properties=events.SessionProperties(voice=voice, instructions=INSTRUCTIONS),
+            session_properties=events.SessionProperties(
+                voice=voice,
+                instructions=INSTRUCTIONS,
+                audio=events.AudioConfiguration(
+                    input=events.AudioInput(
+                        format=events.PCMAudioFormat(rate=INPUT_SAMPLE_RATE),
+                        transcription=events.InputAudioTranscription(model="grok-transcribe"),
+                    )
+                ),
+            ),
         ),
     )
 
 
 def build_pipeline(transport: LiveKitTransport, llm: GrokRealtimeLLMService) -> Pipeline:
-    """Room audio in, Grok, avatar data alongside Grok's audio, room out."""
+    """Room audio in, Grok, avatar data alongside Grok's audio, room out.
+
+    Grok pushes the caller's transcript upstream, back towards the user
+    aggregator, so the avatar's ``user_transcript_tap()`` sits just before the
+    service to give ``speech_ended`` the words the caller said.
+    """
     aggregators = LLMContextAggregatorPair(LLMContext())
+    avatar = ThreeWsAvatarProcessor()
     return Pipeline(
         [
             transport.input(),
             aggregators.user(),
+            avatar.user_transcript_tap(),
             llm,
-            ThreeWsAvatarProcessor(),
+            avatar,
             transport.output(),
             aggregators.assistant(),
         ]
@@ -91,11 +118,21 @@ async def main() -> None:
         params=LiveKitParams(audio_in_enabled=True, audio_out_enabled=True),
     )
     llm = build_grok_service(api_key, voice=os.getenv("GROK_VOICE", "eve"))
-    task = PipelineTask(build_pipeline(transport, llm))
+    task = PipelineTask(
+        build_pipeline(transport, llm),
+        params=PipelineParams(audio_in_sample_rate=INPUT_SAMPLE_RATE),
+    )
 
     @transport.event_handler("on_first_participant_joined")
     async def greet(_transport, _participant_id):
         await task.queue_frames([LLMRunFrame()])
+
+    # xAI bills Grok Voice for every minute the realtime socket is open, not
+    # just while someone talks: end the session when the visitor leaves
+    # instead of keeping it open in an empty room.
+    @transport.event_handler("on_participant_left")
+    async def end_session(_transport, _participant_id, _reason):
+        await task.cancel()
 
     await PipelineRunner().run(task)
 

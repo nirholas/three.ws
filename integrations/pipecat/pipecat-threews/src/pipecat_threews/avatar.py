@@ -10,6 +10,7 @@ import re
 
 from pipecat.frames.frames import (
     Frame,
+    InterimTranscriptionFrame,
     InterruptionFrame,
     OutputTransportMessageUrgentFrame,
     TranscriptionFrame,
@@ -147,6 +148,7 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         self._buffer_spaced = False
         self._speaking_tts = False
         self._last_user_transcript = ""
+        self._user_speaking = False
 
     def _append_tts_text(self, frame: TTSTextFrame) -> None:
         """Add one TTS text part to the turn buffer, spacing parts the way Pipecat's aggregators do.
@@ -201,7 +203,9 @@ class ThreeWsAvatarProcessor(FrameProcessor):
                 if gesture:
                     await self._publish({"type": "gesture", "name": gesture})
         elif isinstance(frame, TranscriptionFrame) and frame.finalized:
-            self._last_user_transcript = frame.text
+            self._note_user_transcript(frame.text, interim=False)
+        elif isinstance(frame, InterimTranscriptionFrame):
+            self._note_user_transcript(frame.text, interim=True)
         elif isinstance(frame, InterruptionFrame):
             self._speaking_tts = False
             self._tts_text_buffer = ""
@@ -209,11 +213,55 @@ class ThreeWsAvatarProcessor(FrameProcessor):
             self._speaking_tts = False
             self._tts_text_buffer = ""
             self._last_user_transcript = ""
+            self._user_speaking = True
             await self._publish({"type": "speech_started"})
         elif isinstance(frame, UserStoppedSpeakingFrame):
+            self._user_speaking = False
             await self._publish({"type": "speech_ended", "transcript": self._last_user_transcript})
 
         await self.push_frame(frame, direction)
+
+    def _note_user_transcript(self, text: str, *, interim: bool) -> None:
+        """Remember what the user said this turn, for the ``speech_ended`` message.
+
+        Interim text only counts while the user is speaking: speech-to-speech
+        services (Grok Voice realtime) mark a transcript final only after the
+        turn has ended, so the latest interim text is the best transcript
+        available when ``speech_ended`` goes out. A late final transcript
+        still replaces it until the next turn starts.
+        """
+        text = text.strip() if text else ""
+        if not text or (interim and not self._user_speaking):
+            return
+        self._last_user_transcript = text
+
+    def user_transcript_tap(self) -> FrameProcessor:
+        """A pass-through processor that feeds this avatar the user's words.
+
+        Speech-to-speech services push the user's transcription *upstream*
+        (Pipecat's ``GrokRealtimeLLMService`` sends ``InterimTranscriptionFrame``
+        and ``TranscriptionFrame`` back towards the user context aggregator),
+        so a processor placed after the service never sees them and every
+        ``speech_ended`` message would carry an empty transcript. Place the
+        returned tap directly before the speech-to-speech service::
+
+            Pipeline([
+                transport.input(),
+                aggregators.user(),
+                avatar.user_transcript_tap(),
+                llm,
+                avatar,
+                transport.output(),
+                aggregators.assistant(),
+            ])
+
+        Cascade pipelines (STT, LLM, TTS) do not need it: their transcription
+        frames already flow downstream past the processor.
+
+        Returns:
+            A ``FrameProcessor`` that forwards every frame unchanged.
+        """
+        return _UserTranscriptTap(self)
 
     async def _publish(self, payload: dict) -> None:
         if self._message_format == "rtvi":
@@ -221,3 +269,30 @@ class ThreeWsAvatarProcessor(FrameProcessor):
         else:
             frame = OutputTransportMessageUrgentFrame(message=payload)
         await self.push_frame(frame, FrameDirection.DOWNSTREAM)
+
+
+class _UserTranscriptTap(FrameProcessor):
+    """Forwards every frame, reporting user transcription frames to an avatar processor."""
+
+    def __init__(self, avatar: ThreeWsAvatarProcessor) -> None:
+        """Initialize the tap.
+
+        Args:
+            avatar: The processor whose ``speech_ended`` messages need the text.
+        """
+        super().__init__()
+        self._avatar = avatar
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        """Note transcription text from either direction, then forward the frame.
+
+        Args:
+            frame: The frame being processed.
+            direction: The direction the frame is flowing in the pipeline.
+        """
+        await super().process_frame(frame, direction)
+        if isinstance(frame, TranscriptionFrame):
+            self._avatar._note_user_transcript(frame.text, interim=False)
+        elif isinstance(frame, InterimTranscriptionFrame):
+            self._avatar._note_user_transcript(frame.text, interim=True)
+        await self.push_frame(frame, direction)

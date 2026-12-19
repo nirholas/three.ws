@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `ThreeWsAvatarProcessor.user_transcript_tap()`: a pass-through processor
+  to place right before a speech-to-speech service, so the user's words reach
+  `speech_ended`. `InterimTranscriptionFrame` text now counts for the turn
+  while the user is speaking.
+
+### Fixed
+
+- With Grok Voice realtime, every `speech_ended` carried an empty
+  `transcript`: `GrokRealtimeLLMService` pushes the caller's transcription
+  upstream, so the processor (placed after the service) never saw it, and
+  xAI only completes the transcript after the turn has ended. Found in a
+  live run; `examples/grok_realtime_bot.py` now uses the tap and turns on
+  `grok-transcribe` streaming transcription.
+- `examples/grok_realtime_bot.py` kept the Grok session (billed per minute
+  while open) running in an empty room after the visitor left. It now ends
+  the pipeline on `on_participant_left`.
+
 ## [0.2.1] - 2026-12-08
 
 ### Fixed

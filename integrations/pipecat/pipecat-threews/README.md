@@ -87,8 +87,10 @@ and the processor silently never publishes. See `examples/avatar_bot.py`'s
   `wave`, an agreement triggers `nod`, a disagreement triggers `shrug`. A
   miss just means no gesture fires, never a wrong one.
 - **Listening pose** comes from `UserStartedSpeakingFrame` /
-  `UserStoppedSpeakingFrame`, with the last finalized `TranscriptionFrame`
-  attached to the `speech_ended` message.
+  `UserStoppedSpeakingFrame`, with the turn's last finalized
+  `TranscriptionFrame` (or, if none has arrived yet, the latest
+  `InterimTranscriptionFrame` seen while the user was speaking) attached to
+  the `speech_ended` message.
 
 ## How to run the example
 
@@ -133,10 +135,12 @@ Pipecat already ships a Grok Voice realtime service,
 `pipecat.services.xai.realtime.llm.GrokRealtimeLLMService`: the caller's
 audio goes straight to xAI's speech-to-speech model and its spoken reply
 comes straight back, with no STT or TTS service in the pipeline. Put
-`ThreeWsAvatarProcessor` right after it and the avatar gets the same
-transcript, gesture and listening data as with a cascade pipeline:
+`ThreeWsAvatarProcessor` right after it, and its `user_transcript_tap()`
+right before it, and the avatar gets the same transcript, gesture and
+listening data as with a cascade pipeline:
 
 ```python
+from pipecat.pipeline.task import PipelineParams, PipelineTask
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
 from pipecat.services.xai.realtime import events
@@ -146,41 +150,114 @@ from pipecat_threews import ThreeWsAvatarProcessor
 llm = GrokRealtimeLLMService(
     api_key=os.environ["XAI_API_KEY"],
     settings=GrokRealtimeLLMService.Settings(
-        session_properties=events.SessionProperties(voice="eve", instructions="..."),
+        session_properties=events.SessionProperties(
+            voice="eve",
+            instructions="...",
+            audio=events.AudioConfiguration(
+                input=events.AudioInput(
+                    format=events.PCMAudioFormat(rate=16000),
+                    # Streams the caller's words while they speak.
+                    transcription=events.InputAudioTranscription(model="grok-transcribe"),
+                )
+            ),
+        ),
     ),
 )
 aggregators = LLMContextAggregatorPair(LLMContext())
+avatar = ThreeWsAvatarProcessor()
 pipeline = Pipeline(
     [
         transport.input(),
         aggregators.user(),
+        avatar.user_transcript_tap(),  # Grok sends the caller's words upstream
         llm,
-        ThreeWsAvatarProcessor(),
+        avatar,
         transport.output(),
         aggregators.assistant(),
     ]
 )
+task = PipelineTask(pipeline, params=PipelineParams(audio_in_sample_rate=16000))
 ```
 
-No TTS flags to set here: the realtime service pushes its own
-`TTSStartedFrame` / `TTSStoppedFrame` around every spoken reply. It streams
-the transcript slightly ahead of the audio, so a reply's opening words arrive
-before `TTSStartedFrame`; the processor buffers them (and drops a reply cut
-off by a barge-in), so the published transcript is the whole reply.
-User turns come from Grok's server-side voice activity detection, which the
-user context aggregator resolves into `UserStartedSpeakingFrame` /
-`UserStoppedSpeakingFrame`.
+Why each piece is there:
+
+- **No TTS flags to set.** The realtime service pushes its own
+  `TTSStartedFrame` / `TTSStoppedFrame` around every spoken reply. It streams
+  the transcript slightly ahead of the audio, so a reply's opening words
+  arrive before `TTSStartedFrame`; the processor buffers them (and drops a
+  reply cut off by a barge-in), so the published transcript is the whole
+  reply.
+- **`user_transcript_tap()` before the service.** Grok pushes the caller's
+  transcription (`InterimTranscriptionFrame`, `TranscriptionFrame`)
+  *upstream*, back towards the user aggregator, so a processor after the
+  service never sees it. Without the tap every `speech_ended` carries an
+  empty `transcript`. Cascade pipelines do not need the tap.
+- **`grok-transcribe`.** Without it xAI sends the caller's transcript only
+  after the turn has ended, after `speech_ended` has gone out. With it,
+  interim text streams while they speak and `speech_ended` carries it. If
+  you set `audio.input`, set its `format` too, at the pipeline's
+  `audio_in_sample_rate`: the service only fills in a format when
+  `audio.input` is missing, and without one xAI falls back to its 24 kHz
+  default while Pipecat sends 16 kHz.
+- User turns come from Grok's server-side voice activity detection, which
+  the user context aggregator resolves into `UserStartedSpeakingFrame` /
+  `UserStoppedSpeakingFrame`.
+
+### Run it locally
 
 [`examples/grok_realtime_bot.py`](examples/grok_realtime_bot.py) is the
-runnable version over a LiveKit room. It needs `XAI_API_KEY` (Grok Voice is
-billed per minute by xAI) and the same LiveKit server as the example above:
+runnable version over a LiveKit room. It needs `XAI_API_KEY` and a LiveKit
+server; this one is reachable from this machine only:
 
 ```bash
+docker run --rm -p 127.0.0.1:7880:7880 -p 127.0.0.1:7881:7881 \
+  -p 127.0.0.1:7882:7882/udp livekit/livekit-server \
+  --dev --bind 0.0.0.0 --node-ip 127.0.0.1    # key devkey, secret "secret"
+
 pip install -e ".[grok]"
-XAI_API_KEY=... LIVEKIT_URL=ws://localhost:7880 LIVEKIT_API_KEY=devkey \
-  LIVEKIT_API_SECRET=devsecret LIVEKIT_ROOM_NAME=grok-avatar \
-  python examples/grok_realtime_bot.py
+export XAI_API_KEY=...    # from your shell or a secrets manager, never the repo
+LIVEKIT_URL=ws://127.0.0.1:7880 LIVEKIT_API_KEY=devkey \
+  LIVEKIT_API_SECRET=secret LIVEKIT_ROOM_NAME=grok-avatar \
+  GROK_VOICE=eve python examples/grok_realtime_bot.py
 ```
+
+Join `grok-avatar` from a page with `<agent-3d voice="livekit">` (or any
+LiveKit client). The bot greets the first participant and ends the pipeline,
+closing the Grok session, when that participant leaves.
+
+### Models, voices and cost
+
+- **Endpoint and model:** the service connects to
+  `wss://api.x.ai/v1/realtime?model=grok-voice-latest`. `grok-voice-latest`
+  is an alias for `grok-voice-3.0` (what `session.created` reports);
+  `grok-voice-2.0` is deprecated.
+- **Voices:** `GET https://api.x.ai/v1/tts/voices` lists them (28 on
+  2026-12-19, lowercase ids such as `eve`, `ara`, `rex`, `sal`, `leo`).
+  The realtime API accepts any case, but **an unknown voice id is not an
+  error**: the session silently speaks as Ara.
+- **Cost:** $0.08 per minute of session ($4.80 an hour) plus $0.004 per text
+  input ([docs.grok.com/docs/models](https://docs.grok.com/docs/models)).
+  The meter runs while the socket is open, idle or not, which is why the
+  example ends the pipeline when the visitor leaves; before 2026-12-19 it
+  kept the session open in the empty room until the process was stopped.
+  `response.done` reports zero tokens, so there is no per-session cost to
+  read back from the API.
+
+### What the avatar receives, measured
+
+Live runs on 2026-12-19 (the example against a local `livekit-server`, a
+scripted visitor speaking a recorded question): every reply's `transcript`
+arrived between 0.5 s before and 0.4 s after its first audio, `gesture`
+with it, and `speech_ended` about 1.2 s after the caller stopped, carrying
+their full sentence ("What is the tallest mountain in the world?"). A
+function tool registered on the service (`get_weather`) round-tripped, and
+the spoken preamble and the answer each reached the avatar as their own
+`transcript`.
+
+Known limits: the processor publishes the reply text in one message, so the
+browser times the talking animation from the text's length, not the audio's
+syllables; and when the caller talks over the avatar, the cut-off reply is
+dropped rather than published.
 
 The browser side can also talk to Grok Voice directly, without a bot
 process: `<agent-3d voice-provider="grok-realtime">` (see
@@ -213,7 +290,10 @@ gives NVIDIA's Nemotron Voice Agent blueprint a three.ws face.
 ## Pipecat version compatibility
 
 Tested with Pipecat v1.15.0 (the version NVIDIA's Nemotron Voice Agent
-blueprint pins) and v1.18.0.
+blueprint pins) and v1.18.0. The Grok Voice realtime path was run live on
+v1.19.0 (2026-12-19). That release warns that `PipelineTask` and
+`PipelineRunner`, which the examples use, are deprecated in favor of
+`PipelineWorker` / `WorkerRunner` and go away in Pipecat 2.0.
 
 ## License
 
