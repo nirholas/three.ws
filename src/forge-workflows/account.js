@@ -125,7 +125,7 @@ async function describeFailure(res) {
 	if (res.status === 401) return { title: 'Your session ended', detail: 'Sign in again to save to your account.', signIn: true };
 	if (res.status === 403 && body.error === 'insufficient_scope') return { title: 'This sign-in cannot save', detail: said || 'It was granted read-only access.' };
 	if (res.status === 403) return { title: 'The save was refused', detail: 'Reload the page and try again. Your workflow is still saved in this browser.' };
-	if (res.status === 409) return { title: 'Your account is full', detail: `${said} Delete one below, then save again.` };
+	if (res.status === 409) return { title: 'Your account is full', detail: 'An account keeps up to 200 workflows. Delete one below, then save again.' };
 	if (res.status === 429) return { title: 'Too many saves at once', detail: 'Wait a minute, then try again.' };
 	if (res.status === 400) return { title: 'This workflow cannot be saved yet', detail: said || 'Fix the graph, then save again.' };
 	return { title: 'The save did not go through', detail: `${said || `three.ws answered ${res.status}.`} Try again in a moment; your workflow is still saved in this browser.` };
@@ -176,8 +176,21 @@ export function createAccountPanel({ getWorkflow, signature, openWorkflow }) {
 		failure = null;
 		render();
 		if (!dialog.open) dialog.showModal();
+		// Opened before the page learned who is signed in: ask first, so a
+		// signed-out visitor never sends account requests that can only fail.
+		if (signedIn === undefined) await learnSignIn();
+		if (signedIn === false) return render();
 		if (link && !saved) loadSaved(link.id);
-		if (signedIn !== false) loadList();
+		loadList();
+	}
+
+	async function learnSignIn() {
+		try {
+			const res = await apiFetch('/api/auth/me', { allowAnonymous: true, headers: { 'x-witness': 'handled' } });
+			if (res.ok) signedIn = Boolean((await res.json()).user);
+		} catch {
+			// Unknown stays unknown: the account calls below answer 401 and show sign-in.
+		}
 	}
 
 	async function loadSaved(id) {
@@ -263,7 +276,7 @@ export function createAccountPanel({ getWorkflow, signature, openWorkflow }) {
 			render();
 			setTimeout(() => {
 				if (pendingDelete.delete(item.id)) render();
-			}, 4000);
+			}, 6000);
 			return;
 		}
 		pendingDelete.delete(item.id);
@@ -399,8 +412,8 @@ export function createAccountPanel({ getWorkflow, signature, openWorkflow }) {
 						'li',
 						{ class: `fw-saved-item${w.id === link?.id ? ' is-current' : ''}` },
 						h('div', { class: 'fw-saved-meta' }, h('span', { class: 'fw-saved-name' }, w.name), h('span', { class: 'fw-saved-sub' }, `${w.node_count} steps · ${w.visibility} · ${ago(w.updated_at)}${w.id === link?.id ? ' · on the canvas' : ''}`)),
-						h('button', { type: 'button', class: 'fw-btn is-sm', disabled: w.id === link?.id ? true : false, on: { click: () => openSaved(w) } }, 'Open'),
-						h('button', { type: 'button', class: `fw-btn is-sm ${pendingDelete.has(w.id) ? 'is-danger' : 'is-ghost'}`, 'aria-label': pendingDelete.has(w.id) ? `Confirm delete ${w.name}` : `Delete ${w.name}`, on: { click: () => removeSaved(w) } }, pendingDelete.has(w.id) ? 'Delete for good?' : icon(ICONS.trash, 14)),
+						h('button', { type: 'button', class: 'fw-btn is-sm', 'data-focus': `open:${w.id}`, disabled: w.id === link?.id ? true : false, on: { click: () => openSaved(w) } }, 'Open'),
+						h('button', { type: 'button', class: `fw-btn is-sm ${pendingDelete.has(w.id) ? 'is-danger' : 'is-ghost'}`, 'data-focus': `delete:${w.id}`, 'aria-label': pendingDelete.has(w.id) ? `Confirm delete ${w.name}` : `Delete ${w.name}`, on: { click: () => removeSaved(w) } }, pendingDelete.has(w.id) ? 'Delete for good?' : icon(ICONS.trash, 14)),
 					),
 				),
 			);
@@ -409,7 +422,10 @@ export function createAccountPanel({ getWorkflow, signature, openWorkflow }) {
 	}
 
 	function render() {
-		const focusedKey = document.activeElement && dialog.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') || document.activeElement.textContent : null;
+		// Keep keyboard focus across a re-render: by a stable key where a control's
+		// label changes (Delete becomes Confirm delete), else by its label.
+		const focusKey = (el) => el.dataset.focus || el.getAttribute('aria-label') || el.textContent;
+		const focusedKey = document.activeElement && dialog.contains(document.activeElement) ? focusKey(document.activeElement) : null;
 		dialog.textContent = '';
 		dialog.append(
 			h(
@@ -421,7 +437,7 @@ export function createAccountPanel({ getWorkflow, signature, openWorkflow }) {
 			h('div', { class: 'fw-account-body' }, ...(signedIn === false ? [signInView()] : [saveView(), runView(), listView()])),
 		);
 		if (focusedKey) {
-			const again = [...dialog.querySelectorAll('button, a, select')].find((el) => (el.getAttribute('aria-label') || el.textContent) === focusedKey);
+			const again = [...dialog.querySelectorAll('button, a, select')].find((el) => focusKey(el) === focusedKey);
 			again?.focus();
 		}
 		paintButton();

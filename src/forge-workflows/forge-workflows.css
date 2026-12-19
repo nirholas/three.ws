@@ -735,7 +735,8 @@ select.fw-input option { background: var(--bg-1); color: var(--ink-bright); }
 	padding: 0;
 	border: 1px solid var(--stroke-strong);
 	border-radius: var(--radius-md);
-	background: var(--fw-panel);
+	/* The dialog lives on <body>, outside .fw-app and its --fw-* tokens. */
+	background: var(--bg-1);
 	color: var(--ink);
 	box-shadow: var(--shadow-3);
 	font-family: var(--font-body);

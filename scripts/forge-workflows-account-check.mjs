@@ -99,9 +99,17 @@ page.setDefaultNavigationTimeout(180_000);
 page.setDefaultTimeout(90_000);
 const consoleProblems = [];
 page.on('console', (m) => {
-	if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`${m.type()}: ${m.text()}`);
+	// A failed fetch is logged by Chrome without its URL; the response listener records those with it.
+	if ((m.type() === 'error' || m.type() === 'warning') && !/^Failed to load resource/.test(m.text())) consoleProblems.push(`${m.type()}: ${m.text()}`);
 });
 page.on('pageerror', (e) => consoleProblems.push(`pageerror: ${e.message}`));
+// The site nav signs in against production through Vite's proxy, which never
+// sees this local session, so its account calls answer 401 here by design.
+// Failed responses therefore count only on the endpoints this page calls.
+const PAGE_ENDPOINTS = /\/api\/(workflows|auth\/me|csrf-token|forge\b)/;
+page.on('response', (r) => {
+	if (r.status() >= 400 && PAGE_ENDPOINTS.test(new URL(r.url()).pathname)) consoleProblems.push(`response ${r.status()}: ${r.request().method()} ${r.url()}`);
+});
 await page.route('**/api/workflows**', (r) => serve(r, workflowsHandler));
 await page.route('**/api/auth/me', (r) => serve(r, authHandler, { action: 'me' }));
 await page.route('**/api/csrf-token', (r) => serve(r, csrfHandler));
@@ -158,8 +166,11 @@ const ring = await dialog.locator('.fw-code .fw-copy').first().evaluate((el) => 
 check('copy: keyboard focus shows a ring', ring.startsWith('solid'), ring);
 const before = await dialog.locator('.fw-code .fw-copy').nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
 await dialog.locator('.fw-code .fw-copy').nth(1).hover();
-await page.waitForTimeout(250);
-const after = await dialog.locator('.fw-code .fw-copy').nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
+let after = before;
+for (let i = 0; i < 20 && after === before; i++) {
+	await page.waitForTimeout(100);
+	after = await dialog.locator('.fw-code .fw-copy').nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
+}
 check('copy: hover changes the button', before !== after, `${before} -> ${after}`);
 await shot('3-copy-focus-hover');
 check('saved list shows it as on the canvas', (await dialog.locator('.fw-saved-item.is-current .fw-saved-name').textContent()) === row.name);
@@ -204,9 +215,18 @@ check('try again after freeing room saves it', (await sql`select count(*)::int a
 // 6. Delete from the list asks once more, then removes the row.
 const other = dialog.locator('.fw-saved-item:not(.is-current)').first();
 await other.getByRole('button', { name: /^Delete / }).click();
-await other.getByRole('button', { name: /^Confirm delete/ }).click();
-await page.waitForTimeout(400);
-check('delete removes the row', (await sql`select count(*)::int as c from forge_workflows where id = ${id}`)[0].c === 0);
+// The confirm step keeps keyboard focus on the same button, so Enter confirms.
+await other.getByRole('button', { name: /^Confirm delete/ }).waitFor();
+check('delete: focus stays on the button as it turns into Confirm', /^Confirm delete/.test(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '')));
+await page.keyboard.press('Enter');
+let gone = false;
+for (let i = 0; i < 40 && !gone; i++) {
+	gone = (await sql`select count(*)::int as c from forge_workflows where id = ${id}`)[0].c === 0;
+	if (!gone) await page.waitForTimeout(250);
+}
+check('delete removes the row', gone);
+await page.waitForTimeout(300);
+check('delete takes it off the list', (await dialog.locator('.fw-saved-item').count()) === 1);
 
 // 7. Phone layout.
 await page.setViewportSize({ width: 390, height: 844 });
@@ -215,7 +235,9 @@ await shot('5-phone');
 const box = await dialog.boundingBox();
 check('phone: the panel fits the screen', box && box.width <= 390, JSON.stringify(box));
 
-const mine = consoleProblems.filter((m) => !/posthog|GL Driver Message/i.test(m));
+// Allowed: analytics, the software GL driver's notes, and the one 409 step 5
+// provokes on purpose (Chrome logs every 4xx a page fetches).
+const mine = consoleProblems.filter((m) => !/posthog|GL Driver Message/i.test(m) && !/^response 409: POST .*\/api\/workflows$/.test(m));
 check('no console errors or warnings from the page', mine.length === 0, mine.slice(0, 5).join(' | '));
 
 await browser.close();
