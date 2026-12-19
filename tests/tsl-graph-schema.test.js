@@ -240,3 +240,28 @@ describe('node kinds', () => {
 		}
 	});
 });
+
+// Review findings, 2026-12-19: kind names that live on Object.prototype, the
+// reserved output id, and error text that echoed unbounded input.
+describe('hostile graph input', () => {
+	it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('treats kind "%s" as unknown instead of throwing', (kind) => {
+		const raw = { version: 2, nodes: [{ id: 'a', kind }], outputs: { colorNode: 'a' } };
+		expect(() => migrateGraph(raw)).not.toThrow();
+		const res = validateGraph(raw);
+		expect(res.ok).toBe(false);
+		expect(res.errors.map((e) => e.code)).toContain('unknown_kind');
+		expect(NODE_KINDS[kind]).toBeUndefined();
+	});
+
+	it('reserves the output card id', () => {
+		const res = validateGraph({ version: 2, nodes: [{ id: OUTPUT_NODE_ID, kind: 'color', inputs: {}, params: { hex: '#ff0000' } }], outputs: { colorNode: OUTPUT_NODE_ID } });
+		expect(res.ok).toBe(false);
+		expect(res.errors[0].code).toBe('reserved_id');
+	});
+
+	it('keeps error messages short when the input is huge', () => {
+		const kind = 'x'.repeat(20_000);
+		const res = validateGraph({ version: 2, nodes: [{ id: 'a', kind }, { id: 'b', kind: 'oneMinus', inputs: { a: 'y'.repeat(20_000) } }], outputs: {} });
+		for (const e of res.errors) expect(e.message.length, e.code).toBeLessThan(1200);
+	});
+});

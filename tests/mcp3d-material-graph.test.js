@@ -43,6 +43,15 @@ describe('build_material_graph', () => {
 		const build = vi.fn();
 		const bad = await createBuildMaterialGraphHandler({ build, limit: allow })({ prompt: 'make it red', base_graph: { nodes: [{ id: 'a', kind: 'warp' }] } }, {});
 		expect(bad.structuredContent.code).toBe('invalid_base_graph');
+		// Texture graphs hold images (data URLs up to 1.5 MB); they must never be pasted into a model prompt.
+		const textured = presetGraph('brushed-metal');
+		textured.nodes.push({ id: 'img', kind: 'texture', inputs: {}, params: { image: 'data:image/png;base64,AAAA' } });
+		const tex = await createBuildMaterialGraphHandler({ build, limit: allow })({ prompt: 'make it red', base_graph: textured }, {});
+		expect(tex.structuredContent.code).toBe('unsupported_base_graph');
+		// The same per-user bucket key as POST /api/material-graph.
+		const keyed = vi.fn(async () => ({ success: false, reset: Date.now() + 30_000 }));
+		await expect(createBuildMaterialGraphHandler({ build, limit: keyed })({ prompt: 'rusty iron' }, { userId: 'u-9' })).rejects.toThrow();
+		expect(keyed).toHaveBeenCalledWith('user:u-9');
 		const denied = vi.fn(async () => ({ success: false, reset: Date.now() + 30_000 }));
 		await expect(createBuildMaterialGraphHandler({ build, limit: denied })({ prompt: 'rusty iron' }, {})).rejects.toThrow();
 		expect(build).not.toHaveBeenCalled();

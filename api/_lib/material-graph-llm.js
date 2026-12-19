@@ -118,7 +118,31 @@ export function checkModelGraph(raw) {
 	// Report what the model actually wrote (a dangling id, an unknown param),
 	// not what the migration quietly tidied, so the repair round can fix it.
 	const errors = res.ok ? [] : firstPass.ok ? res.errors : firstPass.errors;
-	return { graph: res.ok ? graph : null, errors };
+	// Kinds left out of the model's schema (a texture names an image URL the
+	// browser would fetch) are refused even when the graph is otherwise valid.
+	const allowed = new Set(llmKinds());
+	for (const node of graph.nodes) {
+		if (NODE_KINDS[node.kind] && !allowed.has(node.kind)) {
+			errors.push({ code: 'not_allowed_kind', message: `Node "${node.id}" is a ${NODE_KINDS[node.kind].label} node, which only a person can add in the editor. Use the procedural nodes instead.`, nodeId: node.id });
+		}
+	}
+	return { graph: errors.length ? null : graph, errors };
+}
+
+/**
+ * A caller's base_graph, migrated and checked before any model sees it.
+ * Throws a 400 MaterialGraphError for an invalid graph, or one with texture
+ * nodes (their images can be megabytes of data URL, and a model could not
+ * return them anyway). Shared by POST /api/material-graph and the MCP tool.
+ */
+export function checkBaseGraph(raw) {
+	const graph = migrateGraph(raw);
+	const check = validateGraph(graph, { requireOutput: false });
+	if (!check.ok) throw new MaterialGraphError(`base_graph is not valid: ${check.errors[0].message}`, { status: 400, code: 'invalid_base_graph', errors: check.errors });
+	if (graph.nodes.some((n) => n.kind === 'texture')) {
+		throw new MaterialGraphError('Graphs with texture nodes cannot be edited by prompt yet: their images stay in your browser.', { status: 400, code: 'unsupported_base_graph' });
+	}
+	return graph;
 }
 
 /** The output_text of a Responses API reply, or null. */

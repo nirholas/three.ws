@@ -9,8 +9,8 @@
 // compiles to a three.js MeshStandardNodeMaterial.
 
 import { limits } from '../../_lib/rate-limit.js';
-import { buildMaterialGraph, MaterialGraphError, MAX_PROMPT_CHARS } from '../../_lib/material-graph-llm.js';
-import { NODE_KINDS, OUTPUT_SLOTS, migrateGraph, validateGraph } from '../../../src/scene-studio/tsl-graph-schema.js';
+import { buildMaterialGraph, checkBaseGraph, MaterialGraphError, MAX_PROMPT_CHARS } from '../../_lib/material-graph-llm.js';
+import { NODE_KINDS, OUTPUT_SLOTS } from '../../../src/scene-studio/tsl-graph-schema.js';
 import { rateLimitError } from '../agent-errors.js';
 
 function toolError(message, code, errors) {
@@ -33,16 +33,12 @@ function summary(graph) {
 
 export function createBuildMaterialGraphHandler({ build = buildMaterialGraph, limit = limits.materialGraphBuild } = {}) {
 	return async function handler(args, auth) {
-		const rl = await limit(auth?.userId || auth?.rateKey || 'anon');
+		// Same bucket as POST /api/material-graph, so one account has one allowance.
+		const rl = await limit(auth?.userId ? `user:${auth.userId}` : auth?.rateKey || 'anon');
 		if (!rl.success) throw rateLimitError((rl.reset - Date.now()) / 1000);
-		let baseGraph = null;
-		if (args.base_graph) {
-			baseGraph = migrateGraph(args.base_graph);
-			const check = validateGraph(baseGraph, { requireOutput: false });
-			if (!check.ok) return toolError(`base_graph is not valid: ${check.errors[0].message}`, 'invalid_base_graph', check.errors);
-		}
 		let out;
 		try {
+			const baseGraph = args.base_graph ? checkBaseGraph(args.base_graph) : null;
 			out = await build({ prompt: args.prompt, baseGraph, userId: auth?.userId || null });
 		} catch (err) {
 			if (err instanceof MaterialGraphError) return toolError(err.message, err.code, err.errors);

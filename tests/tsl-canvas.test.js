@@ -168,6 +168,22 @@ describe('canvas DOM', () => {
 		expect(root.querySelector('[data-id="__output"]').getAttribute('aria-label')).toBe('Material output');
 	});
 
+	it('draws a node of an unknown kind as a deletable card instead of throwing', () => {
+		// Review finding 2026-12-19: a graph from a scene file or a collaborator
+		// can name a kind this build does not know; migrateGraph keeps it so
+		// the validator can say so, and the canvas used to throw on it, every
+		// visit, because the draft saved it.
+		const graph = autoLayout(presetGraph('brushed-metal'));
+		graph.nodes.push({ id: 'odd', kind: 'hologram', inputs: { a: 'metal' }, params: { glow: 3 }, x: 0, y: 400 });
+		graph.nodes.push({ id: 'proto', kind: 'constructor', inputs: {}, params: {}, x: 0, y: 500 });
+		const t = mount(graph);
+		const card = t.root.querySelector('[data-id="odd"]');
+		expect(card.getAttribute('aria-label')).toBe('Unknown node "hologram" odd');
+		expect(t.root.querySelector('[data-id="proto"]')).not.toBeNull();
+		card.querySelector('.tsl-node-del').click();
+		expect(t.graph.nodes.map((n) => n.id)).not.toContain('odd');
+	});
+
 	it('Delete removes the selected nodes through commit', () => {
 		const t = mount(autoLayout(presetGraph('brushed-metal')));
 		t.canvas.select(['streaks', 'metal']);

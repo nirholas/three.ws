@@ -38,6 +38,8 @@ export const LIMITS = Object.freeze({
 /** The node id format a model must use (also accepted from people). */
 export const NODE_ID_PATTERN = '^[A-Za-z0-9_-]{1,40}$';
 const NODE_ID_RE = new RegExp(NODE_ID_PATTERN);
+/** Untrusted text quoted back in an error message, kept short. */
+const clip = (v) => String(v).slice(0, LIMITS.maxIdLength);
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
 const n = (key, label, def, min, max) => ({ key, label, type: 'number', default: def, min, max });
@@ -50,7 +52,9 @@ const n = (key, label, def, min, max) => ({ key, label, type: 'number', default:
  * keeps a kind out of the model-facing schema (a texture needs an uploaded
  * image, which a model cannot supply).
  */
-export const NODE_KINDS = Object.freeze({
+// Null prototype: a kind read from a graph is untrusted, and "constructor" or
+// "__proto__" must look up as unknown, not as an Object.prototype member.
+export const NODE_KINDS = Object.freeze(Object.assign(Object.create(null), {
 	uv: { label: 'UV', group: 'Inputs', summary: 'Surface UV coordinates (0 to 1).', inputs: [], params: [], output: 'vec2' },
 	time: { label: 'Time', group: 'Inputs', summary: 'Seconds since start, for animation.', inputs: [], params: [], output: 'float' },
 	positionWorld: { label: 'World position', group: 'Inputs', summary: 'Surface point in world space.', inputs: [], params: [], output: 'vec3' },
@@ -106,7 +110,7 @@ export const NODE_KINDS = Object.freeze({
 		inputs: [],
 		params: [n('scale', 'Scale', 2, 0.001, 1000), n('sharpness', 'Blend sharpness', 4, 1, 16)], output: 'float',
 	},
-});
+}));
 
 function num(key) {
 	return { key, label: key, types: NUMERIC };
@@ -343,7 +347,7 @@ function migrateParam(p, v) {
  */
 export function validateGraph(graph, { requireOutput = true } = {}) {
 	const errors = [];
-	const err = (code, message, nodeId) => errors.push(nodeId ? { code, message, nodeId } : { code, message });
+	const err = (code, message, nodeId) => errors.push(typeof nodeId === 'string' && nodeId.length <= LIMITS.maxIdLength ? { code, message, nodeId } : { code, message });
 
 	if (!graph || typeof graph !== 'object' || !Array.isArray(graph.nodes)) {
 		return { ok: false, errors: [{ code: 'bad_shape', message: 'A graph needs a "nodes" array and an "outputs" object.' }] };
@@ -365,6 +369,7 @@ export function validateGraph(graph, { requireOutput = true } = {}) {
 			continue;
 		}
 		if (typeof node.id !== 'string' || !NODE_ID_RE.test(node.id)) err('bad_id', `Node id "${String(node.id).slice(0, 60)}" must be 1 to ${LIMITS.maxIdLength} letters, digits, "_" or "-".`, node.id);
+		else if (node.id === OUTPUT_NODE_ID) err('reserved_id', `"${OUTPUT_NODE_ID}" is the Material output card's id; give the node another id.`, node.id);
 		else if (ids.has(node.id)) err('duplicate_id', `Two nodes share the id "${node.id}".`, node.id);
 		ids.add(node.id);
 	}
@@ -373,24 +378,24 @@ export function validateGraph(graph, { requireOutput = true } = {}) {
 	for (const node of graph.nodes) {
 		const def = NODE_KINDS[node.kind];
 		if (!def) {
-			err('unknown_kind', `Node "${node.id}" has an unknown kind "${node.kind}". Known kinds: ${Object.keys(NODE_KINDS).join(', ')}.`, node.id);
+			err('unknown_kind', `Node "${node.id}" has an unknown kind "${clip(node.kind)}". Known kinds: ${Object.keys(NODE_KINDS).join(', ')}.`, node.id);
 			continue;
 		}
 		const inputs = node.inputs && typeof node.inputs === 'object' ? node.inputs : {};
 		const params = node.params && typeof node.params === 'object' ? node.params : {};
 		for (const key of Object.keys(inputs)) {
-			if (!def.inputs.some((p) => p.key === key)) err('unknown_input', `${def.label} node "${node.id}" has no input "${key}".`, node.id);
+			if (!def.inputs.some((p) => p.key === key)) err('unknown_input', `${def.label} node "${node.id}" has no input "${clip(key)}".`, node.id);
 		}
 		for (const port of def.inputs) {
 			const ref = inputs[port.key];
 			if (ref == null) {
 				if (!port.optional) err('missing_input', `${def.label} node "${node.id}" needs its "${port.key}" input wired.`, node.id);
 			} else if (typeof ref !== 'string' || !ids.has(ref)) {
-				err('dangling_input', `${def.label} node "${node.id}" input "${port.key}" points at a node that does not exist ("${String(ref)}").`, node.id);
+				err('dangling_input', `${def.label} node "${node.id}" input "${port.key}" points at a node that does not exist ("${clip(ref)}").`, node.id);
 			}
 		}
 		for (const key of Object.keys(params)) {
-			if (!def.params.some((p) => p.key === key)) err('unknown_param', `${def.label} node "${node.id}" has no parameter "${key}".`, node.id);
+			if (!def.params.some((p) => p.key === key)) err('unknown_param', `${def.label} node "${node.id}" has no parameter "${clip(key)}".`, node.id);
 		}
 		for (const p of def.params) paramProblem(def, node, p, params[p.key], err);
 	}
@@ -423,7 +428,7 @@ export function validateGraph(graph, { requireOutput = true } = {}) {
 		}
 		if (ref == null) continue;
 		if (typeof ref !== 'string' || !ids.has(ref)) {
-			err('dangling_output', `Material output ${slot.label} points at a node that does not exist ("${String(ref)}").`);
+			err('dangling_output', `Material output ${slot.label} points at a node that does not exist ("${clip(ref)}").`);
 			continue;
 		}
 		wiredOutputs++;

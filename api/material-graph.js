@@ -13,8 +13,7 @@
 import { cors, json, error, method, wrap, readJson, rateLimited } from './_lib/http.js';
 import { limits, clientIp } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
-import { buildMaterialGraph, MaterialGraphError, MAX_PROMPT_CHARS } from './_lib/material-graph-llm.js';
-import { migrateGraph, validateGraph } from '../src/scene-studio/tsl-graph-schema.js';
+import { buildMaterialGraph, checkBaseGraph, MaterialGraphError, MAX_PROMPT_CHARS } from './_lib/material-graph-llm.js';
 
 export const maxDuration = 120;
 
@@ -49,16 +48,9 @@ const post = wrap(async (req, res) => {
 	if (!rl.success) return rateLimited(res, rl, 'Material building limit reached. Try again shortly.');
 
 	const body = await readJson(req, 400_000);
-	let baseGraph = null;
-	if (body.base_graph != null) {
-		baseGraph = migrateGraph(body.base_graph);
-		const check = validateGraph(baseGraph, { requireOutput: false });
-		if (!check.ok) return json(res, 400, { error: 'invalid_base_graph', message: `base_graph is not valid: ${check.errors[0].message}`, errors: check.errors });
-		if (baseGraph.nodes.some((n) => n.kind === 'texture')) {
-			return error(res, 400, 'unsupported_base_graph', 'Graphs with texture nodes cannot be edited by prompt yet: their images stay in your browser.');
-		}
-	}
+	if (!body || typeof body !== 'object' || Array.isArray(body)) return error(res, 400, 'bad_request', 'Send a JSON object: { "prompt": "...", "base_graph"?: {...} }.');
 	try {
+		const baseGraph = body.base_graph != null ? checkBaseGraph(body.base_graph) : null;
 		const out = await buildMaterialGraph({ prompt: body.prompt, baseGraph, userId });
 		return json(res, 200, { ok: true, ...out });
 	} catch (err) {

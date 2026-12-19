@@ -95,6 +95,8 @@ const CSS = `
 .tsl-node.is-selected { border-color: var(--tsl-focus); box-shadow: 0 0 0 1px var(--tsl-focus), 0 6px 18px rgba(0,0,0,0.4); }
 .tsl-node.has-error { border-color: var(--tsl-danger); }
 .tsl-node.is-output { width: 156px; background: #1b1b24; }
+.tsl-node.is-unknown { border-style: dashed; border-color: var(--tsl-danger); }
+.tsl-node.is-unknown .tsl-node-title { color: var(--tsl-danger); }
 .tsl-node-head { display: flex; align-items: center; gap: 5px; padding: 6px 6px 5px 9px; border-bottom: 1px solid var(--tsl-line); cursor: grab; }
 .tsl-node-title { font-weight: 650; font-size: 11.5px; }
 .tsl-node-id { color: var(--tsl-dim); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }

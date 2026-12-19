@@ -30,7 +30,7 @@ vi.mock('../../api/_lib/material-graph-llm.js', async (importOriginal) => {
 });
 
 const llm = await vi.importActual('../../api/_lib/material-graph-llm.js');
-const { buildMaterialGraph, MaterialGraphError, XAI_RESPONSES_URL, extractJson, checkModelGraph, buildGrokRequest } = llm;
+const { buildMaterialGraph, MaterialGraphError, XAI_RESPONSES_URL, extractJson, checkBaseGraph, checkModelGraph, buildGrokRequest } = llm;
 const { default: handler } = await import('../../api/material-graph.js');
 
 const modelJson = (graph) => JSON.stringify({ nodes: graph.nodes, outputs: graph.outputs });
@@ -192,6 +192,25 @@ describe('parsing helpers', () => {
 		expect(extractJson('{"broken":')).toBeNull();
 	});
 
+	it('checkModelGraph refuses a texture node, which only a person can add', () => {
+		// Review finding 2026-12-19: a model (or a prompt-injected caller) could
+		// return a texture node pointing at any URL, and the browser would fetch it.
+		const g = presetGraph('brushed-metal');
+		g.nodes.push({ id: 'img', kind: 'texture', inputs: {}, params: { image: 'https://example.com/p.png' } });
+		g.outputs.colorNode = 'img';
+		const out = checkModelGraph({ nodes: g.nodes, outputs: g.outputs });
+		expect(out.graph).toBeNull();
+		expect(out.errors.map((e) => e.code)).toContain('not_allowed_kind');
+	});
+
+	it('checkBaseGraph refuses texture graphs and hostile kinds with a 400, never a 500', () => {
+		const g = presetGraph('brushed-metal');
+		g.nodes.push({ id: 'img', kind: 'texture', inputs: {}, params: { image: 'data:image/png;base64,AAAA' } });
+		expect(() => checkBaseGraph(g)).toThrow(expect.objectContaining({ status: 400, code: 'unsupported_base_graph' }));
+		expect(() => checkBaseGraph({ nodes: [{ id: 'a', kind: 'constructor' }] })).toThrow(expect.objectContaining({ status: 400, code: 'invalid_base_graph' }));
+		expect(checkBaseGraph(presetGraph('glowing-stripes')).nodes.length).toBeGreaterThan(0);
+	});
+
 	it('checkModelGraph reports what the model wrote, not what migration tidied', () => {
 		const g = presetGraph('brushed-metal');
 		g.nodes[2].inputs.b = 'ghost';
@@ -251,6 +270,14 @@ describe('POST /api/material-graph', () => {
 		expect(parse(res)).toMatchObject({ ok: true, provider: 'xai', repaired: false });
 		expect(buildSpy).toHaveBeenCalledWith({ prompt: 'brushed steel', baseGraph: null, userId: 'u-1' });
 		expect(buildLimit).toHaveBeenCalledWith('user:u-1');
+	});
+
+	it('answers a null JSON body with 400, not a server error', async () => {
+		currentUser = { id: 'u-1' };
+		const res = makeRes();
+		await handler(makeReq(null), res);
+		expect(res.statusCode).toBe(400);
+		expect(buildSpy).not.toHaveBeenCalled();
 	});
 
 	it('passes a 422 through with the validation errors', async () => {

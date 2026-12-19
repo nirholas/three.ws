@@ -258,17 +258,20 @@ export function createTslCanvas(root, opts) {
 	}
 
 	function buildNode(node, types) {
-		const def = NODE_KINDS[node.kind];
+		// A kind this build does not know (a newer scene file, a collaborator)
+		// still gets a card, so the issue list can point at it and it can be deleted.
+		const known = NODE_KINDS[node.kind];
+		const def = known || { label: `Unknown node "${String(node.kind).slice(0, 40)}"`, group: 'Unknown', inputs: [], params: [] };
 		const type = types.get(node.id);
 		const card = el(
 			'div',
-			{ class: 'tsl-node', tabindex: 0, role: 'group', 'aria-label': `${def.label} node ${node.id}`, dataset: { id: node.id, group: def.group } },
+			{ class: `tsl-node${known ? '' : ' is-unknown'}`, tabindex: 0, role: 'group', 'aria-label': `${def.label} ${known ? 'node ' : ''}${node.id}`, dataset: { id: node.id, group: def.group } },
 			el(
 				'div',
 				{ class: 'tsl-node-head' },
 				el('span', { class: 'tsl-node-title', text: def.label }),
 				el('span', { class: 'tsl-node-id', text: node.id }),
-				el('button', { type: 'button', class: 'tsl-node-del', 'aria-label': `Delete ${def.label} node ${node.id}`, title: 'Delete node', text: '\u00d7' }),
+				el('button', { type: 'button', class: 'tsl-node-del', 'aria-label': `Delete ${def.label} ${known ? 'node ' : ''}${node.id}`, title: 'Delete node', text: '\u00d7' }),
 			),
 			el(
 				'div',
