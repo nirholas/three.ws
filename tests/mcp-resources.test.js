@@ -226,9 +226,18 @@ describe('resources/read access', () => {
 		expect(models.length).toBeGreaterThan(0);
 		expect(free_tier.daily_messages).toBeGreaterThan(0);
 		const byId = new Map(agent_models.map((m) => [m.id, m]));
+		// Prices are what a caller is charged: the list price times the billing
+		// markup (api/_lib/pricing/ai-charges.js), not the raw list price.
+		const { modelPrice } = await import('../api/_lib/llm-pricing.js');
+		const { resolveAiCharge } = await import('../api/_lib/pricing/ai-charges.js');
+		const sell = (provider, model) => {
+			const { markup } = resolveAiCharge({ provider, model });
+			return modelPrice(model).map((usd) => Math.round(usd * markup * 1e4) / 1e4);
+		};
 		// ibm-granite names no priced model; its OpenRouter route does.
-		expect(byId.get('ibm-granite').price_usd_per_mtok).toEqual([0.05, 0.1]);
-		expect(byId.get('claude-opus-5').price_usd_per_mtok).toEqual([5, 25]);
+		expect(byId.get('ibm-granite').price_usd_per_mtok).toEqual(sell('openrouter', 'ibm-granite/granite-4.1-8b'));
+		expect(byId.get('ibm-granite').price_usd_per_mtok[0]).toBeGreaterThanOrEqual(0.05);
+		expect(byId.get('claude-opus-5').price_usd_per_mtok).toEqual(sell(byId.get('claude-opus-5').provider, 'claude-opus-5'));
 		for (const m of [...agent_models, ...chat_models].filter((x) => x.free)) {
 			expect(m.price_usd_per_mtok, m.id).toEqual([0, 0]);
 		}
