@@ -113,6 +113,17 @@ async function captureModelViewer(page: Page): Promise<string> {
     return !!el && el.loaded === true && el.modelIsVisible === true;
   }, null, { timeout: 120_000, polling: 250 });
   await page.waitForTimeout(1500);
+  // Capture the opening view the snippet configures, the same on a fast or a busy host: first animation
+  // frame (Fox's clip moves the body around), camera at its goal (model-viewer eases toward it, slowly
+  // on SwiftShader), no interaction-prompt wiggle. Then let two frames render.
+  await page.evaluate(async () => {
+    const el = document.querySelector('model-viewer') as unknown as { interactionPrompt: string; pause: () => void; currentTime: number; jumpCameraToGoal: () => void };
+    el.interactionPrompt = 'none';
+    el.pause();
+    el.currentTime = 0;
+    el.jumpCameraToGoal();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  });
   return page.evaluate(async () => {
     const el = document.querySelector('model-viewer') as unknown as { toDataURL: (t: string) => string };
     return el.toDataURL('image/png');

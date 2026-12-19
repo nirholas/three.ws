@@ -222,6 +222,25 @@ describe('embed framing', () => {
     expect(code).not.toMatch(/useGLTF\.preload\(/);
     expect(code).toMatch(/minDistance=\{/);
   });
+
+  it('model-viewer opens on the same three-quarter camera and field of view as the three.js embed', () => {
+    // frameFromBounds puts the camera along (0.5, 0.35, 1) from the center: 26.57° around, 72.62° down from the pole.
+    const f: Framing = { center: [0, 1, 0], position: [0.5, 1.35, 1], near: 0.01, far: 100, minDistance: 0.5, maxDistance: 4, fov: 45, radius: 0.4 };
+    const n: EmbedNeeds = { draco: false, meshopt: false, ktx2: false, clip: null, clips: [], attribution: null };
+    const html = modelViewerCode(f, n, '/m.glb', { autoRotate: false, alt: 'm' });
+    const m = html.match(/camera-orbit="([\d.-]+)deg ([\d.-]+)deg ([\d.]+)m"/);
+    expect(m, 'camera-orbit with theta, phi and a radius in meters').toBeTruthy();
+    expect(Number(m![1])).toBeCloseTo(26.57, 1);
+    expect(Number(m![2])).toBeCloseTo(72.62, 1);
+    expect(Number(m![3])).toBeCloseTo(Math.hypot(0.5, 0.35, 1), 3);
+    expect(html).toContain(' field-of-view="45deg"');
+    expect(html).toContain('camera-target="0m 1m 0m"');
+    // model-viewer's automatic limits (max field of view 30°, max radius from its own framing) would
+    // otherwise clamp that camera tighter than the three.js embed; the zoom range matches OrbitControls.
+    expect(html).toContain('max-field-of-view="45deg"');
+    expect(html).toContain('min-camera-orbit="auto auto 0.5m"');
+    expect(html).toContain('max-camera-orbit="auto auto 4m"');
+  });
 });
 
 describe('workspace from MCP roots', () => {

@@ -56,6 +56,24 @@ describe('plugin manifests (Grok Build, Claude Code, Cursor)', () => {
     }
   });
 
+  it('server.json (Official MCP Registry) validates and names the npm package at this version', () => {
+    const server = read('server.json');
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    addFormats(ajv);
+    const validate = ajv.compile(read('test/vendor/mcp-server.schema.json'));
+    const ok = validate(server);
+    expect(validate.errors ?? [], JSON.stringify(validate.errors)).toEqual([]);
+    expect(ok).toBe(true);
+    // The registry accepts an npm package only when its published package.json carries the same mcpName.
+    expect(pkg.mcpName).toBe(server.name);
+    expect(server.version).toBe(pkg.version);
+    expect(server.packages).toHaveLength(1);
+    expect(server.packages[0]).toMatchObject({ registryType: 'npm', identifier: pkg.name, version: pkg.version, transport: { type: 'stdio' } });
+    expect(server.remotes).toEqual([{ type: 'streamable-http', url: 'https://3d-toolkit.three.ws/mcp' }]);
+    expect(pkg.files).toContain('server.json');
+    expect(pkg.publishConfig).toEqual({ access: 'public' });
+  });
+
   it('format conflicts resolved the way every venue accepts', () => {
     expect(cursor.author).toEqual({ name: 'three.ws' }); // Cursor schema forbids author.url
     expect(claude.logo).toBeUndefined(); // Claude strips logo with a warning

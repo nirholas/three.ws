@@ -321,12 +321,25 @@ ${
 }
 
 export function modelViewerCode(f: Framing, n: EmbedNeeds, url: string, opts: { autoRotate: boolean; background?: string; alt: string }): string {
+  // The three.js and R3F camera, as model-viewer's spherical orbit: theta around Y from +Z, phi down from +Y.
+  const d = f.position.map((v, i) => v - f.center[i]);
+  const dist = Math.hypot(d[0], d[1], d[2]);
+  const deg = (rad: number) => r((rad * 180) / Math.PI);
+  const theta = deg(Math.atan2(d[0], d[2]));
+  const phi = deg(Math.acos(Math.min(1, Math.max(-1, d[1] / dist))));
   const attrs = [
     `src=${attr(url)}`,
     `alt=${attr(opts.alt)}`,
     'camera-controls',
     'touch-action="pan-y"',
     `camera-target="${f.center.map((v) => `${v}m`).join(' ')}"`,
+    `camera-orbit="${theta}deg ${phi}deg ${r(dist)}m"`,
+    `field-of-view="${f.fov}deg"`,
+    // model-viewer's automatic limits (max field of view 30°, max radius from its own framing) would
+    // clamp the camera above tighter than the three.js embed; use the same zoom range as OrbitControls.
+    `max-field-of-view="${f.fov}deg"`,
+    `min-camera-orbit="auto auto ${r(f.minDistance)}m"`,
+    `max-camera-orbit="auto auto ${r(f.maxDistance)}m"`,
     'environment-image="neutral"',
     'tone-mapping="neutral"',
     'shadow-intensity="1"',
@@ -347,7 +360,7 @@ export function modelViewerCode(f: Framing, n: EmbedNeeds, url: string, opts: { 
     : '';
   return `${attributionComment(n, 'html')}${meshopt}<script type="module" src="${CDN.modelViewer}"></script>
 
-<!-- model-viewer frames the camera from the model's bounds by itself; camera-target pins the center (${f.center.join(', ')}).
+<!-- camera-target, camera-orbit and field-of-view open on the same three-quarter view as the three.js and React Three Fiber embeds.
      It fetches its Draco and KTX2 decoders from Google's CDN on demand. "ar" adds an AR button on phones (Scene Viewer / Quick Look / WebXR). -->
 <model-viewer
   ${attrs.join('\n  ')}

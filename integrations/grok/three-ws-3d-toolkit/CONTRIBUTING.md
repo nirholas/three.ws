@@ -31,7 +31,7 @@ at a time. To try your build in an agent, point an MCP client at `node <repo>/di
 - Don't print to stdout from server code: in stdio mode it is the MCP channel.
 - Test models must be CC0 or CC-BY 4.0, listed in [NOTICE](NOTICE). Prefer generating a small model in
   `scripts/make-fixtures.mjs` over committing a large one.
-- Keep the version, name and description in step across `package.json`, `.mcp.json` and the plugin manifests.
+- Keep the version, name and description in step across `package.json`, `.mcp.json` and the plugin manifests, and the version in `server.json` (top level and `packages[0]`).
 - Don't add benchmark or timing numbers to the docs unless a command in the repo produced them.
 
 ## Reporting problems

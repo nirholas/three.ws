@@ -63,8 +63,10 @@ and `npm audit --audit-level=high` on Node 20, 22 and 24, then the render tests 
 - The renderer's browser must not reach the network: model bytes are served to it by Node.
 - Heavy modules (Playwright, sharp, glTF-Transform, the validator) are lazy-loaded so the server answers
   `initialize` quickly (Grok Build gives a stdio server 30 s, `npx` download included).
-- Name, description and version must match across `package.json`, `.mcp.json` and the three plugin manifests;
-  `test/unit/manifests.test.ts` checks this and the skill and command formats.
+- Name, description and version must match across `package.json`, `.mcp.json` and the three plugin manifests, and the
+  version also in `server.json` (the Official MCP Registry entry, whose `name` is `package.json`'s `mcpName`);
+  `test/unit/manifests.test.ts` checks this, validates `server.json` against the registry schema, and checks the
+  skill and command formats.
 - Test models must be CC0 or CC-BY 4.0 and listed in `NOTICE`. Generated fixtures come from
   `scripts/make-fixtures.mjs`; don't hand-edit them.
 - Numbers in the README come from `bench/RESULTS.md` or `docs/BUILD-NOTES.md`. Don't add numbers that no

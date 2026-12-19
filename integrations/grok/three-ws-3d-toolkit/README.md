@@ -256,6 +256,7 @@ workers/             Draco decoder child process
 skills/              four agent skills (SKILL.md)
 commands/            five slash commands
 .claude-plugin/ .grok-plugin/ .cursor-plugin/ .mcp.json   plugin manifests
+server.json          Official MCP Registry entry (npm package and the hosted endpoint)
 test/                unit and render tests, fixtures, broken pages, golden images
 scripts/             fixtures, benchmark, licence audit, postbuild
 bench/               benchmark results and model list

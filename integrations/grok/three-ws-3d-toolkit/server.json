@@ -1,0 +1,52 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nirholas/three-ws-3d-toolkit",
+  "title": "three.ws 3D Toolkit",
+  "description": "Render, inspect, validate and optimize glTF/GLB models, write embeds, debug blank three.js canvases.",
+  "websiteUrl": "https://github.com/nirholas/three-ws-3d-toolkit",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/nirholas/three-ws-3d-toolkit/main/assets/logo.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/nirholas/three-ws-3d-toolkit",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@three-ws/3d-toolkit",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "THREE_WS_3D_ROOT",
+          "description": "Workspace root that file paths are confined to. Defaults to the client's MCP root, else the current directory.",
+          "format": "string",
+          "isRequired": false
+        },
+        {
+          "name": "THREE_WS_3D_CHROMIUM",
+          "description": "Path to a Chrome or Chromium binary for rendering. Defaults to Playwright's headless shell (install it once with the install-browser command), then a system Chrome.",
+          "format": "filepath",
+          "isRequired": false
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://3d-toolkit.three.ws/mcp"
+    }
+  ]
+}
