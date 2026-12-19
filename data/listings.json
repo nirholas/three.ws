@@ -2006,6 +2006,17 @@
 			"evidence": "Not a fit: a directory of agencies and service providers, not software products",
 			"next": "Skip (see the skip list in docs/launch-directories-kit.md)",
 			"checked": "2026-12-05"
+		},
+		{
+			"id": "grokipedia",
+			"name": "Grokipedia",
+			"category": "ai-directory",
+			"status": "prerequisites",
+			"url": null,
+			"evidence": "No article: search, typeahead and /page/Three.ws all empty on 2026-12-19. Suggestions need a signed-in xAI account; paste-ready topic and brief in docs/grokipedia.md",
+			"next": "Owner signs in at the suggest page and submits the brief in docs/grokipedia.md; when live, set url to the article page (not search, which echoes the query)",
+			"checked": "2026-12-19",
+			"submit_url": "https://grokipedia.com/suggest?q=three.ws"
 		}
 	]
 }

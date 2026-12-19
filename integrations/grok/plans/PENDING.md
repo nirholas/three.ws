@@ -14,6 +14,7 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 | 08 xai-sdk-work (SDK, SDK-1 done 12-19: branches signed) | [pending/xai-sdk-work.md](pending/xai-sdk-work.md) |
 | 09 grok-bot-3d-studio (STU) | [pending/grok-bot-3d-studio.md](pending/grok-bot-3d-studio.md) |
 | sperax (SPX) | SPX-1: live check of Grok web/X search citations with an xAI key |
+| three.ws on Grokipedia (GKP) | GKP-1: sign in at https://grokipedia.com/suggest?q=three.ws and submit the brief in [docs/grokipedia.md](../../../docs/grokipedia.md#the-suggestion-paste-ready); reply "done: GKP-1" with the article URL once live |
 
 ## By account (do once, unlocks many)
 
@@ -21,6 +22,7 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 - ~~GitHub signing key~~: SDK-1 done 2026-12-19
 - **X developer portal** (https://developer.x.com): XCF-1 (app bearer)
 - **X CLA**: XPG-1
+- **xAI account sign-in on grokipedia.com**: GKP-1
 - **Grok Bot** (create bots): V2M-5, STU-3
 - **grok-bot.directory / grok-build.directory / Cursor Marketplace**: V2M-4/6/7, STU-5/6, TK
 - **Cloudflare**: V2M-2
