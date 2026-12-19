@@ -71,6 +71,8 @@ Dated drafts. Each file states its own status and the live checks it was written
 | [`2026-11-27-grok-for-startups-repost.md`](2026-11-27-grok-for-startups-repost.md) | The repost thread (thirteen posts plus a companion X Article) carrying the Grok work built since, with its live checks |
 | [`2026-11-27-grok-bots-crew-reply.md`](2026-11-27-grok-bots-crew-reply.md) | A reply to the Grok Bots "specialized roles" post, and the Grok Bot studio crew it commits us to |
 | [`2026-11-27-grok-toolkit-reply.md`](2026-11-27-grok-toolkit-reply.md) | A reply to the "14 free GitHub repos" Grok post, linking [docs/grok-toolkit.md](../grok-toolkit.md) |
+| [`2026-12-grok-talk-a-world-clip.md`](2026-12-grok-talk-a-world-clip.md) | The 30 second one-take clip of the Grok Voice world builder and the post that carries it |
+| [`2026-12-grok-voice-tutorials-x-posts.md`](2026-12-grok-voice-tutorials-x-posts.md) | Two threads for the new Grok tutorials: talking to an avatar with Grok Voice, and narrating a demo video with Grok, with the shot list for a clip narrated by the pipeline itself |
 
 ## Post-quantum and the oracle study
 
