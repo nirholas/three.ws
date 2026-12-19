@@ -190,6 +190,8 @@ The root `vercel.json` filename is legacy but the file is still load-bearing: th
 
 Production deploys need owner approval (gate 2) unless the current instruction is the approval. **Since 2026-12-12 production runs on the Oracle server `three-ws-amd` behind the Cloudflare Tunnel `three-ws-origin`: deploy with `deploy/oracle/up.sh` as described in `docs/ops/oracle-production.md` (outage history: `docs/ops/outage-2026-12-12.md`).** The Google Cloud path that follows ended when that billing account closed on 2026-12-10; keep it for reference only. Load the `deploy-runbook` skill (`.claude/skills/deploy-runbook/SKILL.md`) and follow it exactly and in order; never hand-run `build:gcp` steps or a bare `gcloud builds submit`. One command: `npm run deploy:gcp:full`. Full runbook: `docs/ops/gcp-production.md`.
 
+**Staging only when the owner asks (owner decision 2026-12-19).** A staging copy is a full release build plus a second app container on the same server as the live site (`deploy/oracle/staging.sh`; usage in its header), so never start one on your own initiative. When the owner tells you to test on staging, do it before the step they named (pushing to main, or a production deploy): build with `BUILD_ONLY=1` through `deploy/oracle/up.sh`, run `staging.sh up`, `rehearse` and `check` under a `STAGING_TAG` of your own so you never touch another session's copy, and remove it with `staging.sh down` when you are done. The copy shares production's database, Redis and keys, so it is not a sandbox: anything done on it is real.
+
 ---
 
 ## Stack notes
