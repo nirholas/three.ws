@@ -100,7 +100,7 @@ describe('Review this model panel', () => {
 		const apply = {
 			mode: 'safe',
 			stopped: 'clean',
-			rounds: [{ round: 1, applied: [{ label: 'Refine: join the neck to the body', status: 'done', glb_url: 'https://three.ws/cdn/forge/v2.glb' }], model_url: 'https://three.ws/cdn/forge/v2.glb', version: 1, viewer_url: 'https://three.ws/viewer?src=v2', critique: { verdict: 'good', issues: [] } }],
+			rounds: [{ round: 1, applied: [{ label: 'Refine: join the neck to the body', status: 'done', glb_url: 'https://three.ws/cdn/forge/v2.glb' }], model_url: 'https://three.ws/cdn/forge/v2.glb', version: 1, viewer_url: 'https://three.ws/viewer?src=v2', critique: { verdict: 'clean', issues: [] } }],
 			best_glb_url: 'https://three.ws/cdn/forge/v2.glb',
 			best_viewer_url: 'https://three.ws/viewer?src=v2',
 			proposed: [{ issue_id: 'back', fix: ISSUES[1].fix }],
@@ -117,7 +117,7 @@ describe('Review this model panel', () => {
 		expect(calls[1].body).toEqual({ glb_url: GLB, apply: 'safe', max_rounds: 2 });
 		const loop = host.querySelector('.mr-loop');
 		expect(loop.textContent).toMatch(/The review came back clean/);
-		expect(loop.textContent).toMatch(/Round 1: Refine: join the neck to the body: done/);
+		expect(loop.textContent).toMatch(/Round 1: Refine: join the neck to the body: done → Looks right from every side, 0 issue\(s\) left/);
 		expect(loop.textContent).toMatch(/Not run automatically: Generate again: a wooden acoustic guitar/);
 		expect(loop.querySelector('a.mp-action--primary').getAttribute('href')).toBe('https://three.ws/viewer?src=v2');
 	});

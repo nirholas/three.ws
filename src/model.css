@@ -956,7 +956,7 @@ a.mp-comment-author:hover { text-decoration: underline; }
 .mr-unavailable { padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .mr-meta { margin: 0 0 12px; font-size: var(--text-xs, 12px); color: var(--ink-dim); }
 .mr-verdict { margin: 0 0 6px; font-size: var(--text-base, 15px); font-weight: var(--weight-medium, 500); color: var(--ink-bright); }
-.mr-verdict--good { color: var(--success); }
+.mr-verdict--clean { color: var(--success); }
 .mr-verdict--regenerate { color: var(--danger); }
 .mr-clean { margin: 12px 0; font-size: var(--text-sm, 13px); color: var(--success); }
 

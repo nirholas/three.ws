@@ -22,7 +22,7 @@ const VIEW_LABELS = {
 const VIEWS = Object.keys(VIEW_LABELS);
 const SEVERITY = { 1: 'Cosmetic', 2: 'Visible', 3: 'Breaks the model' };
 const VERDICT = {
-	good: 'Looks right from every side',
+	clean: 'Looks right from every side',
 	fixable: 'Has faults a fix can address',
 	regenerate: 'Better made again than patched',
 };
