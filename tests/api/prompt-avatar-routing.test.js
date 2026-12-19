@@ -77,6 +77,7 @@ vi.mock('../../api/_lib/forge-lane-health.js', () => ({
 	laneHealthSnapshot: async () => ({ byId: state.health, statusMap: {} }),
 }));
 vi.mock('../../api/_lib/forge-reference-image.js', () => ({
+	referenceImageProvider: () => 'vertex',
 	generateReferenceImage: vi.fn(async (prompt, opts) => {
 		state.referenceCalls.push({ prompt, opts });
 		return { imageUrl: 'https://cdn.example.com/ref/full-body.png', model: 'test' };
@@ -205,7 +206,7 @@ describe('POST /api/avatars/reconstruct with a prompt', () => {
 		expect(statusCode).toBe(202);
 		expect(body).toMatchObject({ ok: true, provider: 'gcp', status: 'queued' });
 		expect(state.referenceCalls[0].prompt).toMatch(/^a silver-haired explorer in a teal flight jacket, full-body/);
-		expect(state.referenceCalls[0].opts).toMatchObject({ aspectRatio: '1:1' });
+		expect(state.referenceCalls[0].opts).toMatchObject({ aspectRatio: '1:1', grant: null });
 
 		const call = gcpInstance.submit.mock.calls[0][0];
 		expect(call.mode).toBe('hunyuan');

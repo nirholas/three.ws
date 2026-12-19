@@ -68,6 +68,7 @@ import { markProviderCooldown, providersInCooldown, AUTH_COOLDOWN_SECONDS } from
 import { vertexBreakerGate, recordVertexSuccess, recordVertexFailure, classifyVertexFailure, parseRetryAfter } from './vertex-image-breaker.js';
 import { validateGeneratedImage } from './image-validate.js';
 import { generateXaiImage, xaiImageConfigured, XaiImageError } from './xai-image.js';
+import { xaiCallKey } from './xai-access.js';
 
 // Reference-set cache: the SAME enhanced prompt (already director-rewritten,
 // so two users typing differently-worded ideas that converge on one directed
@@ -333,7 +334,10 @@ async function generateViaVertexModel({ instruction, aspectRatio, deadline, mode
 //                     Vertex lane, then the ladder. Same instruction, same QA
 //                     gate and best-of-2 retry; any xAI failure (no key, 401,
 //                     429, refusal, timeout) logs its reason and falls through,
-//                     so the flag can never fail a job.
+//                     so the flag can never fail a job. It runs only when the
+//                     caller passes a grant from xaiKeyFor (api/_lib/xai-access.js):
+//                     their own saved key, or the platform key for internal
+//                     accounts. No grant skips it (reason=not_internal).
 // Unknown values run the default. Measured comparison and the reason the
 // default is what it is: docs/evals/grok-imagine-ref-image.md.
 export const REF_IMAGE_PROVIDERS = Object.freeze(['vertex', 'xai']);
@@ -350,9 +354,9 @@ export function referenceImageProvider() {
 // The xAI lane's generate(): same contract as generateViaVertex ({ b64, mime,
 // model }). Image 2.0 can answer WebP; the persist step and every reconstructor
 // expect JPEG or PNG, so anything else is transcoded to PNG here.
-async function generateViaXai({ instruction, aspectRatio, deadline }) {
+async function generateViaXai({ instruction, aspectRatio, deadline }, key = {}) {
 	const timeoutMs = Math.max(1_000, Math.min(XAI_REQUEST_CEILING_MS, msLeft(deadline)));
-	const out = await generateXaiImage(instruction, { aspectRatio, timeoutMs });
+	const out = await generateXaiImage(instruction, { aspectRatio, timeoutMs, ...key });
 	let bytes = out.bytes;
 	let mime = out.mime;
 	if (!looksLikeImageBytes(bytes)) {
@@ -510,7 +514,7 @@ async function runArtDirectedLane({ generate, laneName, prompt, negatives, aspec
 // every lane is exhausted, exactly as textToImage does today.
 export async function generateReferenceImage(
 	prompt,
-	{ aspectRatio = '1:1', negativePrompt = null, seed, skipNim = false, budgetMs } = {},
+	{ aspectRatio = '1:1', negativePrompt = null, seed, skipNim = false, budgetMs, grant = null } = {},
 ) {
 	// One budget for the whole reference step, shared with the fallthrough
 	// ladder: the Vertex lane gets the leader's share (it has a fallback behind
@@ -542,18 +546,28 @@ export async function generateReferenceImage(
 	// FORGE_REF_IMAGE_PROVIDER=xai: Grok Imagine leads. Every failure is logged
 	// with its typed reason and the step continues on the Vertex lane below.
 	if (provider === 'xai') {
-		const cooling = (await providersInCooldown([XAI_IMAGE_COOLDOWN_KEY])).has(XAI_IMAGE_COOLDOWN_KEY);
-		if (!xaiImageConfigured()) {
-			console.warn('[forge-reference-image] xai lane skipped (reason=no_key), falling through to the vertex lane');
+		const onPlatform = grant?.source === 'platform';
+		// The cooldown belongs to the platform key; a caller's own key is not held by it.
+		const cooling = onPlatform && (await providersInCooldown([XAI_IMAGE_COOLDOWN_KEY])).has(XAI_IMAGE_COOLDOWN_KEY);
+		// A platform grant is only usable while three.ws has a key configured.
+		if (!grant || (onPlatform && !xaiImageConfigured())) {
+			const reason = grant || !xaiImageConfigured() ? 'no_key' : 'not_internal';
+			console.warn(`[forge-reference-image] xai lane skipped (reason=${reason}), falling through to the vertex lane`);
 		} else if (cooling) {
 			console.warn('[forge-reference-image] xai lane skipped (reason=cooldown), falling through to the vertex lane');
 		} else {
+			const key = xaiCallKey(grant);
 			try {
-				const result = await runArtDirectedLane({ ...lane, generate: generateViaXai, laneName: 'xai-reference', ceilingMs: XAI_REQUEST_CEILING_MS });
+				const result = await runArtDirectedLane({
+					...lane,
+					generate: (args) => generateViaXai(args, key),
+					laneName: 'xai-reference',
+					ceilingMs: XAI_REQUEST_CEILING_MS,
+				});
 				await putCachedReference(cacheKey, result);
 				return { ...result, lane: 'xai-reference' };
 			} catch (err) {
-				coolXaiAfter(err);
+				if (onPlatform) coolXaiAfter(err);
 				console.warn(
 					`[forge-reference-image] xai lane failed (reason=${xaiFailureReason(err)}), falling through to the vertex lane: ${err?.message}`,
 				);

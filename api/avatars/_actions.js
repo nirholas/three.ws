@@ -24,7 +24,9 @@ import { resolveProviderKey } from '../_lib/forge-provider-key.js';
 import { finalizeReconstructStage, pollRiggingStage } from '../_lib/reconstruct-finalize.js';
 import { finalizeAutoRigStage } from '../_lib/auto-rig.js';
 import { isAllowedProviderResultUrl } from '../_lib/provider-result-url.js';
-import { generateReferenceImage } from '../_lib/forge-reference-image.js';
+import { generateReferenceImage, referenceImageProvider } from '../_lib/forge-reference-image.js';
+import { xaiKeyFor } from '../_lib/xai-access.js';
+import { xaiImageConfigured } from '../_lib/xai-image.js';
 import { requestTerritory } from '../_lib/forge-territory.js';
 import { planPhotoAvatarLanes, planPromptAvatarLanes, promptAvatarImagePrompt } from '../_lib/prompt-avatar.js';
 import { laneHealthSnapshot } from '../_lib/forge-lane-health.js';
@@ -1118,6 +1120,10 @@ const handleReconstruct = wrap(async (req, res) => {
 			// frame for this framing while its 1:1 output was sharp.
 			const generated = await generateReferenceImage(promptAvatarImagePrompt(body.prompt), {
 				aspectRatio: '1:1',
+				grant:
+					referenceImageProvider() === 'xai'
+						? await xaiKeyFor(userId, { platformConfigured: xaiImageConfigured() })
+						: null,
 			});
 			referenceImageUrl = generated.imageUrl;
 			photos = [generated.imageUrl];

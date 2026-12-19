@@ -300,7 +300,12 @@ uses. Unset (or `vertex`) keeps today's behavior. Any xAI failure (no key, a
 401, a refusal, a timeout, a rate limit) logs one line such as
 `[forge-reference-image] xai lane skipped (reason=no_key), falling through to the vertex lane`
 and the job continues on the existing lanes, so the flag can never fail a forge
-job. Grok Imagine calls are recorded under usage client id `xai-imagine`.
+job. The lane runs only for a caller with an xAI key: their own key saved under
+Provider keys at `/dashboard/account`, or the three.ws key for internal accounts
+while Grok is tested in house (`xaiKeyFor` in `api/_lib/xai-access.js`).
+Everyone else skips it with `reason=not_internal`, and a failure on a caller's
+own key never cools the lane for others. Grok Imagine calls are recorded under
+usage client id `xai-imagine`.
 
 Whether the flag should ever be on is decided by
 [Grok Imagine as a text-to-3D reference image, measured](evals/grok-imagine-ref-image.md):

@@ -484,6 +484,11 @@ export function createGate(n, { minIntervalMs = 0 } = {}) {
 	};
 }
 
+// The operator runs this harness on their own machine with the key in this
+// process only, so it is internal use: the platform key serves it. Inside the
+// app the same grant comes from xaiKeyFor (api/_lib/xai-access.js).
+const OPERATOR_GRANT = Object.freeze({ source: 'platform' });
+
 async function stageReference(mods, provider, item) {
 	const scope = { xaiCalls: 0, xaiTicks: 0 };
 	// Latency is timed inside the gate: queueing behind another prompt's image
@@ -491,7 +496,7 @@ async function stageReference(mods, provider, item) {
 	return mods.refGate(async () => {
 		const startedAt = Date.now();
 		const out = await costScope.run(scope, () =>
-			mods.generateReferenceImage(item.prompt, { aspectRatio: '1:1', seed: seedFor(item.id) }),
+			mods.generateReferenceImage(item.prompt, { aspectRatio: '1:1', seed: seedFor(item.id), grant: OPERATOR_GRANT }),
 		);
 		const latencyMs = Date.now() - startedAt;
 		const costUsd = provider === 'xai' ? scope.xaiTicks / TICKS_PER_USD : null;

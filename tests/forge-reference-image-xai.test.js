@@ -42,6 +42,8 @@ vi.mock('../api/_lib/provider-health.js', async (importOriginal) => ({
 }));
 vi.mock('../api/_lib/usage.js', () => ({ recordEvent: () => {} }));
 vi.mock('../api/_lib/xai-usage.js', () => ({ recordXaiUsage: () => {} }));
+// The lane runs only for a caller holding a grant from xaiKeyFor.
+const INTERNAL = { source: 'platform' };
 vi.mock('../api/_mcp3d/text-to-image.js', async (importOriginal) => ({
 	...(await importOriginal()),
 	textToImage: async () => {
@@ -67,6 +69,7 @@ const VERTEX_IMAGE_OK = {
 let xaiAnswer;
 let vertexAnswer;
 let xaiBodies;
+let xaiAuth;
 let vertexCalls;
 let warn;
 
@@ -75,6 +78,7 @@ function installFetch() {
 		const u = String(url);
 		if (u === XAI_IMAGE_GENERATIONS_URL) {
 			xaiBodies.push(JSON.parse(init.body));
+			xaiAuth.push(new Headers(init.headers).get('authorization'));
 			const [status, body] = xaiAnswer;
 			return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
 				status,
@@ -98,6 +102,7 @@ beforeEach(async () => {
 	persisted.b64 = [];
 	cooldowns.marked = [];
 	xaiBodies = [];
+	xaiAuth = [];
 	vertexCalls = [];
 	xaiAnswer = [200, { data: [{ b64_json: PNG_1PX.toString('base64'), mime_type: 'image/png' }], usage: { cost_in_usd_ticks: 400_000_000 } }];
 	vertexAnswer = [200, VERTEX_IMAGE_OK];
@@ -138,7 +143,7 @@ describe('flag off', () => {
 describe('flag on, xAI answers', () => {
 	it('serves the xAI image with the same composition instruction the Vertex lane uses', async () => {
 		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
-		const out = await generateReferenceImage('a brass telescope', { aspectRatio: '1:1', budgetMs: 20_000 });
+		const out = await generateReferenceImage('a brass telescope', { aspectRatio: '1:1', budgetMs: 20_000, grant: INTERNAL });
 
 		expect(xaiBodies).toHaveLength(1);
 		expect(xaiBodies[0].model).toBe(XAI_IMAGINE_IMAGE_MODEL);
@@ -154,7 +159,7 @@ describe('flag on, xAI answers', () => {
 		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
 		const webp = await sharp({ create: { width: 4, height: 4, channels: 3, background: '#c0c0c0' } }).webp().toBuffer();
 		xaiAnswer = [200, { data: [{ b64_json: webp.toString('base64'), mime_type: 'image/webp' }] }];
-		await generateReferenceImage('a glass bottle', { budgetMs: 20_000 });
+		await generateReferenceImage('a glass bottle', { budgetMs: 20_000, grant: INTERNAL });
 		const stored = Buffer.from(persisted.b64[0], 'base64');
 		expect(stored.subarray(0, 4).toString('hex')).toBe('89504e47');
 		expect((await sharp(stored).metadata()).width).toBe(4);
@@ -170,7 +175,7 @@ describe('flag on, xAI fails: falls through to the existing lane with the reason
 	])('reason=%s on HTTP %i', async (reason, status, body) => {
 		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
 		xaiAnswer = [status, body];
-		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000 });
+		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000, grant: INTERNAL });
 
 		expect(xaiBodies).toHaveLength(1);
 		expect(vertexCalls).toEqual([IMAGE_MODEL_PRIMARY]);
@@ -182,10 +187,30 @@ describe('flag on, xAI fails: falls through to the existing lane with the reason
 		if (reason === 'refused') expect(cooled).toEqual([]);
 	});
 
+	it('skips xAI for a caller with no grant: not internal and no key of their own (reason=not_internal)', async () => {
+		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
+		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000, grant: null });
+		expect(xaiBodies).toHaveLength(0);
+		expect(out.lane).toBe('vertex-reference');
+		expect(warned()).toContain('xai lane skipped (reason=not_internal)');
+	});
+
+	it("runs on the caller's own saved key, and its failure does not cool the platform lane", async () => {
+		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
+		xaiAnswer = [LIVE_INCORRECT_KEY.status, LIVE_INCORRECT_KEY.body];
+		const out = await generateReferenceImage('a brass telescope', {
+			budgetMs: 20_000,
+			grant: { source: 'byok', apiKey: 'xai-user-own-key' },
+		});
+		expect(xaiAuth).toEqual(['Bearer xai-user-own-key']);
+		expect(out.lane).toBe('vertex-reference');
+		expect(cooldowns.marked.filter((m) => m.key === XAI_IMAGE_COOLDOWN_KEY)).toEqual([]);
+	});
+
 	it('skips xAI without a request when no key is set (reason=no_key)', async () => {
 		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
 		delete process.env.GROK_API_KEY;
-		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000 });
+		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000, grant: INTERNAL });
 		expect(xaiBodies).toHaveLength(0);
 		expect(out.lane).toBe('vertex-reference');
 		expect(warned()).toContain('xai lane skipped (reason=no_key)');
@@ -195,7 +220,7 @@ describe('flag on, xAI fails: falls through to the existing lane with the reason
 		process.env.FORGE_REF_IMAGE_PROVIDER = 'xai';
 		xaiAnswer = [LIVE_NO_CREDENTIALS.status, LIVE_NO_CREDENTIALS.body];
 		vertexAnswer = [403, { error: { code: 403, message: 'There are issues with your billing account' } }];
-		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000 });
+		const out = await generateReferenceImage('a brass telescope', { budgetMs: 20_000, grant: INTERNAL });
 		expect(ladder.calls).toBe(1);
 		expect(out.imageUrl).toBe('https://cdn.test/ladder.png');
 		expect(warned()).toContain('xai lane failed (reason=auth)');
