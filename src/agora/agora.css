@@ -385,7 +385,7 @@ html, body {
 	border: 1px solid rgba(255, 77, 77, 0.4);
 	color: #ff9a9a;
 	text-decoration: none;
-	transition: background 0.15s ease;
+	transition: background var(--duration-fast) var(--ease-standard);
 }
 .agora-pp-bodycam:hover { background: rgba(255, 77, 77, 0.22); }
 .agora-pp-bodycam:focus-visible { outline: 2px solid #ff6b6b; outline-offset: 2px; }

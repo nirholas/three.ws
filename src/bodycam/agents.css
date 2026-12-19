@@ -12,7 +12,7 @@
 	font-family: inherit; font-weight: 600; font-size: 14px; line-height: 1; text-decoration: none; cursor: pointer;
 	color: var(--ink-bright, #fff); background: var(--surface-1, rgba(255,255,255,0.03));
 	border: 1px solid var(--hairline-strong, rgba(255,255,255,0.09));
-	transition: background 0.15s ease, transform 0.1s ease;
+	transition: background var(--duration-fast) var(--ease-standard), transform var(--duration-instant) var(--ease-standard);
 }
 .bca-btn:hover { background: var(--accent-soft, rgba(255,255,255,0.1)); }
 .bca-btn:active { transform: translateY(1px); }
@@ -127,7 +127,7 @@ body.bca-no3d .bca-no3d-note { display: block; position: absolute; top: 16px; le
 .bcx-search input:focus-visible { outline: 2px solid #ff6b6b; outline-offset: 2px; }
 .bcx-count { font-size: 13px; color: var(--ink-dim, #888); }
 .bcx-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-.bcx-card { border-radius: 14px; border: 1px solid var(--hairline-strong, rgba(255,255,255,0.09)); background: var(--surface-1, rgba(255,255,255,0.03)); transition: border-color 0.15s ease, transform 0.15s ease; }
+.bcx-card { border-radius: 14px; border: 1px solid var(--hairline-strong, rgba(255,255,255,0.09)); background: var(--surface-1, rgba(255,255,255,0.03)); transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
 .bcx-card:hover { border-color: rgba(255,77,77,0.5); transform: translateY(-1px); }
 .bcx-card--skel { min-height: 150px; animation: bca-blink 1.6s infinite; }
 .bcx-card-link { display: flex; flex-direction: column; gap: 10px; height: 100%; padding: 16px; color: inherit; text-decoration: none; border-radius: 14px; }

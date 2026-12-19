@@ -33,7 +33,7 @@
 	color: rgba(255, 255, 255, 0.44);
 	margin-left: 2px;
 	vertical-align: super;
-	transition: background 0.15s ease, color 0.15s ease;
+	transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .tws-tt:hover::after,
@@ -61,7 +61,7 @@
 	color: var(--ink, #e8e8ee);
 	opacity: 0;
 	transform: translateY(6px) scale(0.98);
-	transition: opacity 0.15s ease, transform 0.15s ease;
+	transition: opacity var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 }

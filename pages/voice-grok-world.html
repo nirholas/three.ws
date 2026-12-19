@@ -75,7 +75,7 @@
 		.gw-stage {
 			position: relative; aspect-ratio: 16 / 10.5; overflow: hidden;
 			background: var(--gw-sky, radial-gradient(110% 90% at 50% 20%, color-mix(in srgb, var(--accent) 12%, var(--surface-1)), var(--bg-0)));
-			transition: background 0.9s ease;
+			transition: background var(--duration-slow) var(--ease-standard);
 		}
 		.gw-stage[data-mood="day"] { --gw-sky: linear-gradient(180deg, #8ec5ff 0%, #cfe6ff 55%, #eef4f8 100%); }
 		.gw-stage[data-mood="sunset"] { --gw-sky: linear-gradient(180deg, #2b2d5c 0%, #c0587a 45%, #ff9a5a 78%, #ffd08a 100%); }

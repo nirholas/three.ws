@@ -149,9 +149,9 @@ a {
 	background: linear-gradient(160deg, color-mix(in srgb, var(--scene) 34%, var(--wdr-card)), var(--wdr-card) 70%);
 	border: 2px solid color-mix(in srgb, var(--scene) 55%, transparent);
 	transition:
-		transform 0.15s ease,
-		box-shadow 0.15s ease,
-		border-color 0.15s ease;
+		transform var(--duration-fast) var(--ease-standard),
+		box-shadow var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard);
 }
 
 .wdr-card:hover {
@@ -243,9 +243,9 @@ a {
 	text-decoration: none;
 	cursor: pointer;
 	transition:
-		background 0.15s ease,
-		border-color 0.15s ease,
-		transform 0.1s ease;
+		background var(--duration-fast) var(--ease-standard),
+		border-color var(--duration-fast) var(--ease-standard),
+		transform var(--duration-instant) var(--ease-standard);
 }
 
 .wdr-btn:hover {
@@ -318,8 +318,8 @@ a {
 	font: inherit;
 	cursor: pointer;
 	transition:
-		border-color 0.15s ease,
-		background 0.15s ease;
+		border-color var(--duration-fast) var(--ease-standard),
+		background var(--duration-fast) var(--ease-standard);
 }
 
 .wdr-choice:hover:not([disabled]) {
