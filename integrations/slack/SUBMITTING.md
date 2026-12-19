@@ -135,7 +135,7 @@ Only what the code does today:
 - **Money movement:** no Slack message can move funds. Trades are previews that only
   the paired owner can approve with a button; unanswered previews expire after ten
   minutes.
-- **Hosting:** Google Cloud Run (us-central1), Postgres for state.
+- **Hosting:** Oracle Cloud (US West, San Jose) behind a Cloudflare Tunnel, Postgres for state.
 
 Answer any certification question (SOC 2, ISO 27001, penetration test) with what is
 true at submission time. As of 2026-11-28 three.ws holds none of them; do not claim
