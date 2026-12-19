@@ -46,6 +46,13 @@
 				line-height: 1.5; display: flex; align-items: center; gap: 10px; justify-content: space-between;
 			}
 			.tts-error[hidden] { display: none; }
+			.lane-status {
+				margin: 0; border: 1px solid #202020; border-radius: 9px; padding: 9px 12px;
+				font-size: 12.5px; line-height: 1.5; color: #b9c2d0; background: #0b0d10;
+			}
+			.lane-status[hidden] { display: none; }
+			.lane-status[data-lane="grok"] { border-color: rgba(61, 193, 255, 0.35); color: #cfeeff; }
+			.lane-status[data-lane="fallback"] { border-color: rgba(255, 196, 86, 0.35); color: #ffe3b0; }
 			.tts-error span { flex: 1; }
 			.tts-error strong { color: #fff; font-weight: 600; }
 			.tts-error .retry {
@@ -70,7 +77,7 @@
 
 	<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 	<meta property="og:locale" content="en_US">
-	<meta property="og:image:alt" content="Lipsync (TTS) — three.ws">
+	<meta property="og:image:alt" content="Lipsync (TTS) | three.ws">
 	<meta name="twitter:site" content="@trythreews">
 </head>
 	<body>
@@ -82,7 +89,7 @@
 			<p class="sub" data-i18n-html="demos_lipsync_tts.type_any_text_stream_it_through_openai">
 				Type any text, stream it through OpenAI TTS, and the avatar's mouth animates in
 				real time. Visemes are extracted in-browser via <code>wawa-lipsync</code>
-				analysing the audio's frequency bands — no server-side audio processing, no
+				analysing the audio's frequency bands: no server-side audio processing, no
 				per-word timing data, no plugins.
 			</p>
 
@@ -109,6 +116,9 @@
 								<option value="ash" data-i18n="demos_lipsync_tts.ash">Ash</option>
 								<option value="coral" data-i18n="demos_lipsync_tts.coral">Coral</option>
 								<option value="sage" data-i18n="demos_lipsync_tts.sage">Sage</option>
+								<optgroup label="Grok">
+									<option value="grok">Grok (exact timing)</option>
+								</optgroup>
 							</select>
 						</div>
 						<div style="flex:1">
@@ -127,6 +137,8 @@
 						<button id="stop" class="secondary" disabled data-i18n="demos_lipsync_tts.stop">Stop</button>
 					</div>
 
+					<p id="lane-status" class="lane-status" role="status" aria-live="polite" hidden></p>
+
 					<div id="tts-error" class="tts-error" role="alert" aria-live="assertive" hidden></div>
 
 					<div>
@@ -142,9 +154,11 @@
 		<script src="/nav.js" defer></script>
 		<script type="module">
 			import * as THREE from 'three';
-			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { gltfLoader } from '/src/loaders/gltf.js';
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Lipsync } from 'wawa-lipsync';
+			import { requestGrokSpeech, timelineForClip, playTimedSpeech } from '/src/voice/timed-visemes.js';
+			import { speakWithVisemes } from '/src/voice/viseme-fallback.js';
 
 			const $ = (id) => document.getElementById(id);
 			const host = $('viewer-host');
@@ -220,7 +234,8 @@
 			}
 
 			let avatarReady = false;
-			new GLTFLoader().load('/avatars/default.glb', (gltf) => {
+			// The default avatar is meshopt-compressed; the shared loader wires the decoder.
+			gltfLoader(renderer).load('/avatars/default.glb', (gltf) => {
 				scene.add(gltf.scene);
 				gltf.scene.traverse((node) => {
 					if (!node.isMesh || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
@@ -236,6 +251,11 @@
 			}, undefined, (err) => log('err', `Avatar load failed: ${err.message}`));
 
 			const lipsync = new Lipsync();
+			// Set while a lane that drives the mouth by shape is speaking.
+			let mouthShape = null;
+			const shapeMouth = { setMouthShape: (s) => { mouthShape = s; } };
+			let shapeAbort = null;
+			let audioCtx = null;
 			let audioEl = null;
 			let isPlaying = false;
 			let currentURL = null;
@@ -244,7 +264,18 @@
 				requestAnimationFrame(tick);
 				controls.update();
 
-				if (isPlaying && audioEl) {
+				if (mouthShape) {
+					// Grok timings (or the browser voice's text layout) give an
+					// { open, wide, round } mouth; spread it over the viseme morphs.
+					targetWeights.set('viseme_aa', mouthShape.open);
+					targetWeights.set('viseme_E', mouthShape.wide * 0.8);
+					targetWeights.set('viseme_O', mouthShape.round);
+					for (const m of ['viseme_PP', 'viseme_FF', 'viseme_CH', 'viseme_SS', 'viseme_nn']) targetWeights.set(m, 0);
+					const shapeBars = { aa: mouthShape.open, DD: mouthShape.wide, ou: mouthShape.round };
+					for (const code of bars.keys()) {
+						bars.get(code).style.width = Math.round((shapeBars[code] || 0) * 100) + '%';
+					}
+				} else if (isPlaying && audioEl) {
 					lipsync.processAudio();
 					const v = lipsync.viseme || 'sil';
 					for (const m of MORPH_NAMES) targetWeights.set(m, 0);
@@ -278,7 +309,7 @@
 			const ttsErr = $('tts-error');
 
 			function clearTtsError() { ttsErr.hidden = true; ttsErr.innerHTML = ''; }
-			// Persistent, actionable error banner with one-click retry — survives
+			// Persistent, actionable error banner with one-click retry. It survives
 			// after the log scrolls and tells the user how to recover.
 			function showTtsError(title, detail) {
 				ttsErr.innerHTML = `<span><strong>${title}</strong> ${detail}</span>`;
@@ -291,6 +322,18 @@
 				ttsErr.hidden = false;
 			}
 
+			const laneEl = $('lane-status');
+			function showLane(kind, text) {
+				laneEl.dataset.lane = kind;
+				laneEl.textContent = text;
+				laneEl.hidden = false;
+			}
+
+			function idle() {
+				speakBtn.disabled = false;
+				stopBtn.disabled = true;
+			}
+
 			async function speak() {
 				const text = $('text').value.trim();
 				if (!text) { log('err', 'Enter text first.'); return; }
@@ -298,46 +341,94 @@
 				clearTtsError();
 				speakBtn.disabled = true;
 				stopBtn.disabled = false;
-				log('info', `Requesting TTS · voice=${$('voice').value} speed=${$('speed').value}`);
+				const speed = parseFloat($('speed').value);
+
+				if ($('voice').value !== 'grok') {
+					laneEl.hidden = true;
+					await speakStandard(text, $('voice').value, speed);
+					return;
+				}
+
+				log('info', `Requesting Grok speech with timings · speed=${speed}`);
+				shapeAbort = new AbortController();
+				let clip;
+				try {
+					clip = await requestGrokSpeech({ text, speed, signal: shapeAbort.signal });
+				} catch (err) {
+					if (err.name === 'AbortError') return idle();
+					const why = err.code === 'grok_tts_unavailable'
+						? 'The Grok voice is not available here.'
+						: `The Grok voice failed (${err.message}).`;
+					log('err', `Grok lane · ${err.status ? `HTTP ${err.status} · ` : ''}${err.code || err.message}`);
+					showLane('fallback', `${why} Speaking on the standard voice instead, with in-browser viseme detection.`);
+					await speakStandard(text, 'nova', speed, why);
+					return;
+				}
+
+				const { timeline, exact } = timelineForClip({ text, timing: clip.timing, duration: clip.duration });
+				showLane(
+					'grok',
+					exact
+						? 'Speaking on Grok. The mouth follows the exact time xAI reports for each character.'
+						: 'Speaking on Grok. xAI sent no timings for this clip, so the mouth follows an estimate.',
+				);
+				log('ok', `Grok clip · ${Math.round(clip.audioBytes.length / 1024)} KB · ${timeline.keys.length} mouth keys · ${exact ? 'exact' : 'estimated'} timing`);
+				audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+				try {
+					await playTimedSpeech({ ctx: audioCtx, audioBytes: clip.audioBytes, timeline, mouth: shapeMouth, signal: shapeAbort.signal });
+				} catch (err) {
+					if (err.name !== 'AbortError') {
+						log('err', `Grok playback failed: ${err.message}`);
+						showTtsError('Playback failed.', 'The Grok audio couldn’t be played. Try again.');
+					}
+				} finally {
+					mouthShape = null;
+					shapeAbort = null;
+					idle();
+				}
+			}
+
+			// The standard lane: /api/tts/speak audio analysed by wawa-lipsync. When
+			// it cannot answer either, the browser's own voice speaks and the mouth
+			// follows the text, so the avatar is never left mute.
+			async function speakStandard(text, voice, speed, grokReason = null) {
+				log('info', `Requesting TTS · voice=${voice} speed=${speed}`);
 
 				let res;
 				try {
 					res = await fetch('/api/tts/speak', {
 						method: 'POST',
 						headers: { 'content-type': 'application/json' },
-						body: JSON.stringify({
-							text,
-							voice: $('voice').value,
-							speed: parseFloat($('speed').value),
-							format: 'mp3',
-						}),
+						body: JSON.stringify({ text, voice, speed, format: 'mp3' }),
 					});
 				} catch (err) {
 					log('err', `TTS request failed: ${err.message}`);
-					showTtsError(
-						'Couldn’t reach the TTS service.',
-						'Check your connection and try again.',
-					);
-					speakBtn.disabled = false;
-					stopBtn.disabled = true;
+					res = null;
+				}
+
+				if (!res || !res.ok) {
+					const status = res ? res.status : 0;
+					if (res) log('err', `TTS error · HTTP ${status} · ${(await res.text().catch(() => '')).slice(0, 200)}`);
+					if (grokReason) {
+						if (await speakBrowserVoice(text, grokReason)) return;
+					}
+					const detail = !res
+						? 'Check your connection and try again.'
+						: status === 429
+							? 'Rate limit reached. Wait a moment and retry.'
+							: status >= 500
+								? 'The speech service hit an error. Try again in a moment.'
+								: status === 400
+									? 'The request was rejected. Try shorter or different text.'
+									: `HTTP ${status}.`;
+					showTtsError(res ? 'Speech generation failed.' : 'Couldn’t reach the TTS service.', detail);
+					idle();
 					return;
 				}
 
-				if (!res.ok) {
-					const txt = await res.text().catch(() => '');
-					log('err', `TTS error · HTTP ${res.status} · ${txt.slice(0, 200)}`);
-					const detail =
-						res.status === 429
-							? 'Rate limit reached — wait a moment and retry.'
-							: res.status >= 500
-								? 'The speech service hit an error. Try again in a moment.'
-								: res.status === 400
-									? 'The request was rejected — try shorter or different text.'
-									: `HTTP ${res.status}.`;
-					showTtsError('Speech generation failed.', detail);
-					speakBtn.disabled = false;
-					stopBtn.disabled = true;
-					return;
+				const model = res.headers.get('x-tts-model');
+				if (grokReason) {
+					showLane('fallback', `${grokReason} Speaking on the standard voice${model ? ` (${model})` : ''} instead, with in-browser viseme detection.`);
 				}
 
 				const blob = await res.blob();
@@ -354,17 +445,15 @@
 
 				audioEl.addEventListener('play', () => {
 					isPlaying = true;
-					log('ok', `Playing · ${Math.round(blob.size / 1024)} KB · audio/mpeg`);
+					log('ok', `Playing · ${Math.round(blob.size / 1024)} KB · ${blob.type || 'audio'}`);
 				});
 				audioEl.addEventListener('ended', () => {
 					isPlaying = false;
-					speakBtn.disabled = false;
-					stopBtn.disabled = true;
+					idle();
 				});
 				audioEl.addEventListener('error', () => {
 					isPlaying = false;
-					speakBtn.disabled = false;
-					stopBtn.disabled = true;
+					idle();
 					log('err', 'Audio playback error.');
 					showTtsError('Playback failed.', 'The generated audio couldn’t be played. Try again.');
 				});
@@ -377,21 +466,40 @@
 					log('err', `Playback blocked: ${err.message}`);
 					showTtsError(
 						'Playback was blocked.',
-						'Your browser needs a click to play audio — press Retry to try again.',
+						'Your browser needs a click to play audio. Press Retry to try again.',
 					);
-					speakBtn.disabled = false;
-					stopBtn.disabled = true;
+					idle();
+				}
+			}
+
+			async function speakBrowserVoice(text, grokReason) {
+				showLane('fallback', `${grokReason} The standard voice is down too, so your browser’s own voice is speaking and the mouth follows the text.`);
+				log('info', 'Speaking with the browser voice');
+				shapeAbort = new AbortController();
+				try {
+					await speakWithVisemes(text, { target: shapeMouth, signal: shapeAbort.signal });
+					return true;
+				} catch (err) {
+					if (err.code === 'aborted') return true;
+					log('err', `Browser voice unavailable: ${err.message}`);
+					showLane('fallback', `${grokReason} The standard voice is down and this browser has no voice of its own, so nothing can speak right now.`);
+					return false;
+				} finally {
+					mouthShape = null;
+					shapeAbort = null;
+					idle();
 				}
 			}
 
 			function stop() {
+				shapeAbort?.abort();
 				if (audioEl) {
 					audioEl.pause();
 					audioEl.currentTime = 0;
 				}
 				isPlaying = false;
-				speakBtn.disabled = false;
-				stopBtn.disabled = true;
+				mouthShape = null;
+				idle();
 				log('info', 'Stopped.');
 			}
 
