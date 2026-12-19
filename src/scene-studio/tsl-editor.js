@@ -160,6 +160,9 @@ export async function compileGraphMaterial(graph) {
 	for (const [slot, node] of Object.entries(compiled)) material[slot] = node;
 	if (graph.outputs.opacityNode) material.transparent = true;
 	material.userData.tslGraph = JSON.parse(JSON.stringify(graph));
+	// The TSL nodes override these when drawing; GLTFExporter (Export, Share)
+	// reads only these, so they carry the graph's own constants.
+	applyPlainFactors(material, graph);
 	material.toJSON = (meta) => standInMaterial(material).toJSON(meta);
 	return material;
 }
@@ -195,16 +198,25 @@ function standInMaterial(material) {
 	plain.side = material.side;
 	plain.transparent = material.transparent;
 	plain.userData = JSON.parse(JSON.stringify(material.userData));
+	applyPlainFactors(plain, graph);
+	return plain;
+}
+
+/**
+ * Plain PBR factors from the graph's constants, for readers that never compile
+ * TSL: the nearest colour upstream of Base color and Emissive, and Roughness
+ * or Metalness when wired straight to a number.
+ */
+function applyPlainFactors(target, graph) {
 	const base = nearestConstant(graph, graph.outputs.colorNode, 'color');
-	if (base) plain.color.set(base.params.hex);
+	if (base) target.color.set(base.params.hex);
 	const glow = nearestConstant(graph, graph.outputs.emissiveNode, 'color');
-	if (glow) plain.emissive.set(glow.params.hex);
+	if (glow) target.emissive.set(glow.params.hex);
 	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
 	for (const [slot, key] of [['roughnessNode', 'roughness'], ['metalnessNode', 'metalness']]) {
 		const node = byId.get(graph.outputs[slot]);
-		if (node?.kind === 'float') plain[key] = Math.min(1, Math.max(0, node.params.value));
+		if (node?.kind === 'float') target[key] = Math.min(1, Math.max(0, node.params.value));
 	}
-	return plain;
 }
 
 /**

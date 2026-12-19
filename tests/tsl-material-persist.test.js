@@ -89,6 +89,18 @@ describe('node materials in the saved scene', () => {
 		expect(await restoreNodeMaterials(other)).toBe(0);
 	});
 
+	it('the live node material carries the same plain factors, so a GLB export keeps them', async () => {
+		// GLTFExporter (Export and Share) reads color, metalness, roughness and
+		// emissive, never the TSL nodes; before, brushed metal exported as
+		// matte white (#ffffff, metalness 0, roughness 1).
+		const material = await compileGraphMaterial(presetGraph('brushed-metal'));
+		expect(material.isMeshStandardMaterial).toBe(true);
+		expect(material.color.getHex()).toBe(0x8d9199);
+		expect(material.metalness).toBe(1);
+		const stripes = await compileGraphMaterial(presetGraph('glowing-stripes'));
+		expect(stripes.emissive.getHex()).not.toBe(0x000000);
+	});
+
 	it('the plain stand-in keeps the graph constants a glTF reader can use', async () => {
 		const graph = presetGraph('brushed-metal');
 		const material = await compileGraphMaterial(graph);
