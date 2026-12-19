@@ -204,6 +204,8 @@ const POLL_MIN_MS = 4_000;
 const POLL_MAX_MS = 20_000;
 const POLL_DEFAULT_MS = 8_000;
 const MAX_TRIES_PER_FIND = 3;
+// PropStage codes for a model that could not be loaded or shown (src/world/prop-stage.js).
+const RETRY_NEXT_MATCH = new Set(['load_failed', 'empty_model', 'bad_url']);
 // What the studio itself tells callers: a model is usually ready 1 to 3 minutes
 // after the call (api/_mcp-studio/tool-facts.js); draft is the fastest tier.
 const DRAFT_ETA_S = 90;
@@ -448,7 +450,13 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 				const alternatives = items.filter((i) => i !== item).slice(0, 3).map((i) => ({ catalog_id: i.id, name: i.title }));
 				return { status: 'placed', prop_id: rec.id, name: rec.title, where: place.where, license: item.license || null, alternatives, world: worldSummary() };
 			} catch (err) {
-				if (err?.code === 'limit' || err?.code === 'not_ready' || err?.code === 'bad_target') throw new WorldToolError(err.message, err.code);
+				// Only a model that would not load is worth swapping for the next
+				// match; anything else (a full scene, a missing support, a bug)
+				// would fail the same way again, or worse, after placing.
+				if (!RETRY_NEXT_MATCH.has(err?.code)) {
+					if (err?.code) throw new WorldToolError(err.message, err.code);
+					throw err;
+				}
 				failures.push(`${item.title}: ${err?.message || err}`);
 			}
 		}

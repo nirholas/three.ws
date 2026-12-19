@@ -228,6 +228,16 @@ describe('find_object', () => {
 		expect(stage.addProp).toHaveBeenCalledTimes(2);
 	});
 
+	it('does not try the next match when placing failed for a reason other than loading', async () => {
+		const s = setup({ answers: { search_catalog: SEARCH['wooden table'] } });
+		s.stage.addProp.mockImplementationOnce(async () => {
+			throw new TypeError('Illegal invocation');
+		});
+		const r = await s.tools.run('find_object', { query: 'wooden table' });
+		expect(r).toEqual({ error: 'Something went wrong running that tool.' });
+		expect(s.stage.addProp).toHaveBeenCalledTimes(1);
+	});
+
 	it('reports a host failure in the result when no match loads', async () => {
 		const urls = SEARCH['wooden table'].result.structuredContent.items.map((i) => i.glb_url);
 		const { tools } = setup({ answers: { search_catalog: SEARCH['wooden table'] }, failUrls: urls });

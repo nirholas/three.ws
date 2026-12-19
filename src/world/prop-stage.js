@@ -96,7 +96,9 @@ export class PropStage {
 		this._emit = emit;
 		this._glance = glance;
 		this.maxProps = maxProps;
-		this._raf = raf;
+		// Called unbound: window.requestAnimationFrame throws "Illegal
+		// invocation" when it is called as a method of anything but the window.
+		this._raf = typeof raf === 'function' ? (cb) => raf(cb) : null;
 		this._now = now;
 		this._props = new Map(); // id -> { record, root, inner, size }
 		this._seq = 0;

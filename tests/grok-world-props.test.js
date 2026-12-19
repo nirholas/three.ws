@@ -281,6 +281,24 @@ describe('PropStage.move / remove / clear', () => {
 	});
 });
 
+describe('PropStage with the browser requestAnimationFrame', () => {
+	it('calls requestAnimationFrame unbound, as the browser requires (it throws "Illegal invocation" on any other this)', async () => {
+		const viewer = avatarViewer();
+		const frames = [];
+		// window.requestAnimationFrame refuses any receiver other than the window.
+		function browserRaf(cb) {
+			if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+			frames.push(cb);
+			return frames.length;
+		}
+		const { stage } = stageFor(viewer, { raf: browserRaf });
+		const rec = await stage.add(URL_A, { title: 'table' });
+		while (frames.length) frames.shift()();
+		expect(stage.list().map((p) => p.id)).toEqual([rec.id]);
+		expect(viewer.scene.getObjectByName(`prop:${rec.id}`).scale.x).toBe(1);
+	});
+});
+
 describe('PropStage framing', () => {
 	it('eases the camera out so a far prop fits, and back in when the props go', async () => {
 		const viewer = avatarViewer();
