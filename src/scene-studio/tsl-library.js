@@ -139,7 +139,7 @@ export function createTslLibrary(root, opts) {
 	}
 
 	function itemHtml(m) {
-		const thumb = m.thumbnail ? `<img src="${esc(m.thumbnail)}" alt="" width="44" height="44">` : '<span class="tsl-lib-thumb-empty" aria-hidden="true"></span>';
+		const thumb = m.thumbnail ? `<img src="${esc(m.thumbnail)}" alt="" width="44" height="44" loading="lazy" decoding="async">` : '<span class="tsl-lib-thumb-empty" aria-hidden="true"></span>';
 		const name = renaming === m.id
 			? `<input class="tsl-lib-rename" value="${esc(m.name)}" maxlength="80" aria-label="New name for ${esc(m.name)}">`
 			: `<button type="button" class="tsl-lib-name" data-act="load" title="Load onto the canvas">${esc(m.name)}</button>`;
