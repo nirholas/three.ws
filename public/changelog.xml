@@ -23,12 +23,28 @@
 			<description>Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.</description>
 		</item>
 		<item>
+			<title>Agents can ask the 3D Studio MCP for a video of any model</title>
+			<link>https://three.ws/docs/mcp-3d-studio</link>
+			<guid isPermaLink="false">2026-12-19:Agents can ask the 3D Studio MCP for a video of any model</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>The new render_model_video tool on the 3D Studio MCP server makes a short video of any public GLB. With a signed-in account it can start a Grok Imagine Video clip from a real render of the model and hands back a link to poll; otherwise it returns the server's own turntable animation and six still angles, labelled as an image sequence. Free to call.</description>
+		</item>
+		<item>
 			<title>Avatars can speak with Grok and move their lips to the exact timing of each letter</title>
 			<link>https://three.ws/lipsync</link>
 			<guid isPermaLink="false">2026-12-19:Avatars can speak with Grok and move their lips to the exact timing of each letter</guid>
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>feature</category>
 			<description>The lipsync demo has a new Grok (exact timing) voice. Grok text to speech sends back the moment each character is spoken, and the avatar's mouth follows those times on the audio clock instead of guessing from loudness or reading speed, so it closes on m, b and p and rounds on o and u right when you hear them. Embeds get the same lane with voice-provider=&quot;grok&quot; on &lt;agent-3d&gt;. Where the Grok voice is not available, the page says so in one line and names the voice that is speaking instead. The demo's avatar also loads again: it had been failing to appear.</description>
+		</item>
+		<item>
+			<title>Forge Workflows can film your model: a Video node with four camera moves</title>
+			<link>https://three.ws/forge/workflows?template=model-turntable-video</link>
+			<guid isPermaLink="false">2026-12-19:Forge Workflows can film your model: a Video node with four camera moves</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new Video node in Forge Workflows turns any model into a short clip: Turntable, Orbit and rise, Push in or Reveal, at 4, 8 or 12 seconds in 16:9, 1:1 or 9:16. It renders on your own device with the same encoder as Forge's Reel button, every frame exact, free, and nothing uploaded until you press Save. Set the engine to Grok cinematic to make a Grok Imagine Video clip from a real render of the model; when Grok is not available, the node renders the same move on your device and says so on the card. Forge's Reel button gains the two new moves too. New template: Model to turntable video.</description>
 		</item>
 		<item>
 			<title>Forge Workflows can make and tune its own reference picture before building the 3D model</title>

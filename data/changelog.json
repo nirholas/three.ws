@@ -3,6 +3,25 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Forge Workflows can film your model: a Video node with four camera moves",
+			"summary": "A new Video node in Forge Workflows turns any model into a short clip: Turntable, Orbit and rise, Push in or Reveal, at 4, 8 or 12 seconds in 16:9, 1:1 or 9:16. It renders on your own device with the same encoder as Forge's Reel button, every frame exact, free, and nothing uploaded until you press Save. Set the engine to Grok cinematic to make a Grok Imagine Video clip from a real render of the model; when Grok is not available, the node renders the same move on your device and says so on the card. Forge's Reel button gains the two new moves too. New template: Model to turntable video.",
+			"tags": [
+				"feature"
+			],
+			"link": "/forge/workflows?template=model-turntable-video"
+		},
+		{
+			"date": "2026-12-19",
+			"title": "Agents can ask the 3D Studio MCP for a video of any model",
+			"summary": "The new render_model_video tool on the 3D Studio MCP server makes a short video of any public GLB. With a signed-in account it can start a Grok Imagine Video clip from a real render of the model and hands back a link to poll; otherwise it returns the server's own turntable animation and six still angles, labelled as an image sequence. Free to call.",
+			"tags": [
+				"feature",
+				"sdk"
+			],
+			"link": "/docs/mcp-3d-studio"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Forge Workflows can make and tune its own reference picture before building the 3D model",
 			"summary": "A new Image group in the Forge Workflows palette: Text to image, Edit image, Inpaint, Upscale and Guided image. Chain them in front of Generate 3D (set to From: Photo) to go from words to a picture you can see, adjust and enlarge, and then to the model built from exactly that picture. Inpaint has a mask painter in the settings panel (brush, erase, size, undo, touch) and changes only the area you paint. Every card shows the picture with a download button. Upscale is an honest resize, not an AI upscaler, and says so. Edit, Inpaint and Guided image use Grok, and are marked unavailable when three.ws does not have it. New template: Words to model, with a tuned reference. Saved workflows run headless get the same steps.",
 			"tags": [

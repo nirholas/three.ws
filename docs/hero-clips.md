@@ -73,6 +73,13 @@ a fake progress bar. Instead it offers the turntable three.ws already builds
 from the model on its own renderer (`/api/render/animate`, an animated PNG of
 36 frames) plus the six still angles a full-tier clip would start from.
 
+The same endpoint drives the **Video** node in [Forge Workflows](./forge-workflows.md#video)
+and the `render_model_video` tool on the [3D Studio MCP](./mcp-3d-studio.md). Without
+a key, the Video node renders the camera move as an MP4 on the visitor's own device
+instead, and the MCP tool returns the server turntable above. Both call the shared
+start logic in `api/_lib/hero-clip-start.js`, so a clip started there spends the same
+burst and daily limits as one started from this panel.
+
 ## API
 
 All answers use the v1 envelope (`{ data }`); failures carry

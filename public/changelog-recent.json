@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T16:02:56.699Z",
+	"generated_at": "2026-12-19T16:09:25.778Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5189,
+	"total": 5191,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -32,12 +32,33 @@
 		{
 			"date": "2026-12-19",
 			"type": "update",
+			"title": "Agents can ask the 3D Studio MCP for a video of any model",
+			"summary": "The new render_model_video tool on the 3D Studio MCP server makes a short video of any public GLB. With a signed-in account it can start a Grok Imagine Video clip from a real render of the model and hands back a link to poll; otherwise it returns the server's own turntable animation and six still angles, labelled as an image sequence. Free to call.",
+			"link": "/docs/mcp-3d-studio",
+			"tags": [
+				"feature",
+				"sdk"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
 			"title": "Avatars can speak with Grok and move their lips to the exact timing of each letter",
 			"summary": "The lipsync demo has a new Grok (exact timing) voice. Grok text to speech sends back the moment each character is spoken, and the avatar's mouth follows those times on the audio clock instead of guessing from loudness or reading speed, so it closes on m, b and p and rounds on o and u right when you hear them. Embeds get the same lane with voice-provider=\"grok\" on <agent-3d>. Where the Grok voice is not available, the page says so in one line and names the voice that is speaking instead. The demo's avatar also loads again: it had been failing to appear.",
 			"link": "/lipsync",
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Forge Workflows can film your model: a Video node with four camera moves",
+			"summary": "A new Video node in Forge Workflows turns any model into a short clip: Turntable, Orbit and rise, Push in or Reveal, at 4, 8 or 12 seconds in 16:9, 1:1 or 9:16. It renders on your own device with the same encoder as Forge's Reel button, every frame exact, free, and nothing uploaded until you press Save. Set the engine to Grok cinematic to make a Grok Imagine Video clip from a real render of the model; when Grok is not available, the node renders the same move on your device and says so on the card. Forge's Reel button gains the two new moves too. New template: Model to turntable video.",
+			"link": "/forge/workflows?template=model-turntable-video",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -1529,28 +1550,6 @@
 				"security",
 				"fix",
 				"desktop"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge gets its own image engine on an NVIDIA GPU, under evaluation",
-			"summary": "Text to 3D starts by drawing a reference picture, and every service that draws it today runs on someone else's quota, which is why a busy afternoon can leave you waiting on a free image service that allows about one picture every 45 seconds. We built our own image engine on an NVIDIA L4 GPU, running NVIDIA's open SANA-Sprint model. It is switched off until its first measurements are in. Once on, it only steps in when the free service is busy or failing, so nothing that works today changes. You can follow its success rate and generation time on the NVIDIA page as the lane \"Text to image, self-hosted engine\".",
-			"link": "/nvidia",
-			"tags": [
-				"infra",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge keeps region-licensed engines to the regions their licence allows, on every way in",
-			"summary": "The Hunyuan3D engines carry a licence that excludes the EU, the UK and South Korea, and Forge already refused them there on the main page. Batch runs, new versions from Iterate, the MCP and A2A connectors, drops and the developer API reach Forge through our own servers, which made those requests look like they came from the United States, so a visitor in an excluded region could still be served a Hunyuan3D model through them. Each of those paths now carries the visitor's own region, signed so it cannot be faked, and a stalled job that moves to another engine stays inside what that region allows. Anyone who never picks an engine notices nothing: the default engines are open everywhere, and someone who does pick an excluded one gets a plain reason and a one-click alternative.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"security"
 			]
 		}
 	]

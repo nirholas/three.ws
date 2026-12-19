@@ -20,7 +20,7 @@ direct_prompt ─▶ text_to_3d ─┐
                 image_to_3d ─┴▶ generation_status ─▶ auto_rig_model ─▶ apply_animation
                                                                    └─▶ pose_model
 mesh ops: remesh_model · stylize_model · segment_model · retexture_model · retexture_region · generate_tileable_texture · generate_material
-analyze:  inspect_model · optimize_model        preview:  preview_3d
+analyze:  inspect_model · optimize_model        preview:  preview_3d · render_model_video
 ```
 
 > "Optimize this idea, generate it, rig it, and make it wave." → `direct_prompt`
@@ -78,6 +78,7 @@ analyze:  inspect_model · optimize_model        preview:  preview_3d
 | `inspect_model(url)`          | Structural stats: meshes, triangles, materials, textures, animations, extensions.                                              |
 | `optimize_model(url)`         | Actionable size/perf suggestions: Draco/Meshopt, KTX2, triangle budget.                                                        |
 | `preview_3d(glb_url, …)`      | Render any public GLB as an interactive `<model-viewer>` artifact (orbit, AR, auto-rotate).                                    |
+| `render_model_video(glb_url, move?, seconds?, engine?)` | A short video of any public GLB. `engine: "grok"` (signed-in account or API key) sends a server render as the first frame to Grok Imagine Video and returns a job with a `poll_url`; the finished answer carries `clip_url` (MP4) and `page_url` ([Hero clips](./hero-clips.md)). `engine: "own"` (the default), and Grok whenever it is unavailable here, returns the server's animated PNG turntable (an image sequence, not an MP4, up to 48 frames) plus six angle stills. MP4 encoding of three.ws's own renders happens in the browser: the Video node in [Forge Workflows](./forge-workflows.md#video). Moves: `turntable`, `orbit_rise`, `push_in`, `reveal`. Free. |
 | `export_ar(glb_url, title?, kind?)` | Read-only: turn any public GLB into the device-aware AR link set (`arLaunchUrl`, `sceneViewerUrl`, `viewerUrl`, plus `irlUrl` when `kind: "avatar"`) and a [Spatial MCP](./spatial-mcp.md) artifact. Free. See [AR & WebXR](./ar.md#one-tap-ar-for-any-glb--get-apiar--export_ar). |
 | `getting_started(section?)` | Free, no credentials: an overview of every tool, how to get access, and the useful links. Call it first to orient. |
 | `save_avatar(glb_url, name, visibility?, source_prompt?, tags?)` | Copy a generated GLB into three.ws storage (so it survives the provider URL expiring) and register it as a named avatar you own. Free. |
@@ -242,7 +243,7 @@ For tool calls there are two lanes:
 | `scene_forge_generate`, `three_live_from_image`, `three_live_bake_textures` | $0.05 |
 | `scene_forge_compile`, `three_live_render`, `three_live_convert`, `three_live_sim`, `three_live_gym_reset` | $0.01 |
 | `remove_background`, `pose_model`, `apply_animation` (per clip), `direct_prompt`, `generate_material` | $0.01 |
-| `generation_status`, `preview_3d`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close` | free |
+| `generation_status`, `preview_3d`, `render_model_video`, `list_animations`, `animation_signature`, `find_similar_animations`, `text_to_animation`, `inspect_model`, `optimize_model`, `save_avatar`, `export_ar`, `verify_provenance`, `grade_sim_readiness`, `export_openusd`, `inspect_openusd`, `x402_preflight`, the persona tools (including `persona_payment_preview`), `read_resource`, `validate_spatial_response`, `getting_started`, `three_live_validate`, `three_live_link`, `three_live_gym_step`, `three_live_gym_close` | free |
 
 Payment settles only after the work succeeds — a wholesale failure costs
 nothing, and the same signed payment cannot be replayed.
