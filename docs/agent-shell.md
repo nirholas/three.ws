@@ -4,8 +4,8 @@ three.ws is the platform where every user owns a living, embodied AI agent — a
 the agent shell makes that agent the way you *use* the site, not just something
 you build on it. It has three layers, each usable on every page:
 
-1. **Your agent, in the first five seconds.** Every visitor gets a named agent
-   immediately — no account, no wallet.
+1. **Your agent, one click away.** Any visitor can summon a named agent with
+   the nav "Walk" toggle, with no account and no wallet.
 2. **An agentic ⌘K command line.** The search palette executes real work in
    place: generate a 3D model, read the day's news, quote a coin, ask a
    question.
@@ -17,8 +17,8 @@ you build on it. It has three layers, each usable on every page:
 
 ## 1. Your agent (the companion with an identity)
 
-On a first visit, the corner companion summons itself a couple of seconds after
-the page loads and introduces itself with a generated name ("Turbo Kraken",
+When a visitor turns on the companion (nav "Walk" toggle or `?walk=1`), it
+appears in the corner and introduces itself with a generated name ("Turbo Kraken",
 "Chrome Koi") and a light 3D body. The identity is an **ephemeral agent
 draft** stored locally — nothing is created server-side until the visitor
 claims it.
@@ -35,18 +35,15 @@ claims it.
 - The agent reacts to work done through the ⌘K palette — it waves and comments
   when a forge finishes or a digest arrives (`tws:palette-action` DOM events,
   mirrored onto the agent bus as `action:taken`).
-- Auto-summon is polite: it waits for `load`, then for the main thread to go
-  1.2 seconds without a long task (giving up after 20 seconds rather than
-  landing on a busy page), skips visitors with `prefers-reduced-motion` or
-  `Save-Data`, skips full-screen 3D/camera routes (`/play`, `/tour`, `/scan`,
-  `/create/selfie`, …), and never re-summons after the visitor closes
-  the companion. A page opts out with `data-walk-auto="off"` on its `html`
-  element. The existing nav "Walk" toggle keeps working exactly as before.
+- The companion is opt-in: it appears only when the visitor turns it on with
+  the nav "Walk" toggle (or `?walk=1`). It no longer summons itself on a first
+  visit. Browsers the old auto-start had switched on are reset once to off; a
+  visitor who turned it on themselves keeps it.
 
 Key modules: [src/agents/guest-agent.js](../src/agents/guest-agent.js) (draft
 store), [src/shared/agent-names.js](../src/shared/agent-names.js) (namer),
 [src/walk-companion-identity.js](../src/walk-companion-identity.js) (chip,
-introduction, reactions), auto-start gate in [public/nav.js](../public/nav.js).
+introduction, reactions), Walk toggle in [public/nav.js](../public/nav.js).
 
 ## 2. The ⌘K command line
 

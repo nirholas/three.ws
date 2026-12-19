@@ -338,7 +338,7 @@ function boot() {
 	loadForgeCelebrate();
 	loadGettingStarted();
 	loadThemeSwitcher();
-	initCompanionAutoStart();
+	retireCompanionAutoStart();
 	const navContainer = document.getElementById('nav-container');
 	if (!navContainer) return;
 	// nav.html opens with its own <header class="nav">, which is the page's banner
@@ -982,116 +982,23 @@ function ensureWalkCompanion() {
 	document.head.appendChild(s);
 }
 
-// ── First-visit companion auto-start ─────────────────────────────────────────
-// Every visitor gets their agent in the first few seconds: if they have never
-// decided about the companion (the enabled key is absent — '0' means they
-// closed it, '1' means it's already on), summon it once, deferred to idle so
-// it costs the first paint nothing. The companion module mints the guest
-// identity (name + body) and introduces itself; see
-// src/walk-companion-identity.js.
-const WALK_AUTO_KEY = 'walk:companion:auto';
-
-// Routes that own their own full-screen 3D or camera experience — summoning a
-// second WebGL avatar there hurts more than it helps. (walk-sdk keeps its own
-// exclusion list too; this is the conservative outer gate.)
-const WALK_AUTO_SKIP =
-	/^\/(play|walk|club|tour|world|scan|arena|pose|splat|capture|timeline)(\/|$)|^\/create\/(selfie|video)/;
-
-// How long the main thread has to stay clear of long tasks before the companion
-// is allowed to boot, and how long we keep waiting for that to happen.
-//
-// Summoning the companion means loading Three.js, an avatar GLB, the shared
-// clip library and a WebGL render loop. On a page that is still executing its
-// own long tasks that work does not run instead of the page's, it runs on top
-// of it, and both get slower: the companion took 3.4 s of /forge's total
-// blocking time and the page scored 43, against 71 for the same page measured
-// with the companion off. The old schedule made that collision the normal case,
-// because `requestIdleCallback(..., { timeout: 4000 })` fires the callback
-// whether or not the thread ever went idle.
-//
-// So wait for real quiet instead of a deadline. If the page never gets quiet
-// the companion simply is not summoned on it: the visitor's choice is still
-// unrecorded, so the next page they open (or the nav's Walk button) summons it
-// then. The feature's promise is that their agent shows up on its own, not that
-// it shows up while the page is still loading.
-const WALK_AUTO_QUIET_MS = 1200;
-const WALK_AUTO_GIVE_UP_MS = 20_000;
-// Used only where `longtask` is not reportable, so there is nothing to wait for.
-// It is the delay the old schedule already gave those browsers (2s after load,
-// then a 1.5s timer), kept as-is so this change moves nobody's companion earlier.
-const WALK_AUTO_NO_SIGNAL_MS = 3500;
-
-function initCompanionAutoStart() {
-	// Every check lives inside the deferred callback: boot() can run while this
-	// script is still evaluating (late injection), and the WALK_ENABLED_KEY
-	// const below would be in its temporal dead zone if read synchronously here.
-	const summon = () => {
-		try {
-			if (localStorage.getItem(WALK_ENABLED_KEY) !== null) return; // visitor already chose (on or off)
-		} catch (_) {
-			return; // no storage → the greeting/claim loop can't work either
+// ── Companion is opt-in ──────────────────────────────────────────────────────
+// The companion used to summon itself on a visitor's first page view. It is now
+// off by default: it appears only when the visitor turns it on (nav Walk toggle
+// or ?walk=1). Visitors who got it from the old auto-start (the auto flag is
+// set and they never closed it) are switched back to "never chose", so it stops
+// following them around; anyone who turned it on themselves keeps it. Removing
+// the auto flag makes this run at most once per browser.
+// Literal keys, not the consts above: boot() can run while this script is still
+// evaluating (late injection), when those consts are in their temporal dead zone.
+function retireCompanionAutoStart() {
+	try {
+		if (localStorage.getItem('walk:companion:auto') !== '1') return;
+		localStorage.removeItem('walk:companion:auto');
+		if (localStorage.getItem('walk:companion:enabled') === '1') {
+			localStorage.removeItem('walk:companion:enabled');
 		}
-		if (WALK_AUTO_SKIP.test(location.pathname)) return;
-		if (document.documentElement.getAttribute('data-walk-auto') === 'off') return;
-		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		if (navigator.connection && navigator.connection.saveData) return;
-		try {
-			localStorage.setItem(WALK_ENABLED_KEY, '1');
-			localStorage.setItem(WALK_AUTO_KEY, '1');
-		} catch (_) {
-			return;
-		}
-		ensureWalkCompanion();
-		window.dispatchEvent(new CustomEvent('walk-companion:change'));
-	};
-
-	// Calls `onQuiet` once no `longtask` entry has been observed for
-	// WALK_AUTO_QUIET_MS, and never calls it at all if WALK_AUTO_GIVE_UP_MS
-	// passes first. A browser without the longtask entry type (Safari) cannot
-	// tell busy from idle, so it keeps the delay the old schedule gave it and
-	// always proceeds.
-	const whenQuiet = (onQuiet) => {
-		const Observer = window.PerformanceObserver;
-		const types = (Observer && Observer.supportedEntryTypes) || [];
-		if (!Observer || types.indexOf('longtask') === -1) {
-			setTimeout(onQuiet, WALK_AUTO_NO_SIGNAL_MS);
-			return;
-		}
-		let quietTimer = 0;
-		let giveUpTimer = 0;
-		let observer = null;
-		const stop = () => {
-			clearTimeout(quietTimer);
-			clearTimeout(giveUpTimer);
-			if (observer) observer.disconnect();
-		};
-		const armQuiet = () => {
-			clearTimeout(quietTimer);
-			quietTimer = setTimeout(() => {
-				stop();
-				onQuiet();
-			}, WALK_AUTO_QUIET_MS);
-		};
-		try {
-			observer = new Observer(armQuiet);
-			observer.observe({ type: 'longtask', buffered: true });
-		} catch (_) {
-			// Observing longtask can throw on browsers that list the type but do
-			// not implement it. Fall back to the timer rather than never booting.
-			setTimeout(onQuiet, WALK_AUTO_NO_SIGNAL_MS);
-			return;
-		}
-		giveUpTimer = setTimeout(stop, WALK_AUTO_GIVE_UP_MS);
-		armQuiet();
-	};
-
-	const start = () =>
-		whenQuiet(() => {
-			if ('requestIdleCallback' in window) requestIdleCallback(summon, { timeout: 4000 });
-			else summon();
-		});
-	if (document.readyState === 'complete') start();
-	else window.addEventListener('load', start, { once: true });
+	} catch (_) {}
 }
 
 // ── Bodycam ────────────────────────────────────────────────────────────────
