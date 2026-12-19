@@ -33,7 +33,6 @@ the three.ws CDN with `access-control-allow-origin: *`, so it loads from any ori
   body="https://three.ws/avatars/default.glb"
   mode="section"
   kiosk
-  poster="/images/avatar-poster.webp"
   style="width:100%;height:420px;display:block"
 ></agent-3d>
 ```
@@ -50,11 +49,12 @@ A UMD build exists at the same path as `agent-3d.umd.cjs` if ES modules are not 
 | `/agent-3d/latest/agent-3d.js` | 5 min | demos and prototypes only |
 
 `latest` can ship breaking changes with no action on your side. For production,
-pin an exact version with an `integrity` attribute. Machine-readable release
-data:
-
-- `https://three.ws/agent-3d/versions.json`: current version, channels, publish time.
-- `https://three.ws/agent-3d/<version>/integrity.json`: sha384 SRI hashes for that exact version.
+pin an exact version with an `integrity` attribute, as in the example above.
+Only pin a version that `https://three.ws/agent-3d/versions.json` lists with
+`"immutable": true` and that answers 200, and take its `integrity` value from
+that file. The `<MAJOR>.<MINOR>` channels (such as `/agent-3d/1.5/`) move with
+each deploy, so never add an `integrity` attribute to them: the hash changes and
+the browser would refuse the script.
 
 ## Getting a GLB for `body`
 
