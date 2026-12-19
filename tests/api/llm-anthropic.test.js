@@ -65,6 +65,13 @@ vi.mock('../../api/_lib/ai-billing.js', () => ({
 	},
 }));
 
+// Rows the xAI spend ledger would write (api/_lib/xai-usage.js).
+const xaiRows = [];
+vi.mock('../../api/_lib/xai-usage.js', () => ({
+	recordXaiUsage: (row) => xaiRows.push(row),
+	isHostXaiKey: (key) => Boolean(key) && key === process.env.GROK_API_KEY,
+}));
+
 const usageEvents = [];
 vi.mock('../../api/_lib/usage.js', () => ({
 	recordEvent: (evt) => usageEvents.push(evt),
@@ -151,6 +158,7 @@ const {
 	default: handler,
 	modelFallbackChain,
 	resolveModelRoute,
+	upstreamFirstByteMs,
 } = await import('../../api/llm/anthropic.js');
 
 // Upstream that answers with an SSE body, the shape both streaming lanes read
@@ -1337,5 +1345,120 @@ describe('/api/llm/anthropic: SDK base-URL route', () => {
 		expect(alias.default).toBe(handler);
 		// The canonical path still reaches the proxy file itself.
 		expect(resolveApiHandler(apiRoot, '/api/llm/anthropic').file).toBe(path.join(apiRoot, 'llm/anthropic.js'));
+	});
+});
+
+// Found live on 2026-12-19 against the internal xAI key, an agent whose embed
+// brain is Grok, on a loopback server:
+//   - no Grok call through this proxy wrote an xai_usage row;
+//   - the owner was charged from prompt and completion tokens only, which leaves
+//     out xAI's reasoning tokens (a grok-4.3 reply cost $0.000799 and was
+//     charged $0.000314);
+//   - a non-streaming grok-4.7 request that reasoned past 20 s was aborted by
+//     the first-byte timer and answered 503 (xAI sends no byte until the whole
+//     answer is ready when the request does not stream);
+//   - a streamed tool call reached the official Anthropic SDK with its input
+//     dropped to {}, because the first tool block was numbered 1 while the
+//     SDK files block deltas by position in the message.
+describe('/api/llm/anthropic: Grok lane', () => {
+	const XAI_USAGE = {
+		prompt_tokens: 205,
+		completion_tokens: 2,
+		prompt_tokens_details: { cached_tokens: 128 },
+		completion_tokens_details: { reasoning_tokens: 269 },
+		cost_in_usd_ticks: 7_993_500,
+	};
+
+	beforeEach(() => {
+		process.env.GROK_API_KEY = 'xai-platform-test';
+		xaiRows.length = 0;
+		billing.funded = true;
+		billing.settled.length = 0;
+		policyState.policy.brain.model = 'grok-4.3';
+	});
+	afterEach(() => {
+		delete process.env.GROK_API_KEY;
+	});
+
+	it('records a non-streamed Grok call in the xAI ledger and charges what xAI charged', async () => {
+		fetchState.response = () =>
+			upstreamOk({ id: 'r1', choices: [{ message: { content: '391' }, finish_reason: 'stop' }], usage: XAI_USAGE });
+		const { status, body } = await invoke({ body: VALID_BODY });
+		expect(status).toBe(200);
+		expect(body.content[0].text).toBe('391');
+		expect(fetchState.calls[0].url).toBe('https://api.x.ai/v1/chat/completions');
+		expect(xaiRows).toHaveLength(1);
+		expect(xaiRows[0]).toMatchObject({ lane: 'chat', model: 'grok-4.3', usage: XAI_USAGE, meta: { surface: 'llm-proxy' } });
+		expect(billing.settled[0]).toMatchObject({ provider: 'grok', model: 'grok-4.3', reportedCostUsd: 0.00079935 });
+		expect(usageEvents[0]).toMatchObject({ provider: 'grok', costMicroUsd: 799 });
+	});
+
+	it('records a streamed Grok call from its usage chunk and charges what xAI charged', async () => {
+		fetchState.response = () =>
+			upstreamSse([
+				'data: {"choices":[{"delta":{"content":"391"}}]}\n\n',
+				'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+				`data: ${JSON.stringify({ choices: [], usage: XAI_USAGE })}\n\n`,
+				'data: [DONE]\n\n',
+			]);
+		const { res } = await invoke({ body: { ...VALID_BODY, stream: true } });
+		expect(res.body).toContain('"text_delta","text":"391"');
+		expect(JSON.parse(fetchState.calls[0].init.body).stream_options).toEqual({ include_usage: true });
+		expect(xaiRows).toHaveLength(1);
+		expect(xaiRows[0]).toMatchObject({ lane: 'chat', model: 'grok-4.3', usage: XAI_USAGE });
+		expect(billing.settled[0]).toMatchObject({ reportedCostUsd: 0.00079935 });
+		expect(usageEvents[0]).toMatchObject({ costMicroUsd: 799 });
+	});
+
+	it('writes no ledger row for a lane that is not xAI', async () => {
+		process.env.GROQ_API_KEY = 'gsk-test';
+		policyState.policy.brain.model = 'qwen/qwen3.8-27b';
+		fetchState.response = () => upstreamOk({ choices: [{ message: { content: 'hi' } }], usage: { prompt_tokens: 3, completion_tokens: 1 } });
+		await invoke({ body: VALID_BODY });
+		expect(xaiRows).toHaveLength(0);
+	});
+
+	it('waits for a non-streamed reasoning model past the 20 s first-byte bound', () => {
+		expect(upstreamFirstByteMs('grok-4.7', { stream: false })).toBeGreaterThanOrEqual(90_000);
+		expect(upstreamFirstByteMs('grok-4.3', { stream: false })).toBeGreaterThanOrEqual(90_000);
+		expect(upstreamFirstByteMs('grok-4.7', { stream: true })).toBe(20_000);
+		expect(upstreamFirstByteMs('grok-4.20-0309-non-reasoning', { stream: false })).toBe(20_000);
+		expect(upstreamFirstByteMs('qwen/qwen3.8-27b', { stream: false })).toBe(20_000);
+	});
+
+	it('numbers content blocks from 0 in the order they open, as Anthropic SDKs file them', async () => {
+		fetchState.response = () =>
+			upstreamSse([
+				'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c0","function":{"name":"get_weather","arguments":"{\\"city\\":\\"Paris\\"}"}}]}}]}\n\n',
+				'data: {"choices":[{"delta":{"tool_calls":[{"index":1,"id":"c1","function":{"name":"get_weather","arguments":"{\\"city\\":\\"Tokyo\\"}"}}]}}]}\n\n',
+				'data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}\n\n',
+				'data: [DONE]\n\n',
+			]);
+		const { res } = await invoke({ body: { ...VALID_BODY, stream: true } });
+		const events = res.body
+			.split('\n')
+			.filter((l) => l.startsWith('data: '))
+			.map((l) => JSON.parse(l.slice(6)));
+		const starts = events.filter((e) => e.type === 'content_block_start');
+		expect(starts.map((e) => [e.index, e.content_block.id])).toEqual([[0, 'c0'], [1, 'c1']]);
+		const deltas = events.filter((e) => e.type === 'content_block_delta');
+		expect(deltas.map((e) => [e.index, e.delta.partial_json])).toEqual([[0, '{"city":"Paris"}'], [1, '{"city":"Tokyo"}']]);
+	});
+
+	it('gives text that follows a tool call its own new block', async () => {
+		fetchState.response = () =>
+			upstreamSse([
+				'data: {"choices":[{"delta":{"content":"Checking."}}]}\n\n',
+				'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c0","function":{"name":"get_weather","arguments":"{}"}}]}}]}\n\n',
+				'data: {"choices":[{"delta":{"content":"Done."}}]}\n\n',
+				'data: [DONE]\n\n',
+			]);
+		const { res } = await invoke({ body: { ...VALID_BODY, stream: true } });
+		const starts = res.body
+			.split('\n')
+			.filter((l) => l.startsWith('data: '))
+			.map((l) => JSON.parse(l.slice(6)))
+			.filter((e) => e.type === 'content_block_start');
+		expect(starts.map((e) => [e.index, e.content_block.type])).toEqual([[0, 'text'], [1, 'tool_use'], [2, 'text']]);
 	});
 });

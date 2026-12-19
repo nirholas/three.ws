@@ -12,6 +12,7 @@
 import { withGrokConvId } from './xai-conv-id.js';
 import { env } from './env.js';
 import { recordXaiUsage, isHostXaiKey } from './xai-usage.js';
+import { TICKS_PER_MICRO_USD } from './xai-pricing.js';
 import { DEFAULT_FREE_MODEL, MODEL_CATALOG, resolveModelId } from './chat-models.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './openrouter-attribution.js';
 import {
@@ -227,14 +228,26 @@ function baseLane(name) {
 	return String(name || '').split('#')[0];
 }
 
+const XAI_TICKS_PER_USD = TICKS_PER_MICRO_USD * 1_000_000;
+
+// The lane's own statement of what the round cost, in USD, or null. OpenRouter
+// sends `cost`; xAI sends `cost_in_usd_ticks`, which also covers what the token
+// counts cannot: reasoning tokens (billed at the output rate but left out of
+// completion_tokens) and cached prompt tokens (billed at a fraction of input).
+function reportedCost(u) {
+	if (u.cost != null && Number.isFinite(Number(u.cost))) return Number(u.cost);
+	const ticks = Number(u.cost_in_usd_ticks);
+	if (u.cost_in_usd_ticks != null && Number.isFinite(ticks) && ticks >= 0) return ticks / XAI_TICKS_PER_USD;
+	return null;
+}
+
 function readUsage(u) {
 	const input = Number(u.prompt_tokens ?? u.input_tokens);
 	const output = Number(u.completion_tokens ?? u.output_tokens);
-	const cost = Number(u.cost);
 	return {
 		input: Number.isFinite(input) ? input : 0,
 		output: Number.isFinite(output) ? output : 0,
-		reportedCostUsd: Number.isFinite(cost) ? cost : null,
+		reportedCostUsd: reportedCost(u),
 	};
 }
 

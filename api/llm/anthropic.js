@@ -51,6 +51,7 @@ import {
 	promptCacheMinChars,
 	GROK_CHAT_MODELS,
 	XAI_CHAT_COMPLETIONS_URL,
+	grokModel,
 	resolveGrokModelId,
 } from '../_lib/chat-models.js';
 import {
@@ -68,6 +69,8 @@ import {
 import { appendSystem, crisisMessage, crisisSignal, safetyPrompt } from '../_lib/agent-safety.js';
 import { clientCountry } from '../_lib/client-geo.js';
 import { platformSecret } from '../_lib/xai-key-gate.js';
+import { recordXaiUsage, isHostXaiKey } from '../_lib/xai-usage.js';
+import { TICKS_PER_MICRO_USD } from '../_lib/xai-pricing.js';
 
 const log = logger('llm.anthropic');
 
@@ -209,6 +212,33 @@ const UPSTREAM_URL = {
 	zai: 'https://api.z.ai/api/paas/v4/chat/completions',
 	grok: XAI_CHAT_COMPLETIONS_URL,
 };
+
+// How long to wait for an upstream's first byte. A streamed answer starts at
+// once, so 20 s means the lane is hung. A non-streamed answer from a model that
+// reasons sends nothing until the whole reply is ready: measured 2026-12-19, a
+// grok-4.7 reply that reasoned past 20 s was aborted mid-answer and the request
+// answered 503 (or, with free keys set, a free model answered in its place).
+// Those wait 90 s, which still leaves a Cloudflare-fronted request (100 s cap)
+// time to answer. Exported for tests.
+const FIRST_BYTE_MS = 20_000;
+const REASONING_FIRST_BYTE_MS = 90_000;
+export function upstreamFirstByteMs(model, { stream = false } = {}) {
+	if (stream) return FIRST_BYTE_MS;
+	return grokModel(model)?.reasoning ? REASONING_FIRST_BYTE_MS : FIRST_BYTE_MS;
+}
+
+// What the upstream says the call cost, in USD, or null. OpenRouter states
+// `cost`; xAI states `cost_in_usd_ticks`, which is the only figure that covers
+// reasoning tokens (billed at the output rate, absent from completion_tokens)
+// and cached prompt tokens.
+const XAI_TICKS_PER_USD = TICKS_PER_MICRO_USD * 1_000_000;
+function reportedCostUsd(usage) {
+	if (!usage || typeof usage !== 'object') return null;
+	if (usage.cost != null && Number.isFinite(Number(usage.cost))) return Number(usage.cost);
+	const ticks = Number(usage.cost_in_usd_ticks);
+	if (usage.cost_in_usd_ticks != null && Number.isFinite(ticks) && ticks >= 0) return ticks / XAI_TICKS_PER_USD;
+	return null;
+}
 
 // Resolve a model id to its upstream route. Static allowlist first; the Vertex
 // Gemini credits anchor resolves dynamically because its model id is env-tunable
@@ -714,6 +744,7 @@ export default wrap(async (req, res) => {
 	let usedModel = requestedModel;
 	let usedRoute = null;
 	let usedVia = null;
+	let usedHostXai = false;
 
 	for (let attempt = 0; attempt < modelFallbacks.length; attempt++) {
 		usedModel = modelFallbacks[attempt];
@@ -777,6 +808,7 @@ export default wrap(async (req, res) => {
 			if (apiKey) {
 				transports.push({
 					via: route.provider,
+					hostXai: route.provider === 'grok' && isHostXaiKey(apiKey),
 					build: async () => ({
 						url: UPSTREAM_URL[route.provider],
 						headers: {
@@ -823,7 +855,7 @@ export default wrap(async (req, res) => {
 			// never responds can't burn the whole invocation and starve the rest of the
 			// fallback chain. Cleared the moment headers arrive (finally), so the SSE
 			// body below still streams for as long as the model needs — never truncated.
-			const ttfbTimer = setTimeout(() => ttfbCtrl.abort(), 20000);
+			const ttfbTimer = setTimeout(() => ttfbCtrl.abort(), upstreamFirstByteMs(usedModel, { stream: isStreaming }));
 			let res2;
 			try {
 				res2 = await fetch(reqParts.url, {
@@ -848,6 +880,7 @@ export default wrap(async (req, res) => {
 			clearTimeout(ttfbTimer);
 
 			usedVia = transport.via;
+			usedHostXai = Boolean(transport.hostXai);
 			if (res2.ok) {
 				upstream = res2;
 				break;
@@ -1002,6 +1035,7 @@ export default wrap(async (req, res) => {
 		// the true prompt size and costMicroUsd can price each at its own rate.
 		let cacheWriteTokens = 0;
 		let cacheReadTokens = 0;
+		let upstreamUsage = null;
 		// With output screening on, frames go through the guard instead of
 		// straight to the socket; it ends the response itself in close().
 		const guardSink = screenOutput
@@ -1059,6 +1093,7 @@ export default wrap(async (req, res) => {
 			if (guardSink) outputVerdict = await guardSink.close();
 			inputTokens = usage.inputTokens;
 			outputTokens = usage.outputTokens;
+			upstreamUsage = usage.raw;
 		}
 		const guard = guardSettings ? guardSummary(guardSettings, { input: inputVerdict, output: outputVerdict }) : null;
 
@@ -1073,7 +1108,11 @@ export default wrap(async (req, res) => {
 				log.warn('token_counter_write_failed', { agentId, msg: err?.message });
 			}
 		}
-		void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens });
+		const reportedCost = reportedCostUsd(upstreamUsage);
+		if (usedHostXai && upstreamUsage) {
+			recordXaiUsage({ lane: 'chat', model: usedModel, usage: upstreamUsage, meta: { surface: 'llm-proxy', stream: true } });
+		}
+		void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens, reportedCostUsd: reportedCost });
 		recordEvent({
 			kind: 'llm',
 			tool: toolLabel,
@@ -1092,6 +1131,7 @@ export default wrap(async (req, res) => {
 				output: outputTokens,
 				cacheWrite: cacheWriteTokens,
 				cacheRead: cacheReadTokens,
+				reportedCostUsd: reportedCost,
 			}),
 			meta: {
 				model: usedModel,
@@ -1171,7 +1211,11 @@ export default wrap(async (req, res) => {
 		}
 	}
 
-	void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens });
+	const reportedCost = route.kind === 'anthropic' ? null : reportedCostUsd(upstreamJson?.usage);
+	if (usedHostXai && upstreamJson?.usage) {
+		recordXaiUsage({ lane: 'chat', model: usedModel, response: upstreamJson, usage: upstreamJson.usage, meta: { surface: 'llm-proxy', stream: false } });
+	}
+	void charge.settle({ provider: via, model: usedModel, input: inputTokens, output: outputTokens, cacheWrite: cacheWriteTokens, cacheRead: cacheReadTokens, reportedCostUsd: reportedCost });
 	recordEvent({
 		kind: 'llm',
 		tool: toolLabel,
@@ -1190,6 +1234,7 @@ export default wrap(async (req, res) => {
 			output: outputTokens,
 			cacheWrite: cacheWriteTokens,
 			cacheRead: cacheReadTokens,
+			reportedCostUsd: reportedCost,
 		}),
 		meta: {
 			model: usedModel,
@@ -1351,7 +1396,8 @@ function openAIResponseToAnthropic(resp, { model }) {
 }
 
 // Stream an OpenAI-shape SSE upstream into the client as Anthropic-shape SSE.
-// Returns { inputTokens, outputTokens } extracted from the final usage event.
+// Returns { inputTokens, outputTokens, raw } from the final usage event (raw is
+// the upstream usage object itself, for the xAI ledger and its stated cost).
 // `signal` stops the translation early (an output guardrail hit): the upstream
 // read is cancelled and the message is closed normally.
 async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
@@ -1362,6 +1408,7 @@ async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
 
 	let inputTokens = 0;
 	let outputTokens = 0;
+	let rawUsage = null;
 
 	const messageId = `msg_${Date.now()}`;
 	let messageStartSent = false;
@@ -1369,7 +1416,11 @@ async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
 	let textIndex = 0;
 	// Map OpenAI tool-call index → { anthropicIndex, started, finished, name, id, argsBuf }
 	const toolBlocks = new Map();
-	let nextBlockIndex = 1; // index 0 reserved for the text block
+	// Blocks are numbered 0, 1, 2... in the order they open. Anthropic SDKs file
+	// each delta by its block's position in the message (the TypeScript SDK's
+	// content.at(index), the Python SDK's content[index]), so a gap or a reused
+	// number drops the delta: a tool call reached the SDK with input {}.
+	let nextBlockIndex = 0;
 	let stopReason = 'end_turn';
 
 	function write(obj, eventName) {
@@ -1402,7 +1453,7 @@ async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
 		ensureMessageStart();
 		if (textBlockOpen) return;
 		textBlockOpen = true;
-		textIndex = 0;
+		textIndex = nextBlockIndex++;
 		write(
 			{
 				type: 'content_block_start',
@@ -1491,6 +1542,7 @@ async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
 				if (usage) {
 					inputTokens = usage.prompt_tokens ?? inputTokens;
 					outputTokens = usage.completion_tokens ?? outputTokens;
+					rawUsage = usage;
 				}
 
 				const choice = ev.choices?.[0];
@@ -1571,5 +1623,5 @@ async function pipeOpenAIAsAnthropic(upstream, res, { model, signal }) {
 		res.end();
 	}
 
-	return { inputTokens, outputTokens };
+	return { inputTokens, outputTokens, raw: rawUsage };
 }

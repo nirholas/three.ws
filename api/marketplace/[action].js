@@ -47,6 +47,7 @@ import { z } from 'zod';
 import { isUuid } from '../_lib/validate.js';
 import { getRedis } from '../_lib/redis.js';
 import { platformSecret } from '../_lib/xai-key-gate.js';
+import { recordXaiUsage, isHostXaiKey } from '../_lib/xai-usage.js';
 
 const CATEGORIES = [
 	'academic',
@@ -959,6 +960,9 @@ const PREVIEW_PROVIDERS = {
 		defaultModel: GROK_BUDGET_MODEL,
 		// Reasoning off: a 512-token preview must not be spent thinking.
 		extraBody: GROK_BUDGET_EXTRA_BODY,
+		// xAI sends no usage on a stream unless asked; without it the platform
+		// key's preview spend never reaches the xai_usage ledger.
+		streamUsage: true,
 		style: 'openai',
 	},
 };
@@ -1099,6 +1103,9 @@ async function handlePreview(req, res, id) {
 	const out = route.style === 'anthropic'
 		? await streamAnthropicPreview(upstream, sendSSE, HANDLER_DEADLINE)
 		: await streamOpenAIPreview(upstream, sendSSE, HANDLER_DEADLINE);
+	if (route.hostXai && out.usage) {
+		recordXaiUsage({ lane: 'chat', model: route.model, usage: out.usage, meta: { surface: 'marketplace-preview', agent: id } });
+	}
 
 	if (out.error) {
 		sendSSE({ type: 'error', code: 'stream_error', message: 'stream interrupted' });
@@ -1167,6 +1174,7 @@ export function buildPreviewRoutes() {
 				model,
 				url: cfg.url,
 				style: 'openai',
+				hostXai: name === 'grok' && isHostXaiKey(key),
 				headers: {
 					Authorization: `Bearer ${key}`,
 					'Content-Type': 'application/json',
@@ -1179,6 +1187,7 @@ export function buildPreviewRoutes() {
 					stream: true,
 					// Provider-specific knobs tuned for the default model only.
 					...(model === cfg.defaultModel && cfg.extraBody ? cfg.extraBody : {}),
+					...(cfg.streamUsage ? { stream_options: { include_usage: true } } : {}),
 				}),
 			});
 		}
@@ -1248,6 +1257,7 @@ async function streamOpenAIPreview(upstream, sendSSE, deadline = Infinity) {
 	const decoder = new TextDecoder();
 	let buf = '';
 	let reply = '';
+	let usage = null;
 	try {
 		while (true) {
 			// Stop reading before the handler's deadline so we can flush a clean
@@ -1267,6 +1277,7 @@ async function streamOpenAIPreview(upstream, sendSSE, deadline = Infinity) {
 				if (!raw || raw === '[DONE]') continue;
 				let evt;
 				try { evt = JSON.parse(raw); } catch { continue; }
+				if (evt.usage && typeof evt.usage === 'object') usage = evt.usage;
 				const text = evt.choices?.[0]?.delta?.content;
 				if (text) {
 					reply += text;
@@ -1275,9 +1286,9 @@ async function streamOpenAIPreview(upstream, sendSSE, deadline = Infinity) {
 			}
 		}
 	} catch (err) {
-		return { error: err, reply };
+		return { error: err, reply, usage };
 	}
-	return { reply };
+	return { reply, usage };
 }
 
 // ── Versions ───────────────────────────────────────────────────────────────

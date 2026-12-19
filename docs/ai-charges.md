@@ -47,7 +47,7 @@ npm run billing:check -- grok-4.7 claude-opus-5
 
 Claude is `anthropic`, Grok is `xai` and GPT is `openai`, whichever service delivers them.
 
-**Price.** `@1.5` multiplies what the provider charges us. `#0.002` replaces that with a flat price in dollars per call. If we hold no price for a model, it is sold at the published `three-ws/agent` rate, so nothing is given away by accident.
+**Price.** `@1.5` multiplies what the provider charges us. Where the provider states that charge on the reply (xAI's `cost_in_usd_ticks`, OpenRouter's `cost`), the stated figure is the cost; it is the only one that covers xAI's reasoning tokens, which are billed but left out of the completion token count, and its cheaper cached prompt tokens. `#0.002` replaces that with a flat price in dollars per call. If we hold no price for a model, it is sold at the published `three-ws/agent` rate, so nothing is given away by accident.
 
 **Defaults.** Models that cost us money are `paid` at 1.2 times cost. That is the margin the `three-ws/agent` rate already had to clear (`INFERENCE_MIN_MARGIN`). Free models and own keys are free.
 
@@ -71,6 +71,7 @@ The agent's owner does.
 - **The owner talking to their agent** pays from their credits.
 - **Anyone else talking to it** is paid for by the owner only once the owner has set a dollar budget on that agent at [/spend](https://three.ws/spend). Without one, a free model answers visitors.
 - **When the owner runs out** of credits or budget, a free model answers. The owner is told, at most once a day.
+- **When the owner saved their own key** for the model (Grok, under AI Provider Keys), turns that key answers are free. If xAI refuses the key (revoked, out of credit), the platform key answers that turn instead, and the turn is charged by the rules above. When nobody can pay for it, the platform key is skipped and the free chain answers.
 
 This covers the agent's page, site embeds, Teams, Telegram, Discord and the other chat apps.
 

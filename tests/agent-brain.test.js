@@ -23,7 +23,7 @@ vi.mock('../api/_lib/gateway/agents.js', () => ({
 vi.mock('../api/_lib/gateway/store.js', () => ({ createPreview: vi.fn(), setPreviewMessageRef: vi.fn(), PREVIEW_TTL_MINUTES: 10 }));
 vi.mock('../api/_lib/gateway/voice.js', () => ({ maybeSpeakReply: vi.fn(async () => {}) }));
 
-const { resolveAgentBrain, brainChain, brainBadge, isGrokModel } = await import('../api/_lib/agent-brain.js');
+const { resolveAgentBrain, brainChain, brainBadge, isGrokModel, payForBrain } = await import('../api/_lib/agent-brain.js');
 const { runCopilotTurn: realRunCopilotTurn } = await vi.importActual('../api/_lib/copilot-engine.js');
 const { converse } = await import('../api/_lib/gateway/conversation.js');
 const { chainFor } = await import('../api/_lib/agents-v1/runs.js');
@@ -166,5 +166,47 @@ describe('scheduled runs', () => {
 		expect(chain.some((r) => r.keySource === 'server')).toBe(false); // server Grok is paid, a free-only run drops it
 		const funded = await chainFor({ agent_id: 'a1', user_id: 'u1', model: null, budget_credits_usd: 5 });
 		expect(lanes(funded).slice(0, 3)).toEqual(['grok:owner', 'grok:server', 'groq:platform']);
+	});
+});
+
+describe('payForBrain with the owner key leading', () => {
+	// Found live 2026-12-19: an owner whose saved xAI key was refused (400
+	// "Incorrect API key") got every turn answered by the server-key rung behind
+	// it, and no credits moved, because the whole turn was priced as own-key.
+	const funded = (balance) => sqlMock.mockResolvedValue([{ balance_usd: balance, provider_keys: { grok: 'enc' } }]);
+
+	it('reserves credits for the server-key rung behind the owner key, so a refused owner key is not free platform spend', async () => {
+		process.env.GROK_API_KEY = 'xai-server';
+		loadKeysMock.mockResolvedValue({ grok: 'xai-owner' });
+		funded(5);
+		const choice = await resolveAgentBrain({ agent: AGENT, purpose: 'run', lenient: true });
+		const bill = await payForBrain({ choice, agent: AGENT, callerId: 'u1', inputTokens: 100 });
+		expect(lanes(bill.choice.chain).slice(0, 3)).toEqual(['grok:owner', 'grok:server', 'groq:platform']);
+		expect(bill.charge.billed).toBe(true);
+		await bill.charge.close();
+	});
+
+	it('drops the server-key rung, and keeps the owner key and the free chain, when nobody can pay for it', async () => {
+		process.env.GROK_API_KEY = 'xai-server';
+		loadKeysMock.mockResolvedValue({ grok: 'xai-owner' });
+		funded(0);
+		const choice = await resolveAgentBrain({ agent: AGENT, purpose: 'run', lenient: true });
+		const bill = await payForBrain({ choice, agent: AGENT, callerId: 'u1', inputTokens: 100 });
+		expect(lanes(bill.choice.chain)).toEqual(['grok:owner', 'groq:platform']);
+		expect(bill.charge.billed).toBe(false);
+		expect(bill.choice.model).toBe('grok-4.3');
+	});
+
+	it('never charges a round the owner key served', async () => {
+		process.env.GROK_API_KEY = 'xai-server';
+		loadKeysMock.mockResolvedValue({ grok: 'xai-owner' });
+		funded(5);
+		const choice = await resolveAgentBrain({ agent: AGENT, purpose: 'run', lenient: true });
+		const bill = await payForBrain({ choice, agent: AGENT, callerId: 'u1', inputTokens: 100 });
+		const settle = vi.spyOn(bill.charge, 'settle');
+		bill.settleRound({ provider: 'grok', model: 'grok-4.3', catalogModel: 'grok-4.3', keySource: 'owner', usage: { input: 10, output: 5 } });
+		expect(settle).toHaveBeenCalledWith(expect.objectContaining({ ownKey: true }));
+		expect(await settle.mock.results[0].value).toMatchObject({ chargedUsd: 0 });
+		await bill.charge.close();
 	});
 });

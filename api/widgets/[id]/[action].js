@@ -20,7 +20,7 @@ import { captureException } from '../../_lib/sentry.js';
 import { isDemoWidgetId, getDemoWidget } from '../_demo-fixtures.js';
 import { recordXaiUsage, isHostXaiKey } from '../../_lib/xai-usage.js';
 import { decorate } from '../index.js';
-import { PROVIDER_MODEL_DEFAULTS, DEFAULT_PROVIDER_ORDER, MODEL_CATALOG, ANON_PROVIDER_LIST, anonModelAllowed, PER_CALL_TIMEOUT_MS, modelRejectsSampling, modelThinksByDefault } from '../../_lib/chat-models.js';
+import { PROVIDER_MODEL_DEFAULTS, DEFAULT_PROVIDER_ORDER, MODEL_CATALOG, ANON_PROVIDER_LIST, anonModelAllowed, PER_CALL_TIMEOUT_MS, modelRejectsSampling, modelThinksByDefault, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from '../../_lib/chat-models.js';
 import { redactPii } from '../../_lib/pii.js';
 import { clientCountry } from '../../_lib/client-geo.js';
 import { embeddingsConfigured, scoreRowsBySpace } from '../../_lib/embeddings.js';
@@ -129,9 +129,14 @@ const PROVIDERS = {
 	},
 	// xAI Grok (api.x.ai): paid, OpenAI-compatible; last-resort backstop like
 	// Anthropic/OpenAI. Required here because it is in DEFAULT_PROVIDER_ORDER.
+	// The platform key runs the budget Grok with reasoning off (as the
+	// marketplace preview does): a widget reply is a few spoken sentences under
+	// a 15 s cap, not a job for the reasoning flagship. A model the owner names
+	// (brainModel) is sent as named, without the switch.
 	grok: {
 		envKey: 'GROK_API_KEY',
-		defaultModel: PROVIDER_MODEL_DEFAULTS.grok,
+		defaultModel: GROK_BUDGET_MODEL,
+		extraBody: GROK_BUDGET_EXTRA_BODY,
 		url: 'https://api.x.ai/v1/chat/completions',
 		style: 'openai',
 	},
@@ -603,6 +608,9 @@ async function callOpenAICompatible({
 		temperature,
 		messages: [{ role: 'system', content: systemPrompt }, ...messages],
 	};
+	// Provider knobs tuned for the route's default model only (the Grok budget
+	// lane's reasoning switch); an owner-named model is sent as named.
+	if (route.cfg.extraBody && route.model === route.cfg.defaultModel) Object.assign(payload, route.cfg.extraBody);
 	if (openaiTools.length) {
 		payload.tools = openaiTools;
 		payload.tool_choice = 'auto';
@@ -618,30 +626,62 @@ async function callOpenAICompatible({
 				'Content-Type': 'application/json',
 				...(route.cfg.extraHeaders || {}),
 			};
-	const upstream = await fetch(route.cfg.url, {
-		method: 'POST',
-		headers: withGrokConvId(route.cfg.url, headers, 'widget', systemPrompt, messages[0]?.content),
-		body: JSON.stringify(payload),
-		// A hung upstream must not eat the whole function budget — abort and let
-		// the provider chain in handleChat move to the next route.
-		signal: AbortSignal.timeout(PER_CALL_TIMEOUT_MS),
-	});
-	if (!upstream.ok) {
-		const text = await upstream.text().catch(() => '');
-		captureException(new Error(`${route.name} upstream ${upstream.status}`), {
-			route: 'widget-chat',
-			provider: route.name,
-			status: upstream.status,
-			body: text.slice(0, 400),
+	const post = async (body) => {
+		const upstream = await fetch(route.cfg.url, {
+			method: 'POST',
+			headers: withGrokConvId(route.cfg.url, headers, 'widget', systemPrompt, messages[0]?.content),
+			body: JSON.stringify(body),
+			// A hung upstream must not eat the whole function budget: abort and let
+			// the provider chain in handleChat move to the next route.
+			signal: AbortSignal.timeout(PER_CALL_TIMEOUT_MS),
 		});
-		// Throw so the provider chain in handleChat falls over to the next route.
-		throw Object.assign(new Error(`${route.name} upstream ${upstream.status}`), { status: upstream.status });
+		if (!upstream.ok) {
+			const text = await upstream.text().catch(() => '');
+			captureException(new Error(`${route.name} upstream ${upstream.status}`), {
+				route: 'widget-chat',
+				provider: route.name,
+				status: upstream.status,
+				body: text.slice(0, 400),
+			});
+			// Throw so the provider chain in handleChat falls over to the next route.
+			throw Object.assign(new Error(`${route.name} upstream ${upstream.status}`), { status: upstream.status });
+		}
+		const data = await upstream.json();
+		if (route.name === 'grok' && isHostXaiKey(route.apiKey)) {
+			recordXaiUsage({ lane: 'chat', model: route.model, response: data, meta: { surface: 'widget-chat' } });
+		}
+		return data;
+	};
+
+	const data = await post(payload);
+	const result = normalizeOpenAI(data, allowedSkills);
+	const calls = data?.choices?.[0]?.message?.tool_calls;
+	if (result.reply || !Array.isArray(calls) || !calls.length) return result;
+
+	// The model performed skills and said nothing (Grok does this on most
+	// turns: tool calls, finish_reason "tool_calls", no text). The skills are
+	// client-side gestures, so report them done and ask once more, tools off,
+	// for the words the visitor is waiting for. A failure here keeps the
+	// gestures; the chain does not move on over a missing caption.
+	try {
+		const followUp = await post({
+			...payload,
+			messages: [
+				...payload.messages,
+				{ role: 'assistant', content: data.choices[0].message.content || null, tool_calls: calls },
+				...calls.map((call) => ({
+					role: 'tool',
+					tool_call_id: call.id,
+					content: JSON.stringify(allowedSkills.has(call?.function?.name) ? { done: true } : { error: 'not available on this widget' }),
+				})),
+			],
+			tool_choice: 'none',
+		});
+		result.reply = normalizeOpenAI(followUp, allowedSkills).reply;
+	} catch (err) {
+		if (process.env.DEBUG === 'true') console.warn(`[widget-chat] ${route.name} follow-up for a skills-only turn failed: ${err?.message}`);
 	}
-	const data = await upstream.json();
-	if (route.name === 'grok' && isHostXaiKey(route.apiKey)) {
-		recordXaiUsage({ lane: 'chat', model: route.model, response: data, meta: { surface: 'widget-chat' } });
-	}
-	return normalizeOpenAI(data, allowedSkills);
+	return result;
 }
 
 // IBM watsonx.ai (Granite) brain. Non-streaming chat completion: an IAM bearer

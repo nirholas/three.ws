@@ -21,6 +21,7 @@ import { MODEL_CATALOG, XAI_CHAT_COMPLETIONS_URL, routableGrokModelId } from './
 import { loadUserProviderKeys } from './provider-keys.js';
 import { resolveMessageModel, modelChain, ModelChoiceError } from './agent-model.js';
 import { NO_CHARGE, openAgentCharge, openAiCharge } from './ai-billing.js';
+import { getInferenceBudget } from './inference-billing.js';
 
 /** Whether a catalog model id is served by xAI. */
 export function isGrokModel(model) {
@@ -115,18 +116,26 @@ export async function resolveAgentBrain({ agent, requested = null, purpose = 'ch
 export async function payForBrain({ choice, agent, callerId, inputTokens = 0 }) {
 	let charge = NO_CHARGE;
 	if (choice.model) {
-		const call = {
-			provider: MODEL_CATALOG[choice.model]?.provider,
-			model: choice.model,
-			ownKey: choice.chain[0]?.keySource === 'owner',
-			inputTokens,
-		};
-		charge = choice.source === 'message'
-			? await openAiCharge({ ...call, userId: callerId, agent: agent.user_id === callerId ? agent : null })
-			: await openAgentCharge({ ...call, agent, callerId });
-		if (!charge) {
-			charge = NO_CHARGE;
-			choice = { ...choice, model: null, source: 'platform', ...brainChain(null) };
+		const call = { provider: MODEL_CATALOG[choice.model]?.provider, model: choice.model, inputTokens };
+		if (choice.chain[0]?.keySource === 'owner') {
+			// The owner's key leads and its rounds cost nobody credits (settleRound
+			// passes ownKey per round), but the server-key rung behind it spends the
+			// platform key when the owner's key is refused. That rung is paid like
+			// any other turn; when nobody can pay for it, it leaves the chain, so a
+			// dead owner key falls to the free chain, never to unpaid platform spend.
+			charge = await backstopCharge({ choice, agent, callerId, call });
+			if (!charge) {
+				charge = NO_CHARGE;
+				choice = { ...choice, chain: choice.chain.filter((rung) => rung.keySource !== 'server') };
+			}
+		} else {
+			charge = choice.source === 'message'
+				? await openAiCharge({ ...call, userId: callerId, agent: agent.user_id === callerId ? agent : null })
+				: await openAgentCharge({ ...call, agent, callerId });
+			if (!charge) {
+				charge = NO_CHARGE;
+				choice = { ...choice, model: null, source: 'platform', ...brainChain(null) };
+			}
 		}
 	}
 	const settleRound = (served) => {
@@ -141,6 +150,27 @@ export async function payForBrain({ choice, agent, callerId, inputTokens = 0 }) 
 		});
 	};
 	return { choice, charge, settleRound };
+}
+
+/**
+ * The charge for the server-key rung behind an owner's own key, or null when it
+ * cannot be paid for. Same payer rules as a turn without an owner key (the
+ * caller for a model named in the message; the owner, or the owner's visitor
+ * budget, for the agent's default), but quiet: the owner's key still answers,
+ * so there is nothing to tell the owner and nothing to refuse the caller.
+ */
+async function backstopCharge({ choice, agent, callerId, call }) {
+	try {
+		if (choice.source === 'message') {
+			return await openAiCharge({ ...call, userId: callerId, agent: agent.user_id === callerId ? agent : null });
+		}
+		if (!agent?.user_id) return null;
+		if (callerId !== agent.user_id && !getInferenceBudget(agent.meta)) return null;
+		return await openAiCharge({ ...call, userId: agent.user_id, agent });
+	} catch (err) {
+		if (err?.status >= 400 && err.status < 500) return null;
+		throw err;
+	}
 }
 
 /**
