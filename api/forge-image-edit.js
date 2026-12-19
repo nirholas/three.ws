@@ -3,7 +3,7 @@
  *
  *   POST /api/forge-image-edit { instruction, image_urls: [1..5 https URLs], aspect_ratio? }
  *     → 200 { image_url, model }
- *     → 503 { error: 'image_edit_unavailable', retry: false }   Grok is not configured here
+ *     → 503 { error: 'image_edit_unavailable', retry: false }   no xAI key serves this caller
  *     → 429 { error: 'rate_limited', retry_after }               this account's edit allowance, or xAI pacing
  *     → 422 { error: 'content_refused' }                         xAI moderation declined the edit
  *     → 400 { error: 'invalid_input' }                           a missing instruction or a bad URL
@@ -13,6 +13,10 @@
  * instruction can name them <IMAGE_0>, <IMAGE_1> and so on. The result is
  * persisted to three.ws storage with the machine-readable "made by AI" mark
  * (api/_lib/ai-image-mark.js), because a URL xAI returns is short-lived.
+ *
+ * The edit runs on the caller's own saved xAI key (BYOK) or, for internal
+ * accounts only, on the platform key (xaiKeyFor in api/_lib/xai-access.js):
+ * no other account spends the platform key while Grok is tested in house.
  *
  * Shared piece: Forge Workflows' image nodes (api/forge-image.js) and other
  * Forge surfaces call this same edit path. Every source URL passes the SSRF
@@ -25,6 +29,7 @@ import { limits } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
 import { assertPublicHttpsUrl } from './_lib/ssrf.js';
 import { XAI_IMAGE_EDIT_MAX_SOURCES, editXaiImage, xaiImageConfigured } from './_lib/xai-image.js';
+import { xaiKeyFor, xaiCallKey } from './_lib/xai-access.js';
 import { XAI_PACING_RETRY_S, grokFailureAnswer, persistGrokBytes } from './_lib/forge-image-steps.js';
 
 export const EDIT_INSTRUCTION_MAX = 1000;
@@ -80,8 +85,13 @@ export default wrap(async (req, res) => {
 		throw err;
 	}
 
-	if (!xaiImageConfigured()) {
-		return json(res, 503, { error: 'image_edit_unavailable', retry: false, message: 'Image editing needs Grok, which is not available on three.ws right now.' });
+	const grant = await xaiKeyFor(who.user?.id, { platformConfigured: xaiImageConfigured() });
+	if (!grant) {
+		return json(res, 503, {
+			error: 'image_edit_unavailable',
+			retry: false,
+			message: 'Image editing runs on Grok. To use it, save your own xAI key under Provider keys at /dashboard/account.',
+		});
 	}
 
 	const rl = await limits.forgeImageEdit(`user:${userId}`);
@@ -91,6 +101,7 @@ export default wrap(async (req, res) => {
 	try {
 		out = await editXaiImage(input.instruction, input.imageUrls, {
 			aspectRatio: input.aspectRatio,
+			...xaiCallKey(grant),
 			track: { userId: who.user?.id ?? null, tool: 'forge_image_edit' },
 		});
 	} catch (err) {

@@ -42,8 +42,7 @@ import { persistImageBytes } from './image-persist.js';
 import { renderGlbToPng } from './render-glb.js';
 import { editXaiImage, xaiImageConfigured } from './xai-image.js';
 import { loadOwnerGrokKey } from './agent-grok-key.js';
-import { isAdminUser } from './admin.js';
-import { sql } from './db.js';
+import { xaiKeyFor } from './xai-access.js';
 import { textToImage } from '../_mcp3d/text-to-image.js';
 import { refundFailedGeneration } from './forge-charge-ledger.js';
 import { viewerUrl } from '../_mcp-studio/forge-client.js';
@@ -238,12 +237,9 @@ function safeInputs(v) {
  * @returns {Promise<'grok-byok'|'grok'|'text-to-image'>}
  */
 export async function chooseRegionDrawer(userId) {
-	if (!userId) return 'text-to-image';
-	if (await loadOwnerGrokKey(userId)) return 'grok-byok';
-	if (xaiImageConfigured()) {
-		const [user] = await sql`select id, wallet_address, is_admin from users where id = ${userId}`;
-		if (await isAdminUser(user)) return 'grok';
-	}
+	const grant = await xaiKeyFor(userId, { platformConfigured: xaiImageConfigured() });
+	if (grant?.source === 'byok') return 'grok-byok';
+	if (grant?.source === 'platform') return 'grok';
 	return 'text-to-image';
 }
 

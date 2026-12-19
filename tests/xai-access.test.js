@@ -20,7 +20,16 @@ vi.mock('../api/_lib/db.js', () => ({
 	},
 }));
 
-const { hostXaiAllowed } = await import('../api/_lib/xai-access.js');
+const ownKeys = vi.hoisted(() => new Map());
+vi.mock('../api/_lib/agent-grok-key.js', () => ({
+	loadOwnerGrokKey: async (id) => {
+		const key = ownKeys.get(id);
+		if (key === 'throw') throw new Error('database unreachable');
+		return key || null;
+	},
+}));
+
+const { hostXaiAllowed, xaiKeyFor, xaiCallKey } = await import('../api/_lib/xai-access.js');
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 const OWNER_WALLET = '33333333-3333-4333-8333-333333333333';
@@ -29,6 +38,7 @@ const PERSON = '22222222-2222-4222-8222-222222222222';
 beforeEach(() => {
 	delete process.env.ADMIN_ADDRESSES;
 	db.queries.length = 0;
+	ownKeys.clear();
 	db.users = new Map([
 		[ADMIN, { id: ADMIN, wallet_address: null, is_admin: true }],
 		[OWNER_WALLET, { id: OWNER_WALLET, wallet_address: null, is_admin: false }],
@@ -58,5 +68,32 @@ describe('hostXaiAllowed', () => {
 		expect(await hostXaiAllowed(null)).toBe(false);
 		expect(await hostXaiAllowed(undefined)).toBe(false);
 		expect(db.queries).toHaveLength(0);
+	});
+});
+
+describe('xaiKeyFor', () => {
+	it("serves a caller's own saved key first, even for an admin and with no platform key", async () => {
+		ownKeys.set(PERSON, 'xai-person-own');
+		ownKeys.set(ADMIN, 'xai-admin-own');
+		expect(await xaiKeyFor(PERSON, { platformConfigured: false })).toEqual({ source: 'byok', apiKey: 'xai-person-own' });
+		expect(await xaiKeyFor(ADMIN, { platformConfigured: true })).toEqual({ source: 'byok', apiKey: 'xai-admin-own' });
+	});
+
+	it('serves the platform key to internal accounts only, and only when it is set', async () => {
+		expect(await xaiKeyFor(ADMIN, { platformConfigured: true })).toEqual({ source: 'platform' });
+		expect(await xaiKeyFor(ADMIN, { platformConfigured: false })).toBeNull();
+		expect(await xaiKeyFor(PERSON, { platformConfigured: true })).toBeNull();
+		expect(await xaiKeyFor(null, { platformConfigured: true })).toBeNull();
+	});
+
+	it('answers none, never the platform key, when the lookup fails', async () => {
+		ownKeys.set('fail', 'throw');
+		expect(await xaiKeyFor('fail', { platformConfigured: true })).toBeNull();
+	});
+
+	it('turns a grant into call options that carry only a BYOK key', () => {
+		expect(xaiCallKey({ source: 'byok', apiKey: 'k' })).toEqual({ apiKey: 'k' });
+		expect(xaiCallKey({ source: 'platform' })).toEqual({});
+		expect(xaiCallKey(null)).toEqual({});
 	});
 });

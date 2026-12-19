@@ -115,6 +115,8 @@ vi.mock('../../api/_lib/db.js', async (importOriginal) => ({
 	...(await importOriginal()),
 	sql: async () => [{ id: currentUser.id, wallet_address: null, is_admin: adminCaller }],
 }));
+// The real shared rule (api/_lib/xai-access.js) decides; only the users table
+// and the saved-key store above stand in for the database.
 const editXaiImage = vi.fn(async () => ({ bytes: PNG, b64: PNG.toString('base64'), mime: 'image/png' }));
 vi.mock('../../api/_lib/xai-image.js', async (importOriginal) => ({
 	...(await importOriginal()),

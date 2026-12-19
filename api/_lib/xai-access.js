@@ -7,7 +7,9 @@
 // (BYOK) is theirs to spend and is not gated here.
 
 import { sql } from './db.js';
+import { env } from './env.js';
 import { isAdminUser } from './admin.js';
+import { loadOwnerGrokKey } from './agent-grok-key.js';
 
 /**
  * True when this account may run a call on the platform's xAI key.
@@ -19,3 +21,27 @@ export async function hostXaiAllowed(userId) {
 	const [user] = await sql`select id, wallet_address, is_admin from users where id = ${userId} and deleted_at is null`;
 	return isAdminUser(user || null);
 }
+
+/**
+ * Which xAI key may serve this caller, in order: their own saved key (BYOK,
+ * theirs to spend), then the platform key for internal accounts, otherwise
+ * none. A lookup that fails answers none: it never falls through to the
+ * platform key.
+ * @param {string|null|undefined} userId
+ * @param {{ platformConfigured?: boolean }} [opts] whether the platform key is set
+ * @returns {Promise<{ source: 'byok', apiKey: string } | { source: 'platform' } | null>}
+ */
+export async function xaiKeyFor(userId, { platformConfigured = Boolean(env.GROK_API_KEY) } = {}) {
+	if (!userId) return null;
+	try {
+		const own = await loadOwnerGrokKey(userId);
+		if (own) return { source: 'byok', apiKey: own };
+		if (platformConfigured && (await hostXaiAllowed(userId))) return { source: 'platform' };
+	} catch (err) {
+		console.warn('[xai-access] could not decide the xAI key for a caller:', err?.message || err);
+	}
+	return null;
+}
+
+/** Options for the xai-image calls from a grant: the caller's key when it is theirs. */
+export const xaiCallKey = (grant) => (grant?.source === 'byok' ? { apiKey: grant.apiKey } : {});

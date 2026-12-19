@@ -16,6 +16,11 @@ const stored = [];
 
 vi.mock('../../api/_lib/auth.js', () => ({ getRequestUser: (req) => requestUser(req) }));
 vi.mock('../../api/_lib/usage.js', () => ({ recordEvent: () => {} }));
+// Who may spend which key: the real rule in api/_lib/xai-access.js, over a
+// stand-in users table and saved-key store.
+const access = vi.hoisted(() => ({ admin: true, ownKey: null }));
+vi.mock('../../api/_lib/agent-grok-key.js', () => ({ loadOwnerGrokKey: async () => access.ownKey }));
+vi.mock('../../api/_lib/db.js', () => ({ sql: async () => [{ id: 'user-1', wallet_address: null, is_admin: access.admin }] }));
 vi.mock('../../api/_lib/rate-limit.js', () => ({
 	limits: { forgeImageEdit: (key) => editLimit(key) },
 	clientIp: () => '127.0.0.1',
@@ -109,6 +114,8 @@ function stubXai(answer) {
 
 beforeEach(async () => {
 	requestUser.mockReset().mockResolvedValue({ id: 'user-1' });
+	access.admin = true;
+	access.ownKey = null;
 	editLimit.mockReset().mockResolvedValue({ success: true });
 	stored.length = 0;
 	process.env.GROK_API_KEY = 'xai-test-key';
@@ -153,6 +160,36 @@ describe('POST /api/forge-image-edit', () => {
 		expect(got.body.error).toBe('invalid_input');
 		expect(got.body.message).toContain(field);
 		expect(xaiCalls).toHaveLength(0);
+	});
+
+	it('never spends the platform key for an account that is not internal, and says how to bring a key', async () => {
+		access.admin = false;
+		stubXai(() => new Response(REST_RESPONSE_EXAMPLE, { status: 200 }));
+		const got = await call({ instruction: 'make it red', image_urls: [SRC] });
+		expect(got.status).toBe(503);
+		expect(got.body).toMatchObject({ error: 'image_edit_unavailable', retry: false });
+		expect(got.body.message).toMatch(/your own xAI key/);
+		expect(xaiCalls).toHaveLength(0);
+	});
+
+	it("edits on the caller's own saved key, with no platform key at all", async () => {
+		access.admin = false;
+		access.ownKey = 'xai-user-own-key';
+		delete process.env.GROK_API_KEY;
+		let auth = null;
+		xaiCalls = [];
+		globalThis.fetch = vi.fn(async (url, init) => {
+			if (url === XAI_IMAGE_EDITS_URL) {
+				auth = init.headers.authorization;
+				xaiCalls.push(JSON.parse(init.body));
+				return new Response(REST_RESPONSE_EXAMPLE, { status: 200 });
+			}
+			if (url === '...') return new Response(png, { status: 200, headers: { 'content-type': 'image/png' } });
+			throw new Error(`unexpected fetch ${url}`);
+		});
+		const got = await call({ instruction: 'make it red', image_urls: [SRC] });
+		expect(got.status).toBe(200);
+		expect(auth).toBe('Bearer xai-user-own-key');
 	});
 
 	it('edits through xAI on the documented answer shape and returns a marked, persisted image', async () => {
