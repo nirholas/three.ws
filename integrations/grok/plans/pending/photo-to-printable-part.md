@@ -15,7 +15,7 @@ All repos at once: `integrations/grok/plans/PENDING.md` in nirholas/three.ws.
   - Claude then: add photo to README
 - [ ] **PTP-5 cursor/cookbook PR**: https://github.com/cursor/cookbook/fork, text `docs/drafts/cursor-cookbook-pr.md` (fill LIVE_LINE from PTP-1)
   - Claude then: record PR URL
-- [ ] **PTP-6 xai-cookbook**: on hold: share the live demo in https://github.com/nirholas/three.ws/pull/883 only after Eric answers; then `docs/drafts/xai-cookbook-pr.md`
+- [ ] **PTP-6 xai-cookbook**: on hold until the cookbook maintainers say a recipe like this is welcome; then `docs/drafts/xai-cookbook-pr.md`
   - Claude then: record outcome
 - [ ] **PTP-7 Make public**: delete `docs/drafts/` first (Claude can), then https://github.com/nirholas/photo-to-printable-part/settings
   - Claude then: —

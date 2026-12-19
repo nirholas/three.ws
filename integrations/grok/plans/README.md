@@ -19,7 +19,7 @@ Each run builds into its own **private** repo (or a ledger lane in three.ws), te
 
 | Venue | Covered by | Notes |
 |---|---|---|
-| xai-org/xai-cookbook | 01, 02 | Only Eric merges. Show him a demo in the three.ws #883 thread first |
+| xai-org/xai-cookbook | 01, 02 | Ask the maintainers first whether a recipe like this is welcome |
 | cursor/cookbook (has an xAI section) | 02, 01 | Merges outside work |
 | xai-org/plugin-marketplace (official Grok Build catalog) | 03 | 1,000+ open PRs; only Unity touches 3D |
 | grok-build.directory | 03, 04, 09 | Self-submit |
@@ -29,7 +29,7 @@ Each run builds into its own **private** repo (or a ledger lane in three.ws), te
 | cursor/plugins repo | via the Cursor Marketplace form | Only Cursor staff merge there |
 | cursor.directory | via grok-build.directory | Same codebase (cursor/community-plugins) |
 | xai-org/xai-sdk-python | 08 | Merges outside contributors |
-| xai-org/xai-sdk-ts | 08 | Issues only (only Eric merges) |
+| xai-org/xai-sdk-ts | 08 | Issues only (CONTRIBUTING asks for issues) |
 | xdevplatform/playground | 06 | Has no X Chat support yet |
 | xdevplatform/xchat-agent-skeleton | 06 (patch), 05 (built on it) | CLA required |
 | X Chat (bots on X) | 05 | No X Chat bots listed anywhere |

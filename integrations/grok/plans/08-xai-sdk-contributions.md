@@ -7,7 +7,7 @@ You are building one complete open-source contribution from start to finish. Thi
 Make a set of **high-value, merge-ready contributions** to xAI's official SDKs, found by actually *using* them hard, not by guessing.
 
 - **`xai-org/xai-sdk-python`** (668 stars) merges outside contributors regularly. Since June 2026 one outside author has had 17 PRs merged, and several others have had 1 to 3. **Target PRs here.**
-- **`xai-org/xai-sdk-ts`** (`@grok/sdk`): since June 2026 almost every merge is by Eric Zakariasson, xAI's SDK and cookbook maintainer. Outside PRs rarely land. **Target well-written issues here**, each with a minimal reproduction and a proposed patch in the issue body. Prepare a PR only if the repo's `CONTRIBUTING` invites them.
+- **`xai-org/xai-sdk-ts`** (`@grok/sdk`): its CONTRIBUTING asks outside contributors for issues, not PRs. **Target well-written issues here**, each with a minimal reproduction and a proposed patch in the issue body. Prepare a PR only if the repo's `CONTRIBUTING` invites them.
 
 Why this one: SDK fixes reach every Grok developer. Being a known, reliable SDK contributor builds a real relationship with the xAI developer team, who also run the cookbook, Grok Build's plugin catalog, and the Grok Bot directory.
 

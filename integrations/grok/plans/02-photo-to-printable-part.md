@@ -181,7 +181,7 @@ Match their conventions:
    - Run the live eval with an xAI key, and re-record the demo if it was a fixture recording.
    - Optional: print one test-set part and photograph it next to the original. That's the most convincing picture we can have.
    - Fork `cursor/cookbook`, add the example in the "xAI API" section of their README, and open the PR. Draft the PR text, following merged outside PRs as a model.
-   - Optionally, adapt it to `xai-org/xai-cookbook`. The plan there is to share a demo with Eric Zakariasson in the three.ws PR #883 thread before any cold PR. Draft both.
+   - Optionally, adapt it to `xai-org/xai-cookbook`. Draft the PR text.
    - Make the repo public, when the owner wants it public.
 
 If you have a persistent memory system, save one project memory with the repo, its state, and the open owner actions.

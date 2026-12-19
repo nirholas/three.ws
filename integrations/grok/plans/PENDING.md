@@ -35,7 +35,7 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 - **grok-bot.directory / grok-build.directory / Cursor Marketplace**: V2M-4/6/7, STU-5/6, TK
 - **Cloudflare**: V2M-2
 - **fal** (https://fal.ai/dashboard/keys): XCF-3
-- **Eric's answer on three.ws #883** gates P3A-5/6 and PTP-6
+- **Cookbook maintainers' go-ahead** gates P3A-5/6 and PTP-6
 - **Apple Developer Program (organization)**: IOS-1, then IOS-6 to IOS-9
 
 ## Claude can do these on your word

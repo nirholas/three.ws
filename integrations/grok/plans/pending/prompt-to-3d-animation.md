@@ -13,7 +13,7 @@ All repos at once: `integrations/grok/plans/PENDING.md` in nirholas/three.ws.
   - Claude then: replace `media/demo-fixture.mp4`, drop the fixture banner
 - [x] **P3A-4 Security review**: run `/security-review` in a Claude Code session started inside a checkout of this repo (done 2026-12-19: no HIGH/MEDIUM findings at 58c8a8a; recorded in the repo's LEDGER and SECURITY-REVIEW.md, commit 300e4fb)
   - Claude then: record result in LEDGER
-- [ ] **P3A-5 Eric's answer**: wait for Eric Zakariasson on https://github.com/nirholas/three.ws/pull/883; when he says yes and the demo is real, post `drafts/pr-883-comment.md` there
+- [ ] **P3A-5 Maintainers' answer**: wait for the cookbook maintainers to say a recipe like this is welcome; once they do and the demo is real, share it
   - Claude then: note the reply in LEDGER
 - [ ] **P3A-6 Open the cookbook PR**: fork https://github.com/xai-org/xai-cookbook/fork, body `drafts/xai-cookbook-pr.md` (after P3A-5)
   - Claude then: record PR URL; delete `drafts/`

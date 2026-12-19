@@ -38,7 +38,7 @@ Secondary venue: **cursor/cookbook** has an "xAI API" section and merges outside
 
 ## Public wording rules
 
-- Never say or imply that xAI/SpaceXSI, Cursor, or X partners with, endorses, sponsors, or uses three.ws or this project. The only link is that xAI's cookbook maintainer, Eric Zakariasson, sent one routine PR to three.ws (#883, an SDK package migration).
+- Never say or imply that xAI/SpaceXSI, Cursor, or X partners with, endorses, sponsors, or uses three.ws or this project. The only link is one routine SDK package-migration PR an xAI engineer sent to three.ws.
 - No Elon Musk, Tesla, SpaceX, or Starship themes, names, or imagery.
 - No crypto, tokens, or wallets.
 - **The cookbook forbids promotion.** The recipe must not depend on, link to, or advertise three.ws at runtime. The author field may name `nirholas`.
@@ -178,7 +178,7 @@ Runs the same pipeline. Capture runs headless in Chromium through Playwright, re
 4. The review findings and how each was fixed.
 5. **Owner actions**: write this section only after everything above is complete. Number each item and give the exact command, URL, or text to paste. Expected items:
    - Run the live test with an xAI key, then re-record the demo if it was a fixture recording.
-   - Decide when to show Eric Zakariasson. The plan is to share the finished demo in the three.ws PR #883 thread rather than open a cold PR. Draft that comment for the owner.
+   - Ask the cookbook maintainers whether a recipe like this is welcome before opening a PR. Draft that question for the owner.
    - When ready, fork `xai-org/xai-cookbook`, add `examples/prompt-to-3d-animation/`, run `uv run catalog/build.py`, and open a `[Content] Prompt to 3D Animation` PR. Draft the PR description following their template.
    - Optionally, offer it to `cursor/cookbook`'s xAI section too. Draft that PR text as well.
    - Make the repo public, if the owner wants it public before the PR.
