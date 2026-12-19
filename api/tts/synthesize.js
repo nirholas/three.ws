@@ -250,6 +250,7 @@ export default wrap(async (req, res) => {
 	const billing =
 		byok && providerId === 'elevenlabs' ? 'byok'
 		: provider.billing === 'gcp' ? 'gcp'
+		: provider.billing === 'xai' ? 'xai'
 		: usd > 0 ? 'credits'
 		: 'free';
 

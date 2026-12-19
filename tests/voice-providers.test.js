@@ -72,14 +72,14 @@ function geminiAudioResponse(bytes = 32) {
 
 describe('registry shape', () => {
 	it('exposes every lane the platform ships', () => {
-		expect(PROVIDER_IDS).toEqual(['gemini', 'nvidia', 'openai', 'elevenlabs']);
+		expect(PROVIDER_IDS).toEqual(['gemini', 'nvidia', 'openai', 'elevenlabs', 'grok']);
 	});
 
 	it('gives every lane the fields a picker renders', () => {
 		for (const p of VOICE_PROVIDERS) {
 			expect(typeof p.label).toBe('string');
 			expect(typeof p.tagline).toBe('string');
-			expect(['free', 'gcp', 'credits']).toContain(p.billing);
+			expect(['free', 'gcp', 'xai', 'credits']).toContain(p.billing);
 			expect(typeof p.anonymous).toBe('boolean');
 		}
 	});

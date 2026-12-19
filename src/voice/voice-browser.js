@@ -13,6 +13,7 @@ const PREVIEW_LINE = "Hey, I'm your agent. This is how I sound.";
 const BILLING_COPY = {
 	free: { label: 'Free', title: 'No vendor cost. Never charged.' },
 	gcp: { label: 'Free', title: 'Runs on the platform Google Cloud credits. Never charged.' },
+	xai: { label: 'Free', title: 'Runs on the platform xAI credits. Never charged.' },
 	credits: { label: 'Credits', title: 'Metered to your prepaid credit balance, per 1k characters.' },
 };
 

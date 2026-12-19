@@ -17,6 +17,8 @@
 //   gcp     : billed to the platform's Google credits under the standing
 //             owner-approved spend (docs/ops/gcp-credits-plan.md), same
 //             doctrine as the Vertex chat anchor. Free to the caller.
+//   xai     : billed to the platform's xAI credit grant and metered in the
+//             xai_usage ledger (api/_lib/xai-usage.js). Free to the caller.
 
 import { env } from './env.js';
 import { TTS_ELEVEN_USD_PER_1K, TTS_OPENAI_USD_PER_1K } from './pricing/catalog.js';
@@ -32,6 +34,9 @@ import {
 	GEMINI_TTS_DEFAULT_MODEL,
 } from './tts-gemini.js';
 import { TTS_VOICES, DEFAULT_VOICE as OPENAI_DEFAULT_VOICE } from './tts-voices.js';
+import { synthesizeXaiSpeech, xaiTtsConfigured } from './xai-tts.js';
+import { listVoices as listGrokVoices, isValidVoiceId as isGrokVoiceId } from './grok-voice.js';
+import { GROK_VOICE_DEFAULT_VOICE } from './chat-models.js';
 import {
 	ELEVEN_BASE,
 	DEFAULT_TTS_MODEL as ELEVEN_DEFAULT_MODEL,
@@ -116,6 +121,18 @@ export const VOICE_PROVIDERS = Object.freeze([
 		anonymous: false,
 		docs: 'https://elevenlabs.io/docs/capabilities/text-to-speech',
 	},
+	{
+		id: 'grok',
+		label: 'Grok',
+		tagline: 'Platform xAI credits · exact lip sync timing per character',
+		billing: 'xai',
+		usdPer1k: 0,
+		byok: false,
+		clone: false,
+		direction: false,
+		anonymous: true,
+		docs: 'https://docs.x.ai/developers/model-capabilities/audio/text-to-speech',
+	},
 ]);
 
 export const PROVIDER_IDS = VOICE_PROVIDERS.map((p) => p.id);
@@ -145,6 +162,7 @@ export function providerAvailability({ elevenUserKey = false } = {}) {
 		nvidia: nvidiaTtsConfigured(),
 		openai: Boolean(env.OPENAI_API_KEY),
 		elevenlabs: elevenConfigured() || elevenUserKey,
+		grok: xaiTtsConfigured(),
 	};
 }
 
@@ -162,6 +180,7 @@ export function providerDefaultVoice(providerId) {
 		case 'gemini': return GEMINI_DEFAULT_VOICE;
 		case 'nvidia': return OPENAI_DEFAULT_VOICE; // Magpie is addressed by OpenAI-style ids
 		case 'openai': return OPENAI_DEFAULT_VOICE;
+		case 'grok': return GROK_VOICE_DEFAULT_VOICE;
 		default: return null;
 	}
 }
@@ -255,6 +274,21 @@ export async function listProviderVoices(providerId, { elevenKey = null, byok = 
 			const { voices } = await listElevenVoices(byok ? { apiKey: elevenKey } : {});
 			return voices.map(normalizeElevenVoice);
 		}
+		case 'grok': {
+			const apiKey = env.GROK_API_KEY;
+			if (!apiKey) return [];
+			const voices = await listGrokVoices({ apiKey });
+			return voices.map((v) => ({
+				id: v.id,
+				name: v.name,
+				provider: 'grok',
+				gender: null,
+				locale: null,
+				language: v.language || 'multi',
+				labels: { description: 'Grok voice' },
+				preview_url: null,
+			}));
+		}
 		default:
 			return [];
 	}
@@ -290,12 +324,27 @@ export async function isKnownVoice(providerId, voiceId) {
 			return NVIDIA_VOICE_IDS.has(id);
 		case 'openai':
 			return OPENAI_VOICE_IDS.has(id);
+		case 'grok':
+			// xAI owns the roster (and custom voices grow it), so only the id's
+			// shape is checked here; an unknown id comes back from xAI as a 404.
+			return isGrokVoiceId(id.toLowerCase());
 		default:
 			return true;
 	}
 }
 
 // ── Synthesis ────────────────────────────────────────────────────────────────
+
+// XaiTtsError kinds in the lane-error vocabulary the TTS handlers map to HTTP
+// statuses and lane-health cooldowns.
+const GROK_LANE_CODES = Object.freeze({
+	no_key: 'not_configured',
+	auth: 'invalid_key',
+	bad_request: 'invalid_argument',
+	rate_limited: 'rate_limited',
+	timeout: 'provider_unreachable',
+	upstream: 'provider_error',
+});
 
 function tagged(message, code, extra = {}) {
 	return Object.assign(new Error(message), { code, ...extra });
@@ -452,6 +501,32 @@ export async function synthesizeVoice(opts) {
 				format: 'mp3',
 				provider,
 				model,
+				voiceId,
+			};
+		}
+
+		case 'grok': {
+			const voiceId = String(opts.voiceId || GROK_VOICE_DEFAULT_VOICE).toLowerCase();
+			let out;
+			try {
+				out = await synthesizeXaiSpeech({
+					text,
+					voiceId,
+					language: opts.language,
+					speed: opts.speed,
+					withTimestamps: false,
+					timeoutMs: SYNTH_TIMEOUT_MS,
+					track: { surface: 'tts-synthesize' },
+				});
+			} catch (e) {
+				throw tagged(e?.message || 'Grok speech failed', GROK_LANE_CODES[e?.kind] || 'provider_error');
+			}
+			return {
+				audio: out.bytes,
+				contentType: out.mime,
+				format: out.mime === 'audio/wav' ? 'wav' : 'mp3',
+				provider,
+				model: out.model,
 				voiceId,
 			};
 		}
