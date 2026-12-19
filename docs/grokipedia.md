@@ -127,12 +127,16 @@ Primary sources (readable without JavaScript)
 - X: https://x.com/trythreews
 ```
 
-### Owner decisions before submitting
+### Decided: facts only, nothing about the token or the team
 
-- **Founder and team.** RuntimeWire's article names the founder and gives a team size, so Grok will probably include both. The brief names no people. Add a line only if you want the article to state them in your own words.
-- **The $THREE token.** The README links it, and the Menon Lab review and an HTX news item mention it, so Grok may find it anyway. The brief leaves it out. If you'd rather the article frame it accurately than leave it to Grok, add one neutral line, for example "A community token, $THREE, trades on pump.fun; the open-source software does not require it." A promotional line would hurt the suggestion.
+The owner decided on 2026-12-19 that the brief covers only the platform, as the sources show it today:
 
-### What else was left out, and why
+- **No team or founder line.** RuntimeWire names the founder and gives a team size, so Grok may mention them on its own. We don't add them.
+- **No $THREE line.** The README, the Menon Lab review and an HTX news item mention the token, so Grok may find it. We don't add it.
+
+Either can be added later through **Suggest an edit** on the live article, when someone thinks it's worth adding and has a source for it. The article grows the same way: as new coverage appears, suggest a sourced edit to three.ws's own article.
+
+### What was left out, and why
 
 - **Partnership wording.** The TechIntelPro headline says "Partner". The brief cites it as coverage but describes IBM, Microsoft, xAI and NVIDIA only as programs and listings.
 - **Hosting.** Production moved off Google Cloud in December 2026, so older pages that say "runs on Cloud Run" are out of date. The brief makes no hosting claim.
@@ -145,7 +149,7 @@ Before submitting, refresh the Forge and agent counters from `https://three.ws/a
 ## Owner checklist
 
 1. Open `https://grokipedia.com/suggest?q=three.ws` and check the topic box says `three.ws`.
-2. Make the two decisions above, then paste the brief into "Anything Grok should know?".
+2. Paste the brief, unchanged, into "Anything Grok should know?".
 3. Choose **Sign in to suggest** and sign in with the three.ws xAI account. The draft survives the sign-in.
 4. Submit, then check **Your activity** for the status.
 5. When the article is live, send the URL back so the registry entry `grokipedia` can move to `live`.

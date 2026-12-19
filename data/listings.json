@@ -2014,7 +2014,7 @@
 			"status": "prerequisites",
 			"url": null,
 			"evidence": "No article and no mention: search, typeahead, full-text search and /page/Three.ws all empty on 2026-12-19. Suggestions need a signed-in xAI account; topic and sourced brief in docs/grokipedia.md",
-			"next": "Owner makes the two decisions in docs/grokipedia.md, signs in at the suggest page and submits; when live, set url to the article page (not search, which echoes the query)",
+			"next": "Owner signs in at the suggest page and submits the brief in docs/grokipedia.md as written (facts only: no token or team lines); when live, set url to the article page (not search, which echoes the query)",
 			"checked": "2026-12-19",
 			"submit_url": "https://grokipedia.com/suggest?q=three.ws"
 		}
