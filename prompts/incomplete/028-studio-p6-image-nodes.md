@@ -1,6 +1,6 @@
 # 2D image nodes in Forge Workflows (text to image, Grok generate and edit, inpaint, upscale) so a graph makes its own reference image, then the model
 
-**Status (2026-12-19):** built, proven and pushed (see `prompts/finish/_context/studio-PROGRESS.md`); one owner step left: the production deploy with `deploy/oracle/up.sh`, after the staging check.
+**Status (2026-12-19):** built, proven, checked on staging and pushed (see `prompts/finish/_context/studio-PROGRESS.md`); one owner step left: the production deploy with `deploy/oracle/up.sh`.
 
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of the three.ws repository (or say "run prompts/incomplete/028-studio-p6-image-nodes.md"). It is self-contained and depends on no other order: it is safe to run alone, in any order, and in parallel with every other order. Its path in the repo is `prompts/incomplete/028-studio-p6-image-nodes.md`.
 

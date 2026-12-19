@@ -63,3 +63,19 @@ Ran the multi-view and Forge API suites in a fresh clone under `/tmp` after a cl
 - Full `npx vitest run` (context only): stopped at 18:27 UTC when the host shut the session down, so no totals. Reds it reached, each re-run alone: `tests/api/agent-memory.test.js` "accepts bearer token when session is absent" (403, expected 200) is already fixed on main by `8e9ab3254c`; `tests/x402-batch-settlement.test.js` has 4 failures, still red on `207f1d9fdd` (lines 326, 472, 567, 603: no redemption, channel balance '0' not '4000', cron pass not ok, 7 rows not 6). That is x402 payment code, outside this campaign: reported, not fixed.
 
 Commits: `14a4ad497e` (verified line in `docs/grok-sdk.md`, roadmap item ticked and its stale "undeployed" note corrected), `00f20f8f44` (`grok-sdk` and `3d-studio-roadmap` registered as internal docs in `scripts/audit-docs.mjs`, which cleared the two audit findings on files this order touched). Left: nothing for this order. `npm run audit:docs` still reports 6 findings in other sessions' new docs (5 missing from `data/pages.json`, one dead link in `ios/docs/MAC-SETUP.md`).
+
+## 2026-12-19: order 028, staging check and follow-up fixes
+
+Main `837fc1d03c` was built with `BUILD_ONLY=1 deploy/oracle/up.sh` on the Oracle host and run as a separate staging container behind a quick tunnel (production untouched; container and release removed afterwards). On staging, signed out: `/forge/workflows` and the new template load, the Grok nodes read Offline (`grok_image` unavailable), a template run stops at Text to image with the sign-in action, the phone list shows the image steps, and `/api/forge-image` and `/api/forge-image-edit` answer 401 `sign_in_required`. The desktop page audit of the first 120 routes found four confirmed errors; three are already on production (listed below), the fourth was Office's telemetry host failing DNS from the audit machine.
+
+Fixes pushed since the entry above, each test-first:
+
+- `0b2cdd3bd9` a signed-out image step shows the sign-in action without sending a request that can only answer 401 (no console error).
+- `191a009e9a` an image too large or damaged to decode answers 422 `image_unreadable` with the reason instead of a 500.
+- `b96d69ebe3` a headless image step stops after five busy answers or twenty pacing waits instead of staying pending forever.
+- `5c5b86d105` the mask painter's screen-reader label and the docs name E (erase) and the undo shortcut.
+- `c1184c431c` `/api/gateway/discord-activity-config` answers 200 `configured: false` when unwired, so `/discord-activity` stops logging a failed 503.
+
+Found, not fixed (outside this order): `/wardrobe` reads its catalog from the `three-ws-garments` Google Cloud bucket, which answers 403 since that billing account closed, and no copy exists on R2; `/temporary` gets 503 from `/api/community/worlds` because its third-party integration is not configured; `tests/mcp-workflows.test.js` and `tests/mcp-unified-registry.test.js` fail because `list_workflows` and `run_workflow` have no MCP tool policy row yet (P2 work in flight).
+
+Left: owner production deploy of a main that includes these commits (production serves `abea5ea3`, which has none of them).
