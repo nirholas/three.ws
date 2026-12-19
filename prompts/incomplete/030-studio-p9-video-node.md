@@ -1,5 +1,7 @@
 # A video node that renders a turntable or a camera move of any model, on our own renderer, with Grok image-to-video as the cinematic option
 
+**Status (2026-12-19):** built, proven in the browser and pushed (see `prompts/finish/_context/studio-PROGRESS.md`); one owner step left: the production deploy with `deploy/oracle/up.sh`.
+
 **How to run:** paste this whole file into a fresh Claude Code chat opened at the root of the three.ws repository (or say "run prompts/incomplete/030-studio-p9-video-node.md"). It is self-contained and depends on no other order: it is safe to run alone, in any order, and in parallel with every other order. Its path in the repo is `prompts/incomplete/030-studio-p9-video-node.md`.
 
 **Priority:** P2. **Area:** Forge Workflows and 3D Studio MCP (P9). **Dev port:** 5030. **Written:** 2026-12-18. **Source:** `docs/3d-studio-roadmap.md` row P9 "Video generation steps (turntable or short clip of a model)", plus the Grok build-queue item "P9 Turntable video node: Grok image-to-video from a model render (`api/_lib/xai-video.js`)". **Size:** S.
