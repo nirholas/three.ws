@@ -223,14 +223,17 @@ function applyPlainFactors(target, graph) {
  * Compile every saved graph in the scene back into a live node material: the
  * load half of standInMaterial. Runs after autosave restores a scene, a scene
  * file is opened, or a collaborator's scene arrives. It is loading, not an
- * edit, so it writes no undo history. Resolves to the number restored.
+ * edit, so it writes no undo history. A graph that fails to compile (a texture
+ * whose image is gone) keeps its plain stand-in, is reported to `onError`,
+ * and does not stop the rest. Materials whose uuid is in `skip` are left as
+ * they are. Resolves to the number restored.
  */
-export async function restoreNodeMaterials(editor) {
+export async function restoreNodeMaterials(editor, { onError, skip } = {}) {
 	const found = [];
 	editor.scene.traverse((object) => {
 		const list = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
 		list.forEach((material, i) => {
-			if (!material.isNodeMaterial && material.userData?.tslGraph) found.push({ object, slot: Array.isArray(object.material) ? i : -1, material });
+			if (!material.isNodeMaterial && material.userData?.tslGraph && !skip?.has(material.uuid)) found.push({ object, slot: Array.isArray(object.material) ? i : -1, material });
 		});
 	});
 	if (!found.length) return 0;
@@ -239,7 +242,13 @@ export async function restoreNodeMaterials(editor) {
 	for (const { object, slot, material } of found) {
 		const graph = migrateGraph(material.userData.tslGraph);
 		if (!validateGraph(graph).ok) continue;
-		const live = await compileGraphMaterial(graph);
+		let live;
+		try {
+			live = await compileGraphMaterial(graph);
+		} catch (err) {
+			onError?.(object, err, material);
+			continue;
+		}
 		live.uuid = material.uuid;
 		live.name = material.name;
 		editor.setObjectMaterial(object, slot, live);
@@ -774,8 +783,15 @@ export function createTslEditorPanel(editor) {
 	// A scene restored by autosave, opened from a file or sent by a
 	// collaborator holds node materials as plain stand-ins; compile them back.
 	let restoring = null;
+	const unrestorable = new Set(); // tried once and failed: say so once, not on every scene change
 	const restoreSaved = () => {
-		restoring ||= restoreNodeMaterials(editor)
+		restoring ||= restoreNodeMaterials(editor, {
+			skip: unrestorable,
+			onError: (object, err, material) => {
+				unrestorable.add(material.uuid);
+				notify(`${object.name || object.type} keeps a plain material: its node graph could not be rebuilt (${err.message}).`, 'error');
+			},
+		})
 			.then((n) => n && syncTarget())
 			.catch((err) => notify(`Could not restore a saved node material: ${err.message}`, 'error'))
 			.finally(() => {

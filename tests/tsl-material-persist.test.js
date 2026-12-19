@@ -89,6 +89,30 @@ describe('node materials in the saved scene', () => {
 		expect(await restoreNodeMaterials(other)).toBe(0);
 	});
 
+	it('one graph that cannot compile does not stop the others from restoring', async () => {
+		// Review finding 2026-12-19: the first failing texture ended the pass.
+		const { editor, mesh } = editorWithBox();
+		await applyGraphToObject(editor, mesh, presetGraph('brushed-metal'), 'Brushed');
+		const broken = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+		broken.name = 'Broken';
+		const textured = presetGraph('brushed-metal');
+		textured.nodes.push({ id: 'img', kind: 'texture', inputs: {}, params: { image: 'https://example.invalid/missing.png' } });
+		textured.outputs.colorNode = 'img';
+		broken.material.userData.tslGraph = textured;
+		editor.execute(new AddObjectCommand(editor, broken));
+
+		const other = new Editor();
+		other.config.setKey('project/renderer/type', 'WebGPURenderer');
+		other.setScene(await new THREE.ObjectLoader().parseAsync(editor.scene.toJSON()));
+		// Put the broken one first, so it fails before the good one is reached.
+		other.scene.children.reverse();
+		const failures = [];
+		expect(await restoreNodeMaterials(other, { onError: (object, err) => failures.push([object.name, err.message]) })).toBe(1);
+		expect(other.scene.getObjectByName('Crate').material.isNodeMaterial).toBe(true);
+		expect(other.scene.getObjectByName('Broken').material.isNodeMaterial).toBeFalsy();
+		expect(failures.map((f) => f[0])).toEqual(['Broken']);
+	});
+
 	it('the live node material carries the same plain factors, so a GLB export keeps them', async () => {
 		// GLTFExporter (Export and Share) reads color, metalness, roughness and
 		// emissive, never the TSL nodes; before, brushed metal exported as
