@@ -38,6 +38,14 @@ for arg in "$@"; do
 done
 
 [[ "${KEY}" =~ ^[A-Z][A-Z0-9_]*$ ]] || die "usage: set-env.sh NAME [--generate | --generate-evm-key] [--replace] [--no-restart]"
+# Owner rule 2026-12-19: Grok runs only on the team's own machine until every
+# feature is tested, and an env line added by accident must not turn it on.
+# The app ignores these names anyway (api/_lib/xai-key-gate.js); this stops the
+# key from ever landing on the server.
+case "${KEY}" in
+  GROK_API_KEY | XAI_API_KEY | XAI_INTERNAL_KEY)
+    die "${KEY} is an xAI key, and xAI keys do not go on this server (owner rule 2026-12-19). Internal testing runs on the team's own machine: docs/ops/grok-internal-testing.md" ;;
+esac
 [[ -f "${ENV_FILE}" ]] || die "${ENV_FILE} is missing"
 if grep -q "^${KEY}=." "${ENV_FILE}" && (( ! REPLACE )); then
   die "${KEY} already has a value; add --replace to overwrite it"

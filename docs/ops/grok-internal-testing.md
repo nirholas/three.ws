@@ -11,13 +11,29 @@ xAI key before any user gets Grok on the platform key.
 - Users run Grok on their own key (BYOK, saved under Provider keys) only. The
   code path that decides which key serves a caller is `xaiKeyFor` in
   `api/_lib/xai-access.js`.
+- **Two keys, two names, never the same variable for both.** The internal
+  test key is `XAI_INTERNAL_KEY`. `GROK_API_KEY` and `XAI_API_KEY` are
+  reserved for a key users may one day spend, and until the owner opens Grok
+  to users the API server ignores them: it strips them at boot and logs
+  `[xai] GROK_API_KEY is set, and this server ignores it`. So an env line an
+  agent adds by accident, on any server, turns nothing on.
+- The API server opens `XAI_INTERNAL_KEY` only inside a request an admin made
+  on that same machine (`requestFromThisMachine` in `api/_lib/xai-access.js`:
+  a loopback connection, only loopback forwarded hops, no Cloudflare headers),
+  and never to its own timers. Through Cloudflare, a proxy or the network it
+  stays closed, so on production or staging the key does nothing even if it
+  is set there. Code: `api/_lib/xai-key-gate.js`, tests:
+  `tests/xai-key-gate.test.js`.
 - The key lives in `~/.config/xai/env` on the devbox and in Cloud Shell. It is
   never printed, committed, or written anywhere else. Load it into a single
   process environment:
 
   ```bash
-  ( set -a; . ~/.config/xai/env; set +a; GROK_API_KEY="$XAI_API_KEY" <command> )
+  ( set -a; . ~/.config/xai/env; set +a; XAI_INTERNAL_KEY="$XAI_API_KEY" <command> )
   ```
+
+  Scripts (no API server) read `XAI_INTERNAL_KEY` first and still accept the
+  older names. A local API server reads only `XAI_INTERNAL_KEY`.
 
 - Any local server started with the key binds to `127.0.0.1` (Vite listens on
   every interface by default, so pass `--host 127.0.0.1`).

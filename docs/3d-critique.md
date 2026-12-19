@@ -144,7 +144,7 @@ Prove the Grok request without a key or any spend. It renders the six views, bui
 node scripts/critique-model.mjs https://three.ws/avatars/default.glb --grok-probe
 ```
 
-Observed 2026-12-19: `request: POST https://api.x.ai/v1/responses, 6 input_image parts, 386 KB`; with no credentials xAI answers `HTTP 401 {"code":"unauthenticated:no-credentials","error":"No credentials presented."}`; with a dummy bearer `HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. ..."}`. With the platform key installed, the same request returns the critique. With the key on an internal machine (`GROK_API_KEY`), `node scripts/critique-model.mjs <glb> --prompt "..." --frames <dir>` returned the Grok review in the table above.
+Observed 2026-12-19: `request: POST https://api.x.ai/v1/responses, 6 input_image parts, 386 KB`; with no credentials xAI answers `HTTP 401 {"code":"unauthenticated:no-credentials","error":"No credentials presented."}`; with a dummy bearer `HTTP 400 {"code":"invalid-argument","error":"Incorrect API key provided. ..."}`. With the platform key installed, the same request returns the critique. With the internal key on the team's own machine (`XAI_INTERNAL_KEY`), `node scripts/critique-model.mjs <glb> --prompt "..." --frames <dir>` returned the Grok review in the table above.
 
 ---
 

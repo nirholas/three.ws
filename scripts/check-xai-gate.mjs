@@ -44,7 +44,7 @@ const SPENDERS = {
 	'xai-tts': ['synthesizeXaiSpeech'],
 };
 const CLIENT_IMPORT = /import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/(xai-image|xai-video|xai-tts)\.js['"]/g;
-const KEY_READ = /\b(GROK_API_KEY|XAI_API_KEY)\b/;
+const KEY_READ = /\b(GROK_API_KEY|XAI_API_KEY|XAI_INTERNAL_KEY)\b/;
 const GATE = /\b(xaiKeyFor|hostXaiAllowed|xaiCallKey|critiqueGrokKey|isInternalAccount)\b/;
 
 const args = new Set(process.argv.slice(2));

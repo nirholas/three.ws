@@ -108,9 +108,11 @@ const renderCreationHead = createCreationHeadRenderer({
 const renderAnatomyHead = createAnatomyHeadRenderer({ loadDesign: loadPublicDesign, origin: CANONICAL_ORIGIN });
 const PORT = Number(process.env.PORT) || 8080;
 
-// The platform xAI key leaves process.env before any handler loads, so only the
-// gate hands it out (api/_lib/xai-key-gate.js): internal accounts inside a
-// request, nobody outside the team. The per-request check loads on first use.
+// Every xAI key name leaves process.env before any handler loads, so only the
+// gate hands a key out (api/_lib/xai-key-gate.js). It keeps only the internal
+// test key (XAI_INTERNAL_KEY) and opens it only for an admin's request made on
+// this machine; GROK_API_KEY and XAI_API_KEY are ignored, so an env line added
+// by accident turns nothing on. The per-request check loads on first use.
 holdPlatformXaiKey();
 let xaiAccessModule = null;
 function xaiAccess() {
@@ -281,8 +283,8 @@ async function dispatchApi(req, res, pathname, extraQuery) {
 		// route (api/_lib/solana/rpc-spend.js), so a quota event names who spent it.
 		// rateLimit collects every limiter the handler checks, and its budget
 		// goes out as RateLimit-* headers on the response (server/rate-limit-headers.mjs).
-		// xaiHost opens the platform xAI key for this request only when the
-		// caller is internal (api/_lib/xai-key-gate.js, owner rule 2026-12-19).
+		// xaiHost opens the internal xAI key for this request only when an admin
+		// made it on this machine (api/_lib/xai-key-gate.js, owner rule 2026-12-19).
 		// It starts closed and is decided inside the context, because a bearer
 		// check reads the caller's address from it; with no key set there is
 		// nothing to decide.

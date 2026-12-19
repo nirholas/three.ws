@@ -637,12 +637,15 @@ export const env = {
 	// xAI Grok API key (console.x.ai): paid OpenAI-compatible inference.
 	// Model ids live in GROK_MODELS (api/_lib/chat-models.js).
 	// Used by brain/chat, viewer chat, the shared LLM chain, and the embed
-	// we-pay proxy. Accepts XAI_API_KEY as an alias. Optional: when unset,
-	// Grok rungs are skipped and only BYOK Grok keys work.
+	// we-pay proxy. Optional: when unset, Grok rungs are skipped and only BYOK
+	// Grok keys work.
 	//
-	// Read through api/_lib/xai-key-gate.js: inside an API request the
-	// platform key is visible only to internal (admin) accounts, owner rule
-	// of 2026-12-19. BYOK keys never come from here.
+	// Read through api/_lib/xai-key-gate.js (owner rule of 2026-12-19). The API
+	// server reads only XAI_INTERNAL_KEY, the team's test key, and hands it out
+	// only inside a request an admin made on this machine; it ignores
+	// GROK_API_KEY and XAI_API_KEY, which are reserved for a key users may one
+	// day spend. Scripts the team runs read XAI_INTERNAL_KEY, then those names.
+	// BYOK keys never come from here.
 	get GROK_API_KEY() {
 		return platformXaiKey();
 	},

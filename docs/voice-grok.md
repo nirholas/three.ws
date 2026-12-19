@@ -36,8 +36,8 @@ StreamSpeechPlayer ─▶ delayed analyser tap ─▶ avatar visemes
 - **The xAI key never reaches the browser.** The broker,
   [api/voice/grok/session.js](../api/voice/grok/session.js), mints a
   short-lived client secret and returns only that. The key is the signed-in
-  user's own xAI key (see "Your own xAI key" below); the server key
-  (`GROK_API_KEY`, or `XAI_API_KEY`) serves only internal accounts
+  user's own xAI key (see "Your own xAI key" below); the server's internal
+  test key (`XAI_INTERNAL_KEY`) serves only an admin on the team's own machine
   ([api/_lib/xai-access.js](../api/_lib/xai-access.js)). The browser
   opens the realtime socket with the secret as its
   `xai-client-secret.<secret>` subprotocol.
@@ -124,7 +124,7 @@ five-minute client secret. Usage events record which key paid
 
 **The platform key is internal only.** Users never spend the platform's xAI
 key: owner decision 2026-12-19, until every Grok feature has been tested
-internally. `GROK_API_KEY` serves Grok Voice only for internal accounts,
+internally. The internal test key (`XAI_INTERNAL_KEY`; the server ignores `GROK_API_KEY`, see [grok-internal-testing.md](ops/grok-internal-testing.md)) serves Grok Voice only for internal accounts,
 decided by the rule other Grok features share
 ([api/_lib/xai-access.js](../api/_lib/xai-access.js), `hostXaiAllowed`:
 platform admins); everyone else needs their own key, even when the server has
@@ -318,7 +318,7 @@ closing through the pause, and closing at the end.
 
 | Variable | Where | Effect |
 |----------|-------|--------|
-| `GROK_API_KEY` (or `XAI_API_KEY`) | production server | The platform key. Grok Voice uses it only for internal accounts (`hostXaiAllowed` in `api/_lib/xai-access.js`); everyone else needs their own saved xAI key. Other features read it too (`POST /api/tts/grok` among them). Unset: `503 grok_voice_not_configured` for anyone without their own key, `503 grok_tts_unavailable`, and the fallbacks above. Owner decision (2026-12-19): the platform key stays out of production and off any server others can reach until the team has tested every Grok feature internally; users run Grok on their own key (BYOK) only. |
+| `XAI_INTERNAL_KEY` | the team's own machine | The internal test key. The API server ignores `GROK_API_KEY` and `XAI_API_KEY` (reserved for a key users may one day spend) and opens this one only for an admin's request made on the same machine ([grok-internal-testing.md](ops/grok-internal-testing.md)). Grok Voice uses it only for internal accounts (`hostXaiAllowed` in `api/_lib/xai-access.js`); everyone else needs their own saved xAI key. Other features read it too (`POST /api/tts/grok` among them). Unset: `503 grok_voice_not_configured` for anyone without their own key, `503 grok_tts_unavailable`, and the fallbacks above. Owner decision (2026-12-19): the platform key stays out of production and off any server others can reach until the team has tested every Grok feature internally; users run Grok on their own key (BYOK) only. |
 | `XAI_API_KEY` | your LiveKit or Pipecat worker | Required by both examples; they exit with a message naming it when missing. |
 | `GROK_VOICE` | your LiveKit or Pipecat worker | Optional voice for the examples. |
 

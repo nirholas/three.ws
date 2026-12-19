@@ -1,4 +1,5 @@
-// Who may spend the platform's xAI key (env GROK_API_KEY).
+// Who may spend the platform's internal xAI key (env XAI_INTERNAL_KEY, see
+// api/_lib/xai-key-gate.js for why it is not GROK_API_KEY).
 //
 // Owner rule, 2026-12-19: no account outside the team runs on the platform
 // key until every Grok feature has been tested internally, staging included.
@@ -8,9 +9,12 @@
 //
 // Two layers: xaiKeyFor(userId) and hostXaiAllowed(userId) for a feature that
 // knows its caller, and xaiHostForRequest(req), which server/index.mjs runs
-// once per API request (while a platform key is set) to open or close
+// once per API request (while the internal key is set) to open or close
 // api/_lib/xai-key-gate.js for everything under that request, so a lane that
 // forgets the per-feature check still cannot reach the key for an outsider.
+// That request check also needs the request to be made on this machine: an
+// admin reaching a server through Cloudflare, a proxy or the network does not
+// open the key, so it is spent only on the team's own machine.
 
 import { createHash } from 'node:crypto';
 import { sql } from './db.js';
@@ -66,6 +70,23 @@ function credentialOf(req) {
 	return raw.trim() ? createHash('sha256').update(raw).digest('hex') : null;
 }
 
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const isLoopback = (addr) => LOOPBACK.has(String(addr || '').trim());
+
+/**
+ * True when the request was made on this machine: the connection comes from
+ * loopback, every forwarded hop (a local Vite proxy adds one) is loopback,
+ * and Cloudflare did not carry it. PURE.
+ * @param {import('http').IncomingMessage} req
+ */
+export function requestFromThisMachine(req) {
+	const h = req?.headers || {};
+	if (!isLoopback(req?.socket?.remoteAddress)) return false;
+	if (h['cf-connecting-ip'] || h['cf-ray'] || h['true-client-ip']) return false;
+	const hops = [h['x-forwarded-for'], h['x-real-ip']].filter(Boolean).join(',');
+	return hops ? hops.split(',').every(isLoopback) : true;
+}
+
 /** Forget every cached decision (tests, and after an admin change in-process). */
 export function _resetXaiHostDecisions() {
 	decisions.clear();
@@ -73,12 +94,14 @@ export function _resetXaiHostDecisions() {
 
 /**
  * Whether the caller of this request is internal, from its session cookie or
- * its bearer (OAuth token or API key). Signed out answers false without a
- * lookup; any lookup failure answers false (closed).
+ * its bearer (OAuth token or API key), and made the request on this machine.
+ * Signed out or remote answers false without a lookup; any lookup failure
+ * answers false (closed).
  * @param {import('http').IncomingMessage} req
  * @returns {Promise<boolean>}
  */
 export async function xaiHostForRequest(req, { now = Date.now(), sessionUser = getSessionUser, bearerUser = authenticateBearer, allowedId = hostXaiAllowed, admin = isAdminUser } = {}) {
+	if (!requestFromThisMachine(req)) return false;
 	const credential = credentialOf(req);
 	if (!credential) return false;
 	const cached = decisions.get(credential);

@@ -1,48 +1,73 @@
 // The platform's xAI key, handed out only where the owner allows it.
 //
 // Owner rule, 2026-12-19: no account outside the three.ws team spends the
-// platform's xAI key (GROK_API_KEY, alias XAI_API_KEY) until every Grok
-// feature has been tested internally, staging included. A caller's own key
-// (BYOK) is theirs and never passes through here.
+// platform's xAI key until every Grok feature has been tested internally,
+// staging included, and an agent that adds an xAI env var by accident, on any
+// server, must not turn anything on. A caller's own key (BYOK) is theirs and
+// never passes through here.
+//
+// Two variables, never the same one for both jobs:
+//   - XAI_INTERNAL_KEY: the team's internal test key. The only one the API
+//     server reads.
+//   - GROK_API_KEY (alias XAI_API_KEY): reserved for a key users may one day
+//     spend. Grok is not open to users, so the API server ignores both names:
+//     it strips them at boot and says so, and nothing turns on.
 //
 // How it holds:
-//   - The API server calls holdPlatformXaiKey() at boot. The key leaves
-//     process.env, so code that reads process.env directly finds no key and
-//     behaves as an install without one (closed by default).
+//   - The API server calls holdPlatformXaiKey() at boot. Every xAI key name
+//     leaves process.env, so code that reads process.env directly finds no
+//     key and behaves as an install without one (closed by default).
 //   - platformXaiKey() is the way to the key: env.GROK_API_KEY
 //     (api/_lib/env.js) and platformSecret() both go through it.
-//   - Inside an API request the server decides once whether the caller is
-//     internal (xaiHostForRequest in api/_lib/xai-access.js) and records it
-//     on the request context as `xaiHost`. The key is visible only when that
-//     is true. A cron request is a request too: it is closed unless an admin
-//     made it.
-//   - Outside a request (scripts the team runs, in-process timers, tests)
-//     the key reads as before.
+//   - Inside an API request the server decides once whether the caller is an
+//     admin making the request on this machine (xaiHostForRequest in
+//     api/_lib/xai-access.js) and records it on the request context as
+//     `xaiHost`. The key is visible only when that is true. Through
+//     Cloudflare, a proxy or the network it never is, so a server users can
+//     reach never spends it.
+//   - Outside a request on the API server (timers, background work) it is
+//     closed.
+//   - Scripts the team runs on their own machine (no API server, no hold)
+//     read XAI_INTERNAL_KEY, then the older names, as before.
 //
 // Kept free of imports beyond the request context so env.js can load it.
 
 import { requestContext } from './request-context.js';
 
-const KEY_VARS = ['GROK_API_KEY', 'XAI_API_KEY'];
+const INTERNAL_VAR = 'XAI_INTERNAL_KEY';
+const PUBLIC_VARS = ['GROK_API_KEY', 'XAI_API_KEY'];
+const KEY_VARS = [INTERNAL_VAR, ...PUBLIC_VARS];
 
 let held = null;
+let serverHeld = false;
 
-/** Move the platform key out of process.env into this module. Returns whether one was set. */
+/**
+ * API server boot: move the internal key out of process.env into this
+ * module, and drop the names reserved for a user-facing key unread. Returns
+ * whether an internal key is held.
+ */
 export function holdPlatformXaiKey(source = process.env) {
-	const key = source.GROK_API_KEY || source.XAI_API_KEY || '';
+	const key = source[INTERNAL_VAR] || '';
+	const ignored = PUBLIC_VARS.filter((name) => source[name]);
 	for (const name of KEY_VARS) delete source[name];
 	held = key || null;
+	serverHeld = true;
+	if (ignored.length) {
+		console.warn(`[xai] ${ignored.join(' and ')} ${ignored.length > 1 ? 'are' : 'is'} set, and this server ignores ${ignored.length > 1 ? 'them' : 'it'}: the name is reserved for a key users may spend, and Grok is not open to users (owner rule 2026-12-19). Internal testing uses XAI_INTERNAL_KEY on the team's own machine.`);
+	}
 	return Boolean(held);
 }
 
-/** Put a held key back into process.env (tests). */
+/** Put a held key back into process.env and leave server mode (tests). */
 export function releasePlatformXaiKey(target = process.env) {
-	if (held) target.GROK_API_KEY = held;
+	if (held) target[INTERNAL_VAR] = held;
 	held = null;
+	serverHeld = false;
 }
 
 function rawKey() {
-	return held || process.env.GROK_API_KEY || process.env.XAI_API_KEY || undefined;
+	if (serverHeld) return held || undefined;
+	return process.env[INTERNAL_VAR] || process.env.GROK_API_KEY || process.env.XAI_API_KEY || undefined;
 }
 
 /** True when the service has a platform key at all, whoever is asking. */
@@ -56,7 +81,7 @@ export function platformXaiKey() {
 	if (!key) return undefined;
 	const ctx = requestContext();
 	if (ctx && Object.hasOwn(ctx, 'xaiHost')) return ctx.xaiHost === true ? key : undefined;
-	return key;
+	return serverHeld ? undefined : key;
 }
 
 /**
