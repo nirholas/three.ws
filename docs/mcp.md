@@ -930,6 +930,63 @@ Soft-delete an avatar you own. Irreversible from the API (contact support to rec
 
 ---
 
+### `walk_session_open`
+
+Open a remote-control session that walks one of your avatars through the [/walk](https://three.ws/walk) world. Returns a `control_url` to open in a browser; the avatar moves only while that page is open. See [Navmesh and walk_to](./navmesh.md#remote-control-and-mcp).
+
+**Scope required:** `avatars:write`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "avatar_id": { "type": "string", "format": "uuid" },
+    "env": { "type": "string", "description": "park, beach, cyberpunk, gallery, office or void" },
+    "label": { "type": "string", "maxLength": 120 }
+  }
+}
+```
+
+---
+
+### `walk_to`
+
+Queue a walk to a named place (a landmark or person in the current world) or to `x` and `z` in metres. The page plans a path around obstacles on the world's navmesh. Returns once the command is queued; call `walk_state` to see `arrived` or `unreachable`.
+
+**Scope required:** `avatars:write`
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "session_id": { "type": "string", "format": "uuid" },
+    "place": { "type": "string", "maxLength": 80 },
+    "x": { "type": "number", "minimum": -50, "maximum": 50 },
+    "z": { "type": "number", "minimum": -50, "maximum": 50 },
+    "speed": { "type": "number", "minimum": 0.1, "maximum": 1 }
+  },
+  "required": ["session_id"]
+}
+```
+
+---
+
+### `walk_state`
+
+Where the session's avatar is, whether its page is connected, and how the last walk went (`navigation.status`: `walking`, `arrived`, `unreachable`, `cancelled` or `stuck`).
+
+**Scope required:** `avatars:read`
+
+```json
+{
+  "type": "object",
+  "properties": { "session_id": { "type": "string", "format": "uuid" } },
+  "required": ["session_id"]
+}
+```
+
+---
+
 ### `attach_avatar_to_agent`
 
 Give an agent a persistent visual body: attach a generated/rigged avatar you own (from `forge_avatar`, `mesh_forge` + `rig_mesh`, or any avatar in `list_my_avatars`) to one of your registered agent identities. The same `agent_id` shows the same body afterwards — `get_avatar`, `render_avatar`, and `get_embed_code` all resolve it. This is the bridge from generation to identity: generate a rigged GLB, save it as an avatar, then call this tool to make it the agent's body. Chain `register_agent` next to mint the on-chain identity (ERC-8004 on Base, or a Metaplex Agent Registry PDA on Solana) and `anchor_provenance` to credential the GLB itself — together the agent has a body, an on-chain identity, and a verifiable authenticity record.

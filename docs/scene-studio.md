@@ -88,6 +88,10 @@ xAI checked the request and refused only the key (it answers a bad key with 400 
 
 Signed out is `401`; a server without the table answers `503 library_unavailable`, and the panel says the library is not available yet rather than showing an empty list.
 
+### Navigation tab and click-to-walk
+
+The **Navigation** tab bakes a navmesh from the open scene (agent radius, height, step, slope and cell size), draws it as an overlay, shows the bake stats, and sets how the selected object counts: automatic, walkable floor, obstacle, or left out. The bake is saved with the scene and undoes like any edit. In Play, clicking the floor walks the scene's avatar there around every obstacle, and the Agent tab can do the same with `bake_navmesh` and `walk_to`. See [Navmesh and walk_to](./navmesh.md).
+
 ### Handoff from Animation Studio
 
 Scene Studio is the render target for animations built in [Animation Studio](./animation-studio.md). When you click "Open in Scene Studio" there, the studio bakes your keyframed animation into a GLB, stashes it in IndexedDB, and navigates to `/scene?handoff=1`. Scene Studio picks the model up on boot (`takeSceneHandoff`), drops it into the scene with its animation track ready, and you record it to video from the editor's render menu. The GLB is passed through browser storage, not the network, so nothing large is uploaded to move a model between the two tools.
@@ -126,6 +130,7 @@ A typical round trip from another studio:
 
 ## Related
 
+- [Navmesh and walk_to](./navmesh.md): the Navigation tab, click-to-walk in Play, and the Agent tab's walk tools.
 - [Scene Composer](./compose.md): the lighter avatar-plus-props arranger with Forge integration.
 - [Animation Studio](./animation-studio.md): builds the animated GLBs Scene Studio records to video.
 - [Restyle Studio](./restyle.md): re-skin the models before or after composing them.

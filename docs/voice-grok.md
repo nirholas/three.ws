@@ -112,6 +112,10 @@ live. A signed-out visitor on a configured server gets a sign-in prompt, with
 the standard chain available meanwhile. A broker that answers `503` when a
 session opens switches the page to the chain right there, with no reload.
 
+## Walk by voice on /walk
+
+On [/walk](/walk), **Talk** opens the same realtime session with three function tools run in the browser: `walk_to`, `list_places` and `stop_walking`. Say "walk to the old shade tree" and the avatar plans a path around obstacles while Grok keeps talking; Grok only hears that the avatar arrived after it really did. **Type instead** sends a typed turn. See [Navmesh and walk_to](./navmesh.md#voice-walk-to-the-old-shade-tree).
+
 ## On your own embed
 
 ```html
