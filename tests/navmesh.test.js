@@ -188,6 +188,30 @@ describe('bakeNavmesh', () => {
 		navmesh.dispose();
 	}, 60_000);
 
+	it('leaves every part of a glTF-style avatar out, including static meshes on its bones', () => {
+		const scene = new Scene();
+		scene.add(floor());
+		// glTF layout: the model root holds the armature and the skinned body as
+		// siblings; a hat is a plain Mesh parented to the head bone.
+		const model = new Group();
+		const armature = new Object3D();
+		const hips = new Bone();
+		const head = new Bone();
+		hips.add(head);
+		armature.add(hips);
+		const body = new SkinnedMesh(new BoxGeometry(0.5, 1.8, 0.5), mat);
+		body.bind(new Skeleton([hips, head]));
+		const hat = new Mesh(new BoxGeometry(0.4, 0.2, 0.4), mat);
+		head.add(hat);
+		const shoe = new Mesh(new BoxGeometry(0.2, 0.1, 0.3), mat);
+		model.add(armature, body, shoe);
+		model.position.set(2, 0, 2);
+		scene.add(model);
+		const input = collectNavGeometry(scene);
+		expect(input.stats.walkableMeshes).toBe(1); // only the floor
+		expect(input.stats.obstacles).toBe(0);
+	});
+
 	it('refuses an empty scene with a clear error', async () => {
 		await expect(bakeNavmesh(new Scene())).rejects.toMatchObject({ code: 'empty_scene' });
 	});

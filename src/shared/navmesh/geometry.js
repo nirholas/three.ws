@@ -64,10 +64,36 @@ function physicsBody(object) {
 	return null;
 }
 
-/** True for things that move on their own: avatars, agents, characters. */
-export function isActor(object) {
+// The model a skinned mesh belongs to: the lowest common ancestor of the mesh
+// and its skeleton. glTF puts the armature and the skinned body side by side
+// under the model root, and props (a hat on the head bone) hang off bones, so
+// everything under that root is part of the avatar.
+function skinnedModelRoot(mesh) {
+	const bone = mesh.skeleton?.bones?.[0];
+	if (!bone) return mesh;
+	const chain = new Set();
+	for (let o = mesh; o; o = o.parent) chain.add(o);
+	for (let o = bone; o; o = o.parent) if (chain.has(o)) return o.isScene ? mesh : o;
+	return mesh;
+}
+
+/** Roots of every skinned model under `root` (see skinnedModelRoot). */
+export function actorRoots(root) {
+	const roots = new Set();
+	root.traverse((o) => {
+		if (o.isSkinnedMesh) roots.add(skinnedModelRoot(o));
+	});
+	return roots;
+}
+
+/**
+ * True for things that move on their own: avatars, agents, characters. Pass
+ * `roots` from actorRoots(scene) to also catch the non-skinned parts of a
+ * skinned model.
+ */
+export function isActor(object, roots = null) {
 	for (let o = object; o; o = o.parent) {
-		if (o.isSkinnedMesh) return true;
+		if (o.isSkinnedMesh || roots?.has(o)) return true;
 		const c = o.userData?.components;
 		if (c && (c.agent || c.character)) return true;
 		const xr = o.userData?.xr;
@@ -160,11 +186,12 @@ export function collectNavGeometry(root, { agentHeight = 1.8, filter = null } = 
 	const stats = { walkableMeshes: 0, obstacles: 0, triangles: 0 };
 	const box = new Box3();
 	root.updateWorldMatrix?.(true, true);
+	const actors = actorRoots(root);
 	root.traverse((object) => {
 		if (!object.isMesh) return;
 		if (filter && !filter(object)) return;
 		if (!visibleInTree(object)) return;
-		if (isActor(object)) return;
+		if (isActor(object, actors)) return;
 		const mode = effectiveNavMode(object);
 		if (mode === 'ignore') return;
 		if (mode === 'blocked' || isDynamicBody(object)) {

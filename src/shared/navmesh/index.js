@@ -10,7 +10,7 @@ export { BAKE_DEFAULTS, NavmeshBakeError, normalizeBakeParams } from './bake-cor
 export { Navmesh, loadNavmesh, loadNavmeshJSON } from './navmesh.js';
 export { findPath, closestPoint, pathLength } from './query.js';
 export { walkTo, walkPath, PathFollower, WalkError, rafTicker } from './walk-to.js';
-export { collectNavGeometry, effectiveNavMode, ownNavMode, NAV_MODES } from './geometry.js';
+export { collectNavGeometry, effectiveNavMode, ownNavMode, NAV_MODES, actorRoots, isActor } from './geometry.js';
 
 /**
  * Hand a bake to a NavGraph (src/game/npc/nav-graph.js) so the crowd that
