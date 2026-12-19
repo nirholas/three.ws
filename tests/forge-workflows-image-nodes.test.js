@@ -248,6 +248,23 @@ describe('headless runner', () => {
 		expect(out.outputs.image).toEqual({ url: IMG, name: 'text-to-image.png' });
 	});
 
+	it('stops waiting after five busy answers in a row and says so, instead of pending forever', async () => {
+		const data = { error: 'provider_busy', retry_after: 30, message: 'The free image engines could not draw this right now. Try again shortly.' };
+		const client = api(() => ({ res: reply(503, data), data }));
+		let t = 1_000_000;
+		const c = ctx(client, { params: params('textToImage'), inputs: { prompt: 'a lantern' }, now: () => t });
+		const answers = [];
+		for (let i = 0; i < 5; i++) {
+			answers.push(await SERVER_EXECUTORS.textToImage(c).catch((e) => e));
+			t += 31_000;
+		}
+		expect(answers.slice(0, 4).every((e) => e instanceof PendingStep)).toBe(true);
+		expect(answers[4]).not.toBeInstanceOf(PendingStep);
+		expect(answers[4].code).toBe('busy');
+		expect(answers[4].message).toMatch(/Text to image was turned away 5 times/);
+		expect(client.sent).toHaveLength(5);
+	});
+
 	it('turns a provider wait into a pending step with a retry time, never a sleep', async () => {
 		const data = { error: 'rate_limited', queued: true, retry_after: 41 };
 		const client = api(() => ({ res: reply(429, data), data }));

@@ -28,6 +28,10 @@ const IMAGE_STEP_TIMEOUT_MS = 150_000;
 const UPLOAD_TIMEOUT_MS = 30_000;
 const DEFAULT_WAIT_S = 15;
 const MAX_WAIT_S = 30 * 60;
+// A step never waits forever: five "briefly unavailable" answers in a row (the
+// same limit Generate 3D keeps), or twenty pacing waits, end it with a reason.
+const MAX_BUSY = 5;
+const MAX_PACED = 20;
 
 function statedWait(data, res) {
 	const s = Number(data?.retry_after ?? res?.headers?.get?.('retry-after'));
@@ -87,6 +91,10 @@ export function createServerImageExecutors({ PendingStep, errorFromResponse, fet
 		if (res.ok) return imageStepOutput(type, data, { iter: iter ?? null });
 
 		if (res.status === 429 && typeof data?.queued === 'boolean') {
+			scratch.paced = (scratch.paced || 0) + 1;
+			if (scratch.paced >= MAX_PACED) {
+				throw new StepError(`${what} waited its turn ${MAX_PACED} times and the image engines are still pacing requests. Run the workflow again later.`, { code: 'busy' });
+			}
 			const wait = statedWait(data, res);
 			scratch.retry_at = now + wait * 1000;
 			scratch.wait_label = data.queued
@@ -100,6 +108,10 @@ export function createServerImageExecutors({ PendingStep, errorFromResponse, fet
 			throw new StepError(`Your image step allowance is used up, so ${what} was not run. It frees up in about ${mins} min; run the workflow again then.`, { code: 'allowance_reached' });
 		}
 		if (res.status === 503 && data?.error !== 'image_unavailable' && Number(data?.retry_after) > 0) {
+			scratch.busy = (scratch.busy || 0) + 1;
+			if (scratch.busy >= MAX_BUSY) {
+				throw new StepError(`${what} was turned away ${MAX_BUSY} times because the image engines are busy. Run the workflow again in a few minutes.`, { code: 'busy' });
+			}
 			const wait = statedWait(data, res);
 			scratch.retry_at = now + wait * 1000;
 			scratch.wait_label = `${what} is briefly unavailable. Tried again in about ${wait}s.`;
