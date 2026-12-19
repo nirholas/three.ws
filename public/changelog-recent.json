@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T22:56:57.573Z",
+	"generated_at": "2026-12-19T23:05:12.257Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5217,
+	"total": 5222,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -35,6 +35,16 @@
 			"title": "Docs · Forge Edit a part",
 			"summary": "Brush or pick one region of a generated model, say what it should become, and only that region is rebuilt as a new version. Panel, API, MCP tool and how the fit works.",
 			"link": "/docs/forge-region-edit",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · Grok voiceover: narrate a demo video in one command",
+			"summary": "How scripts/grok-voiceover.mjs turns a silent screen-recording edit into a narrated, captioned clip: Grok watches sampled frames and writes a timed script, Grok text to speech voices and measures every line, lines that overrun are sped up or rewritten, music ducks under the voice, and captions come from the speech timings. Options, outputs, cost and a measured run.",
+			"link": "/docs/grok-voiceover",
 			"tags": [
 				"launch"
 			]
@@ -95,6 +105,26 @@
 			"title": "Talk a 3D world into existence with Grok voice",
 			"summary": "Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.",
 			"link": "/voice/grok/world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Tutorial · Narrate a demo video with Grok",
+			"summary": "From screen recording to X post: Grok watches your silent edit, writes a script timed to the screen, voices every line in a built-in or cloned voice, fits each line to its moment, ducks music under it, and writes captions and the post.",
+			"link": "/tutorials/grok-demo-voiceover",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Tutorial · Talk to your avatar with Grok Voice",
+			"summary": "Save your own xAI key, then hold a spoken conversation with a lip-synced 3D avatar on Grok Voice: interrupt it, read the measured latency, build a scene by talking, record a clip, and put it on your own embed.",
+			"link": "/tutorials/talk-to-your-avatar-with-grok-voice",
 			"tags": [
 				"launch"
 			]
@@ -215,6 +245,16 @@
 		{
 			"date": "2026-12-19",
 			"type": "update",
+			"title": "Grok replies cost what xAI actually charged",
+			"summary": "Agent, widget and marketplace preview chats on Grok now charge by the cost xAI states on each reply, which includes its reasoning tokens and cheaper cached prompts. If you saved your own Grok key, its replies stay free, and if xAI refuses that key the turn falls back to the platform key and is charged normally.",
+			"link": null,
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
 			"title": "Grok speech works with your own xAI key",
 			"summary": "If you saved your own xAI key under Provider keys, Grok voices now speak with it, on the lip-synced avatar and in the Voice Lab. Without a key the Grok lane says how to add one and your avatar keeps speaking on the standard voice.",
 			"link": "/docs/voice-grok",
@@ -330,6 +370,16 @@
 			"link": null,
 			"tags": [
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Your agent no longer pops up on its own",
+			"summary": "The walking companion now appears only when you turn it on with the Walk toggle in the nav (or ?walk=1). If it started by itself for you before, it is switched off once; if you turned it on yourself, it stays.",
+			"link": null,
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1494,57 +1544,6 @@
 			"link": "/ar",
 			"tags": [
 				"fix"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "update",
-			"title": "The agent wallet card explains why a new account gets no platform wallet",
-			"summary": "On an agent page, an account opened on or after December 2 that pressed Generate wallet saw \"provision failed (451)\" and the same button again, as if trying later could work. The card now says that new accounts do not get a wallet held by three.ws, lists what still works, and links straight to connecting a Solana wallet you control.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "update",
-			"title": "The vanity wallet page no longer advertises sealed gifts you cannot send",
-			"summary": "The sitemap, feature list, guided tour and link previews still described /vanity-wallet as the place to send sealed wallet gifts, though creating new sealed drops closed earlier. They now say what the page does today: grind an address by prefix or suffix in your browser, and claim, reveal or reclaim drops you already sent.",
-			"link": "/vanity-wallet",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-09",
-			"type": "update",
-			"title": "Trending tokens show real volume and price change again",
-			"summary": "The pump.fun list in /api/crypto/trending ranked each coin by its last 100 trades, read one transaction at a time from Solana, and had no price change at all. That cost about 320 RPC reads per request and drained the shared Solana capacity that wallets, launches and balances also depend on. Each coin now gets its true 5-minute, 1-hour or 24-hour volume, buy pressure and price change from one market snapshot, with the chain read kept only for a coin the snapshot misses. The market-wide whale scan in /api/crypto/whales now reads the coins where the largest trades happen instead of the largest coins, at well under half the RPC cost.",
-			"link": "/docs/crypto-api",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "Docs · A face for NVIDIA's Nemotron Voice Agent",
-			"summary": "Give NVIDIA's Nemotron Voice Agent blueprint a three.ws avatar that renders in the caller's browser, applied as an overlay with no fork. One command on hosted endpoints, any avatar, and measured lip-sync offset, added latency and frame rate on a laptop and a phone.",
-			"link": "/docs/nvidia-voice-agent-face",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "Docs · Game-Ready export (Unity, Unreal, Godot, glTF)",
-			"summary": "Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.",
-			"link": "/docs/forge-gameready",
-			"tags": [
-				"launch"
 			]
 		}
 	]

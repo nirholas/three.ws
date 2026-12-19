@@ -191,6 +191,14 @@
 			<description>Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when you bring your own xAI key, the platform vision chain otherwise.</description>
 		</item>
 		<item>
+			<title>Grok replies cost what xAI actually charged</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-19:Grok replies cost what xAI actually charged</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Agent, widget and marketplace preview chats on Grok now charge by the cost xAI states on each reply, which includes its reasoning tokens and cheaper cached prompts. If you saved your own Grok key, its replies stay free, and if xAI refuses that key the turn falls back to the platform key and is charged normally.</description>
+		</item>
+		<item>
 			<title>Grok speech works with your own xAI key</title>
 			<link>https://three.ws/docs/voice-grok</link>
 			<guid isPermaLink="false">2026-12-19:Grok speech works with your own xAI key</guid>
@@ -285,6 +293,14 @@
 			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
 			<category>fix</category>
 			<description>Since the x402 Solana library update on 2026-12-14 the five-minute redeem pass refused every claim as bound to another network, so batch-settlement vouchers sat unclaimed, and a channel that reached its forced close would have returned that value to the buyer. The redeemer now passes its network the way the updated library expects, and the next pass claims and pays out every open channel.</description>
+		</item>
+		<item>
+			<title>Your agent no longer pops up on its own</title>
+			<link>https://three.ws/changelog</link>
+			<guid isPermaLink="false">2026-12-19:Your agent no longer pops up on its own</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>improvement</category>
+			<description>The walking companion now appears only when you turn it on with the Walk toggle in the nav (or ?walk=1). If it started by itself for you before, it is switched off once; if you turned it on yourself, it stays.</description>
 		</item>
 		<item>
 			<title>Your own xAI key answers in under a second</title>
