@@ -29,6 +29,7 @@ const SCAN = ['api', 'server'];
 const CLIENTS = new Map([
 	['api/_lib/env.js', 'reads the environment'],
 	['api/_lib/xai-access.js', 'the rule itself'],
+	['api/_lib/xai-key-gate.js', 'holds the key out of process.env and opens it per API request for internal accounts only'],
 	['api/_lib/xai-image.js', 'image client: takes opts.apiKey for a caller\'s own key'],
 	['api/_lib/xai-video.js', 'video client: takes apiKey for a caller\'s own key'],
 	['api/_lib/xai-tts.js', 'speech client'],
