@@ -398,10 +398,12 @@ async function loadAll() {
 	const library = libRes.status === 'fulfilled' ? libRes.value : [];
 	const community = comRes.status === 'fulfilled' ? comRes.value : [];
 
-	// Community clips lead (fresh, human-authored); the curated library follows;
-	// the catalog trails, minus anything the curated set already surfaces.
+	// The curated library leads: every clip in it has a poster and plays on the
+	// stage avatar. Community clips follow (most have no poster yet, and with
+	// them first the opening screens were rows of blank placeholders); the
+	// catalog trails, minus anything the curated set already surfaces.
 	state.curatedNames = new Set(library.map((c) => c.id));
-	state.all = [...community, ...library];
+	state.all = [...library, ...community];
 
 	// The counts and the first page are independent requests, so they fly
 	// together: the hero line and the chips are exact the moment the grid paints
@@ -640,7 +642,7 @@ function sortFiltered() {
 			arr.sort((a, b) => shuffleKey(a.id) - shuffleKey(b.id));
 			break;
 		default:
-			// 'featured' — the assembled source order (community → curated → catalog).
+			// 'featured': the assembled source order (curated, then community, then catalog).
 			break;
 	}
 }
@@ -716,6 +718,19 @@ function showMore() {
 	if (state.shown < state.filtered.length) renderGrid();
 }
 
+/**
+ * Clip prices are decimal amounts (animation_clips.price_amount is
+ * numeric(30,9), stored as the seller typed it), not atomic token units:
+ * "0.010000000" is one cent. Sub-cent prices keep their significant digits
+ * instead of rounding to $0.00.
+ */
+function fmtPrice(amount) {
+	const n = Number(amount);
+	if (!Number.isFinite(n) || n <= 0) return '';
+	if (n >= 0.01) return `$${n.toFixed(2)}`;
+	return `$${Number(n.toPrecision(2))}`;
+}
+
 function fmtDuration(ms) {
 	if (ms == null) return '';
 	const s = ms / 1000;
@@ -750,7 +765,7 @@ function buildCard(clip, index) {
 			<div class="ag-card-live" aria-hidden="true"></div>
 			<span class="ag-card-duration">${fmtDuration(clip.duration_ms)}</span>
 			${clip.loop ? '' : '<span class="ag-card-once" title="Plays once">once</span>'}
-			${clip.price ? `<span class="ag-card-price">$${(Number(clip.price.amount) / 1_000_000).toFixed(2)}</span>` : ''}
+			${clip.price && fmtPrice(clip.price.amount) ? `<span class="ag-card-price">${fmtPrice(clip.price.amount)}</span>` : ''}
 		</div>
 		<div class="ag-card-meta">
 			<h3 class="ag-card-title" title="${escHtml(clip.name)}">${escHtml(clip.name)}</h3>
