@@ -2302,6 +2302,17 @@ export const limits = {
 	// fails closed instead of opening an unmetered voice drain.
 	grokVoiceSessionUser: (userId) =>
 		getLimiter('grok:voice:session:user', { limit: 20, window: '1 h', critical: true }).limit(userId),
+	// Grok Voice world builder (/voice/grok/world): models made through the
+	// studio with the world session's own token (client_id grok-world, minted by
+	// api/_lib/grok-world-token.js). On top of the studio's generation quota:
+	// 3 models per world session, each with the one retry src/voice/world-tools.js
+	// makes after a failed generation, so 6 generation calls per token (keyed
+	// on the token's jti, which lives one session), and 10 generation calls per
+	// account per day. Critical: fail closed.
+	grokWorldMakeSession: (tokenId) =>
+		getLimiter('grok:world:make:session', { limit: 6, window: '20 m', critical: true }).limit(tokenId),
+	grokWorldMakeUserDaily: (userId) =>
+		getLimiter('grok:world:make:user', { limit: 10, window: '1 d', critical: true }).limit(userId),
 	// An agent's bound voice speaking to a visitor (api/tts/eleven agent_byok lane).
 	// The agent owner's own ElevenLabs account pays, so this bucket protects THEIR
 	// quota from a scripted visitor: generous enough for a real back-and-forth

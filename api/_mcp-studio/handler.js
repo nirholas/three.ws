@@ -46,6 +46,8 @@ import { holderMultiplier } from './holder-quota.js';
 import { installTokenFrom, studioOrigin, INSTALL_PARAM } from './install-token.js';
 import { issueSession, trackMcp } from '../_lib/mcp-clients.js';
 import { sendRpcResponses } from '../_lib/mcp-rpc-response.js';
+import { GROK_WORLD_CLIENT_ID } from '../_lib/grok-world-token.js';
+import { WORLD_LIMITS } from '../../src/voice/world-tools.js';
 
 // check_job collects a job that is already running rather than starting one: it
 // must never burn the caller's generation quota, or collecting a pending job
@@ -266,6 +268,25 @@ export function studioDenial({ bucket, kind, result, surfacePath, multiplier = 1
 	};
 }
 
+// The two caps a Grok Voice world session (/voice/grok/world, client_id
+// grok-world) carries on top of the studio quota. The message is one plain
+// sentence because the voice reads it out.
+const WORLD_BUCKETS = {
+	session: { id: 'grok_world_session', max: WORLD_LIMITS.makesPerSession, text: (n) => `The world builder can make ${n} new models in one conversation, and they are used up.` },
+	daily: { id: 'grok_world_daily', max: WORLD_LIMITS.makesPerDay, text: (n) => `The world builder can run ${n} model generations a day for one account, and today's are used up.` },
+};
+
+export function worldDenial(bucket, result, now = Date.now()) {
+	const b = WORLD_BUCKETS[bucket];
+	const at = resetAt(result);
+	const retryAfter = Math.max(1, Math.ceil((at.getTime() - now) / 1000));
+	return {
+		code: STUDIO_RATE_LIMITED,
+		message: `${b.text(b.max)} Ready-made objects from the catalog still work.`,
+		data: { reason: 'rate_limited', limit: b.id, max: b.max, reset_at: at.toISOString(), retry_after: retryAfter },
+	};
+}
+
 // The machine-readable half of a remedy; its text already rides the message.
 function remedyData({ text: _text, ...rest }) {
 	return rest;
@@ -399,6 +420,13 @@ export function studioHandler({ surface = 'full' } = {}) {
 		if (account && callsGenerationTool(body) && !(await onlyRepeats(body, caller.key))) {
 			const deny = (bucket, result, multiplier = 1) =>
 				rpcDenial(res, body, studioDenial({ bucket, kind: caller.kind, result, surfacePath, multiplier }), result);
+			// A Grok Voice world session's token carries tighter caps of its own.
+			if (account.clientId === GROK_WORLD_CLIENT_ID) {
+				const perSession = await limits.grokWorldMakeSession(account.tokenId || account.userId);
+				if (!perSession.success) return rpcDenial(res, body, worldDenial('session', perSession), perSession);
+				const daily = await limits.grokWorldMakeUserDaily(account.userId);
+				if (!daily.success) return rpcDenial(res, body, worldDenial('daily', daily), daily);
+			}
 			// Any caller key other than the IP is one the client chose, so one source
 			// IP is still held to a pool across all of them.
 			if (caller.kind !== 'ip') {

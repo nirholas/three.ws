@@ -462,6 +462,7 @@ export async function authenticateBearer(token, { audience, ip } = {}) {
 			scope: payload.scope || '',
 			source: 'oauth',
 			clientId: payload.client_id,
+			tokenId: payload.jti || null,
 		};
 	} catch {
 		return null;
