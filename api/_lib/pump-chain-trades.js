@@ -30,6 +30,26 @@ import { getSolPriceUsd } from '../../src/shared/usd-price.js';
 const TRADE_VERDICT_TTL_S = 24 * 60 * 60;
 const tradeVerdictKey = (network, venue, mint, signature) => `pumptrade:v1:${network}:${venue}:${mint}:${signature}`;
 
+// Verdicts never change, so this process also keeps the ones it has seen. A
+// feed refresh re-reads the same recent signatures every few seconds, and on
+// 2026-12-19 those repeat GETs were the second-largest Redis load (~2.6/s).
+// Insertion-ordered Map as a small LRU: a hit is re-inserted, the oldest entry
+// goes when the cap is reached.
+const LOCAL_VERDICTS_MAX = 20_000;
+const localVerdicts = new Map();
+function localVerdictGet(key) {
+	const hit = localVerdicts.get(key);
+	if (hit === undefined) return undefined;
+	localVerdicts.delete(key);
+	localVerdicts.set(key, hit);
+	return hit;
+}
+function localVerdictPut(key, verdict) {
+	if (localVerdicts.has(key)) localVerdicts.delete(key);
+	else if (localVerdicts.size >= LOCAL_VERDICTS_MAX) localVerdicts.delete(localVerdicts.keys().next().value);
+	localVerdicts.set(key, verdict);
+}
+
 /**
  * Decode up to `limit` (max 50) trades for a mint from its curve or pool
  * signatures, newest first. `before` continues from a previous page's
@@ -148,8 +168,14 @@ export async function readPumpTradesFromChain({ mint, limit, network = 'mainnet'
 		const slice = signatures.slice(off, off + CHUNK);
 		const verdicts = new Map();
 		await Promise.all(slice.map(async (signature) => {
-			const hit = await cacheGet(tradeVerdictKey(network, venue, mintStr, signature)).catch(() => null);
-			if (hit && typeof hit === 'object' && 'trade' in hit) verdicts.set(signature, hit);
+			const key = tradeVerdictKey(network, venue, mintStr, signature);
+			const local = localVerdictGet(key);
+			if (local) return void verdicts.set(signature, local);
+			const hit = await cacheGet(key).catch(() => null);
+			if (hit && typeof hit === 'object' && 'trade' in hit) {
+				verdicts.set(signature, hit);
+				localVerdictPut(key, hit);
+			}
 		}));
 		const unread = slice.filter((signature) => !verdicts.has(signature));
 		const txs = unread.length
@@ -164,6 +190,7 @@ export async function readPumpTradesFromChain({ mint, limit, network = 'mainnet'
 			if (trade === undefined) return;
 			const verdict = { trade };
 			verdicts.set(signature, verdict);
+			localVerdictPut(tradeVerdictKey(network, venue, mintStr, signature), verdict);
 			cacheSet(tradeVerdictKey(network, venue, mintStr, signature), verdict, TRADE_VERDICT_TTL_S).catch(() => {});
 		});
 		for (const signature of slice) {

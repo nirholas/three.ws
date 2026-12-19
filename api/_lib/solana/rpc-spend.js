@@ -169,6 +169,26 @@ async function mapLimit(items, limit, fn) {
 	return out;
 }
 
+// Other instances' shards change at most once a minute (FLUSH_INTERVAL_MS), yet
+// a 24h read costs 24 index GETs plus one per shard, and health probes ask for
+// one every few seconds (~2 Redis GETs/s on 2026-12-19). Reads of the shared
+// ledger are remembered for a minute; this instance's own counts still come
+// from memory on every call, so they stay current. Failed reads are not kept.
+const REMOTE_READ_TTL_MS = 60_000;
+const _remoteReads = new Map(); // key -> { at, value }
+async function remoteRead(cache, key, now = Date.now()) {
+	const hit = _remoteReads.get(key);
+	if (hit && now - hit.at < REMOTE_READ_TTL_MS) return hit.value;
+	try {
+		const value = await cache.cacheGetFresh(key);
+		if (_remoteReads.size > 2_000) _remoteReads.clear();
+		_remoteReads.set(key, { at: now, value });
+		return value;
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Fleet-wide counts over the last `hours` hours (the current hour included),
  * merged across every instance shard. This instance's own counts come from
@@ -194,10 +214,10 @@ export async function readRpcSpend({ hours = 24, now = Date.now(), since = null 
 			add(Object.fromEntries(local));
 		}
 		if (!cache) return;
-		const idx = await cache.cacheGetFresh(indexKey(hour)).catch(() => null);
+		const idx = await remoteRead(cache, indexKey(hour));
 		const ids = (Array.isArray(idx) ? idx : []).filter((x) => x !== id || !local);
 		await mapLimit(ids, 8, async (other) => {
-			const shard = await cache.cacheGetFresh(shardKey(hour, other)).catch(() => null);
+			const shard = await remoteRead(cache, shardKey(hour, other));
 			if (shard?.counts) {
 				instances.add(other);
 				add(shard.counts);
@@ -330,6 +350,7 @@ export function refreshLaneSpendNow(now = Date.now()) {
 /** Test hook: forget every local count, budget parse and lane-spend snapshot. */
 export function _resetRpcSpend() {
 	_local.clear();
+	_remoteReads.clear();
 	_dirty = false;
 	if (_timer) clearTimeout(_timer);
 	_timer = null;

@@ -3,6 +3,8 @@
 // Polls Redis for the latest frame pushed by the agent and emits it over SSE.
 // No true pub/sub needed: the 500ms poll is fast enough for a live "watch them
 // work" experience. Upstash REST doesn't hold LISTEN connections in serverless.
+// The poll is shared per agent across viewers and slows to 3s while the agent
+// is dark (see _lib/agent-screen-poller.js).
 //
 // Events:
 //   event: open   — { agentId, agentName, ts }  emitted once on connect
@@ -25,6 +27,7 @@ import { limits, clientIp } from './_lib/rate-limit.js';
 import { getRedis } from './_lib/redis.js';
 import { sql } from './_lib/db.js';
 import { reactionsRecentKey, reactionsTotalKey, REACTION_RECENT_CAP } from './_lib/reaction-rules.js';
+import { subscribeAgentScreen } from './_lib/agent-screen-poller.js';
 import { rowToEntry } from './_lib/agent-activity.js';
 import { getSessionUser } from './_lib/auth.js';
 import { isUuid } from './_lib/validate.js';
@@ -33,7 +36,7 @@ export const maxDuration = 300;
 
 const MAX_DURATION_MS = 280_000;
 const PING_INTERVAL_MS = 15_000;
-const POLL_INTERVAL_MS = 500;
+const HOUSEKEEPING_INTERVAL_MS = 1_000; // pings, DB activity, deadline; Redis polling lives in the shared poller
 const ACTIVITY_REFRESH_MS = 8_000; // re-poll DB activity for dark agents
 
 // rowToEntry (agent_actions row → the `log` entry shape) is shared with the
@@ -183,11 +186,58 @@ export default wrap(async function handleAgentScreenStream(req, res) {
 	let pingAt = Date.now() + PING_INTERVAL_MS;
 	let activityAt = Date.now() + ACTIVITY_REFRESH_MS;
 
+	// Frames and reactions come from the shared per-agent poller
+	// (_lib/agent-screen-poller.js): one Redis read per tick for the agent,
+	// however many viewers watch it, slowed down while the agent is dark. This
+	// viewer only keeps track of what it has already sent.
+	const onTick = (tick) => {
+		if (!active) return;
+		if (tick.frameOk) {
+			const frame = tick.frame ? parseRedisRecord(tick.frame) : null;
+			if (tick.frame) {
+				if (frame?.ts && frame.ts !== lastTs) {
+					lastTs = frame.ts;
+					wasDark = false;
+					send('frame', frame);
+				}
+			} else if (!wasDark) {
+				// No frame in Redis: the agent is dark. Emit once, including on the
+				// very first poll (a viewer who connects to an already-offline agent
+				// must get the "offline" state, not hang on "Connecting…").
+				wasDark = true;
+				send('dark', {});
+			}
+		}
+		// New viewer reactions, fanned out to this client. The list is LPUSH
+		// newest-first; take everything newer than the last one forwarded, replay
+		// it oldest-first as floating-emoji bursts, and carry the windowed total so
+		// every viewer's count agrees.
+		if (tick.reactionsOk && tick.recent.length) {
+			const fresh = tick.recent
+				.map(parseRedisRecord)
+				.filter((x) => x && Number(x.ts) > lastReactionTs)
+				.sort((a, b) => a.ts - b.ts);
+			if (fresh.length) {
+				lastReactionTs = fresh[fresh.length - 1].ts;
+				send('reaction', { bursts: fresh.map((x) => ({ emoji: x.emoji, ts: x.ts })), total: tick.total });
+			}
+		}
+	};
+	const unsubscribe = r
+		? subscribeAgentScreen(
+				r,
+				{ agentId, frameKey, reactionKey, reactionTotalKey, reactionCap: REACTION_RECENT_CAP },
+				onTick,
+			)
+		: () => {};
+	req.on('close', unsubscribe);
+
+	// Housekeeping only: keepalive pings, DB activity for agents without a live
+	// caster log, and the stream's own deadline. No Redis reads here.
 	const loop = async () => {
 		while (active && Date.now() < deadline) {
 			const now = Date.now();
 
-			// Keepalive ping
 			if (now >= pingAt) {
 				send('ping', {});
 				pingAt = now + PING_INTERVAL_MS;
@@ -210,52 +260,15 @@ export default wrap(async function handleAgentScreenStream(req, res) {
 				} catch { /* non-fatal */ }
 			}
 
-			// Poll for new frame
-			if (r) {
-				try {
-					const raw = await r.get(frameKey);
-					if (raw) {
-						const frame = parseRedisRecord(raw);
-						if (frame?.ts && frame.ts !== lastTs) {
-							lastTs = frame.ts;
-							wasDark = false;
-							send('frame', frame);
-						}
-					} else if (!wasDark) {
-						// No frame in Redis — agent is dark. Emit once, including on the
-						// very first poll (a viewer who connects to an already-offline
-						// agent must get the "offline" state, not hang on "Connecting…").
-						wasDark = true;
-						send('dark', {});
-					}
-				} catch { /* Redis blip — keep polling */ }
-
-				// Poll for new viewer reactions and fan them out to this client. The
-				// list is LPUSH newest-first; we take everything newer than the last
-				// one we forwarded, replay it oldest-first as floating-emoji bursts,
-				// and carry the windowed total so every viewer's count agrees.
-				try {
-					const recent = await r.lrange(reactionKey, 0, REACTION_RECENT_CAP - 1);
-					if (recent?.length) {
-						const fresh = recent
-							.map(parseRedisRecord)
-							.filter((x) => x && Number(x.ts) > lastReactionTs)
-							.sort((a, b) => a.ts - b.ts);
-						if (fresh.length) {
-							lastReactionTs = fresh[fresh.length - 1].ts;
-							const total = Number(await r.get(reactionTotalKey)) || undefined;
-							send('reaction', { bursts: fresh.map((x) => ({ emoji: x.emoji, ts: x.ts })), total });
-						}
-					}
-				} catch { /* reactions are best-effort — frames are the priority */ }
-			}
-
-			// Yield to event loop before next poll
-			await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+			await new Promise((r) => setTimeout(r, HOUSEKEEPING_INTERVAL_MS));
 		}
 
+		unsubscribe();
 		if (!res.writableEnded) res.end();
 	};
 
-	loop().catch(() => { if (!res.writableEnded) res.end(); });
+	loop().catch(() => {
+		unsubscribe();
+		if (!res.writableEnded) res.end();
+	});
 });

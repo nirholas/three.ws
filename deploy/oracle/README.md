@@ -19,6 +19,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [cad-forge.sh](cad-forge.sh) | the server, as root | Runs the CAD Forge builder in its own container with no internet access, tests it with a real part, and connects the site to it. Needs the current `up.sh` and `set-env.sh` on the server. |
 | [multiplayer.sh](multiplayer.sh) | the server, as root | Runs the multiplayer game server (Colyseus) in its own container on the site's network, checks its health, and points the site at it. Rolls back to the previous image if the new one does not start. |
 | [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
+| [redis.sh](redis.sh) | the server, as root | Runs the site's Redis on the server: Valkey plus an Upstash-compatible REST proxy on the site's network, so the app and the game server keep using `UPSTASH_REDIS_REST_URL`/`_TOKEN` with no command quota. `switch --migrate` copies every key from the current Redis and points the site at it; `rollback` points it back. |
 | [tunnel-route.sh](tunnel-route.sh) | your machine (Cloudflare API token) | Gives a container its own public hostname on the site's tunnel: adds the ingress rule and a proxied CNAME. Safe to re-run; `--remove` undoes it. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
@@ -61,6 +62,18 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/multiplayer.sh up'
 ```
 
 It copies only the variables the game server reads from `app.env` on every `up`, so both sides sign with the same secret. It uses up to 4 GB of memory and 2 cores (`MULTIPLAYER_MEMORY`, `MULTIPLAYER_CPUS`). Rooms are kept in memory, so `up` drops players for the few seconds the container restarts; clients reconnect on their own. Builds and player data persist in Upstash when `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are set.
+
+## Redis
+
+The site and the game server speak the Upstash REST protocol. `redis.sh` runs that protocol on the server itself (Valkey behind `serverless-redis-http`), so there is no per-command quota to run out of:
+
+```bash
+for f in set-env.sh redis.sh; do ssh ubuntu@<server> "sudo install -m 700 /dev/stdin /opt/three-ws/$f" < deploy/oracle/$f; done
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/redis.sh up && sudo bash /opt/three-ws/redis.sh switch --migrate'
+ssh ubuntu@<server> 'sudo bash /opt/three-ws/multiplayer.sh up <commit>'   # the game server copies the new values
+```
+
+`switch` keeps the previous URL and token in `/opt/three-ws/redis/previous.env`; `redis.sh rollback` puts them back. Data is in `/opt/three-ws/redis/data` (append-only file, fsync every second); the password and REST token are generated on the first `up` and stay in `/opt/three-ws/redis` (mode 600). Memory is capped at 2 GB (`REDIS_MAXMEMORY`), past which the least recently used keys are evicted.
 
 ## OpenUSD export
 
