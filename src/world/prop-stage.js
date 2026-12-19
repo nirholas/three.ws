@@ -429,16 +429,22 @@ export class PropStage {
 		if (Math.abs(want - radius) / radius > 0.01) this._dolly(v, want / radius);
 	}
 
+	// Ease the camera's distance by `factor` over FRAME_MS of wall time, so a
+	// device that draws few frames (software GL, an old phone) still finishes
+	// in the same time instead of crawling one step per frame.
 	_dolly(v, factor) {
-		const steps = Math.max(1, Math.round(FRAME_MS / 16));
 		if (typeof this._raf !== 'function') return void v.dollyBy(factor);
-		const per = Math.pow(factor, 1 / steps);
 		const token = (this._dollyToken = (this._dollyToken || 0) + 1);
-		let n = 0;
+		const start = this._now();
+		let applied = 1;
 		const step = () => {
 			if (token !== this._dollyToken || !v.activeCamera) return;
-			v.dollyBy(per);
-			if (++n < steps) this._raf(step);
+			const t = Math.min(1, (this._now() - start) / FRAME_MS);
+			const eased = t * t * (3 - 2 * t);
+			const target = Math.pow(factor, eased);
+			v.dollyBy(target / applied);
+			applied = target;
+			if (t < 1) this._raf(step);
 		};
 		this._raf(step);
 	}

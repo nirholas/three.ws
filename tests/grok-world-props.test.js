@@ -299,6 +299,35 @@ describe('PropStage with the browser requestAnimationFrame', () => {
 	});
 });
 
+describe('PropStage framing on a slow device', () => {
+	it('finishes easing the camera in about 600 ms of wall time, however few frames the device draws', async () => {
+		const viewer = avatarViewer();
+		const frames = [];
+		let clock = 0;
+		const stage = new PropStage({
+			getViewer: () => viewer,
+			loadGltf: async () => ({ scene: model({ w: 0.4, h: 0.4, d: 0.4 }).scene }),
+			dispose: disposeProp,
+			raf: (cb) => frames.push(cb),
+			now: () => clock,
+		});
+		const start = viewer.activeCamera.position.distanceTo(viewer.controls.target);
+		for (let i = 0; i < 10; i++) await stage.add(URL_A);
+		// A device drawing one frame every 400 ms (headless software GL, an old phone).
+		for (let f = 0; f < 3 && frames.length; f++) {
+			clock += 400;
+			const batch = frames.splice(0);
+			for (const cb of batch) cb();
+		}
+		const after = viewer.activeCamera.position.distanceTo(viewer.controls.target);
+		expect(after).toBeGreaterThan(start * 1.05);
+		// Settled: running every queued frame changes nothing more.
+		clock += 400;
+		for (const cb of frames.splice(0)) cb();
+		expect(viewer.activeCamera.position.distanceTo(viewer.controls.target)).toBeCloseTo(after, 6);
+	});
+});
+
 describe('PropStage framing', () => {
 	it('eases the camera out so a far prop fits, and back in when the props go', async () => {
 		const viewer = avatarViewer();
