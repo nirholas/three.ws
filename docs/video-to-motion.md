@@ -1,6 +1,6 @@
 # Video to Motion: turn a video into animated characters
 
-**Page:** [/video-to-motion](https://three.ws/video-to-motion) · **Engine:** [src/group-mocap/](../src/group-mocap) · **Agent skill:** [`dance-video-to-avatars`](../.agents/skills/dance-video-to-avatars/SKILL.md) · **Server capture (360 clips, fingers):** `POST /api/motion-swap`, `workers/model-video2motion`
+**Page:** [/video-to-motion](https://three.ws/video-to-motion) · **Engine:** [src/group-mocap/](../src/group-mocap) · **Agent skill:** [`dance-video-to-avatars`](../.agents/skills/dance-video-to-avatars/SKILL.md) · **Server capture (360 clips, fingers):** `POST /api/motion-swap`, `workers/model-video2motion` · **Grok-filmed moves (your own xAI key):** [below](#describe-a-move-grok-films-it)
 
 Drop in a video of one to four people. Each person is followed on their own,
 even when they cross, and performed by their own avatar on one shared stage.
@@ -42,13 +42,73 @@ Signed in, **Save clip** adds the selected performer's motion to one of your
 agents' animation libraries, the store [/animations](https://three.ws/animations)
 reads from.
 
+## Describe a move: Grok films it
+
+No video? Open the **Describe a move** tab (or
+[/video-to-motion?source=grok](https://three.ws/video-to-motion?source=grok)),
+type a move such as "a zombie walk", paste your xAI API key and press
+**Film it with Grok**. The steps:
+
+1. **Plan.** `grok-4.7` writes a video prompt made for pose capture, as
+   structured output: one person, whole body in frame, a camera that never
+   moves, plain studio, fitted clothes, the view that shows the move best, and
+   a length of 5 to 8 seconds. The answer is validated before it is used. The
+   prompt describes the camera only by what it does and rules out camera gear
+   by name, because the video model took "tripod" literally and filmed one in
+   front of the performer on a live run.
+2. **Film.** Grok Imagine makes the clip: **Best** is `grok-imagine-video-1.5`
+   at 720p (measured $0.14 a second), **Fast and cheap** is
+   `grok-imagine-video-1.5-lite` at 480p (measured $0.02 a second).
+3. **Capture.** The clip is read by the same in-browser capture as an upload,
+   set to one performer.
+4. **Check** (on by default, about a cent). The page builds one image of six
+   moments, each video frame next to the avatar at the same instant, and
+   `grok-4.7` vision scores each body part, lists problems and, below 60,
+   writes a better video prompt. **Film another take** uses it. Retakes are
+   never automatic, since each one is a clip on the visitor's account.
+
+The **Filmed by Grok** card shows the score, the shot Grok planned and what each
+call cost, from the `cost_in_usd_ticks` xAI reports on every answer.
+
+**Bring your own key, and how it travels.** Every xAI call goes from the
+visitor's browser straight to `api.x.ai` (xAI answers cross-origin requests from
+any site), with the key the visitor pasted. three.ws never receives the key, and
+the platform's own xAI key is never used: the feature has no server code that
+could reach it. The key is kept in `sessionStorage` for the tab, or in
+`localStorage` when the visitor ticks **Remember on this device**, and **Forget
+key** removes it. Requests are sent with `store: false`.
+
+One request does pass through three.ws: the finished clip. xAI's video host
+(`vidgen.x.ai`) sends no CORS headers, so the page cannot read its pixels.
+[`GET /api/grok-film-video?url=`](../api/grok-film-video.js) fetches that one
+public file and streams it back. It accepts only `https://vidgen.x.ai/xai-vidgen-bucket/xai-video-<id>.mp4`,
+follows no redirects, requires `video/mp4`, caps the size at 100 MB, stores
+nothing (`cache-control: private, no-store`) and allows 20 clips per 10 minutes
+per IP.
+
+Code: [src/grok-film.js](../src/grok-film.js) (xAI calls, prompts, validation),
+[src/video-to-motion-grok.js](../src/video-to-motion-grok.js) (panel, run,
+check image, card). Tests: [tests/grok-film.test.js](../tests/grok-film.test.js).
+Proof in a real browser:
+
+```bash
+# UI states and a rejected key, free
+node scripts/grok-film-e2e.mjs --base http://127.0.0.1:3000 --out /tmp/grok-film
+# A full live run on the key in XAI_BYOK_KEY (about $0.15 on lite, $0.90 on full)
+XAI_BYOK_KEY=xai-... node scripts/grok-film-e2e.mjs --base http://127.0.0.1:3000 --live --move "jumping jacks" --quality full --out /tmp/grok-film
+```
+
+The script fails if the key is ever sent anywhere but `api.x.ai`.
+
 ## What leaves your device
 
 In the default mode the video is never uploaded, and neither is the motion. Your
 avatar is uploaded only if you ask for an FBX, and a clip only if you save it.
 The pose model is Google MediaPipe: its files download from Google, and the
 library sends Google usage statistics, which contain no pictures. Choosing
-**On the server** uploads the video to the capture worker.
+**On the server** uploads the video to the capture worker. **Describe a move**
+sends your move and key to xAI from your browser, and passes the finished clip
+through three.ws once so the page can read it.
 
 ## How it works
 

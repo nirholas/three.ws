@@ -2693,6 +2693,12 @@ export const limits = {
 		getLimiter('motion:compile', { limit: 240, window: '1 m', local: true }).limit(key),
 	motionAuthor: (key) =>
 		getLimiter('motion:author', { limit: 60, window: '10 m' }).limit(key),
+	// Grok-filmed clips passed through to /video-to-motion (/api/grok-film-video).
+	// A run downloads one clip, two with a retake, each a few MB the visitor
+	// paid xAI for on their own key; 20 per 10 min per IP covers a session of
+	// retakes and an office NAT while stopping the route serving as bulk egress.
+	grokFilmVideoIp: (ip) =>
+		getLimiter('grok-film:video:ip', { limit: 20, window: '10 m' }).limit(ip),
 	// Funnel tracking (opened/returned) — high local ceiling; one ping per
 	// notification interaction, deduped server-side anyway.
 	notifTrack: (userId) =>

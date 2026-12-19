@@ -8,6 +8,10 @@
 // Downloads: GLB (one performer, or the whole cast in formation), BVH on the
 // platform's canonical skeleton, FBX through /api/forge-remesh, and a video of
 // the footage above the animated cast.
+//
+// The clip can also come from Grok: "Describe a move" has Grok Imagine film a
+// person doing it, on the visitor's own xAI key (src/video-to-motion-grok.js),
+// and the result is captured here like any other video.
 
 import {
 	buildCaptureBody,
@@ -20,6 +24,7 @@ import {
 	reframeUrlOf,
 } from './motion-360.js';
 import { COLOURS, drawSkeletons } from './group-mocap/overlay.js';
+import { createGrokFilm } from './video-to-motion-grok.js';
 
 const STOCK_AVATARS = [
 	{ id: 'default', name: 'Standard', url: '/avatars/default.glb' },
@@ -58,6 +63,11 @@ const state = {
 
 let stage360 = null;
 let reframe = null;
+let grok = null;
+// The processing and failure titles as the page shipped them (translated),
+// restored after the Grok steps borrow those overlays.
+let captureTitle = '';
+let failTitle = '';
 
 const EXPORT_BUTTONS = ['vtm-export-glb', 'vtm-export-bvh', 'vtm-export-fbx', 'vtm-export-video'];
 
@@ -181,6 +191,7 @@ async function pollJob(jobId, etaSeconds) {
 // file goes to the 360 stage to pick the person; anything else is captured as
 // before.
 async function onFileChosen(file) {
+	grok?.clear();
 	setStatus('Reading the clip…');
 	const inspection = await inspectVideoFile(file);
 	setStatus('');
@@ -217,14 +228,16 @@ function resetToEmpty() {
 	state.pending = null;
 }
 
-async function handleFile(file, capture) {
+async function handleFile(file, capture, { count, onDevice = false } = {}) {
 	// The browser engine reads a flat picture, so a 360 clip always goes to the
 	// worker, which can follow a person around the sphere.
-	const onServer = Boolean(capture) || $('vtm-engine').value === 'server';
+	const onServer = !onDevice && (Boolean(capture) || $('vtm-engine').value === 'server');
+	resetProcessing();
 	showStage('processing');
 	setProgress(0);
 	setStatus('');
 	const note = $('vtm-processing-note');
+	note.textContent = 'Getting ready…';
 	$('vtm-cancel').hidden = onServer;
 	try {
 		if (onServer) {
@@ -232,7 +245,7 @@ async function handleFile(file, capture) {
 				? 'Following the person around the 360 view, then tracking pose.'
 				: 'Sending the video to the capture worker.';
 			await captureOnServer(file, capture);
-		} else await captureHere(file);
+		} else await captureHere(file, count);
 	} catch (err) {
 		if (err?.name === 'AbortError') {
 			resetToEmpty();
@@ -288,7 +301,7 @@ function setProgress(done) {
 	$('vtm-progress-bar').style.width = `${Math.round(done * 100)}%`;
 }
 
-async function captureHere(file) {
+async function captureHere(file, count) {
 	const { captureGroup } = await import('./group-mocap/capture.js');
 	state.busy = new AbortController();
 	const note = $('vtm-processing-note');
@@ -302,7 +315,7 @@ async function captureHere(file) {
 	let current = '';
 	let began = 0;
 	const capture = await captureGroup(file, {
-		count: Number($('vtm-count').value) || 0,
+		count: count ?? (Number($('vtm-count').value) || 0),
 		signal: state.busy.signal,
 		onProgress: ({ stage, done }) => {
 			if (stage !== current) {
@@ -887,6 +900,74 @@ async function saveToLibrary() {
 // UI wiring
 // ---------------------------------------------------------------------------
 
+// Where the clip comes from: a file, or a move Grok films.
+function selectSource(source) {
+	const grokTab = source === 'grok';
+	$('vtm-tab-upload').setAttribute('aria-selected', String(!grokTab));
+	$('vtm-tab-grok').setAttribute('aria-selected', String(grokTab));
+	$('vtm-tab-upload').tabIndex = grokTab ? -1 : 0;
+	$('vtm-tab-grok').tabIndex = grokTab ? 0 : -1;
+	$('vtm-source-upload').hidden = grokTab;
+	$('vtm-source-grok').hidden = !grokTab;
+	$('vtm-stage').classList.toggle('is-grok', grokTab);
+}
+
+function wireSources() {
+	const tabs = [$('vtm-tab-upload'), $('vtm-tab-grok')];
+	for (const tab of tabs) {
+		tab.addEventListener('click', () => selectSource(tab.dataset.source));
+		tab.addEventListener('keydown', (e) => {
+			if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+			e.preventDefault();
+			const next = tabs[(tabs.indexOf(tab) + 1) % tabs.length];
+			selectSource(next.dataset.source);
+			next.focus();
+		});
+	}
+	if (new URLSearchParams(location.search).get('source') === 'grok') selectSource('grok');
+
+	grok = createGrokFilm({
+		captureFile: async (file) => {
+			await handleFile(file, null, { count: 1, onDevice: true });
+			return !$('vtm-stage-ready').hidden;
+		},
+		showProcessing: ({ title, note, progress, onCancel }) => {
+			const heading = $('vtm-processing-title');
+			if (!captureTitle) captureTitle = heading.textContent;
+			heading.textContent = title;
+			if ($('vtm-stage-processing').hidden) showStage('processing');
+			$('vtm-processing-note').textContent = note;
+			setProgress(progress ?? 0);
+			$('vtm-progress-bar').parentElement.hidden = progress === null;
+			const cancel = $('vtm-cancel');
+			cancel.hidden = false;
+			cancel.onclick = onCancel;
+		},
+		showEmpty: () => {
+			resetProcessing();
+			resetToEmpty();
+		},
+		showFailed: (message) => {
+			resetProcessing();
+			const heading = $('vtm-fail-title');
+			if (!failTitle) failTitle = heading.textContent;
+			heading.textContent = 'Grok could not make that clip';
+			showStage('failed');
+			$('vtm-fail-reason').textContent = message;
+			$('vtm-local').hidden = true;
+		},
+		current: () => ({ stage: state.stage, capture: state.capture, file: state.file, trimStart: state.trimStart, trimEnd: state.trimEnd }),
+	});
+}
+
+// The Grok steps take over the processing overlay; hand it back as it was.
+function resetProcessing() {
+	if (captureTitle) $('vtm-processing-title').textContent = captureTitle;
+	if (failTitle) $('vtm-fail-title').textContent = failTitle;
+	$('vtm-progress-bar').parentElement.hidden = false;
+	$('vtm-cancel').onclick = null;
+}
+
 function wireUI() {
 	const drop = $('vtm-drop');
 	const input = $('vtm-file');
@@ -1041,5 +1122,6 @@ stage360 = createMotion360Stage($('vtm-stage-pick'), {
 reframe = createReframePanel($('vtm-reframe'));
 
 wireUI();
+wireSources();
 showStage('empty');
 checkSession();

@@ -335,6 +335,14 @@
 			<description>The Nodes tab in Scene Studio is now a real node canvas: drag wires between typed ports (a wire that cannot fit is refused with the reason), pan, zoom, box-select and tidy the layout, or use the List view to do it all from the keyboard. Start from brushed metal, glowing stripes or triplanar ground, watch a live preview, and apply the material to any object as one undoable edit; it now survives a reload too. Type what you want (&quot;rusty iron with orange flakes&quot;) and the graph is built for you, working with Grok when available and a free model otherwise. Save materials to your own library with a name, tags and a thumbnail, and load them onto any object later. The Agent tab can build and apply a material by prompt, and agents get the build_material_graph tool on the 3D Studio MCP server.</description>
 		</item>
 		<item>
+			<title>Describe a move and Grok films it for motion capture</title>
+			<link>https://three.ws/video-to-motion?source=grok</link>
+			<guid isPermaLink="false">2026-12-19:Describe a move and Grok films it for motion capture</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>Video to Motion has a second way in: type a move like &quot;a zombie walk&quot; and Grok plans a shot made for motion capture, Grok Imagine films a person doing it, and the page captures the motion onto your avatar as GLB, BVH, FBX or MP4. Grok then compares the video with the animation, scores each body part and offers a retake with a better shot when the score is low. It runs on your own xAI API key, sent from your browser straight to xAI, and shows what each step cost your account.</description>
+		</item>
+		<item>
 			<title>Edit one part of a Forge model and keep the rest exactly as it was</title>
 			<link>https://three.ws/docs/forge-region-edit</link>
 			<guid isPermaLink="false">2026-12-19:Edit one part of a Forge model and keep the rest exactly as it was</guid>

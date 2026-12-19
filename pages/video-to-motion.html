@@ -207,6 +207,63 @@
 			#vtm-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 10px; font-size: 12.5px; color: var(--text-2, #b4b4b4); }
 			.vtm-gap { margin-top: 14px; }
 
+			.vtm-overlay { overflow-y: auto; }
+			.vtm-stage.is-grok #vtm-canvas-wrap { min-height: 640px; }
+			@media (max-width: 620px) { .vtm-stage.is-grok #vtm-canvas-wrap { min-height: 860px; } }
+			.vtm-sources {
+				display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px;
+				background: var(--surface-1, #141414); border: 1px solid var(--hairline, #1f1f1f); margin-bottom: 6px;
+			}
+			.vtm-sources button {
+				appearance: none; border: 0; border-radius: 8px; background: transparent; color: var(--text-2, #b4b4b4);
+				padding: 7px 14px; font-size: 13px; cursor: pointer; transition: background var(--duration-fast), color var(--duration-fast);
+			}
+			.vtm-sources button:hover { color: var(--text, #f6f6f6); }
+			.vtm-sources button:active { background: var(--surface-2, #1d1d1d); }
+			.vtm-sources button:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 1px; }
+			.vtm-sources button[aria-selected='true'] { background: var(--text, #f6f6f6); color: var(--bg, #060606); font-weight: 600; }
+			.vtm-source { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+			.vtm-source[hidden] { display: none; }
+			.vtm-grok { width: min(560px, 100%); text-align: left; align-items: stretch; gap: 10px; }
+			.vtm-grok h3 { text-align: center; }
+			.vtm-grok > p.vtm-note { text-align: center; max-width: none; }
+			.vtm-grok-move { display: flex; gap: 8px; }
+			.vtm-grok input[type='text'], .vtm-grok input[type='password'] {
+				flex: 1; min-width: 0; background: var(--surface-1, #121212); color: var(--text, #f6f6f6);
+				border: 1px solid var(--hairline-2, #2c2c2c); border-radius: 8px; padding: 10px 12px; font-size: 14px;
+				transition: border-color var(--duration-fast);
+			}
+			.vtm-grok input[type='text']:hover, .vtm-grok input[type='password']:hover { border-color: var(--text-3, #555); }
+			.vtm-grok input[type='text']:focus-visible, .vtm-grok input[type='password']:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 1px; }
+			.vtm-grok-samples { display: flex; flex-wrap: wrap; gap: 6px; }
+			.vtm-grok-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 13px; color: var(--text-2, #b4b4b4); }
+			.vtm-grok-row label { display: inline-flex; align-items: center; gap: 7px; }
+			.vtm-grok-key { border: 1px solid var(--hairline, #1f1f1f); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+			.vtm-grok-key .vtm-note { max-width: none; font-size: 12.5px; }
+			.vtm-grok-key a, .vtm-grok a { color: var(--text, #f6f6f6); }
+			.vtm-grok-error { color: #ff7a7a !important; }
+			.vtm-grok-error[hidden] { display: none; }
+			#vtm-grok-go { align-self: stretch; padding: 11px 14px; font-size: 14px; }
+			.vtm-progress[hidden] { display: none; }
+			.vtm-grok-score { margin: 0 0 6px; font-size: 13px; color: var(--text-2, #b4b4b4); }
+			.vtm-grok-score strong { font-size: 26px; color: #ff9b6b; margin-right: 2px; font-variant-numeric: tabular-nums; }
+			.vtm-grok-score[data-pass='true'] strong { color: #6ee7a2; }
+			.vtm-grok-parts, .vtm-grok-problems, #vtm-grok-costs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 5px; font-size: 12.5px; color: var(--text-2, #b4b4b4); }
+			.vtm-grok-parts li { display: grid; grid-template-columns: 68px 1fr 34px; align-items: center; gap: 8px; }
+			.vtm-grok-parts li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+			.vtm-grok-bar { height: 5px; border-radius: 3px; background: var(--surface-2, #1d1d1d); position: relative; overflow: hidden; }
+			.vtm-grok-bar::after { content: ''; position: absolute; inset: 0; width: calc(var(--score, 0) * 100%); background: #6ee7a2; border-radius: 3px; }
+			.vtm-grok-problems li { line-height: 1.5; }
+			.vtm-grok-problems strong { color: var(--text, #f6f6f6); font-weight: 600; }
+			#vtm-grok-costs li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+			#vtm-grok-retake { width: 100%; margin-top: 12px; }
+			#vtm-grok-title { margin: 0 0 8px; font-weight: 600; }
+			#vtm-grok-plan summary { cursor: pointer; font-size: 12.5px; color: var(--text-2, #b4b4b4); margin-top: 12px; }
+			#vtm-grok-plan summary:hover { color: var(--text, #f6f6f6); }
+			#vtm-grok-plan summary:focus-visible { outline: 2px solid var(--text-2, #b4b4b4); outline-offset: 2px; }
+			#vtm-grok-prompt { white-space: pre-wrap; margin-top: 6px; font-size: 12.5px; }
+			#vtm-grok-total { float: right; text-transform: none; letter-spacing: 0; font-weight: 400; }
+
 			.vtm-related { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--text-2, #b4b4b4); }
 			.vtm-related a { color: var(--text, #f6f6f6); border: 1px solid var(--hairline, #1f1f1f); border-radius: 8px; padding: 6px 12px; text-decoration: none; }
 			.vtm-related a:hover { border-color: var(--text-3, #555); }
@@ -241,6 +298,11 @@
 							<div id="vtm-canvas-wrap"><canvas id="vtm-canvas" width="960" height="540" aria-label="Avatar motion preview"></canvas></div>
 
 							<div class="vtm-overlay" id="vtm-stage-empty">
+								<div class="vtm-sources" role="tablist" aria-label="Where the video comes from">
+									<button type="button" role="tab" id="vtm-tab-upload" data-source="upload" aria-selected="true" aria-controls="vtm-source-upload" data-i18n="video_to_motion.source_upload">Upload a video</button>
+									<button type="button" role="tab" id="vtm-tab-grok" data-source="grok" aria-selected="false" aria-controls="vtm-source-grok" tabindex="-1" data-i18n="video_to_motion.source_grok">Describe a move</button>
+								</div>
+								<div class="vtm-source" id="vtm-source-upload" role="tabpanel" aria-labelledby="vtm-tab-upload">
 								<div class="vtm-dropzone" id="vtm-drop" role="button" tabindex="0" aria-label="Upload a video">
 									<div class="vtm-glyph">
 										<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
@@ -268,6 +330,39 @@
 									</label>
 								</div>
 								<p class="vtm-note" id="vtm-engine-note"></p>
+								</div>
+
+								<form class="vtm-source vtm-grok" id="vtm-source-grok" role="tabpanel" aria-labelledby="vtm-tab-grok" hidden novalidate>
+									<h3 data-i18n="video_to_motion.grok_title">Describe a move. Grok films it, then it is captured here.</h3>
+									<p class="vtm-note" data-i18n="video_to_motion.grok_intro">Grok plans a shot made for motion capture, Grok Imagine films a person doing the move, and this page reads the motion out of that video like any upload.</p>
+									<div class="vtm-grok-move">
+										<input type="text" id="vtm-grok-move" maxlength="160" autocomplete="off" placeholder="a zombie walk, a victory dance, a jab-cross" aria-label="The move to film" />
+									</div>
+									<div class="vtm-grok-samples" id="vtm-grok-samples" aria-label="Example moves"></div>
+									<div class="vtm-grok-row">
+										<label><span data-i18n="video_to_motion.grok_quality">Video</span>
+											<select class="vtm-select" id="vtm-grok-quality">
+												<option value="full" data-i18n="video_to_motion.grok_quality_full">Best, 720p</option>
+												<option value="lite" data-i18n="video_to_motion.grok_quality_lite">Fast and cheap, 480p</option>
+											</select>
+										</label>
+										<label class="vtm-toggle"><input type="checkbox" id="vtm-grok-check" checked /><span data-i18n="video_to_motion.grok_check">Grok checks the result</span></label>
+									</div>
+									<div class="vtm-grok-key">
+										<div class="vtm-grok-move">
+											<input type="password" id="vtm-grok-key" autocomplete="off" spellcheck="false" placeholder="Your xAI API key (xai-...)" aria-label="Your xAI API key" aria-describedby="vtm-grok-key-note" />
+										</div>
+										<div class="vtm-grok-row">
+											<label class="vtm-toggle"><input type="checkbox" id="vtm-grok-remember" /><span data-i18n="video_to_motion.grok_remember">Remember on this device</span></label>
+											<button type="button" class="vtm-btn vtm-btn--small" id="vtm-grok-forget" hidden data-i18n="video_to_motion.grok_forget">Forget key</button>
+											<span id="vtm-grok-key-state" role="status"></span>
+										</div>
+										<p class="vtm-note" id="vtm-grok-key-note" data-i18n-html="video_to_motion.grok_key_note">Runs on your own xAI account. Your browser sends the key straight to xAI and three.ws never receives it; only the finished video passes through three.ws so this page can read it. Make a key at <a href="https://console.x.ai" target="_blank" rel="noopener">console.x.ai</a>.</p>
+									</div>
+									<button type="submit" class="vtm-btn vtm-btn--primary" id="vtm-grok-go" data-i18n="video_to_motion.grok_go">Film it with Grok</button>
+									<p class="vtm-note" id="vtm-grok-cost"></p>
+									<p class="vtm-note vtm-grok-error" id="vtm-grok-error" role="alert" hidden></p>
+								</form>
 							</div>
 
 							<div class="vtm-overlay" id="vtm-stage-processing" hidden>
@@ -279,7 +374,7 @@
 							</div>
 
 							<div class="vtm-overlay" id="vtm-stage-failed" hidden>
-								<h3 data-i18n="video_to_motion.that_capture_failed">That capture failed</h3>
+								<h3 id="vtm-fail-title" data-i18n="video_to_motion.that_capture_failed">That capture failed</h3>
 								<p id="vtm-fail-reason" class="vtm-note" role="alert">Make sure everyone is clearly visible and well lit.</p>
 								<button class="vtm-btn vtm-btn--primary" id="vtm-local" type="button" hidden data-i18n="video_to_motion.capture_here_instead">Capture in this browser</button>
 								<button class="vtm-btn" id="vtm-retry" type="button" data-i18n="video_to_motion.try_again">Try again</button>
@@ -331,6 +426,18 @@
 								<select class="vtm-select" id="vtm-swap-b" aria-label="Second performer to swap"></select>
 								<button class="vtm-btn vtm-btn--small" id="vtm-swap-go" type="button" data-i18n="video_to_motion.swap_from_here">Swap from here</button>
 							</div>
+						</div>
+
+						<div class="vtm-card" id="vtm-grok-card" hidden>
+							<h2><span data-i18n="video_to_motion.grok_card">Filmed by Grok</span> <span id="vtm-grok-total"></span></h2>
+							<p id="vtm-grok-title"></p>
+							<div id="vtm-grok-verdict"></div>
+							<button class="vtm-btn" id="vtm-grok-retake" type="button" hidden></button>
+							<details id="vtm-grok-plan" hidden>
+								<summary data-i18n="video_to_motion.grok_plan">The shot Grok planned</summary>
+								<p class="vtm-note" id="vtm-grok-prompt"></p>
+							</details>
+							<ul id="vtm-grok-costs" aria-label="What this run cost on your xAI key"></ul>
 						</div>
 
 						<div class="vtm-card">

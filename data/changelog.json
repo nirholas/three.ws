@@ -177,6 +177,15 @@
 		},
 		{
 			"date": "2026-12-19",
+			"title": "Describe a move and Grok films it for motion capture",
+			"summary": "Video to Motion has a second way in: type a move like \"a zombie walk\" and Grok plans a shot made for motion capture, Grok Imagine films a person doing it, and the page captures the motion onto your avatar as GLB, BVH, FBX or MP4. Grok then compares the video with the animation, scores each body part and offers a retake with a better shot when the score is low. It runs on your own xAI API key, sent from your browser straight to xAI, and shows what each step cost your account.",
+			"tags": [
+				"feature"
+			],
+			"link": "/video-to-motion?source=grok"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Materials by prompt draw real veins, bricks and stripes",
 			"summary": "Describing a material in Scene Studio's Nodes tab now builds proper patterns: marble gets thin veins instead of blobs, brick walls get mortar, sci-fi panels get glowing seams, and pulsing glows no longer fade to black. The material preview also sits in a soft studio room, so metal and glass show reflections the way they will in your scene.",
 			"tags": [
