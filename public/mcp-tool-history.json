@@ -1447,14 +1447,24 @@
 			"date": "2026-12-19",
 			"added": {
 				"mcp-3d": [
+					"build_material_graph",
+					"list_workflows",
 					"regenerate_region",
-					"render_model_video"
+					"render_model_video",
+					"run_workflow",
+					"workflow_run_status"
 				],
 				"mcp-grok": [
-					"critique_model"
+					"critique_model",
+					"list_workflows",
+					"run_workflow",
+					"workflow_run_status"
 				],
 				"mcp-studio": [
-					"critique_model"
+					"critique_model",
+					"list_workflows",
+					"run_workflow",
+					"workflow_run_status"
 				],
 				"mcp": [
 					"walk_session_open",
@@ -1464,9 +1474,9 @@
 			},
 			"removed": {},
 			"counts": {
-				"added": 7,
+				"added": 17,
 				"removed": 0,
-				"total": 873
+				"total": 883
 			}
 		}
 	]
