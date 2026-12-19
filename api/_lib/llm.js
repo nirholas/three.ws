@@ -1239,7 +1239,11 @@ export async function llmComplete({ system, user, maxTokens = 1024, anthropicKey
 		const fairShare = rungsLeft > 1 ? Math.max(MIN_ATTEMPT_MS, remaining / 3) : remaining;
 		// Integer milliseconds: AbortSignal.timeout rejects a fractional delay with
 		// ERR_OUT_OF_RANGE, and `remaining / 3` is fractional most of the time.
-		const attemptMs = Math.floor(Math.min(providerCap, remaining, fairShare));
+		// The per-provider caps exist to reach the rungs behind a stall; the last
+		// rung has none behind it, so it takes everything left. Capping it threw
+		// away slow-but-healthy answers: a Grok-only chain was cut at 12s with a 60s
+		// budget while grok-4.7 was still reasoning (live, 2026-12-19).
+		const attemptMs = Math.floor(rungsLeft > 1 ? Math.min(providerCap, remaining, fairShare) : remaining);
 		const startedAt = Date.now();
 		let upstream;
 		try {

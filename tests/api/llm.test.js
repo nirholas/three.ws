@@ -468,6 +468,32 @@ describe('llmComplete — a stalled HOST is not retried once per key', () => {
 		expect(elapsed).toBeLessThan(9_000);
 	}, 15_000);
 
+	// Live regression (internal xAI test, 2026-12-19): a Grok-only chain (one
+	// rung, as a BYOK caller with just an xAI key gets) was cut at the 12s
+	// per-provider cap even with a 60s budget, so a reasoning model's answer was
+	// thrown away with nothing left to fail over to. The cap exists to reach the
+	// rungs behind a stall; the last rung has none, so it gets the whole remainder.
+	it('the last rung is not cut at the per-provider cap', async () => {
+		process.env.LLM_PER_PROVIDER_TIMEOUT_MS = '4000';
+		globalThis.fetch = vi.fn((url, opts) => {
+			if (!String(url).includes('api.x.ai')) throw new Error(`unexpected fetch: ${url}`);
+			return new Promise((resolve, reject) => {
+				const t = setTimeout(() => resolve(openaiShape('slow reasoning answer')), 5_000);
+				opts.signal?.addEventListener('abort', () => {
+					clearTimeout(t);
+					reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+				});
+			});
+		});
+
+		const chain = [llm.grokRouteRung({ model: 'grok-4.7' }, 'xai-test')];
+		const out = await llm.llmComplete({ user: 'u', chain, timeoutMs: 10_000 });
+		expect(out.provider).toBe('grok');
+		expect(out.text).toBe('slow reasoning answer');
+
+		delete process.env.LLM_PER_PROVIDER_TIMEOUT_MS;
+	}, 15_000);
+
 	// Every rung reports itself, not just the last one: a chain that died because a
 	// slow lead ate the budget used to surface only the tail provider's message,
 	// which is how a starved chain got filed as a billing problem on the last rung.

@@ -771,6 +771,7 @@
 		"forge:comment-reports": "node scripts/forge-comment-reports.mjs",
 		"forge:judge": "node scripts/forge-judge.mjs",
 		"grok:usage": "node scripts/grok-usage.mjs",
+		"grok:chat-live-check": "node scripts/grok-chat-live-check.mjs",
 		"sandbox:e2b:template": "node scripts/build-e2b-sandbox-template.mjs",
 		"sandbox:e2b:usage": "node scripts/e2b-usage.mjs",
 		"cad:e2b:template": "node scripts/build-e2b-cad-template.mjs",
