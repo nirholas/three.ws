@@ -48,3 +48,11 @@ Measured (`node scripts/verify-voice-grok-world.mjs --base http://127.0.0.1:3201
 
 Owner steps: deploy (`sudo THREE_WS_COMMIT=<full hash> bash /opt/three-ws/up.sh` on three-ws-amd, docs/ops/oracle-production.md), then record the clip per the shot list.
 
+
+## 2026-12-19: verified on a production build before the switch
+
+Release `abea5ea38c` (main at 15:37 UTC, which carries every world fix including `e7ef5182` and `62f7595f`) was built on three-ws-amd with `BUILD_ONLY=1` and run as a test copy next to the live app with `deploy/oracle/staging.sh`, on a temporary trycloudflare.com URL. Against that copy, `node scripts/verify-voice-grok-world.mjs --base <test URL>` passed: 8 of 8 typed steps, the shared link rebuilt the same 5 objects for a visitor with no Grok session, and find to prop on screen had a median of 1293 ms through the tunnel (657 ms on the local dev server). The voice and world unit tests pass (13 files, 169 tests).
+
+The script's share click now falls back to a direct click when headless Chromium stops handing out animation frames (SwiftShader drawing five props under night light on a busy machine). It does so only when the button is enabled and laid out, and records which click it used (`shareClick` in report.json); a fatal error now keeps Playwright's call log in `fatalDetail`.
+
+Production still serves `fc91e3dd53` until the `forge_workflows` migration is applied and `up.sh` switches to `abea5ea38c` (docs/ops/oracle-production.md). Grok Voice reports `configured: false` on production, so the clip in the shot list can be recorded only once it is configured.

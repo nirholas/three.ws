@@ -58,6 +58,8 @@ const SCRIPT = [
 mkdirSync(OUT, { recursive: true });
 process.on('uncaughtException', (err) => {
 	report.fatal = String(err?.message || err).split('\n')[0];
+	// Playwright's call log (what the step waited on: hidden, disabled, covered) is on the later lines.
+	report.fatalDetail = String(err?.message || err).split('\n').slice(1, 25).join('\n').trim() || undefined;
 	try {
 		writeFileSync(resolve(OUT, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 	} catch {}
@@ -259,7 +261,24 @@ await shot(page, '02-built-night');
 
 // Share: the link goes into the address bar (and the clipboard when allowed).
 await dismissConsent(page);
-await page.click('#gw-share');
+try {
+	await page.click('#gw-share', { timeout: 30_000 });
+	report.shareClick = 'pointer';
+} catch (err) {
+	// Playwright's click waits for two animation frames in a row ("stable").
+	// Headless Chromium draws WebGL on the CPU (SwiftShader), and with five props,
+	// night light and a dance on a busy machine it can stop handing out frames, so
+	// that wait never ends although the button is ready. Click it directly only
+	// when it is enabled and laid out, and say so in the report.
+	const ready = await page.evaluate(() => {
+		const b = document.getElementById('gw-share');
+		const r = b?.getBoundingClientRect();
+		return Boolean(b && !b.disabled && !b.hidden && r.width > 0 && r.height > 0);
+	});
+	if (!ready) throw err;
+	await page.evaluate(() => document.getElementById('gw-share').click());
+	report.shareClick = 'dom (no animation frames for the pointer click)';
+}
 await page.waitForFunction(() => location.hash.startsWith('#w='), null, { timeout: 10_000 });
 const shareUrl = await page.evaluate(() => location.href);
 const builtProps = await page.evaluate(() => document.querySelector('agent-3d').getProps().map((p) => p.title));
