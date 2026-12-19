@@ -1,0 +1,99 @@
+{
+	"_source": "https://docs.grok.com/developers/model-capabilities/audio/text-to-speech.md#response-shape",
+	"_read_on": "2026-12-19",
+	"_note": "The documented response to POST /v1/tts with text \"Hello world.\" and with_timestamps true, copied verbatim. The docs show a placeholder in place of the base64 audio, so tests substitute real bytes for `audio`.",
+	"request": {
+		"text": "Hello world.",
+		"voice_id": "eve",
+		"language": "en",
+		"with_timestamps": true
+	},
+	"response": {
+		"audio": "<base64-encoded audio in the requested codec>",
+		"content_type": "audio/mpeg",
+		"duration": 0.92,
+		"audio_timestamps": {
+			"graph_chars": [
+				"H",
+				"e",
+				"l",
+				"l",
+				"o",
+				" ",
+				"w",
+				"o",
+				"r",
+				"l",
+				"d",
+				"."
+			],
+			"graph_times": [
+				[
+					0.0,
+					0.06
+				],
+				[
+					0.06,
+					0.12
+				],
+				[
+					0.12,
+					0.18
+				],
+				[
+					0.18,
+					0.24
+				],
+				[
+					0.24,
+					0.34
+				],
+				[
+					0.34,
+					0.4
+				],
+				[
+					0.4,
+					0.48
+				],
+				[
+					0.48,
+					0.54
+				],
+				[
+					0.54,
+					0.62
+				],
+				[
+					0.62,
+					0.68
+				],
+				[
+					0.68,
+					0.78
+				],
+				[
+					0.78,
+					0.92
+				]
+			]
+		}
+	},
+	"live_no_key": {
+		"_observed": "POST https://api.x.ai/v1/tts with body {\"text\":\"hi\",\"language\":\"en\"}, 2026-12-19",
+		"no_credentials": {
+			"status": 401,
+			"body": {
+				"code": "The request does not have valid authentication credentials",
+				"error": "No credentials presented. [WKE=unauthenticated:no-credentials]"
+			}
+		},
+		"dummy_bearer": {
+			"status": 400,
+			"body": {
+				"code": "Client specified an invalid argument",
+				"error": "Incorrect API key provided. You can obtain an API key from https://console.x.ai."
+			}
+		}
+	}
+}
