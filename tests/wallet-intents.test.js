@@ -241,3 +241,107 @@ describe('compileIntentFromText: Grok spend on the platform key is in the ledger
 		expect(ledger).toHaveLength(0);
 	});
 });
+
+// Live run 2026-12-19 (internal key, grok-4.7): "Every time I receive a tip,
+// use half of it to buy $THREE." came back as a buy with no amount and
+// clarifying_question set to the string "null", because the tool schema makes
+// the field a string. The compile then answered clarify: "null", which a client
+// would show as the follow-up question.
+describe('compileIntentFromText: a placeholder clarifying question is no question', () => {
+	const ENV_NAMES = ['GROK_API_KEY', 'XAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY'];
+	let saved;
+	const grokAnswers = (args) =>
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+			choices: [{ message: { tool_calls: [{ function: { name: 'record_wallet_intent', arguments: JSON.stringify(args) } }] } }],
+			usage: { prompt_tokens: 1200, completion_tokens: 30 },
+		}), { status: 200, headers: { 'content-type': 'application/json' } })));
+	beforeEach(() => {
+		saved = Object.fromEntries(ENV_NAMES.map((n) => [n, process.env[n]]));
+		for (const n of ENV_NAMES) delete process.env[n];
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		for (const n of ENV_NAMES) {
+			if (saved[n] === undefined) delete process.env[n];
+			else process.env[n] = saved[n];
+		}
+	});
+
+	const buyWithoutAmount = { trigger_type: 'on_tip_received', action_type: 'buy', action_config: { token: '$THREE' }, needs_clarification: false };
+
+	for (const placeholder of ['null', 'None', ' ', 'N/A', 'undefined']) {
+		it(`drops "${placeholder}" instead of asking it`, async () => {
+			grokAnswers({ ...buyWithoutAmount, clarifying_question: placeholder });
+			const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+			const out = await compileIntentFromText('Every time I receive a tip, use half of it to buy $THREE.', { grokKey: 'xai-owners-key' });
+			expect(out).toMatchObject({ ok: false, error: 'needs_amount', provider: 'grok' });
+			expect(out.clarify).toBeNull();
+		});
+	}
+
+	it('does not stop at a clarify whose question is a placeholder', async () => {
+		grokAnswers({ ...buyWithoutAmount, needs_clarification: true, clarifying_question: 'null' });
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		const out = await compileIntentFromText('buy $THREE with my tips', { grokKey: 'xai-owners-key' });
+		expect(out.error).toBe('needs_amount');
+		expect(out.clarify).toBeNull();
+	});
+
+	it('keeps a real question', async () => {
+		grokAnswers({ ...buyWithoutAmount, clarifying_question: 'How much SOL should each buy spend?' });
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		const out = await compileIntentFromText('buy $THREE with my tips', { grokKey: 'xai-owners-key' });
+		expect(out.clarify).toBe('How much SOL should each buy spend?');
+	});
+});
+
+// Live run 2026-12-19 (internal key, grok-4.3): "Every Friday at 3pm, buy 0.05
+// SOL of $THREE." came back with the amount in amount_usdc in 3 of 6 runs, so a
+// clear rule failed with needs_amount. Both amounts sat undescribed in
+// action_config; each now says which actions it belongs to, in the request xAI
+// receives.
+describe('compileIntentFromText: the amount fields say which actions own them', () => {
+	const ENV_NAMES = ['GROK_API_KEY', 'XAI_API_KEY', 'ANTHROPIC_API_KEY', 'OPENROUTER_API_KEY'];
+	let saved;
+	beforeEach(() => {
+		saved = Object.fromEntries(ENV_NAMES.map((n) => [n, process.env[n]]));
+		for (const n of ENV_NAMES) delete process.env[n];
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+			choices: [{ message: { tool_calls: [{ function: { name: 'record_wallet_intent', arguments: JSON.stringify({ needs_clarification: true, clarifying_question: 'How much?' }) } }] } }],
+		}), { status: 200, headers: { 'content-type': 'application/json' } })));
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		for (const n of ENV_NAMES) {
+			if (saved[n] === undefined) delete process.env[n];
+			else process.env[n] = saved[n];
+		}
+	});
+
+	it('sends amount_sol for SOL spends and amount_usdc for fund_inference only', async () => {
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		await compileIntentFromText('buy 0.05 SOL of $THREE every Friday', { grokKey: 'xai-owners-key' });
+		const body = JSON.parse(fetch.mock.calls[0][1].body);
+		const props = body.tools[0].function.parameters.properties.action_config.properties;
+		expect(props.amount_sol.description).toMatch(/buy/);
+		expect(props.amount_sol.description).toMatch(/SOL/);
+		expect(props.amount_usdc.description).toMatch(/only for fund_inference/i);
+		expect(props.amount_usdc.description).toMatch(/never.*buy/i);
+		const trig = body.tools[0].function.parameters.properties.trigger_config.properties;
+		expect(trig.threshold_usd.description).toMatch(/only for credits_below/i);
+		expect(trig.threshold_sol.description).toMatch(/only for on_balance_below/i);
+		expect(body.messages[0].content).toMatch(/buy 0\.05 SOL of \$THREE.*amount_sol: 0\.05/);
+	});
+
+	// Measured live the same day: grok-4.3 with reasoning off put "buy 0.05 SOL"
+	// in amount_usdc in 4 of 5 runs even with the field descriptions, and failed
+	// 8 of 8 with renamed fields; grok-4.7 got 5 of 5 at about 5 s a call. A rule
+	// that moves real money compiles on the reasoning model.
+	it('compiles on the reasoning model, not the no-reasoning budget lane', async () => {
+		const { compileIntentFromText } = await import('../api/_lib/wallet-intents.js');
+		await compileIntentFromText('buy 0.05 SOL of $THREE every Friday', { grokKey: 'xai-owners-key' });
+		const body = JSON.parse(fetch.mock.calls[0][1].body);
+		expect(body.model).toBe('grok-4.7');
+		expect(body.reasoning_effort).toBeUndefined();
+	});
+});

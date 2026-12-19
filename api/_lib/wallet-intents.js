@@ -45,7 +45,7 @@ import {
 } from './agent-trade-guards.js';
 import { THREE_MINT } from './networth-model.js';
 import { OPENROUTER_ATTRIBUTION_HEADERS } from './openrouter-attribution.js';
-import { XAI_CHAT_COMPLETIONS_URL, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from './chat-models.js';
+import { XAI_CHAT_COMPLETIONS_URL, GROK_DEFAULT_MODEL } from './chat-models.js';
 import { resolveSolanaRecipient } from '../../src/solana/sns.js';
 import { recentPumpLaunches, enrichCreatorStats } from './pump-launch-feed.js';
 import { logAudit } from './audit.js';
@@ -109,6 +109,13 @@ function posNum(v) {
 }
 function str(v, max = 280) {
 	return typeof v === 'string' ? v.slice(0, max) : '';
+}
+// The compile tool's clarifying_question is a string, so a model with nothing to
+// ask can fill it with "null" or "None". Only a real question is asked.
+const PLACEHOLDER_QUESTION_RE = /^(null|none|n\/?a|undefined|nil|-)?$/i;
+function clarifyingQuestion(v) {
+	const q = str(v, 280).trim();
+	return PLACEHOLDER_QUESTION_RE.test(q) ? null : q;
 }
 function solToLamports(sol) {
 	return BigInt(Math.floor(Number(sol) * 1e9));
@@ -488,8 +495,11 @@ const COMPILE_TOOL = {
 					'on_mail_received: { from_contains, subject_contains } (both optional).',
 				properties: {
 					min_sol: { type: 'number' },
-					threshold_sol: { type: 'number' },
-					threshold_usd: { type: 'number' },
+					threshold_sol: { type: 'number', description: 'Only for on_balance_below: the SOL balance floor.' },
+					threshold_usd: {
+						type: 'number',
+						description: 'Only for credits_below: the account credit floor in USD ("credits under 2 dollars" is 2). Never a SOL amount.',
+					},
 					from_contains: { type: 'string' },
 					subject_contains: { type: 'string' },
 					cadence: { type: 'string', enum: ['daily', 'weekly'] },
@@ -517,7 +527,10 @@ const COMPILE_TOOL = {
 					'withdraw: { amount_sol } OR { above_sol } OR { pct }, destination. split_income: { pct, destination }. ' +
 					'notify: { message }. fund_inference: { amount_usdc }. "half of what they sent" → pct 50, of "tip".',
 				properties: {
-					amount_sol: { type: 'number' },
+					amount_sol: {
+						type: 'number',
+						description: 'SOL to spend or send, for tip, transfer, withdraw, buy and snipe. A buy amount stated in SOL ("buy 0.05 SOL of $THREE") always goes here.',
+					},
 					above_sol: { type: 'number' },
 					pct: { type: 'number' },
 					of: { type: 'string', enum: ['tip', 'income', 'balance'] },
@@ -525,7 +538,10 @@ const COMPILE_TOOL = {
 					mint: { type: 'string' },
 					slippage_pct: { type: 'number' },
 					message: { type: 'string' },
-					amount_usdc: { type: 'number' },
+					amount_usdc: {
+						type: 'number',
+						description: 'Only for fund_inference: USDC moved into account credits. Never for buy, snipe, tip, transfer or withdraw, which spend SOL through amount_sol.',
+					},
 				},
 			},
 			limits: {
@@ -564,6 +580,7 @@ function compileSystemPrompt({ agentName, network, balanceSol, holdings, limits,
 		'- "when credits fall below 100, top up 5 USDC from the wallet" → trigger credits_below { threshold_usd: 100 }, action fund_inference { amount_usdc: 5 }. Credits are USD; the engine tops up at most once a day.',
 		'- "split 10% of everything I earn to <addr/name>" → trigger on_income, action split_income { pct: 10, destination: <addr/.sol> }.',
 		'- "every Friday withdraw profit above 2 SOL to <addr>" → trigger on_schedule { cadence: "weekly", weekday: 5, hour: 13 }, action withdraw { above_sol: 2, destination: <addr> }.',
+		'- "every Friday at 3pm buy 0.05 SOL of $THREE" → trigger on_schedule { cadence: "weekly", weekday: 5, hour: 15 }, action buy { mint: "$THREE", amount_sol: 0.05 }. A buy or snipe always spends SOL through amount_sol; amount_usdc is only for fund_inference.',
 		'- "snipe launches from <creator> under $40k, max 1 SOL each" → trigger on_launch_matching { creator, max_mcap_usd: 40000 }, action snipe { amount_sol: 1 } (omit mint — it is the matched launch).',
 		'- The ONLY coin the platform promotes is $THREE. Treat "$THREE"/"three" as that coin. A mint/creator the owner pastes is their own input — pass it through, never invent one.',
 		'- Keep readback to one sentence the owner can confirm.',
@@ -627,6 +644,12 @@ async function callOpenRouterCompile({ apiKey, system, messages }) {
 	return JSON.parse(call.function.arguments);
 }
 
+// Money rules compile on the reasoning model. Measured 2026-12-19: grok-4.3 with
+// reasoning off put "buy 0.05 SOL" in amount_usdc in 4 of 5 runs; grok-4.7 got
+// 5 of 5 at about 5 s a call, so the timeout leaves room for a slow answer.
+const GROK_COMPILE_MODEL = GROK_DEFAULT_MODEL;
+const GROK_COMPILE_TIMEOUT_MS = 30_000;
+
 async function callGrokCompile({ apiKey, system, messages, accountId = null }) {
 	const resp = await fetchWithTimeout(XAI_CHAT_COMPLETIONS_URL, {
 		method: 'POST',
@@ -638,18 +661,17 @@ async function callGrokCompile({ apiKey, system, messages, accountId = null }) {
 			system,
 		),
 		body: JSON.stringify({
-			model: GROK_BUDGET_MODEL,
-			...GROK_BUDGET_EXTRA_BODY,
-			max_tokens: 700,
+			model: GROK_COMPILE_MODEL,
+			max_tokens: 4000,
 			messages: [{ role: 'system', content: system }, ...messages],
 			tools: [OPENAI_COMPILE_TOOL],
 			tool_choice: { type: 'function', function: { name: COMPILE_TOOL.name } },
 		}),
-	});
+	}, GROK_COMPILE_TIMEOUT_MS);
 	if (!resp.ok) throw new Error(`grok ${resp.status}`);
 	const j = await resp.json();
 	// The platform key is ours to account for; an owner's own key is theirs.
-	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: GROK_BUDGET_MODEL, response: j, accountId, meta: { tool: 'wallet_intent' } });
+	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: GROK_COMPILE_MODEL, response: j, accountId, meta: { tool: 'wallet_intent' } });
 	const call = j.choices?.[0]?.message?.tool_calls?.[0];
 	if (!call?.function?.arguments) throw new Error('grok: no tool_call');
 	return JSON.parse(call.function.arguments);
@@ -706,13 +728,14 @@ export async function compileIntentFromText(text, ctx = {}) {
 		return { ok: false, error: 'parse_failed', message: 'could not parse that — rephrase, or build the rule with the form' };
 	}
 
-	if (raw.needs_clarification && raw.clarifying_question) {
-		return { ok: false, error: 'clarify', message: 'I need one more detail', clarify: str(raw.clarifying_question, 280), provider };
+	const question = clarifyingQuestion(raw.clarifying_question);
+	if (raw.needs_clarification && question) {
+		return { ok: false, error: 'clarify', message: 'I need one more detail', clarify: question, provider };
 	}
 
 	const norm = normalizeIntent(raw, { threeMint: THREE_MINT });
 	if (!norm.ok) {
-		return { ok: false, error: norm.error, message: norm.message, clarify: raw.clarifying_question ? str(raw.clarifying_question, 280) : null, provider };
+		return { ok: false, error: norm.error, message: norm.message, clarify: question, provider };
 	}
 
 	// Resolve a .sol / name destination to a real address now, so the read-back and
