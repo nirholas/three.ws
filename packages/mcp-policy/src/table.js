@@ -26,6 +26,13 @@ const own = (group, confirmFlag, previewTool) => ({ group, tier: 'financial', co
 // Tools a hosted server shares through a common module, listed once.
 const GETTING_STARTED = { getting_started: r('utility') };
 const READ_RESOURCE = { read_resource: r('utility') };
+// Saved Forge workflows (api/_lib/workflow-runner/agent-tools.js), on both 3D
+// Studio servers. A status check moves the run on, so it is a write like get_job.
+const WORKFLOW_TOOLS = {
+	list_workflows: r('assets'),
+	run_workflow: w('assets'),
+	workflow_run_status: w('assets'),
+};
 const MODEL_TOOLS = {
 	inspect_model: r('assets'),
 	optimize_model: r('assets'),
@@ -579,6 +586,7 @@ export const POLICY = {
 		persona_tip: f('wallet', 'confirm_send', 'persona_payment_preview', ['persona_id', 'to', 'usdc']),
 		persona_send: f('wallet', 'confirm_send', 'persona_payment_preview', ['persona_id', 'to', 'usdc']),
 		x402_preflight: r('x402'),
+		...WORKFLOW_TOOLS,
 	},
 
 	// /api/mcp-studio (free, keyless)
@@ -605,6 +613,7 @@ export const POLICY = {
 		create_agent_persona: w('agents'),
 		get_agent_persona: r('agents'),
 		persona_say: w('agents'),
+		...WORKFLOW_TOOLS,
 	},
 
 	// /api/mcp-bazaar

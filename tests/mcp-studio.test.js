@@ -33,7 +33,9 @@ const JOB = ['get_job'];
 const DOCS = ['search_docs'];
 // The 360 capture tools (api/_mcp-studio/pano-tools.js) ride on the full surface too.
 const PANO = ['pano_capture_start', 'pano_capture_status', 'pano_capture_list', 'pano_scene_create', 'pano_scene_status'];
-const ALL = [...STUDIO, ...JOB, ...CATALOG, ...DOCS, ...PERSONA, ...PANO];
+// The saved Forge workflow tools (api/_mcp-studio/workflow-tools.js) ride on the full and Grok surfaces.
+const WORKFLOW = ['list_workflows', 'run_workflow', 'workflow_run_status'];
+const ALL = [...STUDIO, ...JOB, ...CATALOG, ...DOCS, ...PERSONA, ...PANO, ...WORKFLOW];
 
 // Anything that would signal a crypto / payment surface. The whole point of the
 // free studio app is that NONE of this appears anywhere in its contract — the

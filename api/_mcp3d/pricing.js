@@ -223,6 +223,12 @@ export const FREE_TOOLS = Object.freeze(
 		// on a signed-in account and spends that account's daily hero-clip
 		// allowance (heroClipDaily), so there is nothing extra to charge here.
 		'render_model_video',
+		// Saved Forge workflows need a signed-in account, and every step a run
+		// makes is charged to that account's own allowance by the endpoint it
+		// calls, exactly as on the page; a per-call price would charge twice.
+		'list_workflows',
+		'run_workflow',
+		'workflow_run_status',
 	]),
 );
 

@@ -23,6 +23,7 @@ import { PERSONA_TOOL_CATALOG, PERSONA_TOOLS } from './persona-tools.js';
 import { CATALOG_TOOL_CATALOG, CATALOG_TOOLS } from './catalog-tools.js';
 import { JOB_TOOL_CATALOG, JOB_TOOLS } from './job-tools.js';
 import { PANO_TOOL_CATALOG, PANO_TOOLS } from './pano-tools.js';
+import { WORKFLOW_TOOL_CATALOG, WORKFLOW_TOOLS } from './workflow-tools.js';
 import { finishCall, gateCall, listForRequest } from '../_mcp/policy.js';
 import { accountToolCatalog, callAccountTool, isAccountTool } from './account-tools.js';
 import { studioOrigin } from './install-token.js';
@@ -150,6 +151,12 @@ const PANO_INSTRUCTIONS = [
 	'shell (GLB, PLY) collected with pano_scene_status. Files on disk go through `npx three-ws capture 360 <file>`.',
 ];
 
+const WORKFLOW_INSTRUCTIONS = [
+	'To run a whole saved pipeline in one call: list_workflows shows the Forge workflows saved to the signed-in account',
+	'(built at https://three.ws/forge/workflows) with their input node ids; run_workflow(workflow_id, inputs) runs one',
+	'headless and returns a run_id; workflow_run_status(run_id) moves it on and returns every output link when done.',
+];
+
 const PERSONA_INSTRUCTIONS = [
 	'To give the assistant a LIVING body: create_agent_persona(glb_url, name) saves a rigged model as a named,',
 	'persistent persona and returns a persona_id; persona_say(persona_id, text) makes that body lip-sync the reply and',
@@ -236,6 +243,9 @@ const CREATOR_ACTIONS = Object.freeze({
 	pano_capture_list: 'list your 360 captures',
 	pano_scene_create: 'turn a 360 photo into a 3D scene',
 	pano_scene_status: 'read a 360 depth shell',
+	list_workflows: 'list your saved workflows',
+	run_workflow: 'run a saved workflow',
+	workflow_run_status: 'read a workflow run',
 });
 
 export const CREATOR_TOOL_NAMES = new Set(Object.keys(CREATOR_ACTIONS));
@@ -245,7 +255,7 @@ export const CREATOR_TOOL_NAMES = new Set(Object.keys(CREATOR_ACTIONS));
 // so a read-only grant keeps them.
 // critique_model reviews with a read grant; its handler asks for write itself
 // when the call runs a fix (apply or fix), since that makes new models.
-export const CREATOR_READS = new Set(['look_at_model', 'critique_model', 'pano_capture_status', 'pano_capture_list', 'pano_scene_status']);
+export const CREATOR_READS = new Set(['look_at_model', 'critique_model', 'pano_capture_status', 'pano_capture_list', 'pano_scene_status', 'list_workflows', 'workflow_run_status']);
 
 // Declare up front (the Apps SDK `securitySchemes` field) which tools need an
 // account, so a host can offer sign-in before the first call instead of after
@@ -265,13 +275,13 @@ const NOT_ON_CHATGPT = new Set(['critique_model']);
 const SURFACES = {
 	full: {
 		server: 'mcp-studio',
-		catalog: withSecuritySchemes(withConformantMeta([...TOOL_CATALOG, ...JOB_TOOL_CATALOG, ...CATALOG_TOOL_CATALOG, ...PANO_TOOL_CATALOG, ...PERSONA_TOOL_CATALOG])),
-		tools: { ...TOOLS, ...JOB_TOOLS, ...CATALOG_TOOLS, ...PANO_TOOLS, ...PERSONA_TOOLS },
+		catalog: withSecuritySchemes(withConformantMeta([...TOOL_CATALOG, ...JOB_TOOL_CATALOG, ...CATALOG_TOOL_CATALOG, ...PANO_TOOL_CATALOG, ...PERSONA_TOOL_CATALOG, ...WORKFLOW_TOOL_CATALOG])),
+		tools: { ...TOOLS, ...JOB_TOOLS, ...CATALOG_TOOLS, ...PANO_TOOLS, ...PERSONA_TOOLS, ...WORKFLOW_TOOLS },
 		widgets: true,
 		personas: true,
 		prompts: true,
 		jobTool: 'get_job',
-		instructions: [...BASE_INSTRUCTIONS, ...JOB_INSTRUCTIONS, ...CATALOG_INSTRUCTIONS, ...PANO_INSTRUCTIONS, ...PERSONA_INSTRUCTIONS].join(' '),
+		instructions: [...BASE_INSTRUCTIONS, ...JOB_INSTRUCTIONS, ...CATALOG_INSTRUCTIONS, ...PANO_INSTRUCTIONS, ...WORKFLOW_INSTRUCTIONS, ...PERSONA_INSTRUCTIONS].join(' '),
 		unstreamedCallBudgetMs: STUDIO_UNSTREAMED_CALL_BUDGET_MS,
 	},
 	chatgpt: {
@@ -285,8 +295,8 @@ const SURFACES = {
 	},
 	grok: {
 		server: 'mcp-grok',
-		catalog: withSecuritySchemes(withoutWidgetMeta([...TOOL_CATALOG, ...JOB_TOOL_CATALOG, ...CATALOG_TOOL_CATALOG, ...PANO_TOOL_CATALOG, ...PERSONA_TOOL_CATALOG])),
-		tools: { ...TOOLS, ...JOB_TOOLS, ...CATALOG_TOOLS, ...PANO_TOOLS, ...PERSONA_TOOLS },
+		catalog: withSecuritySchemes(withoutWidgetMeta([...TOOL_CATALOG, ...JOB_TOOL_CATALOG, ...CATALOG_TOOL_CATALOG, ...PANO_TOOL_CATALOG, ...PERSONA_TOOL_CATALOG, ...WORKFLOW_TOOL_CATALOG])),
+		tools: { ...TOOLS, ...JOB_TOOLS, ...CATALOG_TOOLS, ...PANO_TOOLS, ...PERSONA_TOOLS, ...WORKFLOW_TOOLS },
 		widgets: false,
 		personas: true,
 		accounts: true,
@@ -297,6 +307,7 @@ const SURFACES = {
 			...JOB_INSTRUCTIONS,
 			...CATALOG_INSTRUCTIONS,
 			...PANO_INSTRUCTIONS,
+			...WORKFLOW_INSTRUCTIONS,
 			...PERSONA_INSTRUCTIONS,
 			...GROK_INSTRUCTIONS,
 		].join(' '),
