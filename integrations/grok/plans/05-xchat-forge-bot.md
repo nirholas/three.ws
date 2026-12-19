@@ -218,6 +218,6 @@ Push to `main`. List deploys and migrations as owner actions.
    - Apply the three.ws migrations and deploy three.ws (the exact commands), then deploy the bot.
    - Decide whether $THREE features should ever appear in the bot (off by default).
    - Make the repo public, if wanted.
-   - Launch: a draft post with the demo, from the bot account or another of the owner's accounts. Never from @nichxbt.
+   - Launch: a draft post with the demo, from the bot account or another of the owner's accounts.
 
 If you have a persistent memory system, save one project memory with the repo, its state, and the open owner actions.
