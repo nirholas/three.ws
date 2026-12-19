@@ -176,3 +176,11 @@ Measured: browser proof on Vite 5030, headless Chromium 1260 with WebCodecs H.26
 Found, not fixed: the turnaround-view instruction ("Same camera distance and framing") makes Grok drop the body and tail of a long subject seen from the front; it feeds the protected TRELLIS lane, so the fix needs the owner's yes.
 
 Left: owner production deploy (`deploy/oracle/up.sh`).
+
+## 2026-12-19: order 015 follow-up, live Grok run on the walk voice tools (internal)
+
+The owner's internal xAI key (mode 600 on the devbox, never in git, app.env, staging or production) drove the W3 voice walk against `grok-voice-latest`: typed and spoken sessions in Node on the product's own `GrokRealtime`, walk tools and place matcher, then `/temporary?env=park` in Chromium from a 127.0.0.1 Vite with only the broker POST answered by a freshly minted secret. About nine minutes of voice.
+
+Fixed on main: `afc9fc4f2d` (Grok ignored "walk finished" news sent as a system item, so `GrokRealtime#reportEvent` sends it as a marked user item, also used by `/voice/grok/world` model notes; a `response.create` xAI never started is asked for once more after 8 s; `completed` transcripts with `status: in_progress` are partials, so a spoken line shows once), `1df0fbea2a` (walk companion excluded from `/temporary`, the open Talk panel hides the corner stack, the log follows a streaming reply), `3711815248` (docs/navmesh.md live-run section, voice docs, changelog). Final live page run: walk_to the far benches, avatar walked the baked path, "We've made it to the far benches" 1.6 s after arrival, no page errors. 125 tests across 10 suites green after rebase.
+
+Left: nothing for this follow-up. Owner gates unchanged: migration `20261219120000_walk_control_nav_state.sql`, then deploy.
