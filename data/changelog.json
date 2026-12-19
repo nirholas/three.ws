@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Two free hosted MCP servers: Video to Motion and the 3D Toolkit",
+			"summary": "motion.three.ws/mcp turns a video of a person into an animated 3D character (GLB), BVH motion data and a seamless loop, with a preview page; it passes grok-bot.directory's own MCP check. 3d-toolkit.three.ws/mcp inspects, validates, renders, compares, optimizes and converts glTF/GLB models from any https link, and writes embed code for three.js, React Three Fiber and model-viewer. Both need no account and run on three.ws's own server; add either to Claude, Cursor, Grok or any MCP client by its URL.",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Save a Forge workflow to your account and run it by API, MCP or Grok",
 			"summary": "Forge Workflows has a Save to account button. A saved workflow opens on any device and runs on the server by its id: one POST /api/workflows/<id>/run starts the whole chain (prompt to model to rig to export, say) with your new prompt, photo or model, and polling the run follows it to the output links. Agents get the same through list_workflows, run_workflow and workflow_run_status on the 3D Studio MCP servers, so Grok can run your pipeline in one ask. Runs use the page's own checks and your own allowance, never redo a finished step, and pick up where they left off after an interruption. The panel shows the workflow id with copyable curl, MCP and Grok examples.",
 			"tags": [

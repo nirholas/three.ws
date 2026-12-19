@@ -66,8 +66,9 @@ npx @modelcontextprotocol/inspector --cli https://3d-toolkit.three.ws/mcp --tran
 |---|---|
 | Status + MCP self-test | `sudo bash /opt/three-ws/3d-toolkit.sh status` |
 | Logs | `sudo bash /opt/three-ws/3d-toolkit.sh logs 300` |
-| Update to a new commit | `sudo bash /opt/three-ws/3d-toolkit.sh up <sha>` |
-| Roll back | `sudo bash /opt/three-ws/3d-toolkit.sh up <previous-sha>` (the previous SHA is in `/opt/three-ws/3d-toolkit/deployed-commit` before you update) |
+| Update to a new commit | `sudo bash /opt/three-ws/3d-toolkit.sh up <sha>`. If the new container fails its checks, `up` starts the previous image again and exits non-zero. After a healthy start it keeps the new and previous images and removes older ones |
+| Re-apply the egress rules | `sudo bash /opt/three-ws/3d-toolkit.sh rules` (the boot unit does this whenever Docker starts) |
+| Roll back by hand | `sudo bash /opt/three-ws/3d-toolkit.sh up <previous-sha>` (the previous SHA is in `/opt/three-ws/3d-toolkit/deployed-commit` before you update; its image is kept) |
 | Stop | `sudo bash /opt/three-ws/3d-toolkit.sh down` |
 | Let screenshot_scene open a site | `TOOLKIT_ALLOW_HOSTS=demo.three.ws sudo -E bash /opt/three-ws/3d-toolkit.sh up <sha>` |
 

@@ -21,6 +21,7 @@ visitor -> Cloudflare edge (TLS, DNS, caching) -> tunnel -> cloudflared containe
 | [usd-export.sh](usd-export.sh) | the server, as root | Runs the OpenUSD export worker in its own container, keeps finished packages on the server's disk and serves them at `usd.three.ws`, and points the site at it. Rolls back to the previous image if the new one fails its health check. |
 | [redis.sh](redis.sh) | the server, as root | Runs the site's Redis on the server: Valkey plus an Upstash-compatible REST proxy on the site's network, so the app and the game server keep using `UPSTASH_REDIS_REST_URL`/`_TOKEN` with no command quota. `switch --migrate` copies every key from the current Redis and points the site at it; `rollback` points it back. |
 | [staging.sh](staging.sh) | the server, as root | Runs a built release as a test copy next to the live site, on a temporary `trycloudflare.com` URL, rehearses its pending migrations in a transaction that is rolled back, and sweeps its pages, so a release is tried before `up.sh` switches to it. `down` removes it. |
+| (own repos) `motion.sh`, `3d-toolkit.sh` | the server, as root | The Video to Motion and 3D Toolkit MCP servers, which live in their own repos. See [Side services](#side-services-from-their-own-repos). |
 | [tunnel-route.sh](tunnel-route.sh) | your machine (Cloudflare API token) | Gives a container its own public hostname on the site's tunnel: adds the ingress rule and a proxied CNAME. Safe to re-run; `--remove` undoes it. |
 | [a1-retry.sh](a1-retry.sh) | your machine (OCI CLI) | Requests an Always Free Ampere A1 instance every few minutes until the region has capacity. |
 
@@ -106,6 +107,27 @@ ssh ubuntu@<server> 'sudo bash /opt/three-ws/usd-export.sh up'
 ```
 
 The image runs the exporter's tests while it builds (a few minutes). It uses up to 4 GB of memory and 1.5 cores (`USD_EXPORT_MEMORY`, `USD_EXPORT_CPUS`) and runs one export at a time (`USD_EXPORT_CONCURRENT`). The worker has its own key (`USD_EXPORT_KEY` in `app.env`), not the key the Google Cloud workers shared, so setting it switches on nothing else.
+
+
+## Side services from their own repos
+
+Two public MCP servers run on the same server and tunnel, each built from its own repository. Their deploy scripts and runbooks live there, and each script only touches its own containers.
+
+| Service | Public URL | Containers | Script and runbook |
+| --- | --- | --- | --- |
+| Video to Motion | `https://motion.three.ws/mcp` | `motion-api` (site network), `motion-worker` (no network) | [motion.sh](https://github.com/nirholas/three-ws-video-to-motion/blob/main/deploy/oracle/motion.sh), [RUNBOOK](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/RUNBOOK.md) |
+| 3D Toolkit (remote mode) | `https://3d-toolkit.three.ws/mcp` | `3d-toolkit` (own `three-ws-3d` network) | [3d-toolkit.sh](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/deploy/oracle/3d-toolkit.sh), [RUNBOOK](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/deploy/RUNBOOK.md) |
+
+Both deploy from a bare mirror on the server, so the server needs no GitHub access. To ship a new commit, bundle the repo on your machine, fetch it into the mirror, then run the script with the full commit hash:
+
+```bash
+git -C <repo> bundle create /tmp/r.bundle main && scp /tmp/r.bundle ubuntu@<server>:/tmp/
+ssh ubuntu@<server> 'sudo git -C /opt/three-ws/git/<repo>.git fetch /tmp/r.bundle +main:main'
+ssh ubuntu@<server> "sudo systemd-run --unit=motion-deploy --collect --wait --pipe env MOTION_REPO=/opt/three-ws/git/three-ws-video-to-motion.git bash /opt/three-ws/motion.sh up <commit>"
+ssh ubuntu@<server> "sudo systemd-run --unit=tk-deploy --collect --wait --pipe env TOOLKIT_REPO=/opt/three-ws/git/three-ws-3d-toolkit.git bash /opt/three-ws/3d-toolkit.sh up <commit>"
+```
+
+The hostnames were routed with `tunnel-route.sh` (`motion.three.ws -> http://motion-api:8080`, `3d-toolkit.three.ws -> http://3d-toolkit:8080`).
 
 ## Operating
 

@@ -15,6 +15,11 @@ three.ws, www.three.ws (Cloudflare DNS: proxied CNAMEs to the tunnel)
           app           node:24 running server/index.mjs from /opt/three-ws, port 8080
           redis         Valkey, data in /opt/three-ws/redis/data (AOF), no published port
           redis-http    Upstash-compatible REST proxy in front of it, http://redis-http:80
+          motion-api    motion.three.ws (Video to Motion MCP), http://motion-api:8080
+        motion-worker   no network at all; shares /opt/three-ws/motion/data with motion-api
+        Docker network "three-ws-3d" (its own, so a compromised renderer cannot reach the app):
+          3d-toolkit    3d-toolkit.three.ws (3D Toolkit MCP, remote mode), http://3d-toolkit:8080
+          cloudflared   also joined here so the tunnel reaches it
 ```
 
 | Piece | Detail |
@@ -24,7 +29,9 @@ three.ws, www.three.ws (Cloudflare DNS: proxied CNAMEs to the tunnel)
 | Inbound ports | Only ssh (22). No web ports: traffic arrives through the tunnel |
 | App | The release in `/opt/three-ws/current` (`releases/<commit>`), the environment from `/opt/three-ws/app.env` (mode 600). Live on 2026-12-19 (measured 17:00 UTC): `fc91e3dd53`, built 11:20 UTC. Other built releases on disk: `87466d3b`, `db7777d1`, and `abea5ea38c` (built 2026-12-19, tried as a test copy, not yet switched to). `releases/` is mode 700, so list it with `sudo` |
 | Tunnel token | `/opt/three-ws/tunnel.env` (mode 600) |
-| Restarts | Both containers use `--restart unless-stopped`, and Docker starts on boot |
+| Side services | Live since 2026-12-19, each from its own repo and script, deployed from bare mirrors in `/opt/three-ws/git/` (the repos were private when they went live, and the server has no GitHub access): **Video to Motion** (`motion-api`, `motion-worker`; `/opt/three-ws/motion.sh`, data and `motion.env` in `/opt/three-ws/motion`; runbook in [nirholas/three-ws-video-to-motion](https://github.com/nirholas/three-ws-video-to-motion/blob/main/docs/RUNBOOK.md)) and the **3D Toolkit** (`3d-toolkit`; `/opt/three-ws/3d-toolkit.sh`, which rolls back to the previous image if a deploy fails its checks; egress rules re-applied at boot by `three-ws-3d-toolkit-egress.service`; runbook in [nirholas/three-ws-3d-toolkit](https://github.com/nirholas/three-ws-3d-toolkit/blob/main/deploy/RUNBOOK.md)). Their scripts only ever touch their own containers |
+| Disk | 96 GB boot volume, 89% used on 2026-12-19 (17:50 UTC). Each site release in `releases/` is about 11 GB and `up.sh` builds the new one before it prunes, so a deploy needs about 11 GB free. `/opt/three-ws/src` (11 GB, the 2026-12-12 build of `139d4f3b`) is no longer referenced by anything and can be deleted (see below) |
+| Restarts | Every container uses `--restart unless-stopped`, and Docker starts on boot |
 | Edge Worker | `three-ws-edge` still exists in Cloudflare but has **no routes**. Its routes were removed on 2026-12-12 after it hit the Workers Free daily limit (see the outage write-up) |
 
 ## Access

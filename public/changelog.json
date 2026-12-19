@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T18:09:58.821Z",
+	"generated_at": "2026-12-19T18:14:44.258Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -164,6 +164,16 @@
 			"title": "Talk a 3D world into existence with Grok voice",
 			"summary": "A new page where you talk to Grok and it builds a 3D scene around its own avatar while the conversation keeps going. It finds ready-made objects from a free CC0 catalog and places them at once, makes new models from your words, stacks and moves them, removes them, changes the light to day, sunset, night or studio, and makes the avatar wave, bow or dance on request. Grok can look something up on X or the web before it builds. Share world copies a link that opens the same scene for anyone, and Record 30 s saves a clip of the stage with both voices. Any <agent-3d> embed can now place models around its avatar with addProp().",
 			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Two free hosted MCP servers: Video to Motion and the 3D Toolkit",
+			"summary": "motion.three.ws/mcp turns a video of a person into an animated 3D character (GLB), BVH motion data and a seamless loop, with a preview page; it passes grok-bot.directory's own MCP check. 3d-toolkit.three.ws/mcp inspects, validates, renders, compares, optimizes and converts glTF/GLB models from any https link, and writes embed code for three.js, React Three Fiber and model-viewer. Both need no account and run on three.ws's own server; add either to Claude, Cursor, Grok or any MCP client by its URL.",
+			"link": null,
 			"tags": [
 				"feature"
 			]

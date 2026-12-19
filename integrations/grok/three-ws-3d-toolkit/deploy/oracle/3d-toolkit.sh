@@ -3,7 +3,8 @@
 # Run the three.ws 3D Toolkit remote MCP server on the Oracle VM, next to the site,
 # behind the site's Cloudflare Tunnel. Run ON the server as root:
 #
-#   sudo bash /opt/three-ws/3d-toolkit.sh up [commit]   build it from GitHub, start it, check it
+#   sudo bash /opt/three-ws/3d-toolkit.sh up [commit]   build it from GitHub, start it, check it;
+#                                                       back to the previous image if the checks fail
 #   sudo bash /opt/three-ws/3d-toolkit.sh status        is it up and answering MCP?
 #   sudo bash /opt/three-ws/3d-toolkit.sh logs [lines]
 #   sudo bash /opt/three-ws/3d-toolkit.sh down          stop and remove the container
@@ -145,9 +146,10 @@ start() {
 # /health answers, the MCP endpoint initializes on protocol 2025-06-18 and lists tools,
 # and file paths are refused (remote mode).
 probe() {
-  local deadline=$((SECONDS + 90))
+  local wait="${TOOLKIT_PROBE_TIMEOUT:-90}" deadline
+  deadline=$((SECONDS + wait))
   until docker exec "${NAME}" node -e "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" 2>/dev/null; do
-    (( SECONDS < deadline )) || die "the server did not become healthy in 90 s (see: $0 logs)"
+    (( SECONDS < deadline )) || { log "the server did not become healthy in ${wait} s (see: $0 logs)"; return 1; }
     sleep 2
   done
   docker exec -i "${NAME}" node --input-type=module - <<'JS'
@@ -165,15 +167,44 @@ console.log(`[3d-toolkit] MCP check passes: ${init.result.serverInfo.name} ${ini
 JS
 }
 
+# Keep `current`, the deployed image and the one before it (the rollback target); remove the rest.
+prune_images() {
+  local tag
+  while read -r tag; do
+    [[ -z "${tag}" || "${tag}" == current || "${tag}" == "$1" || "${tag}" == "${2:-}" ]] && continue
+    docker rmi "${IMAGE}:${tag}" >/dev/null 2>&1 && log "removed old image ${IMAGE}:${tag}" || true
+  done < <(docker images "${IMAGE}" --format '{{.Tag}}')
+}
+
+# Build and start <ref>. If the new container fails its checks, start the previous image again
+# (when there is one) and exit non-zero either way; after a healthy start, prune old images.
+deploy() {
+  local prev new
+  prev="$(cat "${DIR}/deployed-commit" 2>/dev/null || true)"
+  build "${1:-main}"
+  new="$(cat "${DIR}/deployed-commit")"
+  start
+  boot_unit
+  if ! probe; then
+    docker logs --tail 40 "${NAME}" >&2 || true
+    if [[ -n "${prev}" && "${prev}" != "${new}" ]] && docker image inspect "${IMAGE}:${prev:0:12}" >/dev/null 2>&1; then
+      log "rolling back to ${prev}"
+      docker tag "${IMAGE}:${prev:0:12}" "${IMAGE}:current"
+      printf '%s\n' "${prev}" > "${DIR}/deployed-commit"
+      start
+      probe || die "the previous release ${prev} is not healthy either"
+    fi
+    die "${new} did not pass its checks"
+  fi
+  prune_images "${new:0:12}" "${prev:0:12}"
+}
+
 main() {
   [[ "$(id -u)" == 0 ]] || die "run as root (sudo)"
   command -v docker >/dev/null || die "docker is not installed"
   case "${1:-}" in
     up)
-      build "${2:-main}"
-      start
-      boot_unit
-      probe
+      deploy "${2:-main}"
       docker exec "${NAME}" node -e "fetch('http://169.254.169.254/',{signal:AbortSignal.timeout(5000)}).then(()=>process.exit(1),()=>process.exit(0))" \
         && log "egress check: the metadata address is unreachable from the container" \
         || log "WARNING: the container reached 169.254.169.254; check the DOCKER-USER rules"
@@ -183,7 +214,7 @@ main() {
       running "${NAME}" || die "not running"
       docker ps --filter "name=^${NAME}\$" --format '{{.Status}}  {{.Image}}'
       [[ -f "${DIR}/deployed-commit" ]] && log "commit $(cat "${DIR}/deployed-commit")"
-      probe
+      probe || die "not healthy"
       ;;
     logs)
       docker logs --tail "${2:-200}" "${NAME}"
