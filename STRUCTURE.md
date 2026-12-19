@@ -614,6 +614,7 @@ surface-map row already covers:
 | Worker / service | What it does |
 |---|---|
 | [workers/oracle/](workers/oracle) | Score / agent / settle loops powering `/oracle`. Runs in production inside the API container via the every-2-minutes [api/cron/oracle-score.js](api/cron/oracle-score.js); the same modules also run as a long-lived process (`npm run worker:oracle`) |
+| [workers/uptime-probe/](workers/uptime-probe/README.md) | Cloudflare Worker on a 5-minute cron that checks `https://three.ws/` from outside the production server and emails (Resend) or messages Telegram on down, hourly while down, and on recovery. Deploy with [deploy.mjs](workers/uptime-probe/deploy.mjs). Tests: [tests/uptime-probe.test.js](tests/uptime-probe.test.js) |
 | [workers/agent-anchor/](workers/agent-anchor) | Newsroom Anchor worker: turns market intel into anchor-read segments |
 | [workers/agent-forge/](workers/agent-forge) | Headless Live Avatar Forge caster: forges on a free lane and broadcasts the GLB onto an agent's live screen. Operator-run CLI, not a deployed service |
 | [workers/agent-mm/](workers/agent-mm) | Launch Copilot market-maker engine (rules-based) |
