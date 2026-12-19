@@ -1303,7 +1303,7 @@
       "connect": "https://three.ws/api/mcp-studio",
       "npmPackage": null,
       "version": "1.0.1",
-      "description": "Free text/image → 3D: generate, rig, avatar-ify, and refine GLB models. No auth, no payment.",
+      "description": "Free text/image → 3D: generate, rig, avatar-ify, and refine GLB models. Free account, no payment.",
       "tagline": "Free text/image → 3D. Five tools, no auth, no payment: forge meshes and rigged avatars on the house.",
       "category": "3d",
       "tags": [

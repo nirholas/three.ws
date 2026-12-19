@@ -1442,6 +1442,20 @@
 				"removed": 0,
 				"total": 866
 			}
+		},
+		{
+			"date": "2026-12-19",
+			"added": {
+				"mcp-3d": [
+					"render_model_video"
+				]
+			},
+			"removed": {},
+			"counts": {
+				"added": 1,
+				"removed": 0,
+				"total": 867
+			}
 		}
 	]
 }
