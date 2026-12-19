@@ -57,7 +57,8 @@ export const WORKFLOW_TOOL_DEFS = Object.freeze([
 		title: 'Run a saved Forge workflow',
 		description:
 			'Runs a whole saved Forge workflow (for example prompt, generate, remesh, export) in one call, headless, with the same steps, checks and ' +
-			'allowances as the page. Pass workflow_id (from list_workflows) and optional inputs that replace the saved prompt, photo or model. ' +
+			'allowances as the page. Use this when the user wants a pipeline they built at three.ws/forge/workflows run again, by name or with a ' +
+			'new prompt, photo or model. Pass workflow_id (from list_workflows) and optional inputs that replace the saved prompt, photo or model. ' +
 			'Returns run_id, status (running, done, failed or cancelled), each step with its state and outputs, and every output link (GLB files, ' +
 			'exports, model pages). A short workflow can finish in this call; otherwise call workflow_run_status(run_id) after next_poll_seconds ' +
 			'until status is done, then give the user the output links. If the workflow cannot run, the answer lists the issues to fix, in the ' +
@@ -90,7 +91,7 @@ export const WORKFLOW_TOOL_DEFS = Object.freeze([
 		name: 'workflow_run_status',
 		title: 'Check a Forge workflow run',
 		description:
-			'Status of a run that run_workflow started. Each call moves the run forward for a few seconds (collecting finished GPU jobs and ' +
+			'Status of a run that run_workflow started. Use this to follow a run whose status is running until it finishes. Each call moves the run forward for a few seconds (collecting finished GPU jobs and ' +
 			'starting the next step), then returns status, each step\'s state, progress and outputs, and every output link. Call it again after ' +
 			'next_poll_seconds until status is done, failed or cancelled; when done, share the GLB and export links with the user. It never ' +
 			'repeats a step that already finished.',

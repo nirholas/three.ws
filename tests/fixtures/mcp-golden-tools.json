@@ -1,4 +1,45 @@
 {
+	"api/_lib/workflow-runner/agent-tools.js": [
+		{
+			"name": "list_workflows",
+			"title": "List your saved Forge workflows",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"schemaHash": "ebf2f3177e83"
+		},
+		{
+			"name": "run_workflow",
+			"title": "Run a saved Forge workflow",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "0a11307c2239"
+		},
+		{
+			"name": "workflow_run_status",
+			"title": "Check a Forge workflow run",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": false,
+				"destructiveHint": false,
+				"idempotentHint": true,
+				"openWorldHint": true
+			},
+			"schemaHash": "42204dab06ff"
+		}
+	],
 	"api/_mcp-studio/persona-tools.js": [
 		{
 			"name": "create_agent_persona",

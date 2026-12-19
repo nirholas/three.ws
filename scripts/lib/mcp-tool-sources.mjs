@@ -25,10 +25,12 @@ const HOSTED_TOOL_DIRS = ['api/_mcp/tools', 'api/_mcp3d/tools'];
 // one exception: its dispatcher merges TWO catalogs into the single tools/list
 // it serves, so both files belong here. Listing only tools.js hid the three
 // persona tools from every gate and from public/mcp-catalog.json while the
-// endpoint served them.
+// endpoint served them. The saved-workflow tools are declared once in
+// api/_lib/workflow-runner/agent-tools.js and served by both 3D Studio servers.
 const HOSTED_TOOL_FILES = [
 	'api/_mcp-studio/tools.js',
 	'api/_mcp-studio/persona-tools.js',
+	'api/_lib/workflow-runner/agent-tools.js',
 	'api/_mcpagent/tools.js',
 	'api/_mcpbazaar/tools.js',
 	'api/_mcpibm/tools.js',
