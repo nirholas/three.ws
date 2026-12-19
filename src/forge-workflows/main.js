@@ -27,6 +27,7 @@ import { createInspector, paramForm } from './inspector.js';
 import { createResults, releaseObjectUrls } from './results.js';
 import { h, icon, ICONS, announce, toast, MOD, formatSeconds, typingInField } from './ui.js';
 import { MODLY_INSTALL_URL, probeModly } from '../modly-local.js';
+import { createAccountPanel } from './account.js';
 
 const types = NODE_TYPES;
 const STORE_KEY = 'forge-workflows:v1:current';
@@ -120,6 +121,7 @@ function buildShell() {
 			h('label', { class: 'fw-btn is-ghost', for: 'fw-import', title: 'Open a workflow file' }, icon(ICONS.upload, 14), h('span', { class: 'fw-hide-sm' }, 'Import')),
 			els.importInput,
 			h('button', { type: 'button', class: 'fw-btn is-ghost', title: 'Save this workflow as a file', on: { click: exportFile } }, icon(ICONS.download, 14), h('span', { class: 'fw-hide-sm' }, 'Export')),
+			account.button,
 		),
 		h('div', { class: 'fw-tb-group is-run' }, els.status, els.retryBtn, els.freshBtn, els.runBtn),
 	);
@@ -242,6 +244,7 @@ function afterChange({ structural = true } = {}) {
 	results.prune(new Set(workflow.nodes.map((n) => n.id)));
 	paintRun();
 	updateChrome();
+	account.changed();
 	if (structural && isLinear()) renderLinear();
 }
 
@@ -265,9 +268,14 @@ function redo() {
 	announce('Redone');
 }
 
-/** Replace the whole graph (template, import, blank). Undo restores the old one. */
+/**
+ * Replace the whole graph (template, import, blank, a saved one). Undo restores
+ * the old one. The canvas no longer matches its saved copy, so the next save
+ * makes a new one unless the caller (opening a saved workflow) links it again.
+ */
 function replaceWorkflow(next, label) {
-	if (!guardEdit()) return;
+	if (!guardEdit()) return false;
+	account.unlink();
 	runner.clearCache();
 	runner.reset();
 	releaseObjectUrls();
@@ -276,6 +284,7 @@ function replaceWorkflow(next, label) {
 	editor.clearSelection();
 	inspector.render();
 	requestAnimationFrame(() => editor.fit());
+	return true;
 }
 
 // ── Issues ──────────────────────────────────────────────────────────────────
@@ -659,6 +668,8 @@ function paintLinearStatus(status) {
 
 // ── Keyboard ────────────────────────────────────────────────────────────────
 function onKey(e) {
+	// The account dialog is modal: its own keys (Esc closes it) never reach the canvas.
+	if (e.target.closest?.('dialog')) return;
 	const mod = e.metaKey || e.ctrlKey;
 	if (mod && e.key === 'Enter') {
 		e.preventDefault();
@@ -729,6 +740,7 @@ async function loadContext() {
 	ctx.catalog = catalog;
 	ctx.health = health?.backends || null;
 	ctx.signedIn = me ? Boolean(me.user) : undefined;
+	account.setSignedIn(ctx.signedIn);
 	setErrorContext({ signedIn: ctx.signedIn, catalog });
 	if (!catalog) toast('The engine list did not load, so engine checks are limited. Auto still picks a working engine when you run.', { tone: 'error', timeout: 7000 });
 	paintPaletteAvailability();
@@ -754,6 +766,20 @@ function paintPaletteAvailability() {
 }
 
 // ── Boot ────────────────────────────────────────────────────────────────────
+const account = createAccountPanel({
+	getWorkflow: () => workflow,
+	signature: () => serializeWorkflow(workflow, types),
+	openWorkflow: (graph, label) => {
+		let next;
+		try {
+			next = parseWorkflow(graph, types);
+		} catch (err) {
+			toast(err.message || 'That saved workflow could not be opened.', { tone: 'error', timeout: 6000 });
+			return false;
+		}
+		return replaceWorkflow(next, label);
+	},
+});
 buildShell();
 
 const results = createResults({
@@ -833,11 +859,18 @@ window.addEventListener('beforeunload', (e) => {
 	}
 });
 
-const requested = new URLSearchParams(location.search).get('template');
+const query = new URLSearchParams(location.search);
+const requested = query.get('template');
 if (requested && TEMPLATES.some((t) => t.id === requested)) {
 	workflow = instantiateTemplate(requested);
+	account.unlink();
 	history.replaceState(null, '', location.pathname);
 	persist();
+}
+const sharedId = query.get('workflow');
+if (sharedId && /^[0-9a-f-]{36}$/i.test(sharedId)) {
+	history.replaceState(null, '', location.pathname);
+	account.openById(sharedId);
 }
 
 recomputeIssues();

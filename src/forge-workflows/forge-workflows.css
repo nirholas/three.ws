@@ -724,3 +724,93 @@ select.fw-input option { background: var(--bg-1); color: var(--ink-bright); }
 @media (prefers-reduced-motion: reduce) {
 	.fw-thumb-link { transition: none; }
 }
+
+/* Save to account and Run by API (account.js) */
+.fw-btn.is-linked { color: var(--ink-bright); }
+.fw-btn.is-linked::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+.fw-btn.is-linked.is-dirty::after { background: var(--warn); }
+.fw-account {
+	width: min(640px, calc(100vw - 24px));
+	max-height: min(86vh, 900px);
+	padding: 0;
+	border: 1px solid var(--stroke-strong);
+	border-radius: var(--radius-md);
+	background: var(--fw-panel);
+	color: var(--ink);
+	box-shadow: var(--shadow-3);
+	font-family: var(--font-body);
+	overflow: hidden;
+}
+.fw-account[open] { display: flex; flex-direction: column; animation: fw-pop var(--duration-base) var(--ease-emphasized); }
+.fw-account::backdrop { background: var(--scrim-strong); }
+.fw-account-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--stroke); }
+.fw-account-title { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: var(--weight-semibold); color: var(--ink-bright); }
+.fw-account-body { overflow-y: auto; padding: 4px 18px 18px; overscroll-behavior: contain; }
+.fw-account-section { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--stroke); }
+.fw-account-section:last-child { border-bottom: 0; }
+.fw-account-h { margin: 6px 0 0; font-size: var(--text-ui); font-weight: var(--weight-semibold); color: var(--ink-bright); }
+.fw-account-lead { margin: 0; color: var(--ink); line-height: var(--leading-normal); }
+.fw-account-note { margin: 0; color: var(--ink-dim); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.fw-account-warn { margin: 0; padding: 8px 10px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--ink-bright); font-size: var(--text-sm); }
+.fw-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fw-account-error {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: start;
+	gap: 10px;
+	padding: 10px 12px;
+	border-radius: var(--radius-sm);
+	border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+	background: color-mix(in srgb, var(--danger) 10%, transparent);
+	color: var(--danger);
+	animation: fw-fade var(--duration-base) var(--ease-standard);
+}
+.fw-account-error p { margin: 0; }
+.fw-account-error-title { color: var(--ink-bright); font-weight: var(--weight-medium); }
+.fw-account-error-detail { color: var(--ink); font-size: var(--text-sm); line-height: var(--leading-normal); margin-top: 2px !important; }
+.fw-account-id { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fw-account-id code { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--ink-bright); background: var(--surface-1); border: 1px solid var(--stroke); border-radius: var(--radius-sm); padding: 4px 8px; user-select: all; overflow-wrap: anywhere; }
+.fw-code { border: 1px solid var(--stroke); border-radius: var(--radius-sm); background: var(--surface-1); overflow: hidden; }
+.fw-code-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 10px; border-bottom: 1px solid var(--stroke); }
+.fw-code-title { font-size: var(--text-sm); color: var(--ink-dim); font-weight: var(--weight-medium); }
+.fw-code-body { margin: 0; padding: 10px 12px; overflow-x: auto; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-normal); color: var(--ink-bright); white-space: pre; }
+.fw-code-body:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: -2px; }
+.fw-code-hint { margin: 0; padding: 8px 10px; border-top: 1px solid var(--stroke); color: var(--ink-dim); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.fw-copy {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 8px;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--ink-dim);
+	font: inherit;
+	font-size: var(--text-sm);
+	cursor: pointer;
+	transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.fw-copy:hover { background: var(--surface-3); color: var(--ink-bright); border-color: var(--stroke); }
+.fw-copy:active { transform: translateY(1px); }
+.fw-copy:focus-visible { outline: 2px solid var(--accent-violet); outline-offset: 2px; color: var(--ink-bright); }
+.fw-copy.is-done { color: var(--success); }
+.fw-saved-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fw-saved-item { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: var(--radius-sm); border: 1px solid transparent; transition: background var(--duration-fast) var(--ease-standard); }
+.fw-saved-item:hover { background: var(--surface-2); }
+.fw-saved-item.is-current { border-color: var(--stroke); }
+.fw-saved-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.fw-saved-name { color: var(--ink-bright); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-saved-sub { color: var(--ink-dim); font-size: var(--text-sm); }
+.fw-skel { height: 40px; border-radius: var(--radius-sm); background: var(--surface-2); animation: fw-pulse 1.4s var(--ease-standard) infinite; }
+.fw-skel + .fw-skel { margin-top: 6px; }
+.fw-skel.is-tall { height: 120px; }
+@media (max-width: 760px) {
+	.fw-account { max-height: 92vh; }
+	.fw-account-body { padding: 4px 14px 14px; }
+	.fw-account-error { grid-template-columns: auto 1fr; }
+	.fw-account-error > :last-child { grid-column: 1 / -1; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.fw-account[open], .fw-account-error, .fw-skel { animation: none; }
+}
