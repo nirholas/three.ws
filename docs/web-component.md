@@ -328,6 +328,61 @@ The method honors each clip's own `loop` flag: looping clips loop, one-shot clip
 
 ---
 
+### `performClip(name, opts?)`
+
+Plays one clip from the shared animation library and always comes back to idle: a one-shot plays once and settles, a looping clip (a dance) plays for `opts.seconds` and then crossfades back. Resolves `true` when the clip started and `false` when this rig cannot take it, so a caller (a voice agent, say) can tell the visitor. This is what the Grok world builder's `perform` tool calls.
+
+```js
+if (!(await el.performClip('av-back-flip'))) console.log('this body cannot backflip');
+await el.performClip('dance', { seconds: 8 });
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `name` | string | Clip name from [`/animations/manifest.json`](https://three.ws/animations/manifest.json). |
+| `opts.seconds` | number | How long a looping clip plays before returning to idle. Default `6`, at most `30`. Ignored for one-shots. |
+
+---
+
+## Props around the avatar
+
+Extra GLB models placed in the avatar's own scene: sized against the avatar, sat on its floor, laid out beside and in front of it, and framed so everything stays in view. The [Grok Voice world builder](voice-grok-world.md) is built on these methods; any page can use them.
+
+```js
+const el = document.querySelector('agent-3d');
+const table = await el.addProp('https://example.com/table.glb', { title: 'Table', slot: 'right' });
+const lamp = await el.addProp('https://example.com/lamp.glb', { title: 'Lamp', onTopOf: table });
+el.moveProp(table, 'left'); // the lamp moves with it
+await el.setLighting('night');
+el.removeProp(lamp);
+el.clearProps();
+```
+
+| Method | Returns | What it does |
+|--------|---------|--------------|
+| `addProp(url, opts?)` | `Promise<string>` prop id | Loads the GLB (cross-origin, with the Draco, KTX2 and Meshopt decoders), waits until it is fully loaded and its shaders compiled, then places it and scales it in over about 300 ms, so nothing half-loaded pops in. The avatar glances at it. Rejects with an `Error` whose `code` is `limit`, `not_ready`, `load_failed`, `bad_url`, `bad_target` or `empty_model`, and whose message says what to do; a host that blocks cross-origin loading is named in the message. |
+| `moveProp(id, where)` | prop record | `where` is a slot name, `"center"`, `{ slot }` or `{ onTopOf: <prop id> }`. Whatever rests on the prop moves with it. |
+| `removeProp(id)` | `string[]` ids removed | Removes the prop and everything resting on it, and frees their geometry, materials and textures. |
+| `clearProps()` | `number` | Removes every prop. |
+| `getProps()` | `object[]` | `{ id, title, url, slot, ring, onTopOf, license, source, meta }` for each prop, oldest first. |
+| `setLighting(mood)` | `Promise<void>` | `day`, `sunset`, `night` or `studio`: a built-in environment preset plus exposure and light levels, eased over about 0.7 s. Throws on any other value, so a URL can never reach the viewer this way. |
+| `stageCanvas` (property) | `HTMLCanvasElement \| null` | The WebGL canvas, for `captureStream()` recording. |
+
+`addProp` options:
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `title` | string | Name used by `getProps()` and to find a prop by name. |
+| `slot` | string | `left`, `right`, `front`, `behind`, `front_left`, `front_right`, `behind_left` or `behind_right`. Omit for the next free spot. A taken slot sends the prop one ring further out in the same direction. |
+| `onTopOf` | string | A prop id to stack on: centred on its top, shrunk to fit. |
+| `size` | string | `small`, `medium` or `large` relative to the avatar. Omit to keep a model's real size when it is plausibly in metres (catalog models are), or medium when it is not (generated models). |
+| `license`, `source`, `meta` | any | Carried on the record for credits and your own bookkeeping. |
+| `signal` | AbortSignal | Abort the load. |
+
+At most 12 props, counting those still loading. Props are freed when the element is removed or its body reloads; to keep a scene across a body change, read `getProps()` first and add them again.
+
+---
+
 ### `sign(text)`
 
 Performs `text` in American Sign Language on the avatar without sending it to a brain. Words in the lexicon are signed, everything else fingerspells, in one continuous motion. Turns the engine on if the `sign-language` attribute has not already.
@@ -589,6 +644,9 @@ All events bubble and are `composed: true`, meaning they cross shadow DOM bounda
 | `agent:ready` | `{ agent, manifest }` | Fully booted: manifest loaded, skills installed, brain connected. The body is already on screen holding its first clip (idle, or the `clip` attribute): the element keeps its canvas hidden until that pose has rendered, so a bind-pose T-pose is never shown. This is the event to swap out your own placeholder image on. |
 | `agent:load-progress` | `{ phase, pct }` | Incremental boot progress. `phase` is one of `"manifest"`, `"body"`, `"memory"`, `"skills"`, `"brain"`. `pct` is 0–1. |
 | `agent:error` | `{ phase, error }` | A fatal error occurred during boot or at runtime. |
+| `agent:prop-added` | `{ id, title, url, slot, onTopOf }` | A prop finished loading and is in the scene ([props](#props-around-the-avatar)). |
+| `agent:prop-removed` | `{ id, title }` | A prop left the scene (once per prop, including those resting on a removed one). |
+| `agent:lighting` | `{ mood, sky }` | `setLighting()` finished. `sky` is a CSS background a page can paint behind a transparent canvas. |
 
 ### Brain events
 

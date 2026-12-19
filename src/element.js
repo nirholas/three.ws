@@ -27,6 +27,8 @@ import { attachTradeReactions } from './pump/trade-reactions.js';
 import { EmbedActionBridge } from './embed-action-bridge.js';
 import { protocol, ACTION_TYPES } from './agent-protocol.js';
 import { AgentAvatar } from './agent-avatar.js';
+import { PropStage, loadPropGltf, disposeProp } from './world/prop-stage.js';
+import { applyLightingMood, lightingMood } from './world/lighting.js';
 // END:EMBED_BRIDGES_IMPORT
 import { AgentNotifier } from './agent-notifier.js';
 import { log } from './shared/log.js';
@@ -3670,6 +3672,10 @@ class Agent3DElement extends HTMLElement {
 
 	_teardown() {
 		this._disposeEditor();
+		clearTimeout(this._glanceTimer);
+		clearTimeout(this._performTimer);
+		this._props?.dispose();
+		this._props = null;
 		// Invalidate any in-flight _wirePostLoadMedia() run from this boot.
 		this._bootToken++;
 		this._variantController = null;
@@ -4252,6 +4258,125 @@ class Agent3DElement extends HTMLElement {
 	}
 	async play(name, opts) {
 		return this._scene?.playClipByName(name, opts);
+	}
+
+	// ── props: extra models placed around the avatar (src/world/prop-stage.js) ──
+
+	/**
+	 * Load a GLB and place it beside the avatar, sized against it and sat on its
+	 * floor. Resolves the new prop's id once it is in the scene (after its model
+	 * fully loaded, so nothing half-loaded pops in), then fires agent:prop-added.
+	 *
+	 * @param {string} url  https link to a GLB (the host must allow cross-origin loading)
+	 * @param {{ title?: string, slot?: string, onTopOf?: string, size?: 'small'|'medium'|'large',
+	 *           license?: string, source?: string, meta?: object, signal?: AbortSignal }} [opts]
+	 *   slot: left, right, front, behind, front_left, front_right, behind_left or
+	 *   behind_right; omit for the next free spot. onTopOf: a prop id to stack on.
+	 * @returns {Promise<string>}
+	 */
+	async addProp(url, opts = {}) {
+		await this._waitForReady();
+		const rec = await this._propStage().add(url, opts);
+		return rec.id;
+	}
+
+	/**
+	 * Move a placed prop. `where` is a slot name (see addProp), "center" (front
+	 * of the avatar), or `{ slot }` / `{ onTopOf: <prop id> }`. Returns the prop.
+	 */
+	moveProp(id, where) {
+		const w = typeof where === 'string' ? { slot: where === 'center' ? 'front' : where } : where || {};
+		return this._propStage().move(id, { slot: w.slot || null, onTopOf: w.onTopOf || null });
+	}
+
+	/** Remove a prop (and anything resting on it). Returns the ids removed. */
+	removeProp(id) {
+		return this._props ? this._props.remove(id) : [];
+	}
+
+	/** Remove every prop. Returns how many were removed. */
+	clearProps() {
+		return this._props ? this._props.clear() : 0;
+	}
+
+	/** Every placed prop: { id, title, url, slot, onTopOf, license, source, meta }. */
+	getProps() {
+		return this._props ? this._props.list() : [];
+	}
+
+	/**
+	 * Light the scene with a built-in mood: day, sunset, night or studio. Sets
+	 * the `environment` attribute to the mood's preset, eases exposure and the
+	 * lights over about 0.7 s and fires agent:lighting with { mood, sky } (`sky`
+	 * is a CSS background a page can paint behind a transparent canvas).
+	 */
+	async setLighting(mood) {
+		const m = lightingMood(mood);
+		if (!m) throw new Error(`agent-3d: unknown lighting mood "${mood}" (use day, sunset, night or studio)`);
+		await this._waitForReady();
+		if (this.getAttribute('environment') !== m.environment) this.setAttribute('environment', m.environment);
+		await applyLightingMood(this._viewer, String(mood).trim().toLowerCase());
+		this._emit('agent:lighting', { mood: String(mood).trim().toLowerCase(), sky: m.sky }, { bubbles: true, composed: true });
+	}
+
+	/**
+	 * Play one clip from the shared animation library on the avatar and come
+	 * back to idle afterwards: a one-shot (wave, bow) plays once and settles; a
+	 * looping clip (a dance) plays for `seconds` (default 6) and then crossfades
+	 * back. Resolves true when the clip started, false when this rig cannot take
+	 * it (unknown clip, failed retarget), so a caller can say so.
+	 *
+	 * @param {string} clip  a name from /animations/manifest.json
+	 * @param {{ seconds?: number|null }} [opts]
+	 * @returns {Promise<boolean>}
+	 */
+	async performClip(clip, { seconds = null } = {}) {
+		await this._waitForReady();
+		const am = this._viewer?.animationManager;
+		const name = String(clip || '');
+		if (!am || !name) return false;
+		const def = (am.getAnimationDefs?.() || []).find((d) => d?.name === name);
+		if (!def || !(await am.ensureLoaded(name))) return false;
+		if (this._viewer?.animationManager !== am) return false;
+		clearTimeout(this._performTimer);
+		const idle = this._identityClip('idle');
+		if (def.loop === false) {
+			await am.playOnce(name, { settleTo: idle });
+		} else {
+			await am.crossfadeTo(name, 0.35);
+			const ms = Math.max(1, Math.min(Number(seconds) || 6, 30)) * 1000;
+			this._performTimer = setTimeout(() => {
+				if (this._viewer?.animationManager === am && am.currentName === name) am.crossfadeTo(idle, 0.5);
+			}, ms);
+		}
+		this._viewer?.invalidate();
+		return am.currentName === name;
+	}
+
+	/** The WebGL canvas the avatar renders into (for captureStream recording), or null before it loads. */
+	get stageCanvas() {
+		return this._viewer?.renderer?.domElement || null;
+	}
+
+	_propStage() {
+		if (!this._props) {
+			this._props = new PropStage({
+				getViewer: () => this._viewer,
+				loadGltf: (url, signal) => loadPropGltf(url, this._viewer?.renderer, signal),
+				dispose: disposeProp,
+				emit: (type, detail) => this._emit(type, detail, { bubbles: true, composed: true }),
+				glance: (point) => this._glanceAt(point),
+			});
+		}
+		return this._props;
+	}
+
+	// Turn the gaze to a new prop for a moment, then let it go back to normal.
+	_glanceAt(point) {
+		if (!this._scene || this._prefersReducedMotion()) return;
+		clearTimeout(this._glanceTimer);
+		this._scene.lookAt(point);
+		this._glanceTimer = setTimeout(() => this._scene?.lookAt(null), 1600);
 	}
 
 	/**
