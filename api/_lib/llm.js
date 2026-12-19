@@ -1306,7 +1306,7 @@ export async function llmComplete({ system, user, maxTokens = 1024, anthropicKey
 		if (!text) {
 			// 200 but no usable content — fail over, keeping the result as the
 			// last-resort return value if nothing better comes along.
-			if (!lastEmpty) lastEmpty = { text: '', provider: p.name, model: p.model, key: p.key, usage, raw: data };
+			if (!lastEmpty) lastEmpty = { text: '', provider: p.name, model: p.model, headers: p.headers, usage, raw: data };
 			lastErr = Object.assign(new Error(`${p.name} returned an empty completion`), { status: 502, code: 'empty_completion' });
 			attempts.push({ provider: p.name, ms: Date.now() - startedAt, error: 'empty completion' });
 			continue;
@@ -1346,7 +1346,7 @@ export async function llmComplete({ system, user, maxTokens = 1024, anthropicKey
 	// Nothing produced usable text. Prefer an empty-but-valid 200 over throwing;
 	// only throw when no provider even returned a parseable success.
 	if (lastEmpty && (!accept || accept(lastEmpty.text))) {
-		recordLlmSpend({ name: lastEmpty.provider, model: lastEmpty.model, key: lastEmpty.key }, lastEmpty.usage, 0, track, lastEmpty.raw);
+		recordLlmSpend({ name: lastEmpty.provider, model: lastEmpty.model, headers: lastEmpty.headers }, lastEmpty.usage, 0, track, lastEmpty.raw);
 		return lastEmpty;
 	}
 	if (attempts.length) {
@@ -1363,8 +1363,15 @@ export async function llmComplete({ system, user, maxTokens = 1024, anthropicKey
 // An UNKNOWN cost (null) is recorded as null and logged, never coerced to 0: a
 // spending lane that reports $0 is indistinguishable from a free one on the
 // dashboard, which is exactly how the OpenRouter credit burn stayed invisible.
+// The key a rung sends, read from the bearer header it already carries (rungs
+// hold no separate key field, so it cannot leak through a logged rung object).
+function rungBearer(provider) {
+	const auth = provider.headers?.authorization || provider.headers?.Authorization || '';
+	return auth.startsWith('Bearer ') ? auth.slice(7) : null;
+}
+
 function recordLlmSpend(provider, usage, latencyMs, track, raw = null) {
-	if (provider.name === 'grok' && isHostXaiKey(provider.key)) {
+	if (provider.name === 'grok' && isHostXaiKey(rungBearer(provider))) {
 		recordXaiUsage({ lane: 'chat', model: provider.model, response: raw, accountId: track?.userId ?? null, meta: { tool: track?.tool ?? null } });
 	}
 	const input = usage?.input ?? 0;
