@@ -2053,7 +2053,7 @@
 			"name": "generation_status",
 			"title": "Check a 3D generation job",
 			"descHead": "Poll a text_to_3d or image_to_3d job by its job_id. While running it rep",
-			"descHash": "677520fdef68",
+			"descHash": "7ee7d66ea1c8",
 			"annotations": {
 				"readOnlyHint": true,
 				"destructiveHint": false,
@@ -2111,6 +2111,14 @@
 				"openWorldHint": true
 			},
 			"schemaHash": "ad6b903dc3c5"
+		},
+		{
+			"name": "regenerate_region",
+			"title": "Rebuild one part of a 3D model and keep the rest",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": "ref:GENERATIVE_ANNOTATIONS",
+			"schemaHash": "f3531f97a731"
 		},
 		{
 			"name": "remesh_model",

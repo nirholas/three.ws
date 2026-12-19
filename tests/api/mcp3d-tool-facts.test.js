@@ -44,7 +44,7 @@ describe('3D studio tool descriptions state cost and time', () => {
 
 	it('every job tool promises a job_id inside the call budget and points at generation_status', () => {
 		const jobTools = toolDefs.filter((t) => /job_id/.test(TOOL_TIMING[t.name]) && t.name !== 'generation_status');
-		expect(jobTools.length).toBe(11);
+		expect(jobTools.length).toBe(12);
 		for (const t of jobTools) {
 			expect(t.description, t.name).toMatch(/Returns a job_id within 40 s;/);
 			expect(t.description, t.name).toMatch(/Poll generation_status with it\.$/);

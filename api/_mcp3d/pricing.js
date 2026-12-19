@@ -50,6 +50,12 @@ export const TOOL_PRICING = Object.freeze({
 		amount_usdc: 0.05,
 		description: 'Per call — magic-brush retexture of a masked region',
 	},
+	// One image-to-3D generation at the default tier builds the new part, so it
+	// costs what that generation costs over /api/x402/forge.
+	regenerate_region: {
+		amount_usdc: Number(priceUsdcForTier(DEFAULT_TIER)),
+		description: `Per call: rebuild one region of a GLB from an instruction (one standard-tier image-to-3D generation, $${priceUsdcForTier(DEFAULT_TIER)})`,
+	},
 	generate_tileable_texture: {
 		amount_usdc: 0.03,
 		description: 'Per call: seamless tileable texture with normal map and measured seam check',

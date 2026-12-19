@@ -79,6 +79,7 @@ import {
 	isPersonaId,
 } from '../../_lib/persona-store.js';
 import { withFacts } from '../tool-facts.js';
+import { isRegionJobToken, regionStatusResult, startRegenerateRegion } from '../region-edit.js';
 import { expressionForText, expressionFor } from '../../../src/embodiment/emotion.js';
 import { embodimentArtifact } from '../../_lib/embodiment-artifact.js';
 import { PRESETS, PRESET_GROUPS } from '../../../src/pose-presets.js';
@@ -1078,7 +1079,7 @@ export const toolDefs = [
 			openWorldHint: true,
 		},
 		description:
-			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model) and keep polling until it reports done or failed.',
+			'Poll a text_to_3d or image_to_3d job by its job_id. While running it reports the status; when finished it returns the GLB download URL and an inline <model-viewer> artifact; display that text/html resource as an interactive 3D artifact. To 3D print the finished model in color, pass its glb_url to prepare_color_print. Call this after any studio tool returns a job_id (text_to_3d, image_to_3d, capture_scene, remesh_model, stylize_model, segment_model, retexture_model, retexture_region, generate_tileable_texture, auto_rig_model, regenerate_region) and keep polling until it reports done or failed.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -1094,6 +1095,8 @@ export const toolDefs = [
 		},
 		async handler(args, auth, req) {
 			await enforce(limits.mcp3dStatus, auth);
+			// A regenerate_region job advances one step per poll (api/_mcp3d/region-edit.js).
+			if (isRegionJobToken(args.job_id)) return regionStatusResult(args.job_id, auth, req, { viewerArtifact });
 			let result = await pollAnyProvider(req, args.job_id);
 
 			// A texture worker's "done" is checked against the real bytes before
@@ -2094,6 +2097,62 @@ export const toolDefs = [
 					measured_wait: wait.estimate,
 				},
 			};
+		},
+	},
+	{
+		name: 'regenerate_region',
+		title: 'Rebuild one part of a 3D model and keep the rest',
+		annotations: GENERATIVE_ANNOTATIONS,
+		description:
+			'Rebuild ONE region of an existing GLB from an instruction ("make the handle a curved wooden grip", ' +
+			'"turn the helmet into a knight\'s helm") and keep everything else byte for byte. Name the region with ' +
+			'part_name (a named node, for example a part from segment_model) or bbox (a world-space box; every face whose ' +
+			'centre is inside is replaced). The new part is drawn, built with the image-to-3D engine, fitted into the ' +
+			'region\'s oriented box with the model\'s up axis kept, and joined as its own node named edited_<n>. ' +
+			'The result is a new GLB; the source is never changed. Call generation_status with the job_id: each call ' +
+			'moves the job a step forward and the finished call returns the GLB and the version lineage. Use this to ' +
+			'change the shape of one part; to repaint a part without changing its shape call retexture_region instead, ' +
+			'and to rebuild the whole model call text_to_3d.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				mesh_url: {
+					type: 'string',
+					format: 'uri',
+					description: 'Public https URL of the GLB to edit.',
+				},
+				instruction: {
+					type: 'string',
+					minLength: 3,
+					maxLength: 500,
+					description: 'What the region should become, in plain words.',
+				},
+				part_name: {
+					type: 'string',
+					minLength: 1,
+					maxLength: 64,
+					description: 'Name of the node to rebuild (with its children). Give this or bbox, not both.',
+				},
+				bbox: {
+					type: 'object',
+					description: 'World-space box around the region to rebuild. Give this or part_name, not both.',
+					properties: {
+						min: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
+						max: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
+					},
+					required: ['min', 'max'],
+					additionalProperties: false,
+				},
+			},
+			required: ['mesh_url', 'instruction'],
+			additionalProperties: false,
+		},
+		async handler(args, auth) {
+			await enforce(limits.mcp3dGenerate, auth);
+			if (!(await isPublicHttpsUrl(args.mesh_url))) {
+				return failureResult({ code: CODES.INVALID_INPUT, message: 'mesh_url must be a public https URL of a GLB.' });
+			}
+			return startRegenerateRegion(args, auth);
 		},
 	},
 	{

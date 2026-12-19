@@ -36,6 +36,7 @@ export const TOOL_TIMING = Object.freeze({
 	segment_model: job('the parts are usually ready 10 to 60 seconds later.'),
 	retexture_model: job('the new texture is usually ready 2 to 4 minutes later.'),
 	retexture_region: job('the edit is usually ready about a minute later.'),
+	regenerate_region: job('it advances one step per poll and the edited model is usually ready 2 to 4 minutes later.'),
 	generate_tileable_texture: job('the maps are usually ready within a minute once the worker is warm.'),
 	auto_rig_model: job('the rigged GLB is usually ready 30 to 90 seconds later.'),
 	pose_model: 'Answers immediately; the pose is computed locally.',

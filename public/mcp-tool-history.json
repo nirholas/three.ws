@@ -1447,14 +1447,21 @@
 			"date": "2026-12-19",
 			"added": {
 				"mcp-3d": [
+					"regenerate_region",
 					"render_model_video"
+				],
+				"mcp-grok": [
+					"critique_model"
+				],
+				"mcp-studio": [
+					"critique_model"
 				]
 			},
 			"removed": {},
 			"counts": {
-				"added": 1,
+				"added": 4,
 				"removed": 0,
-				"total": 867
+				"total": 870
 			}
 		}
 	]
