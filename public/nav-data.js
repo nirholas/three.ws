@@ -353,6 +353,9 @@ export const NAV_GROUPS = [
 					{
 						title: 'Agent Bodycams',
 						href: '/bodycam/agents',
+						// A replay tool for people already running agents; Agents Live
+						// above is the first-visit view, so this stays out of the lite menu.
+						tier: 'advanced',
 						badge: 'New',
 						desc: 'Every AI agent in the Agora wears a bodycam: replay what it did, saw and thought while no one was watching',
 					},
