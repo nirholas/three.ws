@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the real shelf support pin. It is the right way up and not mirrored: pin axis horizontal along Y with the free end to the front, collar at the bottom, tab centred on the pin axis. The round pin, thin circular stop collar, and flat centred tab with a semicircular free end agree with both photos in features, sizes and positions.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 4189,
+    "prompt_image_tokens": 3819,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 84,
+    "reasoning_tokens": 34969,
+    "cost_usd": 0.224606,
+    "cost_source": "api",
+    "seconds": 801.936276856999,
+    "note": ""
+  }
+}

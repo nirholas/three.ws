@@ -93,11 +93,11 @@ def estimate_image_tokens(width: int, height: int) -> int:
     return (tiles + 1) * 256
 
 
-# Reasoning tokens assumed for a replayed answer that has no recorded count, from the live
-# grok-4.7 calls in eval/recordings/20261219-092948: high is the median of 17 read, write and
-# review calls (range 9,612-47,634); low is the median of 3 fix and revise calls (830-10,056).
-# No live call ran at medium effort, so medium is set midway between the two.
-ASSUMED_REASONING_TOKENS = {"low": 900, "medium": 12000, "high": 23000}
+# Reasoning tokens assumed for a replayed answer that has no recorded count, from the 33 live
+# grok-4.7 calls in eval/recordings/20261219-092948: high is the median of the 29 read, write
+# and review calls (19,998; range 565-77,257), low the median of the 4 fix and revise calls
+# (1,983; range 830-10,056). No live call ran at medium effort, so medium is set midway.
+ASSUMED_REASONING_TOKENS = {"low": 2000, "medium": 11000, "high": 20000}
 
 
 # Output tokens per second while reasoning, an upper bound: live grok-4.7 calls ran at 39-41

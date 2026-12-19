@@ -13,7 +13,7 @@
       "final_round": 1,
       "cost_usd": 0.6061,
       "cost_source": "api",
-      "seconds": 2340.8446427550016,
+      "seconds": 2238.2446427550017,
       "details": [
         {
           "name": "profile width",
@@ -57,7 +57,7 @@
       "final_round": 2,
       "cost_usd": 0.714,
       "cost_source": "api",
-      "seconds": 2896.3837217230002,
+      "seconds": 2639.183721723,
       "details": [
         {
           "name": "bore",
@@ -94,7 +94,7 @@
       "final_round": 1,
       "cost_usd": 0.3707,
       "cost_source": "api",
-      "seconds": 1312.3659030110005,
+      "seconds": 1209.6659030110004,
       "details": [
         {
           "name": "bore",
@@ -120,6 +120,50 @@
       ]
     },
     {
+      "object": "din-rail",
+      "found": 4,
+      "features": 4,
+      "mean_error_pct": 25.0,
+      "max_error_pct": 100.0,
+      "bbox_error_pct": 100.0,
+      "printable": true,
+      "rounds": 3,
+      "final_round": 3,
+      "cost_usd": 1.1541,
+      "cost_source": "api",
+      "seconds": 3120.009704428002,
+      "details": [
+        {
+          "name": "rail width",
+          "truth_mm": 35.0,
+          "parameter": "rail_w",
+          "value_mm": 35.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "depth",
+          "truth_mm": 7.5,
+          "parameter": "rail_h",
+          "value_mm": 15.0,
+          "error_pct": 100.0
+        },
+        {
+          "name": "sheet thickness",
+          "truth_mm": 1.0,
+          "parameter": "wall_t",
+          "value_mm": 1.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "length",
+          "truth_mm": 100.0,
+          "parameter": "section_l",
+          "value_mm": 100.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
       "object": "m8-hex-nut",
       "found": 3,
       "features": 3,
@@ -131,7 +175,7 @@
       "final_round": 1,
       "cost_usd": 0.5148,
       "cost_source": "api",
-      "seconds": 1717.744577312001,
+      "seconds": 1635.6445773120008,
       "details": [
         {
           "name": "across flats",
@@ -155,9 +199,146 @@
           "error_pct": 0.0
         }
       ]
+    },
+    {
+      "object": "m8-washer",
+      "found": 3,
+      "features": 3,
+      "mean_error_pct": 29.17,
+      "max_error_pct": 87.5,
+      "bbox_error_pct": 87.5,
+      "printable": true,
+      "rounds": 3,
+      "final_round": 3,
+      "cost_usd": 0.3472,
+      "cost_source": "api",
+      "seconds": 1063.5625468050016,
+      "details": [
+        {
+          "name": "inner diameter",
+          "truth_mm": 8.4,
+          "parameter": "hole_d",
+          "value_mm": 8.4,
+          "error_pct": 0.0
+        },
+        {
+          "name": "outer diameter",
+          "truth_mm": 16.0,
+          "parameter": "outer_d",
+          "value_mm": 16.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 1.6,
+          "parameter": "thickness_t",
+          "value_mm": 3.0,
+          "error_pct": 87.5
+        }
+      ]
+    },
+    {
+      "object": "nema17-plate",
+      "found": 5,
+      "features": 5,
+      "mean_error_pct": 0.44,
+      "max_error_pct": 2.22,
+      "bbox_error_pct": 0.0,
+      "printable": true,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.2248,
+      "cost_source": "api",
+      "seconds": 614.6585841879998,
+      "details": [
+        {
+          "name": "plate width",
+          "truth_mm": 42.3,
+          "parameter": "plate_w",
+          "value_mm": 42.3,
+          "error_pct": 0.0
+        },
+        {
+          "name": "hole spacing",
+          "truth_mm": 31.0,
+          "parameter": "mounting_hole_spacing",
+          "value_mm": 31.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "screw hole",
+          "truth_mm": 3.4,
+          "parameter": "mounting_hole_d",
+          "value_mm": 3.4,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pilot hole",
+          "truth_mm": 22.5,
+          "parameter": "pilot_hole_d",
+          "value_mm": 23.0,
+          "error_pct": 2.22
+        },
+        {
+          "name": "thickness",
+          "truth_mm": 4.0,
+          "parameter": "plate_t",
+          "value_mm": 4.0,
+          "error_pct": 0.0
+        }
+      ]
+    },
+    {
+      "object": "shelf-pin",
+      "found": 5,
+      "features": 5,
+      "mean_error_pct": 21.07,
+      "max_error_pct": 77.5,
+      "bbox_error_pct": 32.94,
+      "printable": false,
+      "rounds": 1,
+      "final_round": 1,
+      "cost_usd": 0.3651,
+      "cost_source": "api",
+      "seconds": 1137.7131146449988,
+      "details": [
+        {
+          "name": "pin diameter",
+          "truth_mm": 5.0,
+          "parameter": "pin_d",
+          "value_mm": 5.0,
+          "error_pct": 0.0
+        },
+        {
+          "name": "pin length",
+          "truth_mm": 8.0,
+          "parameter": "pin_l",
+          "value_mm": 14.2,
+          "error_pct": 77.5
+        },
+        {
+          "name": "collar diameter",
+          "truth_mm": 7.0,
+          "parameter": "collar_d",
+          "value_mm": 7.2,
+          "error_pct": 2.86
+        },
+        {
+          "name": "collar thickness",
+          "truth_mm": 1.0,
+          "parameter": "collar_t",
+          "value_mm": 0.8,
+          "error_pct": 20.0
+        },
+        {
+          "name": "rest length",
+          "truth_mm": 8.0,
+          "parameter": "tab_l",
+          "value_mm": 7.6,
+          "error_pct": 5.0
+        }
+      ]
     }
   ],
-  "failures": {
-    "m8-washer": "no recorded answer for step 'review-2' at eval/recordings/20261219-092948/m8-washer/review-2.json. Record one with a live run (eval/run.py --live) or add the fixture."
-  }
+  "failures": {}
 }

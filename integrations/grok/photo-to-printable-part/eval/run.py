@@ -183,10 +183,14 @@ def replay_label(origins: set[str], fixtures: Path, model_name: str) -> tuple[st
             f"Replay of {fixtures.name}: mixed live and hand-authored answers",
             "results-replay",
         )
-    return (
-        "Offline replay of hand-authored fixtures (not Grok output; see eval/README.md)",
-        "results-offline",
-    )
+    if origins == {"authored"}:
+        return (
+            "Offline replay of hand-authored fixtures (not Grok output; see eval/README.md)",
+            "results-offline",
+        )
+    # No answer was replayed at all (a wrong --fixtures path, or a read that never got
+    # recorded): never let that overwrite the committed offline results.
+    return f"Replay of {fixtures.name}: no recorded answers found", "results-replay"
 
 
 def main() -> None:

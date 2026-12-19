@@ -114,7 +114,8 @@ def review_prompt(
     bounds: tuple[tuple[float, float, float], tuple[float, float, float]],
 ) -> str:
     pairs = ", ".join(f"photo {i}" for i in matched)
-    low, high = bounds
+    # Round first and add 0.0 so a hair below zero prints as 0.0, not -0.0.
+    low, high = ([round(v, 1) + 0.0 for v in corner] for corner in bounds)
     x, y, z = (high[i] - low[i] for i in range(3))
     want = spec.overall_mm
     return f"""\

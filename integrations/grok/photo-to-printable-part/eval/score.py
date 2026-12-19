@@ -63,14 +63,23 @@ class Score:
 
 
 # Names of parameters that size an edge treatment, a fit allowance or a modelling helper rather
-# than the part itself.
+# than the part itself. A name that ends in a diameter (``screw_clearance_d``) is a hole sized
+# for clearance, which is a dimension, so it is kept.
 NOT_A_DIMENSION = re.compile(
     r"chamfer|fillet|clearance|overlap|cut_over|lead_in|(^|_)gap(_|$)", flags=re.IGNORECASE
 )
+DIAMETER = re.compile(r"(_d|_dia|_diameter)$", flags=re.IGNORECASE)
+
+
+def is_dimension(name: str) -> bool:
+    return not NOT_A_DIMENSION.search(name) or (
+        DIAMETER.search(name) is not None
+        and re.search("chamfer|fillet", name, flags=re.IGNORECASE) is None
+    )
 
 
 def match(feature: dict[str, Any], parameters: dict[str, float]) -> tuple[str, float] | None:
-    candidates = {k: v for k, v in parameters.items() if not NOT_A_DIMENSION.search(k)}
+    candidates = {k: v for k, v in parameters.items() if is_dimension(k)}
     for pattern in feature["patterns"]:
         for name, value in candidates.items():
             if re.search(pattern, name, flags=re.IGNORECASE):

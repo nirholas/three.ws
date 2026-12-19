@@ -52,7 +52,8 @@
       "patterns": [
         "screw",
         "bolt",
-        "mount.*hole",
+        "mount.*hole_d",
+        "mount.*hole(?!.*(spacing|pitch))",
         "m3"
       ],
       "standard": "M3 (3.0 nominal to 3.4 clearance)"

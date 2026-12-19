@@ -208,42 +208,53 @@ an M8 nut, an M8 washer, a 2020 extrusion offcut, a NEMA 17 motor plate and a
 shelf pin from synthetic photos rendered from their CAD. `eval/score.py`
 compares each final `part.py` and mesh with the truth.
 
-### Live results so far (grok-4.7)
+### Live results (grok-4.7)
 
-Four of the eight parts have a finished live run, recorded in
+All eight objects ran live on 2026-12-19; the answers are recorded in
 `eval/recordings/20261219-092948/` and scored with
 `python eval/run.py --fixtures eval/recordings/20261219-092948` (a replay: no
-key, no cost). The other four are still to run: `m8-washer` needs one more
-review call, and `din-rail`, `nema17-plate` and `shelf-pin` haven't finished.
-Cost is what the API reported; time is Grok's recorded time plus the builds.
+key, no cost). Cost is what the API reported for each part's recorded steps;
+time is Grok's recorded time plus the builds. The whole run, with retries and
+calls cut off by timeouts counted at their upper bound, cost $7.11
+([`eval/spend.json`](eval/spend.json)).
 
 | Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2341 s |
-| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2896 s |
-| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1312 s |
-| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1718 s |
+| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2238 s |
+| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2639 s |
+| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1210 s |
+| din-rail | wikimedia, 1 | 4/4 | 25.0% | 100.0% | 100.0% | yes | 3 (3) | $1.154 | 3120 s |
+| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1636 s |
+| m8-washer | synthetic, 1 | 3/3 | 29.2% | 87.5% | 87.5% | yes | 3 (3) | $0.347 | 1064 s |
+| nema17-plate | synthetic, 1 | 5/5 | 0.4% | 2.2% | 0.0% | yes | 1 (1) | $0.225 | 615 s |
+| shelf-pin | synthetic, 2 | 5/5 | 21.1% | 77.5% | 32.9% | no | 1 (1) | $0.365 | 1138 s |
 
-Features found: 13/13. Mean of per-object mean errors: 3.1%. Printable: 2/4.
-Cost per part: min $0.371, median $0.560, max $0.714. Time per part: min 1312 s, median 2029 s, max 2896 s.
+Features found: 30/30. Mean of per-object mean errors: 11.0%. Printable: 5/8.
+Cost per part: min $0.225, median $0.443, max $1.154. Time per part: min 615 s, median 1423 s, max 3120 s.
 
 What they show:
 
-- Grok reads what it can see. All three 608 dimensions and every M8 nut
-  dimension are exact, and so is the 6304's outer diameter.
-- What it can't see, it takes from the standard. Both 6304 photos are
-  face-on, so its bore and width came from ISO 15 (20 and 15 mm); this bearing
-  measures 18 and 17 mm. The set includes it to catch exactly this.
-- Two parts aren't printable as modelled. Asked for a printed bushing the size
-  of a 608, Grok modelled the bearing itself, balls and shield included, which
-  leaves thin walls and loose pieces. On the 2020 extrusion it made the bore
+- **Grok reads what it can see.** Every M8 nut and 608 dimension is exact,
+  the NEMA 17 plate is within 0.5 mm everywhere, and so are the DIN rail's
+  width, sheet and length and the 6304's outer diameter. All 30 features were
+  modelled.
+- **What it can't see, it guesses.** Both 6304 photos are face-on, so its
+  bore and width came from ISO 15 (20 and 15 mm); this bearing measures 18 and
+  17 mm. The DIN rail's depth is hidden in a top view; its review "corrected"
+  it to the 15 mm-deep TH35 rail, but this one is 7.5 mm. The washer's
+  thickness was read from a foreshortened rim at 3.0 mm (1.6 mm true), and the
+  shelf pin came out 14.2 mm long against 8.
+- **Three parts aren't printable as modelled.** Asked for a printed bushing
+  the size of a 608, Grok modelled the bearing itself, balls and shield
+  included (thin walls, loose pieces). On the 2020 extrusion it made the bore
   cutter inside the `BuildPart` block, where build123d adds every new shape to
-  the part, so a 20 mm pin was left under it (the 52.5% bounding-box error),
-  and its review didn't notice. The write prompt now warns about that
-  behaviour, and the review is now given the built part's measured size and
-  lowest point. The next live run will show whether that's enough.
-- A part costs $0.37 to $0.71 and takes 22 to 48 minutes, almost all of it
-  reasoning at high effort.
+  the part, leaving a 20 mm pin under it (the 52.5% bounding-box error) that
+  its review didn't notice. The shelf pin has walls under the PETG minimum. The
+  write prompt now warns about the builder behaviour, and the review is now
+  given the built part's measured size and lowest point. Only the DIN rail's
+  last review ran with those changes; the next live run will show what they do.
+- **It is slow and costs cents.** A part takes 10 to 52 minutes, almost all
+  of it reasoning at high effort, and $0.23 to $1.15.
 
 ### Offline replay
 
@@ -257,17 +268,17 @@ counts measured on the live runs.
 
 | Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | synthetic, 2 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.449 est. | 29 s |
-| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 1.2% | yes | 1 (1) | $0.438 est. | 24 s |
-| 6304-bearing | wikimedia, 2 | 3/3 | 4.3% | 11.8% | 11.8% | yes | 1 (1) | $0.446 est. | 25 s |
-| din-rail | wikimedia, 1 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.440 est. | 17 s |
-| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.447 est. | 35 s |
-| m8-washer | synthetic, 1 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.435 est. | 25 s |
-| nema17-plate | synthetic, 1 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.438 est. | 23 s |
-| shelf-pin | synthetic, 2 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.448 est. | 25 s |
+| 2020-extrusion | synthetic, 2 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.395 est. | 100 s |
+| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 1.2% | yes | 1 (1) | $0.384 est. | 76 s |
+| 6304-bearing | wikimedia, 2 | 3/3 | 4.3% | 11.8% | 11.8% | yes | 1 (1) | $0.392 est. | 86 s |
+| din-rail | wikimedia, 1 | 4/4 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.386 est. | 49 s |
+| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.393 est. | 84 s |
+| m8-washer | synthetic, 1 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.381 est. | 54 s |
+| nema17-plate | synthetic, 1 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.384 est. | 57 s |
+| shelf-pin | synthetic, 2 | 5/5 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.394 est. | 64 s |
 
 Features found: 30/30. Mean of per-object mean errors: 0.5%. Printable: 8/8.
-Cost per part: min $0.435, median $0.443, max $0.449. Time per part: min 17 s, median 25 s, max 35 s.
+Cost per part: min $0.381, median $0.389, max $0.395. Time per part: min 49 s, median 70 s, max 100 s.
 
 ## Demo
 
@@ -322,7 +333,7 @@ chat, attach or point to the photos, and give a measurement. Regenerate the copy
 ## Tests
 
 ```bash
-python -m pytest -q            # 174 passed, 1 deselected (the live test), no API calls
+python -m pytest -q            # 179 passed, 1 deselected (the live test), no API calls
 ruff check . && ruff format --check .
 mypy
 python eval/run.py             # the test set, offline (make eval)

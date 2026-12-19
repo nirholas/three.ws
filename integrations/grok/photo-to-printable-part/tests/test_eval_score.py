@@ -95,12 +95,69 @@ def test_extrusion_length_along_z_is_its_height() -> None:
     assert _matches("2020-extrusion", {"profile_w": 20.0, "length": 40.0})["length"] == "length"
 
 
+def test_hole_spacing_is_not_the_hole() -> None:
+    # Names grok-4.7 used for the NEMA 17 plate: the spacing must not stand in for the screw hole.
+    live = {
+        "plate_w": 42.3,
+        "plate_l": 42.3,
+        "plate_t": 4.0,
+        "corner_r": 5.0,
+        "pilot_hole_d": 23.0,
+        "mounting_hole_spacing": 31.0,
+        "mounting_hole_d": 3.4,
+    }
+    found = _matches("nema17-plate", live)
+    assert found["screw hole"] == "mounting_hole_d"
+    assert found["hole spacing"] == "mounting_hole_spacing"
+    assert found["pilot hole"] == "pilot_hole_d"
+
+
+def test_a_shelf_pin_rest_may_be_called_a_tab() -> None:
+    live = {
+        "pin_d": 5.0,
+        "pin_l": 14.2,
+        "tab_w": 5.0,
+        "tab_l": 7.6,
+        "collar_d": 7.2,
+        "collar_t": 0.8,
+    }
+    assert _matches("shelf-pin", live)["rest length"] == "tab_l"
+
+
 def test_hand_authored_fixture_names_still_match() -> None:
     assert _matches("608-bearing", {"outer_d": 22.0, "bore_d": 8.0, "width": 7.0}) == {
         "bore": "bore_d",
         "outer diameter": "outer_d",
         "width": "width",
     }
+    assert (
+        _matches(
+            "nema17-plate",
+            {
+                "plate_w": 42.3,
+                "plate_t": 4.0,
+                "corner_r": 4.0,
+                "hole_spacing": 31.0,
+                "screw_hole_d": 3.0,
+                "pilot_d": 22.0,
+            },
+        )["screw hole"]
+        == "screw_hole_d"
+    )
+    assert (
+        _matches(
+            "shelf-pin",
+            {
+                "pin_d": 5.0,
+                "pin_l": 8.0,
+                "collar_d": 7.0,
+                "collar_t": 1.0,
+                "rest_d": 5.0,
+                "rest_l": 8.0,
+            },
+        )["rest length"]
+        == "rest_l"
+    )
     assert _matches("m8-washer", {"outer_d": 16.0, "inner_d": 8.4, "washer_t": 1.6}) == {
         "inner diameter": "inner_d",
         "outer diameter": "outer_d",
@@ -127,3 +184,17 @@ def test_replays_are_labelled_by_where_the_answers_came_from() -> None:
     assert "mixed" in label and name == "results-replay"
     label, name = run.replay_label({"authored"}, Path("eval/fixtures"), "grok-4.7")
     assert "hand-authored" in label and name == "results-offline"
+
+
+def test_a_replay_with_no_answers_never_overwrites_the_offline_results() -> None:
+    run = _run_module()
+    label, name = run.replay_label(set(), Path("eval/recordings/2026121-092948"), "grok-4.7")
+    assert name == "results-replay" and "no recorded answers" in label
+
+
+def test_a_hole_sized_for_clearance_is_still_a_dimension() -> None:
+    score = _score_module()
+    feature = {"name": "screw hole", "truth_mm": 3.4, "patterns": ["screw", "m3"]}
+    assert score.match(feature, {"screw_clearance_d": 3.4}) == ("screw_clearance_d", 3.4)
+    assert score.match(feature, {"screw_clearance": 0.3}) is None
+    assert score.match(feature, {"screw_chamfer_d": 4.0}) is None

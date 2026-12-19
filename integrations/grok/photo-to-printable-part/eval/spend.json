@@ -1,5 +1,5 @@
 {
-  "total_usd": 5.00629,
+  "total_usd": 7.114136,
   "runs": [
     {
       "at": "2026-12-19T08:40:00+00:00",
@@ -70,6 +70,61 @@
       "at": "2026-12-19T11:32:59+00:00",
       "usd": 0.10058,
       "note": "eval 20261219-092948 (resumed) m8-hex-nut"
+    },
+    {
+      "at": "2026-12-19T15:58:40+00:00",
+      "usd": 0.0,
+      "note": "eval 20261219-092948 (resumed) 6304-bearing"
+    },
+    {
+      "at": "2026-12-19T15:58:42+00:00",
+      "usd": 0.0,
+      "note": "eval 20261219-092948 (resumed) 2020-extrusion"
+    },
+    {
+      "at": "2026-12-19T15:58:54+00:00",
+      "usd": 0.0,
+      "note": "eval 20261219-092948 (resumed) m8-hex-nut"
+    },
+    {
+      "at": "2026-12-19T15:59:07+00:00",
+      "usd": 0.0,
+      "note": "eval 20261219-092948 (resumed) 608-bearing"
+    },
+    {
+      "at": "2026-12-19T16:03:58+00:00",
+      "usd": 0.109432,
+      "note": "eval 20261219-092948 (resumed) m8-washer"
+    },
+    {
+      "at": "2026-12-19T16:08:47+00:00",
+      "usd": 0.224768,
+      "note": "eval 20261219-092948 (resumed) nema17-plate"
+    },
+    {
+      "at": "2026-12-19T16:17:45+00:00",
+      "usd": 0.36506,
+      "note": "eval 20261219-092948 (resumed) shelf-pin"
+    },
+    {
+      "at": "2026-12-19T16:23:22+00:00",
+      "usd": 0.71007,
+      "note": "eval 20261219-092948 (resumed) din-rail"
+    },
+    {
+      "at": "2026-12-19T16:42:00+00:00",
+      "usd": 0.324,
+      "note": "eval 20261219-092948 (resumed) din-rail, --max-usd 2, from Cloud Shell: review-3 in flight when the run was killed by mistake at about 16:38 (a tmux prefix match); counted at its elapsed time as the bound (1080 s x 50 tokens/s at $6/M)"
+    },
+    {
+      "at": "2026-12-19T16:50:41+00:00",
+      "usd": 0.140538,
+      "note": "eval 20261219-092948 (resumed) din-rail, from the workstation: review-3, run at the same time as the Cloud Shell resume below (two sessions); this answer is the one kept in eval/recordings"
+    },
+    {
+      "at": "2026-12-19T16:55:34+00:00",
+      "usd": 0.233978,
+      "note": "eval 20261219-092948 (resumed) din-rail, from Cloud Shell: review-3 again, the duplicate of the run above; its answer found the same mismatch and was not kept"
     }
   ]
 }

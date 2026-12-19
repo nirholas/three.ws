@@ -47,7 +47,7 @@ commands that produced them, the dependency and license audit, and what review f
 | D25 | Each live call may take up to 30 minutes. A high-effort call that hits the deadline is tried once more at medium effort; any other timeout is not retried. A cut-off call is counted at an upper bound (30 minutes of output at 50 tokens/s) | Live high-effort calls took 50-1,200 s, and some ran past the deadline. Retrying at the same effort mostly repeats the overthinking, and a cut-off call may still be billed, so it counts against the cap. Only `UNAVAILABLE` is retried as is. |
 | D26 | `eval/run.py --jobs N` runs parts in separate processes; a live run's cap is split evenly per part | Live parts take tens of minutes each. Processes, not threads, because the sandbox starts its child with `preexec_fn`; an even split means no budget is shared between processes, and only the parent writes `eval/spend.json`. |
 | D27 | `eval/run.py --resume STAMP` goes on with a stopped live run: recorded steps are replayed at no new cost, only missing steps call Grok | A live eval takes hours; a run cut off part-way should not pay again for steps it already has. Replayed steps keep their recorded cost and time, so each part's totals stay true. |
-| D28 | The scorer skips parameters that size an edge treatment, a fit allowance or a modelling helper (chamfer, fillet, clearance, gap, overlap), and the truth patterns try the specific names first (`outer_d` and `^od` before `outer`; `axial` for a bearing's width; `height` for the 2020's length, which the truth CAD extrudes along Z) | Name matching picked `outer_race_id` and `od_chamfer_w` on a live 608 whose sizes were all right. Tests cover the live names and the authored ones. |
+| D28 | The scorer skips parameters that size an edge treatment, a fit allowance or a modelling helper (chamfer, fillet, clearance, gap, overlap), and the truth patterns try the specific names first (`outer_d` and `^od` before `outer`; `axial` for a bearing's width; `height` for the 2020's length, which the truth CAD extrudes along Z; `mount.*hole_d` before a hole pattern that could match its spacing). `tab`, `paddle` and `ledge` were added as names for a shelf pin's rest after a live run called it `tab_l` | Name matching picked `outer_race_id`, `od_chamfer_w` and `mounting_hole_spacing` on live runs whose sizes were right. Tests cover the live names and the authored ones. |
 | D29 | The review prompt carries the built model's measured size and its Z range next to the spec's overall size, and calls a >10% difference or anything below Z = 0 a high-severity mismatch | The review looked at renders of the 2020 extrusion with a 20 mm pin under it and found no mismatch; the numbers are exact and cost nothing to compute. |
 | D30 | The write rules say that a shape constructed inside `with BuildPart()` is added to the part at once, so cutters go before the block or use `mode=Mode.PRIVATE` | The cause of the 2020 pin, confirmed in build123d 0.15 (bounding box -21 to 40 mm with the cutter made inside the block, 0 to 40 with `Mode.PRIVATE`). |
 
@@ -83,7 +83,7 @@ commands that produced them, the dependency and license audit, and what review f
 
 ### Tests, lint and types
 
-- `python -m pytest -q`: **174 passed, 1 deselected** (the deselected one is the live test,
+- `python -m pytest -q`: **179 passed, 1 deselected** (the deselected one is the live test,
   `-m live`, which needs `XAI_API_KEY` and `PHOTO_TO_PART_LIVE=1`).
 - `ruff check .`: "All checks passed!"; `ruff format --check .`: all files formatted.
 - `mypy` (strict, over `src`, `tests`, `eval` and `scripts`): "Success: no issues found in 41
@@ -118,37 +118,47 @@ pipeline runs end to end on every object, not how well Grok reads photos:
 
 ### Live results
 
-`python eval/run.py --live` ran on 2026-12-19 (`eval/recordings/20261219-092948/`, $5.01 of
-the $10 cap spent in all, see `eval/spend.json`). Four parts finished; `m8-washer` stopped
-before its second review, and `din-rail`, `nema17-plate` and `shelf-pin` before they finished,
-when the machine running it restarted. Scored by replaying the recordings
-(`python eval/run.py --fixtures eval/recordings/20261219-092948`), with the API-reported cost
-and Grok's recorded time:
+`python eval/run.py --live` ran on 2026-12-19 (`eval/recordings/20261219-092948/`). Three
+parts finished in the first pass; the run stopped when the session's process host restarted,
+and was resumed several times with `--resume` (recorded steps replayed at no cost). The DIN
+rail's third review was run twice by mistake, by two sessions at once; both answers found the
+same mismatch, the workstation's is the one kept, and both are in `eval/spend.json`. The shelf pin also fails the thin-wall
+check (9.5% of samples under the PETG minimum). $7.11 of the $10 cap was spent in all,
+cut-off calls counted at their upper bound (D25; `eval/spend.json`). Scored by replaying the
+recordings (`python eval/run.py --fixtures eval/recordings/20261219-092948`), with the
+API-reported cost of each part's recorded steps and Grok's recorded time:
 
 | Object | Photos | Features found | Mean error | Max error | Bounding box error | Printable | Rounds (kept) | Cost | Time |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2341 s |
-| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2896 s |
-| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1312 s |
-| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1718 s |
+| 2020-extrusion | synthetic, 2 | 4/4 | 4.8% | 19.1% | 52.5% | no | 1 (1) | $0.606 | 2238 s |
+| 608-bearing | wikimedia, 1 | 3/3 | 0.0% | 0.0% | 2.9% | no | 2 (2) | $0.714 | 2639 s |
+| 6304-bearing | wikimedia, 2 | 3/3 | 7.6% | 11.8% | 11.8% | yes | 1 (1) | $0.371 | 1210 s |
+| din-rail | wikimedia, 1 | 4/4 | 25.0% | 100.0% | 100.0% | yes | 3 (3) | $1.154 | 3120 s |
+| m8-hex-nut | synthetic, 2 | 3/3 | 0.0% | 0.0% | 0.0% | yes | 1 (1) | $0.515 | 1636 s |
+| m8-washer | synthetic, 1 | 3/3 | 29.2% | 87.5% | 87.5% | yes | 3 (3) | $0.347 | 1064 s |
+| nema17-plate | synthetic, 1 | 5/5 | 0.4% | 2.2% | 0.0% | yes | 1 (1) | $0.225 | 615 s |
+| shelf-pin | synthetic, 2 | 5/5 | 21.1% | 77.5% | 32.9% | no | 1 (1) | $0.365 | 1138 s |
 
-Features found: 13/13. Mean of per-object mean errors: 3.1%. Printable: 2/4.
-Cost per part: min $0.371, median $0.560, max $0.714. Time per part: min 1312 s, median 2029 s, max 2896 s.
+Features found: 30/30. Mean of per-object mean errors: 11.0%. Printable: 5/8.
+Cost per part: min $0.225, median $0.443, max $1.154. Time per part: min 615 s, median 1423 s, max 3120 s.
 
-- **Reading.** Visible sizes are exact (608: 3/3; M8 nut: 3/3; 6304 outer diameter). Hidden
-  ones come from the standard: the 6304's bore and width are ISO 15 values, 2 mm off this
-  bearing (D17).
+- **Reading.** Visible sizes are right: M8 nut 3/3 and 608 3/3 exact, NEMA 17 plate within
+  0.5 mm, DIN rail width, sheet and length exact. Hidden ones are guessed: the 6304's bore and
+  width are ISO 15 values (D17); the DIN rail's depth became the 15 mm TH35 variant in review
+  (true 7.5); the washer's thickness was read off a foreshortened rim (3.0 against 1.6); the
+  shelf pin is 14.2 mm long against 8.
 - **Modelling.** For the 608, asked for a printed bushing of the same size, Grok modelled the
-  whole bearing (balls, shield), which fails the manifold and thin-wall checks. On the
-  2020 extrusion it built the bore cutter inside `BuildPart`, which adds the cutter to the
-  part: a 20 mm pin under the part, reproduced in isolation with build123d 0.15. The review
-  round missed it. D29 and D30 respond to this.
-- **Reasoning tokens.** The 20 live calls used 830 to 47,634 reasoning tokens; the median of
-  the 17 high-effort calls was 23,237, against the 3,000 the replay estimates had assumed.
-  D19 now uses the measured medians.
-- **Scoring.** The first scoring of these runs reported 37% mean error on the 608 whose sizes
-  were all right: `outer_race_id` matched "outer" and `od_chamfer_w` matched `_w$`. D28 fixed
-  the scorer; the offline replay scores the same as before (30/30, 0.5%).
+  whole bearing (balls, shield), which fails the manifold and thin-wall checks. On the 2020
+  extrusion it built the bore cutter inside `BuildPart`, which adds the cutter to the part: a
+  20 mm pin under the part, reproduced in isolation with build123d 0.15. The review round
+  missed it. D29 and D30 respond to this; of the live steps, only the DIN rail's third review ran with them.
+- **Reasoning tokens.** The 33 recorded calls used 565 to 77,257 reasoning tokens. The median
+  of the 29 high-effort calls was 19,998 and of the 4 low-effort ones 1,983, against the
+  3,000 and 600 the replay estimates had assumed. D19 now uses the measured medians.
+- **Scoring.** Scored as first written, the live runs showed 37% mean error on a 608 whose
+  sizes were all right and 811.8% on the NEMA 17 plate: `outer_race_id`, `od_chamfer_w` and
+  `mounting_hole_spacing` had matched the wrong features. D28 fixed the scorer; the offline
+  replay scores the same as before (30/30, 0.5%).
 
 ## Review
 

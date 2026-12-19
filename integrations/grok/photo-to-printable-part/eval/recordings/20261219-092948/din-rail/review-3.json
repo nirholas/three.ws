@@ -1,0 +1,29 @@
+{
+  "step": "review-3",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is the right way up and not mirrored: crown toward -Y, clip lips at Z=0 and Z=35, open toward the panel. The obround slots, 25 mm pitch and ends cut through slot centres match the photographed rail. The stand-off depth does not: Y is 15 mm instead of the specified 7.5 mm, and the face-on photo shows only a thin top edge, not the deep shelf the model has at the same angle.",
+    "mismatches": [
+      {
+        "feature": "rail stand-off depth",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "Modelled depth (Y) is 15.0 mm, double the specified 7.5 mm TH35-7.5 stand-off (100% off, far beyond 10%). The face-on photo does not show a 15 mm rail: at about 25\u00b0 elevation the real top edge is a thin ridge, while the 15 mm model shows a broad shelf. A module would stand twice as far off the panel and would not fit a 7.5 mm rail.",
+        "parameter": "rail_h",
+        "suggested_value_mm": 7.5
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 5758,
+    "prompt_image_tokens": 2711,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 253,
+    "reasoning_tokens": 20635,
+    "cost_usd": 0.140538,
+    "cost_source": "api",
+    "seconds": 358.5948907630009,
+    "note": ""
+  }
+}

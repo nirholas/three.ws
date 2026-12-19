@@ -33,3 +33,10 @@ def test_review_gets_the_measured_size_and_the_lowest_point() -> None:
     want = spec.overall_mm
     assert f"{want.x:g} x {want.y:g} x {want.z:g} mm" in text
     assert "below Z = 0" in text
+
+
+def test_review_never_prints_minus_zero() -> None:
+    text = prompts.review_prompt(
+        _spec(), "result = None", [], ((0.0, 0.0, -0.0001), (5.0, 5.0, 5.0))
+    )
+    assert "-0.0" not in text and "from Z = 0.0 to Z = 5.0" in text

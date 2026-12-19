@@ -1,0 +1,20 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model matches the real part: square plate with rounded corners, central pilot hole, and four mounting holes on the NEMA 17 pattern.",
+    "mismatches": []
+  },
+  "usage": {
+    "prompt_text_tokens": 4030,
+    "prompt_image_tokens": 2391,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 38,
+    "reasoning_tokens": 565,
+    "cost_usd": 0.014732,
+    "cost_source": "api",
+    "seconds": 10.460736283999722,
+    "note": ""
+  }
+}

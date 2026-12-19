@@ -1,0 +1,45 @@
+{
+  "step": "review-1",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The model is a short 100 mm section of the photographed rail, but several features that are visible in the photo do not match: the real rail is cut through slots at both ends, the slot count and pitch differ, and the crown/flange proportions look off.",
+    "mismatches": [
+      {
+        "feature": "end cut through slots",
+        "kind": "missing",
+        "severity": "high",
+        "description": "The photographed rail is cut through a slot at both ends, so each end opens into a half-slot. The model has solid lands past the outer slots and closed ends.",
+        "parameter": "",
+        "suggested_value_mm": null
+      },
+      {
+        "feature": "slot count and pitch",
+        "kind": "wrong_size",
+        "severity": "medium",
+        "description": "The photo shows a continuous row of closely spaced slots along the whole length, including slots that the cut ends interrupt. The model has only four slots on a 25 mm pitch centered in 100 mm, which does not match the visible spacing or the end condition.",
+        "parameter": "slot_pitch",
+        "suggested_value_mm": null
+      },
+      {
+        "feature": "rail depth",
+        "kind": "wrong_size",
+        "severity": "medium",
+        "description": "Depth is hidden in the face-on photo, but the side ridges and stand-off visible at the lips are consistent with a deeper top-hat than the modelled 7.5 mm TH35-7.5 section.",
+        "parameter": "rail_h",
+        "suggested_value_mm": null
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 5611,
+    "prompt_image_tokens": 2711,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 310,
+    "reasoning_tokens": 1093,
+    "cost_usd": 0.023334,
+    "cost_source": "api",
+    "seconds": 16.853972004999378,
+    "note": ""
+  }
+}

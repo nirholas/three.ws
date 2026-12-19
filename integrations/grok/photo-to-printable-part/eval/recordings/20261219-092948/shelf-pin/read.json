@@ -1,0 +1,141 @@
+{
+  "step": "read",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "name": "Shelf support pin",
+    "purpose": "Shelf support pin that plugs into a 5 mm cabinet hole; the collar stops against the panel and the flat rounded tab carries the shelf.",
+    "overall_mm": {
+      "x": 5.0,
+      "y": 22.6,
+      "z": 7.2
+    },
+    "features": [
+      {
+        "id": "pin_shank",
+        "kind": "cylinder",
+        "description": "Round pin that inserts into the 5 mm cabinet hole, from the free end up to the stop collar.",
+        "dimensions": [
+          {
+            "name": "pin_d",
+            "value_mm": 5.0,
+            "source": "measured",
+            "confidence": 1.0,
+            "basis": "given: pin diameter = 5 mm"
+          },
+          {
+            "name": "pin_l",
+            "value_mm": 14.2,
+            "source": "derived",
+            "confidence": 0.55,
+            "basis": "2.84 x pin_d; pin length vs diameter in photo 2, slightly foreshortened in photo 1"
+          }
+        ],
+        "position": "Along Y, from the front face (Y negative) to the collar; axis on X=0, Z=pin_d/2",
+        "fit": "shaft",
+        "mates_with": "5 mm hole in the cabinet side panel"
+      },
+      {
+        "id": "shelf_tab",
+        "kind": "tab",
+        "description": "Flat shelf rest beyond the collar: rectangular in section, same width as the pin, thinner in height, with a fully rounded free end so it slides under the shelf.",
+        "dimensions": [
+          {
+            "name": "tab_w",
+            "value_mm": 5.0,
+            "source": "derived",
+            "confidence": 0.6,
+            "basis": "1.0 x pin_d; tab width matches the pin diameter in photo 1"
+          },
+          {
+            "name": "tab_h",
+            "value_mm": 3.2,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "0.64 x pin_d; tab height vs pin diameter in photo 1, top face below the pin crown"
+          },
+          {
+            "name": "tab_l",
+            "value_mm": 7.6,
+            "source": "derived",
+            "confidence": 0.5,
+            "basis": "1.52 x pin_d; length from the collar face to the rounded tip in photo 2"
+          },
+          {
+            "name": "tab_end_r",
+            "value_mm": 1.6,
+            "source": "derived",
+            "confidence": 0.55,
+            "basis": "tab_h / 2; semicircular free end seen in photo 2"
+          }
+        ],
+        "position": "Along +Y past the collar, centred on X=0, bottom at Z=(pin_d-tab_h)/2 so it is centred on the pin axis",
+        "fit": "slide",
+        "mates_with": "underside of the shelf"
+      },
+      {
+        "id": "stop_collar",
+        "kind": "lip",
+        "description": "Thin circular flange between the pin and the tab that bears against the cabinet panel so the pin cannot push through.",
+        "dimensions": [
+          {
+            "name": "collar_d",
+            "value_mm": 7.2,
+            "source": "derived",
+            "confidence": 0.55,
+            "basis": "1.44 x pin_d; collar height vs pin diameter in photo 2"
+          },
+          {
+            "name": "collar_t",
+            "value_mm": 0.8,
+            "source": "derived",
+            "confidence": 0.4,
+            "basis": "0.16 x pin_d; thin ring thickness in photo 2, partly hidden by the pin in photo 1"
+          }
+        ],
+        "position": "Coaxial with the pin, at the junction of pin shank and shelf tab",
+        "fit": "none",
+        "mates_with": "cabinet panel face around the 5 mm hole"
+      }
+    ],
+    "symmetry": [
+      "mirror across X=0",
+      "axis along Y through the pin centre"
+    ],
+    "load_axis": "z",
+    "load_note": "The shelf bears down on the tab; the collar and the pin in the cabinet hole react that load as a cantilever.",
+    "stress_axes": [
+      "y",
+      "z"
+    ],
+    "photo_views": [
+      {
+        "photo": 1,
+        "azimuth_deg": 35.0,
+        "elevation_deg": 28.0
+      },
+      {
+        "photo": 2,
+        "azimuth_deg": 90.0,
+        "elevation_deg": 0.0
+      }
+    ],
+    "questions": [
+      "Is the shelf tab meant to sit under the shelf, or does it plug into a hole or groove in the shelf edge?",
+      "Should the tab be centred on the pin axis, or dropped so its top is flush with the pin top?",
+      "How far must the pin enter the cabinet panel, and how thick is that panel?",
+      "Is the collar only a stop, or does it also locate the shelf front-to-back?"
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 3091,
+    "prompt_image_tokens": 2052,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 941,
+    "reasoning_tokens": 2076,
+    "cost_usd": 0.02666,
+    "cost_source": "api",
+    "seconds": 62.14985511099985,
+    "note": ""
+  }
+}

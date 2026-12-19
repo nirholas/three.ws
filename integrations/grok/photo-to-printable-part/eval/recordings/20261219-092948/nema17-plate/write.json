@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A square plate sits on the XY plane, its four vertical corners are filleted, then a central pilot bore and four M3 clearance holes are cut through. Both hole diameters include HOLE_CLEARANCE; threads are not modelled because the screws thread into the motor face.",
+    "code": "plate_w = 42.3  # derived: ~1.36 x the 31 mm hole spacing, matching the NEMA 17 face\nplate_l = 42.3  # derived: square plate, same ratio as plate_w\nplate_t = 4.0  # derived: foreshortened edge band, about 4 mm, uncertain\ncorner_r = 5.0  # derived: corner rounding about 0.12 x the plate side\npilot_hole_d = 23.0  # derived: clears the 22 mm NEMA 17 pilot boss; shaft also passes\nmounting_hole_spacing = 31.0  # measured: given\nmounting_hole_d = 3.4  # assumed: ISO 273 medium clearance for an M3 screw\n\nmount_offset = mounting_hole_spacing / 2\n# Boss, shaft and screws pass through, so add the through-hole clearance.\npilot_d = pilot_hole_d + HOLE_CLEARANCE\nmount_d = mounting_hole_d + HOLE_CLEARANCE\n# Plain holes, not threads: the M3 screws thread into the motor face, not this plate.\ncutter_h = plate_t + 2.0  # 1 mm past each face so the through-cut does not leave a skin\nz_mid = plate_t / 2\n\nplate = Pos(0, 0, z_mid) * Box(plate_w, plate_l, plate_t)\nplate = fillet(plate.edges().filter_by(Axis.Z), radius=corner_r)\n\nresult = plate - Pos(0, 0, z_mid) * Cylinder(pilot_d / 2, cutter_h)\nfor sign_x in (-1, 1):\n    for sign_y in (-1, 1):\n        result -= Pos(sign_x * mount_offset, sign_y * mount_offset, z_mid) * Cylinder(\n            mount_d / 2, cutter_h\n        )\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 3392,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 537,
+    "reasoning_tokens": 9744,
+    "cost_usd": 0.066742,
+    "cost_source": "api",
+    "seconds": 128.4524391390005,
+    "note": ""
+  }
+}

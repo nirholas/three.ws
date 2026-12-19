@@ -77,8 +77,8 @@ object: photos, spec, sandboxed build, renders, review, printability, report and
 scoring. The one informative miss is `6304-bearing`, where a width that cannot
 be seen was taken from the standard and is 2 mm off.
 
-The numbers that matter come from `python eval/run.py --live`. The live run so
-far is in `recordings/20261219-092948/`, and its scores are in
+The numbers that matter come from `python eval/run.py --live`. The live run of
+all eight objects is in `recordings/20261219-092948/`, and its scores are in
 `results-replay.md` and the README.
 
 Costs in the offline table are estimates: image tokens from xAI's last

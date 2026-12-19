@@ -11,9 +11,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4489,
+      "cost_usd": 0.3949,
       "cost_source": "estimate",
-      "seconds": 28.9,
+      "seconds": 100.2,
       "details": [
         {
           "name": "profile width",
@@ -55,9 +55,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4378,
+      "cost_usd": 0.3838,
       "cost_source": "estimate",
-      "seconds": 23.5,
+      "seconds": 75.7,
       "details": [
         {
           "name": "bore",
@@ -92,9 +92,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.446,
+      "cost_usd": 0.392,
       "cost_source": "estimate",
-      "seconds": 24.8,
+      "seconds": 85.7,
       "details": [
         {
           "name": "bore",
@@ -129,9 +129,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4397,
+      "cost_usd": 0.3857,
       "cost_source": "estimate",
-      "seconds": 16.9,
+      "seconds": 49.3,
       "details": [
         {
           "name": "rail width",
@@ -173,9 +173,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4468,
+      "cost_usd": 0.3928,
       "cost_source": "estimate",
-      "seconds": 34.7,
+      "seconds": 84.5,
       "details": [
         {
           "name": "across flats",
@@ -210,9 +210,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4348,
+      "cost_usd": 0.3808,
       "cost_source": "estimate",
-      "seconds": 24.7,
+      "seconds": 54.4,
       "details": [
         {
           "name": "inner diameter",
@@ -247,9 +247,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4376,
+      "cost_usd": 0.3836,
       "cost_source": "estimate",
-      "seconds": 22.6,
+      "seconds": 57.3,
       "details": [
         {
           "name": "plate width",
@@ -298,9 +298,9 @@
       "printable": true,
       "rounds": 1,
       "final_round": 1,
-      "cost_usd": 0.4481,
+      "cost_usd": 0.3941,
       "cost_source": "estimate",
-      "seconds": 24.7,
+      "seconds": 64.3,
       "details": [
         {
           "name": "pin diameter",

@@ -1,0 +1,20 @@
+{
+  "step": "write",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "notes": "A TH35-7.5 top-hat profile is extruded 100 mm along X, with 1 mm inside fillets on the four longitudinal bends. Four obround slots are cut through the crown as plain M6 clearance holes; the channel stays open toward the panel and the clip lips stay a full 1 mm thick.",
+    "code": "section_l = 100.0  # measured: given 100 mm printed section\nrail_w = 35.0  # measured: given TH35 overall width, clip span, along Z\nrail_h = 7.5  # assumed: EN 60715 TH35-7.5 depth, stand-off from the panel, along Y\nwall_t = 1.0  # assumed: typical 1.0 mm sheet for TH35-7.5\ncrown_w = 27.0  # assumed: EN 60715 TH35 crown width\nflange_w = 4.0  # derived: (rail_w - crown_w) / 2; recomputed below\nslot_l = 18.0  # derived: 0.51 x rail width, long axis along X\nslot_w = 6.5  # derived: 0.186 x rail width; finished clearance width for an M6 screw\nslot_pitch = 25.0  # derived: 0.71 x rail width, center spacing\nslot_end_r = 3.25  # derived: half of slot_w; SlotOverall builds this from slot_w\nfirst_slot_offset = 12.5  # assumed: (section_l - 3 * slot_pitch) / 2, end to first center\nend_land = 3.5  # assumed: first_slot_offset - slot_l / 2, solid past each outer slot\nlip_t = 1.0  # assumed: equals wall_t; clip groove will not close if this is thinned\nbend_r = 1.0  # assumed: inside bend radius, about 1 x sheet thickness\n\n# Use pose: length along X, crown toward -Y, lips at Z = 0 and Z = rail_w, open toward the panel.\n# Flange width follows rail_w and crown_w so either edit stays symmetric (equals flange_w).\n# end_land is the resulting land for the centered 4-slot layout; edit first_slot_offset to move it.\ny_front = -rail_h / 2.0\ny_back = rail_h / 2.0\nflange_span = (rail_w - crown_w) / 2.0\nz_crown_lo = flange_span\nz_crown_hi = z_crown_lo + crown_w\nz_hi = rail_w\nz_mid = rail_w / 2.0\nflange_face_y = y_back - lip_t\ncrown_inner_y = y_front + wall_t\n\n# Sheet outline. Side walls are wall_t thick and run back to the panel face;\n# each flange continues outward by flange_span and is lip_t thick.\nprofile = [\n    (y_back, 0.0),\n    (y_back, z_crown_lo + wall_t),\n    (crown_inner_y, z_crown_lo + wall_t),\n    (crown_inner_y, z_crown_hi - wall_t),\n    (y_back, z_crown_hi - wall_t),\n    (y_back, z_hi),\n    (flange_face_y, z_hi),\n    (flange_face_y, z_crown_hi),\n    (y_front, z_crown_hi),\n    (y_front, z_crown_lo),\n    (flange_face_y, z_crown_lo),\n    (flange_face_y, 0.0),\n]\n\nwith BuildPart() as rail_builder:\n    with BuildSketch(Plane.YZ):\n        with BuildLine():\n            Polyline(*profile, close=True)\n        make_face()\n    extrude(amount=section_l / 2.0, both=True)\n\nrail = rail_builder.part\n\n# Inside radii of the four bends: crown-to-wall (hollow side) and wall-to-flange.\nbend_targets = (\n    (crown_inner_y, z_crown_lo + wall_t),\n    (crown_inner_y, z_crown_hi - wall_t),\n    (flange_face_y, z_crown_lo),\n    (flange_face_y, z_crown_hi),\n)\nbend_edges = []\nfor edge in rail.edges():\n    center = edge.center()\n    if abs(center.X) > 1.0:\n        continue\n    for ty, tz in bend_targets:\n        if abs(center.Y - ty) < 0.05 and abs(center.Z - tz) < 0.05:\n            bend_edges.append(edge)\n            break\n\nrail = fillet(bend_edges, bend_r)\n\n# Plain obround holes, not threads. slot_w already clears an M6 screw, so\n# HOLE_CLEARANCE is not added again. Lips are not reduced by SHAFT_CLEARANCE.\nslot_centers = [\n    (-section_l / 2.0 + first_slot_offset + i * slot_pitch, z_mid)\n    for i in range(4)\n]\nwith BuildPart() as slot_builder:\n    with BuildSketch(Plane.XZ):\n        with Locations(*slot_centers):\n            SlotOverall(slot_l, slot_w)\n    extrude(amount=rail_h / 2.0 + 1.0, both=True)\n\nresult = rail - slot_builder.part\n"
+  },
+  "usage": {
+    "prompt_text_tokens": 4188,
+    "prompt_image_tokens": 0,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 1371,
+    "reasoning_tokens": 77257,
+    "cost_usd": 0.478416,
+    "cost_source": "api",
+    "seconds": 1041.4404552470005,
+    "note": ""
+  }
+}

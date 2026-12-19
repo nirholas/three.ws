@@ -1,0 +1,29 @@
+{
+  "step": "review-2",
+  "model": "grok-4.7",
+  "origin": "live",
+  "response": {
+    "summary": "The top-hat section matches the photo in profile, depth, slot shape and the cut-through-slot ends, but the mounting slots are pitched far too tightly.",
+    "mismatches": [
+      {
+        "feature": "mounting slots",
+        "kind": "wrong_size",
+        "severity": "high",
+        "description": "Slots are on a 20 mm pitch, so the web between the 18 mm slots is only about 2 mm and the 100 mm section carries four full slots plus a half-slot at each end. In the photo the metal land between consecutive slots is roughly a third to half of the slot length, i.e. a pitch of about 25 mm, which divides the 100 mm length and gives three full slots between the end half-slots. The holes are therefore too close together and one too many to match the real rail.",
+        "parameter": "slot_pitch",
+        "suggested_value_mm": 25.0
+      }
+    ]
+  },
+  "usage": {
+    "prompt_text_tokens": 5651,
+    "prompt_image_tokens": 2711,
+    "cached_prompt_tokens": 1152,
+    "completion_tokens": 194,
+    "reasoning_tokens": 26696,
+    "cost_usd": 0.176336,
+    "cost_source": "api",
+    "seconds": 369.05871562500033,
+    "note": ""
+  }
+}
