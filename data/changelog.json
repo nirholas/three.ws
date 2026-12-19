@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Workflows' Grok image steps run on your own xAI key",
+			"summary": "Edit image, Inpaint and Guided image in Forge Workflows now run on the xAI key you saved under Provider keys in your account settings, and xAI bills your own account. Before, the palette marked them Offline whenever three.ws had no Grok key of its own, even if you had saved one. Without a saved key, those steps now say where to add one before anything runs, and a key that xAI refuses says so on the card instead of reporting that Grok is unavailable. Text to image and Upscale work without a key.",
+			"link": "/forge/workflows",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Your own xAI key answers in under a second",
 			"summary": "If you saved your own xAI key, the agent's everyday replies ran on Grok's slowest reasoning model. A short answer could take over a minute, run out of time, and be thrown away after your xAI account had already paid for it. Those replies now run on Grok's fast lane and come back in under a second. Asking for a specific Grok model still uses that model.",
 			"tags": [

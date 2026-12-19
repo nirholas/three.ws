@@ -207,6 +207,14 @@
 			<description>motion.three.ws/mcp turns a video of a person into an animated 3D character (GLB), BVH motion data and a seamless loop, with a preview page; it passes grok-bot.directory's own MCP check. 3d-toolkit.three.ws/mcp inspects, validates, renders, compares, optimizes and converts glTF/GLB models from any https link, and writes embed code for three.js, React Three Fiber and model-viewer. Both need no account and run on three.ws's own server; add either to Claude, Cursor, Grok or any MCP client by its URL.</description>
 		</item>
 		<item>
+			<title>Workflows' Grok image steps run on your own xAI key</title>
+			<link>https://three.ws/forge/workflows</link>
+			<guid isPermaLink="false">2026-12-19:Workflows' Grok image steps run on your own xAI key</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>Edit image, Inpaint and Guided image in Forge Workflows now run on the xAI key you saved under Provider keys in your account settings, and xAI bills your own account. Before, the palette marked them Offline whenever three.ws had no Grok key of its own, even if you had saved one. Without a saved key, those steps now say where to add one before anything runs, and a key that xAI refuses says so on the card instead of reporting that Grok is unavailable. Text to image and Upscale work without a key.</description>
+		</item>
+		<item>
 			<title>x402 batch-settlement vouchers are redeemed again</title>
 			<link>https://three.ws/changelog</link>
 			<guid isPermaLink="false">2026-12-19:x402 batch-settlement vouchers are redeemed again</guid>
