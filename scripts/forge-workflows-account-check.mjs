@@ -94,6 +94,9 @@ const check = (name, ok, detail = '') => {
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await context.newPage();
+// Generous: the check must hold on a busy machine, where a cold Vite page takes a while.
+page.setDefaultNavigationTimeout(180_000);
+page.setDefaultTimeout(90_000);
 const consoleProblems = [];
 page.on('console', (m) => {
 	if (m.type() === 'error' || m.type() === 'warning') consoleProblems.push(`${m.type()}: ${m.text()}`);
@@ -108,10 +111,15 @@ const openPanel = async () => {
 	await page.getByRole('button', { name: /Save to account/ }).first().click();
 	await dialog.waitFor({ state: 'visible' });
 };
+const go = async (url) => {
+	await page.goto(url, { waitUntil: 'load' });
+	await page.locator('#fw-app[data-state="ready"]').waitFor();
+	await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+};
 const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`) });
 
 // 1. Signed out: the panel offers sign in, and says the graph stays here.
-await page.goto(`${BASE}/forge/workflows?template=text-rig-export`, { waitUntil: 'networkidle' });
+await go(`${BASE}/forge/workflows?template=text-rig-export`);
 await openPanel();
 const signInHref = await dialog.getByRole('link', { name: 'Sign in' }).getAttribute('href');
 check('signed out: Sign in link returns to the page', signInHref === '/login?next=%2Fforge%2Fworkflows', signInHref);
@@ -122,7 +130,8 @@ check('Esc closes the panel', !(await dialog.isVisible()));
 
 // 2. Signed in: save, then the Run by API panel for the saved id.
 signedIn = true;
-await page.reload({ waitUntil: 'networkidle' });
+await page.reload({ waitUntil: 'load' });
+await page.locator('#fw-app[data-state="ready"]').waitFor();
 await openPanel();
 await dialog.getByRole('button', { name: 'Save to account' }).click();
 await dialog.locator('.fw-account-id code').waitFor();
@@ -172,13 +181,13 @@ check('save changes: same row, new graph', count === 1 && JSON.stringify(updated
 await page.keyboard.press('Escape');
 
 // 4. ?workflow=<id> opens the saved one, linked.
-await page.goto(`${BASE}/forge/workflows?template=image-preview`, { waitUntil: 'networkidle' });
-await page.goto(`${BASE}/forge/workflows?workflow=${id}`, { waitUntil: 'networkidle' });
+await go(`${BASE}/forge/workflows?template=image-preview`);
+await go(`${BASE}/forge/workflows?workflow=${id}`);
 await page.locator('.fw-btn.is-linked').waitFor();
 check('?workflow=<id> opens the saved workflow linked', !(await page.locator('.fw-btn.is-dirty').count()));
 
 // 5. A refused save: an account at its cap gets a real 409 and a designed error.
-await page.goto(`${BASE}/forge/workflows?template=batch-save`, { waitUntil: 'networkidle' });
+await go(`${BASE}/forge/workflows?template=batch-save`);
 await sql`insert into forge_workflows (owner_id, name, graph) select ${user.id}, 'Filler ' || g, '{"kind":"three.ws/forge-workflow","version":1,"name":"f","nodes":[],"edges":[]}'::jsonb from generate_series(1, 199) g`;
 await openPanel();
 await dialog.getByRole('button', { name: 'Save to account' }).click();
