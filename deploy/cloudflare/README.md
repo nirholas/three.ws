@@ -9,8 +9,9 @@ runtime-env.mjs also decodes the encrypted configuration chunks produced by
 scripts/migrate-cloudflare-env.py. Individual runtime bindings override imported
 values. Bundle metadata and Worker control settings stay outside the container.
 
-Use main as the source branch, as selected by the owner. The existing GCP
-deployment files and three.ws domain routing are independent of this setup.
+Use main as the source branch, as selected by the owner. Production runs on the Oracle
+server ([docs/ops/oracle-production.md](../../docs/ops/oracle-production.md)), and
+three.ws domain routing is independent of this setup.
 
 See [the setup guide](../../docs/ops/cloudflare-staging-setup.md) for exact
 dashboard settings, runtime credentials, validation limits, and cutover checks.

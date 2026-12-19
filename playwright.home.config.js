@@ -110,7 +110,7 @@ export default defineConfig({
 	},
 	webServer: [
 		{
-			// The same handlers Cloud Run runs, against the same database.
+			// The same handlers production runs, against the same database.
 			command: `node --env-file=.env.local server/index.mjs`,
 			// /api/version, not /api/home: the home endpoint answers an anonymous GET
 			// with 401, and Playwright waits out the whole timeout rather than

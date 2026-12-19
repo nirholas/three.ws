@@ -21,10 +21,6 @@ character-studio/public
 character-studio/build
 character-studio/node_modules
 
-# Nested duplicate trees inside xspace-agent
-xspace-agent/agent-voice-chat
-xspace-agent/packages
-
 # Generated assets
 **/*.glb
 **/*.gltf
@@ -38,13 +34,6 @@ xspace-agent/packages
 **/*.mp3
 **/*.wav
 **/*.mp4
-
-# Scratch/debug
-debug-screenshots
-.xspace-conversations
-join-debug.mjs
-join-debug2.mjs
-join-space.mjs
 
 # Worktrees
 .claude/worktrees

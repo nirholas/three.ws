@@ -116,7 +116,7 @@ export default defineConfig({
 		pool: 'forks',
 		maxForks: MAX_FORKS,
 		minForks: 1,
-		// The suite is ~22k tests across ~1570 files and runs in 88-182s here
+		// The suite runs tens of thousands of tests across ~4,200 files (88-182s at ~1,570 files)
 		// (warm vs cold), so no single test has any business taking five seconds.
 		// The default 300ms threshold flags most of the file list and therefore
 		// flags nothing; at 5s the reporter prints a short, honest list of the

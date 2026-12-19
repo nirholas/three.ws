@@ -174,9 +174,6 @@ describe('three.ws usdz-pipeline — glbBlobToUsdzBlob', () => {
 	// byte-level assertions live in a real Chromium harness instead:
 	// `tests/e2e/usdz-pipeline.spec.js`. The structural API checks below
 	// (function shape, half-body branch) still run in jsdom.
-	it.skip('returns a non-empty USDZ blob with mime model/vnd.usdz+zip and size > 1000 bytes — covered by tests/e2e/usdz-pipeline.spec.js', async () => {});
-
-	it.skip('returns bytes that start with the ZIP magic number PK\\x03\\x04 — covered by tests/e2e/usdz-pipeline.spec.js', async () => {});
 
 	it('is an async function exported by the pipeline module', () => {
 		// Structural check that survives the jsdom canvas gap — confirms
