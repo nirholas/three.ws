@@ -56,3 +56,7 @@ Release `abea5ea38c` (main at 15:37 UTC, which carries every world fix including
 The script's share click now falls back to a direct click when headless Chromium stops handing out animation frames (SwiftShader drawing five props under night light on a busy machine). It does so only when the button is enabled and laid out, and records which click it used (`shareClick` in report.json); a fatal error now keeps Playwright's call log in `fatalDetail`.
 
 Production still serves `fc91e3dd53` until the `forge_workflows` migration is applied and `up.sh` switches to `abea5ea38c` (docs/ops/oracle-production.md). Grok Voice reports `configured: false` on production, so the clip in the shot list can be recorded only once it is configured.
+
+## 2026-12-19 19:40 UTC: live on three.ws
+
+`abea5ea38c` is live (`/api/version`), switched by `up.sh` after the `forge_workflows` migration was applied, with `fc91e3dd53` kept as the rollback target. `/voice/grok/world` answers 200 and all 1204 pages were reachable on the live app right after the switch. The clip in the shot list still needs Grok Voice configured on production (`GET /api/voice/grok/session` reports `configured: false`).
