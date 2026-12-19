@@ -108,7 +108,7 @@ rather than `public/.well-known/` because Apple requires an exact path, a JSON
 content type, and no redirect.
 
 The app identifier is `<Team ID>.ws.three.app`, and the Team ID comes from
-`APPLE_TEAM_ID` on the Cloud Run service. Until that is set the endpoint answers
+`APPLE_TEAM_ID` on the production server. Until that is set the endpoint answers
 `503 not_configured` on purpose: publishing an association for a team that
 cannot sign anything fails silently on device, where links just keep opening in
 Safari and nothing errors.
@@ -142,8 +142,10 @@ Which surfaces leave, and why, is in
   the sender, the fan-out, the in-app enrolment and tap routing. It stays
   dormant (`nativePush.ios: false` in `/api/config`, so the app never offers
   it) until a `.p8` key from the same Apple Developer account is set on the
-  Cloud Run service as `APNS_KEY_ID` and `APNS_AUTH_KEY`, alongside `APPLE_TEAM_ID`. Steps in
+  production server as `APNS_KEY_ID` and `APNS_AUTH_KEY`, alongside `APPLE_TEAM_ID`. Steps in
   [`ios/docs/SUBMISSION.md`](../ios/docs/SUBMISSION.md).
+- **The build Mac.** Setup for a fresh Mac and for Grok Build agents (local and cloud Macs) is in
+  [`ios/docs/MAC-SETUP.md`](../ios/docs/MAC-SETUP.md).
 - **Listing screenshots**, which have to be captured on a real device. The icon
   and launch images are generated from the brand mark (`npm run ios:icons`) and
   a guard keeps them from drifting (`npm run check:ios-icons`).

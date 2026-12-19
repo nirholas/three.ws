@@ -1,0 +1,6 @@
+{
+	"platform": "macos",
+	"macos": { "xcode": "27.2" },
+	"baseInstall": "export HOMEBREW_NO_AUTO_UPDATE=1; brew list --versions node@24 >/dev/null 2>&1 || brew install node@24",
+	"install": "bash ios/scripts/mac-bootstrap.sh --cloud"
+}

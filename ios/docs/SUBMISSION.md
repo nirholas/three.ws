@@ -5,7 +5,8 @@ before "On a Mac" can be done from this repo on any machine; everything after
 needs macOS with Xcode, because Apple's code signing and `altool` upload path
 exist nowhere else.
 
-Read [`REVIEW-RISK.md`](REVIEW-RISK.md) first. Step 1 is the long pole and does
+Read [`REVIEW-RISK.md`](REVIEW-RISK.md) first. Setting up the Mac itself (and Grok Build
+agents) is in [`MAC-SETUP.md`](MAC-SETUP.md). Step 1 is the long pole and does
 not depend on any code, so start it the day this is decided.
 
 ## 1. Apple Developer Program, enrolled as an organization
@@ -47,14 +48,18 @@ step 3 is blocked on it.
 
 ## 3. Wire the Team ID into production
 
+Production runs on the Oracle server behind the Cloudflare Tunnel
+([`../../docs/ops/oracle-production.md`](../../docs/ops/oracle-production.md)); the Cloud Run
+service named in older notes is gone. The app reads its environment from
+`/opt/three-ws/app.env`, so on the server:
+
 ```bash
-gcloud run services update three-ws-api \
-  --region us-central1 --project aerial-vehicle-466722-p5 \
-  --update-env-vars APPLE_TEAM_ID=<team id>
+echo 'APPLE_TEAM_ID=<team id>' | sudo tee -a /opt/three-ws/app.env >/dev/null
 ```
 
-`--update-env-vars` merges. Never `--set-env-vars`, which replaces the whole
-environment.
+Also add it to the operator's source copy of that file so the next rebuild keeps it, then
+redeploy the live commit (`sudo THREE_WS_COMMIT=<live full sha> bash /opt/three-ws/up.sh`).
+`docker restart` does not reread an env file; the container has to be recreated.
 
 Then verify Apple can read the association, because a wrong answer here fails
 silently on device and links simply keep opening in Safari:
@@ -72,20 +77,17 @@ In the Developer portal, Keys, create a key with **Apple Push Notifications
 service (APNs)** enabled. Download the `.p8` once (Apple never shows it again)
 and note its Key ID. One key serves development and production builds.
 
-Store the key in Secret Manager and point the service at it, the way every
-other credential on the service is held:
+Add it to `/opt/three-ws/app.env` the same way as the Team ID. An env file holds one line per
+variable, so the key goes in with its newlines written as literal `\n`, which
+[`api/_lib/apns.js`](../../api/_lib/apns.js) turns back into PEM:
 
 ```bash
-gcloud secrets create apns-auth-key --project aerial-vehicle-466722-p5 \
-  --data-file=AuthKey_<KEY_ID>.p8
-gcloud run services update three-ws-api \
-  --region us-central1 --project aerial-vehicle-466722-p5 \
-  --update-secrets APNS_AUTH_KEY=apns-auth-key:latest \
-  --update-env-vars APNS_KEY_ID=<KEY_ID>
+printf 'APNS_KEY_ID=%s\nAPNS_AUTH_KEY=%s\n' <KEY_ID> "$(awk '{printf "%s\\n", $0}' AuthKey_<KEY_ID>.p8)" \
+  | sudo tee -a /opt/three-ws/app.env >/dev/null
 ```
 
-The Team ID is read from `APPLE_TEAM_ID`, set in step 3. Confirm the server
-now offers push to the app:
+Then redeploy the live commit as in step 3. The Team ID is read from `APPLE_TEAM_ID`, set in
+step 3. Confirm the server now offers push to the app:
 
 ```bash
 curl -s https://three.ws/api/config | jq .nativePush   # { "ios": true }

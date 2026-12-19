@@ -22,6 +22,10 @@ ios/
 ├── src/native-bridge.js    # web-side half; ships with the SITE, not the .ipa
 ├── scripts/make-icons.mjs  # derives the icon + launch images from the brand mark
 ├── scripts/release.mjs     # archive + upload to TestFlight (npm run ios:release)
+├── scripts/mac-bootstrap.sh # fresh Mac (or Grok Build cloud Mac) to a working build machine
+├── scripts/sim.sh          # Simulator build, run, screenshot, video, log
+├── grok-build/environment.json # Grok Build macOS cloud agent environment
+├── AGENTS.md               # rules for coding agents working in ios/
 ├── native/WearablesKit/    # Swift package over the Meta Wearables toolkit, MockDeviceKit tests
 ├── native/App/             # the generated Xcode project (committed)
 │   ├── App.xcodeproj
@@ -42,7 +46,7 @@ ios/
 │   │   └── SharedInbox.swift         #   App Group hand-off, compiled into app and extension
 │   ├── ci_scripts/ci_post_clone.sh   # Xcode Cloud: Node, structural check, cap sync
 │   └── CapApp-SPM/                   # Swift Package Manager plugin graph
-└── docs/                   # SUBMISSION.md, REVIEW-RISK.md, ASSETS.md, CARPLAY.md
+└── docs/                   # MAC-SETUP.md, SUBMISSION.md, REVIEW-RISK.md, ASSETS.md, CARPLAY.md
 ```
 
 The project carries a second target, **GlanceWidgetExtension** (`ws.three.app.glance`),
@@ -85,7 +89,7 @@ takes the native path inside the app:
    `?source=push&n=<id>` so the re-engagement funnel records it, or opens an
    off-site link (an explorer) in the Safari sheet.
 
-It needs `APNS_KEY_ID` and `APNS_AUTH_KEY` on the Cloud Run service (plus the
+It needs `APNS_KEY_ID` and `APNS_AUTH_KEY` on the production server (plus the
 Team ID, read from `APNS_TEAM_ID` or the existing `APPLE_TEAM_ID`). Without
 them `/api/config` reports `nativePush.ios: false` and the app never offers push.
 
@@ -214,6 +218,10 @@ npm run check:ios-icons  # verify the committed assets match (wired into `npm ru
 
 ## Working on it
 
+New Mac, or setting up Grok Build agents: [`docs/MAC-SETUP.md`](docs/MAC-SETUP.md). On a Mac
+that is already set up, `bash ios/scripts/sim.sh run /create` builds the app for the
+Simulator (no Apple account needed) and opens a page in it.
+
 ```bash
 cd ios
 npm install          # Capacitor CLI + plugins
@@ -255,10 +263,10 @@ Everything here builds and runs; these are the pieces that need an Apple
 Developer account before they can exist at all, listed so nobody rediscovers
 them at submission time:
 
-- **`APPLE_TEAM_ID`** on the Cloud Run service. `/.well-known/apple-app-site-association`
+- **`APPLE_TEAM_ID`** on the production server. `/.well-known/apple-app-site-association`
   ([`../api/wk.js`](../api/wk.js)) answers `503 not_configured` until it is set,
   and universal links keep opening in Safari until it serves a real association.
-  Set it with `gcloud run services update three-ws-api --region us-central1 --update-env-vars APPLE_TEAM_ID=<id>`.
+  Set it in the production server's `app.env` ([`docs/SUBMISSION.md`](docs/SUBMISSION.md) step 3).
 - **The APNs key.** Push is built end to end and dormant until `APNS_KEY_ID`
   and `APNS_AUTH_KEY` are set; see "Push notifications" above and
   [`docs/SUBMISSION.md`](docs/SUBMISSION.md).

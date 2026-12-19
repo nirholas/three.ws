@@ -13,6 +13,7 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 | 06 x-playground-xchat (XPG) | [pending/x-playground-xchat.md](pending/x-playground-xchat.md) |
 | 08 xai-sdk-work (SDK, SDK-1 done 12-19: branches signed) | [pending/xai-sdk-work.md](pending/xai-sdk-work.md) |
 | 09 grok-bot-3d-studio (STU) | [pending/grok-bot-3d-studio.md](pending/grok-bot-3d-studio.md) |
+| three.ws iOS app (IOS): build Mac + Grok Build agents + App Store | [pending/ios-app.md](pending/ios-app.md) |
 | sperax (SPX) | SPX-1: live check of Grok web/X search citations with an xAI key |
 | three.ws on Grokipedia (GKP) | GKP-1: sign in at https://grokipedia.com/suggest?q=three.ws and submit the brief in [docs/grokipedia.md](../../../docs/grokipedia.md#the-suggestion-paste-ready); reply "done: GKP-1" with the article URL once live |
 
@@ -35,6 +36,7 @@ and updates its README/LEDGER. Full checklists: [pending/](pending/). The same l
 - **Cloudflare**: V2M-2
 - **fal** (https://fal.ai/dashboard/keys): XCF-3
 - **Eric's answer on three.ws #883** gates P3A-5/6 and PTP-6
+- **Apple Developer Program (organization)**: IOS-1, then IOS-6 to IOS-9
 
 ## Claude can do these on your word
 
