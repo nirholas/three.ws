@@ -12,7 +12,7 @@ Page: [/forge/workflows](https://three.ws/forge/workflows)
 
 ## Quick start
 
-1. Open [/forge/workflows](https://three.ws/forge/workflows). An empty canvas offers four templates.
+1. Open [/forge/workflows](https://three.ws/forge/workflows). An empty canvas offers the templates below.
 2. Pick **Text to rigged character**. Five nodes appear: Text prompt, Generate 3D, Auto-rig, Preview and Export.
 3. Edit the prompt in the inspector on the right, or keep the default.
 4. Press **Run** or <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on a Mac). Each card shows its state and live progress. When the run finishes, Preview shows the rigged model and Export downloads `rigged-character.glb`.
@@ -27,6 +27,7 @@ You can also link straight to a template: `/forge/workflows?template=text-rig-ex
 | Text to rigged character | `text-rig-export` | Text prompt → Generate 3D → Auto-rig → Preview and Export | A prompt and a sign-in |
 | Batch photos to library | `batch-save` | For Each (photos) → Generate 3D → Preview and Save | Photos and a sign-in |
 | Photo to game asset | `image-gameready` | Image → Generate 3D → Remesh → Game-ready → Preview and Export | A photo, a sign-in and $THREE |
+| Words to model, with a tuned reference | `text-image-model` | Text prompt → Text to image → Upscale 2x → Generate 3D (From: Photo, the prompt as its hint) → Preview | A prompt and a sign-in |
 
 A template is a starting point. Loading one replaces the canvas (undo brings the previous graph back), and every node stays editable.
 
@@ -49,10 +50,27 @@ Ports are typed: **text**, **image** and **mesh**. A link can only join an outpu
 | Preview | mesh | | Nothing (local) | An inline 3D viewer on the card. Generate 3D and Auto-rig cards also link to the model page when the engine saved one. |
 | Export | mesh | | Nothing for GLB; the browser converts STL, OBJ and PLY | Downloads the model as GLB, FBX (from Game-ready), STL, OBJ or PLY. |
 | Save | mesh | | `POST /api/avatars/from-forge` or `POST /api/creations` | Saves to your library (sign-in required) or publishes to the public creations gallery. |
+| Text to image | text | image | `POST /api/forge-image` (`op: generate`) | Draws a reference picture from the prompt on the free image engines (the same ladder Forge uses), or on Grok Imagine when **Engine** is Grok and three.ws has it. **Shape** sets the aspect; a non-zero **Seed** redraws a close match on engines that take one. |
+| Edit image | image, text (the instruction) | image | `POST /api/forge-image` (`op: edit`) | Grok applies the instruction to the image. Needs Grok. |
+| Inpaint | image, text (what goes there) | image | `POST /api/forge-upload` for the mask, then `POST /api/forge-image` (`op: inpaint`) | Paint the area to change in the inspector. Grok redraws the image, and only the painted area of its answer is blended back with a feather that stays inside the mask, so every pixel outside it is identical to the input. Needs Grok. |
+| Upscale | image | image | `POST /api/forge-image` (`op: upscale`) | 2x or 4x, up to 4096 px on the long edge. A Lanczos resize with light sharpening, labelled **Resize (not AI)** on the card: it adds no detail (see [Image steps](#image-steps)). |
+| Guided image | image (Guide), image (Subject, optional), text | image | `POST /api/forge-image` (`op: guided`) | A new image in the style or pose of the guide. With a subject connected, Grok redraws that subject to match the guide. Needs Grok. |
 
-Making or changing a model needs a free three.ws account, so Image, Generate 3D, Remesh, Auto-rig, Segment, Stylize, Game-ready and a Load 3D file upload all need you signed in; a signed-out run stops at the first of them with a sign-in action. Text prompt, For Each, Load 3D from a link, Preview and Export run without one. New models are saved unlisted until you publish them.
+Making or changing a model or an image needs a free three.ws account, so Image, the five Image-group nodes, Generate 3D, Remesh, Auto-rig, Segment, Stylize, Game-ready and a Load 3D file upload all need you signed in; a signed-out run stops at the first of them with a sign-in action. Text prompt, For Each, Load 3D from a link, Preview and Export run without one. New models are saved unlisted until you publish them.
 
 Processing workers download the model themselves, so a model that only exists in the browser (made on your GPU, or behind an over-long link) is uploaded to three.ws storage first. The card shows "Uploading the model" while that happens.
+
+### Image steps
+
+The Image group (Text to image, Edit image, Inpaint, Upscale, Guided image) lets a graph make and tune its own reference picture before **Generate 3D** turns it into a model: set Generate 3D's **From** to Photo and connect an image step to its Image input. An image step passes on the same thing an uploaded photo does, so Generate 3D sends the identical request either way. Each card shows the picture (click it for full size), its size, the engine that made it, and **Download image**.
+
+- **One endpoint.** Every image step is one `POST /api/forge-image` on your own per-account allowance (60 steps an hour). It never goes through the paid `/api/v1/ai/image` funnel. The free image engines pace the whole service (roughly one picture per 45 seconds when only the keyless engine is up); a stated wait shows as a countdown on the card and is retried once on its own, like Generate 3D.
+- **Grok.** Edit image, Inpaint and Guided image need Grok Imagine. The live catalog's tools map carries `grok_image`; when it is unavailable the palette marks these three **Offline** and preflight blocks them with that reason before anything is spent. Text to image with **Engine** set to Grok falls back to the free engines and says so on the card.
+- **Inpaint masks.** The painter in the inspector draws over the image arriving on the node's Image input (an uploaded photo at once, a made image after its step has run). Brush and Erase, a size slider (keyboard operable; <kbd>[</kbd> and <kbd>]</kbd> while the canvas has focus), Undo (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Z</kbd> on the canvas), Clear, and touch drawing. The mask is stored in the workflow as a small black-and-white PNG (white = change here), so a saved or exported workflow keeps it; it is uploaded once when the step runs.
+- **AI label.** Every picture a model draws carries the machine-readable "made by AI" mark ([AI safety](./ai-safety.md)). Upscale keeps the mark on an image that had it and adds none to your own photo.
+- **Upscale is a resize, on purpose.** An AI super-resolution model was measured on 2026-12-19 on this repo's server stack (onnxruntime-node, CPU): Real-ESRGAN General x4v3 (BSD-3-Clause, Qualcomm AI Hub ONNX export, 4.8 MB, fixed 128 px tiles) cost 0.74 CPU-seconds per tile and Swin2SR lightweight x2 (Apache-2.0, `Xenova/swin2SR-lightweight-x2-64`, 8 MB) 1.9 CPU-seconds per tile, so one 1024 px image is about 75 CPU-seconds even with the faster model (about 190 s of wall time on 4 threads of an AMD EPYC under load). The production host has 2 OCPU shared with the whole site, so the step ships as a labelled Lanczos resize and an AI upscaler waits for a GPU host or a budget decision.
+- **Agents.** The same steps run headless: a saved workflow run through `POST /api/workflows/<id>/run` (or the `run_workflow` MCP tool) executes these nodes on the server, and any signed-in caller or API key can call `POST /api/forge-image` directly (`op`, `prompt`, `image_url`, `mask_url`, `guide_url`, `scale`, `provider`, `aspect_ratio`, `seed`; answers `{ image_url, engine, engine_label, model, width, height, notice? }`, or `invalid_input`, `rate_limited` with `retry_after` (and `queued: true` when a provider is pacing), `image_unavailable`, `content_refused`). One Grok edit on its own is `POST /api/forge-image-edit { instruction, image_urls, aspect_ratio? }`.
+- **Proving Grok live.** With `GROK_API_KEY` set on the server, one command proves the Grok steps end to end (one paid edit): `curl -s https://three.ws/api/forge-image -H "authorization: Bearer $THREEWS_API_KEY" -H 'content-type: application/json' -d '{"op":"edit","prompt":"make the lantern glass blue","image_url":"https://three.ws/og-image.png"}'` answers `200` with `"engine":"grok"`. Without the key the same call answers `503 image_unavailable`, and xAI itself answers a keyless request with `401 unauthenticated:no-credentials` (checked 2026-12-19).
 
 ### Your GPU (Modly)
 
@@ -192,7 +210,11 @@ The For Each loop semantics, the typed-port model and the idea of a local-GPU ge
 | `src/forge-workflows/inspector.js` | The settings panel. |
 | `src/forge-workflows/results.js` | Preview viewer and result links. |
 | `src/forge-workflows/ui.js` | Small DOM helpers shared by the editor, inspector and page. |
-| `src/forge-workflows/templates.js` | The four templates. |
+| `src/forge-workflows/templates.js` | The templates. |
+| `src/forge-workflows/image-nodes.js`, `src/forge-workflows/image-executors.js`, `src/forge-workflows/mask-painter.js` | The Image nodes: definitions and the request and result mapping shared with the headless runner, the page executors, and the Inpaint mask painter. |
+| `api/forge-image.js`, `api/_lib/forge-image-steps.js`, `api/forge-image-edit.js` | The image-step endpoint (ladder, Grok, inpaint composite, resize) and the shared Grok edit endpoint. |
+| `api/_lib/workflow-runner/image-steps.js` | The Image nodes in headless runs. |
+| `tests/forge-workflows-image-nodes.test.js`, `tests/api/forge-image.test.js`, `tests/api/forge-image-edit.test.js` | The Image nodes' requests, outputs, cards and headless runs; every image op on real pixels, including the unmasked-pixels-identical inpaint check. |
 | `tests/forge-workflows-graph.test.js`, `tests/forge-workflows-runner.test.js`, `tests/forge-workflows-errors.test.js`, `tests/forge-workflows-viewport.test.js`, `tests/forge-workflows-line.test.js`, `tests/forge-workflows-gameready.test.js`, `tests/forge-workflows-save-auth.test.js` | Unit tests for the graph, preflight (including steps the server cannot run) and import screening, the runner (skip reasons, throttle waits, cancel and resume), the refusal wording, pinch zoom, keeping a place in line, the Game-ready engine package, and sign-in on a signed-out save. |
 | `tests/e2e/forge-workflows-phone.spec.js` | Browser check of the phone step list (`E2E_PORT=4149 npx playwright test tests/e2e/forge-workflows-phone.spec.js` against a running dev server). |
 

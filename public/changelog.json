@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T15:56:40.759Z",
+	"generated_at": "2026-12-19T16:02:56.488Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -35,6 +35,16 @@
 			"tags": [
 				"feature",
 				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Forge Workflows can make and tune its own reference picture before building the 3D model",
+			"summary": "A new Image group in the Forge Workflows palette: Text to image, Edit image, Inpaint, Upscale and Guided image. Chain them in front of Generate 3D (set to From: Photo) to go from words to a picture you can see, adjust and enlarge, and then to the model built from exactly that picture. Inpaint has a mask painter in the settings panel (brush, erase, size, undo, touch) and changes only the area you paint. Every card shows the picture with a download button. Upscale is an honest resize, not an AI upscaler, and says so. Edit, Inpaint and Guided image use Grok, and are marked unavailable when three.ws does not have it. New template: Words to model, with a tuned reference. Saved workflows run headless get the same steps.",
+			"link": "/forge/workflows",
+			"tags": [
+				"feature"
 			]
 		},
 		{

@@ -31,6 +31,14 @@
 			<description>The lipsync demo has a new Grok (exact timing) voice. Grok text to speech sends back the moment each character is spoken, and the avatar's mouth follows those times on the audio clock instead of guessing from loudness or reading speed, so it closes on m, b and p and rounds on o and u right when you hear them. Embeds get the same lane with voice-provider=&quot;grok&quot; on &lt;agent-3d&gt;. Where the Grok voice is not available, the page says so in one line and names the voice that is speaking instead. The demo's avatar also loads again: it had been failing to appear.</description>
 		</item>
 		<item>
+			<title>Forge Workflows can make and tune its own reference picture before building the 3D model</title>
+			<link>https://three.ws/forge/workflows</link>
+			<guid isPermaLink="false">2026-12-19:Forge Workflows can make and tune its own reference picture before building the 3D model</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>feature</category>
+			<description>A new Image group in the Forge Workflows palette: Text to image, Edit image, Inpaint, Upscale and Guided image. Chain them in front of Generate 3D (set to From: Photo) to go from words to a picture you can see, adjust and enlarge, and then to the model built from exactly that picture. Inpaint has a mask painter in the settings panel (brush, erase, size, undo, touch) and changes only the area you paint. Every card shows the picture with a download button. Upscale is an honest resize, not an AI upscaler, and says so. Edit, Inpaint and Guided image use Grok, and are marked unavailable when three.ws does not have it. New template: Words to model, with a tuned reference. Saved workflows run headless get the same steps.</description>
+		</item>
+		<item>
 			<title>Talk a 3D world into existence with Grok voice</title>
 			<link>https://three.ws/voice/grok/world</link>
 			<guid isPermaLink="false">2026-12-19:Talk a 3D world into existence with Grok voice</guid>
