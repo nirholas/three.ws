@@ -124,3 +124,22 @@ Measured: migrations apply clean on a fresh isolated PGlite (no skipped statemen
 Found, not fixed (other orders' work): /api/mcp-studio/teams is in `.well-known/mcp.json` but not in the MCP census (tests/tool-schema-portability.test.js red); `render_model_video` lacks a when-to-use sentence (tests/mcp-tool-quality.test.js red); the /forge page still hides Optimize when the remesh worker is down although triangle optimize runs in process.
 
 Left: the production deploy and applying `20261219152500_forge_workflows.sql` and `20261219160000_forge_workflow_runs.sql`, when the owner decides. Owner, 2026-12-19: nothing goes to staging or to users until every feature is tested internally, and users get no xAI usage before then. BYOK is fine, the platform key is not. One path here would spend the platform key once it is installed: the headless Video node's Grok engine calls /api/v1/models/hero-clip, which uses GROK_API_KEY (as the page's Grok Video node and render_model_video do). With the key held it answers 503 and the step says Grok is unavailable; before the key is installed, those Grok paths need to move to the user's own key or stay off. The Grok proof command runs only locally. Until a deploy, /api/workflows answers 404 on three.ws.
+
+## 2026-12-19: order 020, Grok quality critique loop (built; production deploy left)
+
+Shipped on main (none of it is live until the owner deploys):
+
+- `3c872254b1` critic `api/_lib/model-critique.js`: one rubric, one schema (verdict, issues with view, region, severity 1 to 3, evidence, fix), fixes limited to real studio tools (unknown ones dropped and counted), Grok through the Responses API with a strict JSON schema, else the platform vision chain on a labelled contact sheet, else `unavailable` with the frames. Tests `tests/model-critique.test.js`.
+- `5bc1379700` fix runner `api/_lib/critique-fixes.js`, region box to UV mask `api/_lib/critique-region-mask.js` (silhouette IoU 0.97 to 0.98 against real renders, all six views), loop `api/_lib/model-critique-loop.js` (safe fixes only, stops clean, no improvement, max rounds, pending, deadline; lineage kept). Tests `tests/model-critique-loop.test.js`, `tests/critique-region-mask.test.js`.
+- `c9b4193020` `POST /api/3d/critique` + GET discovery, daily caps for reviews (40) and fix runs (10), MCP `critique_model` on the full and Grok studio surfaces with the frames as image blocks labelled per view; kept off the reviewed ChatGPT listing. Deadline-aware critic so a host never drops the call. Tests `tests/api-3d-critique.test.js`, `tests/mcp-studio-critique.test.js`.
+- `dab2c6e3cc`, `2fb8b46041` owner "Review this model" panel on `/m/<id>` (`src/model-review.js`): skeleton grid, issues pinned to views, a button per fix, Apply safe fixes. Test `tests/model-review-panel.test.js`.
+- `55d1f01bbc` `docs/3d-critique.md`, `scripts/critique-model.mjs`, links from the MCP, studio, Grok, Grok SDK (new vision row) and 3D Vision docs, roadmap ticked, changelog, pages and STRUCTURE entries.
+- `dc0f9ed9b8`, `68fa38a10f` owner rule of 2026-12-19: Grok reviews only on the caller's own saved xAI key; the platform key serves internal accounts only (`api/_lib/critique-grok-key.js` over the shared `hostXaiAllowed`).
+
+Measured: the six critique test files pass (61 tests). Local `POST /api/3d/critique` on https://three.ws/avatars/default.glb returned six real frames, geometry stats and a schema-valid answer naming its critic, in 119 s; local studio and Grok `tools/list` include `critique_model`, ChatGPT does not. Browser check on vite 5020 (a real public creation, harness marked it owned): idle, skeleton and result states render, console clean apart from the comments endpoint the local API cannot serve without a database. Grok with no key, real six-image request (386 KB): no credentials 401 `unauthenticated:no-credentials`, dummy bearer 400 `invalid-argument`.
+
+Not proven live: a platform-vision review. The only keyless lane (Kilo, Nvidia free models) answered 503 "content safety screening is temporarily unavailable" all afternoon, and production `/api/vision` answers a Cloudflare 502 to every POST. When either recovers: `node scripts/critique-model.mjs https://three.ws/avatars/default.glb --critic platform-vision`.
+
+Found, not fixed: production `/api/vision` POST 502 after about 18 s (GET is fine); the Magic Brush texture worker is down in production, so `retexture_region` answers unavailable there.
+
+Left: the owner's production deploy (and resubmitting the ChatGPT listing if `critique_model` should join it).
