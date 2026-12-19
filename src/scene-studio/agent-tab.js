@@ -42,6 +42,7 @@ import { MultiCmdsCommand } from './vendor/js/commands/MultiCmdsCommand.js';
 import { addGltfBufferToScene } from './loader.js';
 import { composeWorld, forgeObject } from '../diorama/compose.js';
 import { toastError } from '../shared/toast.js';
+import { applyGraphToObject, GRAPH_EVENT, requestMaterialGraph } from './tsl-editor.js';
 
 const STYLE_ID = 'tws-studio-agent-styles';
 const ENDPOINT = '/api/scene/agent';
@@ -154,6 +155,22 @@ const TOOLS = [
 	{
 		type: 'function',
 		function: {
+			name: 'build_material',
+			description:
+				'Build a real-time material node graph from a description (brushed steel, glowing lava veins, wet cobblestone) and apply it to one mesh. Use it for any look beyond a flat color. Takes a few seconds.',
+			parameters: {
+				type: 'object',
+				properties: {
+					prompt: { type: 'string', description: 'What the surface should look like, in plain words.' },
+					uuid: { type: 'string', description: 'The mesh to apply it to. Omit to use the selected object.' },
+				},
+				required: ['prompt'],
+			},
+		},
+	},
+	{
+		type: 'function',
+		function: {
 			name: 'delete_object',
 			description: 'Remove an object from the scene.',
 			parameters: { type: 'object', properties: { uuid: { type: 'string' } }, required: ['uuid'] },
@@ -165,6 +182,7 @@ const SYSTEM_PROMPT = [
 	'You are the Scene Studio agent on three.ws, a 3D scene editor. You help the visitor build and edit the 3D scene they have open by calling tools: every tool call is a real, undoable edit to their live scene.',
 	"Call list_objects before you move, scale, recolor, or delete anything you haven't just created, so you act on the right uuid.",
 	'Use add_object for one new item, build_world for a whole small scene from a sentence. Both take real time to generate; say so briefly rather than going quiet.',
+	'Use set_material_color for a plain color and build_material for any richer surface (metal, stone, glow, patterns); build_material shows its node graph in the Nodes tab so the visitor can tweak it.',
 	'After acting, reply with a short, concrete sentence about what changed. Never claim to have done something you did not call a tool for.',
 	'If a request is ambiguous (which object, what color), make the most reasonable choice yourself rather than asking a clarifying question. Only ask when truly nothing reasonable can be inferred.',
 ].join(' ');
@@ -312,6 +330,28 @@ export class SceneAgent {
 				}
 				this.editor.execute(new SetMaterialColorCommand(this.editor, object, 'color', color.getHex()));
 				return `Set ${object.name || object.uuid}'s color to ${args.color}.`;
+			}
+
+			case 'build_material': {
+				const prompt = String(args.prompt || '').trim().slice(0, 600);
+				if (prompt.length < 3) return 'Error: describe the material in a few words.';
+				const object = args.uuid ? this.findObject(args.uuid) : this.editor.selected;
+				if (!object) return args.uuid ? `Error: no object with uuid "${args.uuid}".` : 'Error: nothing is selected; pass the uuid of a mesh.';
+				if (!object.isMesh) return `Error: ${object.name || object.uuid} is a ${object.type}, not a mesh, so it has no material to replace.`;
+				onStatus?.(`Building a material for "${prompt.slice(0, 60)}"…`);
+				let built;
+				try {
+					built = await requestMaterialGraph(prompt);
+				} catch (err) {
+					if (err.status === 401) return 'Error: building materials by prompt needs a signed-in account. Tell the visitor to sign in (the Sign in link at the top right), or use set_material_color instead.';
+					if (err.status === 404) return 'Error: this server does not offer materials by prompt yet. Use set_material_color, or point the visitor to the presets in the Nodes tab.';
+					if (err.status === 429) return 'Error: the material builder is rate limited right now. Try again in a few minutes.';
+					return `Error: could not build that material (${err.status ? err.message : 'the server could not be reached'}).`;
+				}
+				const label = `Agent: ${prompt.slice(0, 40)}`;
+				await applyGraphToObject(this.editor, object, built.graph, prompt.slice(0, 48));
+				window.dispatchEvent(new CustomEvent(GRAPH_EVENT, { detail: { graph: built.graph, label } }));
+				return `Applied a ${built.graph.nodes.length}-node material "${prompt.slice(0, 48)}" to ${object.name || object.uuid}. Its graph is open in the Nodes tab for tweaking, and Edit > Undo puts the old material back.`;
 			}
 
 			case 'delete_object': {

@@ -174,6 +174,23 @@ export async function applyGraphToObject(editor, object, graph, name) {
 	return material;
 }
 
+/**
+ * POST /api/material-graph: a validated graph from a description. Throws an
+ * Error carrying the HTTP `status` (and the validator's `errors` on a 422);
+ * a network failure throws without a status. Shared with the Agent tab.
+ */
+export async function requestMaterialGraph(prompt, baseGraph) {
+	const res = await fetch(BUILD_ENDPOINT, {
+		method: 'POST',
+		credentials: 'same-origin',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ prompt, ...(baseGraph ? { base_graph: baseGraph } : {}) }),
+	});
+	const data = await res.json().catch(() => ({}));
+	if (!res.ok) throw Object.assign(new Error(data.message || `The server answered HTTP ${res.status}.`), { status: res.status, errors: data.errors });
+	return { ...data, graph: migrateGraph(data.graph) };
+}
+
 // ── Preview ─────────────────────────────────────────────────────────────
 
 /** One lit sphere wearing the live material. capture() returns a PNG of the next frame. */
@@ -475,7 +492,7 @@ export function createTslEditorPanel(editor) {
 			preview.setMaterial(material);
 			previewMsg.hidden = true;
 			previewCanvas.title = `Preview (${preview.backend})`;
-		} catch (err) {
+		} catch {
 			previewStarting = null;
 			previewMsg.hidden = false;
 			previewMsg.textContent = 'This browser cannot draw node materials (no WebGPU or WebGL 2).';
@@ -602,15 +619,8 @@ export function createTslEditorPanel(editor) {
 		describeStatus.textContent = 'Asking the model for a graph. This takes a few seconds.';
 		describeStatus.classList.remove('is-error');
 		try {
-			const res = await fetch(BUILD_ENDPOINT, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ prompt, ...(describe.edit.checked ? { base_graph: graph } : {}) }),
-			});
-			const data = await res.json().catch(() => ({}));
-			if (!res.ok) throw Object.assign(new Error(data.message || `The server answered HTTP ${res.status}.`), { status: res.status, errors: data.errors });
-			load(migrateGraph(data.graph), `Build "${prompt.slice(0, 40)}"`);
+			const data = await requestMaterialGraph(prompt, describe.edit.checked ? graph : null);
+			load(data.graph, `Build "${prompt.slice(0, 40)}"`);
 			const who = PROVIDER_LABEL[data.provider] || 'a free model';
 			describeStatus.textContent = `Built ${data.graph.nodes.length} nodes with ${who}${data.repaired ? ' (fixed after one check)' : ''}. Edit anything, then apply.`;
 		} catch (err) {
