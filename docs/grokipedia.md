@@ -187,6 +187,8 @@ Before submitting, refresh the Forge and agent counters from `https://three.ws/a
 
 ## Levers that raise the odds (optional, not needed to submit)
 
+What search engines show for three.ws (which is what Grok finds when it researches the topic) is in [seo-serp-check-2026-12-19.md](./seo-serp-check-2026-12-19.md).
+
 - **Server-render the docs.** `three.ws/docs/*` sends almost no text without JavaScript, so a plain fetcher reads an empty page. Server-rendering them would make our deepest pages citable, for Grokipedia and for every other AI index. This is an engineering task, not a listing step.
 - **A Wikidata item.** Grokipedia cites Wikidata (its own article does), and there's no three.ws item. Creating one needs a Wikidata account and at least one serious independent reference (Menon Lab, RuntimeWire or HackerNoon qualify). It's the owner's call: it's a public edit under the owner's name.
 - **Independent write-ups.** Most of 3D-Agent's citations were founder posts on dev.to and Peerlist. More third-party articles about three.ws, especially ones that read without JavaScript, help both the first draft and any later edits.

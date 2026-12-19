@@ -3839,7 +3839,8 @@
 					"description": "Sign in with email, GitHub, or a connected wallet.",
 					"priority": 0.4,
 					"changefreq": "yearly",
-					"added": "2026-04-14"
+					"added": "2026-04-14",
+					"indexable": false
 				},
 				{
 					"path": "/register",
@@ -3847,7 +3848,8 @@
 					"description": "Create a new three.ws account.",
 					"priority": 0.4,
 					"changefreq": "yearly",
-					"added": "2026-04-14"
+					"added": "2026-04-14",
+					"indexable": false
 				},
 				{
 					"path": "/forgot-password",
@@ -3855,7 +3857,8 @@
 					"description": "Request a password-reset email.",
 					"priority": 0.2,
 					"changefreq": "yearly",
-					"added": "2026-04-14"
+					"added": "2026-04-14",
+					"indexable": false
 				},
 				{
 					"path": "/dashboard",
