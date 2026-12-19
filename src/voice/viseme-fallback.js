@@ -9,7 +9,9 @@
 // being spoken, so a slow or fast system voice stays in sync.
 
 // Mouth shapes per letter class. Values are AvatarMouthTarget channels in [0,1].
-const SHAPES = {
+// Exported (with the letter classifier) so timed-visemes.js builds its exact
+// timelines from the same table.
+export const VISEME_SHAPES = {
 	a: { open: 0.75, wide: 0.25, round: 0 },
 	e: { open: 0.45, wide: 0.7, round: 0 },
 	i: { open: 0.3, wide: 0.85, round: 0 },
@@ -21,7 +23,7 @@ const SHAPES = {
 	rest: { open: 0, wide: 0, round: 0 },
 };
 
-const CLASS_OF = (ch) => {
+export const visemeClassOf = (ch) => {
 	if ('a'.includes(ch)) return 'a';
 	if ('e'.includes(ch)) return 'e';
 	if ('iy'.includes(ch)) return 'i';
@@ -49,28 +51,28 @@ export function textToVisemes(text, { rate = 1 } = {}) {
 	let prev = null;
 	for (let c = 0; c < s.length; c++) {
 		const ch = s[c];
-		const cls = CLASS_OF(ch);
+		const cls = visemeClassOf(ch);
 		if (cls) {
 			// Doubled letters hold the shape instead of re-keying it.
-			if (cls !== prev) keys.push({ t, c, ...SHAPES[cls] });
+			if (cls !== prev) keys.push({ t, c, ...VISEME_SHAPES[cls] });
 			prev = cls;
 			t += step;
 		} else {
 			// Spaces close the mouth briefly; punctuation pauses longer.
 			const pause = /[.!?]/.test(ch) ? step * 4 : /[,;:]/.test(ch) ? step * 2 : step * 0.6;
-			if (prev !== 'rest') keys.push({ t, c, ...SHAPES.rest });
+			if (prev !== 'rest') keys.push({ t, c, ...VISEME_SHAPES.rest });
 			prev = 'rest';
 			t += pause;
 		}
 	}
-	keys.push({ t, c: s.length, ...SHAPES.rest });
+	keys.push({ t, c: s.length, ...VISEME_SHAPES.rest });
 	return { keys, duration: t };
 }
 
 /** Interpolated mouth shape at time `t` (seconds) on a timeline. */
 export function sampleVisemes(timeline, t) {
 	const { keys } = timeline;
-	if (!keys.length || t <= 0) return { ...SHAPES.rest };
+	if (!keys.length || t <= 0) return { ...VISEME_SHAPES.rest };
 	let i = 0;
 	while (i < keys.length - 1 && keys[i + 1].t <= t) i++;
 	const a = keys[i];
@@ -153,7 +155,7 @@ export function speakWithVisemes(
 			clearTimeout(startTimer);
 			cancelAnimationFrame(raf);
 			try {
-				target?.setMouthShape(SHAPES.rest);
+				target?.setMouthShape(VISEME_SHAPES.rest);
 			} catch {}
 			signal?.removeEventListener('abort', onAbort);
 			if (err) reject(err);

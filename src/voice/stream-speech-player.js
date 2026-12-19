@@ -17,6 +17,16 @@ const MAX_TAP_DELAY_S = 1; // ceiling for the lipsync tap delay (Bluetooth sinks
 const REST_GAP_S = 1 / 30;
 
 /**
+ * Seconds between Web Audio rendering a sample and the listener hearing it
+ * (`outputLatency + baseLatency`, capped for pathological sinks). Browsers
+ * report outputLatency late, so callers re-read it every frame. Shared with
+ * timed-visemes.js so every lip sync path subtracts the same latency.
+ */
+export function outputLatencySec(ctx) {
+	return Math.min(MAX_TAP_DELAY_S, (ctx?.outputLatency || 0) + (ctx?.baseLatency || 0));
+}
+
+/**
  * Maps a segment's audio time (seconds of its own audio) to turn time, given
  * the pieces its chunks were scheduled at. Pure; exported for tests.
  */
@@ -355,7 +365,7 @@ export class StreamSpeechPlayer {
 	}
 
 	_outputLatency() {
-		return Math.min(MAX_TAP_DELAY_S, (this.ctx.outputLatency || 0) + (this.ctx.baseLatency || 0));
+		return outputLatencySec(this.ctx);
 	}
 
 	// Browsers report outputLatency late (often 0 until playback starts), so the
