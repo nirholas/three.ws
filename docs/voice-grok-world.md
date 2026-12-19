@@ -46,7 +46,7 @@ visitor          browser (/voice/grok/world)                 three.ws           
 - **The xAI key never reaches the browser.** The broker
   ([api/voice/grok/session.js](../api/voice/grok/session.js)) mints a
   short-lived client secret, exactly as on `/voice/grok`, on the visitor's own
-  saved xAI key when they have one and the server key otherwise
+  saved xAI key; the server key serves only internal testers
   ([docs/voice-grok.md](voice-grok.md#your-own-xai-key)).
 - **Models come from the free studio MCP server** (`/api/mcp-studio`):
   `search_catalog` for ready-made CC0 objects (instant) and `forge_free` for a
@@ -145,12 +145,11 @@ list for the launch clip is
 ## Without a key or signed out
 
 The page never fakes Grok. `GET /api/voice/grok/session` says whether voice is
-configured for this visitor. With no server key, a signed-in visitor who saved
-their own xAI key in account settings builds on that key; a signed-in visitor
+configured for this visitor. A signed-in visitor who saved their own xAI key
+in account settings builds on that key; a signed-in visitor
 without one is pointed at account settings to add it, and a signed-out visitor
 is asked to sign in and bring one. If the status cannot be read at all, the
-page says the service is unreachable. A signed-out visitor on a server with a
-key gets a sign-in prompt and comes straight back.
+page says the service is unreachable.
 A broker `503` during connect switches the page to that state with no reload.
 A shared world link still opens in every state.
 

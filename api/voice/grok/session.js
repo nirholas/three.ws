@@ -3,9 +3,9 @@
 // GET   status: is Grok voice available to this visitor, which model, the
 //       live voice roster and the audio rates. Holds nothing secret, so the
 //       /voice/grok demo can decide between Grok and the existing voice chain
-//       before it ever asks for the microphone. With a server key the answer
-//       is the same for everyone and cacheable; without one it depends on the
-//       visitor (their own key, signed in or not) and is never cached.
+//       before it ever asks for the microphone. The answer depends on the
+//       visitor (their own key, an internal account, signed in or not), so
+//       it is never cached.
 // POST  signed-in users only, rate limited. Body: { agent_id?, voice?, mode? }.
 //       Mints a short-lived xAI client secret and returns
 //       { client_secret, expires_at, ws_url, model, session }. The key never
@@ -13,18 +13,20 @@
 //       secret as its `xai-client-secret.<secret>` subprotocol.
 //
 // Which key: the signed-in user's own Grok (xAI) key, saved at
-// /api/user/provider-keys (api/_lib/agent-grok-key.js), comes first, so a user
-// who brings a key pays for their own sessions; the server's GROK_API_KEY is
-// the fallback. Usage events record which one paid (meta.key_source: own or
-// platform).
+// /api/user/provider-keys (api/_lib/agent-grok-key.js). The server's
+// GROK_API_KEY serves only internal accounts, as the shared rule in
+// api/_lib/xai-access.js (hostXaiAllowed: platform admins) decides: owner
+// decision 2026-12-19, no user spends the platform's xAI key until every Grok
+// feature has been tested internally.
+// Usage events record which key paid (meta.key_source: own or platform).
 //       mode: "world" (/voice/grok/world) adds the world-builder tools to the
 //       session and, for a request from this site's own origin, a short-lived
 //       `studio_token` the page uses to make models on /api/mcp-studio
 //       (api/_lib/grok-world-token.js). Without mode the answer is unchanged.
 //
-// With neither key, POST answers 503 grok_voice_not_configured (also for a
-// signed-out visitor, so embeds fall back to the standard voice chain as they
-// always did) and GET says configured: false with byok: true. Never a fake
+// With no key for the visitor, POST answers 503 grok_voice_not_configured
+// (also when signed out, so embeds fall back to the standard voice chain as
+// they always did) and GET says configured: false with byok: true. Never a fake
 // session. Every mint attempt is recorded in usage_events as client_id
 // `xai-voice` (meta.client_id, since usage_events.client_id only resolves
 // registered OAuth clients).
@@ -56,6 +58,7 @@ import {
 } from '../../_lib/grok-voice.js';
 import { isFirstPartyRequest, mintGrokWorldToken } from '../../_lib/grok-world-token.js';
 import { loadOwnerGrokKey } from '../../_lib/agent-grok-key.js';
+import { hostXaiAllowed } from '../../_lib/xai-access.js';
 
 export const GROK_VOICE_CLIENT_ID = 'xai-voice';
 
@@ -74,16 +77,19 @@ function pickVoice(requested, agent) {
 	return GROK_VOICE_DEFAULT_VOICE;
 }
 
-/** The key a signed-in user's session runs on: their own saved key first, then the server's. */
+/**
+ * The key a user's session runs on: their own saved key, else the platform key
+ * for an internal account only (api/_lib/xai-access.js), else none.
+ */
 async function sessionKey(user) {
 	const own = user ? await loadOwnerGrokKey(user.id) : null;
 	if (own) return { apiKey: own, source: 'own' };
-	if (env.GROK_API_KEY) return { apiKey: env.GROK_API_KEY, source: 'platform' };
+	if (env.GROK_API_KEY && user && (await hostXaiAllowed(user.id))) return { apiKey: env.GROK_API_KEY, source: 'platform' };
 	return null;
 }
 
 const NOT_CONFIGURED =
-	'Grok voice is not enabled on this server yet. Sign in and add your own xAI key in account settings (/dashboard/account) to use it with your account; the standard voice chain is still available.';
+	'Grok voice runs on your own xAI key here. Sign in and add it in account settings (/dashboard/account) to use it; the standard voice chain is still available.';
 
 async function handleStatus(req, res) {
 	const base = {
@@ -94,25 +100,20 @@ async function handleStatus(req, res) {
 		ttl_seconds: GROK_VOICE_SECRET_TTL_S,
 		price_per_minute_usd: GROK_VOICE_PRICE_PER_MINUTE,
 	};
-	const serverKey = env.GROK_API_KEY;
-	if (serverKey) {
-		const voices = await listVoices({ apiKey: serverKey });
-		return json(res, 200, { configured: true, ...base, voices }, { 'cache-control': 'public, max-age=300' });
-	}
-	// No server key: the answer depends on who is asking, so it is never cached.
+	// The answer depends on who is asking, so it is never cached.
 	const user = await getRequestUser(req, res);
-	const own = user ? await loadOwnerGrokKey(user.id) : null;
+	const key = await sessionKey(user);
 	const headers = { 'cache-control': 'private, no-store' };
-	if (!own) return json(res, 200, { configured: false, byok: true, signed_in: Boolean(user), ...base, voices: [] }, headers);
-	const voices = await listVoices({ apiKey: own });
-	return json(res, 200, { configured: true, key: 'own', ...base, voices }, headers);
+	if (!key) return json(res, 200, { configured: false, byok: true, signed_in: Boolean(user), ...base, voices: [] }, headers);
+	const voices = await listVoices({ apiKey: key.apiKey });
+	return json(res, 200, { configured: true, key: key.source, ...base, voices }, headers);
 }
 
 async function handleMint(req, res) {
 	const user = await getRequestUser(req, res);
 	const key = await sessionKey(user);
+	// A signed-out visitor never has a key to use, so this also covers them.
 	if (!key) return error(res, 503, 'grok_voice_not_configured', NOT_CONFIGURED);
-	if (!user) return error(res, 401, 'unauthorized', 'sign in to start a Grok voice session');
 	const { apiKey } = key;
 
 	const rl = await limits.grokVoiceSessionUser(user.id);

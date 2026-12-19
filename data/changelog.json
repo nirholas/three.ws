@@ -4,7 +4,7 @@
 		{
 			"date": "2026-12-19",
 			"title": "Bring your own xAI key to talk to Grok and build worlds by voice",
-			"summary": "Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account, even where three.ws has not switched Grok Voice on for everyone. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.",
+			"summary": "Save your own xAI key under Provider keys in account settings and Grok Voice works for you on /voice/grok, the Grok world builder and three.ws avatar embeds, billed to your own xAI account. Your key stays on the server: the browser only ever gets a five-minute session secret. Without a key, the pages now say exactly what to do: sign in, or add your key.",
 			"tags": [
 				"feature"
 			],

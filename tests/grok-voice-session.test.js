@@ -29,6 +29,8 @@ vi.mock('../api/_lib/env.js', async (orig) => {
 		}),
 	};
 });
+// These tests run on the platform key, so their user is an internal account.
+vi.mock('../api/_lib/xai-access.js', () => ({ hostXaiAllowed: async (id) => Boolean(id) && id === state.user?.id }));
 vi.mock('../api/_lib/auth.js', async (orig) => ({
 	...(await orig()),
 	getRequestUser: async () => state.user,
@@ -124,10 +126,11 @@ describe('no server key: a clear 503, never a fake session', () => {
 });
 
 describe('minting a session', () => {
-	it('requires a signed-in user', async () => {
+	it('never mints for a signed-out visitor (no key is theirs to use)', async () => {
 		state.user = null;
 		const r = await call({ body: {} });
-		expect(r.status).toBe(401);
+		expect(r.status).toBe(503);
+		expect(r.body.error).toBe('grok_voice_not_configured');
 		expect(fetchCalls).toHaveLength(0);
 	});
 

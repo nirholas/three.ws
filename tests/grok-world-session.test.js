@@ -30,6 +30,8 @@ vi.mock('../api/_lib/env.js', async (orig) => {
 		}),
 	};
 });
+// These tests run on the platform key, so their user is an internal account.
+vi.mock('../api/_lib/xai-access.js', () => ({ hostXaiAllowed: async (id) => Boolean(id) && id === state.user?.id }));
 vi.mock('../api/_lib/auth.js', async (orig) => ({ ...(await orig()), getRequestUser: async () => state.user }));
 vi.mock('../api/_lib/rate-limit.js', async (orig) => ({
 	...(await orig()),
