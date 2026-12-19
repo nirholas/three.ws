@@ -1767,6 +1767,21 @@
 			"schemaHash": "93791599c21e"
 		}
 	],
+	"api/_mcp3d/tools/material-graph.js": [
+		{
+			"name": "build_material_graph",
+			"title": "Build a real-time material node graph from a description",
+			"descHead": "dynamic",
+			"descHash": "dynamic",
+			"annotations": {
+				"readOnlyHint": true,
+				"destructiveHint": false,
+				"idempotentHint": false,
+				"openWorldHint": true
+			},
+			"schemaHash": "62d8b58270f7"
+		}
+	],
 	"api/_mcp3d/tools/openusd.js": [
 		{
 			"name": "export_openusd",
@@ -2234,8 +2249,8 @@
 		{
 			"name": "render_model_video",
 			"title": "Render a turntable or camera-move video of a 3D model",
-			"descHead": "Make a short video of any public GLB. engine \"grok\" renders the model on",
-			"descHash": "b5199ca301d3",
+			"descHead": "Use this when someone wants a short video of a 3D model to share, post o",
+			"descHash": "3ab7bda0ec29",
 			"annotations": "ref:GENERATIVE_ANNOTATIONS",
 			"schemaHash": "dfcbfe35aab2"
 		},
