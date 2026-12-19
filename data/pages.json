@@ -1708,6 +1708,14 @@
 					"added": "2026-11-20"
 				},
 				{
+					"path": "/voice/grok/world",
+					"title": "Talk a 3D world into existence with Grok voice",
+					"description": "Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.",
+					"priority": 0.7,
+					"changefreq": "weekly",
+					"added": "2026-12-19"
+				},
+				{
 					"path": "/voice/home",
 					"title": "Hands-free voice for your home",
 					"description": "Talk to your house without finding a phone: a wake word matched on your own device, real barge-in mid-sentence, and a spoken confirmation that a background yes can never satisfy.",
@@ -5479,6 +5487,14 @@
 					"priority": 0.6,
 					"changefreq": "monthly",
 					"added": "2026-11-20"
+				},
+				{
+					"path": "/docs/voice-grok-world",
+					"title": "Docs · The Grok Voice world builder",
+					"description": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
+					"priority": 0.6,
+					"changefreq": "monthly",
+					"added": "2026-12-19"
 				},
 				{
 					"path": "/docs/hero-clips",

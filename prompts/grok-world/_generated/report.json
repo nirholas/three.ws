@@ -1,0 +1,468 @@
+{
+  "base": "http://127.0.0.1:3201",
+  "mode": "replay",
+  "startedAt": "2026-12-19T10:49:41.034Z",
+  "steps": [
+    {
+      "say": "Put a wooden table here",
+      "ok": true,
+      "ms": 4770,
+      "tool": "find_object",
+      "status": "placed",
+      "title": "findPainted Wooden Table",
+      "detail": null,
+      "credit": "Painted Wooden Table \u00b7 CC0 \u00b7 by Poly Haven \u00b7 via the three.ws catalog",
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        }
+      ],
+      "mood": "studio",
+      "reply": "There it is, the Painted Wooden Table."
+    },
+    {
+      "say": "Put a lamp on it",
+      "ok": true,
+      "ms": 773,
+      "tool": "find_object",
+      "status": "placed",
+      "title": "findDesk Lamp Arm 01",
+      "detail": null,
+      "credit": "Desk Lamp Arm 01 \u00b7 CC0 \u00b7 by Poly Haven \u00b7 via the three.ws catalog",
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        }
+      ],
+      "mood": "studio",
+      "reply": "There it is, the Desk Lamp Arm 01."
+    },
+    {
+      "say": "Add an armchair on the left",
+      "ok": true,
+      "ms": 2082,
+      "tool": "find_object",
+      "status": "placed",
+      "title": "findArm Chair 01",
+      "detail": null,
+      "credit": "Arm Chair 01 \u00b7 CC0 \u00b7 by Poly Haven \u00b7 via the three.ws catalog",
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        }
+      ],
+      "mood": "studio",
+      "reply": "There it is, the Arm Chair 01."
+    },
+    {
+      "say": "A potted plant on the right",
+      "ok": true,
+      "ms": 4433,
+      "tool": "find_object",
+      "status": "placed",
+      "title": "findPotted Plant 01",
+      "detail": null,
+      "credit": "Potted Plant 01 \u00b7 CC0 \u00b7 by Poly Haven \u00b7 via the three.ws catalog",
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        },
+        {
+          "id": "p4",
+          "title": "Potted Plant 01",
+          "slot": "right",
+          "onTopOf": null
+        }
+      ],
+      "mood": "studio",
+      "reply": "There it is, the Potted Plant 01."
+    },
+    {
+      "say": "And a sofa behind me",
+      "ok": true,
+      "ms": 4313,
+      "tool": "find_object",
+      "status": "placed",
+      "title": "findChinese Sofa",
+      "detail": null,
+      "credit": "Chinese Sofa \u00b7 CC0 \u00b7 by Poly Haven \u00b7 via the three.ws catalog",
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        },
+        {
+          "id": "p4",
+          "title": "Potted Plant 01",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p5",
+          "title": "Chinese Sofa",
+          "slot": "behind",
+          "onTopOf": null
+        }
+      ],
+      "mood": "studio",
+      "reply": "There it is, the Chinese Sofa."
+    },
+    {
+      "say": "Make a glowing crystal dragon",
+      "ok": true,
+      "ms": 178,
+      "tool": "make_object",
+      "status": "failed",
+      "title": "makea glowing crystal dragon",
+      "detail": "Making a new model needs a three.ws account signed in on this page, and this session does not have one. Offer a ready-made object with find_object instead.",
+      "credit": null,
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        },
+        {
+          "id": "p4",
+          "title": "Potted Plant 01",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p5",
+          "title": "Chinese Sofa",
+          "slot": "behind",
+          "onTopOf": null
+        }
+      ],
+      "mood": "studio",
+      "reply": "Making a new model needs a three.ws account signed in on this page, and this session does not have one. Offer a ready-made object with find_object instead."
+    },
+    {
+      "say": "Make it night",
+      "ok": true,
+      "ms": 4237,
+      "tool": "set_lighting",
+      "status": "set",
+      "title": "lightnight lighting",
+      "detail": null,
+      "credit": null,
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        },
+        {
+          "id": "p4",
+          "title": "Potted Plant 01",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p5",
+          "title": "Chinese Sofa",
+          "slot": "behind",
+          "onTopOf": null
+        }
+      ],
+      "mood": "night",
+      "reply": "It is night now."
+    },
+    {
+      "say": "Do a little dance",
+      "ok": true,
+      "ms": 116,
+      "tool": "perform",
+      "status": "done",
+      "title": "movedance",
+      "detail": null,
+      "credit": null,
+      "props": [
+        {
+          "id": "p1",
+          "title": "Painted Wooden Table",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p2",
+          "title": "Desk Lamp Arm 01",
+          "slot": null,
+          "onTopOf": "p1"
+        },
+        {
+          "id": "p3",
+          "title": "Arm Chair 01",
+          "slot": "left",
+          "onTopOf": null
+        },
+        {
+          "id": "p4",
+          "title": "Potted Plant 01",
+          "slot": "right",
+          "onTopOf": null
+        },
+        {
+          "id": "p5",
+          "title": "Chinese Sofa",
+          "slot": "behind",
+          "onTopOf": null
+        }
+      ],
+      "mood": "night",
+      "reply": "Watch this."
+    }
+  ],
+  "placements": [
+    {
+      "title": "Painted Wooden Table",
+      "ms": 965
+    },
+    {
+      "title": "Desk Lamp Arm 01",
+      "ms": 516
+    },
+    {
+      "title": "Arm Chair 01",
+      "ms": 559
+    },
+    {
+      "title": "Potted Plant 01",
+      "ms": 657
+    },
+    {
+      "title": "Chinese Sofa",
+      "ms": 887
+    }
+  ],
+  "consoleErrors": [
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "builder",
+      "type": "warning",
+      "text": "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+    },
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "builder",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "visitor",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "visitor",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    },
+    {
+      "label": "visitor",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "label": "visitor",
+      "type": "warning",
+      "text": "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+    }
+  ],
+  "failedRequests": [
+    {
+      "label": "builder",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/notifications?limit=20"
+    },
+    {
+      "label": "builder",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/microsoft-marketplace/subscriptions"
+    },
+    {
+      "label": "builder",
+      "status": 404,
+      "url": "http://127.0.0.1:3201/three/draco/gltf/draco_decoder.wasm"
+    },
+    {
+      "label": "builder",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/notifications?limit=20"
+    },
+    {
+      "label": "builder",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/notifications?limit=20"
+    },
+    {
+      "label": "builder",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/notifications?limit=20"
+    },
+    {
+      "label": "visitor",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/auth/me"
+    },
+    {
+      "label": "visitor",
+      "status": 401,
+      "url": "http://127.0.0.1:3201/api/auth/me"
+    },
+    {
+      "label": "visitor",
+      "status": 404,
+      "url": "http://127.0.0.1:3201/three/draco/gltf/draco_decoder.wasm"
+    }
+  ],
+  "shots": [
+    "prompts/grok-world/_generated/01-ready.png",
+    "prompts/grok-world/_generated/02-built-night.png",
+    "prompts/grok-world/_generated/03-shared-link-no-grok.png"
+  ],
+  "share": {
+    "url": "http://127.0.0.1:3201/voice/grok/world?avatar=9ad10636-fda3-4ea9-a908-c7476128af44#w=eyJ2IjoxLCJtIjoibmlnaHQiLCJwIjpbeyJjIjoib2JqZWN0OnBhaW50ZWRfd29vZGVuX3RhYmxlIiwidCI6IlBhaW50ZWQgV29vZGVuIFRhYmxlIiwicyI6InJpZ2h0In0seyJjIjoib2JqZWN0OmRlc2tfbGFtcF9hcm1fMDEiLCJ0IjoiRGVzayBMYW1wIEFybSAwMSIsIm8iOjB9LHsiYyI6Im9iamVjdDpBcm1DaGFpcl8wMSIsInQiOiJBcm0gQ2hhaXIgMDEiLCJzIjoibGVmdCJ9LHsiYyI6Im9iamVjdDpwb3R0ZWRfcGxhbnRfMDEiLCJ0IjoiUG90dGVkIFBsYW50IDAxIiwicyI6InJpZ2h0In0seyJjIjoib2JqZWN0OmNoaW5lc2Vfc29mYSIsInQiOiJDaGluZXNlIFNvZmEiLCJzIjoiYmVoaW5kIn1dfQ",
+    "length": 543,
+    "built": [
+      "Painted Wooden Table",
+      "Desk Lamp Arm 01",
+      "Arm Chair 01",
+      "Potted Plant 01",
+      "Chinese Sofa"
+    ],
+    "props": [
+      "Painted Wooden Table",
+      "Desk Lamp Arm 01",
+      "Arm Chair 01",
+      "Potted Plant 01",
+      "Chinese Sofa"
+    ],
+    "mood": "night",
+    "banner": "A world someone built by talking to Grok5 objects under night light. Turn it with your mouse or finger, and share it again with Share world.",
+    "kicker": "World builder needs Grok Voice",
+    "ok": true
+  },
+  "avatarReadyMs": 40432,
+  "sessionTools": [
+    "find_object",
+    "make_object",
+    "place_object",
+    "remove_object",
+    "clear_world",
+    "perform",
+    "set_lighting",
+    "x_search",
+    "web_search"
+  ],
+  "engine": "Grok Voice realtime \u00b7 grok-voice-latest \u00b7 world builder",
+  "findToPlacedMedianMs": 657,
+  "finishedAt": "2026-12-19T10:52:23.134Z",
+  "ok": true
+}

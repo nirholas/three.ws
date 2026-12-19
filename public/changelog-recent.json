@@ -1,14 +1,84 @@
 {
-	"generated_at": "2026-12-16T04:51:02.954Z",
+	"generated_at": "2026-12-19T10:54:32.923Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5168,
+	"total": 5187,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · The Grok Voice world builder",
+			"summary": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
+			"link": "/docs/voice-grok-world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Talk a 3D world into existence with Grok voice",
+			"summary": "Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Talk a 3D world into existence with Grok voice",
+			"summary": "A new page where you talk to Grok and it builds a 3D scene around its own avatar while the conversation keeps going. It finds ready-made objects from a free CC0 catalog and places them at once, makes new models from your words, stacks and moves them, removes them, changes the light to day, sunset, night or studio, and makes the avatar wave, bow or dance on request. Grok can look something up on X or the web before it builds. Share world copies a link that opens the same scene for anyone, and Record 30 s saves a clip of the stage with both voices. Any <agent-3d> embed can now place models around its avatar with addProp().",
+			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "launch",
+			"title": "Docs · three.ws 3D Studio for teams (Grok Bot)",
+			"summary": "A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.",
+			"link": "/docs/grok-bot-3d-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "3D Studio for teams: ask your Grok Bot for 3D in Slack or Teams",
+			"summary": "A new connector for team assistants such as Grok Bot. Ask in a Slack or Teams thread for a product in 3D, from words, photos or a sketch, then for edits in plain words, an AR link that opens on any phone, turntable videos and posters sized for each channel, a game-ready version with levels of detail, an animated character or a printable STL. Each team gets a daily allowance, uploaded photos are deleted once the model is made, and models stay unlisted. No payments and no crypto.",
+			"link": "/docs/grok-bot-3d-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "Forge paints side and back views again, now with Grok",
+			"summary": "When you make a model from one image on the self-hosted engine, Forge paints a side view and a back view of the same object first, so the back of the model is built from a picture instead of guessed. That step had stopped running; Grok Imagine editing now paints the views, and each one is checked against your image before it is used.",
+			"link": "/forge",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "Models made for you in X Chat move into your library",
+			"summary": "A bot that makes 3D models for people on X can now name who each model is for. Each person gets their own daily allowance, and when they sign in with the same X account, everything made for them moves into their library in one step. Developers: see Acting for X users in the 3D API docs.",
+			"link": "/x/claim",
+			"tags": [
+				"feature"
+			]
+		},
 		{
 			"date": "2026-12-16",
 			"type": "launch",
@@ -22,11 +92,81 @@
 		{
 			"date": "2026-12-16",
 			"type": "launch",
+			"title": "The three.ws 3D Library for the Claude directory",
+			"summary": "What the 3D Library connector offers, why it is separate from the plugin, and how to check, submit and update it.",
+			"link": "/docs/claude-directory",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "The three.ws plugin for the OpenAI directory",
+			"summary": "What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.",
+			"link": "/docs/chatgpt-plugin",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "The three.ws plugin: see crypto and 3D clearly",
+			"summary": "Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.",
+			"link": "/plugin",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "three.ws 3D Library: find, view and check 3D models in Claude",
+			"summary": "Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.",
+			"link": "/3d-library",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Tutorial · Let your 3D agent take a payment with Coinbase",
+			"summary": "A 3D agent creates a Coinbase Business payment link in the middle of a conversation, shows it as a button, and notices when it is paid. Runs in the sandbox, with prices kept on the server.",
+			"link": "/tutorials/coinbase-checkout-agent",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Tutorial · Put a 3D agent on a watch",
+			"summary": "Talk to a 3D agent at watch size: take a payment by voice, see your USDC payments around the dial, and top up your wallet with Apple Pay.",
+			"link": "/tutorials/watch-agent",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
 			"title": "Withdraw from a purchase",
 			"summary": "Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.",
 			"link": "/withdraw",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "A 3D robot guide for wallets, markets and 3D objects",
+			"summary": "We built a view-only plugin for AI assistants. A 3D robot shows you what a public wallet holds, how the market is moving, whether a payment went through, or a 3D object you can turn around. It needs no account and cannot move money. It still has to pass review before it appears in any plugin directory.",
+			"link": "/plugin",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -53,11 +193,52 @@
 		{
 			"date": "2026-12-16",
 			"type": "update",
+			"title": "CAD Forge reads photos, and lets you edit the code",
+			"summary": "Add one to four photos of an object and CAD Forge writes a program that rebuilds it. It can now make whole objects out of named, colored pieces, such as a lamp or a chair, and it checks them from four sides before showing you the result. Every design's Python program can be edited and rebuilt on the page. Agents get the same through the cad_generate and cad_rebuild tools.",
+			"link": "/cad",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Signing in from ChatGPT no longer asks for wallet access",
+			"summary": "Connecting the 3D Studio to ChatGPT asked for permission to trade and launch tokens, which it never used. It now asks only to read and save your avatars and to see your profile.",
+			"link": "/chatgpt",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Ten avatar animations fixed",
+			"summary": "Avatars playing Agree, Head Shake, Sad, Sneak or the X-Bot idle, walk and run had their legs folded up over their heads. They now stand on their feet. The Soldier idle, walk and run also face forward instead of backward. Nothing to update: every avatar that uses these animations gets the fix.",
+			"link": "/animations",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
 			"title": "Turn a group dance video into animated avatars",
 			"summary": "Video to Motion now follows up to four people in one video and gives each of them their own 3D avatar, dancing in formation under the original footage. It runs in your browser, so the video is not uploaded and you do not need an account. It keeps track of who is who when people cross, and you can swap two dancers yourself if it gets one wrong. Download a finished video with sound, or the animation as GLB, BVH or FBX.",
 			"link": "/video-to-motion",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Two new tutorials: an agent that takes payments, and an agent on a watch",
+			"summary": "Build a 3D shop assistant that creates a Coinbase payment link while you talk to it, then put an agent on a watch-sized screen: take a payment by voice, see your USDC payments around the dial, and top up with Apple Pay. Both run in test mode, so you can try them without spending anything.",
+			"link": "/tutorials/watch-agent",
+			"tags": [
+				"docs"
 			]
 		},
 		{
@@ -276,6 +457,16 @@
 				"fix",
 				"feature",
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Forge uses the latest Meshy model",
+			"summary": "Text and image generation with your own Meshy API key now use Meshy's latest standard model.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -1357,206 +1548,6 @@
 			"type": "update",
 			"title": "Forge only offers the editing tools this site can run right now",
 			"summary": "Rig for animation, Stylize, Split into parts, the Quad and Low-poly optimizers and the FBX and 3MF downloads now check with the server before they appear on a finished model. When a tool's worker is not running, it is simply not offered (Optimize says which parts are off and keeps the in-browser repair, smooth, decimate and triangle GLB optimize), instead of letting you start something that could only fail. Auto-rig is also reported correctly when its backup rigging service can serve it.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge puts people ahead of the platform's own background generation",
-			"summary": "The jobs that fill the showcase with new avatars now step aside whenever someone is waiting for a model, was turned away a few minutes ago, or has a model generating. They also only use a small share of each hour's capacity, nothing at all when the image service is down to its last provider, and they wait as long as Forge asks instead of retrying. The success rates on /nvidia now count only the models people asked for, with the platform's own runs shown separately.",
-			"link": "/forge",
-			"tags": [
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge speaks your language in its notes, errors, prices, community strip and photo check",
-			"summary": "Forge's buttons and panels were already translated, but about 90 messages the page writes while it works still appeared in English whatever language you chose: the high quality price line, the photo check, the sketch upload slot, the waiting line and network notes, the messages when Forge moves your model to a backup engine, the storage countdown, every status and error from the local Modly engine, the save to avatars row, the gallery error and the share card. Every error explanation (what went wrong, why, and what to do next, across more than a hundred kinds of failure, including the wait before you can try again) and the community strip under the forge (its heading, sort tabs, time ago, vote, Details and Remix buttons, and its empty and error states) were English too. They now follow your language like the rest of the page, and switching language mid-session updates them too. Prices and percentages are written your way (0,50 $ in German, Arabic digits in Arabic). A message not yet translated into your language reads in clear English, never as a code or a blank, and a new check stops untranslated text from returning to the page.",
-			"link": "/forge",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge Studio keeps your prompt through sign-in and picks a running model back up after a reload",
-			"summary": "Forge Studio now keeps the promises the main Forge page already kept. Signing in from the Studio brings you back with your prompt, mode, quality and engine still set. A model that is still being made when you reload, close the tab or lose your connection is picked back up where it was instead of leaving an empty page, and a long generation is called \"still being made\" (it lands in your gallery when it finishes) rather than a failure. On a phone, cinema mode always shows its exit button, the quality and aspect buttons are thumb-sized, and the Studio loads faster because the wallet code waits until after the page is up.",
-			"link": "/forge-studio",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge tells you once when a model is ready or fails, and the link always gets you there",
-			"summary": "When a 3D model finishes or fails while you are away, you now get one notice per channel, even when the background finisher reports the same result twice. A failed model now also emails you, with a Try again button that opens the Forge with your prompt and quality filled back in, and a model that actually finished is never reported as failed. The model's name in a notice is kept to one short line. Two models finishing a minute apart both stay on your phone instead of the second replacing the first. Every Forge email now has a one-click unsubscribe that turns off only those emails. A ready link opened on a device where you are not signed in now offers Sign in and brings you back to the model, instead of saying it does not exist. Webhook receivers get a stable event id, so a repeat of the same result is not delivered twice.",
-			"link": "/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge Workflows asks you to sign in instead of failing a save",
-			"summary": "A signed-out visitor whose workflow reached the save step saw the step crash. The step now explains that saving needs an account and offers a Sign in button that brings you back to the same workflow afterwards, ready to retry.",
-			"link": "/forge/workflows",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge Workflows flags a step the site cannot run before the run starts",
-			"summary": "On /forge/workflows, a Remesh, Auto-rig, Segment, Stylize or Game-ready step whose worker this site does not have right now is now named on its card before you press Run, with what to do: remove the step, or link the next step to the one before it, and the rest runs. Until now a graph such as Text to rigged character spent its generation first and only then stopped at the step that could never work. The palette marks those steps Offline, and the add menu you get by dropping a link on empty canvas leaves them out. It reads the same live list the main Forge page uses to hide those tools.",
-			"link": "/forge/workflows",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge-Off shows a withdrawn winner cleanly and documents every rule of a themed event",
-			"summary": "When a crowned Forge-Off model is later deleted, made private or stopped by the content check, its board now says \"Winner withdrawn\" with the label and title laid out on their own lines, instead of running the two together. The Forge-Off guide now walks through an event's whole life (upcoming, open, each day closing at midnight UTC, crowned within the hour, ended, archived) and lists the contest rules exactly as the boards apply them: only votes cast before a board closes count, a vote from the model's own browser does not count, at most three votes from one network count toward an entry, ties go to the earliest entry, and a crown is permanent.",
-			"link": "/forge-off",
-			"tags": [
-				"fix",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge's Enhance always hands back a better prompt, Undo survives your edits, and the art director can be switched off",
-			"summary": "Enhance used to wait up to ten seconds and then give you your own words back whenever the AI helpers were busy. It now answers within about six seconds every time: if no model gives a usable rewrite, built-in rules tighten your prompt instead, and the note under the box says which helper wrote it. A long rewrite is shortened at its last whole clause instead of mid-phrase, and the built-in wording no longer makes the prompt coach call your prompt two subjects. Undo now brings back your original words even after you edited the rewrite. A new Art director switch beside Enhance lets you send your exact words to the image painter instead of a rewritten brief; Forge and Forge Studio both remember it. Surprise me and the starter chips now suggest only solid, single objects that the 3D rebuild handles well, leaving out glass, steam, glow and mid-motion poses.",
-			"link": "/forge",
-			"tags": [
-				"improvement",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Forge's health page counts a place in the waiting line as a place, not a failed request",
-			"summary": "When the image step is busy, Forge gives you a numbered place in its waiting line and starts your model when your turn comes. The health and statistics pages used to count that place as a failed request, so on a busy day they reported a much worse success rate than people actually got, and listed the waiting line as the top cause of failure. A place is now counted on its own (queued_places in /api/forge?health=1 and /api/nvidia/stats), the turn that follows is counted once, as the request it really is, and only someone who leaves the line (Cancel) or whose place lapses after the page closed counts as an ending. A full line, which turns someone away, still counts as one. Older counts already stored are read the same corrected way.",
-			"link": "/status",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Game-Ready export delivers one zip your game engine opens as it is",
-			"summary": "Pick Unity, Unreal, Godot or the web, and optionally an asset name and a height in metres, and Game-Ready now hands back one tidy package: a folder with predictable names, the model in the engine's own axes and units with its pivot at the base, levels of detail and a convex collision mesh named the way each engine's importer expects, packed textures, and a readme that lists every file, the import steps and what was measured. The FBX is read back before it ships, so its up axis, forward axis and scale are checked rather than assumed, and if it cannot be made the package says so and carries a GLB the engine reads instead of promising what is not there. Rigged and animated models keep their skeleton and clips. The Forge Workflows Game-ready node picks the engine too and links the package first.",
-			"link": "/docs/forge-gameready",
-			"tags": [
-				"feature",
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Garments you make on the Wardrobe are tried on before they are listed",
-			"summary": "A garment made on the Wardrobe used to go straight into the public catalog the moment it finished, whether or not it fitted. Now every finished piece is checked against its slot first: its weight has to sit on the bones that slot hangs from (a shoe on the feet, a hat on the head), and it has to stay within the slot's triangle and texture budget. A piece that fails is never saved anywhere public, and the job says which check it failed. A piece that passes waits for you: the Wardrobe puts it on an avatar so you can look at it from the front, back and both sides, standing or walking, then add it to the wardrobe or discard it, and you can remove it from its card later. Requests that can never become a garment are answered before anything starts or is charged: an unknown slot, an empty description, something that is not worn (a car as headwear), a garment filed under the wrong slot (with the right one suggested), and a description the Forge content check flags. Limits, busy periods and failed jobs each get a plain message with the next step, and when making new garments is unavailable the page says so instead of showing server settings.",
-			"link": "/wardrobe",
-			"tags": [
-				"feature",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Get it printed quotes work again, with one row per shop and material",
-			"summary": "Live print prices from Craftcloud's network had stopped loading on every model after Craftcloud changed its upload API, and they load again. The price table now shows one row per shop and material, priced at its cheapest color with the colors it comes in shown as swatches, ranked by the price delivered to you, so you can compare PLA, PETG, resin and nylon across shops instead of scrolling one shop's PLA in sixty colors. The Ship to list names each country once and no longer offers countries that no longer exist. On Materialize, changing the print size no longer throws an error into the browser console.",
-			"link": "/docs/forge",
-			"tags": [
-				"fix",
-				"improvement"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Hear one avatar say a line in nine languages, with its mouth following each",
-			"summary": "A new demo at /demos/multilingual-avatar lets you type a line and hear one avatar say it in English, Spanish, French, German, Italian, Chinese, Japanese, Hindi or Vietnamese, each in an NVIDIA voice of that language, with the mouth moving to the new audio. Every translation is checked by translating it back with a second model before the avatar says it. A line that fails the check is not spoken: you see the score and the back-translation and can try again. Names and numbers come through unchanged. Languages are named in their own script, only the ones that passed a live test are offered, and \"Export all languages\" saves one video per language. Talk mode gets the same \"say it in\" switcher for the avatar's last reply, and any site can add it with the speak-languages attribute on <agent-3d> or call speakIn() from its own code.",
-			"link": "/docs/multilingual-avatar",
-			"tags": [
-				"feature",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Image descriptions say when the image itself is the problem",
-			"summary": "When every vision model rejects an image, the image API now answers 422 with the reason and the formats it accepts (JPEG, PNG, WebP or GIF). It used to answer 502 and blame a model's billing. Images labelled SVG, HEIC or AVIF are refused at once instead of being tried on every model first. An image a model could not read also no longer slows the service for everyone else.",
-			"link": "/docs/api-reference",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Launch pages load their receipt with far fewer chain reads",
-			"summary": "A launch page's receipt used to recompute the whole token fact sheet on its own, so every visit read a day of on-chain trades twice. It now shares one cached read with the stats panel. A coin's creation transaction never changes, so it is now looked up once and remembered instead of on every refresh. Shared receipt images reuse the same cached receipt. Receipts load faster, and less often fall back to throttled public nodes when Solana RPC is busy.",
-			"link": "/launches",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Make 3D models from a sandboxed NVIDIA NemoClaw agent",
-			"summary": "A new tested example runs an NVIDIA NemoClaw agent, with the OpenClaw or Hermes harness, that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox. The policy lets the agent call only the three tools that make a model, names every other studio tool as denied, allows downloads from the three.ws CDN only, and lets it write only in its workspace. Your API key stays with the sandbox gateway, so the agent never sees it. The guide covers setup, a verify script that proves each allow and refusal from the sandbox log, and a worked example that saves a GLB and reports its size and triangle count.",
-			"link": "/docs/nemoclaw",
-			"tags": [
-				"feature",
-				"docs"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Making 3D models from ChatGPT now gets the same fixes as the Forge page",
-			"summary": "The ChatGPT connector runs on its own copy of the Forge engine, and three fixes the Forge page already had now reach it. When a model is made from several labeled photos on an engine that reads only one, it now uses the photo you labeled front instead of whichever came first. During a brief image-storage hiccup ChatGPT no longer gets a huge block of raw image data back as the preview, and an outside engine that cannot take the picture is turned down with a short wait, so ChatGPT tells you it is busy and offers the free built-in engine instead of saying models cannot be made. Scripts that pay for High-quality models with prepaid credits can now use a three.ws API key there, as they already could on Forge. A new check fails the build whenever one copy gains a fix the other lacks.",
-			"link": null,
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Market boards, the team library and a handful of dead links work again",
-			"summary": "pump.fun switched off the listing its trending board came from, so /pump-dashboard, the home market card, the 3D heatmap, the new-launch feed and the paid whale and trending reports showed an outage or came back empty. They now read pump.fun's live board and its recently traded launches, ranked by market cap, and keep only pump.fun coins on Solana. The sniper's check on how many coins a creator has launched works again. In Scene Studio and on /workspace the team library lists and creates workspaces; before, the request to list them answered not found for everyone. A signed-out visitor on /scene now gets a sign-in link in the Assets tab instead of being sent away from the page. /account goes to your account settings, the admin consent page and the panorama scene links lead somewhere real, and listing icons on /bazaar load through three.ws, so a publisher's dead host no longer fills the console with errors. The screenshots in the Forge photo-check guide (/docs/forge-photo-prep) show again; the site had been holding them back with the internal benchmark files. A full sweep of every page's console found these.",
-			"link": "/pump-dashboard",
-			"tags": [
-				"fix"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "update",
-			"title": "Models you leave generating finish once, and wait for you on every device",
-			"summary": "Closing the Forge tab no longer risks a model. Re-rigs now finish in the background like every other job, a broken file the background finisher picks up is retried or failed with a reason instead of being saved as done, and a job finished by the background and by your open page at the same moment is stored and announced once. When you come back signed in, on this device or another one, the finished model is already in your gallery.",
 			"link": "/forge",
 			"tags": [
 				"fix"

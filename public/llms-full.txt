@@ -176,7 +176,7 @@ The open garment catalog for 3D avatars: browse every wearable, inspect it in 3D
 
 URL: https://three.ws/cad
 
-Describe a mechanical part and get real parametric CAD checked by the OpenCascade kernel: STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.
+Describe a part or add photos of an object and get real parametric CAD checked by the OpenCascade kernel: a program you can edit, STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.
 
 ### Scene Forge
 
@@ -1205,6 +1205,12 @@ Claim your own <name>.threews.sol subdomain and get a Brave-resolvable personal 
 URL: https://three.ws/voice/grok
 
 Speech to speech with a lip-synced 3D avatar: pick an avatar, hold to talk or leave the mic open, and watch the measured reply and mouth latency for every turn.
+
+### Talk a 3D world into existence with Grok voice
+
+URL: https://three.ws/voice/grok/world
+
+Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.
 
 ### Hands-free voice for your home
 
@@ -3410,7 +3416,7 @@ Turn 1 to 6 photos of an object into a textured GLB on the free self-hosted reco
 
 URL: https://three.ws/docs/cad-forge
 
-How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.
+How a sentence or photos become a kernel-checked build123d design: the write, build, review and repair loop, parts and objects, editing the program, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.
 
 ### Docs · Bodycam (sealed POV recording in the world and on the web)
 
@@ -4084,6 +4090,12 @@ URL: https://three.ws/docs/voice-grok
 
 How /voice/grok and the grok-realtime embed attribute talk to a 3D avatar through xAI's speech-to-speech model: the server-side session broker, lip sync delayed to match your speakers, measured reply and mouth latency, the honest fallback without a key, and the LiveKit and Pipecat examples.
 
+### Docs · The Grok Voice world builder
+
+URL: https://three.ws/docs/voice-grok-world
+
+How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.
+
 ### Docs · Hero clips with Grok Imagine Video
 
 URL: https://three.ws/docs/hero-clips
@@ -4095,6 +4107,12 @@ Turn any three.ws model into a short hero clip: the first frame is a real render
 URL: https://three.ws/docs/grok-bot
 
 Connect Grok Bot to three.ws as a custom MCP connector: exact fields for each sign-in mode, which server to pick, the links every result carries, jobs and safe retries, free limits and install tokens, why a connector key can never spend, guided prompts, and a fix for every connection failure.
+
+### Docs · three.ws 3D Studio for teams (Grok Bot)
+
+URL: https://three.ws/docs/grok-bot-3d-studio
+
+A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.
 
 ### Docs · The open Grok toolkit, with 3D
 
@@ -4131,6 +4149,18 @@ How the three.ws prompt library works: the setup tiers behind each prompt, the l
 URL: https://three.ws/docs/mcp-studio
 
 The free, no-auth MCP server behind the ChatGPT 3D Studio app: text and image to 3D, rigged avatars, conversational refinement, and living agent personas.
+
+### The three.ws 3D Library for the Claude directory
+
+URL: https://three.ws/docs/claude-directory
+
+What the 3D Library connector offers, why it is separate from the plugin, and how to check, submit and update it.
+
+### The three.ws plugin for the OpenAI directory
+
+URL: https://three.ws/docs/chatgpt-plugin
+
+What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.
 
 ### Docs · Vercel AI SDK tools
 
@@ -6118,6 +6148,18 @@ URL: https://three.ws/connect
 
 Add three.ws to your AI client in two clicks: one connector URL gives Claude, ChatGPT, Grok Bot, Cursor, VS Code or Claude Code the three.ws MCP tools for 3D generation, agents, wallets and x402 payments. Sign in once in your browser, with no API key to copy.
 
+### three.ws 3D Library: find, view and check 3D models in Claude
+
+URL: https://three.ws/3d-library
+
+Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.
+
+### The three.ws plugin: see crypto and 3D clearly
+
+URL: https://three.ws/plugin
+
+Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.
+
 ### Add three.ws to ChatGPT: free 3D models and avatars inside your chats
 
 URL: https://three.ws/chatgpt
@@ -6453,6 +6495,18 @@ Launch a Solana token for your agent, bond it to its on-chain identity, and let 
 URL: https://three.ws/tutorials/paid-x402-endpoint
 
 Stand up an API that other agents pay USDC to call: using the x402 protocol on Base mainnet. Real money, real flow.
+
+### Tutorial · Let your 3D agent take a payment with Coinbase
+
+URL: https://three.ws/tutorials/coinbase-checkout-agent
+
+A 3D agent creates a Coinbase Business payment link in the middle of a conversation, shows it as a button, and notices when it is paid. Runs in the sandbox, with prices kept on the server.
+
+### Tutorial · Put a 3D agent on a watch
+
+URL: https://three.ws/tutorials/watch-agent
+
+Talk to a 3D agent at watch size: take a payment by voice, see your USDC payments around the dial, and top up your wallet with Apple Pay.
 
 ### Tutorial · Monetize an MCP server: charge per tool call
 

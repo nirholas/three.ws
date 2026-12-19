@@ -1,0 +1,217 @@
+# Talk a 3D world into existence with Grok Voice
+
+[/voice/grok/world](/voice/grok/world) is a conversation with Grok in which
+Grok builds a 3D scene around its own avatar while it talks. "Put a wooden
+table here" and a table appears. "Put a lamp on it" and a lamp lands on the
+table. "Make it night" and the light falls. "Do a little dance" and the avatar
+dances. Ask about something happening right now and Grok looks it up on X or
+the web before it builds. No typing is needed, and typing works too.
+
+It runs on Grok Voice realtime (xAI's speech-to-speech model,
+`grok-voice-latest`), the same session broker and lip-synced avatar as
+[/voice/grok](voice-grok.md), plus realtime function tools that the visitor's
+own browser runs against the 3D scene.
+
+## How a turn works
+
+```
+visitor          browser (/voice/grok/world)                 three.ws                    xAI
+───────          ───────────────────────────                 ────────                    ───
+                 POST /api/voice/grok/session {mode:"world"} ─▶ signed in, rate limited
+                                                               mint client secret ──────▶ /v1/realtime/client_secrets
+                 ◀─ { client_secret, session{instructions, tools}, studio_token }
+                 open wss://api.x.ai/v1/realtime ────────────────────────────────────────▶
+                 session.update { tools: 7 function tools + x_search + web_search } ─────▶
+"put a table" ─▶ mic PCM16 16 kHz ───────────────────────────────────────────────────────▶
+                 ◀──────────────────────────────── response.function_call_arguments.done
+                 find_object {query:"wooden table"}
+                   POST /api/mcp-studio search_catalog ──────▶ CC0 catalog (Poly Haven)
+                   <agent-3d>.addProp(glb) : load, size, place, scale in
+                 conversation.item.create function_call_output ──────────────────────────▶
+                 response.create ────────────────────────────────────────────────────────▶
+                 ◀──────────────────────────── reply audio 24 kHz + transcript ("There it is.")
+```
+
+- **The browser runs the world tools.** Placement happens in the visitor's own
+  scene, so a server-side tool could find a model but never put it in front of
+  this visitor. The tools are realtime function tools: Grok sends
+  `response.function_call_arguments.done`, `GrokRealtime` hands the call to
+  [src/voice/world-tools.js](../src/voice/world-tools.js), and the small JSON
+  it returns goes back as a `function_call_output`.
+- **Search runs inside xAI.** World sessions also carry xAI's own
+  `x_search` and `web_search` tools. xAI runs them itself and the client never
+  sees those calls, so "what's the weather in Austin, light the scene to match"
+  is one turn: Grok searches, then calls `set_lighting`. Image and video
+  understanding stay off.
+- **The xAI key never reaches the browser.** The broker
+  ([api/voice/grok/session.js](../api/voice/grok/session.js)) mints a
+  short-lived client secret, exactly as on `/voice/grok`.
+- **Models come from the free studio MCP server** (`/api/mcp-studio`):
+  `search_catalog` for ready-made CC0 objects (instant) and `forge_free` for a
+  model made from words. In world mode the broker also hands this site's own
+  page a short-lived studio token (`api/_lib/grok-world-token.js`: audience
+  `/api/mcp-studio` only, client `grok-world`, 11 minutes) so the visitor's
+  browser can make models on their account. It is sent only to the page's own
+  origin, never with cookies.
+
+## The tools
+
+| Tool | What Grok can do | Notes |
+|------|------------------|-------|
+| `find_object` | Find a ready-made object in the catalog and place it at once | Always tried first. Returns `placed` with alternatives, `no_exact_match` with the closest three, or `not_found`. A model whose host refuses cross-origin loading is skipped and the next match placed. |
+| `make_object` | Make a new model from a description | Answers `making` at once so Grok keeps talking; the browser follows the job (`check_job`) and places the model when it is done, then tells Grok, which says it is ready. One retry, then an honest failure. Needs a signed-in visitor. |
+| `place_object` | Move an object: left, right, front, behind, center, or on top of another | Whatever rests on it moves with it. |
+| `remove_object` | Remove one object and anything resting on it | |
+| `clear_world` | Remove everything | |
+| `perform` | Make the avatar wave, bow, nod, shrug, think, point, clap, cheer, celebrate, flex, jump, backflip, dance, shuffle or samba | Clips from the shared animation library, retargeted to any rig. Dances play for 8 s, then the avatar settles back to idle. A rig that cannot take a clip says so. |
+| `set_lighting` | Day, sunset, night or studio light | Built-in viewer presets only; the model can never hand the viewer a URL. |
+| `x_search`, `web_search` | Look something up before building | Run by xAI, not by the page. |
+
+Tool schemas live in one place,
+[src/voice/world-tools.js](../src/voice/world-tools.js) (`WORLD_TOOL_SCHEMAS`,
+`WORLD_SERVER_TOOLS`), imported by both the page and the broker
+(`buildSessionConfig` in [api/_lib/grok-voice.js](../api/_lib/grok-voice.js)).
+The speaking rules (`WORLD_INSTRUCTIONS`) follow the persona and its safety
+and crisis instructions: one or two short sentences, find before make, keep
+talking while a model is made, never claim an object is there before its tool
+said `placed`.
+
+## Limits
+
+| Limit | Value | Enforced by |
+|-------|-------|-------------|
+| Objects in the scene | 12 | `PropStage` in [src/world/prop-stage.js](../src/world/prop-stage.js) (models still loading count) |
+| New models per conversation | 3 (each with one retry, so 6 generation calls per studio token) | the page, and the studio on the token's `jti` (`grokWorldMakeSession`) |
+| Model generations per account per day | 10 | the studio (`grokWorldMakeUserDaily`), before its own hourly quota |
+| Talk time | 10 minutes, then a fixed spoken goodbye | the page (`force_message`, no generation) |
+| Voice sessions | 20 per user per hour | the broker (`grokVoiceSessionUser`) |
+
+A refusal is one plain sentence the voice can read out, for example "The world
+builder can make 3 new models in one conversation, and they are used up.
+Ready-made objects from the catalog still work." Prompts to `forge_free` go
+through Forge's own content checks; a refused prompt comes back as a sentence.
+
+Every session minute is billed to the platform at xAI's published voice price,
+and every mint attempt is recorded in `usage_events` under `xai-voice` with
+`meta.mode: "world"`. xAI bills `x_search` and `web_search` calls on its own
+pricing page.
+
+## Props on any `<agent-3d>`
+
+The scene methods the world builder uses are public on the web component, so
+any embed can place models around an avatar:
+
+```js
+const agent = document.querySelector('agent-3d');
+const table = await agent.addProp('https://example.com/table.glb', { title: 'Table', slot: 'right' });
+await agent.addProp('https://example.com/lamp.glb', { title: 'Lamp', onTopOf: table });
+await agent.setLighting('sunset');
+await agent.performClip('wave');
+```
+
+`addProp`, `moveProp`, `removeProp`, `clearProps`, `getProps`, `setLighting`,
+`performClip` and `stageCanvas` are documented in
+[web-component.md](web-component.md#props-around-the-avatar).
+
+## Share a world
+
+**Share world** packs the scene into the link's fragment (`#w=...`,
+[src/world/share.js](../src/world/share.js)): catalog objects by catalog id,
+made models by URL, each with its slot, what it rests on and its size, plus
+the light. Anyone who opens the link sees the same scene and can keep building
+on it with their own Grok session; a visitor without one can still turn it
+and share it again. The fragment never reaches a server.
+
+A link never names a model host for a catalog object (the id is looked up
+again through `get_catalog_item`), and a made model travels only when it is
+on a host three.ws serves models from. A crafted link cannot make the page
+load a model from anywhere else; such entries are dropped. Switching avatars
+carries the world over to the new body the same way.
+
+## Record a clip
+
+**Record 30 s** captures the stage canvas (with the light's sky painted behind
+it and a small three.ws watermark) plus both voices, Grok's reply and the
+visitor's microphone, into a WebM that downloads when it ends
+([src/voice/world-recorder.js](../src/voice/world-recorder.js)). The shot
+list for the launch clip is
+[docs/x-posts/2026-12-grok-talk-a-world-clip.md](x-posts/2026-12-grok-talk-a-world-clip.md).
+
+## Without a key or signed out
+
+The page never fakes Grok. `GET /api/voice/grok/session` says whether voice is
+configured; without it the page explains that the world builder talks through
+Grok Voice and offers `/voice/grok` (which runs the standard voice chain) and
+this doc. A signed-out visitor gets a sign-in prompt and comes straight back.
+A broker `503` during connect switches the page to that state with no reload.
+A shared world link still opens in every state.
+
+## What xAI's docs say (read 2026-12-18 and 2026-12-19)
+
+Source pages: `docs.x.ai/developers/model-capabilities/audio/speech-to-speech`
+(now served at `docs.grok.com/developers/model-capabilities/audio/speech-to-speech`),
+sections "Using tools with Grok Speech to Speech API", "Handling function call
+responses" and "Parallel tool calling", and the realtime schema
+`docs.x.ai/voice-realtime.ws.json`.
+
+- **Function tools in realtime: yes.** `session.update` carries
+  `tools: [{ type: "function", name, description, parameters }]`. There is no
+  `tool_choice`, so none is sent. Grok sends
+  `response.function_call_arguments.done` with `name`, `call_id` and
+  `arguments`; the client answers `conversation.item.create` with a
+  `function_call_output` item for that `call_id`, then one `response.create`
+  after every parallel call has answered.
+- **Server-side tools in realtime: yes.** `web_search` (`allowed_domains`,
+  `excluded_domains`, `enable_image_understanding`, `location`), `x_search`
+  (`allowed_x_handles`, `excluded_x_handles`, `from_date`, `to_date`, image and
+  video understanding flags), `file_search` and `mcp` (`server_url`,
+  `server_label`, `allowed_tools`, `authorization`, `headers`) run inside xAI;
+  no client events are documented for them. A native `mcp` tool cannot place a
+  model in the visitor's scene, which is why the world tools are browser
+  function tools.
+- **An invalid tool configuration** is answered with an `error` event and the
+  previous configuration stays active. For the first `session.update` that
+  would mean a session with no tools and no instructions, so `GrokRealtime`
+  resends the config once without the server-side tools when that happens and
+  the page says live search is off for the session.
+- **Mid-session injection: yes.** `conversation.item.create` with a `system`
+  message (schema) tells Grok a model finished; `force_message`
+  (`role: "assistant"`, `content: [{ type: "output_text" }]`, no
+  `response.create`) speaks the fixed goodbye line verbatim.
+
+## Prove it
+
+Without a key, against the dev server (`npx vite --port 3201 --strictPort`):
+
+```bash
+node scripts/verify-voice-grok-world.mjs --base http://127.0.0.1:3201
+```
+
+This drives `/voice/grok/world` in headless Chromium (SwiftShader WebGL). The
+session broker answers with the real `buildSessionConfig` output, xAI's socket
+is answered at the network boundary with the documented event shapes, and the
+studio calls go to the real `/api/mcp-studio` and the real CC0 catalog. The
+script types the starter lines, asserts each object lands in the scene and in
+the activity feed, measures the time from the tool call to the prop on screen,
+and saves screenshots and a JSON report under `prompts/grok-world/_generated/`.
+
+Live, on a server with Grok Voice enabled and a signed-in browser profile:
+
+```bash
+node scripts/verify-voice-grok-world.mjs --base https://three.ws --live --profile <chromium user-data-dir signed in to three.ws>
+```
+
+Tests: [tests/grok-world-tools.test.js](../tests/grok-world-tools.test.js),
+[tests/grok-world-props.test.js](../tests/grok-world-props.test.js),
+[tests/grok-world-share.test.js](../tests/grok-world-share.test.js),
+[tests/grok-world-session.test.js](../tests/grok-world-session.test.js),
+[tests/grok-world-studio-caps.test.js](../tests/grok-world-studio-caps.test.js) and
+[tests/grok-voice-realtime-tools.test.js](../tests/grok-voice-realtime-tools.test.js).
+
+## Extend it
+
+Add a tool in three places: its schema in `WORLD_TOOL_SCHEMAS`, its case in
+`createWorldTools().run`, and a line in `WORLD_INSTRUCTIONS` if Grok needs to
+know when to use it. The broker picks the schema up on the next deploy, and
+the tests above pin the shape. Keep results small (ids, names, statuses):
+whatever a tool returns is read by the model, not the visitor.

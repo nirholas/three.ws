@@ -1,11 +1,81 @@
 {
-	"generated_at": "2026-12-16T04:51:01.897Z",
+	"generated_at": "2026-12-19T10:54:32.801Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
 	"entries": [
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Docs · The Grok Voice world builder",
+			"summary": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
+			"link": "/docs/voice-grok-world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "launch",
+			"title": "Talk a 3D world into existence with Grok voice",
+			"summary": "Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.",
+			"link": "/voice/grok/world",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Talk a 3D world into existence with Grok voice",
+			"summary": "A new page where you talk to Grok and it builds a 3D scene around its own avatar while the conversation keeps going. It finds ready-made objects from a free CC0 catalog and places them at once, makes new models from your words, stacks and moves them, removes them, changes the light to day, sunset, night or studio, and makes the avatar wave, bow or dance on request. Grok can look something up on X or the web before it builds. Share world copies a link that opens the same scene for anyone, and Record 30 s saves a clip of the stage with both voices. Any <agent-3d> embed can now place models around its avatar with addProp().",
+			"link": "/voice/grok/world",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "launch",
+			"title": "Docs · three.ws 3D Studio for teams (Grok Bot)",
+			"summary": "A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.",
+			"link": "/docs/grok-bot-3d-studio",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "3D Studio for teams: ask your Grok Bot for 3D in Slack or Teams",
+			"summary": "A new connector for team assistants such as Grok Bot. Ask in a Slack or Teams thread for a product in 3D, from words, photos or a sketch, then for edits in plain words, an AR link that opens on any phone, turntable videos and posters sized for each channel, a game-ready version with levels of detail, an animated character or a printable STL. Each team gets a daily allowance, uploaded photos are deleted once the model is made, and models stay unlisted. No payments and no crypto.",
+			"link": "/docs/grok-bot-3d-studio",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "Forge paints side and back views again, now with Grok",
+			"summary": "When you make a model from one image on the self-hosted engine, Forge paints a side view and a back view of the same object first, so the back of the model is built from a picture instead of guessed. That step had stopped running; Grok Imagine editing now paints the views, and each one is checked against your image before it is used.",
+			"link": "/forge",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-18",
+			"type": "update",
+			"title": "Models made for you in X Chat move into your library",
+			"summary": "A bot that makes 3D models for people on X can now name who each model is for. Each person gets their own daily allowance, and when they sign in with the same X account, everything made for them moves into their library in one step. Developers: see Acting for X users in the 3D API docs.",
+			"link": "/x/claim",
+			"tags": [
+				"feature"
+			]
+		},
 		{
 			"date": "2026-12-16",
 			"type": "launch",
@@ -19,11 +89,81 @@
 		{
 			"date": "2026-12-16",
 			"type": "launch",
+			"title": "The three.ws 3D Library for the Claude directory",
+			"summary": "What the 3D Library connector offers, why it is separate from the plugin, and how to check, submit and update it.",
+			"link": "/docs/claude-directory",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "The three.ws plugin for the OpenAI directory",
+			"summary": "What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.",
+			"link": "/docs/chatgpt-plugin",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "The three.ws plugin: see crypto and 3D clearly",
+			"summary": "Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.",
+			"link": "/plugin",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "three.ws 3D Library: find, view and check 3D models in Claude",
+			"summary": "Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.",
+			"link": "/3d-library",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Tutorial · Let your 3D agent take a payment with Coinbase",
+			"summary": "A 3D agent creates a Coinbase Business payment link in the middle of a conversation, shows it as a button, and notices when it is paid. Runs in the sandbox, with prices kept on the server.",
+			"link": "/tutorials/coinbase-checkout-agent",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
+			"title": "Tutorial · Put a 3D agent on a watch",
+			"summary": "Talk to a 3D agent at watch size: take a payment by voice, see your USDC payments around the dial, and top up your wallet with Apple Pay.",
+			"link": "/tutorials/watch-agent",
+			"tags": [
+				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "launch",
 			"title": "Withdraw from a purchase",
 			"summary": "Change your mind about something you bought at three.ws. Consumers in the European Economic Area and the United Kingdom can withdraw within 14 days.",
 			"link": "/withdraw",
 			"tags": [
 				"launch"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "A 3D robot guide for wallets, markets and 3D objects",
+			"summary": "We built a view-only plugin for AI assistants. A 3D robot shows you what a public wallet holds, how the market is moving, whether a payment went through, or a 3D object you can turn around. It needs no account and cannot move money. It still has to pass review before it appears in any plugin directory.",
+			"link": "/plugin",
+			"tags": [
+				"feature"
 			]
 		},
 		{
@@ -50,11 +190,52 @@
 		{
 			"date": "2026-12-16",
 			"type": "update",
+			"title": "CAD Forge reads photos, and lets you edit the code",
+			"summary": "Add one to four photos of an object and CAD Forge writes a program that rebuilds it. It can now make whole objects out of named, colored pieces, such as a lamp or a chair, and it checks them from four sides before showing you the result. Every design's Python program can be edited and rebuilt on the page. Agents get the same through the cad_generate and cad_rebuild tools.",
+			"link": "/cad",
+			"tags": [
+				"feature"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Signing in from ChatGPT no longer asks for wallet access",
+			"summary": "Connecting the 3D Studio to ChatGPT asked for permission to trade and launch tokens, which it never used. It now asks only to read and save your avatars and to see your profile.",
+			"link": "/chatgpt",
+			"tags": [
+				"fix",
+				"security"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Ten avatar animations fixed",
+			"summary": "Avatars playing Agree, Head Shake, Sad, Sneak or the X-Bot idle, walk and run had their legs folded up over their heads. They now stand on their feet. The Soldier idle, walk and run also face forward instead of backward. Nothing to update: every avatar that uses these animations gets the fix.",
+			"link": "/animations",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
 			"title": "Turn a group dance video into animated avatars",
 			"summary": "Video to Motion now follows up to four people in one video and gives each of them their own 3D avatar, dancing in formation under the original footage. It runs in your browser, so the video is not uploaded and you do not need an account. It keeps track of who is who when people cross, and you can swap two dancers yourself if it gets one wrong. Download a finished video with sound, or the animation as GLB, BVH or FBX.",
 			"link": "/video-to-motion",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-16",
+			"type": "update",
+			"title": "Two new tutorials: an agent that takes payments, and an agent on a watch",
+			"summary": "Build a 3D shop assistant that creates a Coinbase payment link while you talk to it, then put an agent on a watch-sized screen: take a payment by voice, see your USDC payments around the dial, and top up with Apple Pay. Both run in test mode, so you can try them without spending anything.",
+			"link": "/tutorials/watch-agent",
+			"tags": [
+				"docs"
 			]
 		},
 		{
@@ -273,6 +454,16 @@
 				"fix",
 				"feature",
 				"security"
+			]
+		},
+		{
+			"date": "2026-12-14",
+			"type": "update",
+			"title": "Forge uses the latest Meshy model",
+			"summary": "Text and image generation with your own Meshy API key now use Meshy's latest standard model.",
+			"link": "/forge",
+			"tags": [
+				"improvement"
 			]
 		},
 		{
@@ -13086,7 +13277,7 @@
 			"date": "2026-10-09",
 			"type": "launch",
 			"title": "CAD Forge",
-			"summary": "Describe a mechanical part and get real parametric CAD checked by the OpenCascade kernel: STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
+			"summary": "Describe a part or add photos of an object and get real parametric CAD checked by the OpenCascade kernel: a program you can edit, STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
 			"link": "/cad",
 			"tags": [
 				"launch"
@@ -13106,7 +13297,7 @@
 			"date": "2026-10-09",
 			"type": "launch",
 			"title": "Docs · CAD Forge (text to parametric CAD)",
-			"summary": "How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
+			"summary": "How a sentence or photos become a kernel-checked build123d design: the write, build, review and repair loop, parts and objects, editing the program, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
 			"link": "/docs/cad-forge",
 			"tags": [
 				"launch"

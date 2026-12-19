@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-16T04:51:01.531Z",
+	"generated_at": "2026-12-19T10:54:32.671Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json",
 	"site": {
 		"name": "three.ws",
@@ -401,7 +401,7 @@
 				{
 					"path": "/cad",
 					"title": "CAD Forge",
-					"description": "Describe a mechanical part and get real parametric CAD checked by the OpenCascade kernel: STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
+					"description": "Describe a part or add photos of an object and get real parametric CAD checked by the OpenCascade kernel: a program you can edit, STEP, STL, GLB and a drawing sheet, live dimension sliders, true-scale AR and one-click printing.",
 					"added": "2026-10-09",
 					"auth": null,
 					"indexable": true,
@@ -2402,6 +2402,18 @@
 					"title": "Talk to a 3D avatar with Grok voice",
 					"description": "Speech to speech with a lip-synced 3D avatar: pick an avatar, hold to talk or leave the mic open, and watch the measured reply and mouth latency for every turn.",
 					"added": "2026-11-20",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": "embed"
+				},
+				{
+					"path": "/voice/grok/world",
+					"title": "Talk a 3D world into existence with Grok voice",
+					"description": "Talk to Grok out loud and it builds a 3D scene around its own avatar while the conversation keeps going: ready-made objects, new models from your words, light, moves, and a link that shares the world.",
+					"added": "2026-12-19",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -6731,7 +6743,7 @@
 				{
 					"path": "/docs/cad-forge",
 					"title": "Docs · CAD Forge (text to parametric CAD)",
-					"description": "How a sentence becomes a kernel-checked build123d part: the write, build and repair loop, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
+					"description": "How a sentence or photos become a kernel-checked build123d design: the write, build, review and repair loop, parts and objects, editing the program, dimension parameters, the design page, the /api/cad HTTP API, the cad_generate and cad_rebuild MCP tools, and the sandbox that runs model-written code.",
 					"added": "2026-10-09",
 					"auth": null,
 					"indexable": true,
@@ -8085,6 +8097,18 @@
 					"job": null
 				},
 				{
+					"path": "/docs/voice-grok-world",
+					"title": "Docs · The Grok Voice world builder",
+					"description": "How /voice/grok/world works: realtime function tools run in the browser against the 3D scene, xAI's own X and web search, the studio catalog and Forge, the limits, share links, the clip recorder and the commands that prove it.",
+					"added": "2026-12-19",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
 					"path": "/docs/hero-clips",
 					"title": "Docs · Hero clips with Grok Imagine Video",
 					"description": "Turn any three.ws model into a short hero clip: the first frame is a real render of the creator's own mesh, six rendered angles guide Grok Imagine Video, presets and tiers, limits, the job API, and the honest no-key state that offers the model's own animated turntable instead of a fake clip.",
@@ -8101,6 +8125,18 @@
 					"title": "Docs · Grok Bot connector reference",
 					"description": "Connect Grok Bot to three.ws as a custom MCP connector: exact fields for each sign-in mode, which server to pick, the links every result carries, jobs and safe retries, free limits and install tokens, why a connector key can never spend, guided prompts, and a fix for every connection failure.",
 					"added": "2026-10-09",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.6,
+					"job": null
+				},
+				{
+					"path": "/docs/grok-bot-3d-studio",
+					"title": "Docs · three.ws 3D Studio for teams (Grok Bot)",
+					"description": "A 3D production app for Grok Bot in Slack and Teams and any MCP client: text, photos or a sketch to a model, edits in plain words, restyles, game-ready LODs, rig and animate, printable STL, posters, turntable videos and AR links. Connection, tools, daily limits, guards, privacy and the measured state of each lane.",
+					"added": "2026-12-18",
 					"auth": null,
 					"indexable": true,
 					"tags": [],
@@ -8178,6 +8214,30 @@
 					"tags": [],
 					"showcase": false,
 					"priority": 0.5,
+					"job": null
+				},
+				{
+					"path": "/docs/claude-directory",
+					"title": "The three.ws 3D Library for the Claude directory",
+					"description": "What the 3D Library connector offers, why it is separate from the plugin, and how to check, submit and update it.",
+					"added": "2026-12-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.4,
+					"job": null
+				},
+				{
+					"path": "/docs/chatgpt-plugin",
+					"title": "The three.ws plugin for the OpenAI directory",
+					"description": "What the view-only plugin offers, what it leaves out and why, and how to check, submit and update it.",
+					"added": "2026-12-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.4,
 					"job": null
 				},
 				{
@@ -12153,6 +12213,30 @@
 					"job": null
 				},
 				{
+					"path": "/3d-library",
+					"title": "three.ws 3D Library: find, view and check 3D models in Claude",
+					"description": "Add the three.ws 3D Library to Claude to search about 500 public-domain 3D objects, turn them around in the conversation, check a model for 3D printing and look up sign language.",
+					"added": "2026-12-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
+					"path": "/plugin",
+					"title": "The three.ws plugin: see crypto and 3D clearly",
+					"description": "Ask your assistant about a public wallet, a payment, a coin or a 3D object, and a 3D robot guide shows you the answer. View-only, with no account.",
+					"added": "2026-12-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.7,
+					"job": null
+				},
+				{
 					"path": "/chatgpt",
 					"title": "Add three.ws to ChatGPT: free 3D models and avatars inside your chats",
 					"description": "Add the free three.ws 3D Studio to your own ChatGPT in about a minute: the exact settings to paste, a live check of the server from your browser, prompts to try and fixes for every setup snag. Text and photos become interactive 3D models and rigged avatars inline in the conversation. Free: sign in with a free three.ws account when ChatGPT asks.",
@@ -12805,6 +12889,30 @@
 					"title": "Tutorial · Build a paid x402 endpoint your agent calls",
 					"description": "Stand up an API that other agents pay USDC to call: using the x402 protocol on Base mainnet. Real money, real flow.",
 					"added": "2026-05-14",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/tutorials/coinbase-checkout-agent",
+					"title": "Tutorial · Let your 3D agent take a payment with Coinbase",
+					"description": "A 3D agent creates a Coinbase Business payment link in the middle of a conversation, shows it as a button, and notices when it is paid. Runs in the sandbox, with prices kept on the server.",
+					"added": "2026-12-16",
+					"auth": null,
+					"indexable": true,
+					"tags": [],
+					"showcase": false,
+					"priority": 0.8,
+					"job": null
+				},
+				{
+					"path": "/tutorials/watch-agent",
+					"title": "Tutorial · Put a 3D agent on a watch",
+					"description": "Talk to a 3D agent at watch size: take a payment by voice, see your USDC payments around the dial, and top up your wallet with Apple Pay.",
+					"added": "2026-12-16",
 					"auth": null,
 					"indexable": true,
 					"tags": [],

@@ -115,6 +115,7 @@ Add sign-in later for making and rigging 3D models as your free three.ws account
 | 3D Studio | https://three.ws/api/mcp-3d | OAuth 2.1 or x402 pay-per-call |
 | 3D Studio (free) | https://three.ws/api/mcp-studio | none to connect, search the catalog and check jobs; a free three.ws account (OAuth 2.1 or an API key) to make or rig a model |
 | Grok | https://three.ws/api/mcp-grok | none to connect and search the catalog; a free three.ws account (OAuth 2.1 or a connector API key) to make or rig a model and for the account's agent tools |
+| 3D Studio for teams | https://three.ws/api/mcp-studio/teams | a free three.ws account: OAuth 2.1 (sign in once; the account is the workspace) or a connector API key. Connecting without one lists the tools, and each tool answers with how to sign in |
 | Agent wallet | https://three.ws/api/mcp-agent | OAuth 2.1 |
 | x402 Bazaar | https://three.ws/api/mcp-bazaar | OAuth 2.1 or x402 |
 | Oracle | https://three.ws/api/mcp-oracle | none for the read tools; OAuth 2.1 for oracle_arm_watch and oracle_watch_status |

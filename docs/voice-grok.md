@@ -11,6 +11,10 @@ as it plays. Visitors can talk over the avatar, and it stops to listen.
 Try it at [/voice/grok](/voice/grok). Put it on your own avatar with one
 attribute on the embed (see [the web component](#on-your-own-embed)).
 
+To have Grok build a 3D scene around the avatar while you talk (find, make,
+move and light objects, dance, look things up on X first), see
+[the world builder](voice-grok-world.md) at [/voice/grok/world](/voice/grok/world).
+
 three.ws is a member of xAI's Grok for Startups program.
 
 ## How a session works

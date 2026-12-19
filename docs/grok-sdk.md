@@ -36,6 +36,7 @@ Where three.ws uses it: [examples/grok-sentence-to-3d](../examples/grok-sentence
 | Transcription with diarization and redaction | `client.voice.transcribe()` | Not used |
 | Custom voices (Enterprise plan) | `client.voice.custom.create()` | Not used (roadmap item 4) |
 | Realtime speech to speech, with function tools | `client.voice.realtime.connect()`, `connectRealtime({ clientSecret })` | Live at `/voice/grok`: `api/voice/grok/session.js`, `src/voice/grok-realtime.js`, lip sync in `src/voice/stream-speech-player.js` ([voice-grok.md](voice-grok.md)) |
+| Realtime function tools and server-side search in a voice session | `session.update` `tools` (function, `x_search`, `web_search`), `response.function_call_arguments.done`, `function_call_output` | `/voice/grok/world`: browser-run world tools in `src/voice/world-tools.js`, handled by `GrokRealtime` ([voice-grok-world.md](voice-grok-world.md)) |
 | SIP phone calls into a realtime session | `connect({ call_id })`, `client.voice.calls.refer()`, `.hangup()` | Not built ([grok-ecosystem-opportunities.md](grok-ecosystem-opportunities.md), item 2) |
 | Tokenizer, model catalogs with prices, account, usage cost | `client.tokenizer`, `client.models.*`, `response.usage.cost_usd` | Cost tracking in `xai_usage`; `npm run check:xai-models` watches the model list |
 | Watermark flag on text output | `response.watermarked` | Not read |
