@@ -13,4 +13,6 @@ The other fixtures are fetched when the run starts and cached in `.cache/`, whic
 | `sneaker-side.png`, `sneaker-top.png` | Wikimedia Commons, "Oca-low-washed-black-contrast-thread-canvas-sneaker" (side and top views) | CC BY-SA 4.0 |
 | model links | KhronosGroup/glTF-Sample-Assets: WaterBottle, Lantern, BoomBox | CC0 |
 
-Keys are read from the environment (`XAI_API_KEY`, `THREEWS_API_KEY`), loaded from files, never passed on the command line. The run stops before it spends more than `--budget` dollars (default 4.5).
+Keys are read from the environment (`XAI_API_KEY`, `THREEWS_API_KEY`), loaded from files, never passed on the command line. The run stops starting model calls once it has spent `--budget` dollars (default 4.5). Each transcript lists every model call with the cost xAI reported.
+
+Without a three.ws key, `--anonymous` runs the same starters against the studio's public tool list; every tool call then answers `sign_in_required`, so a pass means only that Grok picked the right first tool with valid arguments and said the app is not signed in. Write those runs somewhere else with `--out` so they don't replace `results/`.

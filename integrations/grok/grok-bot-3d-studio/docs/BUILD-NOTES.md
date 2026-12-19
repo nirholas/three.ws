@@ -186,6 +186,41 @@ The three photo and sketch starters stopped at `create_model` with `daily_limit`
 
 Cost of the re-test: $0.16 in xAI usage. The studio itself cost nothing.
 
+## Anonymous re-check on three models (2026-12-19, evening)
+
+This pass had an xAI key but no three.ws connector key, so `scripts/live-bot-run.mjs` gained
+`--anonymous`: the studio answers `tools/list` without a key and every `tools/call` with `sign_in_required`. That
+checks the first step of each starter (the right tool, arguments that fit the tool's `inputSchema`, links taken
+from the thread) and the sign-in handling the skills ask for; nothing is made. All 15 starters, each model once:
+
+```
+set -a; . <xai key file>; set +a
+node scripts/live-bot-run.mjs --anonymous --model <model> --out <dir>
+```
+
+| Model | Result | Cost (xAI-reported) | Model calls |
+|---|---|---|---|
+| `grok-4.7` | 15 of 15 | $0.405 | 44 |
+| `grok-4.3` | 14 of 15 | $0.181 | 31 |
+| `grok-4.20-0309-non-reasoning` | 14 of 15 | $0.158 | 34 |
+
+- Every reply said nothing was made and pointed to the sign-in link from the tool result. On `grok-4.7` the bots
+  then called `list_my_models` before telling people to reconnect, as the skill asks; the cheaper models mostly
+  skipped that check.
+- `grok-4.20-0309-non-reasoning`, product-3d-and-ar starter 2 (turntables of the bottle from earlier in the
+  thread): it called `get_photo_upload_url` for a made-up 1,024-byte JPEG instead of `make_turntable` on the GLB
+  link it had.
+- `grok-4.3`, game-asset-artist starter 1: after `create_model` failed it called `make_game_ready` with a GLB link
+  it made up (`https://three.ws/api/mcp-studio/teams/models/<uuid>.glb`). The run's link check only read replies,
+  so it was counted as a pass; the check now also reads tool arguments (`invented_arg_urls`), and the table counts
+  it as a failure. A re-run of that starter and two others on `grok-4.3` passed with the new check ($0.029).
+- Other harness changes from this pass: arguments are checked against each tool's schema (`schema_errors`); a
+  reply that drops a signed link's query string is a failure (`dropped_query_urls`); each transcript lists every
+  model call with its cost; prices for the `grok-4.20` models; `--out` accepts an absolute path.
+
+Not covered without a key: everything after the first call (uploads, generation, jobs, turntables, posters,
+game-ready, rigging, printing). The full run needs `THREEWS_API_KEY` for a test workspace.
+
 ## Known limits
 
 - Text-to-3D and photo-to-3D were degraded on production during the build and the live runs; generation times, and a live model generated from text or from an uploaded photo, are still unmeasured.

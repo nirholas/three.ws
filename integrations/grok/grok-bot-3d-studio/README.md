@@ -222,12 +222,26 @@ Live test of the bot templates (Grok through the xAI API, the deployed studio as
 
 ```bash
 set -a; . <xai key file>; . <three.ws key file>; set +a   # XAI_API_KEY, THREEWS_API_KEY
-node scripts/live-bot-run.mjs                              # writes tests/live-bots/results/
+node scripts/live-bot-run.mjs                              # all 15 starters on grok-4.7, writes tests/live-bots/results/
+node scripts/live-bot-run.mjs --model grok-4.3 --only 3d-studio:1,game-asset-artist:4 --out /tmp/live-bots
+node scripts/live-bot-run.mjs --anonymous --out /tmp/live-bots   # no three.ws key: first step and sign-in handling only
 ```
 
 The directory check runs grok-bot.directory's own `inspectMcpServer` and `parseGitHubPlugin` (downloaded from
 cursor/community-plugins at a pinned commit) and writes `listings/directory-check.json`. The live run spends
-xAI credit and stops before `--budget` dollars (default 4.5).
+xAI credit and stops starting model calls once `--budget` dollars (default 4.5) are spent; with `--concurrency`
+5 the conversations already running finish, so it can pass the budget by a few cents.
+
+- **Models.** `--model` takes any xAI language model; the default is `grok-4.7`. `grok-4.3` and
+  `grok-4.20-0309-non-reasoning` cost $1.25 / $2.50 per million input / output tokens against $2 / $6 for
+  `grok-4.7` (xAI's price list, 2026-12-19). The cost in the summary is the cost xAI reports for each call.
+- **Cost.** A full run with a studio key was $0.74 on `grok-4.7` (most input cached). An anonymous run of the 15
+  starters was $0.41 on `grok-4.7`, $0.18 on `grok-4.3` and $0.16 on `grok-4.20-0309-non-reasoning`.
+- **Without a three.ws key** (`--anonymous`) the studio still lists its tools, but every call answers
+  `sign_in_required`. The run then checks only that Grok picks the right first tool, with arguments that fit the
+  tool's schema and links that came from the thread, and that it says the app is not signed in. Nothing is made.
+- **What a pass checks**: the tools the starter needs were called with valid arguments; no link in a reply or a
+  tool argument was made up; no signed link lost its signature; the bot replied.
 
 Results so far (details in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md)):
 
@@ -237,7 +251,8 @@ Results so far (details in [docs/BUILD-NOTES.md](docs/BUILD-NOTES.md)):
 | Live bot run, first round | 7 of 15 starters; two template problems found and fixed |
 | Live bot run, second round | 12 of 15 ([results](tests/live-bots/results/summary.md)); the 3 failures were the photo upload on the server |
 | Re-test after the server fixes | 4 of 4 ([results](tests/live-bots/retest-2026-12-19/summary.md)) |
-| Cost of the live runs | $2.52 in xAI usage across both rounds and a smoke test, $0.16 for the re-test; the studio itself cost nothing |
+| Anonymous run, three models (no studio key; first step only) | `grok-4.7` 15 of 15, `grok-4.3` 14 of 15, `grok-4.20-0309-non-reasoning` 14 of 15 |
+| Cost of the live runs | $2.52 in xAI usage across both rounds and a smoke test, $0.16 for the re-test, $0.77 for the anonymous runs; the studio itself cost nothing |
 
 A starter passes when Grok called the tools the request needs, replied, and every link in its replies came from a
 tool result or the thread. A pass does not mean a model was made: on the day, generation was down.

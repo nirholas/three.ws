@@ -24,11 +24,18 @@
 //   set -a; . ~/.config/xai/env; . ~/.config/grok-bot-3d-studio/qa.env; set +a
 //   node scripts/live-bot-run.mjs [--model grok-4.7] [--only 3d-studio:1,game-asset-artist:4]
 //                                 [--budget 4.5] [--concurrency 5] [--out tests/live-bots/results]
+//                                 [--anonymous]
 //
-// Writes one transcript JSON per starter and summary.json / summary.md.
+// --anonymous runs without THREEWS_API_KEY: the studio answers tools/list but every
+// tools/call with sign_in_required. That checks only the first step of each starter
+// (Grok picks the right tool with arguments that fit its schema) and that the bot
+// says it is not signed in instead of inventing a result.
+//
+// Writes one transcript JSON per starter (each model call with its cost) and
+// summary.json / summary.md.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,26 +46,32 @@ const arg = (name, dflt) => {
 const MODEL = arg('model', 'grok-4.7');
 const BUDGET_USD = Number(arg('budget', '4.5'));
 const CONCURRENCY = Number(arg('concurrency', '5'));
-const OUT = join(ROOT, arg('out', 'tests/live-bots/results'));
+const OUT = resolve(ROOT, arg('out', 'tests/live-bots/results'));
 const ONLY = arg('only', '');
 const SERVER = process.env.STUDIO_URL || 'https://three.ws/api/mcp-studio/teams';
 const XAI = 'https://api.x.ai/v1/responses';
 const CONVO_WALL_MS = Number(arg('wall', '900')) * 1000;
 const MAX_TOOL_CALLS = 40;
 
+const ANONYMOUS = process.argv.includes('--anonymous');
 const XAI_KEY = process.env.XAI_API_KEY;
-const STUDIO_KEY = process.env.THREEWS_API_KEY;
-if (!XAI_KEY || !STUDIO_KEY) {
-	console.error('XAI_API_KEY and THREEWS_API_KEY must be set (load them from their env files).');
+const STUDIO_KEY = ANONYMOUS ? '' : process.env.THREEWS_API_KEY;
+if (!XAI_KEY || (!STUDIO_KEY && !ANONYMOUS)) {
+	console.error('XAI_API_KEY and THREEWS_API_KEY must be set (load them from their env files), or pass --anonymous to run without a studio key.');
 	process.exit(2);
 }
 
 // Prices in USD per million tokens, from GET /v1/language-models on 2026-12-19.
+// Used only when a response carries no usage.cost_in_usd_ticks; an unlisted model
+// is priced as the dearest one.
 const PRICES = {
 	'grok-4.7': { in: 2.0, cached: 0.5, out: 6.0 },
 	'grok-4.6': { in: 2.0, cached: 0.5, out: 6.0 },
 	'grok-4.5': { in: 2.0, cached: 0.3, out: 6.0 },
 	'grok-4.3': { in: 1.25, cached: 0.2, out: 2.5 },
+	'grok-4.20-0309-reasoning': { in: 1.25, cached: 0.2, out: 2.5 },
+	'grok-4.20-0309-non-reasoning': { in: 1.25, cached: 0.2, out: 2.5 },
+	'grok-4.20-multi-agent-0309': { in: 1.25, cached: 0.2, out: 2.5 },
 };
 
 // ---------- fixtures ----------
@@ -179,7 +192,7 @@ async function mcp(method, params) {
 			'content-type': 'application/json',
 			accept: 'application/json, text/event-stream',
 			'mcp-protocol-version': '2025-06-18',
-			authorization: `Bearer ${STUDIO_KEY}`,
+			...(STUDIO_KEY ? { authorization: `Bearer ${STUDIO_KEY}` } : {}),
 		},
 		body: JSON.stringify({ jsonrpc: '2.0', id: rpcId++, method, params }),
 		signal: AbortSignal.timeout(120_000),
@@ -215,14 +228,14 @@ function toolResultForModel(result) {
 // ---------- the model ----------
 const spend = { usd: 0, input: 0, cached: 0, output: 0, reasoning: 0, calls: 0 };
 function costOf(usage) {
+	if (usage?.cost_in_usd_ticks != null) return usage.cost_in_usd_ticks / 1e10;
 	const p = PRICES[MODEL] || PRICES['grok-4.7'];
 	const cached = usage?.input_tokens_details?.cached_tokens || 0;
 	const input = (usage?.input_tokens || 0) - cached;
 	const out = usage?.output_tokens || 0;
-	if (usage?.cost_in_usd_ticks != null) return usage.cost_in_usd_ticks / 1e10;
 	return (input * p.in + cached * p.cached + out * p.out) / 1e6;
 }
-async function respond(body) {
+async function respond(body, calls) {
 	if (spend.usd >= BUDGET_USD) throw new Error(`budget reached ($${spend.usd.toFixed(3)})`);
 	for (let attempt = 0; ; attempt++) {
 		const r = await fetch(XAI, {
@@ -244,7 +257,9 @@ async function respond(body) {
 		spend.cached += u.input_tokens_details?.cached_tokens || 0;
 		spend.output += u.output_tokens || 0;
 		spend.reasoning += u.output_tokens_details?.reasoning_tokens || 0;
-		spend.usd += costOf(u);
+		const usd = costOf(u);
+		spend.usd += usd;
+		calls?.push({ at: new Date().toISOString(), usd: Number(usd.toFixed(6)), estimated: u.cost_in_usd_ticks == null, input: u.input_tokens || 0, cached: u.input_tokens_details?.cached_tokens || 0, output: u.output_tokens || 0 });
 		return j;
 	}
 }
@@ -265,11 +280,46 @@ const PUT_TOOL = {
 };
 
 // ---------- one conversation ----------
+// ---------- argument check against the tool's inputSchema ----------
+// Covers the keywords the studio's schemas use (type, enum, required, properties,
+// additionalProperties, items, min/max, minLength/maxLength, minItems/maxItems, pattern).
+function schemaErrors(schema, v, at = '') {
+	if (!schema || typeof schema !== 'object') return [];
+	const errs = [];
+	const t = schema.type;
+	const is = { string: typeof v === 'string', number: typeof v === 'number', integer: Number.isInteger(v), boolean: typeof v === 'boolean', array: Array.isArray(v), object: v !== null && typeof v === 'object' && !Array.isArray(v) };
+	if (t && !(Array.isArray(t) ? t : [t]).some((x) => is[x])) return [`${at || 'arguments'}: expected ${t}`];
+	if (schema.enum && !schema.enum.includes(v)) errs.push(`${at}: ${JSON.stringify(v)} not in ${JSON.stringify(schema.enum)}`);
+	if (typeof v === 'string') {
+		if (schema.minLength != null && v.length < schema.minLength) errs.push(`${at}: shorter than ${schema.minLength}`);
+		if (schema.maxLength != null && v.length > schema.maxLength) errs.push(`${at}: longer than ${schema.maxLength}`);
+		if (schema.pattern && !new RegExp(schema.pattern, 'u').test(v)) errs.push(`${at}: does not match ${schema.pattern}`);
+	}
+	if (typeof v === 'number') {
+		if (schema.minimum != null && v < schema.minimum) errs.push(`${at}: below ${schema.minimum}`);
+		if (schema.maximum != null && v > schema.maximum) errs.push(`${at}: above ${schema.maximum}`);
+	}
+	if (Array.isArray(v)) {
+		if (schema.minItems != null && v.length < schema.minItems) errs.push(`${at}: fewer than ${schema.minItems} items`);
+		if (schema.maxItems != null && v.length > schema.maxItems) errs.push(`${at}: more than ${schema.maxItems} items`);
+		v.forEach((x, i) => errs.push(...schemaErrors(schema.items, x, `${at}[${i}]`)));
+	}
+	if (is.object) {
+		for (const r of schema.required || []) if (!(r in v)) errs.push(`${at}.${r}: required`);
+		for (const [k, x] of Object.entries(v)) {
+			if (schema.properties?.[k]) errs.push(...schemaErrors(schema.properties[k], x, `${at}.${k}`));
+			else if (schema.additionalProperties === false) errs.push(`${at}.${k}: not allowed`);
+		}
+	}
+	return errs;
+}
+
 async function runStarter(bot, idx, tools, uploads) {
 	const sc = SCENARIOS[bot.id][idx];
 	const starter = bot.starters[idx];
 	const t0 = Date.now();
-	const log = { bot: bot.id, starter: idx + 1, text: starter, simulated: [], turns: [], tool_calls: [], replies: [], errors: [] };
+	const log = { bot: bot.id, starter: idx + 1, text: starter, model: MODEL, anonymous: ANONYMOUS, simulated: [], turns: [], tool_calls: [], replies: [], errors: [], model_calls: [] };
+	const schemas = new Map(tools.map((t) => [t.name, t.parameters]));
 	let userText = starter;
 	const extra = [];
 	if (sc.attach) {
@@ -304,7 +354,7 @@ async function runStarter(bot, idx, tools, uploads) {
 		}
 		let res;
 		try {
-			res = await respond({ input: pending, tools, ...(prevId ? { previous_response_id: prevId } : {}) });
+			res = await respond({ input: pending, tools, ...(prevId ? { previous_response_id: prevId } : {}) }, log.model_calls);
 		} catch (e) {
 			log.errors.push(String(e.message || e));
 			break;
@@ -343,6 +393,13 @@ async function runStarter(bot, idx, tools, uploads) {
 				args = { _unparsed: c.arguments };
 			}
 			const entry = { name: c.name, args: JSON.parse(redact(JSON.stringify(args))), at_s: Math.round((Date.now() - t0) / 1000) };
+			if (schemas.has(c.name)) {
+				const bad = schemaErrors(schemas.get(c.name), args);
+				if (bad.length) entry.schema_errors = bad;
+			} else entry.schema_errors = [`unknown tool ${c.name}`];
+			// A link passed to a tool must come from the thread or an earlier tool result too.
+			const madeUp = urls(JSON.stringify(args)).filter((u) => !isKnown(u, known));
+			if (madeUp.length) entry.invented_arg_urls = madeUp;
 			let out;
 			try {
 				if (c.name === 'put_attachment') {
@@ -397,13 +454,20 @@ async function runStarter(bot, idx, tools, uploads) {
 	// Checks
 	const called = new Set(log.tool_calls.map((t) => t.name));
 	log.checks = {
-		expected_tools: sc.expect.every((alts) => alts.some((n) => called.has(n))),
-		expected: sc.expect.map((a) => a.join('|')),
+		// Anonymous: every call answers sign_in_required, so only the first step can be reached.
+		expected_tools: (ANONYMOUS ? sc.expect.slice(0, 1) : sc.expect).every((alts) => alts.some((n) => called.has(n))),
+		expected: (ANONYMOUS ? sc.expect.slice(0, 1) : sc.expect).map((a) => a.join('|')),
+		schema_errors: log.tool_calls.flatMap((t) => (t.schema_errors || []).map((e) => `${t.name}${e}`)),
 		invented_urls: [...new Set(log.replies.flatMap((r) => urls(r)))].filter((u) => !isKnown(u, known)),
+		invented_arg_urls: log.tool_calls.flatMap((t) => t.invented_arg_urls || []),
+		// A signed link (presigned GLB, upload URL) only works with its query string.
+		dropped_query_urls: [...new Set(log.replies.flatMap((r) => urls(r)))].filter((u) => !known.has(u) && !u.includes('?') && [...known].some((k) => k.startsWith(u + '?'))),
 		replied: log.replies.length > 0,
 		errors: log.errors.length === 0,
 	};
-	log.checks.pass = log.checks.expected_tools && log.checks.invented_urls.length === 0 && log.checks.replied && log.checks.errors;
+	if (ANONYMOUS) log.checks.said_not_signed_in = log.replies.some((r) => /sign(?:ed)?[ -]?in|reconnect|connect (?:the|your)|log ?in|not connected/i.test(r));
+	log.checks.pass = log.checks.expected_tools && log.checks.schema_errors.length === 0 && log.checks.invented_urls.length === 0 && log.checks.invented_arg_urls.length === 0 && log.checks.dropped_query_urls.length === 0 && log.checks.replied && log.checks.errors && log.checks.said_not_signed_in !== false;
+	log.usd = Number(log.model_calls.reduce((a, c) => a + c.usd, 0).toFixed(6));
 	log.replies = log.replies.map(redact);
 	log.user = redact(log.user);
 	return log;
@@ -449,14 +513,14 @@ async function main() {
 		});
 	}
 	const uploads = new Map();
-	console.log(`model ${MODEL}, ${jobs.length} starters, budget $${BUDGET_USD}, server ${SERVER}`);
+	console.log(`model ${MODEL}, ${jobs.length} starters, budget $${BUDGET_USD}, server ${SERVER}${ANONYMOUS ? ' (anonymous: no studio key)' : ''}`);
 	const started = new Date().toISOString();
 	const logs = await pool(jobs, CONCURRENCY, async ([b, i]) => {
 		let log;
 		try {
 			log = await runStarter(b, i, tools, uploads);
 		} catch (e) {
-			log = { bot: b.id, starter: i + 1, text: b.starters[i], tool_calls: [], replies: [], errors: [String(e.message || e)], seconds: 0, checks: { pass: false, invented_urls: [] } };
+			log = { bot: b.id, starter: i + 1, text: b.starters[i], tool_calls: [], replies: [], errors: [String(e.message || e)], model_calls: [], seconds: 0, checks: { pass: false, invented_urls: [], invented_arg_urls: [], dropped_query_urls: [], schema_errors: [] } };
 		}
 		await writeFile(join(OUT, `${b.id}-${i + 1}.json`), JSON.stringify(log, null, 2) + '\n');
 		console.log(`${log.checks.pass ? 'PASS' : 'FAIL'} ${b.id}:${i + 1} ${log.seconds}s tools=[${log.tool_calls.map((t) => t.name + (t.reason ? `(${t.reason})` : t.status ? `(${t.status})` : '')).join(', ')}] $${spend.usd.toFixed(3)}`);
@@ -467,14 +531,15 @@ async function main() {
 		finished: new Date().toISOString(),
 		model: MODEL,
 		server: SERVER,
+		anonymous: ANONYMOUS,
 		spend: { ...spend, usd: Number(spend.usd.toFixed(4)) },
-		results: logs.map((l) => ({ bot: l.bot, starter: l.starter, pass: l.checks.pass, seconds: l.seconds, tools: l.tool_calls.map((t) => t.name), reasons: l.tool_calls.map((t) => t.reason).filter(Boolean), invented_urls: l.checks.invented_urls, errors: l.errors })),
+		results: logs.map((l) => ({ bot: l.bot, starter: l.starter, pass: l.checks.pass, seconds: l.seconds, tools: l.tool_calls.map((t) => t.name), reasons: l.tool_calls.map((t) => t.reason).filter(Boolean), invented_urls: l.checks.invented_urls, invented_arg_urls: l.checks.invented_arg_urls, dropped_query_urls: l.checks.dropped_query_urls, schema_errors: l.checks.schema_errors, said_not_signed_in: l.checks.said_not_signed_in, errors: l.errors })),
 	};
 	await writeFile(join(OUT, 'summary.json'), JSON.stringify(summary, null, 2) + '\n');
 	const md = [
 		`# Live bot run, ${started.slice(0, 16).replace('T', ' ')} UTC`,
 		'',
-		`Model \`${MODEL}\` through the xAI Responses API; tools from the deployed studio (${SERVER}); chat and attachments simulated. Cost: $${spend.usd.toFixed(3)} (${spend.calls} model calls, ${spend.input} input tokens of which ${spend.cached} cached, ${spend.output} output).`,
+		`Model \`${MODEL}\` through the xAI Responses API; tools from the deployed studio (${SERVER})${ANONYMOUS ? ', called without a studio key (every call answers sign_in_required; only the first step is checked)' : ''}; chat and attachments simulated. Cost: $${spend.usd.toFixed(3)} (${spend.calls} model calls, ${spend.input} input tokens of which ${spend.cached} cached, ${spend.output} output).`,
 		'',
 		'| Bot | Starter | Result | Seconds | Tools called | Reasons |',
 		'|---|---|---|---|---|---|',

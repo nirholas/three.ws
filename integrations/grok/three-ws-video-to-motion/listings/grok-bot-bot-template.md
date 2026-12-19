@@ -31,7 +31,7 @@ below tell the bot to walk people through this when the tools are missing.
 1. Make my character do a victory dance and give me a looping animation for Unity.
 2. Here's a link to a video of me doing a kick. Turn it into an animation file.
 3. I need an idle breathing loop and a wave for a VTuber model. Can you capture them?
-4. Put the squat-jump sample onto my character: https://example.com/my-hero.glb
+4. Put the Igbo dance loop sample onto my character: https://example.com/my-hero.glb
 5. What kind of video gives the cleanest motion capture?
 
 (Starter 4's link is a placeholder for the person's own model URL.)

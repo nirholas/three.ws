@@ -199,6 +199,16 @@ About $0.52 for all four, from xAI's listed per-token prices. Two gaps found, bo
 - When a page threw after building its environment map, `screenshot_scene` reported PMREMGenerator's internal cube camera (fov -90) as the page camera, and counted its off-screen renders as frames. Renders into render targets are now left out, and `no_render_calls` says when the renderer drew only off-screen.
 - A meshopt-compressed model loaded without `setMeshoptDecoder` was reported as `empty_scene`; the cause was only in the console log. A new `missing_decoder` finding names the extension and gives the exact line, ranked first, for meshopt, Draco and KTX2. `optimize_model` now names the same line when its output needs a decoder.
 
+### Without Grok Build
+
+`demo/api-agent-run.mjs` runs the same three prompts through the xAI Responses API instead of the `grok` CLI: the
+toolkit runs locally on 127.0.0.1, its tools become Grok's function tools, and the run writes a transcript with
+every tool call and the cost of every model call. Load the key from a file (`set -a; . <xai key file>; set +a`),
+serve the project with `node demo/agent-project.mjs --model <AntiqueCamera.glb> --dir <dir> --reset`, then run
+`node demo/api-agent-run.mjs --project <dir> --out <dir> --model grok-4.3`. On 2026-12-19 all three prompts
+passed with every toolkit call succeeding on `grok-4.20-0309-non-reasoning` ($0.18), `grok-4.7` ($0.21) and
+`grok-4.3` ($0.13); details in [the build notes](docs/BUILD-NOTES.md#the-same-prompts-through-the-xai-api-three-models-2026-12-19-evening).
+
 ## Remote mode
 
 `three-ws-3d-toolkit --remote` (or the Docker image) serves Streamable HTTP for hosted use: https model URLs only, no file access, `screenshot_scene` off unless `THREE_WS_3D_ALLOW_HOSTS` is set, tighter limits, a generous per-IP rate ceiling (plus per-token or per-session buckets), no storage of user models. `GET /health`; `GET /` with `Accept: text/html` serves a landing page. Deploy script and runbook: [`deploy/`](deploy/RUNBOOK.md).

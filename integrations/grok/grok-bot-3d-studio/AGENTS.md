@@ -26,7 +26,8 @@ npx tsx scripts/directory-check.mjs --local http://127.0.0.1:<port>/api/mcp-stud
 
 # Live run of the bot templates: calls the xAI API and the production studio, and spends money
 set -a; . <xai key file>; . <three.ws key file>; set +a   # XAI_API_KEY, THREEWS_API_KEY
-node scripts/live-bot-run.mjs [--only 3d-studio:1,game-asset-artist:4] [--budget 4.5] [--out tests/live-bots/results]
+node scripts/live-bot-run.mjs [--model grok-4.7] [--only 3d-studio:1,game-asset-artist:4] [--budget 4.5] [--out tests/live-bots/results]
+node scripts/live-bot-run.mjs --anonymous --out /tmp/live-bots   # no THREEWS_API_KEY: checks the first tool call only
 ```
 
 `directory-check.mjs` rewrites `listings/directory-check.json` and exits 1 if a live check fails.

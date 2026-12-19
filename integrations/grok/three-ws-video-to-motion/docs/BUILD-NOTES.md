@@ -218,6 +218,65 @@ command line's `--loop` had the same behaviour and was changed the same way. Tes
 `test_capture_with_loop_keeps_the_whole_performance` (e2e) and `test_cli_loop_adds_loop_files_and_keeps_the_capture`
 (integration).
 
+## Live run of the Grok Bot template through the xAI API
+
+2026-12-19, evening. Two parts, each with the commands in the README's Tests section.
+
+**Imagine clips through the pipeline.** `scripts/imagine_clips.py` made three 8 s, 720p clips with
+`grok-imagine-video-1.5-lite`, using the template's own directing prompt: `victory-dance` and `jumping-jacks` at
+16:9, and `victory-dance` again at 9:16. Each took 22 to 32 s to generate and xAI reported $0.24 per clip ($0.72 in
+all; this is the price `PRICE_PER_SECOND_USD` plans with). `python -m v2m.cli CLIP OUT --rig mannequin --loop
+--model full` ran each locally in 16 to 17 s, and every GLB it wrote (character, animation-only, loop, loop
+animation-only) passed the Khronos glTF validator with 0 errors (the character files carry the bundled rig's
+680 `ACCESSOR_JOINTS_USED_ZERO_WEIGHT` warnings, the same as the shipped samples).
+
+| Clip | Tracked | Warnings in the report |
+|---|---|---|
+| victory-dance, 16:9 | 100% | legs out of view or hidden in 93% of frames |
+| jumping-jacks, 16:9 | 100% | legs out of view or hidden in 39% of frames |
+| victory-dance, 9:16 | 100% | fast turns; left and right swapped 16 times (corrected); 35 mm jitter |
+
+Despite "whole body visible from head to feet the entire time", both 16:9 clips cut off the feet for much of the
+clip (in the dance, the lower legs too). The 9:16 clip kept the feet in frame but came out as a backlit silhouette, which is
+what the swaps and the jitter come from. Three clips are too few to change the directing prompt on; the report's
+warnings described each problem correctly.
+
+**The bot.** `scripts/live_bot_run.py` gives Grok the template's instructions and `https://motion.three.ws/mcp` as
+a remote MCP tool, so xAI's servers call the production service the way a Grok Bot connector does. The thread is
+simulated: starter 1 starts after a bot message with the 16:9 victory-dance clip's Imagine link, starter 2 links a
+4 s Wikimedia Commons clip from `tests/clips.json`, starter 4's placeholder link is three.js's Xbot sample GLB, and
+a capture still running at the end of a reply gets "(a minute later) Any update?" after 45 s.
+
+| Starter | `grok-4.7` | `grok-4.20-0309-non-reasoning` |
+|---|---|---|
+| 1. victory dance loop for Unity | captured, polled to done, passed on the 93% legs warning, every file link with its signature; but see below | captured and delivered the loop files with the legs warning |
+| 2. video link | captured and delivered | captured, but posted the preview link without its `exp` and `sig`, which answers 403 |
+| 3. idle and wave for a VTuber | asked for a video and a model link, offered the bundled characters | asked for a video and a model link |
+| 4. sample onto my character | `retarget_motion` of `sample_igbo_dance` onto Xbot, bone names mapped, delivered | the same |
+| 5. what video works best | the template's capture advice, no tools | the same |
+
+Cost: $0.17 on `grok-4.7` and $0.06 on `grok-4.20-0309-non-reasoning` for the five starters (xAI-reported),
+plus $0.10 for a first round whose status check was broken (below).
+
+Found and fixed:
+
+- **Starter 4 asked for a "squat-jump" sample that the service has never had** (the samples are the Igbo dance
+  loop, the Igbo dance with travel, and swing poi). Both models called `list_sample_motions` and said there was
+  no such sample. The starter now asks for the Igbo dance loop; `tests/unit/test_live_bot_run.py` checks that
+  every sample a starter names exists and that the template lists exactly the server's nine tools.
+- The harness read the job status from the wrong level of the MCP result xAI passes through, so it never waited
+  for a capture to finish; a reply that drops a signed link's query string now fails the link check.
+
+Seen, not fixed:
+
+- In one thread xAI's first call to the server failed with "MCP server unavailable: Failed to connect to MCP
+  server" during `initialize`; the next call in the same reply worked. One failure in about 45 calls.
+- `grok-4.7` linked Unity's glTFast manual page, which is a real page but came from neither the thread nor a tool.
+- Both models pass `loop` and `root_motion` as the strings `"true"` and `"false"`; the server's pydantic
+  arguments coerce them correctly.
+- Grok Bot's Imagine step itself (filming inside the chat, the 480p default the template warns about) cannot be
+  run through the API and is untested.
+
 ## Known limits (for the README, listings and users)
 
 - One camera: occluded limbs are guessed (the report says how much), depth (toward/away travel) is the noisiest

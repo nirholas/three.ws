@@ -98,6 +98,30 @@ The same three prompts with the plugin starting the published `@three-ws/3d-tool
 - **Model habits.** Grok replaced `THREE.Timer` from `generate_embed` with `THREE.Clock`, which broke the loop; the re-check caught it. Against the hosted server it wrote made-up image links (`cdn.grok.x.ai/attachments/...`) into its answer for the rendered images. Neither is a toolkit bug.
 - **Hosted server.** It answers as 0.1.0 but runs code from before 721ed10: its `<model-viewer>` embed has no `camera-orbit` or `field-of-view`. A redeploy brings it level.
 
+### The same prompts through the xAI API, three models (2026-12-19, evening)
+
+`demo/api-agent-run.mjs` runs the demo's three prompts without Grok Build: Grok gets the prompts (slash commands
+expanded from `commands/*.md`), the skills, the toolkit's own `tools/list` and four project file tools through
+the xAI Responses API; the toolkit runs from `dist/` as a Streamable HTTP server on 127.0.0.1 with the demo
+project as its workspace, and every call runs on this machine. Tool images go back to the model as a user message,
+as Grok Build does. The project and its 16.7 MB GLB come from `demo/agent-project.mjs`, reset before each run.
+
+```
+set -a; . <xai key file>; set +a
+node demo/api-agent-run.mjs --project <dir> --out <dir> --model <model>
+```
+
+| Model | Toolkit calls (errors) | Model calls | Cost (xAI-reported) | Result |
+|---|---|---|---|---|
+| `grok-4.20-0309-non-reasoning` (toolkit at 375801e) | 14 (0) | 35 | $0.18 | all three prompts done: lights and an environment map added, `web` preset 16.7 MB → 3.7 MB (worst SSIM 0.985), `MeshoptDecoder` added, page on `camera.web.glb`, re-check clean, model described |
+| `grok-4.7` (375801e) | 9 (0) | 14 | $0.21 | the same, in fewer steps |
+| `grok-4.3` (efe7df1) | 8 (0) | 21 | $0.13 | the same |
+
+Every toolkit call succeeded, and each final screenshot shows the lit camera on its tripod. Two things the models
+got wrong that are not toolkit bugs: all three took the 7.2 m tall model for real-world scale, and
+`grok-4.20-0309-non-reasoning` looked for the `serve.mjs` that the demo project's `package.json` names but
+`agent-project.mjs` does not write.
+
 ## Docker image
 
 ```

@@ -24,7 +24,8 @@ from pathlib import Path
 API = "https://api.x.ai/v1"
 MODEL = "grok-imagine-video-1.5-lite"
 # What the API charged for the lite model at 720p on 2026-12-19: $0.24 per 8 s clip. (This script first assumed
-# $0.02 a second, and the run it guarded cost half as much again as its cap; see docs/BUILD-NOTES.md.) The estimate
+# $0.02 a second, and the run it guarded cost half as much again as its cap; the price is re-measured in
+# docs/BUILD-NOTES.md, "Live run of the Grok Bot template through the xAI API".) The estimate
 # only plans the run: each clip is started after the previous one has reported its real cost, and the rate used for
 # the next check is the highest seen so far, so a wrong price can overshoot by at most one clip.
 PRICE_PER_SECOND_USD = 0.03

@@ -224,6 +224,25 @@ V2M_MODELS=models V2M_CLIPS=.cache/clips pytest tests/integration tests/e2e
 - `tests/e2e/inspect-public.mjs`: grok-bot.directory's own `inspectMcpServer` check.
 - `scripts/load_test.py`: N jobs from separate sessions against a running stack.
 
+Live tests with Grok (they spend xAI credit, so CI does not run them; the key comes from a file, never the
+command line):
+
+```bash
+set -a; . <xai key file>; set +a                                    # XAI_API_KEY
+python scripts/imagine_clips.py scripts/imagine_prompts.json OUT --cap-usd 1 --only victory-dance jumping-jacks
+python -m v2m.cli OUT/victory-dance.mp4 OUT/capture --loop          # the clip through the pipeline, locally
+python scripts/live_bot_run.py OUT/bot --clip-url <video_url from OUT/manifest.json> [--model grok-4.3]
+```
+
+- `imagine_clips.py` films reference clips with `grok-imagine-video-1.5-lite` (8 s at 720p cost $0.24 a clip on
+  2026-12-19) and stops before `--cap-usd`.
+- `live_bot_run.py` plays the Mocap Studio bot: the template's instructions go to Grok through the xAI Responses
+  API, and `https://motion.three.ws/mcp` (or `--server`) is Grok's remote MCP tool, called from xAI's side the way
+  a Grok Bot connector is. Each starter runs as a fresh thread; the chat, the Imagine step and the waiting are
+  simulated and labelled in each transcript. `--model` takes any xAI language model (default `grok-4.7`). The five
+  starters cost about $0.17 on `grok-4.7` and $0.06 on `grok-4.20-0309-non-reasoning`. Results:
+  [build notes](docs/BUILD-NOTES.md#live-run-of-the-grok-bot-template-through-the-xai-api).
+
 The [CI workflow](.github/workflows/ci.yml) runs lint, type checks, the dependency audit, all three test suites
 and both container builds.
 
