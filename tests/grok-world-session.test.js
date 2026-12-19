@@ -40,7 +40,8 @@ vi.mock('../api/_lib/usage.js', () => ({ recordEvent: (evt) => state.events.push
 
 const lib = await import('../api/_lib/grok-voice.js');
 const tokenLib = await import('../api/_lib/grok-world-token.js');
-const { WORLD_INSTRUCTIONS, WORLD_TOOL_NAMES, WORLD_TOOL_SCHEMAS } = await import('../src/voice/world-tools.js');
+const { WORLD_INSTRUCTIONS, WORLD_SERVER_TOOLS, WORLD_TOOL_NAMES, WORLD_TOOL_SCHEMAS } = await import('../src/voice/world-tools.js');
+const functionNames = (tools) => tools.filter((t) => t.type === 'function').map((t) => t.name);
 const { safetyPrompt } = await import('../api/_lib/agent-safety.js');
 const { default: handler } = await import('../api/voice/grok/session.js');
 
@@ -92,8 +93,10 @@ describe('buildSessionConfig', () => {
 
 	it('adds the world tools and rules in world mode, after the persona', () => {
 		const world = lib.buildSessionConfig({ instructions: 'Persona.', voice: 'eve', mode: 'world' });
-		expect(world.tools.map((t) => t.name)).toEqual(WORLD_TOOL_NAMES);
-		expect(world.tools).toEqual(WORLD_TOOL_SCHEMAS);
+		expect(functionNames(world.tools)).toEqual(WORLD_TOOL_NAMES);
+		// Browser-run function tools first, then xAI's own search tools.
+		expect(world.tools).toEqual([...WORLD_TOOL_SCHEMAS, ...WORLD_SERVER_TOOLS]);
+		expect(world.tools.slice(-2)).toEqual([{ type: 'x_search' }, { type: 'web_search' }]);
 		expect(world.tools[0]).not.toBe(WORLD_TOOL_SCHEMAS[0]);
 		expect(world.instructions).toBe(`Persona.\n\n${WORLD_INSTRUCTIONS}`);
 		expect('tool_choice' in world).toBe(false);
@@ -139,7 +142,7 @@ describe('POST /api/voice/grok/session', () => {
 		const r = await call({ body: { mode: 'world' }, origin: 'https://three.ws' });
 		expect(r.status).toBe(200);
 		const s = r.body.session;
-		expect(s.tools.map((t) => t.name)).toEqual(WORLD_TOOL_NAMES);
+		expect(functionNames(s.tools)).toEqual(WORLD_TOOL_NAMES);
 		const safetyAt = s.instructions.indexOf(safetyPrompt());
 		const worldAt = s.instructions.indexOf(WORLD_INSTRUCTIONS);
 		expect(safetyAt).toBeGreaterThan(-1);
@@ -161,7 +164,7 @@ describe('POST /api/voice/grok/session', () => {
 	it('never hands the studio token to another site\'s embed', async () => {
 		const r = await call({ body: { mode: 'world' }, origin: 'https://someone-elses-site.example' });
 		expect(r.status).toBe(200);
-		expect(r.body.session.tools).toHaveLength(WORLD_TOOL_NAMES.length);
+		expect(r.body.session.tools).toHaveLength(WORLD_TOOL_NAMES.length + WORLD_SERVER_TOOLS.length);
 		expect(r.body).not.toHaveProperty('studio_token');
 	});
 

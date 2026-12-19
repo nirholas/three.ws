@@ -25,6 +25,44 @@ export const WORLD_MOODS = Object.freeze(['day', 'sunset', 'night', 'studio']);
 export const WORLD_WHERE = Object.freeze(['left', 'right', 'front', 'behind', 'center', 'on_top_of']);
 export const WORLD_SIZES = Object.freeze(['small', 'medium', 'large']);
 
+/**
+ * What the avatar can do on request, mapped to clips in the shared animation
+ * library (public/animations/manifest.json, retargeted onto any rig at load).
+ * Looping clips (the dances) play for `seconds` and then settle back to idle;
+ * one-shots play once and settle by themselves.
+ */
+export const WORLD_MOVES = Object.freeze({
+	wave: { clip: 'wave' },
+	bow: { clip: 'bow' },
+	nod: { clip: 'nod' },
+	shrug: { clip: 'shrug' },
+	think: { clip: 'think' },
+	point: { clip: 'point' },
+	clap: { clip: 'av-brag-claps' },
+	cheer: { clip: 'av-cheering' },
+	celebrate: { clip: 'celebrate' },
+	flex: { clip: 'av-flexing-arm' },
+	jump: { clip: 'av-superhero-jump' },
+	backflip: { clip: 'av-back-flip' },
+	dance: { clip: 'dance', seconds: 8 },
+	shuffle: { clip: 'av-dance-shuffle', seconds: 8 },
+	samba: { clip: 'michelle-samba-dance', seconds: 8 },
+});
+export const WORLD_MOVE_NAMES = Object.freeze(Object.keys(WORLD_MOVES));
+
+/**
+ * Server-side tools xAI runs inside the realtime session itself (docs:
+ * /developers/model-capabilities/audio/speech-to-speech, "Using tools with Grok
+ * Speech to Speech API"): Grok searches X and the web on its own, and the
+ * client never sees or answers those calls. That is what lets "build what
+ * SpaceX launched today" work: Grok looks it up, then calls the world tools.
+ * Image and video understanding stay off, so a search reads text only.
+ */
+export const WORLD_SERVER_TOOLS = Object.freeze([
+	Object.freeze({ type: 'x_search' }),
+	Object.freeze({ type: 'web_search' }),
+]);
+
 /** Limits the page and the studio enforce for one world session. */
 export const WORLD_LIMITS = Object.freeze({
 	makesPerSession: 3,
@@ -117,6 +155,18 @@ export const WORLD_TOOL_SCHEMAS = Object.freeze([
 	},
 	{
 		type: 'function',
+		name: 'perform',
+		description:
+			'Make your own 3D body do something: wave hello, bow, dance, celebrate when something lands, point at what you made. ' +
+			'Use it when the person asks, and now and then on your own when it fits the moment.',
+		parameters: {
+			type: 'object',
+			properties: { move: { type: 'string', enum: [...WORLD_MOVE_NAMES] } },
+			required: ['move'],
+		},
+	},
+	{
+		type: 'function',
 		name: 'set_lighting',
 		description: 'Change the light of the whole scene.',
 		parameters: {
@@ -142,6 +192,9 @@ export const WORLD_INSTRUCTIONS = [
 	'Never say an object is in the scene until its tool result says placed. If a tool returns an error, ' +
 		'say so plainly in one sentence and offer another way.',
 	'Refer to objects by name, not by prop_id.',
+	'You can use your body with perform: wave when you say hello, celebrate when a made object arrives, dance when asked.',
+	'When the person asks about something current or real (news, a launch, a trending post, a place, a product), ' +
+		'look it up with x_search or web_search first, say in one sentence what you found, then build a scene for it from objects.',
 ].join('\n');
 
 const CATALOG_TIMEOUT_MS = 6_000;
@@ -301,6 +354,8 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 					return clearWorld(id, t0);
 				case 'set_lighting':
 					return await setLighting(args, id, t0);
+				case 'perform':
+					return await perform(args, id, t0);
 				default:
 					return { error: `There is no tool called ${name}.` };
 			}
@@ -316,6 +371,7 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		if (name === 'make_object') return clean(args.description) || 'a model';
 		if (name === 'set_lighting') return `${clean(args.mood) || 'new'} lighting`;
 		if (name === 'clear_world') return 'everything';
+		if (name === 'perform') return clean(args.move) || 'a move';
 		return clean(args.object) || 'an object';
 	}
 
@@ -509,6 +565,19 @@ export function createWorldTools({ stage, mcp, onActivity = () => {}, onMakeDone
 		await stage.setLighting(mood);
 		activity({ id, tool: 'set_lighting', title: `${mood} lighting`, status: 'set', ms: now() - t0 });
 		return { status: 'set', mood };
+	}
+
+	async function perform(args, id, t0) {
+		const move = clean(args.move).toLowerCase();
+		const spec = Object.hasOwn(WORLD_MOVES, move) ? WORLD_MOVES[move] : null;
+		if (!spec) return { error: `The moves are ${WORLD_MOVE_NAMES.join(', ')}.` };
+		const ok = await stage.performClip(spec.clip, { seconds: spec.seconds || null });
+		if (!ok) {
+			activity({ id, tool: 'perform', title: move, status: 'failed', detail: 'This avatar cannot play that move.', ms: now() - t0 });
+			return { error: `This avatar's body cannot do the ${move} move. Try another one.` };
+		}
+		activity({ id, tool: 'perform', title: move, status: 'done', ms: now() - t0 });
+		return { status: 'doing', move };
 	}
 
 	return {

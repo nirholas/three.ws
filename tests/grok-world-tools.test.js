@@ -20,6 +20,9 @@ import {
 	StudioMcpClient,
 	WORLD_INSTRUCTIONS,
 	WORLD_LIMITS,
+	WORLD_MOVES,
+	WORLD_MOVE_NAMES,
+	WORLD_SERVER_TOOLS,
 	WORLD_TOOL_NAMES,
 	WORLD_TOOL_SCHEMAS,
 	createWorldTools,
@@ -86,6 +89,13 @@ function memoryStage({ failUrls = [] } = {}) {
 		setLighting: vi.fn(async function (mood) {
 			this.lighting.push(mood);
 		}),
+		moves: [],
+		// The element answers false when the rig cannot take the clip.
+		performClip: vi.fn(async function (clip, opts) {
+			if (clip === 'av-back-flip') return false;
+			this.moves.push([clip, opts]);
+			return true;
+		}),
 	};
 }
 
@@ -121,8 +131,8 @@ const waitFor = async (cond, tries = 200) => {
 };
 
 describe('schemas', () => {
-	it('declares the six world tools as documented realtime function tools', () => {
-		expect(WORLD_TOOL_NAMES).toEqual(['find_object', 'make_object', 'place_object', 'remove_object', 'clear_world', 'set_lighting']);
+	it('declares the seven world tools as documented realtime function tools', () => {
+		expect(WORLD_TOOL_NAMES).toEqual(['find_object', 'make_object', 'place_object', 'remove_object', 'clear_world', 'perform', 'set_lighting']);
 		for (const t of WORLD_TOOL_SCHEMAS) {
 			expect(Object.keys(t).sort()).toEqual(['description', 'name', 'parameters', 'type']);
 			expect(t.type).toBe('function');
@@ -136,6 +146,22 @@ describe('schemas', () => {
 		expect(WORLD_INSTRUCTIONS).toMatch(/keep the conversation going/i);
 		expect(WORLD_INSTRUCTIONS).toMatch(/never say an object is in the scene until its tool result says placed/i);
 		expect(WORLD_INSTRUCTIONS).toMatch(/one or two short spoken sentences/i);
+	});
+
+	it('asks xAI for its own X and web search, text only, and tells Grok to look things up before building them', () => {
+		expect(WORLD_SERVER_TOOLS).toEqual([{ type: 'x_search' }, { type: 'web_search' }]);
+		expect(WORLD_INSTRUCTIONS).toMatch(/x_search or web_search first/);
+	});
+
+	it('maps every move to a clip that exists in the shared animation library', () => {
+		const manifest = JSON.parse(readFileSync(new URL('../public/animations/manifest.json', import.meta.url), 'utf8'));
+		const clips = new Map(manifest.map((d) => [d.name, d]));
+		for (const [move, spec] of Object.entries(WORLD_MOVES)) {
+			expect(clips.has(spec.clip), `${move} -> ${spec.clip}`).toBe(true);
+			// A timed move is a looping clip; a one-shot settles by itself.
+			expect(Boolean(spec.seconds), move).toBe(clips.get(spec.clip).loop !== false);
+		}
+		expect(WORLD_TOOL_SCHEMAS.find((t) => t.name === 'perform').parameters.properties.move.enum).toEqual(WORLD_MOVE_NAMES);
 	});
 });
 
@@ -356,6 +382,23 @@ describe('scene tools', () => {
 		expect(stage.lighting).toEqual(['night']);
 		expect(await tools.run('set_lighting', { mood: 'https://evil.example/hdr.exr' })).toEqual({ error: 'The lighting can be day, sunset, night, studio.' });
 		expect(stage.lighting).toEqual(['night']);
+	});
+
+	it('performs a move with its clip and timing, and says so when the rig cannot', async () => {
+		const { tools, stage, activity } = setup();
+		expect(await tools.run('perform', { move: 'Wave' })).toEqual({ status: 'doing', move: 'wave' });
+		expect(await tools.run('perform', { move: 'dance' })).toEqual({ status: 'doing', move: 'dance' });
+		expect(stage.moves).toEqual([
+			['wave', { seconds: null }],
+			['dance', { seconds: 8 }],
+		]);
+		expect(await tools.run('perform', { move: 'backflip' })).toEqual({ error: "This avatar's body cannot do the backflip move. Try another one." });
+		expect(await tools.run('perform', { move: 'moonwalk' })).toEqual({ error: `The moves are ${WORLD_MOVE_NAMES.join(', ')}.` });
+		expect(activity.map((a) => [a.title, a.status])).toEqual([
+			['wave', 'done'],
+			['dance', 'done'],
+			['backflip', 'failed'],
+		]);
 	});
 
 	it('answers an unknown tool with an error', async () => {

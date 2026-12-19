@@ -146,6 +146,8 @@ export class GrokRealtime extends EventTarget {
 		this._needsResponse = false;
 		this._idleQueue = [];
 		this._outbox = []; // tool outputs waiting for a reconnected socket
+		this._configPending = false; // a session.update with server-side tools awaits session.updated
+		this._serverToolsRefused = false;
 		this._typedSeq = 0;
 	}
 
@@ -219,7 +221,7 @@ export class GrokRealtime extends EventTarget {
 		if (next === this.mode) return;
 		this.mode = next;
 		this._talking = false;
-		this._send({ type: 'session.update', session: this._sessionPayload() });
+		this._sendSessionUpdate();
 		if (this._ws) this._setState(next === 'ptt' ? 'idle' : 'listening');
 	}
 
@@ -349,9 +351,37 @@ export class GrokRealtime extends EventTarget {
 			resumption: { enabled: true },
 		};
 		// Only the documented session field: xAI's realtime session.update has
-		// `tools` and no `tool_choice`, and the model chooses on its own.
-		if (this.tools) payload.tools = this.tools;
+		// `tools` and no `tool_choice`, and the model chooses on its own. The
+		// caller's function tools run here; any server-side tools the broker
+		// added (x_search, web_search: xAI runs those itself) ride along unless
+		// xAI already refused them on this session (see _onSessionError).
+		const serverTools = this._serverToolsRefused ? [] : (Array.isArray(base.tools) ? base.tools : []).filter((t) => t && t.type !== 'function');
+		if (this.tools) payload.tools = [...this.tools, ...serverTools];
+		else if (Array.isArray(base.tools)) payload.tools = [...base.tools.filter((t) => t?.type === 'function'), ...serverTools];
+		if (payload.tools && !payload.tools.length) delete payload.tools;
 		return payload;
+	}
+
+	// Send the session config and remember whether it asked for server-side
+	// tools, so a refusal of exactly that config can be answered (below).
+	_sendSessionUpdate() {
+		const session = this._sessionPayload();
+		this._configPending = Boolean(session.tools?.some((t) => t.type !== 'function'));
+		return this._send({ type: 'session.update', session });
+	}
+
+	// xAI answers a session.update it cannot apply with an `error` event and
+	// keeps the previous config, which for the first update means no tools and
+	// no instructions at all. When the refused update carried server-side
+	// search tools, send it again without them once, so the world builder keeps
+	// working and only live search is lost.
+	_onSessionError() {
+		if (!this._configPending || this._serverToolsRefused) return false;
+		this._configPending = false;
+		this._serverToolsRefused = true;
+		this._sendSessionUpdate();
+		this._emit('notice', { code: 'server_tools_refused', message: 'Live X and web search is not available on this session, so Grok builds from what it already knows.' });
+		return true;
 	}
 
 	_socketUrl() {
@@ -366,7 +396,7 @@ export class GrokRealtime extends EventTarget {
 			const ws = new this._WS(this._socketUrl(), [`xai-client-secret.${this.session.client_secret}`]);
 			this._ws = ws;
 			ws.onopen = () => {
-				this._send({ type: 'session.update', session: this._sessionPayload() });
+				this._sendSessionUpdate();
 				this._flushOutbox();
 				settled = true;
 				this._openedAt = Date.now();
@@ -579,6 +609,9 @@ export class GrokRealtime extends EventTarget {
 			case 'conversation.created':
 				if (msg.conversation?.id) this.conversationId = msg.conversation.id;
 				break;
+			case 'session.updated':
+				this._configPending = false;
+				break;
 			case 'input_audio_buffer.speech_started':
 				if (this._item && this.player?.speaking) this._bargeIn();
 				// A new turn: tool calls still running belong to the old one, and a
@@ -635,6 +668,7 @@ export class GrokRealtime extends EventTarget {
 				break;
 			case 'error': {
 				const err = msg.error || {};
+				if (this._onSessionError()) break;
 				// A response.create the server rejected never starts a response.
 				if (this._awaitingCreated) {
 					this._awaitingCreated = false;

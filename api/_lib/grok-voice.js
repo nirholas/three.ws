@@ -21,7 +21,7 @@ import {
 	GROK_VOICE_VOICES_URL,
 } from './chat-models.js';
 import { crisisGuidance, safetyPrompt } from './agent-safety.js';
-import { WORLD_INSTRUCTIONS, WORLD_TOOL_SCHEMAS } from '../../src/voice/world-tools.js';
+import { WORLD_INSTRUCTIONS, WORLD_SERVER_TOOLS, WORLD_TOOL_SCHEMAS } from '../../src/voice/world-tools.js';
 
 /**
  * Session modes a caller may ask for. Without a mode the session is plain
@@ -96,7 +96,8 @@ export function buildVoiceInstructions(agent, { owner }) {
  * The `session` object the browser sends in its first `session.update`.
  * PCM16 both ways; 16 kHz in matches MicCapture's PcmDownsampler. In world
  * mode the world-builder rules follow the persona and its safety and crisis
- * instructions, and the world tools ride along as realtime function tools.
+ * instructions, the world tools ride along as realtime function tools, and
+ * xAI's own x_search and web_search tools are added (text only).
  */
 export function buildSessionConfig({ instructions, voice, mode = null }) {
 	const base = {
@@ -115,7 +116,9 @@ export function buildSessionConfig({ instructions, voice, mode = null }) {
 	return {
 		...base,
 		instructions: `${instructions}\n\n${WORLD_INSTRUCTIONS}`,
-		tools: WORLD_TOOL_SCHEMAS.map((t) => structuredClone(t)),
+		// Function tools run in the visitor's browser; the server-side search
+		// tools run inside xAI (Grok looks something up, then builds it).
+		tools: [...WORLD_TOOL_SCHEMAS, ...WORLD_SERVER_TOOLS].map((t) => structuredClone(t)),
 	};
 }
 

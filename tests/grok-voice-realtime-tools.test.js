@@ -154,6 +154,48 @@ describe('session setup', () => {
 		expect('tool_choice' in update).toBe(false);
 	});
 
+	it('keeps the broker\'s server-side search tools beside the page\'s function tools', async () => {
+		const session = brokerSession({ session: { instructions: 'x', voice: 'eve', tools: [...WORLD_TOOL_SCHEMAS, { type: 'x_search' }, { type: 'web_search' }] } });
+		const { ws } = await make({ fetchImpl: makeFetch(session), ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
+		const tools = ws.of('session.update')[0].session.tools;
+		expect(tools.filter((t) => t.type === 'function').map((t) => t.name)).toEqual(WORLD_TOOL_SCHEMAS.map((t) => t.name));
+		expect(tools.filter((t) => t.type !== 'function')).toEqual([{ type: 'x_search' }, { type: 'web_search' }]);
+	});
+
+	it('resends the config without search once when xAI refuses it, and says so', async () => {
+		const session = brokerSession({ session: { instructions: 'x', voice: 'eve', tools: [...WORLD_TOOL_SCHEMAS, { type: 'x_search' }, { type: 'web_search' }] } });
+		const { voice, ws } = await make({ fetchImpl: makeFetch(session), ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
+		const notices = [];
+		const errors = [];
+		voice.addEventListener('notice', (e) => notices.push(e.detail));
+		voice.addEventListener('error', (e) => errors.push(e.detail));
+		ws.server({ type: 'error', error: { type: 'invalid_request_error', message: 'Invalid tool configuration' } });
+		const updates = ws.of('session.update');
+		expect(updates).toHaveLength(2);
+		expect(updates[1].session.tools.every((t) => t.type === 'function')).toBe(true);
+		expect(updates[1].session.instructions).toBe('x');
+		expect(notices).toEqual([expect.objectContaining({ code: 'server_tools_refused' })]);
+		expect(errors).toEqual([]);
+		// Only once: a later error is an ordinary one.
+		ws.server({ type: 'error', error: { code: 'other', message: 'Something else' } });
+		expect(ws.of('session.update')).toHaveLength(2);
+		expect(errors).toHaveLength(1);
+		// Search stays off on later updates of this session.
+		voice.setMode('ptt');
+		expect(ws.of('session.update').at(-1).session.tools.every((t) => t.type === 'function')).toBe(true);
+	});
+
+	it('treats an error after an accepted config as an ordinary error', async () => {
+		const session = brokerSession({ session: { instructions: 'x', voice: 'eve', tools: [...WORLD_TOOL_SCHEMAS, { type: 'x_search' }] } });
+		const { voice, ws } = await make({ fetchImpl: makeFetch(session), ctor: { tools: WORLD_TOOL_SCHEMAS, onToolCall: async () => ({}) } });
+		const errors = [];
+		voice.addEventListener('error', (e) => errors.push(e.detail));
+		ws.server({ type: 'session.updated', session: {} });
+		ws.server({ type: 'error', error: { code: 'rate_limit', message: 'Slow down' } });
+		expect(ws.of('session.update')).toHaveLength(1);
+		expect(errors).toEqual([expect.objectContaining({ code: 'rate_limit', fatal: false })]);
+	});
+
 	it('asks the broker for world mode when sessionMode is set', async () => {
 		const { fetchImpl } = await make({ ctor: { sessionMode: 'world' } });
 		expect(fetchImpl.calls[0].body).toEqual({ agent_id: 'agent-1', mode: 'world' });
