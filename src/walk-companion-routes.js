@@ -29,7 +29,10 @@
 // live viewport and side panels edge to edge; the mascot stood over the right
 // inspector, dropped its footprint trail across it, and ran a second WebGL
 // context beside the studio's own renderer.
+// /voice/grok/world is a conversation with an avatar that builds a scene around
+// itself; the mascot was a second avatar walking over the transcript and the
+// session cards beside that stage, and a second WebGL context next to it.
 
 import { DEFAULT_EXCLUDED_PREFIXES } from '../walk-sdk/src/config.js';
 
-export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html', '/asset-studio', '/foliage'];
+export const COMPANION_EXCLUDED_ROUTES = [...DEFAULT_EXCLUDED_PREFIXES, '/concierge', '/agent-studio', '/timeline', '/crawl', '/scene-forge', '/splat-avatar', '/audio2face', '/demos/audio2face.html', '/asset-studio', '/foliage', '/voice/grok/world'];

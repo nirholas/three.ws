@@ -42,6 +42,13 @@ describe('walk companion excluded routes', () => {
 		expect(excluded('/foliage')).toBe(true);
 	});
 
+	it('sits out the Grok world builder, whose own avatar is the stage', () => {
+		// Regression (2026-12-19): the headless proof's screenshot showed the
+		// mascot walking over the transcript and session cards beside the stage.
+		expect(excluded('/voice/grok/world')).toBe(true);
+		expect(excluded('/voice/grok')).toBe(false);
+	});
+
 	it('still runs on ordinary pages', () => {
 		for (const p of ['/', '/create', '/scene-forger', '/launches']) expect(excluded(p)).toBe(false);
 	});
