@@ -24,7 +24,8 @@ import { hasAiMark } from './ai-image-mark.js';
 import { isInlineImageRef, looksLikeImageBytes, persistImageBytes } from './image-persist.js';
 import { importImageFromUrl, ImageImportError } from './forge-image-import.js';
 import { assertPublicHttpsUrl } from './ssrf.js';
-import { editXaiImage, generateXaiImage, xaiImageConfigured } from './xai-image.js';
+import { editXaiImage, generateXaiImage } from './xai-image.js';
+import { xaiCallKey } from './xai-access.js';
 
 export const IMAGE_STEP_OPS = Object.freeze(['generate', 'edit', 'inpaint', 'upscale', 'guided']);
 export const GROK_OPS = new Set(['edit', 'inpaint', 'guided']);
@@ -105,16 +106,27 @@ export async function parseImageStep(body) {
 	return { op, prompt, provider, aspectRatio, seed, scale, imageUrl, maskUrl, guideUrl };
 }
 
-/** Whether this step can run on this deployment, before any allowance is spent. */
-export function imageStepAvailability(input) {
-	if (GROK_OPS.has(input.op) && !xaiImageConfigured()) {
+/** Whether this step asks for Grok, so the caller's xAI key has to be decided first. */
+export function stepUsesGrok(input) {
+	return GROK_OPS.has(input.op) || (input.op === 'generate' && input.provider === 'grok');
+}
+
+/**
+ * Whether this step can run for this caller, before any allowance is spent.
+ * `grant` is the caller's xAI key from xaiKeyFor (api/_lib/xai-access.js):
+ * their own saved key, or the platform key for internal accounts, else null.
+ */
+export function imageStepAvailability(input, grant = null) {
+	if (GROK_OPS.has(input.op) && !grant) {
 		const name = { edit: 'Edit image', inpaint: 'Inpaint', guided: 'Guided image' }[input.op];
 		return {
 			ok: false,
-			error: new ImageStepError(503, 'image_unavailable', `${name} needs Grok, which is not available on three.ws right now. Text to image and Upscale still work.`, {
-				retry: false,
-				needs: 'grok',
-			}),
+			error: new ImageStepError(
+				503,
+				'image_unavailable',
+				`${name} runs on Grok. To use it, save your own xAI key under Provider keys at /dashboard/account. Text to image and Upscale work without one.`,
+				{ retry: false, needs: 'grok' },
+			),
 		};
 	}
 	return { ok: true };
@@ -191,11 +203,22 @@ export async function persistGrokBytes(bytes) {
 }
 
 /**
- * The HTTP answer for a failed Grok call (an XaiImageError). Grok without a
- * usable key reads as "not available here", never as the caller's fault.
+ * The HTTP answer for a failed Grok call (an XaiImageError). The platform key
+ * failing reads as "not available here", never as the caller's fault; the
+ * caller's own saved key (byok) being refused is theirs to fix, so it says so.
  * @returns {{ status: number, body: object }}
  */
-export function grokFailureAnswer(err, { unavailableCode, what }) {
+export function grokFailureAnswer(err, { unavailableCode, what, byok = false }) {
+	if (byok && err?.kind === 'auth') {
+		return {
+			status: 422,
+			body: {
+				error: 'xai_key_refused',
+				retry: false,
+				message: 'xAI refused your saved xAI key. Check or replace it under Provider keys at /dashboard/account.',
+			},
+		};
+	}
 	switch (err?.kind) {
 		case 'no_key':
 		case 'auth':
@@ -211,9 +234,9 @@ export function grokFailureAnswer(err, { unavailableCode, what }) {
 	}
 }
 
-function grokError(err, what) {
+function grokError(err, what, byok = false) {
 	if (!err || typeof err.kind !== 'string') return err;
-	const { status, body } = grokFailureAnswer(err, { unavailableCode: 'image_unavailable', what });
+	const { status, body } = grokFailureAnswer(err, { unavailableCode: 'image_unavailable', what, byok });
 	const { error: code, message, ...extra } = body;
 	return new ImageStepError(status, code, message, extra);
 }
@@ -345,22 +368,22 @@ async function fromLadder(input) {
 	return { image_url: imageUrl, engine: 'ladder', model: served.model || null, ...(await dimensions(bytes)) };
 }
 
-async function fromGrokGenerate(input, track) {
+async function fromGrokGenerate(input, track, key) {
 	let out;
 	try {
-		out = await generateXaiImage(input.prompt, { aspectRatio: input.aspectRatio, track });
+		out = await generateXaiImage(input.prompt, { aspectRatio: input.aspectRatio, track, ...key });
 	} catch (err) {
-		throw grokError(err, 'Text to image');
+		throw grokError(err, 'Text to image', Boolean(key?.apiKey));
 	}
 	const { url, bytes } = await persistGrokBytes(out.bytes);
 	return { image_url: url, engine: 'grok', model: out.model, ...(await dimensions(bytes)) };
 }
 
-async function grokEdit(prompt, sources, input, track, what) {
+async function grokEdit(prompt, sources, input, track, what, key) {
 	try {
-		return await editXaiImage(prompt, sources, { aspectRatio: input.op === 'guided' ? input.aspectRatio : undefined, track });
+		return await editXaiImage(prompt, sources, { aspectRatio: input.op === 'guided' ? input.aspectRatio : undefined, track, ...key });
 	} catch (err) {
-		throw grokError(err, what);
+		throw grokError(err, what, Boolean(key?.apiKey));
 	}
 }
 
@@ -379,24 +402,28 @@ export function inpaintInstruction(prompt) {
 /**
  * Run one checked step. Resolves the response body; throws ImageStepError.
  * @param {ReturnType<typeof parseImageStep> extends Promise<infer T> ? T : never} input
- * @param {{ userId?: string|null }} [who]
+ * @param {{ userId?: string|null, grant?: { source: 'byok', apiKey: string } | { source: 'platform' } | null }} [who]
+ *   grant: the caller's xAI key from xaiKeyFor; without one no step reaches Grok.
  */
-export async function runImageStep(input, { userId = null } = {}) {
+export async function runImageStep(input, { userId = null, grant = null } = {}) {
 	const track = { userId, tool: 'forge_workflow_image' };
+	const key = xaiCallKey(grant);
 	let result;
 	if (input.op === 'generate') {
-		if (input.provider === 'grok' && xaiImageConfigured()) result = await fromGrokGenerate(input, track);
+		if (input.provider === 'grok' && grant) result = await fromGrokGenerate(input, track, key);
 		else {
 			result = await fromLadder(input);
-			if (input.provider === 'grok') result.notice = 'Grok is not available on three.ws right now, so the free image engines drew this.';
+			if (input.provider === 'grok') {
+				result.notice = 'Grok draws only with your own xAI key here (Provider keys at /dashboard/account), so the free image engines drew this.';
+			}
 		}
 	} else if (input.op === 'edit') {
-		const out = await grokEdit(input.prompt, [input.imageUrl], input, track, 'Edit image');
+		const out = await grokEdit(input.prompt, [input.imageUrl], input, track, 'Edit image', key);
 		const { url, bytes } = await persistGrokBytes(out.bytes);
 		result = { image_url: url, engine: 'grok', model: out.model, ...(await dimensions(bytes)) };
 	} else if (input.op === 'guided') {
 		const sources = input.imageUrl ? [input.imageUrl, input.guideUrl] : [input.guideUrl];
-		const out = await grokEdit(guidedInstruction(input.prompt, Boolean(input.imageUrl)), sources, input, track, 'Guided image');
+		const out = await grokEdit(guidedInstruction(input.prompt, Boolean(input.imageUrl)), sources, input, track, 'Guided image', key);
 		const { url, bytes } = await persistGrokBytes(out.bytes);
 		result = { image_url: url, engine: 'grok', model: out.model, ...(await dimensions(bytes)) };
 	} else if (input.op === 'inpaint') {
@@ -404,7 +431,7 @@ export async function runImageStep(input, { userId = null } = {}) {
 		// before a paid edit is spent on it.
 		const [original, mask] = await Promise.all([loadInputImage(input.imageUrl), loadInputImage(input.maskUrl)]);
 		await assertMaskPainted(mask);
-		const out = await grokEdit(inpaintInstruction(input.prompt), [input.imageUrl], input, track, 'Inpaint');
+		const out = await grokEdit(inpaintInstruction(input.prompt), [input.imageUrl], input, track, 'Inpaint', key);
 		const composite = await inpaintComposite(original, out.bytes, mask);
 		const url = await persistImageBytes(composite.png, { generated: true });
 		result = { image_url: url, engine: 'grok', model: out.model, width: composite.width, height: composite.height };

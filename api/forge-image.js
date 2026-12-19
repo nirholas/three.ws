@@ -26,7 +26,9 @@
 import { cors, json, method, readJson, wrap, rateLimited } from './_lib/http.js';
 import { limits } from './_lib/rate-limit.js';
 import { requireCreator } from './_lib/creator-account.js';
-import { ImageStepError, imageStepAvailability, parseImageStep, runImageStep } from './_lib/forge-image-steps.js';
+import { ImageStepError, imageStepAvailability, parseImageStep, runImageStep, stepUsesGrok } from './_lib/forge-image-steps.js';
+import { xaiKeyFor } from './_lib/xai-access.js';
+import { xaiImageConfigured } from './_lib/xai-image.js';
 
 function answer(res, err) {
 	const retryAfter = Number(err.extra?.retry_after) || 0;
@@ -50,15 +52,18 @@ export default wrap(async (req, res) => {
 		throw err;
 	}
 
-	// A step this deployment cannot run is refused before the allowance is touched.
-	const available = imageStepAvailability(input);
+	// Grok runs on the caller's own saved xAI key, or on the platform key for
+	// internal accounts only. A step that cannot run for this caller is refused
+	// before the allowance is touched.
+	const grant = stepUsesGrok(input) ? await xaiKeyFor(who.user?.id, { platformConfigured: xaiImageConfigured() }) : null;
+	const available = imageStepAvailability(input, grant);
 	if (!available.ok) return answer(res, available.error);
 
 	const rl = await limits.forgeImageStep(`user:${who.user?.id || 'platform'}`);
 	if (!rl.success) return rateLimited(res, rl, 'Image step limit reached. Try again shortly.');
 
 	try {
-		return json(res, 200, await runImageStep(input, { userId: who.user?.id ?? null }));
+		return json(res, 200, await runImageStep(input, { userId: who.user?.id ?? null, grant }));
 	} catch (err) {
 		if (err instanceof ImageStepError) return answer(res, err);
 		throw err;

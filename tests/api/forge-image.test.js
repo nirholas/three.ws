@@ -20,6 +20,11 @@ const served = new Map();
 
 vi.mock('../../api/_lib/auth.js', () => ({ getRequestUser: (req) => requestUser(req) }));
 vi.mock('../../api/_lib/usage.js', () => ({ recordEvent: () => {} }));
+// Who may spend which xAI key: the real rule in api/_lib/xai-access.js, over a
+// stand-in users table and saved-key store.
+const access = vi.hoisted(() => ({ admin: true, ownKey: null }));
+vi.mock('../../api/_lib/agent-grok-key.js', () => ({ loadOwnerGrokKey: async () => access.ownKey }));
+vi.mock('../../api/_lib/db.js', () => ({ sql: async () => [{ id: 'user-1', wallet_address: null, is_admin: access.admin }] }));
 vi.mock('../../api/_lib/rate-limit.js', () => ({
 	limits: { forgeImageStep: (key) => stepLimit(key) },
 	clientIp: () => '127.0.0.1',
@@ -138,7 +143,7 @@ function stubXai(answer) {
 	xai = [];
 	globalThis.fetch = vi.fn(async (url, init) => {
 		if (url === XAI_IMAGE_EDITS_URL || url === XAI_IMAGE_GENERATIONS_URL) {
-			xai.push({ url, body: JSON.parse(init.body) });
+			xai.push({ url, body: JSON.parse(init.body), auth: init.headers.authorization });
 			return answer(url);
 		}
 		// The docs example's `url` is "...": the download that follows it.
@@ -150,6 +155,8 @@ const docsAnswer = () => new Response(REST_RESPONSE_EXAMPLE, { status: 200, head
 
 beforeEach(async () => {
 	requestUser.mockReset().mockResolvedValue({ id: 'user-1' });
+	access.admin = true;
+	access.ownKey = null;
 	stepLimit.mockReset().mockResolvedValue({ success: true });
 	textToImage.mockReset();
 	bucket.clear();
@@ -271,7 +278,18 @@ describe('op: generate', () => {
 		expect(got.status).toBe(200);
 		expect(xai).toHaveLength(0);
 		expect(got.body.engine).toBe('ladder');
-		expect(got.body.notice).toMatch(/Grok is not available/);
+		expect(got.body.notice).toMatch(/your own xAI key/);
+	});
+
+	it('provider grok for an account that is not internal draws on the ladder, never the platform key', async () => {
+		access.admin = false;
+		const ladderUrl = 'https://three.ws/cdn/forge/refs/ladder.png';
+		served.set(ladderUrl, markAiImage(source));
+		textToImage.mockResolvedValue({ imageUrl: ladderUrl, model: 'pollinations/flux' });
+		const got = await call({ op: 'generate', prompt: 'a brass lantern', provider: 'grok' });
+		expect(got.status).toBe(200);
+		expect(xai).toHaveLength(0);
+		expect(got.body.engine).toBe('ladder');
 	});
 });
 
@@ -283,6 +301,35 @@ describe('ops that need Grok: edit, guided, inpaint', () => {
 		expect(got.body).toMatchObject({ error: 'image_unavailable', retry: false, needs: 'grok' });
 		expect(stepLimit).not.toHaveBeenCalled();
 		expect(xai).toHaveLength(0);
+	});
+
+	it.each(['edit', 'guided', 'inpaint'])('%s refuses an account that is not internal and has no key of its own', async (op) => {
+		access.admin = false;
+		const got = await call({ op, prompt: 'make it red', image_url: SRC, mask_url: MASK, guide_url: GUIDE });
+		expect(got.status).toBe(503);
+		expect(got.body).toMatchObject({ error: 'image_unavailable', needs: 'grok' });
+		expect(got.body.message).toMatch(/your own xAI key/);
+		expect(stepLimit).not.toHaveBeenCalled();
+		expect(xai).toHaveLength(0);
+	});
+
+	it("edit runs on the caller's own saved key, with no platform key at all", async () => {
+		access.admin = false;
+		access.ownKey = 'xai-user-own-key';
+		delete process.env.GROK_API_KEY;
+		const got = await call({ op: 'edit', prompt: 'make the cap red', image_url: SRC });
+		expect(got.status).toBe(200);
+		expect(xai[0].auth).toBe('Bearer xai-user-own-key');
+	});
+
+	it("tells a caller xAI refused their own saved key, instead of calling Grok unavailable", async () => {
+		access.admin = false;
+		access.ownKey = 'xai-revoked-key';
+		stubXai(() => new Response(LIVE_NO_CREDENTIALS.body, { status: LIVE_NO_CREDENTIALS.status }));
+		const got = await call({ op: 'edit', prompt: 'make the cap red', image_url: SRC });
+		expect(got.status).toBe(422);
+		expect(got.body).toMatchObject({ error: 'xai_key_refused', retry: false });
+		expect(got.body.message).toMatch(/\/dashboard\/account/);
 	});
 
 	it('edit sends the instruction and the one image, and returns a marked image', async () => {

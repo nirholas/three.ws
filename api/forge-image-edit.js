@@ -105,7 +105,7 @@ export default wrap(async (req, res) => {
 			track: { userId: who.user?.id ?? null, tool: 'forge_image_edit' },
 		});
 	} catch (err) {
-		const answer = grokFailureAnswer(err, { unavailableCode: 'image_edit_unavailable', what: 'Image editing' });
+		const answer = grokFailureAnswer(err, { unavailableCode: 'image_edit_unavailable', what: 'Image editing', byok: grant.source === 'byok' });
 		if (answer.status === 429) res.setHeader('retry-after', String(XAI_PACING_RETRY_S));
 		return json(res, answer.status, answer.body);
 	}
