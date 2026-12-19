@@ -3,6 +3,7 @@
 // microphone, and capture the page's states plus its measured latency.
 //
 //   node scripts/verify-voice-grok.mjs [--base http://127.0.0.1:3276] [--turns 3] [--out <dir>]
+//   VOICE_SESSION_COOKIE=<__Host-sid value> node scripts/verify-voice-grok.mjs --base http://localhost:3276   (signed in)
 //
 // Chromium has no microphone in headless mode, so the fake capture device plays
 // tests/fixtures/voice/tallest-mountain-question.wav (made with the /api/tts/speak
@@ -22,6 +23,20 @@ const arg = (name, fallback) => {
 	return i > 0 ? process.argv[i + 1] : fallback;
 };
 const BASE = arg('base', 'http://127.0.0.1:3276');
+// A signed-in run (Grok voice is offered only to a session whose account may
+// use it): VOICE_SESSION_COOKIE holds the __Host-sid value. It is set as a
+// cookie for BASE's origin only, never as a context-wide header, so it is not
+// sent to xAI or any other origin the page talks to. A __Host- cookie needs
+// Secure, which Chromium accepts on http://localhost (a secure context) but
+// not on http://127.0.0.1, so a signed-in run uses a localhost BASE.
+const SESSION_COOKIE = process.env.VOICE_SESSION_COOKIE || '';
+async function signIn(ctx) {
+	if (!SESSION_COOKIE) return;
+	if (new URL(BASE).hostname !== 'localhost') throw new Error('VOICE_SESSION_COOKIE needs --base http://localhost:<port> (Chromium refuses a Secure cookie on http://127.0.0.1)');
+	// Set against https://localhost/ (CDP refuses a Secure cookie on an http URL);
+	// cookies ignore scheme and port, and Chromium sends it to http://localhost.
+	await ctx.addCookies([{ name: '__Host-sid', value: SESSION_COOKIE, url: 'https://localhost/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
+}
 const TURNS = Number(arg('turns', 3));
 const OUT = resolve(arg('out', resolve(ROOT, 'tmp/voice-grok-verify')));
 const WAV = resolve(ROOT, 'tests/fixtures/voice/tallest-mountain-question.wav');
@@ -84,6 +99,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 try {
 	// 1. Happy path: whichever engine the server offers, three real turns.
 	const ctx = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+	await signIn(ctx);
 	await ctx.grantPermissions(['microphone'], { origin: BASE });
 	const page = await ctx.newPage();
 	current = page;
@@ -122,11 +138,15 @@ try {
 	// 2. Error: the microphone is blocked for the site (a real permission
 	// denial set through the DevTools protocol, not a stubbed API).
 	const ctx2 = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+	await signIn(ctx2);
 	const page2 = await ctx2.newPage();
 	current = page2;
 	watch(page2, 'mic-blocked');
 	const cdp = await ctx2.newCDPSession(page2);
-	await cdp.send('Browser.setPermission', { permission: { name: 'audioCapture' }, setting: 'denied', origin: BASE });
+	// The page's own browser context: without browserContextId the denial lands
+	// on Chromium's default context and this page still reads 'prompt'.
+	const { targetInfo } = await cdp.send('Target.getTargetInfo');
+	await cdp.send('Browser.setPermission', { permission: { name: 'microphone' }, setting: 'denied', origin: new URL(BASE).origin, browserContextId: targetInfo.browserContextId });
 	await page2.goto(url, { waitUntil: 'domcontentloaded', timeout: 300000 });
 	await page2.waitForFunction(() => !document.getElementById('vg-connect').disabled, null, { timeout: 300000 });
 	await page2.click('#vg-connect');
