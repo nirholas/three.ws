@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T21:48:49.836Z",
+	"generated_at": "2026-12-19T21:52:53.629Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -207,6 +207,16 @@
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Grok speech works with your own xAI key",
+			"summary": "If you saved your own xAI key under Provider keys, Grok voices now speak with it, on the lip-synced avatar and in the Voice Lab. Without a key the Grok lane says how to add one and your avatar keeps speaking on the standard voice.",
+			"link": "/docs/voice-grok",
+			"tags": [
+				"fix"
 			]
 		},
 		{

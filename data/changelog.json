@@ -3,6 +3,15 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Grok speech works with your own xAI key",
+			"summary": "If you saved your own xAI key under Provider keys, Grok voices now speak with it, on the lip-synced avatar and in the Voice Lab. Without a key the Grok lane says how to add one and your avatar keeps speaking on the standard voice.",
+			"tags": [
+				"fix"
+			],
+			"link": "/docs/voice-grok"
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Grok voice says when you arrive, and shows what you said once",
 			"summary": "On /walk, Grok now tells you when your avatar reaches the place you asked for, instead of repeating the walk's estimate after you are already there. A spoken line shows once in the Talk panel instead of up to three times, Grok's newest reply stays in view while it is spoken, and the panel is no longer covered by the corner mascot, the language picker or the Getting started pill. On /voice/grok/world, Grok now says when a model you asked for is ready. If Grok's reply ever fails to start, the conversation asks again instead of going quiet until you speak.",
 			"tags": [

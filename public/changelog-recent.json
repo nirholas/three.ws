@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T21:48:49.874Z",
+	"generated_at": "2026-12-19T21:52:53.675Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5213,
+	"total": 5214,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -210,6 +210,16 @@
 			"link": "/docs/3d-critique",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Grok speech works with your own xAI key",
+			"summary": "If you saved your own xAI key under Provider keys, Grok voices now speak with it, on the lip-synced avatar and in the Voice Lab. Without a key the Grok lane says how to add one and your avatar keeps speaking on the standard voice.",
+			"link": "/docs/voice-grok",
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1533,16 +1543,6 @@
 			"title": "Docs · three.ws in NVIDIA NemoClaw",
 			"summary": "Run an NVIDIA NemoClaw agent that makes 3D models through the free three.ws studio MCP server inside an OpenShell sandbox: three tools allowed, every other tool denied by name, writes only in the workspace, the API key held by the gateway. Tested config, policy, verify script and run records.",
 			"link": "/docs/nemoclaw",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "One line, every language, one face",
-			"summary": "Type a line and hear one avatar say it in nine languages, each in an NVIDIA voice of that language, checked by back-translation before it is spoken, with the mouth following every one. Export a clip per language.",
-			"link": "/demos/multilingual-avatar",
 			"tags": [
 				"launch"
 			]

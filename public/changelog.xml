@@ -167,6 +167,14 @@
 			<description>Hand three.ws any GLB and it renders the model from six angles and reviews it: every issue says which view it shows up in, where on the model, how bad it is, what was seen, and the exact three.ws tool that fixes it (a refine, a repaint of one region, a mesh repair, or a fresh generation). Ask it to apply the safe fixes and it makes each one as a new version, looks again, and stops when the model is clean or stops getting better, keeping every version. Owners get a Review this model panel on their model page, agents get the critique_model tool on the 3D Studio MCP server, and developers get POST /api/3d/critique. Grok reviews when you bring your own xAI key, the platform vision chain otherwise.</description>
 		</item>
 		<item>
+			<title>Grok speech works with your own xAI key</title>
+			<link>https://three.ws/docs/voice-grok</link>
+			<guid isPermaLink="false">2026-12-19:Grok speech works with your own xAI key</guid>
+			<pubDate>Sat, 19 Dec 2026 12:00:00 GMT</pubDate>
+			<category>fix</category>
+			<description>If you saved your own xAI key under Provider keys, Grok voices now speak with it, on the lip-synced avatar and in the Voice Lab. Without a key the Grok lane says how to add one and your avatar keeps speaking on the standard voice.</description>
+		</item>
+		<item>
 			<title>Grok voice says when you arrive, and shows what you said once</title>
 			<link>https://three.ws/docs/navmesh#live-run-against-xai-2026-12-19-internal</link>
 			<guid isPermaLink="false">2026-12-19:Grok voice says when you arrive, and shows what you said once</guid>
