@@ -3,6 +3,14 @@
 	"entries": [
 		{
 			"date": "2026-12-19",
+			"title": "Talk-to-trade asks for a missing address or amount instead of guessing",
+			"summary": "When you tell your agent's wallet to withdraw, tip, buy or sell and leave out where the funds go, how much, or which token, it now asks you one short question instead of preparing an incomplete order. \"Everything\" still works as an amount.",
+			"tags": [
+				"fix"
+			]
+		},
+		{
+			"date": "2026-12-19",
 			"title": "Materials by prompt draw real veins, bricks and stripes",
 			"summary": "Describing a material in Scene Studio's Nodes tab now builds proper patterns: marble gets thin veins instead of blobs, brick walls get mortar, sci-fi panels get glowing seams, and pulsing glows no longer fade to black. The material preview also sits in a soft studio room, so metal and glass show reflections the way they will in your scene.",
 			"tags": [

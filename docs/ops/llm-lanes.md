@@ -364,7 +364,8 @@ Everything reads from it:
 | `api/_lib/llm.js` | the BYOK default (`GROK_DEFAULT_MODEL`, the flagship) and the server backstop (`GROK_BUDGET_MODEL` with `GROK_BUDGET_EXTRA_BODY`) |
 | `api/brain/chat.js` | one `/brain` row per menu model, which also feeds `GET /api/v1/models` and the shared model picker |
 | `api/chat.js`, `api/llm/anthropic.js`, `api/v1/_providers.js` | the routable ids and the xAI URL |
-| `api/marketplace/[action].js`, `api/_lib/wallet-intents.js`, `api/agents/solana-intent.js` | the budget model for previews and intent compiling |
+| `api/marketplace/[action].js` | the budget model for previews |
+| `api/_lib/wallet-intents.js`, `api/agents/solana-intent.js` | the flagship (`GROK_DEFAULT_MODEL`) for intent compiling and the talk-to-trade parse (the parse at low reasoning effort), because the budget model put amounts in the wrong field and dropped addresses |
 | `api/_lib/llm-pricing.js` | every Grok price, including retired slugs for historical rows |
 | `src/avatar-page.js`, `src/nich-agent.js`, `src/editor/manifest-builder.js` | the menu rows |
 

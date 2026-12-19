@@ -1,5 +1,5 @@
 {
-	"generated_at": "2026-12-19T22:44:45.957Z",
+	"generated_at": "2026-12-19T22:56:57.540Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
@@ -287,6 +287,16 @@
 			"link": "/voice/grok/world",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Talk-to-trade asks for a missing address or amount instead of guessing",
+			"summary": "When you tell your agent's wallet to withdraw, tip, buy or sell and leave out where the funds go, how much, or which token, it now asks you one short question instead of preparing an incomplete order. \"Everything\" still works as an amount.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{

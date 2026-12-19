@@ -28,7 +28,7 @@ import { OPENROUTER_ATTRIBUTION_HEADERS } from '../_lib/openrouter-attribution.j
 import { loadUserProviderKeys } from '../_lib/provider-keys.js';
 import { resolveSolanaRecipient } from '../../src/solana/sns.js';
 import { THREE_MINT } from '../_lib/networth-model.js';
-import { XAI_CHAT_COMPLETIONS_URL, GROK_BUDGET_MODEL, GROK_BUDGET_EXTRA_BODY } from '../_lib/chat-models.js';
+import { XAI_CHAT_COMPLETIONS_URL, GROK_DEFAULT_MODEL } from '../_lib/chat-models.js';
 import { getSpendLimits, getTradeLimits } from '../_lib/agent-trade-guards.js';
 import { platformXaiKey } from '../_lib/xai-key-gate.js';
 import { isHostXaiKey, recordXaiUsage } from '../_lib/xai-usage.js';
@@ -40,6 +40,13 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // fallback when the Anthropic key is absent so voice trading still parses.
 const OPENROUTER_MODEL = 'openai/gpt-oss-120b';
 const CALL_TIMEOUT_MS = 15_000;
+// The Grok rung: the flagship at low effort. Over 24 owner utterances run twice
+// (scripts/solana-intent-eval.mjs, 2026-12-19) it parsed 48 of 48 (median 3 s,
+// slowest 10 s); grok-4.3 with reasoning off parsed 35 of 48 and grok-4.3 at
+// low effort dropped the amount twice. It gets 30 s, like the wallet-intent compile.
+export const INTENT_GROK_MODEL = GROK_DEFAULT_MODEL;
+const INTENT_GROK_EFFORT = 'low';
+const GROK_TIMEOUT_MS = 30_000;
 const BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const ACTIONS = ['buy', 'swap', 'snipe', 'sell', 'tip', 'withdraw', 'none', 'clarify'];
@@ -106,7 +113,7 @@ const INTENT_TOOL = {
 	},
 };
 
-const OPENAI_TOOL = {
+export const OPENAI_TOOL = {
 	type: 'function',
 	function: { name: INTENT_TOOL.name, description: INTENT_TOOL.description, parameters: INTENT_TOOL.input_schema },
 };
@@ -173,11 +180,18 @@ export function normalizeWalletIntent(raw, { threeMint = THREE_MINT } = {}) {
 	slippage = Number.isFinite(slippage) ? Math.max(0, Math.min(50, slippage)) : null;
 
 	const out = { action, confidence, readback, clarifying_question: clarifying, slippage_pct: slippage };
+	// A money action missing what it needs is a question, whatever the model
+	// said (live 2026-12-19: a withdraw with no address, a buy with no amount
+	// and a "sale" of SOL all came back as actions). "max" is an amount.
+	const ask = (question) => ({ action: 'clarify', confidence, readback: '', clarifying_question: clarifying || question });
+	const hasAmount = amount !== null || unit === 'max';
 
 	if (action === 'buy' || action === 'snipe') {
 		// Acquire a mint by spending SOL. The thing being acquired is in
 		// destination_or_mint (the mint/symbol); the spend is amount+unit.
 		const target = resolveAssetToken(r.destination_or_mint || r.asset, { threeMint });
+		if (target.kind === 'none' || target.kind === 'sol') return ask('Which token should I buy?');
+		if (!hasAmount) return ask(`How much SOL should I spend on ${target.symbol || 'that token'}?`);
 		out.target = target;
 		out.amount = amount;
 		out.amount_unit = unit;
@@ -185,16 +199,22 @@ export function normalizeWalletIntent(raw, { threeMint = THREE_MINT } = {}) {
 	}
 	if (action === 'sell') {
 		const target = resolveAssetToken(r.asset || r.destination_or_mint, { threeMint });
+		if (target.kind === 'none') return ask('Which token should I sell?');
+		if (target.kind === 'sol') return ask('Sales pay out in SOL, so which token should I sell?');
+		if (!hasAmount) return ask(`How much ${target.symbol || 'of it'} should I sell?`);
 		out.target = target;
 		out.amount = amount;
 		out.amount_unit = unit;
 		return out;
 	}
-	// tip / withdraw — move an asset to a destination.
+	// tip / withdraw: move an asset to a destination.
+	const destination = typeof r.destination_or_mint === 'string' ? r.destination_or_mint.trim() : '';
+	if (!destination) return ask(`Where should I send it? Give me a Solana address or a .sol name.`);
+	if (!hasAmount) return ask('How much should I send?');
 	out.asset = resolveAssetToken(r.asset, { threeMint });
 	out.amount = amount;
 	out.amount_unit = unit;
-	out.destination = typeof r.destination_or_mint === 'string' ? r.destination_or_mint.trim() : '';
+	out.destination = destination;
 	return out;
 }
 
@@ -204,7 +224,7 @@ function clamp01(n) {
 
 // ── LLM calls ───────────────────────────────────────────────────────────────────
 
-function buildSystemPrompt({ agentName, network, balanceSol, holdings, limits: lim, tradeLimits }) {
+export function buildSystemPrompt({ agentName, network, balanceSol, holdings, limits: lim, tradeLimits }) {
 	const heldLines = (holdings || [])
 		.slice(0, 8)
 		.map((h) => `  - ${h.symbol || h.mint}: ${h.ui_amount} (mint ${h.mint})`)
@@ -234,7 +254,7 @@ function fmtLim(v) {
 	return v == null ? '∞' : v;
 }
 
-function buildMessages({ utterance, history }) {
+export function buildMessages({ utterance, history }) {
 	const msgs = [];
 	for (const h of (history || []).slice(-6)) {
 		if (h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string') {
@@ -247,9 +267,9 @@ function buildMessages({ utterance, history }) {
 	return msgs;
 }
 
-async function fetchWithTimeout(url, opts) {
+async function fetchWithTimeout(url, opts, timeoutMs = CALL_TIMEOUT_MS) {
 	const ctrl = new AbortController();
-	const t = setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS);
+	const t = setTimeout(() => ctrl.abort(), timeoutMs);
 	try {
 		return await fetch(url, { ...opts, signal: ctrl.signal });
 	} finally {
@@ -311,18 +331,18 @@ async function callGrok({ apiKey, system, messages, accountId = null }) {
 			system,
 		),
 		body: JSON.stringify({
-			model: GROK_BUDGET_MODEL,
-			...GROK_BUDGET_EXTRA_BODY,
+			model: INTENT_GROK_MODEL,
+			reasoning_effort: INTENT_GROK_EFFORT,
 			max_tokens: 600,
 			messages: [{ role: 'system', content: system }, ...messages],
 			tools: [OPENAI_TOOL],
 			tool_choice: { type: 'function', function: { name: INTENT_TOOL.name } },
 		}),
-	});
+	}, GROK_TIMEOUT_MS);
 	if (!resp.ok) throw new Error(`grok ${resp.status}`);
 	const j = await resp.json();
 	// The platform key is ours to account for; an owner's own key is theirs.
-	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: GROK_BUDGET_MODEL, response: j, accountId, meta: { tool: 'solana_intent' } });
+	if (isHostXaiKey(apiKey)) recordXaiUsage({ lane: 'chat', model: INTENT_GROK_MODEL, response: j, accountId, meta: { tool: 'solana_intent' } });
 	const call = j.choices?.[0]?.message?.tool_calls?.[0];
 	if (!call?.function?.arguments) throw new Error('grok: no tool_call');
 	return JSON.parse(call.function.arguments);

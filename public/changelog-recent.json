@@ -1,11 +1,11 @@
 {
-	"generated_at": "2026-12-19T22:44:45.989Z",
+	"generated_at": "2026-12-19T22:56:57.573Z",
 	"generated_by": "scripts/build-page-index.mjs from data/pages.json + data/changelog.json",
 	"site": {
 		"name": "three.ws",
 		"url": "https://three.ws"
 	},
-	"total": 5216,
+	"total": 5217,
 	"complete": false,
 	"full_feed": "/changelog.json",
 	"entries": [
@@ -290,6 +290,16 @@
 			"link": "/voice/grok/world",
 			"tags": [
 				"feature"
+			]
+		},
+		{
+			"date": "2026-12-19",
+			"type": "update",
+			"title": "Talk-to-trade asks for a missing address or amount instead of guessing",
+			"summary": "When you tell your agent's wallet to withdraw, tip, buy or sell and leave out where the funds go, how much, or which token, it now asks you one short question instead of preparing an incomplete order. \"Everything\" still works as an amount.",
+			"link": null,
+			"tags": [
+				"fix"
 			]
 		},
 		{
@@ -1533,16 +1543,6 @@
 			"title": "Docs · Game-Ready export (Unity, Unreal, Godot, glTF)",
 			"summary": "Turn a Forge model into one zip a game engine opens as it is: the engine's axes and units, the pivot at the base, a real-world size, levels of detail, convex collision named for each importer, packed textures and a readme with the measured facts.",
 			"link": "/docs/forge-gameready",
-			"tags": [
-				"launch"
-			]
-		},
-		{
-			"date": "2026-12-08",
-			"type": "launch",
-			"title": "Docs · Multilingual talking avatar",
-			"summary": "Make an avatar repeat a line in nine languages, each in an NVIDIA voice of that language, with a back-translation check before it speaks and the face following the new audio. The speak-languages attribute, speakIn(), the API and the measured numbers.",
-			"link": "/docs/multilingual-avatar",
 			"tags": [
 				"launch"
 			]
