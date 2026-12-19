@@ -38,6 +38,13 @@ function firstMatch(re, text) {
 	return m ? m[2] : null;
 }
 
+function allMatches(re, text) {
+	const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+	const out = [];
+	for (const m of text.matchAll(global)) out.push(m[2]);
+	return out;
+}
+
 // ── 2. Real people ──────────────────────────────────────────────────────────
 
 // Asking for someone's likeness in so many words.
@@ -159,11 +166,13 @@ export function checkContent(text, { printable = false } = {}) {
 	const likeness = firstMatch(LIKENESS_RE, lower);
 	if (likeness) return { allowed: false, category: 'likeness', message: POLICY_MESSAGES.likeness, matched: likeness };
 
-	const weapon = firstMatch(WEAPON_RE, lower);
-	if (weapon) {
-		const isPart = PART_TERMS.has(weapon);
-		if (isPart || printable || !PROP_CONTEXT.test(lower)) {
-			return { allowed: false, category: 'buildable_weapon', message: POLICY_MESSAGES.buildable_weapon, matched: weapon };
+	// Every weapon word counts, not just the first: "a nerf gun prop with a lower
+	// receiver" must be refused for the part, whatever comes before it.
+	const weapons = allMatches(WEAPON_RE, lower);
+	if (weapons.length) {
+		const part = weapons.find((w) => PART_TERMS.has(w));
+		if (part || printable || !PROP_CONTEXT.test(lower)) {
+			return { allowed: false, category: 'buildable_weapon', message: POLICY_MESSAGES.buildable_weapon, matched: part || weapons[0] };
 		}
 	}
 

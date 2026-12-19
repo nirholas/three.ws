@@ -1153,6 +1153,10 @@ export const limits = {
 	// One unit back, for a call that was charged and then did no work (refused
 	// by an input check, a lane that is offline, a generator queue that said
 	// busy). Same bucket options, so the refund lands where the charge did.
+	// Before sign-in, per address: bounds token guessing and junk-bearer floods.
+	// Sized for a shared egress (every Grok Bot team calls from the same
+	// addresses), like libraryAddress; the real per-team cap runs after sign-in.
+	studioTeamsAddress: (ip) => getLimiter('studio:teams:address', { limit: 3000, window: '1 m', local: true }).limit(ip),
 	studioTeamsDailyRefund: (bucket, key, limit) =>
 		getLimiter(`studio:teams:${bucket}`, { limit, window: '1 d', critical: true, degradeToMemory: true }).refund(key),
 	// The read-only plugin server (/api/mcp-plugin). `pluginCaller` is one person:
@@ -1373,6 +1377,14 @@ export const limits = {
 			limit: FORGE_PAID_GLOBAL_HOURLY,
 			window: '1 h',
 		}).limit('global'),
+	// One hit back on the breaker above, for a teams call that took it and then
+	// started nothing (a refused input, an offline lane, a generator that answered
+	// busy): only work that ran should count against the shared hourly ceiling.
+	studioGenerateGlobalRefund: () =>
+		getLimiter('studio:generate:global', {
+			limit: FORGE_PAID_GLOBAL_HOURLY,
+			window: '1 h',
+		}).refund('global'),
 	// Forge prompt enhancer — one free-tier LLM rewrite per call. Cheap text
 	// completion, but each one hits an upstream provider, so cap per principal to
 	// keep that egress bounded. Non-critical: a Redis outage must never block a

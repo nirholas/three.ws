@@ -41,8 +41,10 @@ export const INSTRUCTIONS = [
 	'Every workspace has a daily allowance; a refusal names it and when it resets.',
 ].join(' ');
 
-// Read-only tools a read-only OAuth grant keeps.
-const READ_TOOLS = new Set(['get_job', 'ar_link', 'list_my_models']);
+// Read-only tools a read-only OAuth grant keeps. get_job is not one: on a
+// finished job it renders a preview, bakes a motion and cleans up photos, and
+// a read-only grant cannot start a job to poll anyway.
+const READ_TOOLS = new Set(['ar_link', 'list_my_models']);
 
 // The free-text fields each tool takes, checked here so a refused request never
 // spends the allowance. The tool re-checks them itself, so neither layer
@@ -127,9 +129,16 @@ async function callTool(params, req, opts) {
 	// nudges the sweep (at most once per process per interval, in the background).
 	(opts.sweep || maybeSweepStaleUploads)();
 
+	// A call that did no work hands back its daily units and, for a new model,
+	// the shared hourly breaker hit it took.
+	const giveBack = async () => {
+		await (opts.refund || refundDaily)(spent);
+		if (bucket === 'model') await Promise.resolve((opts.globalRefund || limits.studioGenerateGlobalRefund)()).catch(() => {});
+	};
 	const ctx = {
 		deadline: started + (opts.budgetMs ?? CALL_BUDGET_MS),
 		jobTool: 'get_job',
+		bucket,
 		caller: `acct:${account.userId}`,
 		account,
 		ws,
@@ -139,10 +148,10 @@ async function callTool(params, req, opts) {
 		const result = await tool.handler(args, { userId: null, rateKey: opts.ip || null, scope: '' }, req, ctx);
 		const reason = result?.structuredContent?.reason;
 		event(result?.isError ? 'failed' : 'ok', { reason: reason || undefined });
-		if (spent.length && result?.isError && REFUNDED_REASONS.has(reason)) await (opts.refund || refundDaily)(spent);
+		if (spent.length && result?.isError && REFUNDED_REASONS.has(reason)) await giveBack();
 		return result;
 	} catch (err) {
-		if (err?.code === 'busy' || err?.code === 'storage_unavailable') await (opts.refund || refundDaily)(spent);
+		if (err?.code === 'busy' || err?.code === 'storage_unavailable') await giveBack();
 		if (err?.code === 'busy') {
 			event('busy');
 			return failResult('busy', `three.ws 3D Studio is busy: ${err.message}.`, { retryable: true, retryAfter: err.retryAfter || 10, next: 'Call the same tool again after retry_after seconds.' });

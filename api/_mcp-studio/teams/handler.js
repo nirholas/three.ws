@@ -41,6 +41,7 @@ export function teamsHandler(deps = {}) {
 	const signIn = deps.signedInAccount || signedInAccount;
 	const transportCap = deps.transportCap || ((ip) => limits.studioIp(ip));
 	const accountCap = deps.accountCap || ((userId) => limits.mcpUser(userId));
+	const preAuthCap = deps.preAuthCap || ((ip) => limits.studioTeamsAddress(ip));
 	return wrap(async (req, res) => {
 		if (cors(req, res, { methods: 'GET,HEAD,POST,OPTIONS', origins: '*', payments: false })) return;
 		if (req.method === 'GET' || req.method === 'HEAD') {
@@ -63,6 +64,11 @@ export function teamsHandler(deps = {}) {
 		const batch = Array.isArray(body) ? body : [body];
 		if (batch.length === 0) return rpcError(res, 400, -32600, 'empty batch');
 		if (batch.length > MAX_BATCH) return rpcError(res, 400, -32600, `batch too large (max ${MAX_BATCH})`);
+
+		// Before any token is checked: a generous per-address cap, so a flood of
+		// junk bearers cannot run unbounded token checks and database lookups.
+		const address = await preAuthCap(ip);
+		if (!address.success) return rateLimited(res, address, 'too many requests to three.ws 3D Studio from this address; slow down and retry shortly');
 
 		const signed = await signIn(req, res, TEAMS_PATH);
 		if (signed.refused) return;

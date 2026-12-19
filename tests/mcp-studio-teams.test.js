@@ -35,6 +35,10 @@ const h = vi.hoisted(() => ({
 	events: [],
 	refunds: [],
 	zset: new Map(),
+	kv: new Map(),
+	hash: new Map(),
+	globalRefunds: 0,
+	addressOk: true,
 }));
 
 vi.mock('../api/_lib/usage.js', () => ({
@@ -57,6 +61,11 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 			return true;
 		},
 		studioGenerateGlobal: async () => ({ success: h.globalOk }),
+		studioGenerateGlobalRefund: async () => {
+			h.globalRefunds += 1;
+			return true;
+		},
+		studioTeamsAddress: async () => ({ success: h.addressOk }),
 		studioIp: async () => ({ success: true }),
 		mcpUser: async () => ({ success: true }),
 	},
@@ -103,6 +112,15 @@ vi.mock('../api/_lib/redis.js', () => ({
 		zadd: async (key, { score, member }) => h.zset.set(member, score),
 		zrem: async (key, ...members) => members.forEach((m) => h.zset.delete(m)),
 		zrange: async (key, min, max) => [...h.zset].filter(([, sc]) => sc >= min && sc <= max).map(([m]) => m),
+		set: async (key, value, opts = {}) => {
+			if (opts.nx && h.kv.has(key)) return null;
+			h.kv.set(key, value);
+			return 'OK';
+		},
+		get: async (key) => h.kv.get(key) ?? null,
+		del: async (key) => h.kv.delete(key),
+		hset: async (key, obj) => Object.entries(obj).forEach(([k, v]) => h.hash.set(k, v)),
+		hget: async (key, field) => h.hash.get(field) ?? null,
 	}),
 }));
 // Every test host resolves to a public address, except the ones named to be private.
@@ -183,6 +201,10 @@ beforeEach(() => {
 	h.events.length = 0;
 	h.refunds.length = 0;
 	h.zset.clear();
+	h.kv.clear();
+	h.hash.clear();
+	h.globalRefunds = 0;
+	h.addressOk = true;
 	h.globalOk = true;
 	resetDeliveredCache();
 	for (const k of ['forgeFree', 'refine', 'rigMesh', 'fromImages', 'getJob', 'stats', 'listOwn', 'put', 'head', 'del', 'png', 'frames', 'gif', 'apply', 'manifest', 'clip', 'fetchModel', 'sql']) h[k].mockReset();
@@ -728,7 +750,7 @@ describe('marketing outputs', () => {
 		// frames count here.
 		const ENCODE_GLB = 'https://assets.example.com/models/encode-test.glb';
 		h.frames.mockImplementation(async (o) => {
-			if (o.glbUrl === ENCODE_GLB) calls.push({ yaw: o.yaw, spin: o.spin, frames: o.frames, startTime: o.startTime });
+			if (o.glbUrl === ENCODE_GLB) calls.push({ yaw: o.yaw, spin: o.spin, frames: o.frames, startTime: o.startTime, minSpin: o.minSpin });
 			return Array.from({ length: o.frames }, (_, i) => {
 				const data = new Uint8Array(o.width * o.height * 4).fill(40 + ((calls.length * 12 + i) % 200));
 				return { width: o.width, height: o.height, data };
@@ -741,6 +763,9 @@ describe('marketing outputs', () => {
 			expect(calls[i].startTime).toBeCloseTo(calls[i - 1].startTime + calls[i - 1].frames / 24, 6);
 		}
 		expect(calls.at(-1).yaw + calls.at(-1).spin).toBeCloseTo(26 + 360, 6);
+		// Each chunk turns exactly its share (the renderer would otherwise floor a
+		// clip-less chunk at a full turn).
+		expect(calls.every((c) => c.minSpin === 0 && c.spin < 360)).toBe(true);
 		const mp4 = h.put.mock.calls.find(([o]) => o.contentType === 'video/mp4' && o.key.includes(out.mp4.url.split('/').pop().replace('.mp4', '')))[0];
 		expect(mp4.body.subarray(4, 8).toString('latin1')).toBe('ftyp');
 		expect(out).toMatchObject({ seconds: 3, fps: 24, frames: 72, width: 720, height: 720 });
@@ -941,12 +966,26 @@ describe('busy generator and photos', () => {
 		expect(r.structuredContent.next).toMatch(/Repeat the request that started this job/);
 		expect(h.del).not.toHaveBeenCalled();
 	});
-	it('a failed (not busy) photo job still deletes the photo', async () => {
-		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}gone.jpg`;
+	it('a failed (retryable) photo job keeps the photo for the retry it asks for; the sweep deletes it later', async () => {
+		const photo = `https://three.ws/cdn/${uploadPrefixFor(ALICE.userId)}retry.jpg`;
 		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'Could not generate the model.' }], structuredContent: { status: 'failed', reason: 'generation_failed' }, isError: true });
 		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.f', kind: 'model', extra: { p: [photo], ph: 1 } });
+		const r = await call('get_job', { job_id: handle });
+		expect(r.structuredContent).toMatchObject({ reason: 'generation_failed', retryable: true });
+		expect(h.del).not.toHaveBeenCalled();
+	});
+	it('a busy job hands back the units the starting call spent, once per handle', async () => {
+		h.getJob.mockResolvedValue({ content: [{ type: 'text', text: 'Waiting in line.' }], structuredContent: { status: 'failed', reason: 'busy' }, isError: true });
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 't1.r', kind: 'model', extra: { b: 'model' } });
 		await call('get_job', { job_id: handle });
-		expect(h.del.mock.calls.map((c) => c[0])).toContain(`${uploadPrefixFor(ALICE.userId)}gone.jpg`);
+		await call('get_job', { job_id: handle });
+		expect(h.refunds).toEqual([{ bucket: 'model', key: workspaceId(ALICE) }, { bucket: 'platform_model', key: 'all' }]);
+		expect(h.globalRefunds).toBe(1);
+	});
+	it('a pending create seals the bucket it spent into the handle', async () => {
+		h.forgeFree.mockResolvedValue(pending());
+		const r = await call('create_model', { prompt: 'a ceramic mug' });
+		expect(openJob(r.structuredContent.job_id, workspaceId(ALICE)).extra).toMatchObject({ b: 'model' });
 	});
 });
 
@@ -1073,5 +1112,115 @@ describe('error text', () => {
 		const r = await call('make_printable', { glb_url: GLB });
 		expect(r.structuredContent.message).toMatch(/boom/);
 		expect(JSON.stringify(r)).not.toMatch(/prepare\.js|at handler/);
+	});
+});
+
+// ── second review pass (code-review skill, 2026-12-19) ──────────────────────
+
+describe('second review pass', () => {
+	it('a refunded new-model call also hands back the shared hourly breaker hit', async () => {
+		h.forgeFree.mockResolvedValue({ content: [{ type: 'text', text: 'The image step is saturated.' }], structuredContent: { status: 'failed', reason: 'busy' }, isError: true });
+		await call('create_model', { prompt: 'a ceramic mug' });
+		expect(h.globalRefunds).toBe(1);
+		h.forgeFree.mockResolvedValue(pending());
+		await call('create_model', { prompt: 'a ceramic mug' });
+		expect(h.globalRefunds).toBe(1);
+	});
+	it('every weapon word counts, not only the first', () => {
+		expect(checkContent('a nerf gun prop with a lower receiver and an auto sear')).toMatchObject({ allowed: false, category: 'buildable_weapon', matched: 'lower receiver' });
+		expect(checkContent('a nerf gun prop')).toEqual({ allowed: true });
+	});
+	it('an unknown motion is refused before any rigging runs', async () => {
+		h.manifest.mockResolvedValue([{ name: 'wave', label: 'Wave', url: '/animations/clips/wave.json' }]);
+		h.stats.mockResolvedValue({ skins: 0, joints: 0 });
+		const r = await call('rig_and_animate', { glb_url: GLB, motion: 'moonwalk' });
+		expect(r.structuredContent.reason).toBe('invalid_input');
+		expect(h.rigMesh).not.toHaveBeenCalled();
+	});
+	it('a fresh rig whose motion bake fails still hands back the rigged model', async () => {
+		// The library is cached per process for ten minutes; 'wave' is in every test's copy.
+		h.manifest.mockResolvedValue([{ name: 'wave', label: 'Wave', url: '/animations/clips/wave.json' }]);
+		h.stats.mockResolvedValue({ skins: 0, joints: 0 });
+		h.rigMesh.mockResolvedValue(done('https://three.ws/cdn/forge/u/rigged.glb'));
+		h.fetchModel.mockResolvedValue({ bytes: new Uint8Array([1]) });
+		h.clip.mockResolvedValue({});
+		h.apply.mockResolvedValue({ content: [{ type: 'text', text: 'no humanoid bones' }], structuredContent: { ok: false } });
+		const r = await call('rig_and_animate', { glb_url: GLB, motion: 'wave' });
+		expect(r.structuredContent).toMatchObject({ ok: true, status: 'done', rigged_only: true, glb_url: 'https://three.ws/cdn/forge/u/rigged.glb' });
+	});
+	it('get_job never restarts a lost turntable render; it says to call make_turntable', async () => {
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: 'lost', kind: 'turntable', extra: { g: 'https://assets.example.com/never-started.glb', a: 'square', s: 5, b: '#f2f2f4' } });
+		const r = await call('get_job', { job_id: handle });
+		expect(r.structuredContent).toMatchObject({ reason: 'render_lost', retryable: true });
+		expect(h.frames).not.toHaveBeenCalled();
+		expect(h.gif).not.toHaveBeenCalled();
+	});
+	it('a running render marked elsewhere is reported pending, not lost', async () => {
+		const plan = outputs.turntablePlan({ ws: workspaceId(ALICE), glbUrl: 'https://assets.example.com/elsewhere.glb', aspect: 'square', seconds: 5 });
+		h.kv.set(`studio:teams:turntable:${plan.id}`, '1');
+		const handle = sealJob({ ws: workspaceId(ALICE), inner: plan.id, kind: 'turntable', extra: { g: 'https://assets.example.com/elsewhere.glb', a: 'square', s: 5, b: plan.background } });
+		expect((await call('get_job', { job_id: handle })).structuredContent.status).toBe('pending');
+	});
+	it('make_game_ready keeps the finished levels when a later one fails', async () => {
+		let n = 0;
+		mockFetch([['/api/forge-remesh', async () => (n++ === 0 ? { body: { result_url: 'https://three.ws/cdn/forge/optimized/l0.glb', after: { triangles: 10000 } } } : { status: 429, body: { message: 'busy' } })]]);
+		const r = await call('make_game_ready', { glb_url: GLB }, ALICE, { budgetMs: 600_000 });
+		expect(r.structuredContent).toMatchObject({ ok: true, status: 'partial', levels_missing: 2, level_failed: { lod: 1, reason: 'busy' } });
+		expect(r.structuredContent.lods[0].glb_url).toBe('https://three.ws/cdn/forge/optimized/l0.glb');
+		expect(h.refunds).toEqual([]);
+	});
+	it('make_poster keeps the posters already stored when the slots stay busy', async () => {
+		let n = 0;
+		h.png.mockImplementation(async () => {
+			if (n++ > 0) throw Object.assign(new Error('every render slot is busy'), { code: 'busy' });
+			return Buffer.from('PNG');
+		});
+		const r = await call('make_poster', { glb_url: GLB, formats: ['slack', 'x'] }, ALICE, { budgetMs: 600_000 });
+		expect(r.structuredContent).toMatchObject({ status: 'partial', formats_missing: ['x'] });
+		expect(r.structuredContent.posters).toHaveLength(1);
+	});
+	it('make_printable follows a low-poly copy back to the prompt it was made from', async () => {
+		mockFetch([
+			['/api/forge-remesh', { body: { result_url: 'https://three.ws/cdn/forge/optimized/lp.glb', after: { triangles: 400 } } }],
+			['/api/print/prepare', { body: { assets: { stl: 'x' } } }],
+		]);
+		const made = 'https://three.ws/cdn/forge/u/prop.glb';
+		h.sql.mockImplementation(async (strings, ...values) => (String(strings[0]).includes('select prompt') && values.includes(made) ? [{ prompt: 'a glock 19, stylized game prop' }] : []));
+		await call('restyle_model', { glb_url: made, style: 'low_poly' });
+		const r = await call('make_printable', { glb_url: 'https://three.ws/cdn/forge/optimized/lp.glb' });
+		expect(r.structuredContent).toMatchObject({ reason: 'content_policy', category: 'buildable_weapon' });
+		expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/api/print/prepare'))).toBe(false);
+	});
+	it('a prior turntable failure is reported by make_turntable as render_failed and refunded', async () => {
+		const G = 'https://assets.example.com/models/fails-for-refund.glb';
+		h.gif.mockImplementation(async () => {
+			throw new Error('boom');
+		});
+		const r1 = await call('make_turntable', { glb_url: G }, ALICE, { budgetMs: 600_000 });
+		const plan = outputs.turntablePlan({ ws: workspaceId(ALICE), glbUrl: G });
+		for (let i = 0; i < 2400 && outputs.turntableState(plan)?.state !== 'failed'; i += 1) await new Promise((res) => setTimeout(res, 50));
+		h.refunds.length = 0;
+		const r2 = await call('make_turntable', { glb_url: G }, ALICE, { budgetMs: 600_000 });
+		expect(r1.structuredContent.status).toBe('pending');
+		expect(r2.structuredContent.reason).toBe('render_failed');
+		expect(h.refunds.map((x) => x.bucket)).toEqual(['output']);
+	}, 180_000);
+});
+
+describe('pre-sign-in address cap', () => {
+	it('refuses a flood from one address before any token is checked', async () => {
+		let signIns = 0;
+		const handler = teamsHandler({
+			signedInAccount: async () => {
+				signIns += 1;
+				return { account: null };
+			},
+			transportCap: async () => ({ success: true }),
+			preAuthCap: async () => ({ success: false, reset: Date.now() + 60_000 }),
+		});
+		const res = fakeRes();
+		await handler(Object.assign(fakeReq('POST', { jsonrpc: '2.0', id: 1, method: 'tools/list' }), {}), res);
+		expect(res.statusCode).toBe(429);
+		expect(signIns).toBe(0);
 	});
 });

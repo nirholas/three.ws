@@ -279,6 +279,7 @@ async function renderClipFrames({
 	fps,
 	spin,
 	startTime,
+	minSpin,
 }) {
 	if (!glbUrl || typeof glbUrl !== 'string') {
 		throw Object.assign(new Error('glbUrl required'), { status: 400, code: 'invalid_args' });
@@ -301,7 +302,9 @@ async function renderClipFrames({
 			startTime,
 			// A rig that cannot take the clip still animates: the turntable carries
 			// the loop, so the answer is a moving avatar rather than an error.
-			spin: playable ? spin : Math.max(spin, 360),
+			// minSpin 0 is for a caller that renders one turntable in chunks and
+			// passes each chunk's exact share of the turn (the teams MP4).
+			spin: playable ? spin : Math.max(spin, minSpin),
 			clip: playable,
 		});
 	});
@@ -325,6 +328,7 @@ const CLIP_DEFAULTS = {
 	fps: 20,
 	spin: 0,
 	startTime: 0,
+	minSpin: 360,
 };
 
 /** Caller options over the defaults; an explicit undefined keeps the default. */

@@ -19,6 +19,7 @@ import { headObject, objectStorageConfigured, publicUrl, putObject } from '../..
 import { renderGlbFramesCpu, renderGlbToGifCpu, renderGlbToPngCpu } from '../../_lib/render-cpu.js';
 import { MAX_GLB_BYTES, STORAGE_PREFIX } from './config.js';
 import { withCpuSlot } from './quota.js';
+import { getRedis } from '../../_lib/redis.js';
 
 // ── presets ─────────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ async function existing(key) {
 	}
 }
 
-function requireStorage() {
+export function requireStorage() {
 	if (!objectStorageConfigured()) {
 		throw Object.assign(new Error('object storage is not configured on this deployment, so rendered files cannot be saved'), {
 			code: 'storage_unavailable',
@@ -96,7 +97,7 @@ async function store(key, body, contentType) {
  * Render one poster per requested format and store each PNG.
  * @returns {Promise<{ format: string, label: string, width: number, height: number, url: string, bytes: number|null }[]>}
  */
-export async function makePosters({ ws, glbUrl, formats = DEFAULT_POSTERS, background, render = renderGlbToPngCpu, deadline = null }) {
+export async function makePosters({ ws, glbUrl, formats = DEFAULT_POSTERS, background, render = renderGlbToPngCpu, deadline = null, onPoster = null }) {
 	requireStorage();
 	const out = [];
 	for (const format of formats) {
@@ -122,7 +123,9 @@ export async function makePosters({ ws, glbUrl, formats = DEFAULT_POSTERS, backg
 			);
 			file = await store(key, png, 'image/png');
 		}
-		out.push({ format, label: preset.label, width: preset.width, height: preset.height, url: file.url, bytes: file.bytes });
+		const poster = { format, label: preset.label, width: preset.width, height: preset.height, url: file.url, bytes: file.bytes };
+		out.push(poster);
+		onPoster?.(poster);
 	}
 	return out;
 }
@@ -266,11 +269,13 @@ export function startTurntable(args, plan = turntablePlan(args)) {
 	if (current && current.state === 'running') return current;
 	const entry = { state: 'running', startedAt: Date.now() };
 	running.set(plan.id, entry);
+	markTurntable(plan, true);
 	makeTurntable(args)
 		.then(() => {
 			running.delete(plan.id);
 		})
 		.catch((err) => {
+			markTurntable(plan, false);
 			// The detail (ffmpeg's stderr, a temp path) goes to the log, never to the bot.
 			console.warn('[mcp-studio-teams] turntable render failed', { id: plan.id, message: String(err?.message || err).slice(0, 300) });
 			entry.state = 'failed';
@@ -278,6 +283,32 @@ export function startTurntable(args, plan = turntablePlan(args)) {
 			entry.error = err?.code === 'busy' ? 'every render slot stayed busy' : 'the render did not complete';
 		});
 	return entry;
+}
+
+// A render in progress is also marked in Redis (15 minutes), so a poll that
+// lands on another process, or after this one restarted, can tell "running
+// somewhere" from "lost" without starting a second render.
+const MARK_TTL_S = 15 * 60;
+const markKey = (plan) => `studio:teams:turntable:${plan.id}`;
+
+async function markTurntable(plan, on, redis = getRedis()) {
+	if (!redis) return;
+	try {
+		if (on) await redis.set(markKey(plan), '1', { ex: MARK_TTL_S });
+		else await redis.del(markKey(plan));
+	} catch {
+		// the in-process registry still answers for this process
+	}
+}
+
+/** Is a render of this plan running in some process (per the Redis mark)? */
+export async function turntableMarked(plan, redis = getRedis()) {
+	if (!redis) return false;
+	try {
+		return Boolean(await redis.get(markKey(plan)));
+	} catch {
+		return false;
+	}
 }
 
 /** Drop a finished or failed render's entry, so a new request renders again. */
@@ -335,6 +366,9 @@ export async function makeTurntable({ ws, glbUrl, aspect = 'square', seconds = T
 								// chunk of frames.
 								yaw: 26 + (360 * start) / frames,
 								spin: (360 * count) / frames,
+								// Exactly this chunk's share of the turn: without it the
+								// renderer turns every chunk a full 360 degrees.
+								minSpin: 0,
 							});
 							for (const frame of chunk) await write(Buffer.from(frame.data.buffer, frame.data.byteOffset, frame.data.byteLength));
 						}

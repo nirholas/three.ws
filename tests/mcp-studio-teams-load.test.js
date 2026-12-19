@@ -29,6 +29,9 @@ vi.mock('../api/_lib/rate-limit.js', () => ({
 			return { success: used <= limit, reset: Date.now() + 86_400_000 };
 		},
 		studioGenerateGlobal: async () => ({ success: true }),
+		studioGenerateGlobalRefund: async () => true,
+		studioTeamsDailyRefund: async () => true,
+		studioTeamsAddress: async () => ({ success: true }),
 		studioIp: async () => ({ success: true }),
 		mcpUser: async () => ({ success: true }),
 	},

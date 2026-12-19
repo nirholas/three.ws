@@ -50,6 +50,7 @@ export const REFUNDED_REASONS = new Set([
 	'storage_unavailable',
 	'sign_in_required',
 	'not_printable',
+	'render_failed',
 ]);
 
 const BUCKET_WORDS = {

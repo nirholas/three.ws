@@ -6,7 +6,8 @@
 // creation's preview image (../../_lib/forge-store.js materializeCreation), so
 // deleting the upload alone would leave the photo on the model's card.
 //
-// Once a photo job ends (done or failed), forgetPhotos:
+// Once a photo job finishes, forgetPhotos (a failed or busy attempt keeps its
+// photos for the retry the result asks for; the sweep below covers it):
 //   1. deletes each uploaded photo that belongs to this account's upload prefix
 //      (another account's upload, or a third-party link, is never touched);
 //   2. finds the account's creation for the finished model and, when its preview
@@ -15,8 +16,9 @@
 // Every step is best effort and reports what it did; a storage hiccup never
 // fails the job the user is waiting on, and the counts say what was removed.
 //
-// A photo no finished job ever collects (the bot stopped polling, the call was
-// refused, the photo was never used) is not left behind either: every upload
+// A photo no finished job ever collects (a failed attempt not retried, the bot
+// stopped polling, the call was refused, the photo was never used) is not left
+// behind either: every upload
 // link this server issues is recorded (recordUpload), and sweepStaleUploads
 // deletes the photo and clears the forge's copy of it once it is
 // STALE_UPLOAD_MS old. The sweep runs from the hourly cron
