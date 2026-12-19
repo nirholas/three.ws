@@ -350,13 +350,13 @@ const transport = new WebSocketTransport({
 			return next(false, 403, 'origin required');
 		}
 		if (ALLOWED_ORIGINS.includes(origin)) return next(true);
-		// Allow any Vercel preview deploy that targets the same project, these
-		// have origins like https://three-ws-<hash>-<team>.vercel.app. We match
-		// by hostname suffix so we don't have to maintain an allow-list per
-		// preview URL.
+		// Any three.ws subdomain (staging, previews) is allowed by hostname suffix.
+		// *.vercel.app used to be allowed for Vercel preview deploys, but three.ws
+		// no longer deploys on Vercel, and that suffix admitted every page anyone
+		// hosts there, so it is refused like any other outside origin.
 		try {
 			const host = new URL(origin).hostname;
-			if (host.endsWith('.vercel.app') || host.endsWith('.three.ws')) {
+			if (host.endsWith('.three.ws')) {
 				return next(true);
 			}
 			if (!IS_PROD) {

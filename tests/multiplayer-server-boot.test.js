@@ -315,8 +315,7 @@ describe('multiplayer entry point', () => {
 });
 
 // The origin allow-list is the browser-facing filter documented in
-// multiplayer/README.md: the listed origins plus any *.three.ws or *.vercel.app
-// host upgrade, everything else is refused before the handshake completes. It is
+// multiplayer/README.md: the listed origins plus any *.three.ws host upgrade, everything else is refused before the handshake completes. It is
 // only a CSRF-style filter (each room's onAuth is the real access boundary), but
 // it is the one part of the transport config a reader is told they can rely on.
 describe('WebSocket origin allow-list', () => {
@@ -324,9 +323,12 @@ describe('WebSocket origin allow-list', () => {
 		expect(await upgradeStatus('http://localhost:3000')).toBe(101);
 	});
 
-	it('upgrades any three.ws or Vercel preview subdomain without an entry per URL', async () => {
+	it('upgrades any three.ws subdomain without an entry per URL', async () => {
 		expect(await upgradeStatus('https://staging.three.ws')).toBe(101);
-		expect(await upgradeStatus('https://three-ws-abc123-team.vercel.app')).toBe(101);
+	});
+
+	it('refuses *.vercel.app, which anyone can host a page on', async () => {
+		expect(await upgradeStatus('https://three-ws-abc123-team.vercel.app')).toBe(403);
 	});
 
 	it('upgrades any loopback port in dev, so a Vite that landed past 3003 still connects', async () => {

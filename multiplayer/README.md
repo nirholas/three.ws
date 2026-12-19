@@ -39,7 +39,7 @@ Everything is optional except `HOLDER_PASS_SECRET` in production, which the proc
 | `PORT` | `2567` | TCP port to bind |
 | `HOST` | `0.0.0.0` | Interface to bind |
 | `NODE_ENV` | unset | `production` hardens three things: origin-less WS upgrades are refused, the admin monitor stays unmounted unless credentials are set, and boot fails without `HOLDER_PASS_SECRET` |
-| `ALLOWED_ORIGINS` | `http://localhost:3000-3003,https://three.ws,https://www.three.ws` | Comma-separated origin allow-list for the WS upgrade. `*.vercel.app` and `*.three.ws` are always allowed so preview deploys connect; outside production, loopback and Codespaces/Gitpod hosts are too |
+| `ALLOWED_ORIGINS` | `http://localhost:3000-3003,https://three.ws,https://www.three.ws` | Comma-separated origin allow-list for the WS upgrade. `*.three.ws` is always allowed so staging and preview hosts connect; outside production, loopback and Codespaces/Gitpod hosts are too |
 | `WALK_ROOM_MAX_CLIENTS` | `100` | Per-room client cap for `walk_world` (clamped to 2-500) |
 | `MONITOR_USER` / `MONITOR_PASS` | unset | Basic-auth credentials for `/colyseus`. Both set mounts the monitor behind auth anywhere; unset leaves it open in dev and unmounted in production |
 
