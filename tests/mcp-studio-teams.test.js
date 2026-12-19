@@ -663,6 +663,10 @@ describe('rig_and_animate', () => {
 		const out = await call('get_job', { job_id: r.structuredContent.job_id });
 		expect(out.structuredContent).toMatchObject({ status: 'done', motion: 'wave' });
 	});
+	it('reads the production rig failure (failure_code not_configured) as an offline lane', async () => {
+		h.rigMesh.mockResolvedValue({ content: [{ type: 'text', text: 'This capability is temporarily unavailable. Please try again later.' }], structuredContent: { error: true, message: 'This capability is temporarily unavailable. Please try again later.', failure_code: 'not_configured' }, isError: true });
+		expect((await call('rig_and_animate', { glb_url: GLB })).structuredContent.reason).toBe('lane_unavailable');
+	});
 	it('motion from video is refused honestly while that worker is offline', async () => {
 		expect((await call('rig_and_animate', { glb_url: GLB, motion_video_url: 'https://cdn.example.com/v.mp4' })).structuredContent.reason).toBe('lane_unavailable');
 	});

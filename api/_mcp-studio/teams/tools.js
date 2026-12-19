@@ -123,6 +123,8 @@ export function readStudio(result) {
 		jobId,
 		text,
 		reason: sc.reason || sc.code || null,
+		// The studio's agent-failure facts: not_configured means the worker is off.
+		failureCode: sc.failure_code || null,
 		retryAfter: Number(sc.retry_after) || null,
 		progress: typeof sc.progress === 'number' ? sc.progress : null,
 		etaSeconds: Number(sc.eta_seconds) || null,
@@ -131,6 +133,11 @@ export function readStudio(result) {
 		prompt: sc.prompt || null,
 		structured: sc,
 	};
+}
+
+/** Did a studio result fail because its worker is not running on this deployment? */
+export function laneOff(read) {
+	return read.failureCode === 'not_configured' || /not configured|unconfigured|not available|temporarily unavailable|offline|switched off/i.test(read.text);
 }
 
 // ── self-calls to the platform's own endpoints ──────────────────────────────
@@ -352,7 +359,7 @@ async function createModel(args, auth, req, ctx) {
 	// Sketch: the sketch engine first; while it is offline, the description alone.
 	const sketched = await generateFromImages({ imageUrls: urls, prompt: description, path: 'sketch', tool: 'create_model' }, req, ctx);
 	const read = readStudio(sketched);
-	if (read.status === 'failed' && /not configured|unconfigured|not available|offline|switched off/i.test(read.text)) {
+	if (read.status === 'failed' && laneOff(read)) {
 		const fallback = await STUDIO_TOOLS.forge_free.handler({ prompt: description }, auth, req, ctx);
 		const out = await finishGenerated(fallback, { ...shared, photoUrls: urls });
 		const note = 'The sketch engine is offline today, so this model was made from the description alone.';
@@ -642,7 +649,7 @@ async function rigAndAnimate(args, auth, req, ctx) {
 	if (read.status === 'pending' && read.jobId) {
 		return pendingResult({ ws: ctx.ws, read, kind: 'rig', what: 'rigged model', extra: { ...(motion ? { m: motion } : {}), ...(args.title ? { t: String(args.title).slice(0, 120) } : {}) } });
 	}
-	if (/switched off|not configured|offline|unconfigured/i.test(read.text)) {
+	if (laneOff(read)) {
 		return failResult('lane_unavailable', 'Auto-rigging is offline on three.ws right now, so a model without a skeleton cannot be rigged today.', {
 			next: 'Tell the user rigging is offline today. A model that already has a skeleton can still be animated with a named motion.',
 		});
